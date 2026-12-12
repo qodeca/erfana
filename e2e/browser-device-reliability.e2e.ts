@@ -137,9 +137,10 @@ test.describe('#499 device reliability', () => {
     const url = browserServers.sites.static.url(`/device/overflow.html?run=rel-overflow-${Date.now()}`)
     await browserTabs.navigate(page.tabId, url)
     await page.waitForLoaded(url)
-    expect((await page.readProbe()).first.scrollbarWidth, 'a classic scrollbar at Full width').toBeGreaterThan(0)
+    // Read after load: at the first script the body is not built yet, so nothing overflows and no scrollbar shows.
+    expect((await page.readProbe()).load?.scrollbarWidth, 'a classic scrollbar at Full width').toBeGreaterThan(0)
     await applyPreset(browserTabs, page, 'phone')
-    expect((await page.readProbe()).first.scrollbarWidth, 'an overlay scrollbar at Phone').toBe(0)
+    expect((await page.readProbe()).load?.scrollbarWidth, 'an overlay scrollbar at Phone').toBe(0)
   })
 
   test('the first-script values equal the golden after a cross-site navigation, Back, Forward and a Reload from the crashed page', async ({

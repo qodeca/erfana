@@ -73,7 +73,7 @@ The text of a page goes to the agent as data, inside a fenced block, never as pa
 | Tablet width (768px) | iPad Mini | 768 × 1024 | 2 |
 | Tablet landscape (1024px) | iPad Mini, turned | 1024 × 768 | 2 |
 
-At Phone and Tablet the page gets the device's user agent (the name a browser gives sites) and the matching client hints, a mobile layout that follows the page's `viewport` tag, the device's screen size and pixel ratio, and touch support. Your mouse then works like a finger: a click is a tap and a drag scrolls the page. Hovering without a button does nothing, and the mouse wheel still scrolls. Many sites use these to choose their phone layout.
+At Phone and Tablet the page gets the device's user agent (the name a browser gives sites) and the matching client hints, a mobile layout that follows the page's `viewport` tag, the device's screen size and pixel ratio, and touch support. Your mouse then works like a finger: a press of the mouse button is a tap and a drag scrolls the page. Hovering without a button does nothing, and the mouse wheel still scrolls. Many sites use these to choose their phone layout.
 
 **What happens when you choose a preset.** Erfana switches the tab and reloads the page once, so the site sends what it sends to that device. If the page asks before you leave it, answer **Stay** to keep the old preset. On a page that came from a submitted form, Erfana changes the preset without reloading, because a reload would not send the form again – reload the page yourself to see what the server sends to the new device. On an empty tab or one of Erfana's own pages, the preset applies to the next page you load. A preset change also resets the page zoom to 100%.
 
