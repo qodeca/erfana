@@ -111,6 +111,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
+- [Agent guard](./claude-code/agent-guard.md) - Claude Code hook that refuses safety-system commands (pushes to protected branches, secrets, settings, release and approval tags) inside Erfana clones; owner installs it machine-wide
 
 ### Technical Details
 - [HTML Rendering](./rendering/README.md) - Markdown to HTML conversion architecture
