@@ -99,6 +99,9 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [E2E Troubleshooting](./testing/e2e-troubleshooting.md) - Common issues and fixes
   - [E2E Lessons Learned](./testing/e2e-lessons-learned.md) - Hard-won testing insights
   - [Quick Checks](./testing/quick-checks.md) - Minimal Terminal/Watcher smoke checks
+  - [AI regression root cause](./testing/ai-regression-root-cause.md) - Why agent changes break working features despite the test suite
+  - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v4: autonomous agent team that must prove its work
+  - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
   - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
@@ -109,6 +112,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
+- [Agent guard](./claude-code/agent-guard.md) - Claude Code hook that refuses safety-system commands (pushes to protected branches, secrets, settings, release and approval tags) inside Erfana clones; owner installs it machine-wide
 
 ### Technical Details
 - [HTML Rendering](./rendering/README.md) - Markdown to HTML conversion architecture
