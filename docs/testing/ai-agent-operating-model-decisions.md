@@ -33,5 +33,17 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 27 | Pause work (Q7) | Approved: runner hardening and hotspot refactors as work during the feature pause |
 | 28 | Backfill (Q8) | "Never worked on Windows or macOS" backfill runs in M7; findings become `regression` issues; it does not block level 1. Recommended option taken by Claude, owner may change |
 | 29 | Hardware (owner, 12 Dec 2026) | Erfana is limited to 4 physical test machines in total: 2 Dell OptiPlex (32 GB) → Windows proof runners, and the 2 Apple Silicon Macs → macOS proof runners (assumed split; the other OptiPlex machines stay with other projects). Apple Silicon Macs: 1 MacBook Pro M1 Max 64 GB now, a second next week → macOS proof runners. 2 Intel MacBook Pros (16 and 32 GB, macOS Tahoe) are **not** used for macOS proof, because Erfana ships an Apple Silicon-only (arm64) build (`electron-builder.yml:180-186`). macOS VMs on the M1 Max machines (up to 2 per Mac under Apple's licence) only after bare-metal runs are measured stable. Which machines back the 2 existing `homelab-macos` runners is not yet checked |
+| 30 | Safety-system changes (panel #7, 13 Dec 2026) | Every change to the safety system goes to the owner, as row 14 says. No exception for "tightening-only" changes approved by the checker |
+| 31 | Feature restart (panel #87) | New features restart after M4, when new-feature proof (checker and fail-before) exists – not after M3 |
+| 32 | Breaks after merge (panel #18) | Revert first: a merged change that the nightly run shows broke something is reverted automatically, then fixed and re-submitted |
+| 33 | Graph branch (panel #78) | The `graph` integration branch gets the same protection, proof and claims as `develop` |
+| 34 | Platform stop (panel #84, exception to row 10) | While a platform is stopped by an unreliable core test, only PRs that fix that test or its cause may merge, with full proof except that one test |
+| 35 | Not-proven panel findings | Each becomes a "check first" step in M0–M2, with what to do if the risk is real |
+| 36 | Approval rhythm (improved plan, open decision 4) | Safety-system PRs are approved as they arrive, not in fixed sittings |
+| 37 | Spend alert (open decision 5) | No alert; costs show only in the monthly report |
+| 38 | Success date (open decision 2) | Ignore the date: no deadline for the "clean month" target in row 17 |
+| 39 | Vision judge (open decision 1) | Advisory until its miss rate is measured (about week 14). Recommended option taken by Claude, owner may change |
+| 40 | Runner disks (open decision 3) | No disk encryption on the 4 test machines; the test user logs in automatically |
+| 41 | No calendar (owner, 13 Dec 2026) | No week-based timeline and no time-box. Agents work milestone by milestone, task by task, without stopping, until the goal is met: all tests and verifications run reliably, with proof under 30 minutes. A milestone ends when its exit test passes, not on a date. Features restart when M4's exit test passes. The only real waits are owner actions (approvals, GitHub settings), machine set-up, and CI run time |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
