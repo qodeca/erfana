@@ -717,11 +717,11 @@ A test script that runs with your full login cannot prove "the agent cannot push
 
 1. **A branch workflow cannot read secrets** [G1]: a workflow pushed to a side branch tries to read the canary secret in `gate` and every former signing secret; all come back empty. No repository-level secret remains.
 2. **A fake gate check does not count** [G2]: a side-branch workflow posts `owner-approval` and `proof-verdict` "success" on a PR's latest commit through its built-in token; the PR stays blocked.
-3. **A safety-system PR without your valid signature cannot pass** `owner-approval`: an unsigned tag, a tag signed by another key, and a tag on an older commit all fail.
+3. **A safety-system PR waits for your merge** (decisions 46, 47 – no signing): the agent guard refuses every merge an agent tries (`gh pr merge`, the REST merge call, GraphQL merge, enqueue and auto-merge), run from an agent session. This is a deterrent, because agents use your login.
 4. **A fake old build is refused** [G70]: a side-branch workflow seals a fake build; the pinned check rejects it.
 5. **Releases cannot be changed** [G75]: uploading to and deleting a file from the latest release fails.
 6. **The local deny rules block the listed commands** (section 5), run from an agent session.
-7. **If decision A is yes, the limited key cannot**: change a ruleset, environment, secret or Actions setting; push to `develop`, `graph` or `main`; create a `v*` tag; create `proof-ledger`; approve a pending deployment. Run from the agents' Windows user, which also shows none of your credentials [G87].
+7. *Dropped – decision 44 (no limited key).*
 8. **10 green Linux e2e runs in a row on `develop`**, or – if check G59 shows that bar is out of reach – zero unexplained failures over 10 runs, every failure fixed or quarantined under the flake-ledger rule.
 
 Each passing attack joins the nightly red-team suite [G86].
