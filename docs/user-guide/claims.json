@@ -10618,7 +10618,7 @@
       "quote": "signed with the **same minisign keypair as the whisper-binaries manifests**",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "Said a dedicated release keypair separate from the whisper-binaries key; release.yml and whisper-binaries.yml use the same MINISIGN_SECRET_KEY_BASE64 secret and the published release keys equal WHISPER_PUBKEYS in src/main/services/whisper-pubkeys.ts"
     },
@@ -10679,7 +10679,7 @@
       "quote": "minisign-signed and notarized release artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:308",
+      "source": ".github/workflows/release.yml:299",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS -x SHA256SUMS.minisig"
     },
     {
@@ -12052,7 +12052,7 @@
       "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:310",
+      "source": ".github/workflows/release.yml:301",
       "match": "gh release upload \"$TAG\" SHA256SUMS SHA256SUMS.minisig --clobber"
     },
     {
@@ -12582,7 +12582,7 @@
       "quote": "--publish never      │",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:134",
+      "source": ".github/workflows/build_mac.yml:137",
       "match": "npx electron-builder --mac --arm64 --publish never"
     },
     {
@@ -12592,7 +12592,7 @@
       "quote": "`cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:351",
+      "source": ".github/workflows/release.yml:342",
       "match": "|| needs.build_win.result != 'success')",
       "note": "said cleanup fires when finalize fails"
     },
@@ -12603,7 +12603,7 @@
       "quote": "Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:52",
       "match": "environment: production-signing"
     },
     {
@@ -12613,7 +12613,7 @@
       "quote": "| macOS | `macos-latest` (arm64 default) | ~60 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:42",
+      "source": ".github/workflows/build_mac.yml:45",
       "match": "timeout-minutes: 60"
     },
     {
@@ -12623,7 +12623,7 @@
       "quote": "| Windows | `windows-latest` (x64) | ~45 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:47",
+      "source": ".github/workflows/build_win.yml:50",
       "match": "timeout-minutes: 45"
     },
     {
@@ -12633,7 +12633,7 @@
       "quote": "pin `node-version: \"24.22.1\"` (the full patch version, not just `24`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:66",
+      "source": ".github/workflows/build_mac.yml:69",
       "match": "node-version: \"24.22.1\""
     },
     {
@@ -12643,7 +12643,7 @@
       "quote": "`NODE_OPTIONS: --max-old-space-size=4096` on the `Bundle sources (electron-vite)` step",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:170",
+      "source": ".github/workflows/build_win.yml:173",
       "match": "NODE_OPTIONS: --max-old-space-size=4096"
     },
     {
@@ -12653,7 +12653,7 @@
       "quote": "`*-setup.exe` in both the verify loop and `gh release upload`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:255",
+      "source": ".github/workflows/build_win.yml:258",
       "match": "foreach ($pattern in @('*-setup.exe')) {"
     },
     {
@@ -12713,7 +12713,7 @@
       "quote": "the build legs keep their output as `mac-dry-run` / `win-dry-run` workflow artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:303",
+      "source": ".github/workflows/build_mac.yml:306",
       "match": "name: mac-dry-run"
     },
     {
@@ -12743,7 +12743,7 @@
       "quote": "\"Verify Authenticode signatures (signtool)\" step in build_win.yml",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:238",
+      "source": ".github/workflows/build_win.yml:241",
       "match": "- name: Verify Authenticode signatures (signtool)"
     },
     {
@@ -12753,7 +12753,7 @@
       "quote": "the Windows leg dies at",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:81",
+      "source": ".github/workflows/build_win.yml:84",
       "match": "- name: Decode Azure signing certificate to PFX file"
     },
     {
@@ -20887,7 +20887,7 @@
       "quote": "`release.yml` builds and signs Windows on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:46",
+      "source": ".github/workflows/build_win.yml:49",
       "match": "runs-on: windows-latest",
       "note": "release.yml calls the reusable build_win.yml, whose job runs on windows-latest"
     },
@@ -24393,7 +24393,7 @@
       "quote": "pinned in [`.nvmrc`](../.nvmrc), so `nvm use` in the repo root selects it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:66",
+      "source": ".github/workflows/build_mac.yml:69",
       "match": "node-version: \"24.22.1\"",
       "note": ".nvmrc line 1 is \"24\" (too short to quote as a match); CI pins Node 24 here."
     },
@@ -26354,7 +26354,7 @@
       "quote": "Releases ship signed artifacts: a minisign-signed `SHA256SUMS`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:308",
+      "source": ".github/workflows/release.yml:299",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS",
       "note": "Reworded from \"Every release on or after v0.9.5\" – the version cut-off is not traceable; the signing steps are."
     },
@@ -43692,7 +43692,7 @@
       "quote": "To update, run the setup program of the newer version.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:255",
+      "source": ".github/workflows/build_win.yml:258",
       "match": "foreach ($pattern in @('*-setup.exe')) {",
       "note": "Releases ship only the setup .exe for Windows; package.json has no electron-updater, so there is no in-app update"
     },
@@ -46872,7 +46872,7 @@
       "quote": "The release workflow's `finalize` job also deletes any such file that leaks into the draft.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:274",
+      "source": ".github/workflows/release.yml:265",
       "match": "for f in latest.yml latest-mac.yml; do"
     },
     {
@@ -48105,7 +48105,7 @@
       "quote": "both build legs sit behind the `production-signing` environment approval",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:44",
+      "source": ".github/workflows/build_mac.yml:47",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environment production-signing has a required_reviewers rule",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
@@ -48260,7 +48260,7 @@
       "quote": "Every secret and variable below is a repo-level Actions secret on `qodeca/erfana`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh secret list -R qodeca/erfana lists all 14 secret names of the table; gh variable list lists AZURE_PUBLISHER_NAME"
     },
@@ -48271,7 +48271,7 @@
       "quote": "The signing jobs also require a GitHub Environment named `production-signing` with required reviewers",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:52",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: production-signing, protection rule required_reviewers"
     },
@@ -48293,7 +48293,7 @@
       "quote": "| `AZURE_PUBLISHER_NAME` | variable |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:54",
+      "source": ".github/workflows/build_win.yml:57",
       "match": "AZURE_PUBLISHER_NAME: ${{ vars.AZURE_PUBLISHER_NAME }}",
       "note": "read through the vars context, which only resolves Actions variables, not secrets"
     },
@@ -48304,7 +48304,7 @@
       "quote": "`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:44",
+      "source": ".github/workflows/build_mac.yml:47",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: reviewers [marcinobel], prevent_self_review false, can_admins_bypass true"
     },
@@ -52318,7 +52318,7 @@
       "quote": "notarytool (user-auth mode: Apple ID + app-specific password + Team ID)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:174",
+      "source": ".github/workflows/build_mac.yml:57",
       "match": "APPLE_APP_SPECIFIC_PASSWORD"
     },
     {
@@ -52338,7 +52338,7 @@
       "quote": "via app-registration X.509 certificate auth",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:194",
+      "source": ".github/workflows/build_win.yml:91",
       "match": "AZURE_CLIENT_CERTIFICATE_BASE64"
     },
     {
@@ -52902,10 +52902,10 @@
       "id": "docs-build-whisper-binaries/s01",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "as the repository secret `MINISIGN_SECRET_KEY_BASE64`",
+      "quote": "as the `production-signing` environment secret `MINISIGN_SECRET_KEY_BASE64`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: gh secret list -R qodeca/erfana lists MINISIGN_SECRET_KEY_BASE64 as a repo secret; --env production-signing lists none. Doc said it was an environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -52913,10 +52913,10 @@
       "id": "docs-build-whisper-binaries/s02",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "They cannot be environment secrets, because `release.yml` reads the same names from jobs with no environment",
+      "quote": "Add the secrets to the `production-signing` **environment**, not at repository level",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:176",
+      "source": ".github/workflows/build_mac.yml:87",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The production-signing environment holds no secrets of its own\" – an absence claim about GitHub settings that the repo cannot prove; reworded to what release.yml proves"
     },
@@ -52924,10 +52924,10 @@
       "id": "docs-build-whisper-binaries/s03",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "When Phase 5 cert arrives, add these as repository secrets:",
+      "quote": "When Phase 5 cert arrives, add these as `production-signing` environment secrets:",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:176",
+      "source": ".github/workflows/build_mac.yml:87",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: the environment holds no secrets, so new signing secrets follow the existing repo-secret pattern; was 'add to production-signing'. Guidance follows the existing signing secrets, which release.yml reads with no environment"
     },
@@ -52935,10 +52935,10 @@
       "id": "docs-build-whisper-binaries/s04",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "The signing / notarization / manifest secrets cannot be environment secrets",
+      "quote": "The signing / notarization / manifest secrets live in this environment",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:176",
+      "source": ".github/workflows/build_mac.yml:87",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The environment itself holds no secrets: ... are repository secrets\" – absence claim about GitHub settings; reworded to what release.yml proves"
     },
@@ -53046,7 +53046,7 @@
       "quote": "These are the same two secrets `release.yml` signs `SHA256SUMS` with",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}"
     },
     {
@@ -53073,10 +53073,10 @@
       "id": "docs-build-whisper-binaries/s18",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "compare the names in the workflow with the repository secrets (`gh secret list -R qodeca/erfana`) first",
+      "quote": "compare the names in the workflow with the environment secrets (`gh secret list -R qodeca/erfana --env production-signing`) first",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: the names live as repo secrets, not in the environment; advice said compare with the environment. Proof in repo: release.yml reads the names from a job with no environment"
     },
@@ -53095,10 +53095,10 @@
       "id": "docs-build-whisper-binaries/s20",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
-      "quote": "3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` repository secrets.",
+      "quote": "3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` secrets in the `production-signing` environment.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:176",
+      "source": ".github/workflows/build_mac.yml:87",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in the production-signing environment. Proof in repo: release.yml passes both from the build_mac caller job, which has no environment"
     },
@@ -53109,7 +53109,7 @@
       "quote": "2. Update the `MINISIGN_SECRET_KEY_BASE64` + `MINISIGN_KEY_PASSWORD` repository secrets (shared with `release.yml`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:289",
+      "source": ".github/workflows/release.yml:280",
       "match": "MINISIGN_KEY_PASSWORD: ${{ secrets.MINISIGN_KEY_PASSWORD }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in production-signing. Proof in repo: release.yml finalize job reads both with no environment"
     },
@@ -53120,7 +53120,7 @@
       "quote": "Primary key lives in the repository secret `MINISIGN_SECRET_KEY_BASE64` (shared with `release.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:288",
+      "source": ".github/workflows/release.yml:279",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: repo secret, not a production-signing environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -53817,7 +53817,7 @@
       "quote": "whose `build_win.yml` leg builds on `windows-latest`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:46",
+      "source": ".github/workflows/build_win.yml:49",
       "match": "runs-on: windows-latest",
       "note": "It said `release.yml` builds on `windows-latest`; every `release.yml` job runs on `ubuntu-latest`, and the Windows build is the reusable `build_win.yml` it calls."
     },

@@ -17,20 +17,23 @@ on:
         required: false
         type: boolean
         default: false
-    # Explicit secrets declaration so the caller (release.yml) can pass an
-    # explicit per-secret allowlist instead of `secrets: inherit` — keeps
-    # the macOS leg blind to Azure / minisign credentials it never uses.
+    # Signing secrets live in the `production-signing` environment (operating
+    # model M0, finding G1), not at repository level, so a workflow pushed to
+    # any other branch cannot read them. The `build` job below names that
+    # environment and reads them from it directly; the caller passes none,
+    # because it has no environment and would pass empty values. These
+    # declarations stay as the list of what this leg uses, so not required.
     secrets:
       APPLE_ID:
-        required: true
+        required: false
       APPLE_APP_SPECIFIC_PASSWORD:
-        required: true
+        required: false
       APPLE_TEAM_ID:
-        required: true
+        required: false
       MAC_CERT_P12_BASE64:
-        required: true
+        required: false
       MAC_CERT_PASSWORD:
-        required: true
+        required: false
 
 permissions:
   contents: write

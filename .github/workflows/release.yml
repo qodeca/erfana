@@ -165,16 +165,10 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # Explicit per-secret allowlist (replaces `secrets: inherit`) so the
-    # macOS leg cannot see Azure or minisign secrets it never uses. Reduces
-    # blast radius if the runner is compromised. Reusable workflow declares
-    # these in its on.workflow_call.secrets block.
-    secrets:
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
-      MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+    # No `secrets:` here: the called workflow's `build` job names the
+    # `production-signing` environment and reads the signing secrets from it
+    # (operating model M0, finding G1). This caller has no environment, so
+    # anything it passed would be empty once the secrets left repository level.
     permissions:
       contents: write
 
@@ -186,16 +180,10 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # Explicit per-secret allowlist (replaces `secrets: inherit`) so the
-    # Windows leg cannot see Apple or minisign secrets it never uses.
-    secrets:
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_CLIENT_CERTIFICATE_BASE64: ${{ secrets.AZURE_CLIENT_CERTIFICATE_BASE64 }}
-      AZURE_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.AZURE_CLIENT_CERTIFICATE_PASSWORD }}
-      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-      AZURE_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_SIGNING_ACCOUNT_NAME }}
-      AZURE_CERT_PROFILE_NAME: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+    # No `secrets:` here: the called workflow's `build` job names the
+    # `production-signing` environment and reads the signing secrets from it
+    # (operating model M0, finding G1). This caller has no environment, so
+    # anything it passed would be empty once the secrets left repository level.
     # id-token: write was previously declared here for an OIDC-federated
     # azure/login attempt. electron-builder 26 WindowsSignAzureManager does
     # not yet support AZURE_FEDERATED_TOKEN_FILE so we use cert-auth
@@ -213,6 +201,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: github.repository == 'qodeca/erfana'
+    # Reads the minisign update-signing key, so it runs in the
+    # `production-signing` environment like the build legs (finding G1).
+    environment: production-signing
     permissions:
       contents: write
     outputs:
