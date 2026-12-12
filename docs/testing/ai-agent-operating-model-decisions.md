@@ -1,0 +1,37 @@
+# Owner decisions on the AI-agent operating model
+
+Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-model.md](ai-agent-operating-model.md), 8–12 Dec 2026. These are fixed input for the next design round; where the plan document disagrees, these win.
+
+| # | Area | Decision |
+|---|---|---|
+| 1 | Goal | Both: no breaks of features that worked, and no bugs in new features. At the owner's check, bugs count as failure; taste issues do not |
+| 2 | Why | Both costs: owner time and trust, and product reputation |
+| 3 | Time | Pause new feature work until the safety system is in place |
+| 4 | Users | Outside users exist. macOS matters as much as Windows – real macOS checks before merge, not only at release |
+| 5 | Test machines | Own self-hosted runners: 2 Windows (new, set up now) and 2 Macs (`homelab-macos`), in new runner groups used only by Erfana (the existing groups do not allow public repos). More runners added when needed |
+| 6 | Repo | One public repo; no private mirror |
+| 7 | Tools | Build our own; no paid services |
+| 8 | Agent account | New GitHub account for agents, no admin rights. Commits keep the owner's name; PRs and issues show the agent account; owner approves via real GitHub reviews |
+| 9 | Speed vs proof | Proof wins. Start with at most 3 open agent PRs. If feature output drops, accept it and fix the slow parts; keep the rules |
+| 10 | Unreliable core test | All merges on that platform stop until it is fixed (no parking) |
+| 11 | Breaks | Every break, even one mentioned only in a chat, gets a GitHub issue labelled `regression`, filed by the agent before fixing |
+| 12 | Core list | About 20 must-never-break flows; an agent drafts, the owner edits; it grows with every escaped break. Full suite runs nightly |
+| 13 | Checker | A fresh Claude session that never sees the author's notes. It also approves changes to locked core tests |
+| 14 | Owner role | No code reviews. Only: UAT of new features once per release, and approving changes to the safety system itself (CI, gates, runner setup, agent settings, hooks) |
+| 15 | Daily use | Owner uses the nightly `develop` build daily, with the last release installed next to it as a fallback |
+| 16 | Owner away | Changes needing owner approval wait; other work continues |
+| 17 | Success | Within 3 months: a whole month with zero breaks of listed flows reaching the owner or a release, other breaks rare. Shown in a monthly plain-words report |
+| 18 | Hidden tests | Not now |
+| 19 | Ambition | Go beyond known practice. Full proof ready within 30 minutes of the PR opening (clock: PR opened → proof comment ready), on Windows, macOS and Linux. Visual proof: untouched screens stay pixel-identical; changed screens match the design-system cards and the spec, judged by a vision model, screenshots in the proof comment |
+| 20 | Agent team (added 12 Dec 2026, after the interview) | Many agents work at the same time, each in its own clone or worktree, each on a different feature – a team of agent developers on one project. The operating model must cover this: work split and claims, collisions on shared surfaces, merge queue and verification at scale, and breaks between two features that are each green. The 3-open-PR limit (row 9) is the starting point and grows with autonomy level and runner capacity |
+| 21 | PR cap (plan v2 Q1) | Formula: cap grows 3 → 5 → 8 by autonomy level, never above free Windows + Mac proof slots and the 30-minute target |
+| 22 | Regression proof (Q2) | Old versus new build on the same machine; masks only as owner-approved, expiring entries. Recommended option taken by Claude, owner may change |
+| 23 | Full proof scope (Q3) | Per PR: Linux full suite; Windows and macOS core flows plus affected tests. Full Windows and macOS suites run in the merge queue and nightly |
+| 24 | Clocks (Q4) | Report "opened → proof" and "ready → proof"; cap uses "ready → proof". Recommended option taken by Claude, owner may change |
+| 25 | Budget (Q5) | No fixed budget; costs decided case by case |
+| 26 | Timing tests (Q6) | The two timing tests move from the per-PR gate to the nightly old-versus-new speed check (exception to row 10) |
+| 27 | Pause work (Q7) | Approved: runner hardening and hotspot refactors as work during the feature pause |
+| 28 | Backfill (Q8) | "Never worked on Windows or macOS" backfill runs in M7; findings become `regression` issues; it does not block level 1. Recommended option taken by Claude, owner may change |
+| 29 | Hardware (owner, 12 Dec 2026) | Erfana is limited to 4 physical test machines in total: 2 Dell OptiPlex (32 GB) → Windows proof runners, and the 2 Apple Silicon Macs → macOS proof runners (assumed split; the other OptiPlex machines stay with other projects). Apple Silicon Macs: 1 MacBook Pro M1 Max 64 GB now, a second next week → macOS proof runners. 2 Intel MacBook Pros (16 and 32 GB, macOS Tahoe) are **not** used for macOS proof, because Erfana ships an Apple Silicon-only (arm64) build (`electron-builder.yml:180-186`). macOS VMs on the M1 Max machines (up to 2 per Mac under Apple's licence) only after bare-metal runs are measured stable. Which machines back the 2 existing `homelab-macos` runners is not yet checked |
+
+Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
