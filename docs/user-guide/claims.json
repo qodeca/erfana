@@ -7913,7 +7913,7 @@
       "quote": "added the required `Coverage` CI job)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:154",
+      "source": ".github/workflows/checks.yml:180",
       "match": "name: Coverage"
     },
     {
@@ -8343,7 +8343,7 @@
       "quote": "(`checks.yml` Guard 5 reads `README.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:414",
+      "source": ".github/workflows/checks.yml:440",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -8586,7 +8586,7 @@
       "quote": "| **L3 – static CI guard** (awk/grep) | `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:593",
+      "source": ".github/workflows/checks.yml:619",
       "match": "grep -qE '^[[:space:]]*extraFiles[[:space:]]*:'"
     },
     {
@@ -10478,7 +10478,7 @@
       "quote": "The `Guard - chokidar 5 p",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:116",
+      "source": ".github/workflows/checks.yml:124",
       "match": "Guard - chokidar 5 pinned, no braces in production"
     },
     {
@@ -10629,7 +10629,7 @@
       "quote": "`.github/workflows/checks.yml` **Guard 5** (release-pubkey drift detector)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:414",
+      "source": ".github/workflows/checks.yml:440",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -10719,7 +10719,7 @@
       "quote": "`checks.yml` on every push, carrying six of the seven required checks",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:90",
+      "source": ".github/workflows/checks.yml:163",
       "match": "name: Unit tests"
     },
     {
@@ -10739,7 +10739,7 @@
       "quote": "with the advisory `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:28",
+      "source": ".github/workflows/e2e-linux.yml:40",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11367,10 +11367,10 @@
       "id": "docs-ci/06",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "(skipped when a PR changes only `docs/**` or `*.md`)",
+      "quote": "both skipped when only `docs/**` or `*.md` change",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:14",
+      "source": ".github/workflows/e2e-linux.yml:25",
       "match": "- 'docs/**'",
       "note": "paths-ignore filter was undocumented"
     },
@@ -11378,11 +11378,11 @@
       "id": "docs-ci/07",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Retries 2 (`CI=1`)",
+      "quote": "Retries 0, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:39",
-      "match": "CI: '1'"
+      "source": "playwright.config.ts:26",
+      "match": "retries: 0,"
     },
     {
       "id": "docs-ci/08",
@@ -11391,7 +11391,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:47",
+      "source": ".github/workflows/e2e-linux.yml:60",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -11452,7 +11452,7 @@
       "quote": "`release-guards` gets **3** (checkout-only, awk/grep scripts, no install)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:324",
+      "source": ".github/workflows/checks.yml:350",
       "match": "timeout-minutes: 3"
     },
     {
@@ -11462,7 +11462,7 @@
       "quote": "`test` gets **20** and `coverage` **25**",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:95",
+      "source": ".github/workflows/checks.yml:103",
       "match": "timeout-minutes: 20"
     },
     {
@@ -11521,11 +11521,11 @@
       "id": "docs-ci/21",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "| `test` (Unit tests) | `npm run test:ci` | yes |",
+      "quote": "`npm run test:ci -- --shard=N/4` in four `test-shard` jobs",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:141",
-      "match": "npm run test:ci 2>&1 | tee \"$OUT\""
+      "source": ".github/workflows/checks.yml:150",
+      "match": "npm run test:ci -- --shard=${{ matrix.shard }}/4"
     },
     {
       "id": "docs-ci/22",
@@ -11534,7 +11534,7 @@
       "quote": "three steps: `npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:199",
+      "source": ".github/workflows/checks.yml:225",
       "match": "run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage"
     },
     {
@@ -11554,7 +11554,7 @@
       "quote": "| `build` (Build) | `npx electron-vite build` | yes |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:228",
+      "source": ".github/workflows/checks.yml:254",
       "match": "run: npx electron-vite build"
     },
     {
@@ -11564,7 +11564,7 @@
       "quote": "`npm run check:headers` + `pipx run --spec \"reuse[charset-normalizer]\" reuse lint`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:249",
+      "source": ".github/workflows/checks.yml:275",
       "match": "run: pipx run --spec \"reuse[charset-normalizer]\" reuse lint"
     },
     {
@@ -11584,7 +11584,7 @@
       "quote": "| `audit-signatures` (npm audit signatures) | `npm audit signatures` | no |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:300",
+      "source": ".github/workflows/checks.yml:326",
       "match": "run: npm audit signatures"
     },
     {
@@ -11594,7 +11594,7 @@
       "quote": "Its checkout uses `fetch-depth: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:333",
+      "source": ".github/workflows/checks.yml:359",
       "match": "fetch-depth: 0"
     },
     {
@@ -11604,7 +11604,7 @@
       "quote": "`npm run typecheck` + `npm run design -- --check` + `npm run test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:283",
+      "source": ".github/workflows/checks.yml:309",
       "match": "run: npm run test:main"
     },
     {
@@ -11684,7 +11684,7 @@
       "quote": "reads the installed `chokidar/package.json` and fails unless it is exactly `5.0.0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:120",
+      "source": ".github/workflows/checks.yml:129",
       "match": "if [ \"$ACTUAL\" != \"5.0.0\" ]; then"
     },
     {
@@ -11694,7 +11694,7 @@
       "quote": "then fails if `npm ls braces --omit=dev --all --parseable` prints anything",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:124",
+      "source": ".github/workflows/checks.yml:133",
       "match": "BRACES=$(npm ls braces --omit=dev --all --parseable"
     },
     {
@@ -11704,7 +11704,7 @@
       "quote": "tees vitest output and fails the job on any `deprecated` / `DEPnnn` line",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:145",
+      "source": ".github/workflows/checks.yml:154",
       "match": "UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+'"
     },
     {
@@ -11852,11 +11852,11 @@
       "id": "docs-ci/54",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Playwright retries twice on CI (`retries: process.env.CI ? 2 : 0`)",
+      "quote": "Playwright has no retries, CI included (`retries: 0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:31",
-      "match": "retries: process.env.CI ? 2 : 0"
+      "source": "playwright.config.ts:26",
+      "match": "retries: 0,"
     },
     {
       "id": "docs-build-readme/01",
@@ -12683,7 +12683,7 @@
       "quote": "the step named `Guard - no forbidden entitlements` in the `release-guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:359",
+      "source": ".github/workflows/checks.yml:385",
       "match": "- name: Guard - no forbidden entitlements"
     },
     {
@@ -12693,7 +12693,7 @@
       "quote": "`checks.yml` has a guard that fails the build if any workflow references it or `altool`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:392",
+      "source": ".github/workflows/checks.yml:418",
       "match": "'\\bAZ_CLIENT_SECRET\\b|\\baltool\\b'"
     },
     {
@@ -12703,7 +12703,7 @@
       "quote": "Guard 5 has a third leg for `README.md`, but it is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:466",
       "match": "if [ -n \"$README\" ] && [ \"$CANONICAL\" != \"$README\" ]; then"
     },
     {
@@ -13058,7 +13058,7 @@
       "quote": "Windows CI **exists**: `.github/workflows/checks.yml` runs a `windows-checks` job on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:253",
+      "source": ".github/workflows/checks.yml:279",
       "match": "runs-on: windows-latest"
     },
     {
@@ -13650,7 +13650,7 @@
       "quote": "which runs one pass per config with a 25-minute timeout",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:159",
+      "source": ".github/workflows/checks.yml:185",
       "match": "timeout-minutes: 25"
     },
     {
@@ -13680,7 +13680,7 @@
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:142",
+      "source": "playwright.config.ts:135",
       "match": "name: 'bench',"
     },
     {
@@ -13701,7 +13701,7 @@
       "quote": "The one E2E run on CI is the advisory `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:28",
+      "source": ".github/workflows/e2e-linux.yml:40",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -13722,7 +13722,7 @@
       "quote": "**E2E test files** (a selection of the 84 specs in `e2e/`",
       "status": "verified",
       "evidence": "app",
-      "source": "playwright.config.ts:68",
+      "source": "playwright.config.ts:61",
       "match": "testMatch: '**/*.e2e.ts',",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -13773,7 +13773,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:134",
+      "source": "playwright.config.ts:127",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13864,7 +13864,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:60",
+      "source": "playwright.config.ts:53",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13874,7 +13874,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:169",
+      "source": "playwright.config.ts:162",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13954,21 +13954,21 @@
       "id": "testing-e2e-debugging/05",
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
-      "quote": "Traces captured on the first retry only (`trace: 'on-first-retry'`",
+      "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:62",
-      "match": "trace: 'on-first-retry',"
+      "source": "playwright.config.ts:55",
+      "match": "trace: 'retain-on-failure',"
     },
     {
       "id": "testing-e2e-debugging/06",
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
-      "quote": "Playwright `retries: process.env.CI ? 2 : 0` for the `electron` project",
+      "quote": "Playwright `retries: 0` everywhere, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:31",
-      "match": "retries: process.env.CI ? 2 : 0,"
+      "source": "playwright.config.ts:26",
+      "match": "retries: 0,"
     },
     {
       "id": "testing-e2e-debugging/07",
@@ -14787,7 +14787,7 @@
       "quote": "`playwright.config.ts` in the project root configures six Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:162",
+      "source": "playwright.config.ts:155",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14818,7 +14818,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:69",
+      "source": "playwright.config.ts:62",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14828,7 +14828,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:166",
+      "source": "playwright.config.ts:159",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14838,7 +14838,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:170",
+      "source": "playwright.config.ts:163",
       "match": "animations: 'disabled',"
     },
     {
@@ -14940,7 +14940,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:146",
+      "source": "playwright.config.ts:139",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15042,7 +15042,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:133",
+      "source": "playwright.config.ts:126",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -21472,7 +21472,7 @@
       "quote": "the `Guard - release pubkey drift across docs` step (Guard 5) of the `Release readiness guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:422",
+      "source": ".github/workflows/checks.yml:448",
       "match": "- name: Guard - release pubkey drift across docs"
     },
     {
@@ -21482,7 +21482,7 @@
       "quote": "its step name at `:349` (`:418` on 2026-10-29)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:422",
+      "source": ".github/workflows/checks.yml:448",
       "match": "- name: Guard - release pubkey drift across docs",
       "note": "The 'today' line numbers had drifted to :418"
     },
@@ -21587,7 +21587,7 @@
       "quote": "(the `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:252",
+      "source": ".github/workflows/checks.yml:278",
       "match": "name: Windows checks"
     },
     {
@@ -21647,7 +21647,7 @@
       "quote": "`npx vitest --run --config vitest.preload.config.ts --project preload --coverage`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:206",
+      "source": ".github/workflows/checks.yml:232",
       "match": "run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage",
       "note": "Config files were renamed to vitest.*.config.ts"
     },
@@ -22449,7 +22449,7 @@
       "quote": "runs an advisory `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:253",
+      "source": ".github/workflows/checks.yml:279",
       "match": "runs-on: windows-latest"
     },
     {
@@ -22829,7 +22829,7 @@
       "quote": "runs a `windows-checks` job on `windows-latest` (typecheck + `npm run design -- --check` + `npm run test:main`, `shell: bash`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:283",
+      "source": ".github/workflows/checks.yml:309",
       "match": "run: npm run test:main"
     },
     {
@@ -23244,7 +23244,7 @@
       "quote": "Added a `windows-checks` job to `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:251",
+      "source": ".github/workflows/checks.yml:277",
       "match": "windows-checks:"
     },
     {
@@ -24074,7 +24074,7 @@
       "quote": "typecheck + `test:main` + `npm run design -- --check` on every push",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:280",
+      "source": ".github/workflows/checks.yml:306",
       "match": "run: npm run design -- --check"
     },
     {
@@ -25796,7 +25796,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:68",
+      "source": "playwright.config.ts:61",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -46622,7 +46622,7 @@
       "quote": "The `Guard - chokidar 5 pinned, no braces in production` step in `checks.yml` fails CI",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:116",
+      "source": ".github/workflows/checks.yml:124",
       "match": "- name: Guard - chokidar 5 pinned, no braces in production"
     },
     {
@@ -48128,7 +48128,7 @@
       "quote": "| `windows-checks` (Windows checks) |",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:252",
+      "source": ".github/workflows/checks.yml:278",
       "match": "name: Windows checks",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Windows checks is not a required context on main or develop"
     },
@@ -48139,7 +48139,7 @@
       "quote": "**Required status checks on `main`** (seven): `Lint`, `Typecheck`, `Unit tests`, `Build`, `License compliance`, `Coverage`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:154",
+      "source": ".github/workflows/checks.yml:180",
       "match": "name: Coverage",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48150,7 +48150,7 @@
       "quote": "`npm audit signatures`, `Release readiness guards`, and `Windows checks` run on every push but are not required to merge",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:322",
+      "source": ".github/workflows/checks.yml:348",
       "match": "name: Release readiness guards",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48161,7 +48161,7 @@
       "quote": "`develop` requires the same seven (strict mode), set up with the agent pipeline in PR #136; administrators are **not** enforced there",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:90",
+      "source": ".github/workflows/checks.yml:163",
       "match": "name: Unit tests",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48336,7 +48336,7 @@
       "quote": "Required status checks (strict mode — branch must be up to date before merge), read live from the API on **2026-08-23**",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:235",
+      "source": ".github/workflows/checks.yml:261",
       "match": "name: License compliance",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48358,7 +48358,7 @@
       "quote": "`npm audit signatures` and `Release readiness guards` are **not** required checks",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:286",
+      "source": ".github/workflows/checks.yml:312",
       "match": "name: npm audit signatures",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48499,7 +48499,7 @@
       "quote": "`Windows checks` is advisory; `e2e` is intentionally excluded until stable",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:257",
+      "source": ".github/workflows/checks.yml:283",
       "match": "from branch-protection required checks until proven stable, mirroring",
       "note": "The Windows checks job comment records it is excluded from required checks, mirroring how e2e is kept out (next line)"
     },
@@ -52358,7 +52358,7 @@
       "quote": "the leg is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:466",
       "match": "if [ -n \"$README\" ]"
     },
     {
@@ -52489,7 +52489,7 @@
       "quote": "run on CI only in the advisory `E2E (Linux, xvfb)` job on pull requests, which blocks nothing",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:40",
+      "source": ".github/workflows/e2e-linux.yml:53",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
@@ -53868,7 +53868,7 @@
       "quote": "This is the same command the CI job runs.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:283",
+      "source": ".github/workflows/checks.yml:309",
       "match": "run: npm run test:main"
     },
     {
@@ -54565,7 +54565,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:166",
+      "source": "playwright.config.ts:159",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {
@@ -54575,7 +54575,7 @@
       "quote": "running `typecheck + design-sync check + test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:283",
+      "source": ".github/workflows/checks.yml:309",
       "match": "run: npm run test:main"
     },
     {

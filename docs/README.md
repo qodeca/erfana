@@ -100,8 +100,9 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [E2E Lessons Learned](./testing/e2e-lessons-learned.md) - Hard-won testing insights
   - [Quick Checks](./testing/quick-checks.md) - Minimal Terminal/Watcher smoke checks
   - [AI regression root cause](./testing/ai-regression-root-cause.md) - Why agent changes break working features despite the test suite
-  - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v3: autonomous agent team that must prove its work
+  - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v4: autonomous agent team that must prove its work
   - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
+  - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
 ### Troubleshooting
