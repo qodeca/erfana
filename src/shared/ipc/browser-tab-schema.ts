@@ -36,6 +36,7 @@ import {
   urlString
 } from './browser-tab-base-schema'
 import { OriginPartsSchema } from './browser-tab-state-schema'
+import { WIDTH_PRESET_IDS } from '../browser/widthPresets'
 
 export {
   BROWSER_FIND_MAX_CHARS,
@@ -124,7 +125,7 @@ export const FindRequestSchema = z
   .strict()
 export const StopFindRequestSchema = tabOnly
 export const ZoomRequestSchema = z.object({ tabId: BrowserTabIdSchema, step: z.enum(['in', 'out', 'reset']) }).strict()
-export const WidthPresetRequestSchema = z.object({ tabId: BrowserTabIdSchema, preset: z.enum(['phone', 'tablet', 'full']) }).strict()
+export const WidthPresetRequestSchema = z.object({ tabId: BrowserTabIdSchema, preset: z.enum(WIDTH_PRESET_IDS) }).strict()
 export const DevToolsRequestSchema = z
   .object({ tabId: BrowserTabIdSchema, inspectAt: z.object({ x: px, y: px }).strict().optional() })
   .strict()

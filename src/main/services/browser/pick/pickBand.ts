@@ -46,8 +46,10 @@ export interface BandPlacement {
   readonly clip: Box
   /** The page view; the element box is relative to its top-left. */
   readonly view: Box
-  /** The page's zoom factor: CSS px × zoom = DIP. */
+  /** DIP per page CSS px: the page's zoom factor times its shrink-to-fit scale (#497) times the pinch scale (#499). */
   readonly zoom: number
+  /** Where the view's top-left is in the page's layout viewport (CSS px): the pinch pan (`pageGeometry.ts`); absent: 0, 0. */
+  readonly offset?: { readonly x: number; readonly y: number }
 }
 
 /** The native surface the band is drawn on. */
@@ -246,9 +248,10 @@ export class OutlineBand {
 /** `box` (top-level viewport, CSS px) in the surface's coordinates (DIP). */
 function inSurface(box: Box, placement: BandPlacement): Box {
   const zoom = placement.zoom > 0 ? placement.zoom : 1
+  const offset = placement.offset ?? { x: 0, y: 0 }
   return {
-    x: placement.view.x - placement.clip.x + box.x * zoom,
-    y: placement.view.y - placement.clip.y + box.y * zoom,
+    x: placement.view.x - placement.clip.x + (box.x - offset.x) * zoom,
+    y: placement.view.y - placement.clip.y + (box.y - offset.y) * zoom,
     width: box.width * zoom,
     height: box.height * zoom
   }

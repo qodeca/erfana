@@ -9,6 +9,7 @@
  */
 
 import { PICK_PAGE_FUNCTIONS } from './cdpPickFunctions'
+import { DEVICE_PROFILES, type DeviceProfile, type DeviceProfileId } from '../../../../shared/browser/deviceProfiles'
 
 /** A function Erfana may run in a page through `Runtime.callFunctionOn`. */
 export interface CdpPageFunction {
@@ -55,6 +56,98 @@ export const AUTO_ATTACH_PARAMS = Object.freeze({ autoAttach: true, waitForDebug
 
 /** The only `Runtime.evaluate` parameters: the hang probe (025-FR-056). */
 export const HANG_PROBE_EVALUATE_PARAMS = Object.freeze({ expression: '0', returnByValue: true, silent: true })
+
+/**
+ * The device-facts read (#499, 025-FR-013): what the page reports as its
+ * screen, pixel ratio, user agent, touch points and viewport, in this order.
+ * Run in Erfana's isolated world (`contextId` required, added per call), never
+ * while the page is frozen (ADR 0008).
+ */
+export const DEVICE_FACTS_EXPRESSION =
+  '[screen.width, screen.height, devicePixelRatio, navigator.userAgent, navigator.maxTouchPoints, innerWidth, innerHeight]'
+
+/** The pinned `Runtime.evaluate` flags of the device-facts read, without its `contextId`. */
+export const DEVICE_FACTS_EVALUATE_PARAMS = Object.freeze({
+  expression: DEVICE_FACTS_EXPRESSION,
+  returnByValue: true,
+  awaitPromise: false,
+  silent: true
+})
+
+/** The device-facts read in the isolated world `contextId`. */
+export function deviceFactsEvaluateParams(contextId: number): Readonly<typeof DEVICE_FACTS_EVALUATE_PARAMS & { contextId: number }> {
+  return Object.freeze({ ...DEVICE_FACTS_EVALUATE_PARAMS, contextId })
+}
+
+/**
+ * The smallest fit scale ever sent (#499 plan § 1.7, QG-4b X7). Below it the
+ * page view is detached instead, so the allow-list can refuse anything
+ * smaller.
+ */
+export const MIN_FIT_SCALE = 0.05
+
+/** `Emulation.setDeviceMetricsOverride` without `scale`, as Chrome's device mode sends it (`dontSetVisibleSize`: the page draws inside its own view only). */
+export interface DeviceMetricsBase {
+  readonly width: number
+  readonly height: number
+  readonly deviceScaleFactor: number
+  readonly mobile: true
+  readonly screenWidth: number
+  readonly screenHeight: number
+  readonly positionX: 0
+  readonly positionY: 0
+  readonly dontSetVisibleSize: true
+  readonly screenOrientation: DeviceProfile['screenOrientation']
+}
+
+function metricsBase(profile: DeviceProfile): DeviceMetricsBase {
+  return Object.freeze({
+    width: profile.width,
+    height: profile.height,
+    deviceScaleFactor: profile.deviceScaleFactor,
+    mobile: true,
+    screenWidth: profile.width,
+    screenHeight: profile.height,
+    positionX: 0,
+    positionY: 0,
+    dontSetVisibleSize: true,
+    screenOrientation: Object.freeze({ ...profile.screenOrientation })
+  })
+}
+
+/**
+ * The only device metrics, by profile – two devices, each portrait and landscape, every base with its own
+ * size, screen and orientation; the allow-list adds `scale` in [{@link MIN_FIT_SCALE}, 1].
+ */
+export const DEVICE_METRICS_BASE: Readonly<Record<DeviceProfileId, DeviceMetricsBase>> = Object.freeze({
+  phone: metricsBase(DEVICE_PROFILES.phone),
+  phoneLandscape: metricsBase(DEVICE_PROFILES.phoneLandscape),
+  tablet: metricsBase(DEVICE_PROFILES.tablet),
+  tabletLandscape: metricsBase(DEVICE_PROFILES.tabletLandscape)
+})
+
+/** The `Emulation.setDeviceMetricsOverride` parameters for `profile` at `scale`. */
+export function deviceMetricsParams(profile: DeviceProfileId, scale: number): Readonly<DeviceMetricsBase & { scale: number }> {
+  return Object.freeze({ ...DEVICE_METRICS_BASE[profile], scale })
+}
+
+/** `Emulation.setTouchEmulationEnabled`: on with one touch point (DevTools' value), or off. */
+export const TOUCH_ON = Object.freeze({ enabled: true, maxTouchPoints: 1 })
+export const TOUCH_OFF = Object.freeze({ enabled: false })
+
+/** `Emulation.setEmitTouchEventsForMouse`: mouse input becomes touch, as in DevTools' mobile mode, or not. */
+export const EMIT_ON = Object.freeze({ enabled: true, configuration: 'mobile' })
+export const EMIT_OFF = Object.freeze({ enabled: false })
+
+/**
+ * `Page.captureScreenshot` of the device-size image (#499 plan § 3): PNG, no clip (a clip hung for 5 s), no
+ * beyond-viewport capture. Sent only while the page view is out of the window – the capture draws the page at
+ * device size for a moment – and never while the page is frozen.
+ */
+export const DEVICE_SCREENSHOT_PARAMS = Object.freeze({ format: 'png' })
+
+/** `Emulation.setSafeAreaInsetsOverride` as DevTools sends it by default: every inset 0 (probe P9). */
+export const SAFE_AREA_PARAMS = Object.freeze({ insets: Object.freeze({}) })
 
 /** `Network.enable` with every body buffer at zero (ADR 0007 decision 2). */
 export const NETWORK_ENABLE_PARAMS = Object.freeze({ maxTotalBufferSize: 0, maxResourceBufferSize: 0, maxPostDataSize: 0 })

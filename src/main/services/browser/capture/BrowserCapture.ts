@@ -22,6 +22,7 @@ import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { ChainEntry, ElementChain } from '../pick/pickElement'
 import type { Box } from '../pick/pickGeometry'
 import type { CaptureElement, CaptureMoment } from './captureRender'
+import type { Bitmap } from './captureImage'
 import type { ElementFacts } from './captureFacts'
 import type { SourceHints } from './sourceHints'
 import { elementText, sourceLine } from './pickDetails'
@@ -60,6 +61,8 @@ export class BrowserCapture {
   written: readonly string[] = []
   /** A write in flight: a second submit joins it, so each confirmation writes once (025-FR-031). */
   writing: Promise<unknown> | null = null
+  /** The device-size image taken after the menu showed (#499), or `null` – the moment's own image stays. */
+  private deviceImage: Promise<Bitmap | null> = Promise.resolve(null)
 
   constructor(
     readonly id: string,
@@ -69,6 +72,17 @@ export class BrowserCapture {
   ) {
     this.firstIndex = chain.entries.length - 1
     this.current = this.firstIndex
+  }
+
+  /** The device-size image that replaces the moment's view-size one in the files (#499 plan § 3). Never rejects. */
+  setDeviceImage(image: Promise<Bitmap | null>): void {
+    this.deviceImage = image.catch(() => null)
+  }
+
+  /** The moment the files are rendered from: the device-size image when one was taken, else the moment as picked. */
+  async renderMoment(): Promise<CaptureMoment> {
+    const image = await this.deviceImage
+    return image === null || image.width <= 0 || image.height <= 0 ? this.moment : { ...this.moment, image }
   }
 
   get index(): number {

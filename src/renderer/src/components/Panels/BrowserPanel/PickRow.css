@@ -267,8 +267,38 @@
   cursor: pointer;
 }
 
+/* The shrink-to-fit scale (#497) stays at every width: it is why the page looks small. */
+.erf-brw-width__scale {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Device mode could not start (#499): the note says the page shows the preset width only. */
+.erf-brw-width__note {
+  color: var(--color-text-secondary);
+}
+
+/* Phone landscape and Tablet landscape (#499 addition): the portrait icon turned as the device is held, at window.orientation 90 –
+   on the width button and in the Page width menu items (WidthPresetIcon), which open in the portal, so the rule is unscoped. */
+.erf-brw-width__icon--landscape {
+  transform: rotate(-90deg);
+}
+
 .erf-brw-width:hover {
   background: var(--color-bg-hover-solid);
+}
+
+/* While a pick menu or dialog is open (#499): reached by the keyboard, does nothing (Buttons card). */
+.erf-brw-width[aria-disabled='true'] > * {
+  opacity: var(--opacity-disabled);
+}
+
+.erf-brw-width[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.erf-brw-width[aria-disabled='true']:hover {
+  background: transparent;
 }
 
 .erf-brw-width:focus-visible {

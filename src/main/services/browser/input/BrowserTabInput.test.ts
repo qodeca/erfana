@@ -383,6 +383,52 @@ describe('focus and the first-click rule', () => {
     expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
   })
 
+  it('a page blur after Erfana took the page out of its window under an open pick panel is the keyboard moving to the panel: the panel and its capture stay', () => {
+    let inWindow = true
+    input = make('darwin', { pageInWindow: () => inWindow })
+    loadAndFocus()
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    expect(input.state()).toMatchObject({ focus: 'page', surface: 'menu' })
+    // The still image covers the page: the view leaves the window and its keyboard goes to Erfana's own window
+    // (`BrowserTab.keepKeyboardInWindow`) before the renderer's toolbar report arrives.
+    inWindow = false
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    expect(onEffect).not.toHaveBeenCalledWith({ type: 'discardCapture' })
+    expect(events.pageFocus).toHaveBeenLastCalledWith(false)
+    // The renderer's report finds the toolbar focused; focus that really leaves the tab still closes the panel.
+    input.reportToolbarFocus(true)
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    input.reportToolbarFocus(false)
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('a page blur with no pick surface open, or with the page still in its window, is focus leaving the tab', () => {
+    let inWindow = false
+    input = make('darwin', { pageInWindow: () => inWindow })
+    loadAndFocus()
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state().focus).toBe('out')
+
+    inWindow = true
+    contents.focused = true
+    contents.emit('focus')
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
   it('routes the blur of a document that committed with no focus hand-over (macOS), and of a page with no main frame', () => {
     loadAndFocus()
     contents.mainFrame = { processId: 9, routingId: 8 }

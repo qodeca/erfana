@@ -23,7 +23,10 @@
  *   coordinates map to the top-level viewport through the owner's content
  *   quad (`DOM.getBoxModel`'s `content`: inside the border and padding,
  *   transformed frames included) and the frame's
- *   own viewport size (`Page.getLayoutMetrics`), composed up the chain.
+ *   own viewport size (`Page.getLayoutMetrics`), composed up the chain,
+ *   then shifted by the top document's pinch pan: the engine answers the top
+ *   session's box models relative to the visual viewport, and pick mode's
+ *   one space is the layout viewport (`pageGeometry.ts`, #499).
  */
 import { isRecord } from '../cdp/cdpTypes'
 import type { CdpTargetInfo } from '../cdp/cdpSessionTypes'
@@ -38,6 +41,17 @@ export interface PickFrame {
   readonly url: string
   readonly origin: string
 }
+
+/** The top document's pinch pan (visual viewport offset in the layout viewport, CSS px). */
+export interface PinchPan {
+  readonly offsetX: number
+  readonly offsetY: number
+}
+
+/** Reads the top document's {@link PinchPan}; never rejects. */
+export type PinchPanReader = () => Promise<PinchPan>
+
+const NO_PAN: PinchPanReader = async () => ({ offsetX: 0, offsetY: 0 })
 
 /** Longest frame chain followed (a pathological nesting depth). */
 const MAX_FRAME_DEPTH = 64
@@ -78,7 +92,8 @@ export class PickFrames {
 
   constructor(
     private readonly cdp: PickCdp,
-    private readonly reader: PickReader
+    private readonly reader: PickReader,
+    private readonly topPan: PinchPanReader = NO_PAN
   ) {
     this.unsubscribe = cdp.on('protocolEvent', (event) => {
       if (event.method !== 'Target.attachedToTarget' || !isRecord(event.params)) return
@@ -220,11 +235,13 @@ export class PickFrames {
   }
 
   /**
-   * The map from `sessionKey`'s coordinates to the top-level viewport's,
-   * through each out-of-process owner's content quad. Throws when a link of
+   * The map from `sessionKey`'s coordinates to the top-level layout viewport's,
+   * through each out-of-process owner's content quad and the top document's
+   * pinch pan. Throws when a link of
    * the chain cannot be read (a frame going away mid-read).
    */
   async toView(sessionKey: string): Promise<Affine> {
+    const pan = this.topPan()
     let map = IDENTITY
     let key = sessionKey
     for (let depth = 0; key !== TOP_SESSION && depth < MAX_FRAME_DEPTH; depth++) {
@@ -238,7 +255,8 @@ export class PickFrames {
       map = composeAffine(step, map)
       key = parentKey
     }
-    return map
+    const { offsetX, offsetY } = await pan
+    return composeAffine({ ...IDENTITY, e: offsetX, f: offsetY }, map)
   }
 
   /** {@link toView} and the frame viewport's bounding box in the top-level viewport. */

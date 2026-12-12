@@ -31,6 +31,8 @@ export const BROWSER_TEST_IDS = {
   PICK_STATUS: 'browser-pick-status',
   /** The tab's hidden polite region for pick and send (design § Announcements, M-45). */
   PICK_ANNOUNCER: 'browser-pick-announcer',
+  /** The tab's hidden polite region for page-width changes (design § Announcements, #499 addition). */
+  WIDTH_ANNOUNCER: 'browser-width-announcer',
   /** The toolbar tooltip, drawn inside the pick row's band (025-AC-065). */
   TOOLBAR_TOOLTIP: 'browser-toolbar-tooltip',
   /** The page's still image in the page area. */

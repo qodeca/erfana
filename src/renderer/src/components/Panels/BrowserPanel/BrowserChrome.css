@@ -109,8 +109,3 @@
   flex: none;
 }
 
-/* Keeps the Page width labels aligned where the selected item shows its check. */
-.erf-brw-more__blank {
-  display: inline-block;
-  width: var(--icon-size-xs);
-}

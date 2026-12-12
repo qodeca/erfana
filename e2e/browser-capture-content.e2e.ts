@@ -35,7 +35,7 @@ import { promisify } from 'node:util'
 import sharp from 'sharp'
 import { test, expect } from './fixtures/browserHarness'
 import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
-import { listItems, parseContextFile, parseNumbers, type ParsedContextFile } from './fixtures/browser/contextFile.parse'
+import { imageScaleOf, listItems, parseContextFile, parseNumbers, type ParsedContextFile } from './fixtures/browser/contextFile.parse'
 import { BrowserSendUi, CAPTURES_REL, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
 import { appMainLogPath, LogTail } from './fixtures/logTail'
 
@@ -222,11 +222,14 @@ test.describe('025-AC-033 the context file', () => {
     const { parsed, text } = await capture(send, agent, '#save-label', at)
     const { facts, sections } = parsed
 
-    expect(facts['Schema version']).toBe('1')
+    expect(facts['Schema version']).toBe('2')
     expect(facts['Captured at']).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d$/)
     expect(facts['Viewport']).toMatch(/^\d+ × \d+ CSS px$/)
     expect(facts['Width preset']).toBe('Full width')
     expect(Number(facts['Device pixel ratio'])).toBeGreaterThan(0)
+    // #499 schema 2: at Full width no device is emulated, and the image scale is the page's own ratio.
+    expect(facts['Device']).toBe('desktop, no device emulation')
+    expect(imageScaleOf(facts)).toBeCloseTo(Number(facts['Device pixel ratio']), 1)
     const elementBox = parseNumbers(facts['Element box (top-level viewport, CSS px)'])
     for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(elementBox[key] - box[key])).toBeLessThanOrEqual(1)
     expect(facts['Element box (own frame, CSS px)']).toBe(facts['Element box (top-level viewport, CSS px)'])
@@ -389,7 +392,7 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
         const parsed = parseContextFile(files.context)
         const screenshot = path.join(send.projectRoot, files.screenshotPath)
         const crop = path.join(send.projectRoot, files.cropPath)
-        const dpr = Number(parsed.facts['Device pixel ratio'])
+        const dpr = imageScaleOf(parsed.facts)
         expect(dpr).toBe(scale)
         const [vw, vh] = parsed.facts['Viewport'].split(' ')[0] === '' ? [0, 0] : parsed.facts['Viewport'].replace(' CSS px', '').split(' × ').map(Number)
         const shot = await readPng(screenshot)
@@ -458,7 +461,7 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     const canvasPoint = { x: Math.round(canvasBox.x + canvasBox.width - 20), y: Math.round(canvasBox.y + 20) }
     const canvas = await capture(send, agent, '#canvas', canvasPoint)
     expect(parseNumbers(canvas.parsed.facts['Pick point (top-level viewport, CSS px)'])).toEqual(canvasPoint)
-    await crosshairAt(canvas.screenshot, canvasPoint, Number(canvas.parsed.facts['Device pixel ratio']))
+    await crosshairAt(canvas.screenshot, canvasPoint, imageScaleOf(canvas.parsed.facts))
 
     // A canvas pick by the second Ctrl/Cmd+E with the mouse still: the crosshair is at the mouse.
     const driver = await send.driver()
@@ -478,19 +481,19 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     const byKey = await send.explainAndRead(agent)
     const byKeyFacts = parseContextFile(byKey.context).facts
     expect(parseNumbers(byKeyFacts['Pick point (top-level viewport, CSS px)'])).toEqual(stillPoint)
-    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), stillPoint, Number(byKeyFacts['Device pixel ratio']))
+    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), stillPoint, imageScaleOf(byKeyFacts))
 
     await send.load(browserServers.sites.static.url('/shadow.html'))
     const shadow = await capture(send, agent, '#closed-host')
     // The recorded pick point is the point clicked: a miss here is the pick, not the crosshair drawing.
     expect(parseNumbers(shadow.parsed.facts['Pick point (top-level viewport, CSS px)'])).toEqual(shadow.point)
-    await crosshairAt(shadow.screenshot, shadow.point, Number(shadow.parsed.facts['Device pixel ratio']))
+    await crosshairAt(shadow.screenshot, shadow.point, imageScaleOf(shadow.parsed.facts))
 
     await send.load(browserServers.sites.static.url('/elements.html'))
     try {
       await send.fault('armEmptyCaptures', 1)
       const retried = await capture(send, agent, '#save-label')
-      expect(retried.parsed.facts['Schema version']).toBe('1')
+      expect(retried.parsed.facts['Schema version']).toBe('2')
       expect((await fs.stat(retried.screenshot)).size).toBeGreaterThan(0)
 
       // The retry comes back empty too: the 025-FR-046 path – a toast naming why, no menu, pick mode still on, nothing written.

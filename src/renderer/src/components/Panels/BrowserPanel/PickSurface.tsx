@@ -19,6 +19,7 @@ import type { BrowserPick } from './useBrowserPick'
 export interface PickSurfaceProps {
   readonly pick: BrowserPick
   readonly image: StillBitmap | null
+  /** How large the page is drawn, in percent: its zoom times the shrink-to-fit scale (`drawnPercent`). */
   readonly zoomPercent: number
   /** The target button for the panel and the dialog. */
   readonly target: React.ReactNode

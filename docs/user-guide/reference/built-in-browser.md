@@ -13,6 +13,7 @@ A browser tab shows a web page, your dev server or a project HTML file inside Er
 - [Address bar](#address-bar)
 - [Navigation and the More menu](#navigation-and-the-more-menu)
 - [Pick and send](#pick-and-send)
+- [Page width presets](#page-width-presets)
 - [Permissions and sign-in](#permissions-and-sign-in)
 - [Keyring notices on Linux](#keyring-notices-on-linux)
 - [Pop-ups](#pop-ups)
@@ -57,9 +58,53 @@ After a send, the element you sent flashes briefly with an outline on the live p
 
 Starting pick mode keeps hover content open, whether you start it with **Pick element** or with <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>: a menu or tooltip the pointer is over stays shown, so you can hover it open and select the item to pick it.
 
-The target button at the end of the row names the terminal that receives the send. When no agent seems to run there, Erfana stops before sending: **No agent is running in** that terminal shows with **Choose terminal**, and with no terminal open, **Open terminal**. When Erfana sees another program or cannot tell, it asks whether to **Send anyway**. The check looks only at which program runs in front in the terminal: any program that is not a shell counts as an agent, even a dev server, and Erfana does not notice an agent that is busy or waiting on a permission question – keep the target on the terminal where your agent waits for input. The **Page width** button in the same row sets the page to **Phone width (390px)**, **Tablet width (768px)** or **Full width**, so you can pick in that layout. The presets set the width only: they do not turn on touch input or a mobile user agent – use device mode in **DevTools** for that.
+The target button at the end of the row names the terminal that receives the send. When no agent seems to run there, Erfana stops before sending: **No agent is running in** that terminal shows with **Choose terminal**, and with no terminal open, **Open terminal**. When Erfana sees another program or cannot tell, it asks whether to **Send anyway**. The check looks only at which program runs in front in the terminal: any program that is not a shell counts as an agent, even a dev server, and Erfana does not notice an agent that is busy or waiting on a permission question – keep the target on the terminal where your agent waits for input. The **Page width** button in the same row sets the page to **Phone width (390px)**, **Phone landscape (844px)**, **Tablet width (768px)**, **Tablet landscape (1024px)** or **Full width**, so you can pick in that layout. Phone and Tablet copy Chrome's device mode – see [Page width presets](#page-width-presets).
 
 The text of a page goes to the agent as data, inside a fenced block, never as part of your instruction. A page can still carry hidden instructions – see [browser data handling](browser-data-handling.md#risks).
+
+## Page width presets
+
+**Phone width (390px)** and **Tablet width (768px)** make the page behave like Chrome's device mode for one fixed device each; **Phone landscape (844px)** and **Tablet landscape (1024px)** are the same devices turned sideways. **Full width** is the normal browser.
+
+| Preset | Device | Screen (CSS pixels) | Pixel ratio |
+|---|---|---|---|
+| Phone width (390px) | iPhone 12 Pro | 390 × 844 | 3 |
+| Phone landscape (844px) | iPhone 12 Pro, turned | 844 × 390 | 3 |
+| Tablet width (768px) | iPad Mini | 768 × 1024 | 2 |
+| Tablet landscape (1024px) | iPad Mini, turned | 1024 × 768 | 2 |
+
+At Phone and Tablet the page gets the device's user agent (the name a browser gives sites) and the matching client hints, a mobile layout that follows the page's `viewport` tag, the device's screen size and pixel ratio, and touch support. Your mouse then works like a finger: a click is a tap and a drag scrolls the page. Hovering without a button does nothing, and the mouse wheel still scrolls. Many sites use these to choose their phone layout.
+
+**What happens when you choose a preset.** Erfana switches the tab and reloads the page once, so the site sends what it sends to that device. If the page asks before you leave it, answer **Stay** to keep the old preset. On a page that came from a submitted form, Erfana changes the preset without reloading, because a reload would not send the form again – reload the page yourself to see what the server sends to the new device. On an empty tab or one of Erfana's own pages, the preset applies to the next page you load. A preset change also resets the page zoom to 100%.
+
+Switching between Phone width and Phone landscape, or between the two Tablet presets, turns the device without reloading the page, as Chrome does – the page gets its orientation and resize events, and its zoom stays. For a moment while it turns, the page can look cropped at the edge of its area. Each item in the Page width menu says what choosing it will do: reload the page, turn the device without a reload, or apply to the next page.
+
+New tabs and pop-ups opened from the page start at **Full width**, and presets are not kept when you restart Erfana.
+
+**Fit to the panel.** When the panel is smaller than the device, Erfana draws the whole device smaller to fit and shows the scale in percent next to the preset. The page still sees the full device size. Resizing the panel changes only the scale and does not reload the page.
+
+**Full width** removes the emulation, goes back to Erfana's normal browser identity and reloads once. A site that sent the phone to a mobile address (for example one starting with `m.`) keeps you there – open the desktop address yourself.
+
+**Tablet is an older iPad.** A real iPad with iPadOS 13 or later tells sites it is a Mac. Chrome's iPad Mini device, which Erfana copies, uses the older iPad identity, so a site may show a tablet layout here that a real iPad would not.
+
+**Not emulated.** This is Chrome's engine with a device's values, not Safari:
+
+- Safari-only features, such as `GestureEvent`, `navigator.standalone` and `-webkit-touch-callout`.
+- `navigator.vendor` and `window.chrome` stay Chrome's, and `navigator.platform` stays your computer's.
+- Browser toolbars: the page's height is the full device height.
+- The on-screen keyboard and multi-touch.
+- Other devices.
+- A page's own orientation lock (`screen.orientation.lock()`): Erfana turns the device anyway.
+- The notch and the safe-area insets: they are 0 in both orientations.
+- Text sizing as iOS does it (Chrome's own text autosizing stays on).
+
+**Picking at Phone and Tablet.** While pick mode is on, touch is switched off, as in Chrome's element picker, so the highlight follows the mouse and hover menus open. A page can show its mouse layout instead of its touch layout while you pick; the capture records the page as it is when you pick. Touch comes back when pick mode ends. The screenshot is at the device's size and pixel ratio – 1170 pixels wide at Phone width, 2532 at Phone landscape, 1536 at Tablet width and 2048 at Tablet landscape – whatever the panel size and screen. The context file names the device and the preset.
+
+**Workers.** A page's own web workers carry the device's user agent. A service worker's requests carry the identity last set by any tab of its site, but the worker's own `navigator.userAgent`, and every shared worker (its script request carries the opening tab's identity), show the desktop identity (the same Chrome identity as **Full width**) at every preset, never the device's.
+
+**DevTools device mode.** If you turn on DevTools device mode with a different device, the context file records the preset as `none`. The same device turned in DevTools is recorded as its other preset – iPhone 12 Pro turned sideways at Phone width records **Phone landscape**. When you close DevTools, Erfana sets its preset again.
+
+**Width only.** If Erfana cannot start device mode, the page is shown at the preset's width only, scaled to the panel as before, and the width button shows **Width only**. The note clears at the next page load once device mode works. If the debugger connection was lost, it stays for the life of the tab; open a new tab to get device mode back.
 
 ## Permissions and sign-in
 

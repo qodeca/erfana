@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wide content</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("wide-content")</script>
+<style>#wide { width: 1200px; height: 40px; background: #0d47a1; }</style>
+</head>
+<body>
+<h1>Wide content</h1>
+<p>#499. <code>width=device-width</code> with a 1200 px wide element inside: a mobile browser widens the layout to the content and zooms out.</p>
+<div id="wide"></div>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

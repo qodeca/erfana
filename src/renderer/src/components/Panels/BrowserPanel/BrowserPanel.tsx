@@ -53,6 +53,8 @@ import { ToolbarTooltipBubble, useToolbarTooltip } from './ToolbarTooltip'
 import { PickSurface } from './PickSurface'
 import { TargetChooser, type TargetChooserHandle } from './TargetChooser'
 import { WidthPresetMenu } from './WidthPresetMenu'
+import { WidthPresetAnnouncer } from './WidthPresetAnnouncer'
+import { drawnPercent } from './browserMenus.logic'
 import { useBrowserTarget } from './useBrowserTarget'
 import { useBrowserPick } from './useBrowserPick'
 import { useStillSurface } from './useStillSurface'
@@ -408,6 +410,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         errorId={refused === null ? null : refusedId}
         onOpenInSystemBrowser={() => (tabId === null ? Promise.resolve() : openInSystemBrowser(tabId))}
         moreActions={moreActions}
+        widthLocked={pick.surface !== 'none'}
         chips={
           <AddressChips
             state={state}
@@ -433,12 +436,22 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         onNoticeDone={pick.dismissNotice}
         target={targetButton('row')}
         widthPreset={
-          state !== null && <WidthPresetMenu preset={state.widthPreset} onChoose={moreActions.widthPreset} still={widthStill} />
+          state !== null && <WidthPresetMenu
+              preset={state.widthPreset}
+              fitScale={state.fitScale}
+              deviceNote={state.deviceNote}
+              reloading={state.presetReloading === true}
+              dormant={state.erfanaPage !== null}
+              onChoose={moreActions.widthPreset}
+              still={widthStill}
+              disabled={pick.surface !== 'none'}
+            />
         }
         surface={pick.surface}
         tooltip={<ToolbarTooltipBubble view={tooltip.view} />}
         tooltipOpen={tooltip.view !== null}
       />
+      <WidthPresetAnnouncer tabId={tabId} state={state} />
       <PickAnnouncer tabId={tabId} sent={pick.notice?.text ?? null} sentKey={pick.notice} sending={pick.busy !== null} sendingText={pick.busy === null ? null : `Sending ${ACTION_NAMES[pick.busy]} to ${target.terminalName ?? 'the terminal'}…`} />
       {findOpen && live && tabId !== null && <FindRow tabId={tabId} result={findResult} onClose={closeFind} />}
       <StripRows tabId={tabId} rows={rows} refused={refused} refusedId={refusedId} onEmpty={focusPageArea} />
@@ -458,7 +471,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
           if (pick.surface === 'panel') pick.close('clickOutside')
         }}
         overlay={
-          <PickSurface pick={pick} image={still?.image ?? null} zoomPercent={state?.zoomPercent ?? 100} target={targetButton('panel')} />
+          <PickSurface pick={pick} image={still?.image ?? null} zoomPercent={drawnPercent(state)} target={targetButton('panel')} />
         }
       />
       <PageContextMenu tabId={tabId} pageOrigin={pageOrigin} onClosed={afterMenu} />

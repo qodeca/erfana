@@ -42,6 +42,7 @@ import {
   installBrowserBeforeReady
 } from './browserAppSetup'
 import { browserSessionRegistry } from './browserSessionRegistry'
+import { currentBrowserUserAgentOverride } from './site/browserUserAgent'
 import { app } from 'electron'
 import { ProjectSessionStore } from '../session/ProjectSession'
 
@@ -51,12 +52,17 @@ describe('browserAppSetup', () => {
   it('before ready: registers the schemes once, caps the disk cache at 512 MB, installs the gated baseline', () => {
     const appendSwitch = vi.fn()
     let created: ((e: unknown, wc: unknown) => void) | undefined
-    installBrowserBeforeReady({
+    const target = {
+      userAgentFallback: 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 ERFANA/0.24.1 Chrome/146.0.0.0 Electron/44.9.3 Safari/537.36',
       commandLine: { appendSwitch } as never,
       on: ((event: string, listener: (e: unknown, wc: unknown) => void) => {
         if (event === 'web-contents-created') created = listener
       }) as never
-    })
+    }
+    installBrowserBeforeReady(target)
+    // 025-FR-024, #499 P8: shared and service workers report the default user agent – the desktop identity, never Electron's.
+    expect(target.userAgentFallback).toBe(currentBrowserUserAgentOverride().userAgent)
+    expect(target.userAgentFallback).not.toMatch(/Electron\/|ERFANA\//)
     expect(registerSchemesAsPrivileged).toHaveBeenCalledTimes(1)
     expect(BROWSER_DISK_CACHE_BYTES).toBe(536870912)
     expect(appendSwitch).toHaveBeenCalledWith('disk-cache-size', '536870912')

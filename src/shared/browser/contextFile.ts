@@ -2,8 +2,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The context file of one capture (spec 025, 025-FR-033, 025-FR-035 to
- * 025-FR-038; naming contract "Context-file contract", schema version 1;
+ * 025-FR-038; naming contract "Context-file contract", schema version 2;
  * spec changes S-13, S-14, S-15, S-34; panel finding S26).
+ *
+ * Schema 2 (#499): a `Device` line naming the emulated device, the page's own
+ * `devicePixelRatio` – read from the page, never derived from the image –
+ * and, as its own value, the image scale (image px per CSS px).
  *
  * Two parts:
  *
@@ -26,9 +30,28 @@
  */
 import { CAPTURE_FILE_NAME, escapePageText, fenceClose, fenceOpen } from './captureFiles'
 import { cutAtCodeUnits } from './textCut'
+import type { DeviceProfile } from './deviceProfiles'
 import type { WidthPresetRecord } from './widthPresets'
 
-export const CONTEXT_FILE_SCHEMA_VERSION = 1
+export const CONTEXT_FILE_SCHEMA_VERSION = 2
+
+/**
+ * What emulated the page's device at the capture (#499): Erfana's device mode with a built-in profile,
+ * no emulation (Full width), the width-only fallback, or DevTools' own device mode. Erfana-made values only.
+ */
+export type CaptureDevice =
+  | {
+      readonly kind: 'device'
+      readonly name: DeviceProfile['deviceName']
+      /** How the device is held (#499 addition): the Device line names it for every device. */
+      readonly orientation: DeviceProfile['orientation']
+      readonly width: number
+      readonly height: number
+      readonly pixelRatio: number
+    }
+  | { readonly kind: 'desktop' }
+  | { readonly kind: 'widthOnly' }
+  | { readonly kind: 'devTools' }
 
 /** The longest outer HTML kept, in UTF-16 code units (025-FR-033). */
 export const OUTER_HTML_MAX_CODE_UNITS = 20_000
@@ -62,7 +85,11 @@ export interface CaptureFacts {
   readonly utcOffsetMinutes: number
   readonly viewport: { readonly width: number; readonly height: number }
   readonly widthPreset: WidthPresetRecord
-  readonly devicePixelRatio: number
+  readonly device: CaptureDevice
+  /** The page's own `devicePixelRatio`, read with the capture; `null` when it could not be read. */
+  readonly devicePixelRatio: number | null
+  /** Image px per top-level CSS px of the screenshot and the crop. */
+  readonly imageScale: number
   /** Bounding box in CSS pixels of the top-level viewport. */
   readonly elementBox: Box
   /** Bounding box in the element's own frame. */
@@ -179,6 +206,19 @@ function assertResolvedSource(path: string): void {
   }
 }
 
+function deviceText(device: CaptureDevice): string {
+  switch (device.kind) {
+    case 'device':
+      return `${device.name}, ${device.orientation}, ${px(device.width)} × ${px(device.height)}, pixel ratio ${px(device.pixelRatio)}, mobile user agent, touch`
+    case 'desktop':
+      return 'desktop, no device emulation'
+    case 'widthOnly':
+      return 'width only, device mode could not start'
+    case 'devTools':
+      return 'set by DevTools'
+  }
+}
+
 function widthPresetText(record: WidthPresetRecord): string {
   return record.kind === 'preset' ? record.name : `none (page reports ${px(record.width)} × ${px(record.height)})`
 }
@@ -205,7 +245,9 @@ function factsPart(input: ContextFileInput, notes: readonly CaptureNote[]): stri
     `- Captured at: ${isoWithOffset(f.captureTime, f.utcOffsetMinutes)}`,
     `- Viewport: ${px(f.viewport.width)} × ${px(f.viewport.height)} CSS px`,
     `- Width preset: ${widthPresetText(f.widthPreset)}`,
-    `- Device pixel ratio: ${px(f.devicePixelRatio)}`,
+    `- Device: ${deviceText(f.device)}`,
+    `- Device pixel ratio: ${f.devicePixelRatio === null ? 'unknown' : px(f.devicePixelRatio)}`,
+    `- Image scale: ${px(f.imageScale)} image px per CSS px`,
     `- Element box (top-level viewport, CSS px): ${box(f.elementBox)}`,
     `- Element box (own frame, CSS px): ${box(f.elementBoxInFrame)}`,
     `- Pick point (top-level viewport, CSS px): x ${px(f.pickPoint.x)}, y ${px(f.pickPoint.y)}`

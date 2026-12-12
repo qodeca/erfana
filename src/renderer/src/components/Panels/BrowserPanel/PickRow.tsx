@@ -21,7 +21,8 @@
  *   store, so a hover moving across the page re-renders this row only.
  * - **The target chooser** opens over the page's still image.
  * - While the panel or the dialog is open (`surface`), the row marks
- *   `data-surface`: the width preset leaves and the target folds, so the
+ *   `data-surface`: the width preset (`aria-disabled` meanwhile, as More's
+ *   Page width items are, #499) leaves and the target folds, so the
  *   banner's first clause never clips (025-FR-065, `PickRow.css`).
  * - **Tooltips** of both toolbar rows draw inside this row's band
  *   (`ToolbarTooltip`); while one shows, the send notice's 5 s pause.

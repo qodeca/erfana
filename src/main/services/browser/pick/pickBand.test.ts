@@ -120,6 +120,15 @@ function setup(options: { placement?: BandPlacement | null; open?: 'ok' | 'null'
 }
 
 describe('OutlineBand', () => {
+  it('maps the box through the pinch pan before the zoom (#499, pageGeometry)', () => {
+    const { band, surface } = setup({
+      placement: { clip: { x: 100, y: 200, width: 400, height: 300 }, view: { x: 100, y: 150, width: 400, height: 350 }, zoom: 2, offset: { x: 5, y: 20 } }
+    })
+    band.show({ x: 10, y: 50, width: 20, height: 10 }, PAIR)
+    // x 0 + (10 − 5) × 2 = 10; y 150 − 200 + (50 − 20) × 2 = 10; the outer ink starts 1 DIP outside.
+    expect(surface.draws[0].strips[0].rect).toEqual({ x: 9, y: 9, width: 42, height: 4 })
+  })
+
   it('opens its surface once, over the visible page area, and outlines the box at the page’s zoom and offset', () => {
     const { band, surface, open } = setup()
     expect(band.available).toBe(true)

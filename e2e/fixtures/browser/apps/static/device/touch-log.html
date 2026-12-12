@@ -1,0 +1,43 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touch log</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  #target { width: 200px; height: 120px; background: #1565c0; color: #ffffff; }
+  #sentinel { width: 200px; height: 60px; background: #6a1b9a; color: #ffffff; }
+  #strip { width: 100%; height: 160px; overflow-y: scroll; background: #eceff1; }
+  #strip div { height: 1200px; background: linear-gradient(#eceff1, #37474f); }
+  #field { font-size: 16px; width: 180px; }
+</style>
+</head>
+<body>
+<p>#499. Logs every pointer, touch, mouse and click event in exact order with its <code>pointerType</code> (<code>window.__touchLog</code>):
+a click under touch emulation arrives as a tap. <code>#sentinel</code> counts <code>mouseover</code> (no hover under touch); <code>#strip</code> scrolls;
+<code>#field</code> takes typing.</p>
+<div id="target">target</div>
+<div id="sentinel">sentinel</div>
+<div id="strip"><div></div></div>
+<input id="field" aria-label="Field">
+<script>
+  (function () {
+    var log = (window.__touchLog = { events: [], sentinelOver: 0, stripScrolls: 0 })
+    var types = ['pointerover', 'pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerout', 'pointerleave',
+      'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mouseover', 'mouseenter', 'mousedown', 'mousemove', 'mouseup', 'mouseout',
+      'mouseleave', 'click', 'contextmenu', 'wheel']
+    types.forEach(function (type) {
+      addEventListener(type, function (e) {
+        log.events.push({ type: type, pointerType: e.pointerType || '', target: e.target && e.target.id ? e.target.id : '' })
+      }, { capture: true, passive: true })
+    })
+    document.getElementById('sentinel').addEventListener('mouseover', function () { log.sentinelOver += 1 })
+    document.getElementById('strip').addEventListener('scroll', function () { log.stripScrolls += 1 }, { passive: true })
+    window.__touchLog.clear = function () { log.events.length = 0; log.sentinelOver = 0; log.stripScrolls = 0 }
+  })()
+</script>
+</body>
+</html>

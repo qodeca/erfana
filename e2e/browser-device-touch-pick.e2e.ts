@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+/**
+ * #499 touch and pick at Phone and Tablet (plan § 1.9, § 3, M4):
+ *
+ * - **Touch**: a click becomes a tap – pointer, touch, then the compatibility
+ *   mouse events and the click, in Chrome's order, `pointerType` touch; a mouse
+ *   move with no button reaches no `mouseover` (a sentinel proves it, with
+ *   Full width as the positive control); the wheel scrolls; typing is unchanged.
+ * - **Drag**: a drag scrolls the page and selects no text.
+ * - **Pick**: pick mode turns touch off as Chrome's element picker does, so a
+ *   move is hover; Esc gives touch back, with the golden's touch values.
+ * - **Frames**: a cross-site frame (`other.test`, its own process) reports the
+ *   golden's touch values and a pick inside it works (025-FR-029).
+ * - **Rotation** (#499 addition): after Phone → Phone landscape in place a
+ *   click is still a tap and `maxTouchPoints` stays 1 – touch is not re-sent.
+ * - **Capture**: the screenshot is the device's size × its pixel ratio (1170 px
+ *   wide at Phone, 2532 at Phone landscape, 1536 at Tablet, 2048 at Tablet
+ *   landscape, ±1) whatever the fit scale, and the context
+ *   file names the device, the page's own pixel ratio and the image scale; when
+ *   the device-size screenshot takes over 3 s (the `screenshotTimeout` fault)
+ *   the send completes with the view-size image (025-AC-034).
+ *
+ * Input goes through main-side `sendInputEvent` (S-27): a tap is a press and a
+ * release sent apart, as a hand makes them. Condition-based waits only.
+ */
+import { promises as fs } from 'node:fs'
+import * as path from 'node:path'
+import sharp from 'sharp'
+import type { ElectronApplication } from '@playwright/test'
+import { test, expect } from './fixtures/browserHarness'
+import { imageScaleOf, parseContextFile } from './fixtures/browser/contextFile.parse'
+import { BrowserTabPage } from './pages/browser-tab.page'
+import { testHook, type BrowserPagePage } from './pages/browser-page.page'
+import { applyPreset, deviceState, expectGoldenTouch, readGolden, settleInPlace } from './pages/browser-device.page'
+import { openPicker } from './pages/browser-pick.page'
+import { BrowserSendUi } from './pages/browser-send.page'
+import { PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
+import { cssToDip, dragDip, rectOf } from './pages/browser-device-input.page'
+
+const WAIT_MS = 15_000
+const IS_POSIX = process.platform !== 'win32'
+
+interface TouchLog {
+  events: Array<{ type: string; pointerType: string; target: string }>
+  sentinelOver: number
+  stripScrolls: number
+}
+
+const touchLog = (page: BrowserPagePage): Promise<TouchLog> => page.eval<TouchLog>('JSON.parse(JSON.stringify(window.__touchLog))')
+const clearLog = (page: BrowserPagePage): Promise<unknown> => page.eval('window.__touchLog.clear(), true')
+
+/** View DIP per page CSS px now: the page zoom times the scale the page answered. */
+async function viewScale(app: ElectronApplication, page: BrowserPagePage): Promise<number> {
+  const state = await deviceState(app, page.tabId)
+  const answered = state.answeredScale ?? 1
+  return answered * (await testHook<number>(app, 'page', 'zoomFactor', page.tabId))
+}
+
+/** One left-button event at page CSS px `at`, or a move with no button. */
+async function mouse(app: ElectronApplication, page: BrowserPagePage, type: 'mouseDown' | 'mouseUp' | 'mouseMove', at: { x: number; y: number }): Promise<void> {
+  const scale = await viewScale(app, page)
+  await app.evaluate(
+    ({ webContents }, [id, point, kind]) => {
+      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
+      const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+      const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
+      if (contents === undefined) throw new Error(`No browser tab ${id}`)
+      const base = { x: Math.round(point.x), y: Math.round(point.y) }
+      if (kind === 'mouseMove') contents.sendInputEvent({ type: 'mouseMove', ...base })
+      else contents.sendInputEvent({ type: kind as 'mouseDown', ...base, button: 'left', clickCount: 1 })
+    },
+    [page.tabId, { x: at.x * scale, y: at.y * scale }, type] as const
+  )
+}
+
+async function tap(app: ElectronApplication, page: BrowserPagePage, at: { x: number; y: number }): Promise<void> {
+  await mouse(app, page, 'mouseDown', at)
+  await mouse(app, page, 'mouseUp', at)
+}
+
+async function centre(page: BrowserPagePage, selector: string): Promise<{ x: number; y: number }> {
+  return page.eval<{ x: number; y: number }>(
+    `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`
+  )
+}
+
+/**
+ * Wait until the page takes touch input: Chromium drops input that reaches a view before it is ready for hit
+ * testing (seen right after a load), and under touch a mouse move reaches nothing, so a tap on the page's own
+ * text is sent until the page logs one – no timer decides. The log is cleared after.
+ */
+async function waitForTouchReady(app: ElectronApplication, page: BrowserPagePage): Promise<void> {
+  await expect
+    .poll(async () => {
+      await tap(app, page, { x: 5, y: 5 })
+      return (await touchLog(page)).events.some((e) => e.type === 'touchstart')
+    }, { timeout: WAIT_MS, message: 'page takes touch input' })
+    .toBe(true)
+  await clearLog(page)
+}
+
+/** The event types of `log` that are in `kinds`, in order. */
+const only = (log: TouchLog, kinds: readonly string[]): string[] => log.events.filter((e) => kinds.includes(e.type)).map((e) => e.type)
+const SEQUENCE = ['pointerdown', 'touchstart', 'pointerup', 'pointercancel', 'touchend', 'click']
+
+test.describe('#499 touch and pick at Phone and Tablet', () => {
+  test('touch: a click is a tap in Chrome’s order; no hover without a button; the wheel scrolls; typing is unchanged', async ({ browserTabs, browserServers }) => {
+    const app = browserTabs.app
+    const page = await browserTabs.open()
+    const url = browserServers.sites.static.url('/device/touch-log.html')
+    await browserTabs.navigate(page.tabId, url)
+    await page.waitForLoaded(url)
+    await applyPreset(browserTabs, page, 'phone')
+    // The placed scale answered: until then a trailing scale send can land between reading the scale and the tap,
+    // so the tap would be mapped with the old scale and land below its target.
+    await expect
+      .poll(async () => {
+        const state = await deviceState(app, page.tabId)
+        return state.answeredScale !== null && state.answeredScale === state.scale
+      }, { timeout: WAIT_MS, message: 'the placed scale is the one the page answered' })
+      .toBe(true)
+    await waitForTouchReady(app, page)
+
+    await clearLog(page)
+    await tap(app, page, await centre(page, '#target'))
+    await expect.poll(async () => only(await touchLog(page), SEQUENCE), { timeout: WAIT_MS }).toEqual(['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'])
+    const log = await touchLog(page)
+    expect(log.events.filter((e) => e.type.startsWith('pointer') && e.type !== 'pointerover' && e.type !== 'pointerenter' && e.type !== 'pointerout' && e.type !== 'pointerleave').map((e) => e.pointerType)).toEqual(['touch', 'touch'])
+    expect(log.events.find((e) => e.type === 'click')?.target).toBe('target')
+
+    // A move with no button down: no hover reaches the page.
+    await clearLog(page)
+    const sentinel = await centre(page, '#sentinel')
+    await mouse(app, page, 'mouseMove', { x: sentinel.x - 20, y: sentinel.y })
+    await mouse(app, page, 'mouseMove', sentinel)
+    // A later tap is the condition that the moves were handled before it (input is in order).
+    await tap(app, page, await centre(page, '#target'))
+    await expect.poll(async () => only(await touchLog(page), ['click']), { timeout: WAIT_MS }).toEqual(['click'])
+    expect((await touchLog(page)).sentinelOver).toBe(0)
+
+    // The wheel still scrolls.
+    const strip = await centre(page, '#strip')
+    await expect
+      .poll(async () => {
+        await page.wheel(strip.x, strip.y, 200)
+        return page.eval<number>("document.getElementById('strip').scrollTop")
+      }, { timeout: WAIT_MS, message: 'the wheel scrolls the strip' })
+      .toBeGreaterThan(0)
+
+    // Typing is unchanged.
+    await tap(app, page, await centre(page, '#field'))
+    await expect.poll(() => page.eval<string>('document.activeElement && document.activeElement.id'), { timeout: WAIT_MS }).toBe('field')
+    await testHook(app, 'browser', 'type', page.tabId, 'abc')
+    await expect.poll(() => page.eval<string>("document.getElementById('field').value"), { timeout: WAIT_MS }).toBe('abc')
+
+    // The positive control: at Full width the same moves do reach the sentinel.
+    await applyPreset(browserTabs, page, 'full')
+    await page.waitForInputReady()
+    const full = await centre(page, '#sentinel')
+    await mouse(app, page, 'mouseMove', { x: full.x - 20, y: full.y })
+    await mouse(app, page, 'mouseMove', full)
+    await expect.poll(async () => (await touchLog(page)).sentinelOver, { timeout: WAIT_MS }).toBeGreaterThan(0)
+  })
+
+  test('after a rotation in place a click is still a tap, with one touch point (touch is not sent again)', async ({ browserTabs, browserServers }) => {
+    const app = browserTabs.app
+    const page = await browserTabs.open()
+    const url = browserServers.sites.static.url('/device/touch-log.html')
+    await browserTabs.navigate(page.tabId, url)
+    await page.waitForLoaded(url)
+    await applyPreset(browserTabs, page, 'phone')
+    const before = (await deviceState(app, page.tabId)).rotationsInPlace
+    await applyPreset(browserTabs, page, 'phoneLandscape')
+    await settleInPlace(app, page.tabId, 'phoneLandscape')
+    expect((await deviceState(app, page.tabId)).rotationsInPlace, 'turned in place').toBe(before + 1)
+    await expect
+      .poll(async () => {
+        const state = await deviceState(app, page.tabId)
+        return state.answeredScale !== null && state.answeredScale === state.scale
+      }, { timeout: WAIT_MS, message: 'the placed scale is the one the page answered' })
+      .toBe(true)
+    expect(await page.eval<number[]>('[screen.width, screen.height, navigator.maxTouchPoints]')).toEqual([844, 390, 1])
+    await waitForTouchReady(app, page)
+    await clearLog(page)
+    await tap(app, page, await centre(page, '#target'))
+    await expect.poll(async () => only(await touchLog(page), SEQUENCE), { timeout: WAIT_MS }).toEqual(['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'])
+    expect((await touchLog(page)).events.find((e) => e.type === 'click')?.target).toBe('target')
+  })
+
+  test('pick mode turns touch off, as Chrome’s element picker does, and Esc gives it back', async ({ browserTabs, browserServers }) => {
+    const app = browserTabs.app
+    const url = browserServers.sites.static.url('/device/touch-log.html')
+    const driver = await openPicker(browserTabs, url)
+    const page = driver.page
+    await applyPreset(browserTabs, page, 'phone')
+    await waitForTouchReady(app, page)
+    expect(await deviceState(app, page.tabId)).toMatchObject({ touchSuspended: false })
+
+    await driver.mode(true)
+    await expect.poll(async () => (await driver.state()).active, { timeout: WAIT_MS }).toBe(true)
+    await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
+    // A move is hover again: the page sees mouse moves, then the sentinel its mouseover.
+    await page.waitForInputReady()
+    await clearLog(page)
+    const sentinel = await centre(page, '#sentinel')
+    await driver.move(Math.round(sentinel.x - 20), Math.round(sentinel.y))
+    await driver.move(Math.round(sentinel.x), Math.round(sentinel.y))
+    await expect.poll(async () => (await touchLog(page)).sentinelOver, { timeout: WAIT_MS }).toBeGreaterThan(0)
+
+    await driver.key('Escape')
+    await expect.poll(async () => (await driver.state()).active, { timeout: WAIT_MS }).toBe(false)
+    await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(false)
+    await clearLog(page)
+    await tap(app, page, await centre(page, '#target'))
+    await expect.poll(async () => only(await touchLog(page), SEQUENCE), { timeout: WAIT_MS }).toEqual(['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'])
+    await expectGoldenTouch(page, 'phone', 'after Esc')
+  })
+
+  test('a drag at Phone scrolls the page and selects no text', async ({ browserTabs, browserServers }) => {
+    const app = browserTabs.app
+    const page = await browserTabs.open()
+    const url = browserServers.sites.static.url(`/device/overflow.html?run=tp-drag-${Date.now()}`)
+    await browserTabs.navigate(page.tabId, url)
+    await page.waitForLoaded(url)
+    await applyPreset(browserTabs, page, 'phone')
+    // From the paragraph's text upwards: a mouse drag would select it; a touch drag scrolls instead.
+    await expect
+      .poll(async () => {
+        const text = await rectOf(page, 'p')
+        const from = await cssToDip(app, page, { x: text.x + 40, y: text.y + text.height / 2 })
+        await dragDip(app, page.tabId, from, { x: from.x, y: Math.max(4, from.y - 150) })
+        // The probe's one-line JSON makes the page wider than the device, so it is zoomed out and its layout
+        // viewport holds the whole document: the drag pans the visual viewport (measured) – either way it scrolls.
+        return page.eval<number>('scrollY + visualViewport.offsetTop')
+      }, { timeout: WAIT_MS, message: 'the drag scrolled the page' })
+      .toBeGreaterThan(0)
+    expect(await page.eval<string>('String(getSelection())'), 'no text selected').toBe('')
+    expect(await page.eval<string>('getSelection().type'), 'no selection, not even a caret range').not.toBe('Range')
+  })
+
+  test.describe('in a cross-site frame', () => {
+    test.use({ needsOsFocus: true })
+
+    test('at Phone the other.test frame takes touch, and a pick inside it works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+      const app = appWithTestProject
+      const flow = await PickFlow.open(app, windowWithTestProject)
+      await flow.load(browserServers.sites.static.url(`/device/probe.html?run=tp-frame-${Date.now()}`))
+      const page = await flow.panel.page()
+      const tabs = new BrowserTabPage(app, windowWithTestProject)
+      await tabs.installRecorder()
+      await applyPreset(tabs, page, 'phone')
+      await page.readProbe()
+      const frameUrl = 'probe-frame.html'
+      await page.eval("document.getElementById('frame').scrollIntoView({ block: 'center' }); 0")
+      // The frame's paragraph in top-level CSS px: the frame's content box plus the paragraph in it.
+      const paragraph = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
+        const frame = await page.eval<{ x: number; y: number }>(
+          "(() => { const f = document.getElementById('frame'); const r = f.getBoundingClientRect(); return { x: r.x + f.clientLeft, y: r.y + f.clientTop } })()"
+        )
+        const inner = await flow.frameEval<{ x: number; y: number; width: number; height: number }>(
+          frameUrl,
+          "(() => { const r = document.querySelector('p').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()"
+        )
+        return { x: frame.x + inner.x, y: frame.y + inner.y, width: inner.width, height: inner.height }
+      }
+      expect(await flow.frameEval<string>(frameUrl, 'location.hostname'), 'the frame is cross-site').toBe('other.test')
+      // The frame takes touch: its own probe reports the golden's touch values. A tap is not sent into it here:
+      // `webContents.sendInputEvent` goes to the top frame's widget and is not routed into an out-of-process
+      // frame – measured at Full width too, where a click lands on the <iframe> element in the parent document.
+      const golden = readGolden().devices.phone.frame.load
+      const frameProbe = (await page.readProbe()).kinds!.frame!.load
+      expect({ maxTouchPoints: frameProbe.maxTouchPoints, ontouchstart: frameProbe.ontouchstart, pointer: frameProbe.media.pointer, hover: frameProbe.media.hover }).toEqual({
+        maxTouchPoints: golden.maxTouchPoints,
+        ontouchstart: golden.ontouchstart,
+        pointer: golden.media.pointer,
+        hover: golden.media.hover
+      })
+
+      await flow.pickKey()
+      await flow.waitForActive(true)
+      await expect
+        .poll(async () => {
+          const p = await paragraph()
+          const at = await cssToDip(app, page, { x: p.x + 10, y: p.y + Math.min(p.height / 2, 8) })
+          await flow.move(at.x, at.y)
+          return flow.highlightLabel()
+        }, { timeout: PICK_WAIT_MS, message: "the highlight on the frame's paragraph" })
+        .toMatch(/^p /)
+      await flow.key('Return')
+      await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+      await expect(flow.chip).toHaveText(/^p · /)
+      await windowWithTestProject.keyboard.press('Escape')
+      await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
+    })
+  })
+
+  test.describe('the capture', () => {
+    test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
+    test.use({ needsOsFocus: true })
+
+    const RECORD_NAME = { phone: 'Phone width', phoneLandscape: 'Phone landscape', tablet: 'Tablet width', tabletLandscape: 'Tablet landscape' } as const
+    for (const [preset, width, name, ratio] of [
+      ['phone', 1170, 'iPhone 12 Pro, portrait, 390 × 844', 3],
+      ['phoneLandscape', 2532, 'iPhone 12 Pro, landscape, 844 × 390', 3],
+      ['tablet', 1536, 'iPad Mini, portrait, 768 × 1024', 2],
+      ['tabletLandscape', 2048, 'iPad Mini, landscape, 1024 × 768', 2]
+    ] as const) {
+      test(`at ${preset} the screenshot is the device size × its pixel ratio (${width} px wide), and the context file names the device`, async ({
+        appWithTestProject,
+        windowWithTestProject,
+        browserServers,
+        testProject
+      }) => {
+        const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
+        const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
+        const url = browserServers.sites.static.url('/device/touch-log.html')
+        await send.load(url)
+        const page = await send.panel.page()
+        const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
+        await tabs.installRecorder()
+        await applyPreset(tabs, page, preset)
+        // The page is drawn shrunk to fit the panel: the image is still at the device's size.
+        await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).sentScale ?? 1, { timeout: WAIT_MS }).toBeLessThan(1)
+
+        // Pick mode first: touch goes off, so the page takes mouse moves again.
+        await send.pick.pickButton.click()
+        await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
+        await page.waitForInputReady()
+        await send.pickAt('#target')
+        // Touch is off while the pick menu is open, and comes back after the send.
+        const files = await send.explainAndRead(agent)
+        const parsed = parseContextFile(files.context)
+        expect(parsed.facts['Width preset']).toBe(RECORD_NAME[preset])
+        expect(parsed.facts['Device']).toBe(`${name}, pixel ratio ${ratio}, mobile user agent, touch`)
+        expect(Number(parsed.facts['Device pixel ratio'])).toBe(ratio)
+        expect(imageScaleOf(parsed.facts)).toBeCloseTo(ratio, 1)
+        const shot = await sharp(await fs.readFile(path.join(send.projectRoot, files.screenshotPath))).metadata()
+        expect(Math.abs((shot.width ?? 0) - width)).toBeLessThanOrEqual(1)
+        // The crop is at the same ratio: the element's 200 CSS px plus 24 a side.
+        const crop = await sharp(await fs.readFile(path.join(send.projectRoot, files.cropPath))).metadata()
+        expect(Math.abs((crop.width ?? 0) - (200 + 24) * ratio)).toBeLessThanOrEqual(ratio + 1)
+        await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(false)
+      })
+    }
+
+    test('when the device-size screenshot takes over 3 s (fault hook), the send completes with the view-size image', async ({
+      appWithTestProject,
+      windowWithTestProject,
+      browserServers,
+      testProject
+    }) => {
+      const app = appWithTestProject
+      const send = await BrowserSendUi.open(app, windowWithTestProject, testProject.path)
+      const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
+      await send.load(browserServers.sites.static.url('/device/touch-log.html'))
+      const page = await send.panel.page()
+      const tabs = new BrowserTabPage(app, windowWithTestProject)
+      await tabs.installRecorder()
+      await applyPreset(tabs, page, 'phone')
+      expect(await testHook<boolean>(app, 'device', 'fault', page.tabId, 'screenshotTimeout')).toBe(true)
+      // While the menu's still shows, the page view has no placement: the view's size is read first.
+      const placed = await testHook<{ view: { width: number } }>(app, 'page', 'placement', page.tabId)
+      const screenScale = await app.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
+      await send.pick.pickButton.click()
+      await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
+      await page.waitForInputReady()
+      await send.pickAt('#target')
+      const files = await send.explainAndRead(agent)
+      const parsed = parseContextFile(files.context)
+      expect(parsed.facts['Width preset']).toBe('Phone width')
+      const shot = await sharp(await fs.readFile(path.join(send.projectRoot, files.screenshotPath))).metadata()
+      // The view-size image: the drawn view's width at the screen's scale – never the device's 1170 px.
+      expect(Math.abs((shot.width ?? 0) - placed.view.width * screenScale), `view-size width (${shot.width} vs ${placed.view.width} × ${screenScale})`).toBeLessThanOrEqual(2)
+      expect(shot.width).toBeLessThan(1169)
+      expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'phone', mechanism: 'device' })
+    })
+  })
+})

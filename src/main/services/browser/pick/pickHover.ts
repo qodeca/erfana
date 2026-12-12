@@ -42,7 +42,7 @@ export interface PickHoverDeps {
   readonly bench?: PickBench
   /** The page view's top-left on the screen (DIP), or null while hidden. */
   readonly viewOrigin: () => Point | null
-  /** The page's zoom factor (1 for a closed page). */
+  /** View DIP per page CSS px before the pinch: the zoom times the fit scale (1 for a closed page). */
   readonly zoom: () => number
   /** Whether a hover may outline now: pick mode on and no capture held. */
   readonly canHover: () => boolean
@@ -98,9 +98,9 @@ export class PickHover {
     return this.deps.hitTest.atPointer(report, this.deps.viewOrigin() ?? { x: 0, y: 0 }, this.deps.zoom() || 1).catch(() => null)
   }
 
-  /** The element at `point` (page view px, zoom removed), or null. Never rejects. */
-  async atViewPoint(point: Point): Promise<{ node: PickNode; viewPoint: Point } | null> {
-    return this.deps.hitTest.atViewPoint(point).catch(() => null)
+  /** The element at `point` (page view DIP), or null. Never rejects. */
+  async atViewDip(point: Point): Promise<{ node: PickNode; viewPoint: Point } | null> {
+    return this.deps.hitTest.atViewDip(point, this.deps.zoom() || 1).catch(() => null)
   }
 
   /** The highlight ends: nothing under the pointer, or its frame went (025-FR-029, `pickFrameGone.ts`). */

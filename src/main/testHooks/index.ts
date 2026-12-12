@@ -24,6 +24,7 @@ import { createBrowserSiteTestHook, type BrowserSiteTestHook } from './browserSi
 import { createBrowserPageTestHook, type BrowserPageTestHook } from './browserPageHook'
 import { createBrowserPopupTestHook, type BrowserPopupTestHook } from './browserPopupHook'
 import { createBrowserPickTestHook, type BrowserPickTestHook } from './browserPickHook'
+import { createBrowserDeviceTestHook, type BrowserDeviceTestHook } from './browserDeviceHook'
 import { getBrowserRuntime } from '../services/browser/browserAppSetup'
 import {
   createFreshnessTestHook,
@@ -59,6 +60,8 @@ export interface TestHooks {
   readonly popup: BrowserPopupTestHook
   /** Built-in browser pick and send: highlight, targets, capture faults, expiry, bench (spec 025 commits 14–15). */
   readonly pick: BrowserPickTestHook
+  /** Built-in browser device mode: identities, page process, state, faults, the pick viewport and DevTools (#499). */
+  readonly device: BrowserDeviceTestHook
   /** File freshness: watch counts, refused, muted, dead and held watches, wake (#478). */
   readonly freshness: FreshnessTestHook
   /** The project tree's Delete: a stub trash, its record, and forced refusals (#486). */
@@ -79,6 +82,7 @@ export interface TestHookDependencies {
   readonly createPage?: () => BrowserPageTestHook
   readonly createPopup?: () => BrowserPopupTestHook
   readonly createPick?: () => BrowserPickTestHook
+  readonly createDevice?: () => BrowserDeviceTestHook
   readonly createFreshness?: () => FreshnessTestHook
   readonly createTrash?: () => TrashTestHook
 }
@@ -118,6 +122,7 @@ export function createTestHooks(
     page: (deps.createPage ?? (() => createBrowserPageTestHook(getBrowserRuntime)))(),
     popup: (deps.createPopup ?? (() => createBrowserPopupTestHook(getBrowserRuntime)))(),
     pick: (deps.createPick ?? (() => createBrowserPickTestHook(getBrowserRuntime)))(),
+    device: (deps.createDevice ?? (() => createBrowserDeviceTestHook(getBrowserRuntime)))(),
     freshness: (deps.createFreshness ?? createAppFreshnessHook)(),
     trash: (deps.createTrash ?? createAppTrashHook)()
   })

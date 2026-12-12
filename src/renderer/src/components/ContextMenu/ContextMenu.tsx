@@ -60,7 +60,7 @@ export interface ContextMenuItem {
   checked?: boolean
   /**
    * With `checked`, `'radio'` makes the item one choice of a set
-   * (`menuitemradio`, e.g. the browser's width presets). Its visible check
+   * (`menuitemradio`, e.g. the browser's width presets). By default its visible check
    * stays the caller's `icon`, so no lime check is drawn; `aria-checked`
    * carries the state to assistive tech, which ignores the icon. Default
    * `'checkbox'`.
@@ -68,10 +68,10 @@ export interface ContextMenuItem {
   checkKind?: 'checkbox' | 'radio'
   /**
    * How a radio item (`checkKind: 'radio'`) shows it is the current choice:
-   * `'icon'` (default) leaves it to the caller's icon, as the browser's width
-   * presets do; `'check'` draws the lime check at the inline end, as a
-   * checkbox item does – for a toolbar's view modes in the "…" menu, whose
-   * icon slot keeps the button's own icon (Toolbar overflow card, rules 6
+   * `'icon'` (default) leaves it to the caller's icon; `'check'` draws the lime
+   * check at the inline end, as a checkbox item does – for a toolbar's view
+   * modes in the "…" menu and the browser's width presets, whose icon slot
+   * keeps the button's own icon (Toolbar overflow card, rules 6
    * and 7). Ignored on other items.
    */
   radioMark?: 'icon' | 'check'

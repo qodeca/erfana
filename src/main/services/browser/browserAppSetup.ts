@@ -55,6 +55,7 @@ import { markIgnoredBySync } from './browserSyncIgnore'
 import { markDownloadQuarantined } from './downloads/downloadQuarantine'
 import type { PurposeSigner } from './browserProfileMarker'
 import { hardenBrowserSession } from './browserSessionPolicy'
+import { currentBrowserUserAgentOverride } from './site/browserUserAgent'
 import { adoptedBrowserViewOptions, buildBrowserWebPreferences } from './browserWebPreferences'
 import { installAppRequestFilter } from './browserAppRequestFilter'
 import type { AppAddresses } from './browserNavigationPolicy'
@@ -65,6 +66,7 @@ import { registerBrowserTabPopupHandlers } from '../../ipc/browserTab/popup-hand
 import { BROWSER_TAB_EVENTS } from '../../../shared/ipc/browser-tab-channels'
 import { NoticeEventSchema } from '../../../shared/ipc/browser-tab-schema'
 import { BrowserCdpSession } from './cdp/BrowserCdpSession'
+import { deviceEmulationPort } from './cdp/cdpDeviceEmulation'
 import { electronPrintsSecurityWarnings } from './cdp/cdpLogCollector'
 import { BrowserSite } from './permissions/BrowserSite'
 import { installSiteRequestHooks } from './site/siteRequestHooks'
@@ -95,8 +97,18 @@ export const lockHmacSigner: PurposeSigner = {
   verify: verifyForPurpose
 }
 
-/** Must run at module scope of `index.ts`, before `app.whenReady()`. */
-export function installBrowserBeforeReady(app: Pick<App, 'on' | 'commandLine'>): void {
+/**
+ * Must run at module scope of `index.ts`, before `app.whenReady()`.
+ *
+ * The process's default user agent becomes the browser's desktop identity
+ * (025-FR-024): no tab session attaches to a shared worker, and a service
+ * worker's own `navigator` is not overridden, so both report this default –
+ * Electron's ("… ERFANA/<version> … Electron/<version> …") otherwise, at
+ * every preset (#499 probe P8). Erfana's own windows and previews present it
+ * too; nothing of Erfana's reads its user agent.
+ */
+export function installBrowserBeforeReady(app: Pick<App, 'on' | 'commandLine' | 'userAgentFallback'>): void {
+  app.userAgentFallback = currentBrowserUserAgentOverride().userAgent
   registerAppSchemes()
   app.commandLine.appendSwitch('disk-cache-size', String(BROWSER_DISK_CACHE_BYTES))
   // Deny-by-default window open and navigation for every webContents; only
@@ -185,7 +197,9 @@ function attachTabCdp(contents: WebContents): TabCdpLink | null {
     setVisible: (visible) => cdp.hangProbe.setVisible(visible),
     detach: () => cdp.detach(),
     onHang: (listener) => cdp.on('hang', listener),
-    waitHang: () => cdp.hangProbe.wait()
+    waitHang: () => cdp.hangProbe.wait(),
+    // Named device operations only (#499 plan § 1.3); `PageDeviceMode` is their one user.
+    device: deviceEmulationPort(cdp)
   }
 }
 

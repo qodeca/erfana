@@ -9,23 +9,28 @@
  * 19); while it is open the native page is hidden by the native-view guard
  * (the menu registers as an occluder).
  *
- * Items: the Page width group (Full width, Phone width, Tablet width – kept
+ * Items: the Page width group (Full width, Phone width, Phone landscape,
+ * Tablet width, Tablet landscape, with no separator inside – More's own
+ * separators mark its groups; the reason lines follow `presetChange` – kept
  * here at every width, so the choice stays reachable when the pick row's
- * width preset folds away), Zoom in,
+ * width preset folds away; disabled with the pick row button's reason while a
+ * pick menu or dialog is open, #499 – the keyboard reaches More then), Zoom in,
  * Zoom out and Zoom: {n}% – reset, Find in page…, Open in system browser,
  * DevTools, then Clear browsing data… and Forget this project's browser
  * data…. While the navigation row has folded tools into More (design
  * § States › Tiers, steps 4 and 7), they lead the menu (`navItems`).
  */
 import { useState } from 'react'
-import { Check, Ellipsis } from 'lucide-react'
+import { Ellipsis } from 'lucide-react'
 import type { WidthPresetId } from '../../../../../shared/browser/widthPresets'
 import type { ZoomStep } from '../../../../../shared/browser/zoomSteps'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
 import { formatShortcut } from '../../../utils/shortcutLabel'
 import { canZoom, widthPresetItems } from './browserMenus.logic'
+import { PICK_SURFACE_REASON } from './WidthPresetMenu'
 import type { StillSurface } from './useStillSurface'
 import { tooltipProps } from './ToolbarTooltip'
+import { WidthPresetIcon } from './WidthPresetIcon'
 
 /** What More's items do. */
 export interface MoreMenuActions {
@@ -45,10 +50,15 @@ export interface MoreMenuFacts {
   /** A web page is shown (zoom, find, system browser and DevTools act on it). */
   readonly live: boolean
   readonly devToolsOpen: boolean
+  /** A pick menu or dialog is open (#499): the Page width choices do nothing, as the pick row's button. */
+  readonly widthLocked?: boolean
+  /** `state.presetReloading`: a preset reload is in flight (the reason lines say a choice joins it). */
+  readonly presetReloading?: boolean
+  /** `state.erfanaPage !== null`: one of Erfana's own pages shows (a choice applies to the next page). */
+  readonly dormant?: boolean
 }
 
 const SEPARATOR: ContextMenuItem = { label: '', action: () => undefined, separator: true }
-const ICON = { size: 14, strokeWidth: 2 } as const
 
 /**
  * More's items, in deck order.
@@ -59,13 +69,16 @@ const ICON = { size: 14, strokeWidth: 2 } as const
  */
 export function moreMenuItems(facts: MoreMenuFacts, actions: MoreMenuActions): ContextMenuItem[] {
   const noPage = 'Load a page first'
-  const widths: ContextMenuItem[] = widthPresetItems().map(preset => ({
+  const ctx = { reloading: facts.presetReloading === true, dormant: facts.dormant === true }
+  const widths: ContextMenuItem[] = widthPresetItems(facts.widthPreset, ctx).map(preset => ({
     label: preset.label,
-    icon: preset.id === facts.widthPreset ? <Check {...ICON} /> : <span className="erf-brw-more__blank" />,
+    // The preset's icon, as on the pick row's button; the lime check at the end marks the current one.
+    icon: <WidthPresetIcon preset={preset.id} />,
     checked: preset.id === facts.widthPreset,
     checkKind: 'radio',
+    radioMark: 'check',
     action: () => actions.widthPreset(preset.id),
-    ...(preset.reason === undefined ? {} : { reason: preset.reason })
+    ...(facts.widthLocked === true ? { disabled: true, reason: PICK_SURFACE_REASON } : preset.reason === undefined ? {} : { reason: preset.reason })
   }))
   const zoomTo = (step: 'in' | 'out'): Partial<ContextMenuItem> =>
     !facts.live ? { disabled: true, reason: noPage } : canZoom(facts.zoomPercent, step) ? {} : { disabled: true, reason: step === 'in' ? 'Already at the largest zoom' : 'Already at the smallest zoom' }

@@ -14,6 +14,7 @@ vi.mock('../services/browser/browserAppSetup', () => ({ getBrowserRuntime: vi.fn
 import type { ClockTestHook } from './clockHook'
 import type { BrowserTestHook } from './browserHook'
 import type { TrashTestHook } from './trashHook'
+import type { BrowserDeviceTestHook } from './browserDeviceHook'
 import {
   TEST_HOOKS_GLOBAL_KEY,
   TEST_HOOK_SENTINEL,
@@ -31,12 +32,15 @@ const clockHook: ClockTestHook = {
 const browserHook = {} as BrowserTestHook
 // The default puts a stub behind the real trash, which only an e2e build allows
 const trashHook = {} as TrashTestHook
+// The default device hook refuses to be built outside an e2e build
+const deviceHook = {} as BrowserDeviceTestHook
 
 function deps(): TestHookDependencies {
   return {
     installClock: vi.fn(() => clockHook),
     createBrowser: vi.fn(() => browserHook),
-    createTrash: vi.fn(() => trashHook)
+    createTrash: vi.fn(() => trashHook),
+    createDevice: vi.fn(() => deviceHook)
   }
 }
 

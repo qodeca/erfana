@@ -25,79 +25,35 @@
  * open dialog may still send it) and unfreezes the page.
  */
 import { randomBytes } from 'node:crypto'
-import type { Clock } from '../../../../shared/clock'
-import type { RoutingEffect, RoutingEvent, RoutingState } from '../../../../shared/browser/routingState'
+import type { RoutingEffect, RoutingEvent } from '../../../../shared/browser/routingState'
+import type { CaptureDevice } from '../../../../shared/browser/contextFile'
 import type { WidthPresetRecord } from '../../../../shared/browser/widthPresets'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { ClosePickReason } from '../../../../shared/ipc/browser-tab-pick-schema'
 import { logger } from '../../LoggingService'
 import { BrowserCapture, type RefineMove } from '../capture/BrowserCapture'
 import { downscaleBitmap } from '../capture/captureImage'
-import type { PageFetch } from '../capture/pageResourceFetch'
-import type { IsGitIgnored } from '../capture/sourceHints'
-import type { OutlineBand } from './pickBand'
 import { PickReader, type PickCdp, type PickNode } from './pickCdp'
 import { CaptureFailure, PickCaptureReads } from './pickCaptureReads'
 import { readChain } from './pickElement'
 import { PickFrames } from './pickFrames'
 import { watchFrameGone } from './pickFrameGone'
-import { PickFreeze, type FreezeAudio } from './pickFreeze'
+import { PickFreeze } from './pickFreeze'
 import type { Point, PointerReport } from './pickGeometry'
 import { PickHighlight, type HighlightRecord } from './pickHighlight'
 import { PickHitTest } from './pickHitTest'
+import { PageViewportCache, type PageViewport } from './pageGeometry'
 import { PickHover } from './pickHover'
 import { closeEvent, refineHeld } from './pickMenu'
 import { centre, flashThenHide } from './pickFlash'
 import { PickModeSwitch } from './pickModeSwitch'
-import { pagePainted, type PaintContents } from './pickPainted'
-import { PickBench, type PickFaults } from './pickSupport'
+import { pagePainted } from './pickPainted'
+import type { BrowserTabPickDeps, Listener } from './browserTabPickDeps'
 
 /** The still image's longest side; 4096² × 4 bytes is the event's 64 MiB cap. */
 export const STILL_MAX_EDGE_PX = 4096
 
-type Listener = (...args: unknown[]) => void
-
-/** The page `webContents` surface pick mode needs. */
-export interface PickContents extends FreezeAudio, PaintContents {
-  on(event: string, listener: Listener): unknown
-  removeListener(event: string, listener: Listener): unknown
-  capturePage(): Promise<{ toBitmap(): Buffer; getSize(): { width: number; height: number }; getScaleFactors?(): number[] }>
-  getZoomFactor(): number
-  getURL(): string
-  getTitle(): string
-  insertCSS(css: string, options?: { cssOrigin?: 'user' | 'author' }): Promise<string>
-  removeInsertedCSS(key: string): Promise<void>
-}
-
-/** The tab's routing, as pick mode drives it (`BrowserTabInput`). */
-export interface PickRouting {
-  state(): RoutingState
-  dispatch(event: RoutingEvent): readonly RoutingEffect[]
-}
-
-export interface BrowserTabPickDeps {
-  readonly tabId: string
-  readonly contents: PickContents
-  readonly cdp: PickCdp
-  readonly routing: PickRouting
-  /** The page view's top-left on the screen (DIP), or null while hidden. */
-  readonly viewOrigin: () => Point | null
-  readonly widthPreset: () => WidthPresetRecord
-  /** The open project's root, for the resolved source; null when unknown. */
-  readonly projectRoot: () => string | null
-  readonly clock: Clock
-  /** The page view's size in window DIP, as placed now; null when it is not placed. */
-  readonly viewSize?: () => { readonly width: number; readonly height: number } | null
-  readonly events: { pick(event: PickEvent): void }
-  readonly faults?: PickFaults
-  readonly bench?: PickBench
-  /** The tab session's `fetch`, for the React 19 source map (`PickCaptureReads`). */
-  readonly fetchFromPage?: PageFetch
-  /** The git-ignored check of a resolved source (S-13, `PickCaptureReads`). */
-  readonly isGitIgnored?: IsGitIgnored
-  /** Erfana's live outline (ADR 0007 decision 6, amended 2026-11-05); without it the engine draws one. */
-  readonly band?: OutlineBand | null
-}
+export type { BrowserTabPickDeps, PickContents, PickRouting } from './browserTabPickDeps'
 
 const captureId = (): string => randomBytes(16).toString('hex')
 
@@ -105,6 +61,8 @@ export class BrowserTabPick {
   readonly reader: PickReader
   readonly frames: PickFrames
   readonly highlight: PickHighlight
+  /** The top document's scroll, pan and pinch, shared by the hit test, the outline and the capture (`pageGeometry.ts`). */
+  readonly viewport: PageViewportCache
   private readonly hovering: PickHover
   private readonly freeze: PickFreeze
   private readonly reads: PickCaptureReads
@@ -117,6 +75,8 @@ export class BrowserTabPick {
   /** The element **Pick this element** hit, for the confirm the reducer queues next (025-FR-057). */
   private menuTarget: { node: PickNode; viewPoint: Point } | null = null
   private held: BrowserCapture | null = null
+  /** Aborts when the held capture is released: the device-size image lets the view back in (#499). */
+  private menuClosed: AbortController | null = null
   /** The element just sent: its outline flashes on the live page as pick mode ends (025-FR-060). */
   private sentNode: PickNode | null = null
   private navigating = false
@@ -124,21 +84,23 @@ export class BrowserTabPick {
 
   constructor(private readonly deps: BrowserTabPickDeps) {
     this.reader = new PickReader(deps.cdp)
-    this.frames = new PickFrames(deps.cdp, this.reader)
+    this.viewport = new PageViewportCache(this.reader, deps.clock)
+    this.frames = new PickFrames(deps.cdp, this.reader, () => this.viewport.get())
     this.highlight = new PickHighlight(this.reader, this.frames, {
       testColours: () => deps.faults?.highlightColours() ?? null,
       band: deps.band,
-      clock: deps.clock
+      clock: deps.clock,
+      refreshViewport: () => this.viewport.get()
     })
     this.hovering = new PickHover({
       reader: this.reader,
       frames: this.frames,
       highlight: this.highlight,
-      hitTest: new PickHitTest(this.reader, this.frames),
+      hitTest: new PickHitTest(this.reader, this.frames, 'click', this.viewport),
       clock: deps.clock,
       bench: deps.bench,
       viewOrigin: deps.viewOrigin,
-      zoom: () => (deps.contents.isDestroyed() ? 1 : deps.contents.getZoomFactor()),
+      zoom: () => (deps.contents.isDestroyed() ? 1 : this.pageScale()),
       canHover: () => this.active && this.held === null,
       routing: (event) => this.routing(event),
       emit: (event) => this.emit(event)
@@ -169,7 +131,8 @@ export class BrowserTabPick {
       }),
       deps.cdp.on('targetDetached', (target) => this.reader.forgetSession(target.sessionKey)),
       watchFrameGone(deps.cdp, this.frames, () => (this.active && this.held === null ? this.highlight.record : null), () => this.hovering.end()),
-      deps.cdp.on('detached', () => this.routing({ type: 'endSilently' }))
+      deps.cdp.on('detached', () => this.routing({ type: 'endSilently' })),
+      deps.watchPlacement?.(() => this.viewport.invalidate()) ?? (() => undefined)
     )
     this.listen('before-mouse-event', (_event: unknown, mouse: PointerReport & { type: string; button?: string }) => this.onMouse(mouse))
     this.listen('did-navigate', () => this.onNavigated())
@@ -235,8 +198,7 @@ export class BrowserTabPick {
     if (this.disposed || !this.deps.cdp.attached || this.deps.contents.isDestroyed()) return
     const wasActive = this.active
     if (!wasActive) await this.start()
-    const zoom = this.deps.contents.getZoomFactor() || 1
-    const hit = await this.hovering.atViewPoint({ x: at.x / zoom, y: at.y / zoom })
+    const hit = await this.hovering.atViewDip(at)
     if (hit === null || this.disposed) return void (wasActive || (await this.stop()))
     this.menuTarget = { node: hit.node, viewPoint: hit.viewPoint }
     this.routing({ type: 'contextMenuPick' })
@@ -244,6 +206,13 @@ export class BrowserTabPick {
     queueMicrotask(() => {
       this.menuTarget = null
     })
+  }
+
+  /** View DIP per page CSS px before the pinch: the page's zoom times the shrink-to-fit scale. */
+  private pageScale(): number {
+    const zoom = this.deps.contents.getZoomFactor()
+    const scale = this.deps.viewPerCssPx?.() ?? zoom
+    return scale > 0 ? scale : zoom
   }
 
   /**
@@ -268,7 +237,7 @@ export class BrowserTabPick {
     }
     this.held = null
     this.highlight.dispose()
-    void this.freeze.unfreeze()
+    void this.thaw()
     this.freeze.dispose()
     this.frames.dispose()
   }
@@ -280,6 +249,9 @@ export class BrowserTabPick {
     this.active = true
     this.sentNode = null
     this.reads.clearStyleSheets()
+    // Before the engine side: the first hover must reach the page as a mouse move, not a touch.
+    await this.deps.suspendTouch?.(true)
+    if (!this.active) return
     await this.modeSwitch.on(() => this.active)
     if (this.lastPointer !== null) this.hovering.move(this.lastPointer)
   }
@@ -291,6 +263,9 @@ export class BrowserTabPick {
     this.reads.forgetSourceMaps()
     if (this.held !== null && !this.held.afterNavigation) this.release()
     await this.unfreeze()
+    // Touch returns as pick mode ends – after Esc, a send, or a frozen-pick cancel (#499).
+    await this.deps.suspendTouch?.(false)
+    this.deps.pickEnded?.()
     const sent = this.sentNode
     this.sentNode = null
     if (!(await flashThenHide(this.highlight, sent, this.deps.clock, () => this.active))) await this.modeSwitch.off()
@@ -304,7 +279,10 @@ export class BrowserTabPick {
       if (this.active && this.held === null && this.deps.routing.state().surface === 'none') this.hovering.move(mouse)
       return
     }
-    if (mouse.type === 'mouseWheel') return this.highlight.scrolled()
+    if (mouse.type === 'mouseWheel') {
+      this.viewport.invalidate()
+      return this.highlight.scrolled()
+    }
     if (mouse.type === 'mouseDown' && (mouse.button ?? 'left') === 'left') {
       this.lastPointer = mouse
       this.clickPointer = mouse
@@ -334,8 +312,13 @@ export class BrowserTabPick {
       await this.highlight.hide()
       const image = await this.reads.screenshot()
       const view = this.deps.viewSize?.() ?? null
-      const zoom = this.deps.contents.getZoomFactor()
-      const [viewport, chain] = await Promise.all([this.reads.viewport(view, zoom), readChain(this.reader, this.frames, target.node)])
+      const zoom = this.pageScale()
+      this.viewport.invalidate()
+      const [viewport, chain, device] = await Promise.all([
+        this.viewport.get().then((facts: PageViewport) => this.reads.viewport(view, zoom, facts)),
+        readChain(this.reader, this.frames, target.node),
+        this.readCaptureDevice()
+      ])
       const time = new Date(this.deps.clock.now())
       const capture = new BrowserCapture(
         captureId(),
@@ -343,8 +326,11 @@ export class BrowserTabPick {
           time,
           utcOffsetMinutes: -time.getTimezoneOffset(),
           image,
-          viewport,
-          widthPreset: this.deps.widthPreset(),
+          viewport: { width: viewport.width, height: viewport.height },
+          viewportOffset: { x: viewport.x, y: viewport.y },
+          widthPreset: device.record ?? this.deps.widthPreset(),
+          device: device.device,
+          pageDevicePixelRatio: device.pageDevicePixelRatio,
           pickPoint: target.viewPoint,
           url,
           title,
@@ -359,6 +345,11 @@ export class BrowserTabPick {
       this.emit({ kind: 'captured', captureId: capture.id, still: still.data, stillWidth: still.width, stillHeight: still.height, summary: capture.summary() })
       this.routing({ type: 'captureReady' })
       this.deps.bench?.record('confirmToMenu', this.deps.clock.now() - startedAt)
+      // After the still image is sent: it covers the page area while the device-size image is taken.
+      if (this.deps.deviceImage !== undefined) {
+        this.menuClosed = new AbortController()
+        capture.setDeviceImage(this.deps.deviceImage(this.menuClosed.signal))
+      }
       void this.afterMenu(capture, freeze)
     } catch (error) {
       const reason = error instanceof CaptureFailure ? error.message : 'The capture could not be taken'
@@ -371,11 +362,18 @@ export class BrowserTabPick {
   /** Facts and hints after the menu shows; then the freeze of a second-Ctrl/Cmd+E pick (ADR 0008 decision 2). */
   private async afterMenu(capture: BrowserCapture, freeze: boolean): Promise<void> {
     // Every element refinement can reach is read before the pause (ADR 0008 probe fallback).
-    await Promise.all([capture.facts().catch(() => undefined), capture.hints(), ...(freeze ? [capture.prefetchAll()] : [])])
+    // The device-size image too: no capture runs on a frozen page.
+    await Promise.all([
+      capture.facts().catch(() => undefined),
+      capture.hints(),
+      capture.renderMoment(),
+      ...(freeze ? [capture.prefetchAll()] : [])
+    ])
     // The panel gets the element's text and confirmed source once read; the same element, so no "changed" mark.
     if (this.held === capture) this.emit({ kind: 'refined', captureId: capture.id, summary: capture.summary() })
     if (!freeze || this.held !== capture || this.deps.routing.state().surface === 'none') return
     await this.freeze.freeze()
+    this.deps.deviceFrozen?.(true)
     if (this.held !== capture) {
       await this.unfreeze()
       return
@@ -383,6 +381,14 @@ export class BrowserTabPick {
     capture.frozen = true
     this.emit({ kind: 'frozen', captureId: capture.id })
     this.routing({ type: 'frozen' })
+  }
+
+  /** The device facts of the capture; none read while frozen – a page function on a paused page hangs (ADR 0008). */
+  private async readCaptureDevice(): Promise<{ readonly device: CaptureDevice; readonly pageDevicePixelRatio: number | null; readonly record?: WidthPresetRecord }> {
+    const read = this.deps.captureDevice
+    if (read === undefined) return { device: { kind: 'desktop' }, pageDevicePixelRatio: null }
+    const facts = await read()
+    return this.freeze.isFrozen ? { device: facts.device, pageDevicePixelRatio: null } : facts
   }
 
   /** The node to capture: re-hit-tested at a click, else the highlighted (or refined) element. */
@@ -408,6 +414,7 @@ export class BrowserTabPick {
 
   private onNavigated(): void {
     this.reader.reset()
+    this.viewport.reset()
     this.highlight.forget()
     this.hovering.forget()
     const state = this.deps.routing.state()
@@ -426,7 +433,7 @@ export class BrowserTabPick {
     const capture = this.held
     if (capture === null) return
     capture.frozen = false
-    void this.freeze.unfreeze().then(() => {
+    void this.thaw().then(() => {
       this.routing({ type: 'menuClose', reason: 'esc' })
       if (this.held === capture) this.release()
       this.emit({ kind: 'ended', reason: 'user' })
@@ -435,11 +442,19 @@ export class BrowserTabPick {
 
   private async unfreeze(): Promise<void> {
     if (this.held !== null) this.held.frozen = false
-    await this.freeze.unfreeze()
+    await this.thaw()
   }
 
-  /** Release the held capture (and its handles). */
+  /** Resume the page, then tell the device mode (its queued scale goes out, #499). */
+  private async thaw(): Promise<void> {
+    await this.freeze.unfreeze()
+    this.deps.deviceFrozen?.(false)
+  }
+
+  /** Release the held capture (and its handles); a device-size image still being taken lets the view back in. */
   release(): void {
+    this.menuClosed?.abort()
+    this.menuClosed = null
     this.held = null
   }
 

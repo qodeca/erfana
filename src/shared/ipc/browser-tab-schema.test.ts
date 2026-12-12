@@ -25,6 +25,7 @@ import {
   StripEventSchema,
   TabStateEventSchema,
   TargetStatusResponseSchema,
+  WidthPresetRequestSchema,
   WriteCaptureRequestSchema,
   WriteCaptureResponseSchema
 } from './browser-tab-schema'
@@ -139,6 +140,38 @@ describe('browser-tab event schemas', () => {
   it('refuses an in-use field: no camera, microphone or screen indicator is sent (025-FR-019)', () => {
     expect(TabStateEventSchema.safeParse(state).success).toBe(true)
     expect(TabStateEventSchema.safeParse({ ...state, inUse: { camera: true, microphone: false, screen: false } }).success).toBe(false)
+  })
+
+  it('#497 carries the shrink-to-fit scale only below 1 and above 0', () => {
+    expect(TabStateEventSchema.safeParse({ ...state, widthPreset: 'tablet', fitScale: 0.39 }).success).toBe(true)
+    expect(TabStateEventSchema.safeParse({ ...state, fitScale: 1 }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse({ ...state, fitScale: 0 }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse({ ...state, fitScale: '0.5' }).success).toBe(false)
+  })
+
+  it('#499 carries the five width presets, landscape included, and nothing else', () => {
+    for (const widthPreset of ['full', 'phone', 'phoneLandscape', 'tablet', 'tabletLandscape']) {
+      expect(TabStateEventSchema.safeParse({ ...state, widthPreset }).success, widthPreset).toBe(true)
+      expect(WidthPresetRequestSchema.safeParse({ tabId: TAB, preset: widthPreset }).success, widthPreset).toBe(true)
+    }
+    for (const widthPreset of ['landscape', 'phone-landscape', 'PhoneLandscape', '']) {
+      expect(TabStateEventSchema.safeParse({ ...state, widthPreset }).success, widthPreset).toBe(false)
+      expect(WidthPresetRequestSchema.safeParse({ tabId: TAB, preset: widthPreset }).success, widthPreset).toBe(false)
+    }
+  })
+
+  it('#499 carries the "Width only" note as one literal or not at all', () => {
+    expect(TabStateEventSchema.safeParse({ ...state, widthPreset: 'phone', deviceNote: 'widthOnly' }).success).toBe(true)
+    expect(TabStateEventSchema.safeParse({ ...state, deviceNote: 'other' }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse({ ...state, deviceNote: true }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse(state).success).toBe(true)
+  })
+
+  it('#499 addition carries a preset reload in flight as `true` or not at all', () => {
+    expect(TabStateEventSchema.safeParse({ ...state, presetReloading: true }).success).toBe(true)
+    expect(TabStateEventSchema.safeParse({ ...state, presetReloading: false }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse({ ...state, presetReloading: 'true' }).success).toBe(false)
+    expect(TabStateEventSchema.safeParse(state).success).toBe(true)
   })
 
   it('splits the origin for display only in the formatter shapes', () => {

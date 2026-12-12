@@ -16,7 +16,7 @@ import type { TargetTerminals } from '../capture/BrowserTargetStatus'
 import type { Bitmap } from '../capture/captureImage'
 import { CAPTURES_REL } from '../capture/CaptureStore'
 import type { TabInputPick } from '../input/BrowserTabInput'
-import { BrowserPicks, SEND_READ_TIMEOUT_MS, TEARDOWN_WRITE_WAIT_MS, type TabPickInput } from './BrowserPicks'
+import { BrowserPicks, SEND_READ_TIMEOUT_MS, STILL_COVER_WAIT_MS, TEARDOWN_WRITE_WAIT_MS, type TabPickInput } from './BrowserPicks'
 import { BrowserProjectTeardown, TEARDOWN_STEP_TIMEOUT_MS } from '../browserProjectTeardown'
 import type { BrowserTabPick } from './BrowserTabPick'
 import { FakePickContents, settle } from './__test-helpers__/pickHarness'
@@ -75,7 +75,7 @@ describe('BrowserPicks', () => {
       projectRoot: root,
       caseSensitive: true,
       windowId: 1,
-      viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full' }
+      deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
     } as unknown as BrowserTab
     const host = { isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -132,6 +132,95 @@ describe('BrowserPicks', () => {
       expect(picks.attachTab(tab, {} as TabHost, null, input(), { pick: () => undefined })).toBeNull()
     })
 
+    it('#499 takes the device-size image only once the still image took the view out, holding it out meanwhile', async () => {
+      const page = samplePage({ crossSite: false })
+      const contents = new FakePickContents()
+      let attached = true
+      const watchers = new Set<() => void>()
+      const order: string[] = []
+      const tab = {
+        id: 'tab-d',
+        contents,
+        projectRoot: root,
+        windowId: 1,
+        deviceMode: {
+          applied: 'phone',
+          mechanism: 'device',
+          drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(),
+          setFrozen: () => undefined,
+          setTouchSuspended: async () => undefined,
+          captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }),
+          deviceScreenshot: async () => (order.push('shot'), new Uint8Array([1]))
+        },
+        viewFrame: {
+          placement: () => null,
+          isAttached: () => attached,
+          watchPlacement: (l: () => void) => (watchers.add(l), () => watchers.delete(l)),
+          // Idempotent, as TabViewFrame.holdOut's release is.
+          holdOut: () => {
+            order.push('hold')
+            let released = false
+            return () => {
+              if (!released) order.push('release')
+              released = true
+            }
+          }
+        }
+      } as unknown as BrowserTab
+      const clock = createManualClock(0)
+      const image = { data: new Uint8Array(4), width: 1, height: 1 }
+      const picks = new BrowserPicks({ clock, encodePng, decodePng: () => image, sessionOf: (c) => (c === contents ? page.cdp : null) })
+      const pick = picks.attach(tab, { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost, input(), () => undefined)!
+      const deviceImage = (pick as unknown as { deps: { deviceImage: (menuClosed: AbortSignal) => Promise<unknown> } }).deps.deviceImage
+      const open = (): AbortSignal => new AbortController().signal
+      const taken = deviceImage(open())
+      await settle()
+      expect(order).toEqual([])
+      attached = false
+      for (const l of watchers) l()
+      await expect(taken).resolves.toBe(image)
+      expect(order).toEqual(['hold', 'shot', 'release'])
+      // The view never leaves: no capture, the view-size image stays.
+      attached = true
+      order.length = 0
+      const stuck = deviceImage(open())
+      await settle()
+      clock.advance(STILL_COVER_WAIT_MS)
+      await expect(stuck).resolves.toBeNull()
+      expect(order).toEqual([])
+      // Already out (the menu's still covers): no wait; a PNG that does not decode keeps the view-size image.
+      attached = false
+      const undecodable = new BrowserPicks({ clock, encodePng, decodePng: () => null, sessionOf: (c) => (c === contents ? page.cdp : null) })
+      const other = undecodable.attach(tab, { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost, input(), () => undefined)!
+      await expect((other as unknown as { deps: { deviceImage: (menuClosed: AbortSignal) => Promise<unknown> } }).deps.deviceImage(open())).resolves.toBeNull()
+      // L-1: the menu closes while the screenshot is out – the hold goes at once, and the late image is dropped.
+      let finishShot: (png: Uint8Array) => void = () => undefined
+      ;(tab.deviceMode as unknown as { deviceScreenshot: () => Promise<Uint8Array> }).deviceScreenshot = () =>
+        new Promise((resolve) => {
+          order.push('shot')
+          finishShot = resolve
+        })
+      order.length = 0
+      const menu = new AbortController()
+      const late = deviceImage(menu.signal)
+      await settle()
+      expect(order).toEqual(['hold', 'shot'])
+      menu.abort()
+      expect(order).toEqual(['hold', 'shot', 'release'])
+      finishShot(new Uint8Array([1]))
+      await expect(late).resolves.toBeNull()
+      expect(order).toEqual(['hold', 'shot', 'release'])
+      // A menu already closed takes nothing.
+      order.length = 0
+      await expect(deviceImage(menu.signal)).resolves.toBeNull()
+      expect(order).toEqual([])
+      // Outside device mode nothing is taken.
+      ;(tab.deviceMode as unknown as { mechanism: string }).mechanism = 'none'
+      order.length = 0
+      await expect(deviceImage(open())).resolves.toBeNull()
+      expect(order).toEqual([])
+    })
+
     it('places the pointer origin at the window content plus the view, none while the host is gone', () => {
       const s = setup()
       const deps = (s.pick as unknown as { deps: { viewOrigin: () => unknown; widthPreset: () => unknown; projectRoot: () => unknown } }).deps
@@ -155,9 +244,10 @@ describe('BrowserPicks', () => {
         contents,
         projectRoot: root,
         windowId: 7,
-        viewFrame: {
+        deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: {
           placement: () => placed,
           widthPreset: 'full',
+          placedScale: 1,
           watchPlacement: (l: () => void) => (watchers.add(l), () => watchers.delete(l))
         }
       } as unknown as BrowserTab
@@ -206,10 +296,41 @@ describe('BrowserPicks', () => {
       expect(pick.isActive).toBe(true)
     })
 
+    it('#497 maps the outline through the page zoom times the shrink-to-fit scale', async () => {
+      const page = samplePage({ crossSite: false })
+      const contents = new FakePickContents()
+      contents.zoom = 2
+      const placed = { clip: { x: 10, y: 40, width: 400, height: 300 }, view: { x: 10, y: 20, width: 400, height: 320 } }
+      const tab = {
+        id: 'tab-s',
+        contents,
+        projectRoot: root,
+        windowId: 7,
+        deviceMode: { applied: 'tablet', drawnScale: 0.5, viewPerCssPx: () => 0.5 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => placed, widthPreset: 'tablet', placedScale: 0.5, watchPlacement: () => () => undefined }
+      } as unknown as BrowserTab
+      const host = { id: 7, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
+      const draws: unknown[] = []
+      const surface = { draw: vi.fn((_b: unknown, strips: ReadonlyArray<{ rect: unknown }>) => void draws.push(strips[0]?.rect)), hide: vi.fn(), destroy: vi.fn() }
+      const picks = new BrowserPicks({ clock: createManualClock(), encodePng, sessionOf: () => page.cdp, openBand: () => surface })
+      const bandDrawn = vi.fn()
+      picks.bandDrawn = bandDrawn
+      const routing = input()
+      picks.attach(tab, host, routing, () => undefined)
+      routing.dispatch({ type: 'pickButton' })
+      await settle()
+      // Zoom 2 × scale 0.5: one view DIP per CSS px, so the pointer at (35, 30) is over the element at (30, 25).
+      contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(bandDrawn).toHaveBeenCalledWith('tab-s', expect.objectContaining({ x: 30, y: 25 }), expect.anything())
+      // At the same scale as the band test's zoom 1: the element's left edge 30 px into the view, 1 px outside it.
+      expect(draws[0]).toEqual(expect.objectContaining({ x: 29 }))
+      picks.forgetTab('tab-s')
+    })
+
     it('opens no band over a closed window, and logs a band that fails to draw before the engine takes over', async () => {
       const page = samplePage({ crossSite: false })
       const contents = new FakePickContents()
-      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', watchPlacement: () => () => undefined } } as unknown as BrowserTab
+      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined } } as unknown as BrowserTab
       const gone = { id: 7, isDestroyed: () => true, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost
       const openBand = vi.fn(() => ({ draw: () => undefined, hide: () => undefined, destroy: () => undefined }))
       const closed = new BrowserPicks({ clock: createManualClock(), encodePng, sessionOf: () => page.cdp, openBand })

@@ -362,7 +362,7 @@ export class BrowserTabService {
       onPageMoved: () => entry.input?.recordRowShift(),
       local: this.deps.local,
       createClip: this.deps.createClip,
-      armLeave: (repeat) => entry.extras?.arm(repeat)
+      armLeave: (repeat, outcome) => entry.extras?.arm(repeat, outcome)
     })
     this.tabs.set(tab.id, tab)
     this.entries.set(tab, entry)

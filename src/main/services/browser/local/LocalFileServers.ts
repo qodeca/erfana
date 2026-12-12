@@ -195,6 +195,12 @@ export class LocalFileServers {
     while (this.arms.size > MAX_ARMS) this.arms.delete(this.arms.keys().next().value!)
   }
 
+  /** Drop the arm of `url`: its load never started (#499: a preset reload on a POST result). */
+  disarm(url: string): void {
+    const key = armKey(url)
+    if (key !== null) this.arms.delete(key)
+  }
+
   /**
    * Record `url` as the top-level load pending in the `webContents`
    * `contentsId`, replacing the one before; `null`, or an address no server

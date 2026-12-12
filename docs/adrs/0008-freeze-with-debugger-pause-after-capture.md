@@ -1,6 +1,6 @@
 # ADR 0008: Freeze with `Debugger.pause`, after the capture and the source hints
 
-- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 3 amended 2026-11-03 for the engine-probe results of commit 8 (it uses its fallback)
+- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 3 amended 2026-11-03 for the engine-probe results of commit 8 (it uses its fallback); **amended 2026-11-26** (owner, #499): the device facts are read with the capture, before the freeze – see [Amendment 2026-11-26](#amendment-2026-11-26-device-facts-and-emulation-around-the-freeze)
 - **Date**: 2026-11-03
 - **Deciders**: Marcin Obel (owner), Claude Code
 - **Related**: [spec 025](../../specs/spec-t4-025-built-in-browser/requirements/02-requirements.md) 025-FR-013, 025-FR-028, 025-FR-053, 025-FR-056, 025-FR-065 · [ADR 0007](./0007-pick-overlay-engine-drawn-through-cdp.md) · [ADR 0011](./0011-erfana-surfaces-over-the-page-and-main-process-key-routing.md) · [solution design](../../specs/spec-t4-025-built-in-browser/architecture/001-solution-design.md) § 6
@@ -26,6 +26,21 @@ A pick by the second Ctrl/Cmd+E keeps hover-only content as it is while Erfana's
 7. **Audio is muted while frozen** (`webContents.setAudioMuted(true)`, restored after), so a paused page under a still image is silent (additive behaviour, spec note S-33).
 8. **The hang probe** skips a frozen view, a view with a JavaScript dialog or `beforeunload` pending, and hidden tabs (ADR 0011).
 9. **Shared renderer processes.** Chromium can put same-site tabs and popups in one renderer process; pausing one view's isolate then also stops those pages (inferred). The e2e suite opens a same-site popup and records what happens; the spec notes it (S-25).
+
+## Amendment 2026-11-26: device facts and emulation around the freeze
+
+**Found.** At Phone and Tablet (025-FR-012, #499) three things depend on the page's own device values: whether DevTools device mode overrides the preset (025-FR-013), the page's `devicePixelRatio` for the context file (025-FR-033), and the checks after a navigation. Decision 3 already rules out any page function while frozen, so these cannot be read at the pick's confirm step by running a function on the paused page.
+
+**Decided.**
+
+- The device-facts read (`Runtime.evaluate` in Erfana's isolated world, pinned in the allow-list, ADR 0007 amendment 2026-11-26) is one of the **capture reads, before `Debugger.pause`**, with the facts of decision 3. The record of 025-FR-033 is decided from those facts and does not change during the pick. The read is skipped, and the page's pixel ratio recorded as unknown, if the page is already frozen.
+- The device-size screenshot (`Page.captureScreenshot`, ADR 0011 decision 6) is also taken before the freeze. It never runs on a frozen page.
+- **No emulation command is sent while the page is frozen**, with one exception: the latest fit scale, queued during the freeze, is sent when the page unfreezes. A panel resize while frozen therefore shows at the unfreeze, not before.
+- **Re-assert after the send.** If the facts read before the freeze did not match the preset (DevTools device mode was on), Erfana applies its preset again after the pick ends, with the metrics at the last scale and no page-scale reset, and with touch off if pick mode is still on. It does not re-assert before a send, which would need a page function on a page about to freeze.
+- **Touch while picking.** Touch emulation is off from the start of pick mode (025-FR-025) and returns at every end of pick mode, including the unfreeze after a frozen cancel.
+- **Rotation while frozen** (2026-11-27, #499 addition). A rotation between a device's portrait and landscape presets that reaches a frozen page is applied as state only (`rotationQueued`) and sent when the page unfreezes, never while it is frozen; a DevTools re-assert queued at the same time runs instead and clears both.
+
+**Why.** The decision 3 fallback is unchanged: everything the capture may need is read first. The facts are four numbers and a string, so the read adds little to the stage budget of the solution design.
 
 ## Consequences
 

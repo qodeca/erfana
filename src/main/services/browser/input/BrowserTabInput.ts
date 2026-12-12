@@ -118,6 +118,11 @@ export interface BrowserTabInputDeps {
    * keys to the page view; this pulls them back (025-AC-071).
    */
   readonly focusWindow?: () => void
+  /**
+   * Whether the page view is in its window now (`BrowserTab.isAttached`). Without it every page blur is read
+   * as the page's own: see {@link BrowserTabInput} `onPageBlur`.
+   */
+  readonly pageInWindow?: () => boolean
 }
 
 /** The tab's pick pipeline, attached after the routers exist (`pick/BrowserPicks.ts`). */
@@ -293,6 +298,15 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // A page whose process ended (a crash) has no main document to compare: its blur routes as before.
     const current = this.mainDocument()
     if (this.focusDocument !== null && current !== null && current !== this.focusDocument) return
+    // Under an open pick panel or dialog the still image covers the page area: Erfana took the page out of its
+    // window and handed the keyboard to its own (`BrowserTab.keepKeyboardInWindow`). That blur is focus moving to
+    // the tab's own surface, not leaving the tab. Routed as `focusOut` whenever it beat the panel's own focus
+    // report, it closed the panel and dropped its capture, so every command then answered "The capture is no
+    // longer held" (UAT, 2026-12-07). Focus that really leaves the tab is the renderer's to report.
+    if (this.routing.surface !== 'none' && this.deps.pageInWindow?.() === false) {
+      this.dispatch({ type: 'focusToolbar' })
+      return
+    }
     this.dispatch(this.toolbarFocused ? { type: 'focusToolbar' } : { type: 'focusOut' })
   }
 

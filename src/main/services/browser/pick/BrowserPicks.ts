@@ -41,6 +41,7 @@ import type { TabInputPick } from '../input/BrowserTabInput'
 import { BrowserTabPick, type PickRouting } from './BrowserTabPick'
 import { OutlineBand, type BandHostEvents, type BandPlacement, type BandState, type BandSurface } from './pickBand'
 import type { PickCdp } from './pickCdp'
+import { UNPINCHED, viewPerCss, type PageViewport } from './pageGeometry'
 import type { Box } from './pickGeometry'
 import { PickBench, PickFaults } from './pickSupport'
 
@@ -58,6 +59,8 @@ export interface BrowserPicksDeps {
   readonly clock: Clock
   /** PNG encoding of a BGRA bitmap (Electron's `nativeImage` in the app). */
   readonly encodePng: (bitmap: Bitmap) => Uint8Array
+  /** PNG decoding to a BGRA bitmap, for the device-size screenshot (#499); without it the view-size image is kept. */
+  readonly decodePng?: (png: Uint8Array) => Bitmap | null
   /** The terminal service's guard surface; without it every target reads as no terminal. */
   readonly terminals?: () => TargetTerminals | null
   readonly store?: CaptureStore
@@ -103,7 +106,9 @@ export class BrowserPicks {
   /** The tab's pick controller, before its first page loads; null without a CDP session. */
   attachTab(tab: BrowserTab, host: TabHost, cdp: PickCdp | null, routing: PickRouting, events: { pick(event: PickEvent): void }): BrowserTabPick | null {
     if (cdp === null) return null
-    return new BrowserTabPick({
+    // The band places itself synchronously, with the pan and pinch the pick read last (none before the pick exists).
+    const read = { latest: (): PageViewport => UNPINCHED }
+    const pick = new BrowserTabPick({
       tabId: tab.id,
       contents: tab.contents,
       cdp,
@@ -115,27 +120,37 @@ export class BrowserPicks {
         return { x: content.x + placed.view.x, y: content.y + placed.view.y }
       },
       viewSize: () => tab.viewFrame.placement()?.view ?? null,
-      widthPreset: () => ({ kind: 'preset', name: presetOf(tab.viewFrame.widthPreset).recordName }),
+      watchPlacement: (listener) => tab.viewFrame.watchPlacement(listener),
+      viewPerCssPx: () => tab.deviceMode.viewPerCssPx(),
+      deviceFrozen: (frozen) => tab.deviceMode.setFrozen(frozen),
+      suspendTouch: (suspended) => tab.deviceMode.setTouchSuspended(suspended),
+      captureDevice: () => tab.deviceMode.captureDevice(tab.viewFrame.placement()?.view.width ?? 0),
+      pickEnded: () => tab.deviceMode.pickEnded(),
+      deviceImage: this.deps.decodePng === undefined ? undefined : deviceSizeImage(tab, this.deps.decodePng, this.deps.clock),
+      // Without facts to decide it (025-FR-013): the applied preset.
+      widthPreset: () => ({ kind: 'preset', name: presetOf(tab.deviceMode.applied).recordName }),
       projectRoot: () => tab.projectRoot,
       // The tab's own session: the React 19 source map read meets the page's request rules.
       fetchFromPage: tabSessionFetch(tab.contents),
       // One hardened `git check-ignore` for every tab (S-13); it fails open on a project without git.
       isGitIgnored: (root, rel) => this.gitIgnore.isIgnored(root, rel),
-      band: this.bandFor(tab, host),
+      band: this.bandFor(tab, host, () => read.latest()),
       clock: this.deps.clock,
       events,
       faults: this.faults,
       bench: this.bench
     })
+    read.latest = () => pick.viewport.latest()
+    return pick
   }
 
   /** The tab's live outline band, or null without a surface to open. */
-  private bandFor(tab: BrowserTab, host: TabHost): OutlineBand | null {
+  private bandFor(tab: BrowserTab, host: TabHost, viewport: () => PageViewport): OutlineBand | null {
     const openBand = this.deps.openBand
     if (openBand === undefined || openBand === null) return null
     return new OutlineBand({
       open: (events) => (host.isDestroyed() ? null : openBand(host.id, events)),
-      placement: () => bandPlacement(tab, host),
+      placement: () => bandPlacement(tab, host, viewport()),
       watchPlacement: (listener) => tab.viewFrame.watchPlacement(listener),
       onError: (error) => logger.warn('Browser pick: the live outline could not be drawn; the engine draws it', { error: String(error) }),
       onDrawn: (box, state) => this.bandDrawn?.(tab.id, box, state)
@@ -261,7 +276,8 @@ export class BrowserPicks {
     let names: string[] = []
     try {
       const element = await withTimeout(this.deps.clock, capture.element(), SEND_READ_TIMEOUT_MS)
-      const rendered = renderCapture(capture.moment, element, {
+      const moment = await withTimeout(this.deps.clock, capture.renderMoment(), SEND_READ_TIMEOUT_MS)
+      const rendered = renderCapture(moment, element, {
         randomId: randomBytes(4).toString('hex'),
         token: fenceToken(new Uint8Array(randomBytes(16))),
         outline: outlineColour(),
@@ -289,13 +305,59 @@ export class BrowserPicks {
   }
 }
 
-/** Where `tab`'s page is on the screen now (DIP), for the live outline; null while hidden or closed. */
-function bandPlacement(tab: BrowserTab, host: TabHost): BandPlacement | null {
+/** Longest the device-size capture waits for the menu's still image to take the page view out of the window. */
+export const STILL_COVER_WAIT_MS = 1_000
+
+/**
+ * The device-size image of `tab`'s page (#499 plan § 3): `Page.captureScreenshot` draws the page at its full
+ * device size for a moment (probe P3), so it runs only once the menu's still image has taken the page view out of
+ * the window, and the view is held out until it ends – or until the menu closes (`menuClosed`), so the page comes
+ * back with the menu even while the screenshot is still out. `null` – keep the view-size image – when the view
+ * stays in for {@link STILL_COVER_WAIT_MS}, outside device mode, when the menu closed first, or when the capture fails.
+ */
+function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap | null, clock: Clock): (menuClosed: AbortSignal) => Promise<Bitmap | null> {
+  return async (menuClosed) => {
+    if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted) return null
+    if (!(await viewOutOfWindow(tab, clock)) || menuClosed.aborted) return null
+    const release = tab.viewFrame.holdOut()
+    menuClosed.addEventListener('abort', release, { once: true })
+    try {
+      const png = await tab.deviceMode.deviceScreenshot()
+      return png === null || menuClosed.aborted ? null : decodePng(png)
+    } finally {
+      menuClosed.removeEventListener('abort', release)
+      release()
+    }
+  }
+}
+
+/** Whether `tab`'s page view is out of its window, waiting up to {@link STILL_COVER_WAIT_MS} for it to go. */
+function viewOutOfWindow(tab: BrowserTab, clock: Clock): Promise<boolean> {
+  if (!tab.viewFrame.isAttached()) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const finish = (out: boolean): void => {
+      off()
+      clock.clearTimeout(timer)
+      resolve(out)
+    }
+    const off = tab.viewFrame.watchPlacement(() => {
+      if (!tab.viewFrame.isAttached()) finish(true)
+    })
+    const timer = clock.setTimeout(() => finish(false), STILL_COVER_WAIT_MS)
+  })
+}
+
+/**
+ * Where `tab`'s page is on the screen now (DIP), for the live outline – the zoom includes the shrink-to-fit scale
+ * (#497) and the pinch, the offset is the pinch pan (`pageGeometry.ts`); null while hidden or closed.
+ */
+function bandPlacement(tab: BrowserTab, host: TabHost, viewport: PageViewport): BandPlacement | null {
   const placed = tab.viewFrame.placement()
   if (placed === null || host.isDestroyed() || tab.contents.isDestroyed()) return null
   const content = host.getContentBounds()
   const onScreen = (r: { x: number; y: number; width: number; height: number }) => ({ x: content.x + r.x, y: content.y + r.y, width: r.width, height: r.height })
-  return { clip: onScreen(placed.clip), view: onScreen(placed.view), zoom: tab.contents.getZoomFactor() }
+  const zoom = viewPerCss(tab.deviceMode.viewPerCssPx(), viewport)
+  return { clip: onScreen(placed.clip), view: onScreen(placed.view), zoom, offset: { x: viewport.offsetX, y: viewport.offsetY } }
 }
 
 function withTimeout<T>(clock: Clock, work: Promise<T>, ms: number): Promise<T> {

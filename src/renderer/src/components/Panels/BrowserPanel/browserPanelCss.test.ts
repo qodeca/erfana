@@ -84,6 +84,12 @@ describe('pick row: the long first clauses keep their room (025-FR-065)', () => 
   })
 })
 
+describe('width preset: the landscape icon (#499 addition)', () => {
+  it('turns the portrait icon a quarter-turn counter-clockwise, as the device is held at window.orientation 90', () => {
+    expect(decl(declarationsFor(PICK_ROW_CSS, '.erf-brw-width__icon--landscape'), 'transform')).toBe('rotate(-90deg)')
+  })
+})
+
 describe('pick row: Pick element keeps its name at every width', () => {
   it('hides its label from sight only below 380px, never with display: none (the label is its only name)', () => {
     const narrow = atRuleBodies(PICK_ROW_CSS, '@container (max-width: 380px)').join('\n')

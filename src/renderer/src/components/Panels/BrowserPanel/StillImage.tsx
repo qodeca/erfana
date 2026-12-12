@@ -28,7 +28,7 @@ export interface StillImageProps {
   readonly image: StillBitmap
   /** The picked element's box in page CSS px, outlined on the picture; `null` for none. */
   readonly outline: BrowserRect | null
-  /** The tab's zoom, in percent: page CSS px to view px. */
+  /** How large the page is drawn, in percent: page CSS px to view px – its zoom times the shrink-to-fit scale (`drawnPercent`). */
   readonly zoomPercent: number
 }
 

@@ -138,4 +138,16 @@ describe('BrowserCapture', () => {
     expect(el.snapshotBox).toEqual({ x: 10, y: 10, width: 20, height: 10 })
     expect(el.facts.outerHtml).toBe('<button>Save</button>')
   })
+
+  it('#499 renders from the device-size image once taken; a failed or empty one keeps the moment as picked', async () => {
+    const { cap } = capture()
+    await expect(cap.renderMoment()).resolves.toBe(cap.moment)
+    const big = { data: new Uint8Array(1170 * 4), width: 1170, height: 1 }
+    cap.setDeviceImage(Promise.resolve(big))
+    await expect(cap.renderMoment()).resolves.toEqual({ ...cap.moment, image: big })
+    cap.setDeviceImage(Promise.reject(new Error('capture failed')))
+    await expect(cap.renderMoment()).resolves.toBe(cap.moment)
+    cap.setDeviceImage(Promise.resolve({ data: new Uint8Array(0), width: 0, height: 0 }))
+    await expect(cap.renderMoment()).resolves.toBe(cap.moment)
+  })
 })

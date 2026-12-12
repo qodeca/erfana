@@ -70,21 +70,41 @@
 
 /* The reason line (Menu card #reason, decided): a second line inside the item,
    under the label, never a stop of its own. Tertiary even on a disabled item –
-   it is information, not the inactive control. */
+   it is information, not the inactive control.
+
+   A grid, not a wrapping flex row: a flex container sizes itself as if every
+   child sat on one line, so the menu grew to the first line PLUS the reason
+   (the Page width menu was ~545px for ~340px of content). A grid is as wide as
+   its widest line. Fixed columns – icon, label, shortcut, check – keep an item
+   without an icon or a shortcut in step, and the reason sits under the label. */
 .context-menu-item--described {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.context-menu-item--described > .context-menu-icon {
+  grid-column: 1;
+}
+
+.context-menu-item--described > .context-menu-label {
+  grid-column: 2;
+}
+
+.context-menu-item--described > .context-menu-shortcut {
+  grid-column: 3;
+}
+
+.context-menu-item--described > .context-menu-check {
+  grid-column: 4;
 }
 
 .context-menu-reason {
-  flex: 1 0 100%;
+  grid-column: 2 / -1;
+  grid-row: 2;
   margin: var(--space-1) 0 0;
   font-size: var(--text-base);
   color: var(--color-text-tertiary);
   white-space: normal;
-}
-
-.context-menu-item--described:has(> .context-menu-icon) > .context-menu-reason {
-  padding-inline-start: calc(var(--icon-size-sm) + var(--space-4));
 }
 
 .context-menu-shortcut {

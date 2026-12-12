@@ -62,6 +62,8 @@ export interface NavigationRowProps {
   /** The page's still image under More and under the address suggestions. */
   readonly moreStill?: StillSurface
   readonly suggestStill?: StillSurface
+  /** A pick menu or dialog is open: More's Page width choices are disabled (#499). */
+  readonly widthLocked?: boolean
 }
 
 const TOOL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
@@ -258,6 +260,9 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
           widthPreset={state?.widthPreset ?? 'full'}
           live={live}
           devToolsOpen={devToolsOpen}
+          widthLocked={props.widthLocked}
+          presetReloading={state?.presetReloading === true}
+          dormant={state !== null && state.erfanaPage !== null}
           still={props.moreStill}
           navItems={foldedNavItems({
             count: fold,

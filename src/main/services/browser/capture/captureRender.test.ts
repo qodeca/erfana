@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it, vi } from 'vitest'
 import type { Bitmap } from './captureImage'
-import { captureNotes, cropOf, CROP_MARGIN_CSS_PX, devicePixelRatio, logTime, renderCapture, screenshotBitmap } from './captureRender'
-import { element, facts, hints, moment } from './__test-helpers__/captureFixtures'
+import { captureNotes, cropOf, CROP_MARGIN_CSS_PX, imageScale, logTime, renderCapture, screenshotBitmap } from './captureRender'
+import { element, facts, hints, moment, whiteImage } from './__test-helpers__/captureFixtures'
 
 const OUTLINE = { r: 160, g: 168, b: 255 }
 const TOKEN = '0123456789abcdef0123456789abcdef'
@@ -22,8 +22,29 @@ describe('captureRender', () => {
   })
 
   it('derives the device pixel ratio from the image and the viewport', () => {
-    expect(devicePixelRatio(moment())).toBe(2)
-    expect(devicePixelRatio(moment({ viewport: { width: 0, height: 0 } }))).toBe(1)
+    expect(imageScale(moment())).toBe(2)
+    expect(imageScale(moment({ viewport: { width: 0, height: 0 } }))).toBe(1)
+  })
+
+  it('measures the image scale as the emulated pixel ratio × the pinch × the zoom for a device-size image (#499 plan § 3)', () => {
+    // Phone, a page without a viewport tag: 1170 image px over 980 layout px is DPR 3 × pinch 390/980 × zoom 1.
+    const m = moment({ image: whiteImage(1170, 10), viewport: { width: 980, height: 2121 } })
+    expect(imageScale(m)).toBeCloseTo(3 * (390 / 980) * 1, 9)
+    // Zoom 1.25 at width=device-width: 1170 px over 312 CSS px.
+    expect(imageScale(moment({ image: whiteImage(1170, 10), viewport: { width: 312, height: 675.2 } }))).toBeCloseTo(3 * 1 * 1.25, 9)
+  })
+
+  it('draws the outline and crops relative to what the image shows under a pinch pan (#499)', () => {
+    // The image shows layout px 500..600 × 400..450 at 2 image px per CSS px.
+    const m = moment({ viewportOffset: { x: 500, y: 400 } })
+    const shot = screenshotBitmap(m, element({ snapshotBox: { x: 510, y: 410, width: 20, height: 10 } }), OUTLINE)
+    expect(isOutline(shot, 18, 30)).toBe(true)
+    expect(isOutline(shot, 60, 30)).toBe(true)
+    expect(captureNotes(m, element({ snapshotBox: null }), { x: 510, y: 410, width: 20, height: 10 })).not.toContain('offScreen')
+    expect(captureNotes(m, element({ snapshotBox: null }), { x: 10, y: 10, width: 20, height: 10 })).toContain('offScreen')
+    const crop = cropOf(m, { x: 510, y: 410, width: 20, height: 10 })
+    // 24 CSS px a side, clipped at the image's left and top edge: (10 + 20 + 24) × 2 wide.
+    expect(crop.width).toBe(108)
   })
 
   it('names the files from the capture time and id, and points the context file at its own images', () => {

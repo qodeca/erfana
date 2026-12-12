@@ -34,6 +34,13 @@ export class FakeContents extends EventEmitter {
     canGoForward: (): boolean => this.index < this.entries.length - 1,
     getActiveIndex: (): number => this.index,
     getEntryAtIndex: (i: number): FakeHistoryEntry | undefined => this.entries[i],
+    getAllEntries: (): FakeHistoryEntry[] => [...this.entries],
+    removeEntryAtIndex: (i: number): boolean => {
+      if (i === this.index || i < 0 || i >= this.entries.length) return false
+      this.entries = this.entries.filter((_entry, index) => index !== i)
+      if (i < this.index) this.index -= 1
+      return true
+    },
     goBack: vi.fn(),
     goForward: vi.fn()
   }
@@ -44,6 +51,8 @@ export class FakeContents extends EventEmitter {
   loadURL = vi.fn(async (_url: string): Promise<void> => undefined)
   stop = vi.fn()
   reload = vi.fn()
+  reloadIgnoringCache = vi.fn()
+  getZoomFactor = (): number => 1
   focus = vi.fn()
   /** Whether the page holds keyboard focus. */
   focused = false
@@ -59,6 +68,8 @@ export class FakeContents extends EventEmitter {
     this.devToolsOpen = false
   })
   inspectElement = vi.fn()
+  enableDeviceEmulation = vi.fn()
+  disableDeviceEmulation = vi.fn()
   close = vi.fn(() => this.destroy())
 
   /** Mark destroyed and fire 'destroyed', as Electron does. */

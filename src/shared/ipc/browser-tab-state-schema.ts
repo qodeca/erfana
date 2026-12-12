@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { BROWSER_ICON_MAX_BYTES, BROWSER_TITLE_MAX_CHARS, BrowserTabIdSchema, bytes, text, urlString } from './browser-tab-base-schema'
 import { LoadErrorPageSchema } from './browser-tab-page-schema'
 import { CertificateWarningSchema } from './browser-tab-site-schema'
+import { WIDTH_PRESET_IDS } from '../browser/widthPresets'
 
 /**
  * The address split for display by main's formatter (`originFormat.ts`), so the
@@ -57,7 +58,13 @@ export const TabStateEventSchema = z
     canGoForward: z.boolean(),
     loading: z.boolean(),
     zoomPercent: z.number().int().min(25).max(500),
-    widthPreset: z.enum(['phone', 'tablet', 'full']),
+    widthPreset: z.enum(WIDTH_PRESET_IDS),
+    /** The scale a preset wider than the page area is drawn at (shrink to fit, #497); absent when not scaled. */
+    fitScale: z.number().gt(0).lt(1).optional(),
+    /** Phone or Tablet could not start device mode: the page shows the preset width only (#499); absent otherwise. */
+    deviceNote: z.literal('widthOnly').optional(),
+    /** A preset reload is in flight, before its navigation starts (#499 addition): a choice now joins it; absent otherwise. */
+    presetReloading: z.literal(true).optional(),
     security: SecurityStateSchema,
     erfanaPage: ErfanaPageSchema.nullable(),
     certificate: CertificateWarningSchema.optional(), // the warning page's parts, with `erfanaPage: 'certificate'` (025-FR-021)

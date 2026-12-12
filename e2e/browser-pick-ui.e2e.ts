@@ -20,6 +20,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 import { BrowserPickUi } from './pages/browser-pick-ui.page'
+import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
 const WAIT_MS = 15_000
@@ -141,6 +142,49 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await expect(panel.addressBar).toHaveAttribute('aria-expanded', 'true')
     await expect(pick.still).toBeVisible()
     await shot(windowWithTestProject, 'suggestions-over-still')
+    await panel.addressBar.press('Escape')
+    await expect(list).toHaveCount(0)
+    await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
+  })
+
+  test('the address suggestions and their still image stay up across keystrokes (UAT: the list blinked while typing)', async ({
+    appWithTestProject,
+    windowWithTestProject,
+    browserServers
+  }) => {
+    const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
+    const panel = await ui.openWithButton()
+    const pick = new BrowserPickUi(panel, appWithTestProject)
+    await loadPage(panel, browserServers.sites.static.url('/elements.html'))
+
+    await panel.addressBar.click()
+    await panel.addressBar.fill('how')
+    const list = panel.root.getByRole('listbox', { name: 'Suggestions' })
+    await expect(list).toBeVisible({ timeout: WAIT_MS })
+    await expect(pick.still).toBeVisible()
+
+    // Record every DOM change that leaves the window without the list or the picture under it.
+    await windowWithTestProject.evaluate((stillId) => {
+      const gaps: string[] = []
+      const check = (): void => {
+        if (document.querySelector('[role="listbox"][aria-label="Suggestions"]') === null) gaps.push('list')
+        if (document.querySelector(`[data-testid="${stillId}"]`) === null) gaps.push('still')
+      }
+      const observer = new MutationObserver(check)
+      observer.observe(document.body, { childList: true, subtree: true })
+      Object.assign(window, { __suggestGaps: gaps, __suggestObserver: observer })
+    }, BROWSER_TEST_IDS.STILL)
+
+    await panel.addressBar.pressSequentially(' to pick an element', { delay: 40 })
+    await expect(list.getByRole('option', { name: 'Search DuckDuckGo for "how to pick an element"' })).toBeVisible({ timeout: WAIT_MS })
+    const gaps = await windowWithTestProject.evaluate(() => {
+      const w = window as unknown as { __suggestGaps: string[]; __suggestObserver: MutationObserver }
+      w.__suggestObserver.disconnect()
+      return w.__suggestGaps
+    })
+    expect(gaps).toEqual([])
+    await expect(panel.addressBar).toHaveAttribute('aria-expanded', 'true')
+
     await panel.addressBar.press('Escape')
     await expect(list).toHaveCount(0)
     await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })

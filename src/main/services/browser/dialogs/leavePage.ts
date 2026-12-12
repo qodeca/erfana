@@ -51,6 +51,15 @@ export interface LeaveContents {
   close(options: { waitForBeforeUnload: boolean }): void
 }
 
+/**
+ * What an armed load learns of its prompt (#499 plan § 1.8): `shown` when
+ * the prompt shows, `stay` when the answer is Stay. Leave repeats the load.
+ */
+export interface LeaveOutcome {
+  shown?(): void
+  stay?(): void
+}
+
 export interface LeavePageGuardDeps {
   readonly tabId: string
   readonly contents: LeaveContents
@@ -65,8 +74,8 @@ export interface LeavePageGuardDeps {
 
 export class LeavePageGuard {
   private readonly row: GuardedStripRow
-  private armed: (() => void) | null = null
-  private pending: (() => void) | null = null
+  private armed: { readonly repeat: () => void; readonly outcome?: LeaveOutcome } | null = null
+  private pending: { readonly repeat: () => void; readonly outcome?: LeaveOutcome } | null = null
   private passOnce = false
   private closeTimer: TimerHandle | undefined
   private readonly listeners: Array<[string, Listener]> = []
@@ -79,15 +88,23 @@ export class LeavePageGuard {
     this.listen('did-stop-loading', () => this.loadSettled(false))
   }
 
-  /** Arm the guard before a load the user started; `repeat` runs that load again. */
-  arm(repeat: () => void): void {
-    this.armed = repeat
+  /**
+   * Arm the guard before a load the user started; `repeat` runs that load again, `outcome` hears of the prompt.
+   * Returns the disarm, for a load that never starts (#499: a preset reload on a POST result): it drops this
+   * arm while it is still the armed one, and nothing else.
+   */
+  arm(repeat: () => void, outcome?: LeaveOutcome): () => void {
+    const armed = { repeat, outcome }
+    this.armed = armed
+    return () => {
+      if (this.armed === armed) this.armed = null
+    }
   }
 
   /** The user closes the tab: run the page's `beforeunload`, and ask if it wants to stay. */
   closeByUser(): void {
     if (this.deps.contents.isDestroyed()) return
-    this.armed = () => this.deps.forceClose()
+    this.armed = { repeat: () => this.deps.forceClose() }
     this.deps.clock.clearTimeout(this.closeTimer)
     this.closeTimer = this.deps.clock.setTimeout(() => {
       this.closeTimer = undefined
@@ -99,11 +116,15 @@ export class LeavePageGuard {
   /** A strip answer; `null` when `requestId` is not the prompt. */
   answer(requestId: string, answer: StripAnswer): AnswerResult | null {
     return this.row.answer(requestId, answer, (given) => {
-      const repeat = this.pending
+      const pending = this.pending
       this.pending = null
-      if (given !== 'leave' || repeat === null) return
+      if (pending === null) return
+      if (given !== 'leave') {
+        pending.outcome?.stay?.()
+        return
+      }
       this.passOnce = true
-      repeat()
+      pending.repeat()
     })
   }
 
@@ -131,6 +152,7 @@ export class LeavePageGuard {
     this.closeTimer = undefined
     this.pending = armed
     this.row.show({ kind: 'leavePage', text: LEAVE_PAGE_TEXT, answers: ['leave', 'stay'], takesFocus: true, requester: this.deps.requester() })
+    armed.outcome?.shown?.()
   }
 
   private loadSettled(committed: boolean): void {

@@ -90,6 +90,17 @@ export class BrowserSendUi {
     return new BrowserSendUi(app, window, projectRoot, ui, panel, new BrowserPickUi(panel, app))
   }
 
+  /**
+   * Give Erfana's window the app's own focus behaviour. Playwright emulates focus in every page it drives, so
+   * the window's DOM gets focus events even while the OS keyboard is in the page view – the app never has that
+   * emulation. With it, the pick panel's focus report always beat the page's blur as the still image took the
+   * page out of the window, which hid the race that closed the panel in main (UAT, 2026-12-07).
+   */
+  async useAppFocus(): Promise<void> {
+    const cdp = await this.window.context().newCDPSession(this.window)
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  }
+
   /** Open the terminal panel, start the stub agent there and wait until it reads input. */
   async startStubAgent(recordFile: string): Promise<StubAgent> {
     await this.terminal.open()
@@ -186,9 +197,21 @@ export class BrowserSendUi {
     const inside = (h: Box | null): boolean =>
       h !== null && h.x >= box.x - 1 && h.y >= box.y - 1 && h.x + h.width <= box.x + box.width + 1 && h.y + h.height <= box.y + box.height + 1
     await expect.poll(async () => inside((await driver.highlight())?.box ?? null), { timeout: PICK_WAIT_MS, message: `highlight inside ${selector}` }).toBe(true)
+    await this.passClickGuard()
     await driver.key('Return')
     await expect(this.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     return point
+  }
+
+  /**
+   * Enter confirms only once the click guard is over (025-FR-047, S-29): a change that moved the page view –
+   * a landscape preset centres it, so applying one moves it down – arms the guard for 500 ms. Steps main's
+   * clock past it, as `PickFlow.passClickWindows` does, rather than waiting out real time.
+   */
+  async passClickGuard(): Promise<void> {
+    const { clickGuardUntil } = await mainHook<{ clickGuardUntil: number }>(this.app, 'browserInput', 'routingState', await this.panel.tabId())
+    const now = await mainHook<number>(this.app, 'clock', 'now')
+    if (clickGuardUntil >= now) await mainHook(this.app, 'clock', 'advance', clickGuardUntil - now + 1)
   }
 
   /** Send Explain from the open panel and return the context file's text and the project-relative paths it names. */

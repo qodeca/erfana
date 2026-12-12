@@ -4,7 +4,7 @@
  * The context file (025-FR-033, 025-FR-036; S-15, S26). The golden file is
  * `e2e/fixtures/browser/context-file.golden.md`; after an intended format
  * change, regenerate it with `ERFANA_UPDATE_GOLDEN=1` and review the diff –
- * the format is schema version 1, so a change there is a spec change.
+ * the format is schema version 2, so a change there is a spec change.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,9 +18,11 @@ import {
   isoWithOffset,
   listItem,
   renderContextFile,
+  type CaptureDevice,
   type ContextFileInput,
   type UntrustedContent
 } from './contextFile'
+import type { WidthPresetRecord } from './widthPresets'
 
 const GOLDEN = join(__dirname, '..', '..', '..', 'e2e', 'fixtures', 'browser', 'context-file.golden.md')
 
@@ -95,6 +97,34 @@ describe('context file (025-FR-033)', () => {
     expect(file).toContain('- Device pixel ratio: 0')
     expect(file).toContain('- Resolved source: src/App.tsx (reported by the page, confirmed to exist)')
     expect(renderContextFile(withPage({ react: null }))).toContain('### React\n\n- none')
+  })
+
+  it('#499 schema 2: names the device, the page’s own pixel ratio and, apart, the image scale', () => {
+    const phone = renderContextFile(
+      withPage({}, { device: { kind: 'device', name: 'iPhone 12 Pro', orientation: 'portrait', width: 390, height: 844, pixelRatio: 3 }, devicePixelRatio: 3, imageScale: 3 })
+    )
+    expect(phone).toContain('- Schema version: 2')
+    expect(phone).toContain('- Device: iPhone 12 Pro, portrait, 390 × 844, pixel ratio 3, mobile user agent, touch\n- Device pixel ratio: 3\n- Image scale: 3 image px per CSS px')
+    expect(renderContextFile(withPage({}, { device: { kind: 'widthOnly' } }))).toContain('- Device: width only, device mode could not start')
+    expect(renderContextFile(withPage({}, { device: { kind: 'devTools' } }))).toContain('- Device: set by DevTools')
+    // Pinch zoom or page zoom: the image scale differs from the page's ratio, and both are written.
+    const zoomed = renderContextFile(withPage({}, { devicePixelRatio: 3.3, imageScale: 4.125 }))
+    expect(zoomed).toContain('- Device pixel ratio: 3.3\n- Image scale: 4.13 image px per CSS px')
+    expect(renderContextFile(withPage({}, { devicePixelRatio: null }))).toContain('- Device pixel ratio: unknown')
+  })
+
+  it('#499 addition names the orientation on the Device line, in both orientations; the schema stays 2', () => {
+    const at = (device: CaptureDevice, preset: WidthPresetRecord, ratio: number): string =>
+      renderContextFile(withPage({}, { device, widthPreset: preset, devicePixelRatio: ratio, imageScale: ratio }))
+    const phone = at({ kind: 'device', name: 'iPhone 12 Pro', orientation: 'landscape', width: 844, height: 390, pixelRatio: 3 }, { kind: 'preset', name: 'Phone landscape' }, 3)
+    expect(phone).toContain('- Schema version: 2')
+    expect(phone).toContain('- Width preset: Phone landscape')
+    expect(phone).toContain('- Device: iPhone 12 Pro, landscape, 844 × 390, pixel ratio 3, mobile user agent, touch\n- Device pixel ratio: 3\n- Image scale: 3 image px per CSS px')
+    const tablet = at({ kind: 'device', name: 'iPad Mini', orientation: 'landscape', width: 1024, height: 768, pixelRatio: 2 }, { kind: 'preset', name: 'Tablet landscape' }, 2)
+    expect(tablet).toContain('- Width preset: Tablet landscape')
+    expect(tablet).toContain('- Device: iPad Mini, landscape, 1024 × 768, pixel ratio 2, mobile user agent, touch\n- Device pixel ratio: 2\n- Image scale: 2 image px per CSS px')
+    const portrait = at({ kind: 'device', name: 'iPad Mini', orientation: 'portrait', width: 768, height: 1024, pixelRatio: 2 }, { kind: 'preset', name: 'Tablet width' }, 2)
+    expect(portrait).toContain('- Device: iPad Mini, portrait, 768 × 1024, pixel ratio 2')
   })
 
   it('records none with the page size when device mode overrides the preset', () => {

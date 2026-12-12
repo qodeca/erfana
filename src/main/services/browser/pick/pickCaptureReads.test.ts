@@ -117,17 +117,29 @@ describe('PickCaptureReads', () => {
     const { page, reads } = setup()
     // The layout viewport is 15 px narrower than the view: a classic vertical scrollbar (Linux, Windows).
     page.viewports.set('', { width: 377, height: 540 })
-    expect(await reads.viewport({ width: 392, height: 540 }, 1)).toEqual({ width: 392, height: 540 })
+    expect(await reads.viewport({ width: 392, height: 540 }, 1)).toEqual({ x: 0, y: 0, width: 392, height: 540 })
     // Page zoom: a CSS px is zoom DIP.
-    expect(await reads.viewport({ width: 500, height: 400 }, 1.25)).toEqual({ width: 400, height: 320 })
+    expect(await reads.viewport({ width: 500, height: 400 }, 1.25)).toEqual({ x: 0, y: 0, width: 400, height: 320 })
     // A zoom the page does not report counts as 1.
-    expect(await reads.viewport({ width: 392, height: 540 }, 0)).toEqual({ width: 392, height: 540 })
+    expect(await reads.viewport({ width: 392, height: 540 }, 0)).toEqual({ x: 0, y: 0, width: 392, height: 540 })
+  })
+
+  it('reads what the view shows under a pinch: the pan, and the view over the fit, zoom and pinch scale (#499)', async () => {
+    const { reads } = setup()
+    // A page without a viewport tag at Phone, fit 0.5: 195 DIP show 980 layout px.
+    const zoomedOut = { scrollX: 0, scrollY: 0, offsetX: 0, offsetY: 0, scale: 390 / 980 }
+    const out = await reads.viewport({ width: 195, height: 422 }, 0.5, zoomedOut)
+    expect(out.width).toBeCloseTo(980, 6)
+    expect(out.height).toBeCloseTo(422 / 0.5 / (390 / 980), 6)
+    // After a double-tap zoom: scale 1, panned by (515, 456).
+    expect(await reads.viewport({ width: 195, height: 422 }, 0.5, { scrollX: 0, scrollY: 0, offsetX: 515, offsetY: 456, scale: 1 })).toEqual({ x: 515, y: 456, width: 390, height: 844 })
   })
 
   it('falls back to the layout viewport without a placed view, and fails when the page has no size', async () => {
     const { page, reads } = setup()
-    expect(await reads.viewport(null, 1)).toEqual({ width: 800, height: 600 })
-    expect(await reads.viewport({ width: 0, height: 0 }, 1)).toEqual({ width: 800, height: 600 })
+    expect(await reads.viewport(null, 1)).toEqual({ x: 0, y: 0, width: 800, height: 600 })
+    expect(await reads.viewport({ width: 0, height: 0 }, 1)).toEqual({ x: 0, y: 0, width: 800, height: 600 })
+    expect(await reads.viewport(null, 1, { scrollX: 0, scrollY: 0, offsetX: 10, offsetY: 20, scale: 2 })).toEqual({ x: 10, y: 20, width: 400, height: 300 })
     page.viewports.delete('')
     await expect(reads.viewport({ width: 10, height: 10 }, 1)).rejects.toThrow('The page size could not be read')
   })

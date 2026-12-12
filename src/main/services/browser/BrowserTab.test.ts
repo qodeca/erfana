@@ -10,6 +10,7 @@ vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), w
 
 import { TabStateEventSchema } from '../../../shared/ipc/browser-tab-schema'
 import { BrowserTab, type BrowserTabDeps } from './BrowserTab'
+import { RELOAD_START_TIMEOUT_MS, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { fakeHost, fakeView, type FakeContents, type FakeHost } from './__test-helpers__/fakeBrowserView'
 
@@ -268,6 +269,35 @@ describe('history (025-FR-003)', () => {
 describe('applyBounds (025-FR-007)', () => {
   const RECT = { x: 10, y: 20, width: 300, height: 200 }
 
+  it('#499 without a CDP session Tablet is width only (#497 shrink to fit) with the note, re-applied at each commit', () => {
+    // An empty tab is dormant: the choice applies at once, no reload.
+    tab.deviceMode.choose('tablet')
+    expect(contents.reloadIgnoringCache).not.toHaveBeenCalled()
+    tab.applyBounds(RECT, 1, true)
+    expect(setBounds).toHaveBeenLastCalledWith(RECT)
+    const scale = 300 / 768
+    expect(contents.enableDeviceEmulation).toHaveBeenCalledTimes(1)
+    expect(contents.enableDeviceEmulation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ screenPosition: 'desktop', viewSize: { width: 768, height: 512 }, deviceScaleFactor: 0, scale })
+    )
+    expect(onStateChange).toHaveBeenCalledWith(tab)
+    const state = TabStateEventSchema.parse(tab.state())
+    expect(state.fitScale).toBeCloseTo(scale, 10)
+    expect(state).toMatchObject({ widthPreset: 'tablet', deviceNote: 'widthOnly' })
+    contents.commit('https://b.test/')
+    expect(contents.enableDeviceEmulation).toHaveBeenCalledTimes(2)
+    // A document now: Full width reloads, and applies at the reload's navigation start.
+    tab.deviceMode.choose('full')
+    expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+    expect(tab.state().widthPreset).toBe('full')
+    contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://b.test/' })
+    expect(contents.disableDeviceEmulation).toHaveBeenCalled()
+    expect(tab.state()).not.toHaveProperty('fitScale')
+    expect(tab.state()).not.toHaveProperty('deviceNote')
+    contents.commit('https://c.test/')
+    expect(contents.enableDeviceEmulation).toHaveBeenCalledTimes(2)
+  })
+
   it('attaches the view once at zoom-corrected bounds, and drops stale pushes', () => {
     host.zoom = 1.5
     tab.applyBounds(RECT, 1, true)
@@ -466,5 +496,152 @@ describe('user info (attacker pass F7, issue #448)', () => {
     expect(state.committedUrl).toBe('https://evil.test/login')
     expect(JSON.stringify(state)).not.toContain('@')
     expect(state.origin).toMatchObject({ kind: 'web', registrableDomain: 'evil.test' })
+  })
+})
+
+describe('#499 device mode', () => {
+  function devicePort() {
+    const calls: string[] = []
+    const op = (name: string) => (): Promise<void> => {
+      calls.push(name)
+      return Promise.resolve()
+    }
+    const port = {
+      attached: true,
+      probe: { isRunning: true, isHung: false },
+      resetPageScale: op('reset'),
+      setMetrics: (p: string) => op(`metrics ${p}`)(),
+      clearMetrics: op('clear'),
+      setSafeArea: op('safeArea'),
+      setIdentity: (id: string) => op(`identity ${id}`)(),
+      setTouch: (on: boolean) => op(`touch ${on}`)(),
+      readFacts: () => Promise.resolve(null),
+      captureScreenshot: () => Promise.resolve(null),
+      setStartPayload: vi.fn(),
+      onDetached: () => () => undefined,
+      detachForTest: vi.fn()
+    }
+    return { port, calls }
+  }
+
+  it('the empty tab at Phone commits about:blank, sends the device values, then loads – unseen by the bar and the history', async () => {
+    const { port, calls } = devicePort()
+    const t = make({ attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+    t.deviceMode.choose('phone')
+    expect(t.navigate('https://a.test/', 'address')).toEqual({ ok: true })
+    expect(contents.loadURL).toHaveBeenCalledWith('about:blank')
+    // The blank document's own events are not the page's.
+    contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'about:blank' })
+    contents.commit('about:blank')
+    contents.emit('did-stop-loading')
+    expect(t.state()).toMatchObject({ committedUrl: null, pendingUrl: 'https://a.test/' })
+    await vi.waitFor(() => expect(contents.loadURL).toHaveBeenLastCalledWith('https://a.test/'))
+    expect(calls).toEqual(['reset', 'metrics phone', 'identity phone', 'touch true', 'safeArea'])
+    contents.commit('https://a.test/')
+    // The blank document's history entry went with the commit: Back does not lead to it.
+    expect(t.state()).toMatchObject({ committedUrl: 'https://a.test/', widthPreset: 'phone', canGoBack: false })
+    expect(contents.entries).toEqual([{ url: 'https://a.test/' }])
+    // A second load has a document: no blank first.
+    contents.loadURL.mockClear()
+    t.navigate('https://b.test/', 'address')
+    expect(contents.loadURL.mock.calls).toEqual([['https://b.test/']])
+  })
+
+  it('a newer load drops a prime that is still waiting', async () => {
+    const { port } = devicePort()
+    const t = make({ attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+    t.deviceMode.choose('tablet')
+    let finish: () => void = () => undefined
+    contents.loadURL.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)))
+    t.navigate('https://a.test/', 'address')
+    t.navigate('https://b.test/', 'address')
+    finish()
+    await vi.waitFor(() => expect(contents.loadURL.mock.calls.map((c) => c[0])).toContain('https://b.test/'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(contents.loadURL.mock.calls.map((c) => c[0])).not.toContain('https://a.test/')
+  })
+
+  it('a preset change on a page reloads through the Reload path, bypassing the cache, armed with its outcome', () => {
+    const armLeave = vi.fn()
+    const { port, calls } = devicePort()
+    const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+    contents.commit('https://a.test/')
+    t.deviceMode.choose('phone')
+    expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+    expect(t.state()).toMatchObject({ widthPreset: 'phone', pendingUrl: 'https://a.test/', presetReloading: true })
+    expect(TabStateEventSchema.parse(t.state()).presetReloading).toBe(true)
+    const [repeat, outcome] = armLeave.mock.calls.at(-1)!
+    expect(typeof outcome.shown).toBe('function')
+    expect(calls).toEqual([])
+    // Leave repeats the same reload.
+    repeat()
+    expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(2)
+    contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://a.test/' })
+    expect(calls[1]).toBe('metrics phone')
+    // Its navigation started: no reload is in flight any more.
+    expect(t.state()).not.toHaveProperty('presetReloading')
+  })
+
+  it('a preset reload that never starts (a POST result) is abandoned when it applies in place: leave arm, pending address and local arm go', async () => {
+    vi.useFakeTimers()
+    try {
+      const disarm = vi.fn()
+      const armLeave = vi.fn(() => disarm)
+      const local = { isLocalAddress: () => true, arm: vi.fn(), disarm: vi.fn(), displayAddress: () => null, allowsRequest: () => true, setPendingLoad: vi.fn(), endPendingLoad: vi.fn() }
+      const { port } = devicePort()
+      const t = make({ armLeave, local, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+      contents.commit('http://127.0.0.1:4000/a.html')
+      t.deviceMode.choose('phone')
+      expect(t.state()).toMatchObject({ pendingUrl: 'http://127.0.0.1:4000/a.html' })
+      expect(local.arm).toHaveBeenCalledWith('http://127.0.0.1:4000/a.html')
+      await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS)
+      expect(t.deviceMode.applied).toBe('phone')
+      expect(disarm).toHaveBeenCalledTimes(1)
+      expect(local.disarm).toHaveBeenCalledWith('http://127.0.0.1:4000/a.html')
+      expect(local.endPendingLoad).toHaveBeenCalled()
+      expect(t.state().pendingUrl).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('QG11-2 a Leave-repeated preset reload that never starts leaves no leave guard armed', async () => {
+    vi.useFakeTimers()
+    try {
+      const disarms: ReturnType<typeof vi.fn>[] = []
+      const armLeave = vi.fn(() => {
+        const disarm = vi.fn()
+        disarms.push(disarm)
+        return disarm
+      })
+      const { port } = devicePort()
+      const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+      contents.commit('https://a.test/')
+      t.deviceMode.choose('phone')
+      // A POST page asks before it unloads; Leave repeats the reload, which never starts either.
+      const [repeat, outcome] = armLeave.mock.calls.at(-1)! as unknown as [() => void, PresetReloadOutcome]
+      outcome.shown()
+      repeat()
+      expect(armLeave).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS)
+      expect(t.deviceMode.applied).toBe('phone')
+      expect(disarms[1]).toHaveBeenCalledTimes(1)
+      expect(t.state().pendingUrl).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells the device mode when DevTools opens and closes', () => {
+    const { port, calls } = devicePort()
+    const t = make({ attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
+    contents.commit('https://a.test/')
+    t.deviceMode.choose('phone')
+    contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://a.test/' })
+    contents.emit('devtools-opened')
+    expect(t.deviceMode.snapshot().devToolsOpen).toBe(true)
+    contents.emit('devtools-closed')
+    expect(t.deviceMode.snapshot().devToolsOpen).toBe(false)
+    expect(calls).toContain('clear')
   })
 })

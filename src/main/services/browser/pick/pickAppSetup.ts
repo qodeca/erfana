@@ -46,6 +46,16 @@ export function encodePng(bitmap: Bitmap): Uint8Array {
   return new Uint8Array(nativeImage.createFromBitmap(buffer, { width: bitmap.width, height: bitmap.height }).toPNG())
 }
 
+/** PNG bytes as a BGRA bitmap, through Electron's image codec; `null` for bytes that do not decode (#499). */
+export function decodePng(png: Uint8Array): Bitmap | null {
+  const image = nativeImage.createFromBuffer(Buffer.from(png.buffer, png.byteOffset, png.byteLength))
+  const { width, height } = image.getSize()
+  if (image.isEmpty() || width <= 0 || height <= 0) return null
+  const data = image.toBitmap()
+  if (data.length !== width * height * 4) return null
+  return { data: new Uint8Array(data.buffer, data.byteOffset, data.length), width, height }
+}
+
 /**
  * Opens the live outline's window over the browser window `hostId`; null
  * when that window is gone. Absent where a child window cannot be placed
@@ -100,6 +110,7 @@ export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSe
   const picks = new BrowserPicks({
     clock: deps.clock,
     encodePng,
+    decodePng,
     terminals: deps.terminals,
     sessionOf: (contents) => sessions.get(contents) ?? null,
     openBand: bandOpener()

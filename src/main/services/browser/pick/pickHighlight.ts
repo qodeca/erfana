@@ -52,6 +52,11 @@ export interface PickHighlightOptions {
   readonly band?: OutlineBand | null
   /** For the scroll settle; required with a band. */
   readonly clock?: Pick<Clock, 'setTimeout' | 'clearTimeout'>
+  /**
+   * Read the page's pan and pinch again before the band is drawn, so its synchronous placement maps the box
+   * with fresh facts (`pageGeometry.ts`); without it the band uses the last ones read.
+   */
+  readonly refreshViewport?: () => Promise<unknown>
 }
 
 /** What the highlight shows now, for the status-slot echo and the test hook. */
@@ -176,7 +181,7 @@ export class PickHighlight {
     // The engine's outline of an earlier fallback must not stay beside the band.
     if (this.shownOn !== null) this.hideOn(this.shownOn)
     this.shownOn = null
-    const box = label.border === null ? null : await boxInView(this.reader, this.frames, node)
+    const [box] = await Promise.all([label.border === null ? null : boxInView(this.reader, this.frames, node), this.options.refreshViewport?.()])
     if (generation !== this.generation) return null
     if (box === null) band.hide()
     else band.show(box, this.colours())
@@ -187,7 +192,7 @@ export class PickHighlight {
   private async follow(band: OutlineBand, generation: number): Promise<void> {
     const current = this.current
     if (current === null || generation !== this.generation) return
-    const box = await boxInView(this.reader, this.frames, current.node)
+    const [box] = await Promise.all([boxInView(this.reader, this.frames, current.node), this.options.refreshViewport?.()])
     if (generation !== this.generation || this.current !== current) return
     if (box === null) return band.hide()
     band.show(box, this.colours())

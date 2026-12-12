@@ -22,6 +22,7 @@ import type { BrowserTabState } from '../../../stores/useBrowserTabStore'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { CertificatePage, CrashedPage, EmptyTabPage, LoadErrorPage } from './ErfanaPages'
 import { StillImage } from './StillImage'
+import { drawnPercent } from './browserMenus.logic'
 import type { TabStill } from '../../../stores/useBrowserStillStore'
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
 
@@ -143,7 +144,7 @@ export function PageArea({
             if (inDom && !onSurface) onStillPress?.()
           }}
         >
-          <StillImage image={still.image} outline={still.source === 'pick' ? outline : null} zoomPercent={state?.zoomPercent ?? 100} />
+          <StillImage image={still.image} outline={still.source === 'pick' ? outline : null} zoomPercent={drawnPercent(state)} />
           {overlay}
         </div>
       )}

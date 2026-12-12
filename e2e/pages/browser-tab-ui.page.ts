@@ -297,7 +297,8 @@ export class BrowserTabUiPage {
         )
         .toBe(true)
     }
-    if (Math.abs((await panelWidth()) - width) > 1) {
+    // The same tolerance as the check below: a 1-px step (700 → 701) the window resize did not make is forced too.
+    if (Math.abs((await panelWidth()) - width) >= 0.5) {
       await panel.root.evaluate((el, w) => {
         const root = el as HTMLElement
         root.style.width = `${w}px`

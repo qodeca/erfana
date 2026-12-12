@@ -1,0 +1,984 @@
+{
+  "provenance": {
+    "source": "Chrome DevTools' own device mode in plain Electron, no Erfana code (scripts/device-parity)",
+    "electron": "44.9.3",
+    "chromium": "152.0.7977.167",
+    "os": "darwin",
+    "arch": "arm64",
+    "displayScale": 1
+  },
+  "devices": {
+    "phone": {
+      "deviceName": "iPhone 12 Pro",
+      "probe": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "screenWidth": 390,
+          "screenHeight": 844,
+          "devicePixelRatio": 3,
+          "orientation": "portrait-primary",
+          "orientationAngle": 0,
+          "windowOrientation": 0,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "portrait"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 390,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "screenWidth": 390,
+          "screenHeight": 844,
+          "devicePixelRatio": 3,
+          "orientation": "portrait-primary",
+          "orientationAngle": 0,
+          "windowOrientation": 0,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "portrait"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 390,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "frame": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "worker": {
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+        "userAgentData": {
+          "brands": [],
+          "mobile": true,
+          "platform": "iOS"
+        }
+      },
+      "noViewport": {
+        "clientWidth": 980,
+        "innerWidth": 980,
+        "visualViewportScale": 0.3979591727256775
+      },
+      "safeArea": {
+        "top": "0px",
+        "right": "0px",
+        "bottom": "0px",
+        "left": "0px"
+      },
+      "headers": {
+        "document": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "script": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "stylesheet": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "image": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "fetch": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "iframe": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "worker": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "workerFetch": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "websocket": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        }
+      }
+    },
+    "phoneLandscape": {
+      "deviceName": "iPhone 12 Pro",
+      "probe": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 844,
+          "innerHeight": 390,
+          "screenWidth": 844,
+          "screenHeight": 390,
+          "devicePixelRatio": 3,
+          "orientation": "landscape-primary",
+          "orientationAngle": 90,
+          "windowOrientation": 90,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 844,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 844,
+          "innerHeight": 390,
+          "screenWidth": 844,
+          "screenHeight": 390,
+          "devicePixelRatio": 3,
+          "orientation": "landscape-primary",
+          "orientationAngle": 90,
+          "windowOrientation": 90,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 844,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "frame": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "worker": {
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+        "userAgentData": {
+          "brands": [],
+          "mobile": true,
+          "platform": "iOS"
+        }
+      },
+      "noViewport": {
+        "clientWidth": 980,
+        "innerWidth": 980,
+        "visualViewportScale": 0.8612244725227356
+      },
+      "safeArea": {
+        "top": "0px",
+        "right": "0px",
+        "bottom": "0px",
+        "left": "0px"
+      },
+      "headers": {
+        "document": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "script": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "stylesheet": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "image": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "fetch": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "iframe": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "worker": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "workerFetch": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "websocket": {
+          "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        }
+      }
+    },
+    "tablet": {
+      "deviceName": "iPad Mini",
+      "probe": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 768,
+          "innerHeight": 1024,
+          "screenWidth": 768,
+          "screenHeight": 1024,
+          "devicePixelRatio": 2,
+          "orientation": "portrait-primary",
+          "orientationAngle": 0,
+          "windowOrientation": 0,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "portrait"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 768,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 768,
+          "innerHeight": 1024,
+          "screenWidth": 768,
+          "screenHeight": 1024,
+          "devicePixelRatio": 2,
+          "orientation": "portrait-primary",
+          "orientationAngle": 0,
+          "windowOrientation": 0,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "portrait"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 768,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "frame": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "worker": {
+        "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+        "userAgentData": {
+          "brands": [],
+          "mobile": true,
+          "platform": "iOS"
+        }
+      },
+      "noViewport": {
+        "clientWidth": 980,
+        "innerWidth": 980,
+        "visualViewportScale": 0.7836734652519226
+      },
+      "safeArea": {
+        "top": "0px",
+        "right": "0px",
+        "bottom": "0px",
+        "left": "0px"
+      },
+      "headers": {
+        "document": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "script": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "stylesheet": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "image": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "fetch": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "iframe": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "worker": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "workerFetch": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "websocket": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        }
+      }
+    },
+    "tabletLandscape": {
+      "deviceName": "iPad Mini",
+      "probe": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 1024,
+          "innerHeight": 768,
+          "screenWidth": 1024,
+          "screenHeight": 768,
+          "devicePixelRatio": 2,
+          "orientation": "landscape-primary",
+          "orientationAngle": 90,
+          "windowOrientation": 90,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 1024,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 1024,
+          "innerHeight": 768,
+          "screenWidth": 1024,
+          "screenHeight": 768,
+          "devicePixelRatio": 2,
+          "orientation": "landscape-primary",
+          "orientationAngle": 90,
+          "windowOrientation": 90,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 1024,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "frame": {
+        "first": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        },
+        "load": {
+          "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "platform": "$host",
+          "userAgentData": {
+            "brands": [
+              {
+                "brand": "Not?A_Brand",
+                "version": "24"
+              },
+              {
+                "brand": "Chromium",
+                "version": "152"
+              }
+            ],
+            "mobile": true,
+            "platform": "iOS"
+          },
+          "innerWidth": 300,
+          "innerHeight": 150,
+          "screenWidth": 1920,
+          "screenHeight": 1200,
+          "devicePixelRatio": 1,
+          "orientation": "landscape-primary",
+          "orientationAngle": 0,
+          "windowOrientation": null,
+          "maxTouchPoints": 1,
+          "ontouchstart": true,
+          "media": {
+            "pointer": "coarse",
+            "anyPointer": "coarse",
+            "hover": "none",
+            "anyHover": "none",
+            "orientation": "landscape"
+          },
+          "safeArea": {
+            "top": "0px",
+            "right": "0px",
+            "bottom": "0px",
+            "left": "0px"
+          },
+          "clientWidth": 300,
+          "scrollbarWidth": 0,
+          "visualViewportScale": 1
+        }
+      },
+      "worker": {
+        "userAgent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+        "userAgentData": {
+          "brands": [],
+          "mobile": true,
+          "platform": "iOS"
+        }
+      },
+      "noViewport": {
+        "clientWidth": 1024,
+        "innerWidth": 1024,
+        "visualViewportScale": 1
+      },
+      "safeArea": {
+        "top": "0px",
+        "right": "0px",
+        "bottom": "0px",
+        "left": "0px"
+      },
+      "headers": {
+        "document": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "script": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "stylesheet": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "image": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "fetch": {
+          "sec-ch-ua-platform": "\"iOS\"",
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+          "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+          "sec-ch-ua-mobile": "?1"
+        },
+        "iframe": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "worker": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "workerFetch": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        },
+        "websocket": {
+          "user-agent": "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+        }
+      }
+    }
+  }
+}

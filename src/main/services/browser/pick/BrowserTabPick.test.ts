@@ -69,6 +69,40 @@ describe('BrowserTabPick', () => {
       expect(h.pick.isActive).toBe(false)
     })
 
+    it('#499 turns touch off before the engine side, as Chrome’s element picker does, and back on as pick mode ends', async () => {
+      const order: string[] = []
+      const t = pickHarness({
+        suspendTouch: async (suspended) => {
+          order.push(`touch ${suspended ? 'off' : 'on'}`)
+        }
+      })
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      expect(order).toEqual(['touch off'])
+      expect(t.page.cdp.enabled).toBe(1)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      expect(order).toEqual(['touch off', 'touch on'])
+    })
+
+    it('#499 touch returns after Esc on the menu, after a send and after a frozen-pick cancel', async () => {
+      for (const close of ['esc', 'sent', 'frozen'] as const) {
+        const touch: boolean[] = []
+        const t = pickHarness({ suspendTouch: async (suspended) => void touch.push(suspended) })
+        const id = await confirmed(t, close === 'frozen')
+        expect(touch).toEqual([true])
+        if (close === 'frozen') expect(t.pick.isFrozen).toBe(true)
+        t.pick.close(id, close === 'sent' ? 'sent' : 'esc')
+        await settle()
+        if (t.pick.isActive) {
+          t.routing.dispatch({ type: 'pickEsc' })
+          await settle()
+        }
+        expect(t.pick.isActive).toBe(false)
+        expect(touch).toEqual([true, false])
+      }
+    })
+
     it('ends silently when the debugger detaches', async () => {
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
@@ -317,6 +351,99 @@ describe('BrowserTabPick', () => {
       expect(zoomed.pick.capture?.moment.viewport).toEqual({ width: 640, height: 480 })
     })
 
+    it('#497 records the preset-wide viewport of a page shrunk to fit, the page zoom on top', async () => {
+      const scaled = pickHarness({ viewSize: { width: 300, height: 400 }, fitScale: 300 / 768 })
+      await confirmed(scaled)
+      const viewport = scaled.pick.capture?.moment.viewport
+      expect(viewport?.width).toBeCloseTo(768, 6)
+      expect(viewport?.height).toBeCloseTo(1024, 6)
+
+      const zoomed = pickHarness({ viewSize: { width: 300, height: 400 }, fitScale: 300 / 768 })
+      zoomed.contents.zoom = 1.25
+      await confirmed(zoomed)
+      expect(zoomed.pick.capture?.moment.viewport?.width).toBeCloseTo(768 / 1.25, 6)
+    })
+
+    it('#499 records the device and the page’s own pixel ratio, read with the capture before the freeze', async () => {
+      const reads: boolean[] = []
+      const t = pickHarness({
+        captureDevice: async () => {
+          reads.push(t.pick.isFrozen)
+          return { device: { kind: 'device', name: 'iPhone 12 Pro', orientation: 'portrait', width: 390, height: 844, pixelRatio: 3 }, pageDevicePixelRatio: 3 }
+        }
+      })
+      await confirmed(t, true)
+      expect(reads).toEqual([false])
+      expect(t.pick.capture?.moment).toMatchObject({ device: { kind: 'device', name: 'iPhone 12 Pro' }, pageDevicePixelRatio: 3 })
+    })
+
+    it('#499 records the preset as the facts read with the capture decide it (025-FR-013), and tells device mode when the pick ends', async () => {
+      const ended = vi.fn()
+      const t = pickHarness({
+        captureDevice: async () => ({ device: { kind: 'devTools' }, pageDevicePixelRatio: 2.625, record: { kind: 'none', width: 412, height: 915 } }),
+        pickEnded: ended
+      })
+      await confirmed(t)
+      expect(t.pick.capture?.moment).toMatchObject({ device: { kind: 'devTools' }, widthPreset: { kind: 'none', width: 412, height: 915 } })
+      expect(ended).not.toHaveBeenCalled()
+      t.pick.setMode(false)
+      await settle()
+      expect(ended).toHaveBeenCalledTimes(1)
+    })
+
+    it('#499 records the moment in layout-viewport px under a pinch: the pan and the view over the pinch scale (pageGeometry)', async () => {
+      const t = pickHarness({ viewSize: { width: 195, height: 422 }, fitScale: 0.5 })
+      t.page.cdp.handle('Page.getLayoutMetrics', () => ({
+        cssLayoutViewport: { clientWidth: 980, clientHeight: 2121, pageX: 0, pageY: 0 },
+        cssVisualViewport: { offsetX: 515, offsetY: 456, scale: 1 }
+      }))
+      await confirmed(t)
+      expect(t.pick.capture?.moment).toMatchObject({ viewport: { width: 390, height: 844 }, viewportOffset: { x: 515, y: 456 } })
+    })
+
+    it('#499 takes the device-size image after the still image is sent and before the freeze; the files use it', async () => {
+      const order: string[] = []
+      const big = { data: new Uint8Array(1170 * 4 * 2), width: 1170, height: 2 }
+      const t = pickHarness({
+        deviceImage: async () => {
+          order.push(`device image, frozen ${t.pick.isFrozen}, captured ${t.events.some((e) => e.kind === 'captured')}`)
+          return big
+        }
+      })
+      await confirmed(t, true)
+      await settle()
+      expect(order).toEqual(['device image, frozen false, captured true'])
+      expect(t.pick.isFrozen).toBe(true)
+      await expect(t.pick.capture!.renderMoment()).resolves.toMatchObject({ image: { width: 1170 } })
+    })
+
+    it('#499 L-1 tells the device-size image when the menu closes, so the view comes back with it', async () => {
+      const signals: AbortSignal[] = []
+      const t = pickHarness({
+        deviceImage: (menuClosed) => {
+          signals.push(menuClosed)
+          return new Promise(() => undefined)
+        }
+      })
+      await confirmed(t)
+      expect(signals).toHaveLength(1)
+      expect(signals[0]!.aborted).toBe(false)
+      t.pick.release()
+      expect(signals[0]!.aborted).toBe(true)
+    })
+
+    it('#499 keeps the view-size image when no device-size image comes', async () => {
+      const t = pickHarness({ deviceImage: async () => null })
+      await confirmed(t)
+      const moment = await t.pick.capture!.renderMoment()
+      expect(moment).toBe(t.pick.capture!.moment)
+    })
+
+    it('#499 without the device read: no emulation, the page ratio unknown', async () => {
+      await confirmed(h)
+      expect(h.pick.capture?.moment).toMatchObject({ device: { kind: 'desktop' }, pageDevicePixelRatio: null })
+    })
+
     it('caps the still image at 4096 px a side', async () => {
       h.contents.image = { width: 3000, height: 1000, scale: 2, alpha: 255 }
       await confirmed(h)
@@ -514,6 +641,15 @@ describe('BrowserTabPick', () => {
       expect(h.pick.capture?.entry.name.id).toBe('save')
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
       expect(h.state().surface).toBe('menu')
+    })
+
+    it('#497 divides the menu point by the page zoom times the shrink-to-fit scale', async () => {
+      const scaled = pickHarness({ fitScale: 0.5 })
+      scaled.contents.zoom = 2
+      await scaled.pick.pickAt({ x: 25, y: 22 })
+      await settle()
+      expect(scaled.pick.capture?.entry.name.id).toBe('save')
+      expect(scaled.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
     })
 
     it('works with pick mode off, where the session refuses the DOM domain until pick mode turns it on', async () => {
