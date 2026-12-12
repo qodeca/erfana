@@ -56,6 +56,15 @@
 | Dates | Weeks, dates, "Will we hit decision 17?" | Rough order only; date maths removed; "13 Dec" corrected to 12 Dec | D38, D41, G38–G40 |
 | Findings tables | Main body | Appendix B, with the new G table | G95 |
 
+### Owner answers after v4 (12 Dec 2026)
+
+Decisions 44–47 close open decisions A, B and C. They **override** every part of this plan that depends on them:
+
+- **No limited key** (44): agents keep your full login. GitHub-side rules stay deterrents plus detection.
+- **Agents edit workflow files directly** (45): no `ci-proposals/` step.
+- **No signing** (46): no hardware key, no SSH-signed `approve/*` tags, no signature-checking job. Where this plan says "signed approval" or "`owner-approval` with signature checking", read: **your normal GitHub merge of the PR**.
+- **Safety-system PRs still wait for you** (47): your merge is the approval. Your aim is to be near the loop, not in it, so everything else runs without you.
+
 ## 4. Words used in this plan [F96, G94]
 
 | Term | Meaning |
@@ -908,9 +917,9 @@ Recommended option first. Work that does not depend on the answer continues mean
 
 | # | Decision | Options | Why it matters |
 |---|---|---|---|
-| A | Should agents use a **limited key** instead of your full GitHub login? [D43, G69, G87] | **Yes – a fine-grained key on your own account, no admin rights, used only in a separate standard Windows user for agents (recommended)** – it turns GitHub's rules into real controls / No – agents keep your full login; every GitHub-side control is a deterrent plus next-day detection | Without it, an agent could change any rule in this plan. With it, you push release tags yourself, renew the key every 90 days, and run agents from a second Windows user |
-| B | May the agents' key **edit CI workflow files**? [G69] | **No – agents put workflow changes in `ci-proposals/`; after your signed approval, `erfana-ci` copies them into place (recommended)** – a pushed branch can then never run a new workflow / Yes – rely on locked secrets and App-only checks | A workflow pushed to any branch runs at once, before any review. Locked secrets and App checks limit the damage; "no" removes it |
-| C | Which **approval key** do you use? | **A hardware security key that needs a touch for every signature (recommended)** – the signature itself proves you were there / 1Password SSH key set to ask on every request – free, but presence is a setting, not proof, and Windows Hello per request is not verified | Your approval is the last line of defence for the safety system (decision 30) |
+| A | Should agents use a **limited key** instead of your full GitHub login? [D43, G69, G87] | **Decided: No** (decision 44). **Yes – a fine-grained key on your own account, no admin rights, used only in a separate standard Windows user for agents (recommended)** – it turns GitHub's rules into real controls / No – agents keep your full login; every GitHub-side control is a deterrent plus next-day detection | Without it, an agent could change any rule in this plan. With it, you push release tags yourself, renew the key every 90 days, and run agents from a second Windows user |
+| B | May the agents' key **edit CI workflow files**? [G69] | **Decided: Yes, directly** (decision 45). **No – agents put workflow changes in `ci-proposals/`; after your signed approval, `erfana-ci` copies them into place (recommended)** – a pushed branch can then never run a new workflow / Yes – rely on locked secrets and App-only checks | A workflow pushed to any branch runs at once, before any review. Locked secrets and App checks limit the damage; "no" removes it |
+| C | Which **approval key** do you use? | **Decided: no signing at all; your normal merge approves** (decisions 46, 47). **A hardware security key that needs a touch for every signature (recommended)** – the signature itself proves you were there / 1Password SSH key set to ask on every request – free, but presence is a setting, not proof, and Windows Hello per request is not verified | Your approval is the last line of defence for the safety system (decision 30) |
 | D | How should decision 21's cap be read? [G8] | **At most 1 PR in proof (equal to proof pairs) and at most 3 pieces of agent work in progress, drafts included (recommended)** / at most 1 open agent PR until a second proof pair exists | Decision 21 says the cap is never above free proof slots (1 today); decision 9 says start at 3 |
 | E | Should **every** merge-queue group run the full Windows and macOS suites? (decision 23) [G23, G49] | **No – full suites run before the queue for trigger-area PRs, and nightly for everything; the queue runs the rest (recommended)** – this is an amendment to decision 23 / Yes – every group, which cuts merges to a few a day [inferred] and needs a queue timeout of several hours | Decision 23 says full suites run "in the merge queue and nightly"; v3 ran them only for trigger areas without asking |
 | F | May CI revert a **safety-system change** without waiting for you? [G35] | **Yes, only an exact undo of a safety-system change merged in the last 72 hours, proven identical to the state before; you are told at once (recommended)** / No – every such revert waits for you, and work on that flow stays frozen while you are away | Decision 30 sends every safety-system change to you; decision 32 says reverts are automatic |
