@@ -17,7 +17,7 @@ A small check that Claude Code runs before every shell command an agent types. I
 | Secrets, variables, rulesets | `gh secret set`, `gh variable set`, `gh ruleset create` |
 | Switching checks off or on | `gh workflow disable`, `gh workflow enable` |
 | Published releases | `gh release upload`, `edit`, `delete`, `create` |
-| Merging PRs – your merge is the approval (decision 47) | `gh pr merge` (any form, including `--auto` and `--admin`), the REST merge endpoint, the GraphQL `mergePullRequest`, `enqueuePullRequest` and `enablePullRequestAutoMerge` |
+| Merges that skip the required checks | `gh pr merge --admin`, the REST merge endpoint, the GraphQL `mergePullRequest`. Merging through the `develop` merge queue is allowed (decision 52) |
 | Approval and work-permission labels | `--add-label owner-approved`, `ready-for-agent`, `test-change-approved`, `approved` |
 | Repository settings | `gh repo edit`, `gh api -X PUT …/branches/<b>/protection`, `…/rulesets`, `…/environments`, `…/secrets`, `…/collaborators`, `…/releases`, a GraphQL branch-protection mutation |
 

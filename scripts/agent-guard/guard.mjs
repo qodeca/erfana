@@ -105,9 +105,9 @@ export function checkCommand(command, currentBranch = '') {
   if (sub === 'release' && ['upload', 'edit', 'delete', 'create', 'delete-asset'].includes(sub2)) {
     return `gh release ${sub2} changes published releases – the owner's act`
   }
-  // Decision 47: the owner's merge is the approval, so agents never merge –
-  // not by hand, not through the merge queue, not with --auto.
-  if (sub === 'pr' && sub2 === 'merge') return 'gh pr merge – merging is the owner\'s approval (decision 47)'
+  // Decision 52: Claude merges once every required check passes, through the
+  // develop merge queue. --admin skips the required checks, so it stays refused.
+  if (sub === 'pr' && sub2 === 'merge' && rest.includes('--admin')) return 'gh pr merge --admin bypasses the required checks'
   if ((sub === 'pr' || sub === 'issue') && sub2 === 'edit') {
     const labels = []
     rest.forEach((a, i) => {
@@ -132,7 +132,7 @@ export function checkCommand(command, currentBranch = '') {
     const path = rest.find((a) => /^\/?(repos|orgs|user|enterprises|app)\b/.test(a) || a.startsWith('graphql')) || ''
     if (path === 'graphql' || path.startsWith('graphql')) {
       const body = rest.join(' ')
-      if (/updateBranchProtectionRule|createBranchProtectionRule|deleteBranchProtectionRule|Ruleset|updateRepository|createEnvironment|addLabelsToLabelable|mergePullRequest|enqueuePullRequest|enablePullRequestAutoMerge/i.test(body)) {
+      if (/updateBranchProtectionRule|createBranchProtectionRule|deleteBranchProtectionRule|Ruleset|updateRepository|createEnvironment|addLabelsToLabelable|mergePullRequest/i.test(body)) {
         return 'gh api graphql mutation that changes settings, rules, labels or merges'
       }
       return null
@@ -141,7 +141,7 @@ export function checkCommand(command, currentBranch = '') {
     if (/^\/?repos\/[^/]+\/[^/]+\/?$/.test(path)) return `gh api ${method || 'POST'} ${path} changes repository settings`
     if (/\/git\/refs\/(heads\/(develop|main|graph)|tags\/(v\d|approve\/))/.test(path)) return `gh api ${path} moves a protected branch or tag`
     if (/\/releases\b/.test(path)) return `gh api ${path} changes published releases`
-    if (/\/pulls\/\d+\/merge\b/.test(path)) return `gh api ${path} merges a PR – the owner's approval (decision 47)`
+    if (/\/pulls\/\d+\/merge\b/.test(path)) return `gh api ${path} merges a PR outside the merge queue`
     if (/\/issues\/\d+\/labels/.test(path)) {
       const body = rest.join(' ')
       if (APPROVAL_LABELS.some((l) => body.includes(l))) return 'adding an approval label through the API'
