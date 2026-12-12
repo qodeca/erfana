@@ -37,8 +37,25 @@ import path from 'node:path'
 /** Directories never worth walking for a claim. */
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', '.git', 'coverage', 'release'])
 
+/**
+ * A read cache that lives for one `evaluate` call only. 106 claims each walk
+ * the tree and read the same files again; on Windows that cost about 4 s per
+ * run (flake ledger). Within one call the tree does not change, so the cache
+ * cannot hide an edit; it is dropped when the call returns.
+ */
+let readCache = null
+
 /** Every file under `dir` with one of `exts`, as repo-relative posix paths. */
 export function walk(root, dir, exts) {
+  if (readCache) {
+    const key = JSON.stringify([root, dir, exts])
+    if (!readCache.walks.has(key)) readCache.walks.set(key, walkUncached(root, dir, exts))
+    return [...readCache.walks.get(key)]
+  }
+  return walkUncached(root, dir, exts)
+}
+
+function walkUncached(root, dir, exts) {
   const abs = path.join(root, dir)
   const found = []
   const visit = current => {
@@ -73,8 +90,12 @@ export function stripJsComments(source) {
 }
 
 function bodyOf(file, root) {
+  const key = JSON.stringify([root, file])
+  if (readCache?.bodies.has(key)) return readCache.bodies.get(key)
   const text = readFileSync(path.join(root, file), 'utf8')
-  return file.endsWith('.css') ? stripCssComments(text) : stripJsComments(text)
+  const body = file.endsWith('.css') ? stripCssComments(text) : stripJsComments(text)
+  readCache?.bodies.set(key, body)
+  return body
 }
 
 function selectFiles(root, claim) {
@@ -336,14 +357,20 @@ const KINDS = {
  *  a broken predicate is never silently reported as a value. */
 export function evaluate(root, ledger) {
   const values = {}
-  for (const [id, claim] of Object.entries(ledger)) {
-    const kind = KINDS[claim.kind]
-    if (!kind) throw new Error(`claim "${id}": unknown kind "${claim.kind}"`)
-    try {
-      values[id] = kind(root, claim)
-    } catch (cause) {
-      throw new Error(`claim "${id}" failed to evaluate: ${cause.message}`, { cause })
+  const outer = readCache
+  readCache ??= { walks: new Map(), bodies: new Map() }
+  try {
+    for (const [id, claim] of Object.entries(ledger)) {
+      const kind = KINDS[claim.kind]
+      if (!kind) throw new Error(`claim "${id}": unknown kind "${claim.kind}"`)
+      try {
+        values[id] = kind(root, claim)
+      } catch (cause) {
+        throw new Error(`claim "${id}" failed to evaluate: ${cause.message}`, { cause })
+      }
     }
+  } finally {
+    readCache = outer
   }
   return values
 }
