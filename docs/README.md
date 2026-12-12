@@ -99,6 +99,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [E2E Troubleshooting](./testing/e2e-troubleshooting.md) - Common issues and fixes
   - [E2E Lessons Learned](./testing/e2e-lessons-learned.md) - Hard-won testing insights
   - [Quick Checks](./testing/quick-checks.md) - Minimal Terminal/Watcher smoke checks
+  - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
 ### Troubleshooting

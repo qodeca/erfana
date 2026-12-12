@@ -86,9 +86,17 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-  test:
-    name: Unit tests
+  # Unit tests run in 4 shards (operating model M0): one run took up to 17
+  # minutes and some hit the time budget and were cancelled. The required
+  # check is the `Unit tests` job below, which passes only when every shard
+  # passed – branch protection matches the check name, so the name stays.
+  test-shard:
+    name: Unit tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # 20, not 10: the main-process timing-budget suites (`*.perf.test.*`) run
     # last and one file at a time, after every other file (owner decision
     # 2026-10-27), so their minutes add to the run instead of overlapping it.
@@ -114,6 +122,7 @@ jobs:
       # declaring ^3 would quietly bring braces back; this guard makes it
       # loud. Runs before tests so we know what's being tested.
       - name: Guard - chokidar 5 pinned, no braces in production
+        if: matrix.shard == 1
         run: |
           set -euo pipefail
           ACTUAL=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/chokidar/package.json', 'utf8')).version")
@@ -138,7 +147,7 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/vitest.log"
           set +e
-          npm run test:ci 2>&1 | tee "$OUT"
+          npm run test:ci -- --shard=${{ matrix.shard }}/4 2>&1 | tee "$OUT"
           TEST_EXIT=${PIPESTATUS[0]}
           set -e
           # Match deprecation/DEP-warning lines.
@@ -149,6 +158,23 @@ jobs:
             exit 1
           fi
           exit "$TEST_EXIT"
+
+  test:
+    name: Unit tests
+    needs: test-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: always() && (github.repository == 'qodeca/erfana' || github.event_name == 'pull_request')
+    steps:
+      - name: Every unit-test shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.test-shard.result }}
+        run: |
+          echo "Unit-test shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "::error::One or more unit-test shards did not pass ($SHARDS_RESULT)"
+            exit 1
+          fi
 
   coverage:
     name: Coverage

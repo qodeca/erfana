@@ -25,7 +25,7 @@ Full CI pipeline documentation is in [docs/ci.md](../ci.md). Quick E2E-specific 
 
 ### E2E-specific CI notes (apply when workflow is re-enabled)
 
-- Traces captured on the first retry only (`trace: 'on-first-retry'` in `playwright.config.ts` – a flaky-then-passing test still gets a trace, but not every failing attempt); screenshots on failure only
-- Playwright `retries: process.env.CI ? 2 : 0` for the `electron` project (two retries on CI, none locally), `retries: 0` for `visual` (visual diffs should be investigated, not retried — spec 019-FR-003)
+- Traces kept for every failed test (`trace: 'retain-on-failure'` in `playwright.config.ts` – with no retries, a failure never gets a second attempt to trace); screenshots on failure only
+- Playwright `retries: 0` everywhere, CI included (operating model M0): a test that passes only on a second try counts as a failure and goes in the [flake ledger](./flake-ledger.md); `visual` also pins `retries: 0` (visual diffs should be investigated, not retried — spec 019-FR-003)
 - Timeout budget: 30 min for the full job (set in `e2e.yml`)
 - Video recording wraps `electron.launch()` only when `process.env.CI` is set – see `buildVisualLaunchOptions` in `e2e/fixtures/launch-helpers.ts`
