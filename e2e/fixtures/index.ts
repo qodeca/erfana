@@ -37,6 +37,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
+import { waitForAppShell } from './appShell'
 import { KeyboardHelper } from '../pages/keyboard.helper'
 import { TerminalPage } from '../pages/terminal.page'
 import { MonacoPage } from '../pages/monaco.page'
@@ -150,7 +151,7 @@ async function getReadyWindow(
 ): Promise<Page> {
   const window = await app.firstWindow()
   await window.waitForLoadState('domcontentloaded')
-  await byTestId(window, TEST_IDS.ACTIVITY_BAR).waitFor({ state: 'visible', timeout: 10000 })
+  await waitForAppShell(window)
   if (options.waitForProjectTree) {
     await byTestId(window, TEST_IDS.PROJECT_TREE).waitFor({ state: 'visible', timeout: 15000 })
   }
@@ -636,7 +637,7 @@ export const visualTest = base.extend<VisualTestFixtures, WorkerFixtures>({
   visualWindow: async ({ visualApp }, use) => {
     const window = await visualApp.firstWindow()
     await window.waitForLoadState('domcontentloaded')
-    await byTestId(window, TEST_IDS.ACTIVITY_BAR).waitFor({ state: 'visible', timeout: 10000 })
+    await waitForAppShell(window)
     await use(window)
   },
 
@@ -680,7 +681,7 @@ export const visualTest = base.extend<VisualTestFixtures, WorkerFixtures>({
   visualWindowWithProject: async ({ visualAppWithProject, visualTestProject }, use) => {
     const window = await visualAppWithProject.firstWindow()
     await window.waitForLoadState('domcontentloaded')
-    await byTestId(window, TEST_IDS.ACTIVITY_BAR).waitFor({ state: 'visible', timeout: 10000 })
+    await waitForAppShell(window)
 
     // Open the project via IPC – Erfana's main process does not parse project
     // paths from process.argv; the CLI arg in appWithProject only works because
