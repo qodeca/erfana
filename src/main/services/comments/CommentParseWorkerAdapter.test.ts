@@ -10,7 +10,8 @@
  * the client is driven through the HTML kind's view of it
  * (`htmlCommentParseClient.ts`), as production drives it.
  */
-import { EventEmitter } from 'node:events'
+import { EventEmitter, once } from 'node:events'
+import { Worker } from 'node:worker_threads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encodeText } from '../../../shared/htmlComments'
 import { CommentDocCache, sha256HexOf } from './commentJobDocs'
@@ -27,6 +28,8 @@ import {
   RESTART_BACKOFF_MS,
   sharedCommentParseClient,
   WORKER_HEAP_MB,
+  WORKER_RESOURCE_LIMITS,
+  WORKER_YOUNG_GENERATION_MB,
   type CommentParseWorkerLike
 } from './CommentParseWorkerAdapter'
 
@@ -509,5 +512,25 @@ describe('CommentParseClient – §19 Rev 4 lent bytes and time per megabyte', (
 
   it('caps the worker heap where a 25 MB page at the element cap still parses (measured, §19 Rev 4)', () => {
     expect(WORKER_HEAP_MB).toBeGreaterThanOrEqual(1_536)
+  })
+
+  it('sizes the worker nursery below what V8 derives from the heap ceiling (F-002)', () => {
+    // V8 gives a 2,048 MB old generation a 192 MB young one; 64 MB keeps the worker's scavenges off the main thread's GC helpers.
+    expect(WORKER_YOUNG_GENERATION_MB).toBe(64)
+    expect(WORKER_RESOURCE_LIMITS).toEqual({
+      maxOldGenerationSizeMb: WORKER_HEAP_MB,
+      maxYoungGenerationSizeMb: WORKER_YOUNG_GENERATION_MB
+    })
+    expect(Object.isFrozen(WORKER_RESOURCE_LIMITS)).toBe(true)
+  })
+
+  it('starts a real worker with both limits in force, the nursery not rounded away', async () => {
+    const worker = new Worker('', { eval: true, resourceLimits: { ...WORKER_RESOURCE_LIMITS } })
+    try {
+      await once(worker, 'online')
+      expect(worker.resourceLimits).toMatchObject(WORKER_RESOURCE_LIMITS)
+    } finally {
+      await worker.terminate()
+    }
   })
 })

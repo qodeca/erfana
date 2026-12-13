@@ -48902,7 +48902,7 @@
       "quote": "Heap ceiling 2,048 MB (`WORKER_HEAP_MB`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:160",
+      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:164",
       "match": "WORKER_HEAP_MB = 2_048"
     },
     {
@@ -48912,7 +48912,7 @@
       "quote": "at most 30 s; requests meanwhile answer `busy`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:147",
+      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:151",
       "match": "RESTART_BACKOFF_MAX_MS = 30_000"
     },
     {
@@ -52007,7 +52007,7 @@
       "quote": "under a 2,048 MB heap ceiling and a per-request time limit",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:160",
+      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:164",
       "match": "export const WORKER_HEAP_MB = 2_048"
     },
     {
@@ -52017,7 +52017,7 @@
       "quote": "A new worker starts after a back-off of 1 s, doubling per death in 10 minutes up to 30 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:147",
+      "source": "src/main/services/comments/CommentParseWorkerAdapter.ts:151",
       "match": "export const RESTART_BACKOFF_MAX_MS = 30_000"
     },
     {

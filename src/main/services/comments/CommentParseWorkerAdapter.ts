@@ -54,6 +54,10 @@
  * never answered for (a timeout, a crash) are gone: the caller's view stays
  * empty and there is no `raw`.
  *
+ * The worker's GC shares V8's helper threads with the main thread (Electron
+ * gives the main process three), so the worker's heap limits are part of the
+ * main-thread budget too: see {@link WORKER_YOUNG_GENERATION_MB} (F-002).
+ *
  * Every request's answer budget is {@link DEFAULT_TIMEOUT_MS} plus
  * {@link DEFAULT_TIMEOUT_PER_MB_MS} for each megabyte waiting in the queue,
  * its own included: the worker answers in order, so a request behind a 25 MB
@@ -61,7 +65,7 @@
  */
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { Worker } from 'node:worker_threads'
+import { Worker, type ResourceLimits } from 'node:worker_threads'
 import { logger } from '../LoggingService'
 import type { CommentFileKindId } from '../../../shared/comments/fileKind'
 import type {
@@ -158,6 +162,25 @@ const DEFAULT_MAX_PENDING_BYTES = 64 * MB
  * start-tag count lets through to a parse – with 1,536 MB. A third above that.
  */
 export const WORKER_HEAP_MB = 2_048
+/**
+ * The worker's young generation (V8's nursery), set rather than left to V8,
+ * which sizes it from {@link WORKER_HEAP_MB}: 192 MB. A parse keeps nearly
+ * everything it allocates (the tree), so each scavenge of a nursery that big
+ * copies a large live set, in parallel on the process's shared GC helper
+ * threads – the ones the main thread's own GC needs for concurrent sweeping
+ * and marking. Starved of them, the main thread did that work itself: 230–420
+ * ms busy on 28 of 64 measured 25 MB loads (F-002). At 64 MB, 3 of 40 – and
+ * in the F-002 suite every load of five runs stayed at 10–39 ms – with the
+ * worker's latency unchanged (11.8 s); 32 MB gained nothing more and parsed
+ * about 2 % slower. The old generation, and so the ceiling a page may reach,
+ * is untouched.
+ */
+export const WORKER_YOUNG_GENERATION_MB = 64
+/** The worker's heap limits: the app's worker and the perf suites' bench worker start with these. */
+export const WORKER_RESOURCE_LIMITS: Readonly<ResourceLimits> = Object.freeze({
+  maxOldGenerationSizeMb: WORKER_HEAP_MB,
+  maxYoungGenerationSizeMb: WORKER_YOUNG_GENERATION_MB
+})
 /** At this size and above, bytes that own their whole buffer are lent to the worker, not copied (module comment). */
 export const LEND_MIN_BYTES = 64 * 1024
 /** The bundle `electron.vite.config.ts` builds next to `index.js`. */
@@ -225,7 +248,7 @@ function defaultCreateWorker(): CommentParseWorkerLike | null {
   if (!existsSync(path)) return null
   return new Worker(path, {
     workerData: { role: COMMENT_PARSE_WORKER_ROLE },
-    resourceLimits: { maxOldGenerationSizeMb: WORKER_HEAP_MB }
+    resourceLimits: { ...WORKER_RESOURCE_LIMITS }
   })
 }
 
