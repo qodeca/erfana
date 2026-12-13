@@ -148,6 +148,22 @@ export class DeviceModeSends {
     return this.remember(this.bounded('apply', generation, Promise.all(sends)))
   }
 
+  /**
+   * Touch emulation on or off now (pick mode's suspension wins), before a preset reload (§ 1.8), bounded: settles
+   * once it answered or timed out ({@link DEVICE_COMMAND_TIMEOUT_MS}), and never rejects. `null` – nothing to wait
+   * for – without an attached port, or when the hang probe reports the page hung: the touch still goes out, but
+   * the reload must not wait on it.
+   */
+  touch(on: boolean): Promise<void> | null {
+    const port = this.host.port()
+    if (port === null || !port.attached) return null
+    const sent = withTimeout(this.faulted(port.setTouch(on && !this.host.touchSuspended())), DEVICE_COMMAND_TIMEOUT_MS, 'device touch').then(
+      () => undefined,
+      (error: unknown) => logger.debug('Browser tab device touch not sent', { on, error: errorName(error) })
+    )
+    return port.probe.isHung ? null : sent
+  }
+
   /** `operation` again after a counted timeout; an `apply` – a rotation's too – sends every value. */
   resend(operation: DeviceOperation, generation: number): void {
     if (operation === 'apply') void this.sendAll(generation)
