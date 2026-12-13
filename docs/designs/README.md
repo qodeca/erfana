@@ -37,7 +37,7 @@ Line 1 of every screen is the same marker the cards use:
 | --- | --- |
 | `decided` | Approved for build. The implementation must match it, or say why at the site. |
 | `proposed` | A design under discussion. Build nothing from it yet. |
-| `superseded` | Kept for history; the folder README names what replaced it (a dated trial file names it in its own top note). |
+| `superseded` | Kept for history; the folder README names what replaced it. |
 
 ### Static by rule
 

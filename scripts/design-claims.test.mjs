@@ -680,6 +680,25 @@ describe('bakePage', () => {
   })
 })
 
+describe('evaluate – the read cache lives for one call only', () => {
+  it('sees a file change made between two calls, and gives the same values as without a cache', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ds-cache-'))
+    try {
+      mkdirSync(path.join(dir, 'src'), { recursive: true })
+      writeFileSync(path.join(dir, 'src/a.ts'), 'const zIndex = 5;')
+      writeFileSync(path.join(dir, 'src/b.ts'), 'const other = 1;')
+      const claim = { kind: 'count', dir: 'src', ext: ['.ts'], match: 'zIndex = [0-9]', unit: 'files' }
+      // Two claims over the same files in one call share the cache.
+      expect(evaluate(dir, { one: claim, two: claim })).toEqual({ one: 1, two: 1 })
+      writeFileSync(path.join(dir, 'src/b.ts'), 'const zIndex = 9;')
+      expect(evaluate(dir, { one: claim })).toEqual({ one: 2 })
+      expect(walk(dir, 'src', ['.ts'])).toEqual(['src/a.ts', 'src/b.ts'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('lucide icons are read as text', () => {
   it('follows an alias module to the glyph it re-exports', () => {
     expect(iconMarkup('edit-3')).toBe(iconMarkup('pen-line'))

@@ -16,12 +16,15 @@ let shown: boolean
 let pageFocused: boolean
 let pageGone: boolean
 let windowGone: boolean
+let windowFocused: boolean
+const onDrop = vi.fn()
 let clock: TestClock
 const contents = { focus: vi.fn(), isFocused: () => pageFocused, isDestroyed: () => pageGone }
 const windowFocus = vi.fn()
 const windowEvents = new EventEmitter()
 const host = {
   isDestroyed: () => windowGone,
+  isFocused: () => windowFocused,
   webContents: {
     focus: windowFocus,
     isDestroyed: () => windowGone,
@@ -42,11 +45,47 @@ beforeEach(() => {
   pageFocused = false
   pageGone = false
   windowGone = false
+  windowFocused = true
   clock = createManualClock()
-  focus = new TabPageFocus({ contents, host, isShown: () => shown, clock })
+  focus = new TabPageFocus({ contents, host, isShown: () => shown, clock, onDrop })
 })
 
 describe('TabPageFocus', () => {
+  describe('reports a request that comes to nothing (focusDropLog)', () => {
+    it('reports a gone page and does not focus it', () => {
+      pageGone = true
+      focus.request()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(onDrop).toHaveBeenCalledWith('info', 'destroyed')
+    })
+
+    it('warns when focus() ran on a shown page that still does not hold focus, naming whether the window does', () => {
+      shown = true
+      windowFocused = false
+      focus.request()
+      expect(onDrop).toHaveBeenCalledWith('warn', 'not-taken', { windowFocused: false })
+    })
+
+    it('reports nothing when the page takes focus', () => {
+      shown = true
+      contents.focus.mockImplementationOnce(() => {
+        pageFocused = true
+      })
+      focus.request()
+      expect(onDrop).not.toHaveBeenCalled()
+    })
+
+    it('reports a waiting request at its time limit as detached, but not one the user moved away from', () => {
+      focus.request()
+      focus.cancel()
+      clock.advance(PENDING_FOCUS_LIMIT_MS)
+      expect(onDrop).not.toHaveBeenCalled()
+      focus.request()
+      clock.advance(PENDING_FOCUS_LIMIT_MS)
+      expect(onDrop).toHaveBeenCalledWith('info', 'detached')
+    })
+  })
+
   it('focuses a shown page at once, and nothing waits', () => {
     shown = true
     focus.request()

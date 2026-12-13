@@ -11,6 +11,7 @@
 
 import { Page, Locator, expect } from '@playwright/test'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import type { Api } from '../../src/preload/index'
 import { KeyboardHelper } from './keyboard.helper'
 import { byTestId, waitForTestId, waitForTestIdHidden } from '../utils/locators'
 
@@ -117,8 +118,9 @@ export class MonacoPage {
    * either: every line is in the model, unlike {@link visibleText}.
    *
    * @throws when no live editor is in the container (the hook is off, or the
-   * editor has not mounted yet) – a thrown read makes an `expect.poll` try
-   * again rather than pass on an empty string.
+   * editor has not mounted yet). A throw fails an `expect.poll` at once – it
+   * is not retried (Playwright 1.64) – so call {@link waitForReady} first,
+   * which waits until the editor is registered (#493).
    */
   async getContent(): Promise<string> {
     const value = await this.getEditor().evaluate((el) => window.__erfanaTest?.editorValue(el) ?? null)
@@ -175,6 +177,25 @@ export class MonacoPage {
     await waitForTestId(this.page, TEST_IDS.EDITOR_MONACO)
     const textarea = this.getTextArea()
     await expect(textarea).toBeAttached({ timeout: 10000 })
+    // The textarea exists one React update before the editor is ready:
+    // @monaco-editor/react creates it hidden, then calls onMount, which is
+    // where the app registers the editor with the test hook
+    // (MonacoMarkdownEditor.tsx). Wait for that too, or a read straight after
+    // this returns lands in the gap (#493). The hook is the only mount signal,
+    // so a launch without it could never pass: say so at once instead of
+    // timing out as if the editor were stuck.
+    const hooksOn = await this.page.evaluate(() => (window.api as Api).testHooks.enabled)
+    if (!hooksOn) {
+      throw new Error(
+        'MonacoPage.waitForReady: the e2e test hooks are off – launch the app with ERFANA_E2E_TEST_HOOKS=1 (the fixtures and buildAppEnv set it)'
+      )
+    }
+    await expect
+      .poll(() => this.getEditor().evaluate((el) => window.__erfanaTest?.editorValue(el) ?? null), {
+        message: 'Monaco never finished mounting (onMount not reached)',
+        timeout: 10000
+      })
+      .not.toBeNull()
   }
 
   getTextArea(): Locator {

@@ -662,6 +662,10 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const md = await openReview(page)
     await commentOn(md, 'p', 3)
+    // "Comment saved" comes with the write's answer; the preview re-renders the written file after it. A click
+    // before that picks the paragraph's old line, and the save is refused as "changed after you selected it".
+    // The icon is drawn only on the re-rendered paragraph, so it marks the new text as on screen.
+    await expect(md.icons()).toHaveCount(1, { timeout: MD_COMMENT_BUDGET_MS })
     // A second comment, found by its text: the first block moved the lines.
     await md.addCommentOn(md.content().locator('p', { hasText: 'Closing paragraph.' }))
     await expect(md.window()).toHaveAttribute('data-view', 'new', { timeout: MD_COMMENT_BUDGET_MS })
@@ -734,6 +738,8 @@ test.describe('Markdown Preview comments', () => {
     await page.mouse.click(at.x, at.y, { button: 'right' })
     await page.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
     await md.saveNewComment(NOTE, FILE, NAME)
+    // The written file is on screen once its icon is (see C-13): a pick before that is refused as changed.
+    await expect(md.icons()).toHaveCount(1, { timeout: MD_COMMENT_BUDGET_MS })
     await md.modeOn()
     // The first block moved the lines: find the paragraph by its text.
     await md.addCommentOn(md.content().locator('p', { hasText: 'Closing paragraph.' }))

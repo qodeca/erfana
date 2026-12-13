@@ -17,7 +17,7 @@ import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as net from 'node:net'
 import * as path from 'node:path'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 
@@ -67,6 +67,16 @@ async function centre(panel: BrowserPanelUi, selector: string): Promise<{ x: num
   return (await panel.page()).eval(
     `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
   )
+}
+
+/** The zoom chip at the end of the address bar. */
+const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.statusBar.getByRole('button', { name: /% zoom, reset to 100%$/ })
+
+/** Main's tab state first, then the zoom button in the status bar (#508: no fold moves it into More any more). */
+async function expectZoomShown(_window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip'> {
+  await panel.waitForState({ zoomPercent: percent })
+  await expect(zoomChipOf(panel)).toHaveText(`${percent}%`, { timeout: WAIT_MS })
+  return 'chip'
 }
 
 /** Record what `shell.openExternal` is asked to open, instead of opening it. */
@@ -252,9 +262,9 @@ test.describe('built-in browser tab chrome', () => {
     await expect(panel.findRow).toHaveCount(0)
 
     await page.waitForInputReady()
-    const zoomChip = panel.statusBar.getByRole('button', { name: /% zoom, reset to 100%$/ })
+    const zoomChip = zoomChipOf(panel)
     await page.key('=', [MOD])
-    await expect(zoomChip).toHaveText('110%', { timeout: WAIT_MS })
+    await expectZoomShown(windowWithTestProject, panel, 110)
     await page.key('=', [MOD])
     // Main's tab state first, then the status bar's zoom button (#508: no fold moves it into More any more).
     await panel.waitForState({ zoomPercent: 125 })
@@ -262,7 +272,7 @@ test.describe('built-in browser tab chrome', () => {
     await shot(windowWithTestProject, 'status-bar-zoom')
     await page.key('0', [MOD])
     await panel.waitForState({ zoomPercent: 100 })
-    await expect(zoomChip).toHaveCount(0, { timeout: WAIT_MS })
+    await expect(zoomChipOf(panel)).toHaveCount(0, { timeout: WAIT_MS })
   })
 
   test('025-AC-023 More holds Clear browsing data and Forget; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({

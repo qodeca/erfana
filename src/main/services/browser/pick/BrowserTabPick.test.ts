@@ -604,6 +604,65 @@ describe('BrowserTabPick', () => {
       expect(h.events.at(-1)).toMatchObject({ kind: 'captureFailed', reason: 'The element under the pointer could not be read' })
     })
 
+    describe('a capture the routing cancels while it is taken (025-AC-063)', () => {
+      /** Confirm by `event`, and leave the capture waiting for the page to paint before its screenshot. */
+      async function confirmPending(event: 'enter' | 'pickShortcut'): Promise<void> {
+        h.routing.dispatch({ type: event, now: h.clock.now() })
+        await settle()
+        expect(h.contents.captures).toBe(0)
+      }
+
+      beforeEach(async () => {
+        await hovering(h)
+        h.contents.paint = 'never'
+      })
+
+      it('is never held and opens no menu once focus left the tab; the renderer hears the pick ended', async () => {
+        await confirmPending('pickShortcut')
+        h.routing.dispatch({ type: 'focusOut' })
+        h.clock.advance(PAINT_WAIT_CAP_MS)
+        await settle()
+        expect(h.contents.captures).toBe(1)
+        expect(kinds(h)).not.toContain('captured')
+        expect(h.events.at(-1)).toEqual({ tabId: expect.any(String), kind: 'ended', reason: 'user' })
+        expect(h.pick.capture).toBeNull()
+        expect(h.pick.isFrozen).toBe(false)
+        expect(h.state()).toMatchObject({ pick: true, capturing: false, surface: 'none' })
+      })
+
+      it('leaves a newer confirm alone: only its capture is held, opens the menu and freezes', async () => {
+        await confirmPending('enter')
+        h.routing.dispatch({ type: 'focusOut' })
+        h.routing.dispatch({ type: 'focusPage', from: 'tab' })
+        h.contents.mouse('mouseMove', 35, 30)
+        await settle()
+        await confirmPending('pickShortcut')
+        h.clock.advance(PAINT_WAIT_CAP_MS)
+        await settle()
+        const captured = h.events.filter((e) => e.kind === 'captured')
+        expect(captured).toHaveLength(1)
+        expect(kinds(h)).not.toContain('ended')
+        expect(h.pick.capture?.id).toBe(captured[0].kind === 'captured' ? captured[0].captureId : null)
+        expect(h.state()).toMatchObject({ surface: 'menu', capturing: false, frozen: true })
+        expect(h.pick.isFrozen).toBe(true)
+      })
+
+      it('reports no capture failure when the cancelled capture fails: the pick ended without a send', async () => {
+        h.faults.armEmptyCaptures(2)
+        await confirmPending('enter')
+        h.routing.dispatch({ type: 'focusOut' })
+        // The empty first screenshot is retried after a second paint wait.
+        for (const attempt of [1, 2]) {
+          h.clock.advance(PAINT_WAIT_CAP_MS)
+          await settle()
+          expect(h.contents.captures).toBe(attempt)
+        }
+        expect(kinds(h)).not.toContain('captureFailed')
+        expect(h.routing.dispatched.map((e) => e.type)).not.toContain('captureFailed')
+        expect(h.events.at(-1)).toMatchObject({ kind: 'ended', reason: 'user' })
+      })
+    })
+
     it('reads the facts and hints after the menu shows', async () => {
       await confirmed(h)
       await settle()

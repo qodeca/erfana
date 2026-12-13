@@ -28,6 +28,7 @@
  */
 import type { Clock, TimerHandle } from '../../../../shared/clock'
 import type { TabHost } from '../BrowserTab'
+import type { FocusDropReason } from './focusDropLog'
 
 /**
  * How long a request waits for its page to show before it is dropped. A covering surface closes and the page
@@ -54,10 +55,16 @@ export interface WindowInputContents {
 
 export interface TabPageFocusDeps {
   readonly contents: FocusableContents
-  readonly host: Pick<TabHost, 'isDestroyed'> & { readonly webContents: WindowInputContents }
+  readonly host: Pick<TabHost, 'isDestroyed' | 'isFocused'> & { readonly webContents: WindowInputContents }
   /** Whether the page view is in its window now. */
   readonly isShown: () => boolean
   readonly clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>
+  /**
+   * Called when a request comes to nothing (`page/focusDropLog.ts`): the page is gone, focus did not take, or a
+   * waiting request reached its time limit with the page still out of its window. A request dropped because the
+   * user went elsewhere is expected and is not reported.
+   */
+  readonly onDrop?: (level: 'info' | 'warn', reason: FocusDropReason, context?: Readonly<Record<string, boolean>>) => void
 }
 
 /** The fields of Electron's `before-input-event` and `before-mouse-event` inputs read here. */
@@ -86,13 +93,19 @@ export class TabPageFocus {
 
   /** Focus the page now, or – while it is out of its window – once it is shown again. */
   request(): void {
-    if (this.deps.contents.isDestroyed()) return
+    const { contents, host, onDrop } = this.deps
+    if (contents.isDestroyed()) {
+      onDrop?.('info', 'destroyed')
+      return
+    }
     if (!this.deps.isShown()) {
       if (!this.waiting) this.wait()
       return
     }
     this.cancel()
-    this.deps.contents.focus()
+    contents.focus()
+    if (contents.isFocused()) return
+    onDrop?.('warn', 'not-taken', { windowFocused: !host.isDestroyed() && host.isFocused() })
   }
 
   /** Drop a request still waiting for the page to show: focus moved elsewhere first. */
@@ -118,7 +131,10 @@ export class TabPageFocus {
   /** Start waiting: listen for focus going elsewhere, and start the time limit. */
   private wait(): void {
     const { host, clock } = this.deps
-    const timer: TimerHandle = clock.setTimeout(() => this.cancel(), PENDING_FOCUS_LIMIT_MS)
+    const timer: TimerHandle = clock.setTimeout(() => {
+      this.cancel()
+      this.deps.onDrop?.('info', 'detached')
+    }, PENDING_FOCUS_LIMIT_MS)
     const window = host.isDestroyed() || host.webContents.isDestroyed() ? null : host.webContents
     const onInput = ((_event: unknown, input: WindowInput | undefined) => {
       if (isPress(input)) this.cancel()

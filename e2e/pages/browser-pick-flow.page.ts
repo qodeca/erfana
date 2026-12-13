@@ -17,7 +17,8 @@
  *   and a recorder that timestamps every change of it, so a note's duration
  *   is measured from when it showed to when it went – no timer decides;
  * - raw input to the page (right button, double click, drag, auto-repeat);
- * - {@link AgentTerminal}: the app's terminal with `cat` in front – a stub
+ * - {@link AgentTerminal}: the app's terminal with the echo stand-in agent
+ *   (`cat`; `node` on Windows) in front – a stub
  *   agent that echoes what it is sent.
  *
  * Condition-based waits only.
@@ -705,7 +706,7 @@ export class PickFlow {
 
 /**
  * The app's own terminal (the target terminal of every browser tab) with
- * `cat` in front: a non-shell foreground, as an agent is, that echoes every
+ * the echo stand-in agent in front: a non-shell foreground, as an agent is, that echoes every
  * prompt it is sent.
  */
 export class AgentTerminal {
@@ -739,9 +740,13 @@ export class AgentTerminal {
   }
 
   /**
-   * Open the terminal panel and start `cat`; resolves once main reads it as
-   * an agent. With `focus: false` the command goes through the terminal
-   * bridge, so keyboard focus stays where it is (an open pick menu stays).
+   * Open the terminal panel and start the echo stand-in agent
+   * ({@link ECHO_AGENT}); resolves once main reads it – by name – as the
+   * agent. The name matters: on macOS and Linux `stty -echo` runs first and
+   * reads as an agent too, and a prompt sent while it still runs is echoed
+   * by the tty as well. With `focus: false` the command goes through the
+   * terminal bridge, so keyboard focus stays where it is (an open pick menu
+   * stays).
    */
   async start(options: { focus?: boolean } = {}): Promise<void> {
     if (this.terminalId === null) await this.open()
@@ -753,7 +758,12 @@ export class AgentTerminal {
       )
     } else await this.terminal.sendCommand(ECHO_AGENT.command)
     const driver = await this.flow.driver()
-    await expect.poll(async () => (await driver.targetStatus(this.id)).kind, { timeout: PICK_WAIT_MS }).toBe('agent')
+    await expect
+      .poll(async () => {
+        const { kind, process } = await driver.targetStatus(this.id)
+        return { kind, process }
+      }, { timeout: PICK_WAIT_MS })
+      .toEqual({ kind: 'agent', process: ECHO_AGENT.name })
   }
 
   /** The terminal's text. */

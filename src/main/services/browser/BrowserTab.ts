@@ -45,13 +45,14 @@ import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '..
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
-import { TabPageFocus } from './page/TabPageFocus'
+import { TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 import type { LeaveOutcome } from './dialogs/leavePage'
 import { mainClock } from '../../utils/mainClock'
 import { TabFirstDocument } from './page/tabFirstDocument'
 import { listenForLoadState } from './browserTabLoadState'
+import { FocusDropLog } from './page/focusDropLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
 import { TabLocalLoad } from './local/tabLocalLoad'
@@ -62,7 +63,7 @@ import type { TabCertificateState } from './site/browserCertificates'
 const ERR_ABORTED = -3
 
 /** The window a tab lives in: its content view holds the page view. */
-export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'getContentBounds' | 'contentView' | 'webContents'>
+export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents'>
 
 export type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 
@@ -137,6 +138,8 @@ export class BrowserTab {
   /** The certificate warning page and the address bar's warning sign (025-FR-021, `site/browserCertificates.ts`). */
   private certificate: TabCertificateState = { warning: null, sign: null }
   private readonly pageFocus: TabPageFocus
+  /** Where a focus request came to nothing, rate-capped (`page/focusDropLog.ts`). */
+  private readonly focusDrops: FocusDropLog
 
   constructor(deps: BrowserTabDeps) {
     this.deps = deps
@@ -146,8 +149,10 @@ export class BrowserTab {
     this.projectRoot = deps.projectRoot
     this.caseSensitive = deps.caseSensitive
     this.contents = deps.view.webContents
+    this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock })
+    const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,

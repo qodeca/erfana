@@ -1,35 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pick mode of one browser tab, main side (spec 025, 025-FR-025 to
- * 025-FR-029, 025-FR-053; solution design § 4, § 6.1; ADR 0007, ADR 0008).
+ * Pick mode of one browser tab, main side (spec 025, 025-FR-025 to 025-FR-029, 025-FR-053; solution design
+ * § 4, § 6.1; ADR 0007, ADR 0008).
  *
- * The routing reducer (`input/BrowserTabInput.ts`) decides *when*: pick mode
- * on and off, a confirm, a close. This module does the engine work:
+ * The routing reducer (`input/BrowserTabInput.ts`) decides *when*: pick mode on and off, a confirm, a close. This
+ * module does the engine work:
  *
  * - **On and off**: the engine side is `pickModeSwitch.ts`.
- * - **Hover** and **Up and Down before a confirm** (`pickHover.ts`): each
- *   move is hit-tested, the latest wins, and the element is outlined
- *   (`pickHighlight.ts`: Erfana's band, or the engine where it cannot be placed);
- *   its chain is read only for an Up or Down or once the pointer rests on
- *   it; a frame that goes ends the highlight (`pickFrameGone.ts`).
- * - **Confirm** ({@link BrowserTabPick.startCapture}, `capture/` modules):
- *   re-hit-test at the click, hide the highlight, take the screenshot (one
- *   retry when the first comes back empty), snapshot the chain, hold the
- *   capture and send the still image (`captured`); then read the facts and
- *   the hints and freeze the page – every confirm, behind the page-call gate
- *   (`pickFreezeGate.ts`, plan D10). A key confirm with nothing outlined
- *   first outlines the keyboard start target (`pickStartTarget.ts`, D29).
- * - **Menu**: close (`pickMenu.ts`), and the page navigating underneath.
- *   Up and Down move between the Select menu's items in the renderer: a held
- *   capture is never refined (plan D34). The capture reads themselves are
- *   `pickCaptureReads.ts`.
+ * - **Hover** and **Up and Down before a confirm** (`pickHover.ts`): each move is hit-tested, the latest wins, and
+ *   the element is outlined (`pickHighlight.ts`: Erfana's band, or the engine where it cannot be placed); its chain
+ *   is read only for an Up or Down or once the pointer rests on it; a frame that goes ends the highlight
+ *   (`pickFrameGone.ts`).
+ * - **Confirm** ({@link BrowserTabPick.startCapture}, `capture/` modules): re-hit-test at the click, hide the
+ *   highlight, take the screenshot (one retry when the first comes back empty), snapshot the chain, hold the capture
+ *   and send the still image (`captured`); then read the facts and the hints and freeze the page – every confirm,
+ *   behind the page-call gate (`pickFreezeGate.ts`, plan D10). A key confirm with nothing outlined first outlines the
+ *   keyboard start target (`pickStartTarget.ts`, D29).
+ * - **Menu**: close (`pickMenu.ts`), and the page navigating underneath. Up and Down move between the Select menu's
+ *   items in the renderer: a held capture is never refined (plan D34). The capture reads themselves are
+ *   `pickCaptureReads.ts`. A capture the routing cancelled while it was being taken (focus left the tab, Select mode
+ *   ended) is dropped: it is never held and opens no menu.
  *
- * Every exit releases the capture (except after a navigation, when only an
- * open dialog may still send it) and unfreezes the page. Select mode stays
- * on after a send, and a menu closed without sending outlines its element
- * again, so the next Enter confirms it (QG-4b M5). Nothing is flashed after
- * a send (plan D24).
+ * Every exit releases the capture (except after a navigation, when only an open dialog may still send it) and
+ * unfreezes the page. Select mode stays on after a send, and a menu closed without sending outlines its element
+ * again, so the next Enter confirms it (QG-4b M5). Nothing is flashed after a send (plan D24).
  */
 import type { RoutingEffect, RoutingEvent } from '../../../../shared/browser/routingState'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
@@ -81,6 +76,8 @@ export class BrowserTabPick {
   private held: BrowserCapture | null = null
   /** Aborts when the held capture is released: the device-size image lets the view back in (#499). */
   private menuClosed: AbortController | null = null
+  /** Taken by every confirm, bumped by every `discardCapture`: a capture whose turn is gone was cancelled. */
+  private captureTurn = 0
   private navigating = false
   private disposed = false
 
@@ -90,9 +87,7 @@ export class BrowserTabPick {
     this.frames = new PickFrames(deps.cdp, this.reader, () => this.viewport.get())
     this.highlight = new PickHighlight(this.reader, this.frames, {
       testColours: () => deps.faults?.highlightColours() ?? null,
-      band: deps.band,
-      forcedHighlight: deps.forcedHighlight,
-      clock: deps.clock,
+      band: deps.band, forcedHighlight: deps.forcedHighlight, clock: deps.clock,
       refreshViewport: () => this.viewport.get()
     })
     this.hovering = new PickHover({
@@ -108,12 +103,7 @@ export class BrowserTabPick {
       routing: (event) => this.routing(event),
       emit: (event) => this.emit(event),
       startTarget: () =>
-        findStartTarget({
-          reader: this.reader,
-          atViewDip: (point) => this.hovering.atViewDip(point),
-          viewSize: () => deps.viewSize?.() ?? null,
-          serialise: this.reads.serialise
-        })
+        findStartTarget({ reader: this.reader, atViewDip: (point) => this.hovering.atViewDip(point), viewSize: () => deps.viewSize?.() ?? null, serialise: this.reads.serialise })
     })
     this.freeze = new PickFreeze(deps.cdp, this.reader, deps.contents, () => this.externalResume())
     this.modeSwitch = new PickModeSwitch(deps.cdp, this.reader, this.frames, deps.contents, deps.suspendTouch)
@@ -186,6 +176,7 @@ export class BrowserTabPick {
         void this.seedThenConfirm()
         return
       case 'discardCapture':
+        this.captureTurn++
         // A navigation marked the capture already (`onNavigated`): an open dialog may still need it.
         if (!(this.navigating && this.held !== null)) this.release()
         return
@@ -334,6 +325,7 @@ export class BrowserTabPick {
 
   /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. */
   async startCapture(): Promise<void> {
+    const turn = ++this.captureTurn
     const startedAt = this.deps.clock.now()
     const click = this.clickPointer
     const fromMenu = this.menuTarget
@@ -351,7 +343,8 @@ export class BrowserTabPick {
       // A pointer confirm (a click, a right press, Select this element) opens the menu at its point; a key confirm at the outline (plan D12).
       const pointer = click !== null || fromMenu !== null
       const at = pointer ? { pickPoint: await this.inViewDip(capture.moment.pickPoint) } : {}
-      if (!this.active && !this.deps.routing.state().capturing) return
+      // Still this very capture's turn, or a held capture would open a menu main does not track (025-AC-063).
+      if (turn !== this.captureTurn || !this.deps.routing.state().capturing) return this.dropCancelled()
       this.held = capture
       const still = downscaleBitmap(capture.moment.image, STILL_MAX_EDGE_PX, STILL_MAX_EDGE_PX)
       this.emit({ kind: 'captured', captureId: capture.id, still: still.data, stillWidth: still.width, stillHeight: still.height, summary: capture.summary(), ...at })
@@ -364,11 +357,18 @@ export class BrowserTabPick {
       }
       void this.afterMenu(capture)
     } catch (error) {
+      // A cancelled capture's failure is no one's: its `captureFailed` would end a newer confirm's capture.
+      if (turn !== this.captureTurn) return this.dropCancelled()
       const reason = error instanceof CaptureFailure ? error.message : 'The capture could not be taken'
       logger.warn('Browser pick: capture failed', { error: error instanceof CaptureFailure ? 'capture' : String(error) })
       this.emit({ kind: 'captureFailed', reason })
       this.routing({ type: 'captureFailed' })
     }
+  }
+
+  /** A cancelled capture: nothing held, no menu; the renderer hears the pick ended unless a newer confirm settles it. */
+  private dropCancelled(): void {
+    if (!this.deps.routing.state().capturing) this.emit({ kind: 'ended', reason: 'user' })
   }
 
   /** The reads after the menu shows, then the freeze every confirm takes, behind the page-call gate (`pickFreezeGate.ts`). */

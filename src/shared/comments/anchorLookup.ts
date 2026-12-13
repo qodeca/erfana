@@ -50,10 +50,18 @@ export interface QuoteContext {
   readonly suffix: string
 }
 
-/** Elements of one tag by context, alone and with the exact quote in front. */
+/**
+ * Elements of one tag by context, alone and with the exact quote in front.
+ * `keys` holds each element's context key in tag order. `byExactAndContext`
+ * is built from `keys` the first time a block's exact quote matches several
+ * elements: with a 200-character exact quote in every key, building it up
+ * front was about half the cost of a page of orphans whose quotes match nothing.
+ * Building it reads no text, so it spends none of the budget.
+ */
 interface ContextTable {
   readonly byContext: ReadonlyMap<string, Elements>
-  readonly byExactAndContext: ReadonlyMap<string, Elements>
+  readonly keys: readonly string[]
+  byExactAndContext: ReadonlyMap<string, Elements> | undefined
 }
 
 /** Elements of one tag by exact quote, and each element's quote in tag order. */
@@ -73,6 +81,12 @@ function pairKey(first: string, second: string): string {
   return `${first.length}:${first}${second}`
 }
 
+/** One finished context read, and the characters it visited. */
+interface ContextRead {
+  readonly text: string
+  readonly visited: number
+}
+
 function unique(items: Elements | undefined): IndexedTarget | undefined {
   return items?.length === 1 ? items[0] : undefined
 }
@@ -83,6 +97,9 @@ export class AnchorLookup {
   private readonly ids = new Map<string, Map<string, IndexedTarget[]>>()
   private readonly quotes = new Map<string, QuoteTable>()
   private readonly contexts = new Map<string, ContextTable>()
+  /** Prefixes by `textStart`, suffixes by `textEnd`: see {@link AnchorLookup.contextRead}. */
+  private readonly prefixes = new Map<number, ContextRead>()
+  private readonly suffixes = new Map<number, ContextRead>()
   private readonly meter: WorkMeter
 
   /** @param budget - Characters all quote reads may visit; tests pass a small one. */
@@ -121,11 +138,13 @@ export class AnchorLookup {
     const exact = table.byExact.get(quote.exact)
     if (exact?.length === 1) return exact[0]
     if (!quote.prefix && !quote.suffix) return undefined
-    const context = this.contextTable(tag, table)
+    const context = this.contextTable(tag)
     if (!context) return undefined
     const key = pairKey(quote.prefix, quote.suffix)
     return unique(
-      exact ? context.byExactAndContext.get(pairKey(quote.exact, key)) : context.byContext.get(key)
+      exact
+        ? this.exactAndContext(tag, table, context).get(pairKey(quote.exact, key))
+        : context.byContext.get(key)
     )
   }
 
@@ -141,9 +160,39 @@ export class AnchorLookup {
 
   /** One element's prefix and suffix, read on the shared budget; `undefined` once it is spent. */
   quoteContext(el: IndexedTarget): QuoteContext | undefined {
-    const prefix = prefixOf(this.index, el, this.meter)
-    const suffix = suffixOf(this.index, el, this.meter)
+    const prefix = this.prefix(el)
+    const suffix = this.suffix(el)
     return this.budgetSpent ? undefined : { prefix, suffix }
+  }
+
+  private prefix(el: IndexedTarget): string {
+    return this.contextRead(this.prefixes, el.textStart, () => prefixOf(this.index, el, this.meter))
+  }
+
+  private suffix(el: IndexedTarget): string {
+    return this.contextRead(this.suffixes, el.textEnd, () => suffixOf(this.index, el, this.meter))
+  }
+
+  /**
+   * A prefix depends on the element's `textStart` only and a suffix on its
+   * `textEnd` only, and nested elements share them – about a third of the
+   * context reads of a dense page repeat an earlier one. A repeat returns the
+   * finished read and charges the meter the characters it visited, so the
+   * budget runs out at the same read as without the cache: a repeat that
+   * finds less left than it visited leaves the meter at or below zero, where
+   * the real read would have been cut and left it at zero – spent either way,
+   * and a read that spends the budget is discarded by every caller.
+   */
+  private contextRead(cache: Map<number, ContextRead>, offset: number, read: () => string): string {
+    const known = cache.get(offset)
+    if (known) {
+      this.meter.left -= known.visited
+      return known.text
+    }
+    const before = this.meter.left
+    const text = read()
+    if (!this.budgetSpent) cache.set(offset, { text, visited: before - this.meter.left })
+    return text
   }
 
   /** Eligible elements with `tag`, in index order. */
@@ -171,24 +220,38 @@ export class AnchorLookup {
     return table
   }
 
-  private contextTable(tag: string, quotes: QuoteTable): ContextTable | undefined {
+  private contextTable(tag: string): ContextTable | undefined {
     const known = this.contexts.get(tag)
     if (known || this.budgetSpent) return known
     const byContext = new Map<string, IndexedTarget[]>()
+    const keys: string[] = []
+    for (const el of this.sameTag(tag)) {
+      const prefix = this.prefix(el)
+      const suffix = this.suffix(el)
+      if (this.budgetSpent) return undefined
+      const key = pairKey(prefix, suffix)
+      keys.push(key)
+      push(byContext, key, el)
+    }
+    const table: ContextTable = { byContext, keys, byExactAndContext: undefined }
+    this.contexts.set(tag, table)
+    return table
+  }
+
+  /** Elements of `tag` by exact quote and context, from the keys `context` already read. */
+  private exactAndContext(
+    tag: string,
+    quotes: QuoteTable,
+    context: ContextTable
+  ): ReadonlyMap<string, Elements> {
+    if (context.byExactAndContext) return context.byExactAndContext
     const byExactAndContext = new Map<string, IndexedTarget[]>()
     const elements = this.sameTag(tag)
     for (let i = 0; i < elements.length; i += 1) {
-      const el = elements[i]
-      const prefix = prefixOf(this.index, el, this.meter)
-      const suffix = suffixOf(this.index, el, this.meter)
-      if (this.budgetSpent) return undefined
-      const key = pairKey(prefix, suffix)
-      push(byContext, key, el)
-      push(byExactAndContext, pairKey(quotes.exacts[i], key), el)
+      push(byExactAndContext, pairKey(quotes.exacts[i], context.keys[i]), elements[i])
     }
-    const table: ContextTable = { byContext, byExactAndContext }
-    this.contexts.set(tag, table)
-    return table
+    context.byExactAndContext = byExactAndContext
+    return byExactAndContext
   }
 }
 

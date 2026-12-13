@@ -111,6 +111,8 @@ export interface FakeHost {
   zoom: number
   /** The window's own `webContents` events (`before-input-event`, `before-mouse-event`, `blur`), fired by hand. */
   windowEvents: EventEmitter
+  /** What the window's `isFocused` answers. */
+  windowFocused: boolean
 }
 
 let nextWindowId = 1
@@ -121,6 +123,7 @@ export function fakeHost(): FakeHost {
   const fake = {
     zoom: 1,
     windowEvents,
+    windowFocused: true,
     addChildView: vi.fn(),
     removeChildView: vi.fn(),
     send: vi.fn(),
@@ -132,6 +135,7 @@ export function fakeHost(): FakeHost {
   fake.host = {
     id: nextWindowId++,
     isDestroyed: () => destroyed,
+    isFocused: () => fake.windowFocused,
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
     webContents: {

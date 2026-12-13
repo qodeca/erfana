@@ -41,6 +41,8 @@ interface WindowEvent {
   kind?: string
   on?: boolean
   note?: string
+  /** A `highlight` event's label; null when nothing is outlined. */
+  label?: string | null
 }
 
 /** The window-side recorder's globals. */
@@ -208,10 +210,20 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
   }) => {
     const page = await openEventsPage(browserTabs, browserServers.sites.static.url('/events.html'))
     const routing = (): Promise<{ pick: boolean; surface: string }> => mainHook(appWithTestProject, 'browserInput', 'routingState', page.tabId)
-    const pickEvents = async (): Promise<Array<WindowEvent & { label?: string; byKey?: boolean; captureId?: string }>> =>
+    const pickEvents = async (): Promise<Array<WindowEvent & { label?: string | null; byKey?: boolean; captureId?: string }>> =>
       (await windowEvents(browserTabs.window, page.tabId)).filter((e) => e.channel === 'pick')
+    // Pick mode outlines what is under the pointer's last position as it starts (BrowserTabPick.start), and
+    // openEventsPage's click left the pointer on #text: Enter below would then capture it, not note "move the
+    // mouse" – whenever that hover lands first, as it does on a slow host. Off the page the hover hits nothing.
+    await page.move(-20, -20)
     await page.key('e', [MOD])
-    await expect.poll(pickEvents, { timeout: WAIT_MS }).toEqual([{ channel: 'pick', tabId: page.tabId, kind: 'mode', on: true }])
+    // Pick mode on, then the start's hover settled on nothing (pickHover `end`): nothing is highlighted for the keys below.
+    await expect
+      .poll(pickEvents, { timeout: WAIT_MS })
+      .toEqual([
+        { channel: 'pick', tabId: page.tabId, kind: 'mode', on: true },
+        { channel: 'pick', tabId: page.tabId, kind: 'highlight', label: null }
+      ])
 
     // Sent at once, while Select mode may still be turning on: Up waits for it, then outlines the keyboard start
     // target – the focused text field (plan D29) – instead of asking for a mouse move.
