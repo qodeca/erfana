@@ -117,8 +117,9 @@ export class MonacoPage {
    * either: every line is in the model, unlike {@link visibleText}.
    *
    * @throws when no live editor is in the container (the hook is off, or the
-   * editor has not mounted yet) – a thrown read makes an `expect.poll` try
-   * again rather than pass on an empty string.
+   * editor has not mounted yet). A throw fails an `expect.poll` at once – it
+   * is not retried (Playwright 1.64) – so call {@link waitForReady} first,
+   * which waits until the editor is registered (#493).
    */
   async getContent(): Promise<string> {
     const value = await this.getEditor().evaluate((el) => window.__erfanaTest?.editorValue(el) ?? null)
@@ -175,6 +176,17 @@ export class MonacoPage {
     await waitForTestId(this.page, TEST_IDS.EDITOR_MONACO)
     const textarea = this.getTextArea()
     await expect(textarea).toBeAttached({ timeout: 10000 })
+    // The textarea exists one React update before the editor is ready:
+    // @monaco-editor/react creates it hidden, then calls onMount, which is
+    // where the app registers the editor with the test hook
+    // (MonacoMarkdownEditor.tsx). Wait for that too, or a read straight after
+    // this returns lands in the gap (#493).
+    await expect
+      .poll(() => this.getEditor().evaluate((el) => window.__erfanaTest?.editorValue(el) ?? null), {
+        message: 'Monaco never finished mounting (onMount not reached)',
+        timeout: 10000
+      })
+      .not.toBeNull()
   }
 
   getTextArea(): Locator {
