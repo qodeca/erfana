@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Safety-System Card
+
+# Operating model v4, M0, finding G88: on a PR that changes a protected path
+# (contract/protected-paths.yml), post one plain-words card comment – tightens
+# or loosens, the protected files, the "Try to break it" evidence and the
+# reason – and edit it in place on every later run. `edited` is included so
+# the card follows the PR description. Never fails a PR on its content: it is
+# information for whoever merges. Logic and tests: scripts/safety/.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run per PR at a time, so two runs cannot both post a first card.
+  group: safety-card-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  safety-card:
+    name: Safety-system card
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Run the base branch's copy of the card and of the protected-path
+          # list, so a PR cannot change how it is described.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/safety
+            contract
+      - name: Post or update the plain-words card
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # A fork PR's token is read-only: the script logs the card and skips the comment.
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          # Until the card is merged, the base branch has no copy to run.
+          if [ ! -f scripts/safety/safety-card.mjs ]; then
+            echo "::notice::The base branch has no scripts/safety/ yet; no card is posted."
+            exit 0
+          fi
+          node scripts/safety/safety-card.mjs "$PR_NUMBER"
