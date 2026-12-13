@@ -14124,7 +14124,7 @@
       "quote": "| `waitForReady(page)` | Waits for the `editor-monaco` testid to be visible and Monaco's internal textarea to be attached |",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:176",
+      "source": "e2e/pages/monaco.page.ts:177",
       "match": "await waitForTestId(this.page, TEST_IDS.EDITOR_MONACO)",
       "note": "Said it waits for the .monaco-editor container; it waits for the editor-monaco testid and the textarea."
     },
@@ -14135,7 +14135,7 @@
       "quote": "until the editor carries Monaco's `focused` class",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:72",
+      "source": "e2e/pages/monaco.page.ts:73",
       "match": "await expect(editor).toHaveClass(/\\bfocused\\b/, { timeout: 1000 })",
       "note": "Said focus() verifies cursor visibility; it checks the focused class."
     },
@@ -14146,7 +14146,7 @@
       "quote": "Waits for the cursor to be attached in a focused editor (`.monaco-editor.focused .cursor`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:233",
+      "source": "e2e/pages/monaco.page.ts:242",
       "match": "const cursor = this.getEditor().locator('.monaco-editor.focused .cursor')",
       "note": "Said it waits for the cursor to be visible; it waits for it to be attached."
     },
@@ -14157,7 +14157,7 @@
       "quote": "inserts the new content with `keyboard.insertText` — never `keyboard.type`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:85",
+      "source": "e2e/pages/monaco.page.ts:86",
       "match": "await this.page.keyboard.insertText(content)"
     },
     {
@@ -14167,7 +14167,7 @@
       "quote": "through the e2e test hook (`window.__erfanaTest.editorValue`)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:125",
+      "source": "e2e/pages/monaco.page.ts:126",
       "match": "window.__erfanaTest?.editorValue(el) ?? null"
     },
     {
@@ -14402,7 +14402,7 @@
       "quote": "await page.keyboard.insertText('Hello')",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:85",
+      "source": "e2e/pages/monaco.page.ts:86",
       "match": "await this.page.keyboard.insertText(content)",
       "note": "The example typed with keyboard.type, which Monaco drops characters from; changed to insertText."
     },
@@ -14413,7 +14413,7 @@
       "quote": "Focus is verified by Monaco's own `focused` class on the editor",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:72",
+      "source": "e2e/pages/monaco.page.ts:73",
       "match": "await expect(editor).toHaveClass(/\\bfocused\\b/, { timeout: 1000 })",
       "note": "Said focus is verified by cursor visibility."
     },
@@ -14576,7 +14576,7 @@
       "quote": "await window.keyboard.insertText('# Hello World')",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:85",
+      "source": "e2e/pages/monaco.page.ts:86",
       "match": "await this.page.keyboard.insertText(content)",
       "note": "The \"DO\" example typed with keyboard.type, which the same page says Monaco drops characters from."
     },
@@ -14587,7 +14587,7 @@
       "quote": "retries the click until the editor carries Monaco's `focused` class",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:72",
+      "source": "e2e/pages/monaco.page.ts:73",
       "match": "await expect(editor).toHaveClass(/\\bfocused\\b/, { timeout: 1000 })",
       "note": "Said focus() confirms cursor visibility."
     },
@@ -21270,7 +21270,7 @@
       "quote": "now checks the printed line (`terminal.waitForOutputLine(window, 'E2E Terminal Test')`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/third-party-components.e2e.ts:161",
+      "source": "e2e/third-party-components.e2e.ts:163",
       "match": "await terminal.waitForOutputLine(window, 'E2E Terminal Test')",
       "note": "The 'still latent' claim was stale: the test now asserts the output line"
     },
@@ -21452,7 +21452,7 @@
       "quote": "It clicks the editor and checks Monaco's own `focused` class, clicking again until it takes (`toPass({ timeout: 4000 })`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:73",
+      "source": "e2e/pages/monaco.page.ts:74",
       "match": "}).toPass({ timeout: 4000 })",
       "note": "Item 6 described a cursor-visibility wait that no longer exists; MonacoPage.focus() now retries on the focused class"
     },
@@ -24117,7 +24117,7 @@
       "quote": "and `e2e/third-party-components.e2e.ts:121`",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/third-party-components.e2e.ts:123",
+      "source": "e2e/third-party-components.e2e.ts:125",
       "match": "test('xterm.js terminal: Type command and verify output'",
       "note": "said :120"
     },
@@ -45900,7 +45900,7 @@
       "quote": "| `MonacoPage` |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:17",
+      "source": "e2e/pages/monaco.page.ts:18",
       "match": "export class MonacoPage"
     },
     {
@@ -45910,7 +45910,7 @@
       "quote": "n), `getContent()`, `visibleText()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:209",
+      "source": "e2e/pages/monaco.page.ts:218",
       "match": "async visibleText(): Promise<string> {"
     },
     {
@@ -54214,7 +54214,7 @@
       "quote": "the one left in the page objects is `MonacoPage.executeCommand` (the command palette)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:146",
+      "source": "e2e/pages/monaco.page.ts:147",
       "match": "await this.page.keyboard.type(command)",
       "note": "Row said the remaining keyboard.type was in this spec; the spec has none, it lives in MonacoPage.executeCommand."
     },
@@ -54225,7 +54225,7 @@
       "quote": "`MonacoPage.setContent` and `appendContent` no longer type at all",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:85",
+      "source": "e2e/pages/monaco.page.ts:86",
       "match": "await this.page.keyboard.insertText(content)"
     },
     {
