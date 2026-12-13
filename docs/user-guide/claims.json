@@ -14124,7 +14124,7 @@
       "quote": "| `waitForReady(page)` | Waits for the `editor-monaco` testid to be visible and Monaco's internal textarea to be attached |",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:175",
+      "source": "e2e/pages/monaco.page.ts:176",
       "match": "await waitForTestId(this.page, TEST_IDS.EDITOR_MONACO)",
       "note": "Said it waits for the .monaco-editor container; it waits for the editor-monaco testid and the textarea."
     },
@@ -14146,7 +14146,7 @@
       "quote": "Waits for the cursor to be attached in a focused editor (`.monaco-editor.focused .cursor`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:221",
+      "source": "e2e/pages/monaco.page.ts:233",
       "match": "const cursor = this.getEditor().locator('.monaco-editor.focused .cursor')",
       "note": "Said it waits for the cursor to be visible; it waits for it to be attached."
     },
@@ -14167,7 +14167,7 @@
       "quote": "through the e2e test hook (`window.__erfanaTest.editorValue`)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:124",
+      "source": "e2e/pages/monaco.page.ts:125",
       "match": "window.__erfanaTest?.editorValue(el) ?? null"
     },
     {
@@ -45910,7 +45910,7 @@
       "quote": "n), `getContent()`, `visibleText()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:197",
+      "source": "e2e/pages/monaco.page.ts:209",
       "match": "async visibleText(): Promise<string> {"
     },
     {
@@ -54214,7 +54214,7 @@
       "quote": "the one left in the page objects is `MonacoPage.executeCommand` (the command palette)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:145",
+      "source": "e2e/pages/monaco.page.ts:146",
       "match": "await this.page.keyboard.type(command)",
       "note": "Row said the remaining keyboard.type was in this spec; the spec has none, it lives in MonacoPage.executeCommand."
     },
