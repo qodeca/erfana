@@ -1087,10 +1087,15 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     const file = path.join(testProject.path, STATIC)
     const FIRST = 'Author-One Pz31'
     const SECOND = 'Author-Two Qm47'
+    const tree = new ProjectTreePage(page)
 
-    /** Type a name into Settings → Comments, leave the field, and wait for main to hold it. */
+    /**
+     * Type a name into Settings → Comments, leave the field, and wait for main to hold it.
+     * Opened through the POM, which first dismisses a toast lying over Settings: a click
+     * aimed at it parks the pointer on the toast, which then never times out.
+     */
     const setNameInSettings = async (name: string): Promise<void> => {
-      await byTestId(page, TEST_IDS.ACTIVITY_BAR_BTN_SETTINGS).click()
+      await tree.openSettings()
       await expect(byTestId(page, TEST_IDS.SETTINGS_OVERLAY)).toBeVisible({ timeout: 10_000 })
       const section = page.getByTestId('settings-section-comments')
       await section.scrollIntoViewIfNeeded()
@@ -1105,6 +1110,10 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
       await expect(byTestId(page, TEST_IDS.SETTINGS_OVERLAY)).toHaveCount(0, { timeout: 10_000 })
     }
 
+    // The fixture returns once the tree is drawn, before the project's files are
+    // read; "Project Opened" is raised with them. Wait for it to exist, so the
+    // Settings step sees – and dismisses – it rather than racing it.
+    await expect(tree.fileRow('notes.md')).toBeVisible({ timeout: 10_000 })
     await setNameInSettings(FIRST)
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
