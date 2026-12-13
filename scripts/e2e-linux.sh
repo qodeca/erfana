@@ -6,6 +6,8 @@
 #   npm run test:e2e:linux [-- <playwright args>]
 # Without a --project argument it runs --project=electron --project=timing --project=perf (the timing gates,
 # then the heavy perf tests, run alone after it).
+# ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
+# .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 4 shards. Unset: the whole run.
 #
 # The repo is bind-mounted read-write, but node_modules and out/ live in named Docker
 # volumes so the host's macOS copies are never overwritten. The npm download cache has
@@ -34,6 +36,12 @@ OUT_VOLUME="erfana-e2e-out-$KEY"
 TEMP_VOLUME="erfana-e2e-temp-$KEY"
 NPM_VOLUME="erfana-e2e-npm-cache-$KEY"
 CONTAINER_HOME=/tmp/home
+
+SHARD="${ERFANA_E2E_SHARD:-}"
+if [ -n "$SHARD" ] && ! [[ "$SHARD" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
+  echo "ERFANA_E2E_SHARD must look like i/n (for example 1/4), got: $SHARD" >&2
+  exit 2
+fi
 
 # Git Bash rewrites "/work"-style container paths into Windows paths; keep them as written.
 export MSYS_NO_PATHCONV=1
@@ -87,6 +95,7 @@ docker run --rm \
   -e CI="${CI:-}" \
   -e ERFANA_E2E_BENCH="${ERFANA_E2E_BENCH:-}" \
   -e ERFANA_BENCH_LABEL="${ERFANA_BENCH_LABEL:-}" \
+  -e ERFANA_E2E_SHARD="$SHARD" \
   -e REPORT_DIR="$REPORT_DIR" \
   -v "$ROOT":/work \
   -v "$NM_VOLUME":/work/node_modules \

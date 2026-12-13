@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { defineConfig } from '@playwright/test'
+import { defineConfig, type ReporterDescription } from '@playwright/test'
 import dotenv from 'dotenv'
 
 // Load .env file so E2E tests can access API keys (e.g., OPENAI_API_KEY)
@@ -14,6 +14,12 @@ dotenv.config()
 if (process.env.ERFANA_E2E_TRANSCRIPTION !== '1') {
   delete process.env.OPENAI_API_KEY
 }
+
+// A sharded run (ERFANA_E2E_SHARD=i/n, set by e2e-linux.yml through
+// scripts/e2e-linux.sh) also writes a blob report: the workflow's merge job
+// turns the shards' blobs into one HTML report with `playwright merge-reports`.
+// run-suite.sh points it at .local/e2e-linux/blob-report/ (PLAYWRIGHT_BLOB_OUTPUT_DIR).
+const shardBlobReporter: ReporterDescription[] = process.env.ERFANA_E2E_SHARD ? [['blob']] : []
 
 export default defineConfig({
   testDir: './e2e',
@@ -43,7 +49,8 @@ export default defineConfig({
     // Emits a `[capability-summary] SKIPPED CAPABILITIES: …` line at end-of-run
     // so env-gated suites (e.g. transcription) are loudly auditable instead
     // of silently green. See e2e/reporters/capability-summary.ts.
-    ['./e2e/reporters/capability-summary.ts']
+    ['./e2e/reporters/capability-summary.ts'],
+    ...shardBlobReporter
   ],
   // Never auto-write actuals as baselines. The explicit
   // `test:e2e:update-screenshots` script passes `--update-snapshots` which

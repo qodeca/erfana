@@ -10,6 +10,12 @@ name: E2E (Linux, xvfb)
 # "10 green Linux e2e runs in a row on develop" count of the operating model's
 # M0 exit test (docs/testing/ai-agent-operating-model.md). Timing and perf
 # projects run nightly in e2e-nightly.yml, not here (owner decision 26).
+#
+# The suite runs in 4 shards on 4 runners at once (owner decision 57): one
+# unsharded run took 30–40 minutes. Each shard is its own VM, so the shards
+# share no ports, temp folders or the ProjectLockService lock file. The check
+# to read is the `E2E (Linux, xvfb)` job at the bottom, which passes only when
+# every shard passed – the same pattern as `Unit tests` in checks.yml.
 on:
   pull_request:
     branches:
@@ -36,28 +42,109 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  e2e-linux:
-    name: E2E (Linux, xvfb)
+  e2e-linux-shard:
+    name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    strategy:
+      # Every shard runs to the end, so one red shard does not hide the others.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    # 30, down from 60 for the unsharded run: image build, npm ci and the
+    # e2e build take the same time in every shard, and a quarter of the tests
+    # is about 10 minutes.
+    timeout-minutes: 30
     steps:
       # actions/checkout v6.0.3
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           persist-credentials: false
-      - name: Run the Electron suite in Docker under xvfb
+      - name: Run shard ${{ matrix.shard }}/4 of the Electron suite in Docker under xvfb
         # Retries are 0 everywhere (playwright.config.ts, decision 10): a test
         # that passes only on a second try counts as a failure.
+        # ERFANA_E2E_SHARD becomes Playwright's --shard and also writes a blob
+        # report to .local/e2e-linux/blob-report/ for the merge job.
         env:
           CI: '1'
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}/4
         run: bash scripts/e2e-linux.sh --project=electron
       - name: Upload report and test results
         if: always()
         # actions/upload-artifact v7.0.2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: e2e-linux-report
-          path: .local/e2e-linux/
+          name: e2e-linux-report-shard-${{ matrix.shard }}
+          # The blob report travels in its own artifact below.
+          path: |
+            .local/e2e-linux/
+            !.local/e2e-linux/blob-report/
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7
+      - name: Upload blob report
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-blob-shard-${{ matrix.shard }}
+          path: .local/e2e-linux/blob-report/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # One HTML report for the whole run, merged from the shards' blob reports
+  # (traces, screenshots and app-log attachments included). Kept out of the
+  # `E2E (Linux, xvfb)` result: a failed merge must not turn green tests red.
+  merge-reports:
+    name: E2E (Linux, xvfb, merge reports)
+    needs: e2e-linux-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v6.0.3 – the local setup action below needs the workspace.
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      # npm ci --ignore-scripts: merge-reports needs only @playwright/test,
+      # at the version the shards ran, not Electron or the native modules.
+      - uses: ./.github/actions/setup-node-with-retry
+      - name: Download the shards' blob reports
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: e2e-linux-blob-shard-*
+          # The shards write report-electron-1.zip … report-electron-4.zip
+          # (Playwright adds the shard number), so the names never collide.
+          merge-multiple: true
+          path: .local/e2e-linux-blob/
+      - name: Merge into one HTML report
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: .local/e2e-linux-merged/playwright-report
+        run: npx playwright merge-reports --reporter=html .local/e2e-linux-blob/
+      - name: Upload the merged HTML report
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-report
+          path: .local/e2e-linux-merged/playwright-report/
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e-linux:
+    name: E2E (Linux, xvfb)
+    needs: e2e-linux-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # needs.<job>.result over a matrix is `success` only when every shard
+      # succeeded; failure, cancelled or skipped all fail this job.
+      - name: Every e2e shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.e2e-linux-shard.result }}
+        run: |
+          echo "E2E shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "::error::One or more e2e shards did not pass ($SHARDS_RESULT)"
+            exit 1
+          fi
