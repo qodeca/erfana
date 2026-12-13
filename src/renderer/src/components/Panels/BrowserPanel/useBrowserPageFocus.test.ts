@@ -51,6 +51,63 @@ describe('useBrowserPageFocus', () => {
     expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
   })
 
+  it('sends a request for the editor tab on screen at once while its page is covered: main keeps it until the page shows', async () => {
+    // The guard shows no page: the Select menu's still image covers it, or the menu is closing.
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+    // Not kept here as well: main's show gives the focus, not a second request.
+    await act(async () => applied.listener?.(TAB, true))
+    expect(calls).toHaveLength(2)
+  })
+
+  it('does not send the request when focus moved on to another element before it went out (a click outside the menu on the terminal)', async () => {
+    const terminal = document.createElement('textarea')
+    document.body.appendChild(terminal)
+    gateway.focusOrigin.mockImplementationOnce(async (tabId: string, from: string) => {
+      calls.push(`origin:${tabId}:${from}`)
+      terminal.focus()
+    })
+    const onFocused = vi.fn()
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true, onFocused })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`])
+    expect(onFocused).not.toHaveBeenCalled()
+    expect(logger.warn).not.toHaveBeenCalled()
+    terminal.remove()
+  })
+
+  it('sends the request when the element focused at the request went and focus fell to the body (the menu closed)', async () => {
+    const item = document.createElement('button')
+    document.body.appendChild(item)
+    item.focus()
+    gateway.focusOrigin.mockImplementationOnce(async (tabId: string, from: string) => {
+      calls.push(`origin:${tabId}:${from}`)
+      item.remove()
+    })
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+  })
+
+  it('does not send a request for an editor tab that is not on screen, nor for a covered Erfana page', async () => {
+    const hidden = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: false })
+    )
+    await act(async () => hidden.result.current())
+    const erfana = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: 'loadError', onScreen: true })
+    )
+    await act(async () => erfana.result.current())
+    expect(calls).toEqual([])
+  })
+
   it('waits for main to report the page shown, when asked to', async () => {
     const { result } = renderHook(() =>
       useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: 'empty' })

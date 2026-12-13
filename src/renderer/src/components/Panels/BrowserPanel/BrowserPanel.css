@@ -36,6 +36,14 @@
 
 /* ---------- navigation row ---------- */
 
+/* The toolbar (#508): the navigation row and the pick row as one role="toolbar", stacked and never shrunk. */
+.erf-brw-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .erf-brw-nav {
   display: flex;
   flex: 0 0 auto;

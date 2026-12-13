@@ -75,7 +75,7 @@ describe('BrowserPicks', () => {
       projectRoot: root,
       caseSensitive: true,
       windowId: 1,
-      deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+      deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
     } as unknown as BrowserTab
     const host = { isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -111,9 +111,28 @@ describe('BrowserPicks', () => {
       s.routing.pick!.mode(true)
       await settle()
       expect(s.pick.isActive).toBe(true)
+      // Up with nothing hovered outlines the keyboard start target (plan D29); the event reaches the window.
       s.routing.pick!.refine('parent')
       await settle()
-      expect(s.events.some((e) => e.kind === 'note')).toBe(true)
+      expect(s.events.some((e) => e.kind === 'highlight' && e.byKey === true)).toBe(true)
+    })
+
+    it('tells the test hook seam of every command the tab’s pick pipeline sent, in send order (plan D10)', async () => {
+      const s = setup()
+      expect(s.picks.cdpSent).toBeNull()
+      const recorded: Array<[string, string, string]> = []
+      s.picks.cdpSent = (tabId, method, sessionKey) => void recorded.push([tabId, method, sessionKey])
+      await held(s)
+      expect(recorded.length).toBeGreaterThan(0)
+      expect(recorded.every(([tabId]) => tabId === 'tab-1')).toBe(true)
+      expect(recorded.map(([, method, sessionKey]) => `${sessionKey}:${method}`)).toEqual(s.page.cdp.sent.map((c) => `${c.sessionKey}:${c.method}`))
+      expect(recorded.map(([, method]) => method)).toEqual(expect.arrayContaining(['Runtime.callFunctionOn', 'Debugger.pause']))
+      // Unset again, the pipeline sends as before and nobody is told.
+      s.picks.cdpSent = null
+      const before = recorded.length
+      s.contents.mouse('mouseMove', 36, 31)
+      await settle()
+      expect(recorded).toHaveLength(before)
     })
 
     it('takes the tab\'s CDP session from sessionOf, by the tab\'s page', () => {
@@ -149,7 +168,7 @@ describe('BrowserPicks', () => {
           drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(),
           setFrozen: () => undefined,
           setTouchSuspended: async () => undefined,
-          captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }),
+          captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined,
           deviceScreenshot: async () => (order.push('shot'), new Uint8Array([1]))
         },
         viewFrame: {
@@ -244,7 +263,7 @@ describe('BrowserPicks', () => {
         contents,
         projectRoot: root,
         windowId: 7,
-        deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: {
+        deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: {
           placement: () => placed,
           widthPreset: 'full',
           placedScale: 1,
@@ -273,8 +292,8 @@ describe('BrowserPicks', () => {
       await settle()
       expect(openBand).toHaveBeenCalledWith(7, expect.objectContaining({ moved: expect.any(Function) }))
       expect(page.cdp.calls('Overlay.highlightQuad')).toEqual([])
-      // The surface covers the page area on the screen; the element (30, 25 at zoom 2) sits 20 px above the clip's top.
-      expect(draws[0]).toEqual({ bounds: { x: 110, y: 240, width: 400, height: 300 }, first: { x: 59, y: 29, width: 82, height: 4 } })
+      // The surface covers the page area on the screen; the element (30, 25 at zoom 2) sits 20 px above the clip's top. The first strip is its fill (#507).
+      expect(draws[0]).toEqual({ bounds: { x: 110, y: 240, width: 400, height: 300 }, first: { x: 60, y: 30, width: 80, height: 40 } })
       // The test hook's seam hears of the draw, with the tab and the element's box in CSS px.
       expect(bandDrawn).toHaveBeenCalledTimes(1)
       expect(bandDrawn).toHaveBeenCalledWith('tab-b', expect.objectContaining({ x: 30, y: 25 }), expect.objectContaining({ bounds: { x: 110, y: 240, width: 400, height: 300 } }))
@@ -306,7 +325,7 @@ describe('BrowserPicks', () => {
         contents,
         projectRoot: root,
         windowId: 7,
-        deviceMode: { applied: 'tablet', drawnScale: 0.5, viewPerCssPx: () => 0.5 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => placed, widthPreset: 'tablet', placedScale: 0.5, watchPlacement: () => () => undefined }
+        deviceMode: { applied: 'tablet', drawnScale: 0.5, viewPerCssPx: () => 0.5 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => placed, widthPreset: 'tablet', placedScale: 0.5, watchPlacement: () => () => undefined }
       } as unknown as BrowserTab
       const host = { id: 7, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
       const draws: unknown[] = []
@@ -322,15 +341,15 @@ describe('BrowserPicks', () => {
       contents.mouse('mouseMove', 35, 30)
       await settle()
       expect(bandDrawn).toHaveBeenCalledWith('tab-s', expect.objectContaining({ x: 30, y: 25 }), expect.anything())
-      // At the same scale as the band test's zoom 1: the element's left edge 30 px into the view, 1 px outside it.
-      expect(draws[0]).toEqual(expect.objectContaining({ x: 29 }))
+      // At the same scale as the band test's zoom 1: the element's left edge 30 px into the view, where its fill starts.
+      expect(draws[0]).toEqual({ x: 30, y: 5, width: 40, height: 20 })
       picks.forgetTab('tab-s')
     })
 
     it('opens no band over a closed window, and logs a band that fails to draw before the engine takes over', async () => {
       const page = samplePage({ crossSite: false })
       const contents = new FakePickContents()
-      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }) }, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined } } as unknown as BrowserTab
+      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined } } as unknown as BrowserTab
       const gone = { id: 7, isDestroyed: () => true, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost
       const openBand = vi.fn(() => ({ draw: () => undefined, hide: () => undefined, destroy: () => undefined }))
       const closed = new BrowserPicks({ clock: createManualClock(), encodePng, sessionOf: () => page.cdp, openBand })
@@ -477,15 +496,54 @@ describe('BrowserPicks', () => {
       pick = s.pick
       const id = await held(s)
       expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' })).toEqual({
-        error: 'The capture is no longer held – pick the element again'
+        error: 'The capture is no longer held – select the element again'
       })
       expect(await readdir(root)).toEqual([])
+    })
+
+    it('an elsewhere capture is refused, nothing written, before the shell guard asks (plan D32)', async () => {
+      const s = setup({ terminals: terminals('shell') })
+      const id = await held(s)
+      s.pick.capture!.afterNavigation = 'elsewhere'
+      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1', sendAnyway: true })).toEqual({
+        error: 'The page changed – select the element again'
+      })
+      expect(await readdir(root)).toEqual([])
+      // The capture stays held: the renderer releases it as the dialog closes.
+      expect(s.pick.capture?.id).toBe(id)
+    })
+
+    it('QG-8 F4: a page that moved elsewhere while the send-time read waited is refused, nothing written', async () => {
+      let pick: BrowserTabPick | null = null
+      const s = setup({
+        terminals: {
+          ...terminals('agent'),
+          getForegroundAtSend: async () => {
+            pick!.capture!.afterNavigation = 'elsewhere' // the page navigated meanwhile
+            return { kind: 'program', name: 'claude' }
+          }
+        }
+      })
+      pick = s.pick
+      const id = await held(s)
+      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' })).toEqual({
+        error: 'The page changed – select the element again'
+      })
+      expect(await readdir(root)).toEqual([])
+      expect(s.pick.capture?.id).toBe(id)
+    })
+
+    it('a reload capture is still written (plan D32)', async () => {
+      const s = setup()
+      const id = await held(s)
+      s.pick.capture!.afterNavigation = 'reload'
+      expect('paths' in (await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' }))).toBe(true)
     })
 
     it('answers an error for a capture no longer held', async () => {
       const s = setup()
       expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: 'x'.repeat(32), terminalId: 'terminal-1' })).toEqual({
-        error: 'The capture is no longer held – pick the element again'
+        error: 'The capture is no longer held – select the element again'
       })
     })
 
@@ -541,7 +599,7 @@ describe('BrowserPicks', () => {
       const id = await held(s)
       const write = (s.picks as unknown as { write: (t: BrowserTab, p: BrowserTabPick, id: string) => Promise<unknown> }).write.bind(s.picks)
       s.pick.release()
-      expect(await write(s.tab, s.pick, id)).toEqual({ error: 'The capture is no longer held – pick the element again' })
+      expect(await write(s.tab, s.pick, id)).toEqual({ error: 'The capture is no longer held – select the element again' })
     })
   })
 
@@ -662,6 +720,15 @@ describe('BrowserPicks', () => {
   it('answers the target status, unknown and not fresh without a terminal service', () => {
     expect(setup().picks.targetStatus(OWNER, 'terminal-1')).toEqual({ kind: 'agent', process: null, fresh: true })
     expect(setup({ terminals: null }).picks.targetStatus(OWNER, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: false })
+  })
+
+  it('QG-7 SEC-1: answers the send-time status, refreshing a stale snapshot; unknown without a terminal service or another window\'s terminal', async () => {
+    const s = setup({
+      terminals: { ...terminals('agent'), getForeground: () => ({ kind: 'unknown', fresh: false }), getForegroundAtSend: async () => ({ kind: 'program', name: 'pwsh.exe' }) }
+    })
+    expect(await s.picks.targetStatusAtSend(OWNER, 'terminal-1')).toEqual({ kind: 'shell', process: 'pwsh', fresh: true })
+    expect(await s.picks.targetStatusAtSend(OWNER + 1, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: true })
+    expect(await setup({ terminals: null }).picks.targetStatusAtSend(OWNER, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: false })
   })
 
   it('routes Pick this element to the tab, logging a failure; an unknown tab is ignored', async () => {

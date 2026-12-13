@@ -2,6 +2,8 @@
 
 All dialogs MUST compose on `BaseDialog`. Never build portals, overlays, or focus management from scratch.
 
+The one exception is the browser's Select mode prompt dialog (`Panels/BrowserPanel/SelectPromptDialog.tsx`): non-modal and in the panel, so the terminal stays reachable – no portal, scrim, trap, `aria-modal` or overlay-stack entry. It reuses `PromptDialogBody` and `Dialog.css`, and is recorded in the Dialog card's Exceptions (#509).
+
 ## Focus management
 
 Auto-focus, the Tab trap and the focus rescue all use `getTabbable()` – what Tab can actually land on. It **excludes `:disabled` controls** (a Start/Capture button disabled while work is pending is never the auto-focus target or a Tab boundary), **`tabindex="-1"` on every element type** (the screen and window pickers' roving options – only the selected one is a Tab stop, so the trap wraps to it), hidden inputs, and anything `checkVisibility()` says is not rendered.

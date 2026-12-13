@@ -40,7 +40,15 @@ export const PROMPT_REQUIREMENTS: Record<string, (keyof PromptVariables)[]> = {
   'browser-explain': ['contextRef', 'screenshotRef'],
   'browser-ask': ['contextRef', 'screenshotRef', 'userInput'],
   'browser-change': ['contextRef', 'screenshotRef', 'userInput'],
-  'browser-prompt': ['contextRef', 'screenshotRef', 'userInput']
+  'browser-prompt': ['contextRef', 'screenshotRef', 'userInput'],
+
+  // HTML preview prompts (#509, plan D18). The outer-HTML excerpt is optional:
+  // a cross-origin frame or an empty element gives none, and the block then
+  // says "not available" (M35).
+  'html-preview-explain': ['filePath', 'domPath'],
+  'html-preview-ask': ['filePath', 'domPath', 'userInput'],
+  'html-preview-change': ['filePath', 'domPath', 'userInput'],
+  'html-preview-prompt': ['filePath', 'domPath', 'userInput']
 }
 
 /**

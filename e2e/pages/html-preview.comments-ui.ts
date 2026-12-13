@@ -44,6 +44,7 @@ import {
   PIN_TIP,
   PIN_TIP_OFFSET_PX
 } from '../../src/preload/previewPageComments/constants'
+import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { evalInFrame } from './html-preview.frames'
 import { evalInPreview } from './html-preview.native'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type PreviewTarget } from './html-preview.page'
@@ -207,7 +208,7 @@ export class CommentChrome {
     return this.page.getByTestId('comment-window')
   }
 
-  /** Comment mode on with the toolbar toggle; main agrees and the page is commentable. */
+  /** Select mode (was comment mode, #507) on with the toolbar toggle; main agrees and the page is commentable. */
   async modeOn(app: ElectronApplication, panelId: string, target: PreviewTarget): Promise<void> {
     const button = this.modeButton()
     await expect(button).not.toHaveAttribute('aria-disabled', 'true', { timeout: PREVIEW_BUDGET_MS })
@@ -227,6 +228,29 @@ export class CommentChrome {
       })
       .toBeGreaterThan(0)
     await waitForOverlay(this.preview, app, target)
+  }
+
+  /**
+   * In Select mode a click, Enter or Shift+F10 opens the Select menu, never the
+   * window (#509 D17): choose its "Add comment", which opens the window.
+   */
+  async chooseAddComment(): Promise<void> {
+    const menu = this.menu()
+    await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
+    await menu.getByTestId('comment-menu-add').click()
+    await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
+  }
+
+  /**
+   * In the open Selection menu (Select mode, words selected): choose "Comment on selection" – the comment window
+   * opens only from the menu (#509 D17).
+   */
+  async chooseCommentOnSelection(): Promise<void> {
+    const menu = this.menu()
+    await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
+    await expect(menu).toHaveAttribute('aria-label', 'Selection')
+    await menu.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   }
 
   /** Open the drawer from the toolbar and wait for its list to be read. */
@@ -431,9 +455,13 @@ export async function mouseAt(
       }
     })
     if (!wc) return false
+    // Input is in view pixels, the point in CSS pixels: they differ by the page zoom (as `clickLink` does).
+    const zoom = wc.getZoomFactor()
+    const viewX = Math.round(x * zoom)
+    const viewY = Math.round(y * zoom)
     // The view's place on screen: the host window's content origin plus the view's bounds.
-    let globalX = x
-    let globalY = y
+    let globalX = viewX
+    let globalY = viewY
     for (const win of BrowserWindow.getAllWindows()) {
       const view = win.contentView.children.find((v) => (v as { webContents?: unknown }).webContents === wc) as
         | { getBounds(): { x: number; y: number } }
@@ -441,17 +469,16 @@ export async function mouseAt(
       if (view === undefined) continue
       const content = win.getContentBounds()
       const bounds = view.getBounds()
-      const zoom = wc.getZoomFactor()
-      globalX = Math.round(content.x + bounds.x + x * zoom)
-      globalY = Math.round(content.y + bounds.y + y * zoom)
+      globalX = content.x + bounds.x + viewX
+      globalY = content.y + bounds.y + viewY
     }
     // sendInputEvent never moves the OS cursor: tell main where this synthetic pointer is, so its real-cursor gate on a
     // right-click (L-1) sees the click a reader would make. Read only behind ERFANA_E2E_TEST_HOOKS (`e2eCursor`).
     ;(globalThis as Record<string, unknown>).__erfanaE2eCursor = { x: globalX, y: globalY }
-    wc.sendInputEvent({ type: 'mouseMove', x, y, globalX, globalY })
+    wc.sendInputEvent({ type: 'mouseMove', x: viewX, y: viewY, globalX, globalY })
     if (which === 'none') return true
-    wc.sendInputEvent({ type: 'mouseDown', x, y, globalX, globalY, button: which, clickCount: 1 })
-    wc.sendInputEvent({ type: 'mouseUp', x, y, globalX, globalY, button: which, clickCount: 1 })
+    wc.sendInputEvent({ type: 'mouseDown', x: viewX, y: viewY, globalX, globalY, button: which, clickCount: 1 })
+    wc.sendInputEvent({ type: 'mouseUp', x: viewX, y: viewY, globalX, globalY, button: which, clickCount: 1 })
     return true
   }, { x: point.x, y: point.y, which: button, urlIncludes: target.urlIncludes })
 }
@@ -728,11 +755,14 @@ export async function expectPin(
     .toBe(true)
 }
 
+/** The Select mode outline's line (`--color-brand-violet-active`, `DEFAULT_THEME.select` in the preload; #507). */
+export const SELECT_LINE_RGB = [0x76, 0x80, 0xff] as const
+
 /**
- * How many accent pixels the panel's still frame (`<img>`, a data URL) holds
- * inside `box` grown by 4 CSS px – the selected outline is a 2 px accent ring
- * on the element's border box. Decoded main-side with `nativeImage`. `null`
- * when no still frame is shown.
+ * How many outline-line pixels the panel's still frame (`<img>`, a data URL)
+ * holds inside `box` grown by 4 CSS px – the selected outline is a 2 px
+ * violet-active line just outside the element's border box (#507). Decoded
+ * main-side with `nativeImage`. `null` when no still frame is shown.
  */
 export async function accentInStill(
   app: ElectronApplication,
@@ -761,7 +791,7 @@ export async function accentInStill(
       if (bgra || rgba) count += 1
     }
     return count
-  }, { url: dataUrl, b: box, rgb: [...PIN_ACCENT_RGB] })
+  }, { url: dataUrl, b: box, rgb: [...SELECT_LINE_RGB] })
 }
 
 // ---------------------------------------------------------------------------

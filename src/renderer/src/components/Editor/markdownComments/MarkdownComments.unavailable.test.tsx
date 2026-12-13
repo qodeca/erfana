@@ -39,10 +39,10 @@ describe('Markdown Preview comments – F-05 in the toolbar (I-28, P-F14)', () =
   })
 
   it.each<[string, () => void, string, string]>([
-    ['a file past the limit (P-F14)', () => listed('too-large'), "You can't comment on this file: it is too big or too complex. The size limit is 2 MB.", 'Comment mode is unavailable: notes.md is too big or too complex for comments. The size limit is 2 MB.'],
-    ['a file that is not UTF-8', () => listed('encoding'), "You can't comment on this file: Erfana can't read its text format.", "Comment mode is unavailable: Erfana can't add comments to this file because of its text format. Save the file as UTF-8, then try again."],
+    ['a file past the limit (P-F14)', () => listed('too-large'), "You can't comment on this file: it is too big or too complex. The size limit is 2 MB.", 'Select mode is unavailable: notes.md is too big or too complex for comments. The size limit is 2 MB.'],
+    ['a file that is not UTF-8', () => listed('encoding'), "You can't comment on this file: Erfana can't read its text format.", "Select mode is unavailable: Erfana can't add comments to this file because of its text format. Save the file as UTF-8, then try again."],
     ['a file comments can never reach', () => refuse('kind-mismatch'), "You can't comment on this file: Erfana couldn't read it.", "You can't comment on this file: Erfana couldn't read it."],
-    ['comments turned off in Settings meanwhile', () => refuse('comments-off'), "You can't comment on this file: comments are turned off in Settings.", "Comment mode is unavailable: You can't comment on this file: comments are turned off in Settings."]
+    ['comments turned off in Settings meanwhile', () => refuse('comments-off'), "You can't comment on this file: comments are turned off in Settings.", "Select mode is unavailable: You can't comment on this file: comments are turned off in Settings."]
   ])('I-28 %s: the count and the mode are disabled with the reason', async (_name, answer, reason, modeReason) => {
     answer()
     const user = userEvent.setup()

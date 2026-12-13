@@ -132,16 +132,6 @@ export const DevToolsRequestSchema = z
 /** The current address, or the link of the open context menu; main re-checks it on the external-open path. */
 export const OpenExternalRequestSchema = z.object({ tabId: BrowserTabIdSchema, url: urlString.optional() }).strict()
 export const PickModeRequestSchema = z.object({ tabId: BrowserTabIdSchema, on: z.boolean() }).strict()
-export const RefineRequestSchema = z
-  .object({
-    tabId: BrowserTabIdSchema,
-    captureId: CaptureIdSchema,
-    move: z.union([
-      z.enum(['parent', 'child']),
-      z.object({ ancestor: z.number().int().min(0).max(10_000) }).strict()
-    ])
-  })
-  .strict()
 export const ClosePickRequestSchema = z
   .object({
     tabId: BrowserTabIdSchema,
@@ -176,7 +166,8 @@ export const WriteCaptureResponseSchema = z.union([
 export const DiscardCaptureFilesRequestSchema = z
   .object({ tabId: BrowserTabIdSchema, captureId: CaptureIdSchema })
   .strict()
-export const TargetStatusRequestSchema = z.object({ terminalId: TerminalIdSchema }).strict()
+/** `atSend`: read the foreground as a send would (a stale Windows snapshot is refreshed first), not the toolbar's cached read. */
+export const TargetStatusRequestSchema = z.object({ terminalId: TerminalIdSchema, atSend: z.literal(true).optional() }).strict()
 export const TargetStatusResponseSchema = z
   .object({ kind: z.enum(['agent', 'shell', 'wrapper', 'unknown']), process: text.nullable(), fresh: z.boolean() })
   .strict()
@@ -277,7 +268,6 @@ export type CreateResponse = z.infer<typeof CreateResponseSchema>
 export type NavigateRequest = z.infer<typeof NavigateRequestSchema>
 export type NavigateResponse = z.infer<typeof NavigateResponseSchema>
 export type BoundsRequest = z.infer<typeof BoundsRequestSchema>
-export type RefineRequest = z.infer<typeof RefineRequestSchema>
 export type WriteCaptureRequest = z.infer<typeof WriteCaptureRequestSchema>
 export type WriteCaptureResponse = z.infer<typeof WriteCaptureResponseSchema>
 export type TargetStatusResponse = z.infer<typeof TargetStatusResponseSchema>
@@ -331,7 +321,15 @@ const PickSummarySchema = z
 const pickBase = { tabId: BrowserTabIdSchema }
 export const PickEventSchema = z.discriminatedUnion('kind', [
   z.object({ ...pickBase, kind: z.literal('mode'), on: z.boolean() }).strict(),
-  z.object({ ...pickBase, kind: z.literal('highlight'), label: z.string().max(200).nullable() }).strict(),
+  z
+    .object({
+      ...pickBase,
+      kind: z.literal('highlight'),
+      label: z.string().max(200).nullable(),
+      /** A key put the outline there (Up, Down, the keyboard start): the tab speaks it; pointer hover stays silent (plan D30). */
+      byKey: z.literal(true).optional()
+    })
+    .strict(),
   z
     .object({
       ...pickBase,
@@ -348,7 +346,9 @@ export const PickEventSchema = z.discriminatedUnion('kind', [
       still: bytes(BROWSER_STILL_MAX_BYTES),
       stillWidth: z.number().int().min(1).max(BROWSER_MAX_PX),
       stillHeight: z.number().int().min(1).max(BROWSER_MAX_PX),
-      summary: PickSummarySchema
+      summary: PickSummarySchema,
+      /** A pointer confirm's point in the page view (DIP): the Select menu opens there; absent for a key confirm (plan D12). */
+      pickPoint: z.object({ x: px, y: px }).strict().optional()
     })
     .strict(),
   z.object({ ...pickBase, kind: z.literal('captureFailed'), reason: text }).strict(),
@@ -358,7 +358,9 @@ export const PickEventSchema = z.discriminatedUnion('kind', [
     .object({
       ...pickBase,
       kind: z.literal('ended'),
-      reason: z.enum(['user', 'sent', 'navigated', 'pageChanged', 'hidden', 'crashed', 'hung', 'closed'])
+      reason: z.enum(['user', 'sent', 'navigated', 'pageChanged', 'hidden', 'crashed', 'hung', 'closed']),
+      /** With `pageChanged`: the same address again (`reload`, the capture still sends) or another one (`elsewhere`, Send is refused) – plan D32. */
+      navigation: z.enum(['reload', 'elsewhere']).optional()
     })
     .strict()
 ])

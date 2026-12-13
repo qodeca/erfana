@@ -19,7 +19,7 @@ import { ErrorCode } from '../../../../../shared/errors'
 import { indexMarkdown } from '../../../../../shared/markdownComments/mdIndex'
 import { TEST_IDS } from '../../../constants/testids'
 import { MARKDOWN_WORDS } from '../../Comments/commentCopyWords'
-import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock } from './__test-utils__/harness'
+import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 vi.mock('../../../../../shared/markdownComments/mdIndex', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../../../shared/markdownComments/mdIndex')>()
@@ -55,7 +55,7 @@ describe('Markdown Preview comments – no renderer parse for the W-08 refusal (
     render(<Harness content={DOC} />)
     await waitFor(() => expect(api.list).toHaveBeenCalled())
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
-    await user.click(paragraph())
+    await addCommentOn(user, paragraph())
     return screen.findByRole('dialog', { name: 'New comment on paragraph' })
   }
 

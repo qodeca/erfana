@@ -14,8 +14,8 @@
  * 3. it is a document load: no `user-agent` header (the request class, R3-1)
  *    AND the ledger note says page (`mainFrame`) or frame (`subFrame`);
  * 4. (spec 024 OD-01) no longer "comments are expected": while the feature is
- *    on every page is instrumented, so a right-click outside comment mode can
- *    comment on a page with no comments yet. Comment mode is still tracked
+ *    on every page is instrumented, so a right-click outside Select mode can
+ *    comment on a page with no comments yet. Select mode is still tracked
  *    for the view (`setCommentMode`);
  * 5. the file is at most `COMMENT_FILE_MAX_BYTES` (25 MB, every page the
  *    preview serves), has at most `COMMENT_MAX_TOKENS_PER_DOCUMENT` start
@@ -123,7 +123,7 @@ export interface PreviewCommentServing {
   bodyFor(request: CommentServeRequest): Promise<Buffer | undefined>
   /** The view's per-load token tables. */
   readonly tokens: ElementTokenTable
-  /** Comment mode for the view (P5 drives it); on, a file without blocks is instrumented too. */
+  /** Select mode for the view (P5 drives it); on, a file without blocks is instrumented too. */
   setCommentMode(on: boolean): void
   /** Why comments are unavailable for `realPath`, if they are. */
   unavailableReason(realPath: string): CommentUnavailableReason | undefined

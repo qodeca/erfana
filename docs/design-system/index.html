@@ -35,14 +35,14 @@
 <main>
 <h1>Erfana design system</h1>
 <p class="ds-lede">
-  35 cards, generated from the folder itself. Every page reads a synced copy of the app's
+  36 cards, generated from the folder itself. Every page reads a synced copy of the app's
   <code>design-tokens.css</code> and the real bundled Cascadia Mono, and every number a card quotes is
   baked in from the source by <code>npm run design</code> – no page runs JavaScript.
 </p>
 
 <ul class="ix-summary" aria-label="Cards by status">
   <li><span class="ds-status" data-status="decided">decided</span> 7</li>
-  <li><span class="ds-status" data-status="proposed">proposed</span> 28</li>
+  <li><span class="ds-status" data-status="proposed">proposed</span> 29</li>
   <li><span class="ds-status" data-status="superseded">superseded</span> 0</li>
 </ul>
 
@@ -66,7 +66,7 @@
   <a href="../designs/index.html">the designs index</a>. A screen cites a card; it never decides a system rule.
 </div>
 
-<h2 id="foundations">Foundations <span class="ix-count">13</span></h2>
+<h2 id="foundations">Foundations <span class="ix-count">14</span></h2>
 <div class="ix-grid">
     <a class="ix-card" href="system/foundations/brand.html">
       <span class="ix-card__name">Brand</span>
@@ -91,6 +91,11 @@
     <a class="ix-card" href="system/foundations/highlights.html">
       <span class="ix-card__name">Text highlights</span>
       <span class="ix-card__sub">Find, comment marks, changed words and the selection – one paint order, and no two that look alike</span>
+      <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
+    </a>
+    <a class="ix-card" href="system/foundations/interaction.html">
+      <span class="ix-card__name">Interaction rules</span>
+      <span class="ix-card__sub">One way to do one thing – menus, dialogs, tooltips, toolbars, status and sending prompts, the same in every tab</span>
       <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
     </a>
     <a class="ix-card" href="system/foundations/layering.html">
@@ -233,7 +238,7 @@
     </a>
     <a class="ix-card" href="system/patterns/picker/index.html">
       <span class="ix-card__name">Element picker</span>
-      <span class="ix-card__sub">Pointing at one element on a page Erfana does not own – outline, label, picked look, flash and mode frame</span>
+      <span class="ix-card__sub">Pointing at one element in Select mode – the violet outline and fill, the dashed page frame, the shared menu and dialog, and the keys – in the browser and both previews</span>
       <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
     </a>
     <a class="ix-card" href="system/patterns/site-prompts/index.html">
@@ -271,6 +276,7 @@
   <tr><td>Add a text field or select</td><td><a href="system/components/form/index.html">Form controls</a></td></tr>
   <tr><td>Add a toolbar to a panel</td><td><a href="system/components/toolbar/index.html">Toolbar</a></td></tr>
   <tr><td>Add a tooltip</td><td><a href="system/components/tooltip/index.html">Tooltip</a></td></tr>
+  <tr><td>Add an action to a menu</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Add an address field with suggestions</td><td><a href="system/components/origin-field/index.html">Origin field</a></td></tr>
   <tr><td>Animate something</td><td><a href="system/foundations/motion.html">Motion</a></td></tr>
   <tr><td>Announce a change to a screen reader</td><td><a href="system/components/feedback/index.html">Feedback</a></td></tr>
@@ -286,12 +292,14 @@
   <tr><td>Choose a font size or weight</td><td><a href="system/foundations/type.html">Typography</a></td></tr>
   <tr><td>Choose a padding or gap</td><td><a href="system/foundations/spacing.html">Spacing</a></td></tr>
   <tr><td>Choose a z-index</td><td><a href="system/foundations/layering.html">Layering</a></td></tr>
+  <tr><td>Choose between a popup and a dialog</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Colour a hover, selected or drop-target state</td><td><a href="system/foundations/colors.html">Colours</a></td></tr>
   <tr><td>Colour git status or the context meter</td><td><a href="system/foundations/colors.html">Colours</a></td></tr>
   <tr><td>Colour inline code or a syntax token</td><td><a href="system/foundations/terminal.html">Terminal and code colours</a></td></tr>
   <tr><td>Colour terminal output or the cursor</td><td><a href="system/foundations/terminal.html">Terminal and code colours</a></td></tr>
   <tr><td>Confirm a delete inside a dialog</td><td><a href="system/patterns/dialog/index.html">Dialog</a></td></tr>
   <tr><td>Decide whether an icon needs a name</td><td><a href="system/components/icon/index.html">Icons</a></td></tr>
+  <tr><td>Describe a button</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Describe a checkbox</td><td><a href="system/components/form/index.html">Form controls</a></td></tr>
   <tr><td>Describe what the agent does</td><td><a href="system/foundations/writing.html">Writing</a></td></tr>
   <tr><td>Draw a focus ring</td><td><a href="system/foundations/focus.html">Focus and keyboard</a></td></tr>
@@ -323,11 +331,13 @@
   <tr><td>Pick a text colour that passes contrast</td><td><a href="system/foundations/colors.html">Colours</a></td></tr>
   <tr><td>Place a dialog beside what it is about</td><td><a href="system/patterns/dialog/index.html">Dialog</a></td></tr>
   <tr><td>Put a button beside a field</td><td><a href="system/components/button/index.html">Buttons</a></td></tr>
+  <tr><td>Put an action on a toolbar</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Put the brand on a light surface</td><td><a href="system/foundations/brand.html">Brand</a></td></tr>
   <tr><td>Remove an outline safely</td><td><a href="system/foundations/focus.html">Focus and keyboard</a></td></tr>
   <tr><td>Replace a title attribute</td><td><a href="system/components/tooltip/index.html">Tooltip</a></td></tr>
   <tr><td>Respect reduced motion</td><td><a href="system/foundations/motion.html">Motion</a></td></tr>
   <tr><td>Reveal the active tab in the project tree</td><td><a href="system/components/tree-active-file/index.html">Active file in the tree</a></td></tr>
+  <tr><td>Send a prompt to the terminal</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Set code or paths in the mono face</td><td><a href="system/foundations/type.html">Typography</a></td></tr>
   <tr><td>Show a count on an icon</td><td><a href="system/components/badge/index.html">Badges, chips and keys</a></td></tr>
   <tr><td>Show a field error</td><td><a href="system/components/form/index.html">Form controls</a></td></tr>
@@ -340,6 +350,7 @@
   <tr><td>Show a live value under a terminal</td><td><a href="system/components/status-bar/index.html">Status bar</a></td></tr>
   <tr><td>Show a note across a whole panel</td><td><a href="system/components/feedback/index.html">Feedback</a></td></tr>
   <tr><td>Show a page&#x27;s own dialog</td><td><a href="system/patterns/site-prompts/index.html">Site prompts</a></td></tr>
+  <tr><td>Show a status</td><td><a href="system/foundations/interaction.html">Interaction rules</a></td></tr>
   <tr><td>Show a toast</td><td><a href="system/components/feedback/index.html">Feedback</a></td></tr>
   <tr><td>Show an empty panel or list</td><td><a href="system/patterns/states/index.html">Empty, loading and error states</a></td></tr>
   <tr><td>Show an error, warning or success</td><td><a href="system/components/feedback/index.html">Feedback</a></td></tr>
@@ -348,7 +359,7 @@
   <tr><td>Show progress</td><td><a href="system/components/feedback/index.html">Feedback</a></td></tr>
   <tr><td>Show text that changed under a comment</td><td><a href="system/foundations/highlights.html">Text highlights</a></td></tr>
   <tr><td>Show that a panel or the app failed</td><td><a href="system/patterns/states/index.html">Empty, loading and error states</a></td></tr>
-  <tr><td>Show that pick mode is on</td><td><a href="system/patterns/picker/index.html">Element picker</a></td></tr>
+  <tr><td>Show that Select mode is on</td><td><a href="system/patterns/picker/index.html">Element picker</a></td></tr>
   <tr><td>Show that something is loading</td><td><a href="system/foundations/motion.html">Motion</a>, <a href="system/patterns/states/index.html">Empty, loading and error states</a></td></tr>
   <tr><td>Show the current address</td><td><a href="system/components/origin-field/index.html">Origin field</a></td></tr>
   <tr><td>Show which tab is active</td><td><a href="system/components/tabs/index.html">Tabs</a></td></tr>

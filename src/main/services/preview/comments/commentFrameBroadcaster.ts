@@ -13,9 +13,11 @@
  * gets its open sections back (§19 Rev 4 "folded sections"). Nothing in a state names a file, a thread or an
  * author: pins carry a key, a token, a count and a status (§4.1 B1').
  *
+ * `zoom`, the page's own zoom factor, rides on every state (issue #507: the
+ * outline's line is `2px / zoom`), and a zoom change broadcasts again.
  * `hidden` rides on every state while the page prints to PDF (M-064); the
- * one-shot fields – `reveal`, `restore`, `openSections`, `focusFrame` – go
- * only in the send they were asked for. Sends are coalesced: everything one
+ * one-shot fields – `reveal`, `restore`, `openSections`, `focusFrame`,
+ * `selectMenu` – go only in the send they were asked for. Sends are coalesced: everything one
  * tick asks for is one broadcast.
  */
 import { PreviewCommentPageChannels } from '../../../../shared/ipc/preview-comment-channels'
@@ -39,6 +41,11 @@ export interface CommentStateExtras {
   /** The top frame after a save reload: the `<details>` to open again, by place (§19 Rev 4). */
   readonly openSections?: readonly number[]
   readonly focusFrame?: string
+  /**
+   * The second Cmd/Ctrl+E in Select mode (#507 D16, QG-4b M24): the frame the
+   * pointer is in – else the top frame – asks for the Select menu. One send only.
+   */
+  readonly selectMenu?: true
 }
 
 /** One pin as the overlay reads it. */
@@ -59,6 +66,12 @@ export interface CommentBroadcasterDeps {
   readonly panelId: string
   readonly frames: CommentFrames
   readonly mode: () => CommentViewMode
+  /**
+   * The page's own zoom factor (1 = 100 %), sent with every state so the
+   * outline's line stays two screen pixels at any zoom (issue #507, D3);
+   * absent: no `zoom` field, which the page reads as 100 %.
+   */
+  readonly zoom?: () => number
   /** Defaults to `setImmediate`; tests flush by hand. */
   readonly schedule?: (run: () => void) => void
 }
@@ -73,6 +86,8 @@ export interface CommentFrameBroadcaster {
   broadcastSoon(): void
   /** Send every live frame its state now. */
   broadcast(): void
+  /** Send every live frame its state now, with the same one-shot `extras` (`selectMenu`). */
+  sendAll(extras: CommentStateExtras): void
   dispose(): void
 }
 
@@ -98,7 +113,9 @@ export function createCommentFrameBroadcaster(deps: CommentBroadcasterDeps): Com
   function stateFor(frame: CommentFrameLike, extras: CommentStateExtras = {}): Record<string, unknown> {
     const { mode, showIcons, hidden } = deps.mode()
     const record = deps.frames.get(frame.frameTreeNodeId)
-    const base = { mode, theme: COMMENT_OVERLAY_THEME, ...(hidden ? { hidden: true } : {}) }
+    const zoom = deps.zoom?.()
+    const zoomed = zoom !== undefined && Number.isFinite(zoom) && zoom > 0 ? { zoom } : {}
+    const base = { mode, theme: COMMENT_OVERLAY_THEME, ...zoomed, ...(hidden ? { hidden: true } : {}) }
     if (record === undefined || !deps.frames.isCommentable(record)) {
       // A page served raw after a save – its last comment deleted with the mode off – keeps its sections too.
       return { ...base, commentable: false, ...(extras.openSections === undefined ? {} : { openSections: extras.openSections }) }
@@ -127,15 +144,20 @@ export function createCommentFrameBroadcaster(deps: CommentBroadcasterDeps): Com
 
   function broadcast(): void {
     queued = false
+    sendAll({})
+  }
+
+  function sendAll(extras: CommentStateExtras): void {
     if (disposed) return
     deps.frames.prune()
-    for (const frame of deps.frames.liveFrames()) send(frame)
+    for (const frame of deps.frames.liveFrames()) send(frame, extras)
   }
 
   return {
     stateFor,
     send,
     broadcast,
+    sendAll,
     broadcastSoon() {
       if (queued || disposed) return
       queued = true

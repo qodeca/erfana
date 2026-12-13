@@ -72,7 +72,7 @@ export interface MenuActions {
    * before-state is read.
    */
   copied?(): Promise<void> | void
-  /** **Pick this element** at the point; without it the item is not offered. */
+  /** **Select this element** at the point; without it the item is not offered. */
   pickAt?(at: { x: number; y: number }): void
 }
 

@@ -235,7 +235,7 @@
       "quote": "# HTML Preview comments (v0.23.0): PreviewCommentService",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:97",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:92",
       "match": "export class PreviewCommentService",
       "note": "Said \"37 modules\"; a file count no single line pins, so it was dropped (37 non-test files today)."
     },
@@ -858,7 +858,7 @@
       "quote": "(`{ paths }`, absolute, project space, at most 500)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:82",
+      "source": "src/shared/ipc/preview-comment-schema.ts:84",
       "match": "COMMENT_UNSAVED_SOURCES_MAX = 500"
     },
     {
@@ -4288,7 +4288,7 @@
       "quote": "- Portal rendering (#portal-root)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:175",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:207",
       "match": "const portalRoot = document.getElementById('portal-root')"
     },
     {
@@ -4298,7 +4298,7 @@
       "quote": "- Shortcut hints are exposed as `aria-keyshortcuts` (`⌘C` → `Meta+C`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:453",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:461",
       "match": "aria-keyshortcuts={toAriaKeyShortcuts(item.shortcut)}"
     },
     {
@@ -5265,7 +5265,7 @@
       "quote": "the comment menus keep each item's action name, disabled with its reason",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:138",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:159",
       "match": ": HTML_WORDS.reasonText(menu.reason ?? 'not-commentable', menu.displayPath)",
       "note": "Spec 024 replaced the disabled \"Can't comment here\" with the item's own name and a reason line; the row moved from Open to Fixed."
     },
@@ -5286,7 +5286,7 @@
       "quote": "instead of reading `COMMENT_MAX_CHARS` (`commentCopy.ts:279`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:257",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:271",
       "match": "return `Comments can be up to 4,000 characters."
     },
     {
@@ -6194,7 +6194,7 @@
       "quote": "dropdown for 22 diagram types",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.test.ts:349",
+      "source": "src/renderer/src/prompts/registry.test.ts:360",
       "match": "expect(prompt?.dropdownOptions?.length).toBe(22)"
     },
     {
@@ -6425,11 +6425,11 @@
       "id": "docs-features-README/34",
       "audience": "developer",
       "doc": "docs/features/README.md",
-      "quote": "(toolbar button, or Cmd+Option+M / Ctrl+Alt+M)",
+      "quote": "(toolbar button, or Cmd+E / Ctrl+E; Cmd+Option+M / Ctrl+Alt+M stays for one more release)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/commentModeKey.ts:88",
-      "match": "return input.meta && input.alt && !input.control && (typedM || physicalM)"
+      "source": "src/shared/selectModeKey.ts:28",
+      "match": "export const SELECT_MODE_KEY = Object.freeze({ typed: 'e', code: 'KeyE' } as const)"
     },
     {
       "id": "docs-features-README/35",
@@ -6598,12 +6598,12 @@
       "id": "docs-prompts-README/02",
       "audience": "developer",
       "doc": "docs/prompts/README.md",
-      "quote": "├── templates/       # Template markdown files (18 templates)",
+      "quote": "├── templates/       # Template markdown files (22 templates)",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/prompts/registry.test.ts:16",
-      "match": "it('should load all 18 templates",
-      "note": "Unit test asserts the registry loads exactly 18 templates."
+      "match": "it('should load all 22 templates",
+      "note": "Unit test asserts the registry loads exactly 22 templates (the four html-preview prompts added by #509)."
     },
     {
       "id": "docs-prompts-README/03",
@@ -6683,7 +6683,7 @@
       "quote": "`panelUtils.executePromptTemplate` calls it once, through `withPromptFooter` (`browserCaptureFooter.ts`), before `promptRenderer.render`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:323",
+      "source": "src/renderer/src/utils/panelUtils.ts:348",
       "match": "withPromptFooter(config.template, config),"
     },
     {
@@ -6703,7 +6703,7 @@
       "quote": "the prompt is pasted and Enter is pressed once the terminal has taken the paste",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:238",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:239",
       "match": "const reason = await waitForInputToSettle(() => lastOutputById.get(terminalId), writtenAt)"
     },
     {
@@ -6740,11 +6740,11 @@
       "id": "docs-prompts-template-syntax/01",
       "audience": "developer",
       "doc": "docs/prompts/template-syntax.md",
-      "quote": "| `area` | enum | ✅ | `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser` |",
+      "quote": "| `area` | enum | ✅ | `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser`, `html-preview` |",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/prompts/schema.ts:33",
-      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser']),"
+      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser', 'html-preview']),"
     },
     {
       "id": "docs-prompts-template-syntax/02",
@@ -6873,7 +6873,7 @@
       "quote": "Only the names in `src/renderer/src/utils/iconRegistry.tsx` render their own icon",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/utils/iconRegistry.tsx:139",
+      "source": "src/renderer/src/utils/iconRegistry.tsx:143",
       "match": "const FALLBACK_ICON = Sparkles",
       "note": "Said 16, then 28 names; a count no single line pins, so the number was dropped – the page lists the names and this line is the sparkles fallback."
     },
@@ -6884,7 +6884,7 @@
       "quote": "any other name silently falls back to `sparkles`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/iconRegistry.tsx:139",
+      "source": "src/renderer/src/utils/iconRegistry.tsx:143",
       "match": "const FALLBACK_ICON = Sparkles"
     },
     {
@@ -6894,7 +6894,7 @@
       "quote": "Some shipped templates name icons outside this list (`layout-grid`, `bug`, `file-import`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.test.ts:289",
+      "source": "src/renderer/src/prompts/registry.test.ts:300",
       "match": "expect(iconMap['visualize']).toBe('layout-grid')",
       "note": "Added: three shipped templates use icon names that fall back to sparkles."
     },
@@ -6905,7 +6905,7 @@
       "quote": "Enter follows once the terminal's output has gone quiet after the paste",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:238",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:239",
       "match": "const reason = await waitForInputToSettle(() => lastOutputById.get(terminalId), writtenAt)"
     },
     {
@@ -6915,7 +6915,7 @@
       "quote": "(multi-line text as one bracketed paste)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:164",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:165",
       "match": "? `\\x1b[200~${text.replace(/\\r?\\n/g, '\\r')}\\x1b[201~`"
     },
     {
@@ -6925,7 +6925,7 @@
       "quote": "4. Sends Enter key (`\\r`) to execute the command",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:242",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:243",
       "match": "const enterResult = await terminalOps.write(terminalId, '\\r')"
     },
     {
@@ -6957,7 +6957,7 @@
       "quote": "the default store passes `terminalGateway`, which forwards to `window.api.terminal`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:267",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:268",
       "match": "_defaultStore = createTerminalStore(terminalGateway)",
       "note": "Said the default store passes window.api.terminal directly."
     },
@@ -6968,7 +6968,7 @@
       "quote": "waitForTerminalReady (event-based, 5 s timeout)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:81",
+      "source": "src/renderer/src/utils/panelUtils.ts:82",
       "match": "timeoutMs = 5000,"
     },
     {
@@ -6978,7 +6978,7 @@
       "quote": "otherwise polling every 50 ms",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:82",
+      "source": "src/renderer/src/utils/panelUtils.ts:83",
       "match": "intervalMs = 50"
     },
     {
@@ -6988,7 +6988,7 @@
       "quote": "Wraps multi-line text in bracketed paste mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:164",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:165",
       "match": "? `\\x1b[200~${text.replace(/\\r?\\n/g, '\\r')}\\x1b[201~`"
     },
     {
@@ -7008,7 +7008,7 @@
       "quote": "Looks up the template in `PROMPT_REGISTRY`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:291",
+      "source": "src/renderer/src/utils/panelUtils.ts:314",
       "match": "const config = PROMPT_REGISTRY[promptId]"
     },
     {
@@ -7080,7 +7080,7 @@
       "quote": "the default store passes `terminalGateway`, which forwards to `window.api.terminal`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:267",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:268",
       "match": "_defaultStore = createTerminalStore(terminalGateway)",
       "note": "Said the default store passes window.api.terminal directly."
     },
@@ -7091,7 +7091,7 @@
       "quote": "get().markUserInput(terminalId)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:231",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:232",
       "match": "get().markUserInput(terminalId)",
       "note": "The sendToTerminal excerpt left out the recent-input marking after a successful write."
     },
@@ -7113,7 +7113,7 @@
       "quote": "gives up after 5 s with a `PROMPT_TERMINAL_TIMEOUT` error toast",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:151",
+      "source": "src/renderer/src/utils/panelUtils.ts:152",
       "match": "ERROR_MESSAGES[ErrorCode.PROMPT_TERMINAL_TIMEOUT]"
     },
     {
@@ -7164,7 +7164,7 @@
       "quote": "`icon: bug` is not in the icon registry",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/iconRegistry.tsx:139",
+      "source": "src/renderer/src/utils/iconRegistry.tsx:143",
       "match": "const FALLBACK_ICON = Sparkles"
     },
     {
@@ -7447,8 +7447,9 @@
       "quote": "| `src/renderer/src/components/Dialog/PromptDialog.tsx` | delete inline cut/copy/paste, use `useTextareaClipboard` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:11",
-      "match": "import { useTextareaClipboard } from '../../hooks/useTextareaClipboard'"
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:27",
+      "match": "import { useTextareaClipboard } from '../../hooks/useTextareaClipboard'",
+      "note": "The dialog body moved to PromptDialogBody.tsx (#509), shared by PromptDialog and the browser dialog; it keeps useTextareaClipboard."
     },
     {
       "id": "designs-comments-comments-v2/01",
@@ -7487,7 +7488,7 @@
       "quote": "| Right-click outside comment mode | The page's own | Erfana's `PreviewContextMenu` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:74",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:90",
       "match": "export function PreviewContextMenu({"
     },
     {
@@ -7539,7 +7540,7 @@
       "quote": "the three toolbar toggles are one `CommentToolbarTools.tsx`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:121",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:169",
       "match": "export function CommentToolbarTools({",
       "note": "CommentModeToggle/CommentListToggle/ShowPinsToggle .tsx do not exist; the tools ship as one CommentToolbarTools component."
     },
@@ -7550,7 +7551,7 @@
       "quote": "the \"Add comment\" menu is a `ContextMenu` inside `PreviewCommentsLayer.tsx` (no `CommentContextMenu.tsx`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:171",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:213",
       "match": "<ContextMenu",
       "note": "CommentContextMenu.tsx does not exist; the menu is rendered by PreviewCommentsLayer."
     },
@@ -7752,7 +7753,7 @@
       "quote": "Adds only the toggle shortcut (typed key `m` + Ctrl+Alt / Cmd+Option; AltGr not captured)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:93",
+      "source": "src/main/services/preview/previewInputForward.ts:108",
       "match": "Ctrl+Alt+M, Cmd+Option+M on macOS"
     },
     {
@@ -8596,7 +8597,7 @@
       "quote": "The placeholder's `img` role pre-paint (`HtmlPreviewPanel.tsx:454-463`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:459",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:462",
       "match": "role={isViewHidden ? 'img'"
     },
     {
@@ -9669,11 +9670,11 @@
       "id": "docs-future-source-grounding-strategy/05",
       "audience": "developer",
       "doc": "docs/future/source-grounding/strategy.md",
-      "quote": "accepts only the `area` values `markdown-preview`, `code-editor`, `global`, `diagram-viewer` and `browser`",
+      "quote": "accepts only the `area` values `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser` and `html-preview`",
       "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/prompts/schema.ts:33",
-      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser'])",
+      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser', 'html-preview'])",
       "note": "Proposed templates use area: document / subArea: audit, which the current schema rejects; added a note"
     },
     {
@@ -13374,11 +13375,11 @@
       "id": "development-tasks/30",
       "audience": "developer",
       "doc": "docs/development-tasks.md",
-      "quote": "- `area` (required): one of `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser`",
+      "quote": "- `area` (required): one of `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser`, `html-preview`",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/prompts/schema.ts:33",
-      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser']),"
+      "match": "area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser', 'html-preview']),"
     },
     {
       "id": "development-tasks/31",
@@ -13427,7 +13428,7 @@
       "quote": "(`panelUtils.executePromptTemplate` → `withPromptFooter` from `prompts/browserCaptureFooter.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:323",
+      "source": "src/renderer/src/utils/panelUtils.ts:348",
       "match": "withPromptFooter(config.template, config),"
     },
     {
@@ -13467,7 +13468,7 @@
       "quote": "const allIds = getAllPromptIds()  // e.g. ['editor-explain', 'editor-modify', 'mermaid-bug-report', …]",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.ts:105",
+      "source": "src/renderer/src/prompts/registry.ts:106",
       "match": "export function getAllPromptIds(): string[] {"
     },
     {
@@ -13477,7 +13478,7 @@
       "quote": "**Implementation**: `panelUtils.ts:executePromptTemplate()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:283",
+      "source": "src/renderer/src/utils/panelUtils.ts:306",
       "match": "export async function executePromptTemplate("
     },
     {
@@ -14703,7 +14704,7 @@
       "quote": "## Comments, HTML and Markdown Preview (145 testids)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/commentTestids.ts:193",
+      "source": "src/renderer/src/constants/commentTestids.ts:201",
       "match": "COMMENT_DRAWER_UNREAD: 'comment-drawer-unread',",
       "note": "Said 76; the section lacked comment-drawer-unread."
     },
@@ -14714,7 +14715,7 @@
       "quote": "| `comment-drawer-unread` | Note that main left files out of the list",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/commentTestids.ts:193",
+      "source": "src/renderer/src/constants/commentTestids.ts:201",
       "match": "COMMENT_DRAWER_UNREAD: 'comment-drawer-unread',",
       "note": "Row was missing."
     },
@@ -15781,7 +15782,7 @@
       "quote": "send the Enter key after the text",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:238",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:239",
       "match": "const reason = await waitForInputToSettle(() => lastOutputById.get(terminalId), writtenAt)"
     },
     {
@@ -15791,7 +15792,7 @@
       "quote": "otherwise polling with a 5 s timeout and 50 ms interval",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:81",
+      "source": "src/renderer/src/utils/panelUtils.ts:82",
       "match": "timeoutMs = 5000,"
     },
     {
@@ -15801,7 +15802,7 @@
       "quote": "Multi-line terminal prompt writes are wrapped in **bracketed paste mode** escape sequences",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:164",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:165",
       "match": "? `\\x1b[200~${text.replace(/\\r?\\n/g, '\\r')}\\x1b[201~`",
       "note": "Said all prompt writes are wrapped; only text containing a line break is wrapped."
     },
@@ -15812,7 +15813,7 @@
       "quote": "into the terminal (in bracketed-paste mode when it spans lines) and presses Enter automatically",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:162",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:163",
       "match": "const isMultiLine = /[\\r\\n]/.test(text)",
       "note": "Same: bracketed paste applies to multi-line text only."
     },
@@ -16469,7 +16470,7 @@
       "quote": "Menu dismisses on Escape, Tab, click outside, or action execution",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:125",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:155",
       "match": "Escape and Tab close and return focus",
       "note": "Tab also closes the menu."
     },
@@ -17920,10 +17921,10 @@
       "id": "docs-html-preview-README/22",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "the comment buttons (**Comment mode**, **Comments** and **Show comment icons**, when comments are on",
+      "quote": "the comment buttons (**Select mode**, **Comments** and **Show comment icons**, when comments are on",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:423",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:426",
       "match": "{comments.enabled && <CommentToolbarTools {...comments.toolbar} />}",
       "note": "The left-to-right toolbar list left out the three comment tools."
     },
@@ -17972,11 +17973,11 @@
       "id": "docs-html-preview-README/27",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "or press **Ctrl+Alt+M** (macOS: **Cmd+Option+M**)",
+      "quote": "or press **Ctrl+E** (macOS: **Cmd+E**)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/commentModeKey.ts:27",
-      "match": "export const COMMENT_MODE_KEY = Object.freeze({ typed: 'm', macCode: 'KeyM' } as const)"
+      "source": "src/shared/selectModeKey.ts:28",
+      "match": "export const SELECT_MODE_KEY = Object.freeze({ typed: 'e', code: 'KeyE' } as const)"
     },
     {
       "id": "docs-html-preview-README/28",
@@ -18006,7 +18007,7 @@
       "quote": "A comment whose section is hidden right now is tagged **Hidden right now**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:366",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:380",
       "match": "notVisible: 'Hidden right now',"
     },
     {
@@ -18016,7 +18017,7 @@
       "quote": "one whose section is gone is tagged **Not found**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:367",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:381",
       "match": "notFound: 'Not found',"
     },
     {
@@ -18026,7 +18027,7 @@
       "quote": "Erfana asks you to save those first (\"Save your edits first\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:222",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:236",
       "match": "unsavedTitle: 'Save your edits first',"
     },
     {
@@ -18066,7 +18067,7 @@
       "quote": "**Right-click** opens a small menu with **Add comment**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:228",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:242",
       "match": "addComment: 'Add comment',"
     },
     {
@@ -18076,7 +18077,7 @@
       "quote": "The **Show comment icons** button hides or shows the icons for this tab only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:402",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:416",
       "match": "pins: 'Show comment icons',"
     },
     {
@@ -24150,7 +24151,7 @@
       "quote": "| `e2e/html-preview-comments.e2e.ts:644` (E-004",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/html-preview-comments.e2e.ts:689",
+      "source": "e2e/html-preview-comments.e2e.ts:696",
       "match": "test('E-004 the whole cycle on a CRLF + BOM file",
       "note": "said :631"
     },
@@ -24850,7 +24851,7 @@
       "quote": "`PREVIEW_FORWARDED_SHORTCUTS` in `src/main/services/preview/previewInputForward.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:64",
+      "source": "src/main/services/preview/previewInputForward.ts:77",
       "match": "export const PREVIEW_FORWARDED_SHORTCUTS = Object.freeze(["
     },
     {
@@ -24931,14 +24932,14 @@
       "quote": "**Zoom is not forwarded.**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:68",
+      "source": "src/main/services/preview/previewInputForward.ts:81",
       "match": "// NO zoom keys. Cmd/Ctrl +/-/0 reach a focused preview through the View menu"
     },
     {
       "id": "keyboard-shortcuts/26",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "**Cmd+Option+M** (macOS) or **Ctrl+Alt+M** (Windows, Linux) turns comment mode on and off",
+      "quote": "**Cmd+Option+M** / **Ctrl+Alt+M**, still toggles Select mode in both previews for one release",
       "status": "fixed",
       "evidence": "source",
       "source": "src/shared/commentModeKey.ts:90",
@@ -24949,7 +24950,7 @@
       "id": "keyboard-shortcuts/27",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "It matches the **typed** key `m` with exactly those modifiers",
+      "quote": "matched on the **typed** key `m` with exactly those modifiers",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/commentModeKey.ts:84",
@@ -24959,7 +24960,7 @@
       "id": "keyboard-shortcuts/28",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "the physical `KeyM` stands in when the typed key is not printable ASCII",
+      "quote": "on macOS the physical `KeyM` stands in when Option changed the typed key",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/commentModeKey.ts:27",
@@ -24969,20 +24970,20 @@
       "id": "keyboard-shortcuts/29",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "and the panels match it on their own chrome and dockview group element (`usePreviewComments`, `useHostPointerKeys`)",
+      "quote": "`usePreviewSelectMode` turns the mode on",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/usePreviewComments.ts:363",
-      "match": "if (!matchCommentModeKey(commentModeKeyFromDomEvent(event), isMacOS())) return"
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/usePreviewSelectMode.ts:111",
+      "match": "if (!matchSelectModeKey(selectModeKeyFromDomEvent(event), isMacOS())) return false"
     },
     {
       "id": "keyboard-shortcuts/30",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "**Esc** leaves comment mode.",
+      "quote": "**Esc** leaves Select mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:52",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:50",
       "match": "return event.key === 'Escape' ? 'exit' : null"
     },
     {
@@ -25033,7 +25034,7 @@
       "quote": "`PromptDialog` submits on `Cmd/Ctrl+Enter`, leaving plain Enter for textarea newlines",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:175",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:248",
       "match": "if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {"
     },
     {
@@ -25063,7 +25064,7 @@
       "quote": "focus moves to the first item on open, roving tabindex",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:446",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:454",
       "match": "tabIndex={index === current ? 0 : -1}"
     },
     {
@@ -25073,7 +25074,7 @@
       "quote": "and Escape or Tab close it and return focus to the opener (#90)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:382",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:389",
       "match": "case 'Tab':"
     },
     {
@@ -25257,7 +25258,7 @@
       "quote": "so an inactive tab's placeholder – dockview keeps it mounted – is never in the tab order",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:463",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:466",
       "match": "tabIndex={pageEntry.enabled ? 0 : -1}"
     },
     {
@@ -25277,7 +25278,7 @@
       "quote": "come from one table for both processes, `src/shared/previewNavKeys.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:182",
+      "source": "src/main/services/preview/previewInputForward.ts:197",
       "match": "const navAction = matchPreviewNavKey(input, platform)"
     },
     {
@@ -25297,7 +25298,7 @@
       "quote": "the panel root's `onKeyDown` is not a `window` listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:362",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:365",
       "match": "onKeyDown={onRootKeyDown}"
     },
     {
@@ -25314,20 +25315,20 @@
       "id": "keyboard-shortcuts/63",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "main matches it in the page's `before-input-event` (`previewInputForward.ts`)",
+      "quote": "main forwards it from the page's `before-input-event` as `select-mode` (`previewInputForward.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:205",
-      "match": "return matchCommentModeKey(input, platform === 'darwin')"
+      "source": "src/main/services/preview/previewInputForward.ts:200",
+      "match": "const select = commentsOn && matchSelectModeKey(input, platform === 'darwin')"
     },
     {
       "id": "keyboard-shortcuts/64",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "| Alt+Up, Alt+Down | Comment mode |",
+      "quote": "| Alt+Up, Alt+Down | Select mode |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:45",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:60",
       "match": "if (physical === 'ArrowUp') return 'parent'"
     },
     {
@@ -25347,7 +25348,7 @@
       "quote": "Home / End, Enter / Space, typeahead",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:370",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:375",
       "match": "case 'Home':"
     },
     {
@@ -29066,10 +29067,10 @@
       "id": "user-guide-feature-inventory/94",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "comment mode, pins, the Comments drawer, threads |",
+      "quote": "Select mode and its Select menu (comment items and the four HTML preview prompts), pins, the Comments drawer, threads |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:356",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:370",
       "match": "/** §10.10 \"Drawer\" strings. */",
       "test": "e2e/html-preview-comments.e2e.ts",
       "note": "Removed the (v0.23.0) version tag: no code line proves the release it shipped in. Checker also removed docs/html-preview/README.md from the Source column: a Markdown doc is not a code source."
@@ -29740,7 +29741,7 @@
       "quote": "Comments > Comments in HTML preview, Your name, Your email (optional)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:347",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:361",
       "match": "emailLabel: 'Your email (optional)',"
     },
     {
@@ -29977,7 +29978,7 @@
       "quote": "| Submit prompt dialog, send diagram chat | dialogs |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:175",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:248",
       "match": "if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {"
     },
     {
@@ -30040,7 +30041,7 @@
       "quote": "| Open and use any right-click menu | menus |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:383",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:390",
       "match": "// A menu is modal to the keyboard while open: Tab closes it rather",
       "test": "e2e/context-menu-keyboard.e2e.ts"
     },
@@ -30058,11 +30059,11 @@
       "id": "user-guide-feature-inventory/191",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "| KEY-28 | <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>",
+      "quote": "| KEY-28 | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/commentModeKey.ts:88",
-      "match": "return input.meta && input.alt && !input.control && (typedM || physicalM)"
+      "source": "src/shared/selectModeKey.ts:28",
+      "match": "export const SELECT_MODE_KEY = Object.freeze({ typed: 'e', code: 'KeyE' } as const)"
     },
     {
       "id": "user-guide-feature-inventory/192",
@@ -30441,11 +30442,11 @@
       "id": "user-guide-feature-inventory/228",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "Turn HTML Preview comment mode on or off; leave it",
+      "quote": "Turn HTML Preview Select mode on, or open its Select menu; leave it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:271",
-      "match": "Press Esc to stop."
+      "source": "src/shared/selectMode/selectModeCopy.ts:43",
+      "match": "const LEAVE_HINT = 'Esc to leave'"
     },
     {
       "id": "user-guide-feature-inventory/229",
@@ -30774,7 +30775,7 @@
       "quote": "Erfana then pastes the prompt into the terminal and presses Enter for you.",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:237",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:238",
       "match": "if (autoExecute) {",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "Clarified that templates run with autoExecute: true, so Enter is sent automatically."
@@ -32265,30 +32266,30 @@
       "id": "user-guide-how-to-preview-an-html-page/14",
       "audience": "user",
       "doc": "docs/user-guide/how-to/preview-an-html-page.md",
-      "quote": "Select **Comment mode** in the toolbar",
+      "quote": "Select **Select mode** in the toolbar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:400",
-      "match": "mode: 'Comment mode'"
+      "source": "src/shared/selectMode/selectModeCopy.ts:14",
+      "match": "export const SELECT_MODE_NAME = 'Select mode'"
     },
     {
       "id": "user-guide-how-to-preview-an-html-page/15",
       "audience": "user",
       "doc": "docs/user-guide/how-to/preview-an-html-page.md",
-      "quote": "press <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>",
+      "quote": "press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/commentModeKey.ts:12",
-      "match": "with exactly Ctrl+Alt (Windows, Linux) or Cmd+Option"
+      "source": "src/shared/selectModeKey.ts:28",
+      "match": "export const SELECT_MODE_KEY = Object.freeze({ typed: 'e', code: 'KeyE' } as const)"
     },
     {
       "id": "user-guide-how-to-preview-an-html-page/16",
       "audience": "user",
       "doc": "docs/user-guide/how-to/preview-an-html-page.md",
-      "quote": "right-click it and choose **Add comment**",
+      "quote": "choose **Add comment** in the **Select menu**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:228",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:242",
       "match": "addComment: 'Add comment'"
     },
     {
@@ -32298,7 +32299,7 @@
       "quote": "enter your name in **Before your first comment**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:312",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:326",
       "match": "title: 'Before your first comment'",
       "note": "Named the first-use dialog."
     },
@@ -32309,7 +32310,7 @@
       "quote": "and select **Continue**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:322",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:336",
       "match": "continue: 'Continue'",
       "note": "Added the dialog's confirm button."
     },
@@ -32320,7 +32321,7 @@
       "quote": "Type the comment and select **Save**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:203",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:217",
       "match": "save: 'Save'"
     },
     {
@@ -32341,7 +32342,7 @@
       "quote": "a comment icon marks the section",
       "status": "verified",
       "evidence": "app",
-      "source": "src/preload/previewPageComments/constants.ts:103",
+      "source": "src/preload/previewPageComments/constants.ts:115",
       "match": "The speech-bubble pin's outline",
       "test": "e2e/html-preview-comments.e2e.ts"
     },
@@ -32392,12 +32393,12 @@
       "id": "user-guide-how-to-preview-an-html-page/26",
       "audience": "user",
       "doc": "docs/user-guide/how-to/preview-an-html-page.md",
-      "quote": "Select **Comment mode** in the toolbar, or press",
+      "quote": "Select **Select mode** in the toolbar, or press",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:160",
-      "match": "aria-label={TOOL_COPY.mode}",
-      "note": "Checker: the Comment mode button is rendered by the toolbar tools component."
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:213",
+      "match": "aria-label={modeTool.name}",
+      "note": "Checker: the Select mode button is rendered by the toolbar tools component."
     },
     {
       "id": "user-guide-how-to-preview-an-html-page/27",
@@ -33242,8 +33243,8 @@
       "quote": "type your instruction and select **Submit**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:389",
-      "match": "Submit",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:111",
+      "match": "submitLabel = 'Submit',",
       "note": "Added: the page never said how to send the dialog."
     },
     {
@@ -33253,7 +33254,7 @@
       "quote": "press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:175",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:248",
       "match": "if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {",
       "note": "Added the submit shortcut shown in the dialog tooltip (formatShortcut('Enter', { mod: true }))."
     },
@@ -33275,7 +33276,7 @@
       "quote": "In the preview, the menu holds the same five items.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:240",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:262",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "note": "Added; preview templates explain/modify/ask/visualize/prompt.md carry the same names."
     },
@@ -33319,7 +33320,7 @@
       "quote": "Read the prompt in the terminal before accepting an edit.",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:237",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:238",
       "match": "if (autoExecute) {",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "Entry previously cited a template frontmatter line; the behaviour (prompt sent then submitted, agent asks to accept edits) is proven by sendToTerminal pressing Enter when autoExecute is set. Page line extended to say Erfana presses Enter."
@@ -33331,7 +33332,7 @@
       "quote": "Erfana pastes the prompt into the active terminal and presses Enter for you.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:242",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:243",
       "match": "terminalOps.write(terminalId, '\\r')",
       "note": "Added: every template sets autoExecute: true, so the prompt is submitted, not just typed."
     },
@@ -33342,7 +33343,7 @@
       "quote": "open a project and start the agent that should receive the prompt",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:152",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:153",
       "match": "if (!terminalId) {",
       "note": "Prompts go to the active terminal only; with none, nothing is sent."
     },
@@ -33874,7 +33875,7 @@
       "quote": "to send a fix prompt to the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:328",
+      "source": "src/renderer/src/utils/panelUtils.ts:353",
       "match": "const targetPanel = 'terminal' as const"
     },
     {
@@ -34942,7 +34943,7 @@
       "quote": "press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> while the HTML preview is active",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:66",
+      "source": "src/main/services/preview/previewInputForward.ts:79",
       "match": "{ key: 's', accel: true }",
       "note": "Cmd/Ctrl+S is one of the accelerators forwarded out of the focused preview page to the host."
     },
@@ -35603,7 +35604,7 @@
       "quote": "A comment icon marks each commented section",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:103",
+      "source": "src/preload/previewPageComments/constants.ts:115",
       "match": "The speech-bubble pin's outline"
     },
     {
@@ -35621,41 +35622,41 @@
       "id": "user-guide-reference-html-preview/35",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "select **Comment mode** in the toolbar",
+      "quote": "select **Select mode** in the toolbar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:400",
-      "match": "mode: 'Comment mode',"
+      "source": "src/shared/selectMode/selectModeCopy.ts:14",
+      "match": "export const SELECT_MODE_NAME = 'Select mode'"
     },
     {
       "id": "user-guide-reference-html-preview/36",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "press <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>",
+      "quote": "press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:46",
-      "match": "formatShortcut('M', { mod: true, alt: true })"
+      "source": "src/shared/selectModeKey.ts:28",
+      "match": "export const SELECT_MODE_KEY = Object.freeze({ typed: 'e', code: 'KeyE' } as const)"
     },
     {
       "id": "user-guide-reference-html-preview/37",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "right-click it and choose **Add comment**",
+      "quote": "the **Select menu** opens with **Add comment**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:228",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:242",
       "match": "addComment: 'Add comment',"
     },
     {
       "id": "user-guide-reference-html-preview/38",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "<kbd>Esc</kbd> leaves comment mode.",
+      "quote": "<kbd>Esc</kbd> leaves Select mode.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:411",
-      "match": "or select text. Press Esc to stop."
+      "source": "src/shared/selectMode/selectModeCopy.ts:43",
+      "match": "const LEAVE_HINT = 'Esc to leave'"
     },
     {
       "id": "user-guide-reference-html-preview/39",
@@ -35674,7 +35675,7 @@
       "quote": "in [Settings > Comments](settings.md#comments)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:338",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:352",
       "match": "title: 'Comments',"
     },
     {
@@ -35734,7 +35735,7 @@
       "quote": "the **Comments** drawer lists every comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:358",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:372",
       "match": "title: 'Comments',"
     },
     {
@@ -35744,7 +35745,7 @@
       "quote": "change it, or turn comments off, in [Settings > Comments]",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:339",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:353",
       "match": "flagLabel: 'Comments in HTML preview'"
     },
     {
@@ -36538,7 +36539,7 @@
       "quote": "Erfana opens the terminal if it is closed.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/utils/panelUtils.ts:138",
+      "source": "src/renderer/src/utils/panelUtils.ts:139",
       "match": "panelManager.setActivePanel(panel, location)",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
     },
@@ -36549,7 +36550,7 @@
       "quote": "With only a shell running, the shell receives and runs the prompt text as a command.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/utils/panelUtils.ts:158",
+      "source": "src/renderer/src/utils/panelUtils.ts:159",
       "match": "terminalManager.sendToTerminal(content, autoExecute)",
       "note": "Ledger repair: the text is typed into the active terminal with Enter (autoExecute), whatever is running there.",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -37145,20 +37146,20 @@
       "id": "user-guide-reference-keyboard-shortcuts/51",
       "audience": "user",
       "doc": "docs/user-guide/reference/keyboard-shortcuts.md",
-      "quote": "| Turn comment mode on or off; leave it |",
+      "quote": "| Turn Select mode on; leave it |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/commentModeKey.ts:90",
-      "match": "return input.control && input.alt && !input.meta && typedM"
+      "source": "src/shared/selectModeKey.ts:87",
+      "match": "export function matchSelectModeKey(input: SelectModeKeyInput, mac: boolean): boolean {"
     },
     {
       "id": "user-guide-reference-keyboard-shortcuts/52",
       "audience": "user",
       "doc": "docs/user-guide/reference/keyboard-shortcuts.md",
-      "quote": "<kbd>Ctrl+Alt+M</kbd>; <kbd>Esc</kbd> |",
+      "quote": "<kbd>Ctrl+E</kbd>; <kbd>Esc</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:52",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:50",
       "match": "return event.key === 'Escape' ? 'exit' : null"
     },
     {
@@ -37290,7 +37291,7 @@
       "quote": "| Move to the previous or next item; first or last item |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:371",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:376",
       "match": "next = firstItem(items)"
     },
     {
@@ -37300,7 +37301,7 @@
       "quote": "| Choose the focused item | <kbd>Enter</kbd> or <kbd>Space</kbd> | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:380",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:387",
       "match": "if (current >= 0) handleItemClick(items[current])"
     },
     {
@@ -37310,7 +37311,7 @@
       "quote": "| Jump to an item by name | Type its first letters | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:391",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:399",
       "match": "next = findByTypeahead(event.key)"
     },
     {
@@ -37320,7 +37321,7 @@
       "quote": "| Close the menu | <kbd>Esc</kbd> or <kbd>Tab</kbd> | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:382",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:389",
       "match": "case 'Tab':"
     },
     {
@@ -37330,7 +37331,7 @@
       "quote": "A menu opens with focus on its first item",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:118",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:148",
       "match": "* - Focus moves to the first item when the menu opens."
     },
     {
@@ -37340,7 +37341,7 @@
       "quote": "Greyed-out items can be reached but do nothing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:122",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:152",
       "match": "*   disabled items are NOT, so they stay discoverable (`aria-disabled` only)."
     },
     {
@@ -37470,7 +37471,7 @@
       "id": "user-guide-reference-keyboard-shortcuts/83",
       "audience": "user",
       "doc": "docs/user-guide/reference/keyboard-shortcuts.md",
-      "quote": "| Turn comment mode on or off; leave it | <kbd>⌥⌘M</kbd>",
+      "quote": "| Turn Select mode on or off (kept for one more release) | <kbd>⌥⌘M</kbd>",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/commentModeKey.ts:88",
@@ -37504,7 +37505,7 @@
       "quote": "| Submit prompt or send diagram chat |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:175",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:248",
       "match": "if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {"
     },
     {
@@ -37536,7 +37537,7 @@
       "quote": "closing it puts focus back where it was. Greyed-out",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:125",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:155",
       "match": "Escape and Tab close and return focus to whatever had it at open."
     },
     {
@@ -37677,7 +37678,7 @@
       "quote": "offers **Copy selection** and prompt templates",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:240",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:262",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')"
     },
     {
@@ -38221,7 +38222,7 @@
       "quote": "then use the arrow keys and <kbd>Enter</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:364",
+      "source": "src/renderer/src/components/ContextMenu/ContextMenu.tsx:369",
       "match": "case 'ArrowDown':",
       "test": "e2e/context-menu-keyboard.e2e.ts"
     },
@@ -38252,7 +38253,7 @@
       "quote": "on the focused tab, tree row, editor, terminal or text field",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:215",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:289",
       "match": "openMenuFromKey(e, (anchor) => {"
     },
     {
@@ -38958,7 +38959,7 @@
       "quote": "Erfana opens the terminal for these prompts even when it was closed",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:138",
+      "source": "src/renderer/src/utils/panelUtils.ts:139",
       "match": "panelManager.setActivePanel(panel, location)"
     },
     {
@@ -38968,7 +38969,7 @@
       "quote": "right-click selected text in the editor or Markdown Preview and select **Explain**",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:240",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:262",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "test": "e2e/context-menu-explain.e2e.ts"
     },
@@ -39001,7 +39002,7 @@
       "quote": "describe the change and submit with <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/PromptDialog.tsx:175",
+      "source": "src/renderer/src/components/Dialog/PromptDialogBody.tsx:248",
       "match": "e.key === 'Enter' && (e.metaKey || e.ctrlKey)"
     },
     {
@@ -39148,7 +39149,7 @@
       "quote": "without an agent running, the shell receives the prompt as a command",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/utils/panelUtils.ts:158",
+      "source": "src/renderer/src/utils/panelUtils.ts:159",
       "match": "sendToTerminal(content, autoExecute)",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "sendToTerminal types the rendered prompt into whatever runs in the PTY; nothing checks for an agent"
@@ -39658,7 +39659,7 @@
       "quote": "Lets you comment on sections and selected text in previewed pages.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:341",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:355",
       "match": "flagHint: 'Lets you comment on sections and selected text in previewed pages.',",
       "note": "C-04 / 024-FR-022 reworded the HTML switch hint; the page showed the v0.23.1 text."
     },
@@ -39680,7 +39681,7 @@
       "quote": "| **Your name** | Empty |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:344",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:358",
       "match": "nameLabel: 'Your name',"
     },
     {
@@ -39690,7 +39691,7 @@
       "quote": "changing it affects new comments only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:346",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:360",
       "match": "Changing it affects new comments only."
     },
     {
@@ -39711,7 +39712,7 @@
       "quote": "| **Your email (optional)** | Empty | Also saved into the file. Leave it empty to keep it out. |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:348",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:362",
       "match": "emailHint: 'Also saved into the file. Leave empty to keep it out.',"
     },
     {
@@ -39741,7 +39742,7 @@
       "quote": "in its source and in git history once pushed",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:350",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:364",
       "match": "they stay in its history.",
       "note": "Spec 024 C-04: the Settings notice says \"its source\" for both previews, not \"the page source\"."
     },
@@ -40089,7 +40090,7 @@
       "id": "user-guide-reference-settings/83",
       "audience": "user",
       "doc": "docs/user-guide/reference/settings.md",
-      "quote": "When off, previews have no comment mode and no comment icons",
+      "quote": "When off, previews have no Select mode and no comment icons",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/ipc/global-settings-schema.ts:79",
@@ -43525,7 +43526,7 @@
       "quote": "Turns [comments in HTML preview](html-preview.md#comments) on or off",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:339",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:353",
       "match": "flagLabel: 'Comments in HTML preview',",
       "note": "Link text said 'HTML Preview comments' (title case); now follows the in-app label in sentence case."
     },
@@ -46170,7 +46171,7 @@
       "quote": "| `html-preview.comments-ui.ts` | HTML Preview comments – the reviewer's journeys (P7)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/html-preview.comments-ui.ts:160",
+      "source": "e2e/pages/html-preview.comments-ui.ts:161",
       "match": "export class CommentChrome {",
       "note": "The POM table omitted e2e/pages/html-preview.comments-ui.ts; added a row listing its exports (elementBox, mouseAt, clickPin, pressInPage, pinCoverage, accentInStill, CommentChrome, singleBlockInsert, setGlobalSetting, resetCommentSettings)"
     },
@@ -47132,7 +47133,7 @@
       "quote": "bracketed paste mode for safe multi-line input",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:164",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:165",
       "match": "\\x1b[200~"
     },
     {
@@ -47261,7 +47262,7 @@
       "quote": "(`panelUtils.executePromptTemplate`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:323",
+      "source": "src/renderer/src/utils/panelUtils.ts:348",
       "match": "withPromptFooter(config.template, config)"
     },
     {
@@ -47966,7 +47967,7 @@
       "quote": "threads with reply, edit, resolve and delete",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:206",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:220",
       "match": "resolve: 'Resolve',"
     },
     {
@@ -48551,11 +48552,11 @@
       "id": "designs-comments-html-preview-comments/t102",
       "audience": "developer",
       "doc": "docs/designs/comments/html-preview-comments.md",
-      "quote": "| Comment mode | Toggle, `aria-pressed`, `erf-band__tool--toggle` | `message-square-plus`",
+      "quote": "*Changed by #507: \"Select mode\", icon `square-mouse-pointer`*",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:172",
-      "match": "renderIcon('message-square-plus'"
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:89",
+      "match": "icon: 'square-mouse-pointer',"
     },
     {
       "id": "designs-comments-html-preview-comments/t103",
@@ -48564,7 +48565,7 @@
       "quote": "| Comments list | Disclosure, `aria-expanded` + `aria-controls` | `messages-square` + count",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:192",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:251",
       "match": "renderIcon('messages-square'"
     },
     {
@@ -48592,11 +48593,11 @@
       "id": "designs-comments-html-preview-comments/t106",
       "audience": "developer",
       "doc": "docs/designs/comments/html-preview-comments.md",
-      "quote": "- Cursor: system `crosshair`.",
+      "quote": "- Cursor: the default arrow (`DEFAULT_CURSOR_CSS`, links included).",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayStyles.ts:118",
-      "match": "cursor: crosshair !important"
+      "source": "src/preload/previewPageComments/overlayStyles.ts:130",
+      "match": "export const DEFAULT_CURSOR_CSS = '*, *::before, *::after { cursor: default !important; }'"
     },
     {
       "id": "designs-comments-html-preview-comments/t107",
@@ -48616,7 +48617,7 @@
       "quote": "system monospace 11 px; ≤ 40 characters",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:131",
+      "source": "src/preload/previewPageComments/constants.ts:143",
       "match": "LABEL_MAX_CHARS = 40"
     },
     {
@@ -48637,7 +48638,7 @@
       "quote": "PDF export: the overlay is hidden while printing, so pins never land in the PDF.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayStyles.ts:113",
+      "source": "src/preload/previewPageComments/overlayStyles.ts:125",
       "match": "@media print { .erf-hpc-root { display: none; } }"
     },
     {
@@ -48647,7 +48648,7 @@
       "quote": "One item \"Add comment\" (`message-square-plus`), menu label \"Element\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:229",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:243",
       "match": "menuLabel: 'Section'"
     },
     {
@@ -48657,7 +48658,7 @@
       "quote": "Shift+F10 / Menu key on the picked element (at its top-left + 4 px)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:49",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:47",
       "match": "event.key === 'ContextMenu'"
     },
     {
@@ -48687,7 +48688,7 @@
       "quote": "sharp corners (viewBox path `M2 2H22V17H7L2 22Z`), body 20×15",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:106",
+      "source": "src/preload/previewPageComments/constants.ts:118",
       "match": "width: 20, height: 15",
       "note": "Said body 20×16; the path's body runs 2–22 across and 2–17 down (20×15)."
     },
@@ -48790,18 +48791,18 @@
       "quote": "`leading` ← `--leading-snug` (the line height was a typed 1.4)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentOverlayTheme.ts:51",
+      "source": "src/main/services/preview/comments/commentOverlayTheme.ts:57",
       "match": "leading: '1.375' // --leading-snug"
     },
     {
       "id": "designs-comments-html-preview-comments/t126",
       "audience": "developer",
       "doc": "docs/designs/comments/html-preview-comments.md",
-      "quote": "not ready: \"Comment mode – available once the page has loaded\"",
+      "quote": "(since #507 \"Select mode – available once the page has loaded\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:401",
-      "match": "Comment mode – available once the page has loaded"
+      "source": "src/shared/selectMode/selectModeCopy.ts:47",
+      "match": "notLoaded: 'Select mode – available once the page has loaded'"
     },
     {
       "id": "designs-comments-html-preview-comments/t127",
@@ -48810,7 +48811,7 @@
       "quote": "\"Comment icons are hidden\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:404",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:418",
       "match": "Comment icons are hidden"
     },
     {
@@ -48820,7 +48821,7 @@
       "quote": "\"the page is too big\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:71",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:85",
       "match": "'the page is too big'",
       "note": "Listed reasons (file is a link, inline frame, unresolved git conflict) the unavailable-reason enum does not have, and missed page-too-large, document-replaced and disabled."
     },
@@ -49165,7 +49166,7 @@
       "quote": "The picker says only 'Showing p, line 42.' (commentCopy.ts:463-466)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:449",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:463",
       "match": "`Showing a section, line ${line}.`"
     },
     {
@@ -49175,7 +49176,7 @@
       "quote": "CommentPickerElement is `{tag,line,added}` (preview-comment-schema.ts:409-411)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:331",
+      "source": "src/shared/ipc/preview-comment-schema.ts:355",
       "match": "added: z.literal(true).optional()"
     },
     {
@@ -49258,7 +49259,7 @@
       "quote": "TARGET_MOVED maps to 'close' (commentCopy.ts:150)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:129",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:143",
       "match": "[ErrorCode.COMMENT_TARGET_MOVED]: 'close'"
     },
     {
@@ -49298,7 +49299,7 @@
       "quote": "publishChanged fires only when counts change (PreviewCommentService.ts:481-488)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:489",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:495",
       "match": "if (text === this.lastChanged && !force) return"
     },
     {
@@ -49432,7 +49433,7 @@
       "quote": "Three near-identical bubble glyphs sit side by side (CommentToolbarTools.tsx:104-156)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:192",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:251",
       "match": "renderIcon('messages-square'"
     },
     {
@@ -50080,7 +50081,7 @@
       "quote": "Tab and Shift+Tab move the outline to the next or previous section at the same level",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:48",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:46",
       "match": "if (event.key === 'Tab') return event.shiftKey ? 'previous' : 'next'"
     },
     {
@@ -50090,7 +50091,7 @@
       "quote": "Shift+F10 or the Menu key opens the menu",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:49",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:47",
       "match": "if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) return 'menu'"
     },
     {
@@ -50100,7 +50101,7 @@
       "quote": "(its name says how many are open, for example \"Comments, 3 open, 1 needs attention\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:431",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:445",
       "match": "return `Comments, ${open} open, ${attention} ${attention === 1 ? 'needs' : 'need'} attention`"
     },
     {
@@ -50130,7 +50131,7 @@
       "quote": "A script in a page you preview can read them too.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:316",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:330",
       "match": "Scripts on HTML pages can read them too."
     },
     {
@@ -50150,7 +50151,7 @@
       "quote": "Changing your name affects new comments only.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:346",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:360",
       "match": "'Saved into the file next to each comment you write. Changing it affects new comments only.',"
     },
     {
@@ -50190,7 +50191,7 @@
       "quote": "| The page keeps removing Erfana's overlay | Comments are unavailable for that page |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:69",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:83",
       "match": "'overlay-removed': \"the page keeps removing Erfana's comment tools\","
     },
     {
@@ -51806,7 +51807,7 @@
       "quote": "Enumerated keyboard forwarding – `f` / `s` / `w` / `Escape`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewInputForward.ts:79",
+      "source": "src/main/services/preview/previewInputForward.ts:92",
       "match": "{ key: 'Escape', accel: false },"
     },
     {
@@ -52067,7 +52068,7 @@
       "quote": "The list is capped at 500 paths and is per window.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:82",
+      "source": "src/shared/ipc/preview-comment-schema.ts:84",
       "match": "export const COMMENT_UNSAVED_SOURCES_MAX = 500"
     },
     {
@@ -52077,7 +52078,7 @@
       "quote": "Re-attach is capped at 3 a second.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:86",
+      "source": "src/preload/previewPageComments/constants.ts:98",
       "match": "export const OVERLAY_REPAIRS_PER_SECOND = 3"
     },
     {
@@ -52427,7 +52428,7 @@
       "quote": "uniqueness validation, the full template migration and the slugify removal remain open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.ts:78",
+      "source": "src/renderer/src/prompts/registry.ts:79",
       "match": "acc[parsed.id] = config"
     },
     {
@@ -52664,12 +52665,12 @@
       "id": "docs-technical-debt/s26",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "`HtmlPreviewPanel.tsx` 477",
+      "quote": "`HtmlPreviewPanel.tsx` 477 (491 after #507)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:479",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:491",
       "match": "}",
-      "note": "Added a 2026-10-29 re-measure: was 433 in the table, now 477 (last line)"
+      "note": "Re-measured: 477 on 2026-10-29, 491 (last line) after #507."
     },
     {
       "id": "docs-technical-debt/s27",
@@ -53615,7 +53616,7 @@
       "quote": "Each is repaired, at most 3 times a second",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:86",
+      "source": "src/preload/previewPageComments/constants.ts:98",
       "match": "export const OVERLAY_REPAIRS_PER_SECOND = 3"
     },
     {
@@ -53645,7 +53646,7 @@
       "quote": "The parent draws a transparent click-shield over every non-commentable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayHits.ts:43",
+      "source": "src/preload/previewPageComments/overlayHits.ts:46",
       "match": "| { readonly kind: 'shield'; readonly iframe: FrameElement }"
     },
     {
@@ -53952,12 +53953,12 @@
       "id": "testing-e2e-selectors/s08",
       "audience": "developer",
       "doc": "docs/testing/e2e-selectors.md",
-      "quote": "HTML Preview Comments in `commentTestids.ts` (76, really 77)",
+      "quote": "HTML Preview Comments in `commentTestids.ts` (80, really 149)",
       "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/constants/commentTestids.ts:20",
-      "match": "// HTML Preview Comments (76)",
-      "note": "Banner says 76; 77 COMMENT_ constants, test asserts 77."
+      "match": "// HTML Preview Comments (80)",
+      "note": "Banner says 80; testids.test.ts asserts 149 COMMENT_ ids."
     },
     {
       "id": "testing-e2e-selectors/s09",
@@ -54826,11 +54827,11 @@
       "id": "scripts-capture-README-video/02",
       "audience": "developer",
       "doc": "scripts/capture/README.md",
-      "quote": "| comment | Comment mode: pin a note |",
+      "quote": "| comment | Select mode: pin a note |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:400",
-      "match": "mode: 'Comment mode',"
+      "source": "src/shared/selectMode/selectModeCopy.ts:14",
+      "match": "export const SELECT_MODE_NAME = 'Select mode'"
     },
     {
       "id": "scripts-capture-README-video/03",
@@ -54859,7 +54860,7 @@
       "quote": "Check **Comments in HTML preview** or **Comments in Markdown preview**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:342",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:356",
       "match": "markdownFlagLabel: 'Comments in Markdown preview',"
     },
     {
@@ -54869,7 +54870,7 @@
       "quote": "such as **Comment on paragraph**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:353",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:355",
       "match": "commentOn: (noun: string): string => `Comment on ${noun}`,"
     },
     {
@@ -54879,7 +54880,7 @@
       "quote": "Select **Comment** next to the selection",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:397",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:396",
       "match": "button: 'Comment',"
     },
     {
@@ -54889,7 +54890,7 @@
       "quote": "choose **Comment on selection**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:394",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:393",
       "match": "commentOnSelection: 'Comment on selection',"
     },
     {
@@ -54899,7 +54900,7 @@
       "quote": "select them in **Comment on specific words**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:398",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:397",
       "match": "narrow: 'Comment on specific words',"
     },
     {
@@ -54909,7 +54910,7 @@
       "quote": "Select **Open**, **Resolved** or **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:433",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:432",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -54919,7 +54920,7 @@
       "quote": "choose **File order**, **Changed first** or **Latest activity**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:440",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:439",
       "match": "sortOrder: { file: 'File order', changed: 'Changed first', latest: 'Latest activity' }"
     },
     {
@@ -54929,7 +54930,7 @@
       "quote": "clear **Show comment icons and underlines**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:438",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:437",
       "match": "showIcons: 'Show comment icons and underlines',"
     },
     {
@@ -55019,7 +55020,7 @@
       "quote": "the button is **Go to editor** in Markdown",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:366",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:368",
       "match": "goToEditor: 'Go to editor',"
     },
     {
@@ -55049,7 +55050,7 @@
       "quote": "select **Save changes**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:211",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:225",
       "match": "saveChanges: 'Save changes'"
     },
     {
@@ -55059,7 +55060,7 @@
       "quote": "select **Reopen**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:208",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:222",
       "match": "reopen: 'Reopen'"
     },
     {
@@ -55069,7 +55070,7 @@
       "quote": "the button is **Delete conversation**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:231",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:245",
       "match": "deleteThread: 'Delete conversation'"
     },
     {
@@ -55109,7 +55110,7 @@
       "quote": "**Comment on file settings is turned off.**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:357",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:359",
       "match": "commentOnFrontmatter: 'Comment on file settings'"
     },
     {
@@ -55179,7 +55180,7 @@
       "quote": "A part between a tool's START and END markers can't take a comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:124",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:117",
       "match": "export const GENERATED_REGION_TEXT = 'A tool creates this part, so a comment here could be lost. Comment on the text before or after it.'"
     },
     {
@@ -55189,7 +55190,7 @@
       "quote": "lists every comment as **Open**, **Resolved** or **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:433",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:432",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -55239,7 +55240,7 @@
       "quote": "filtered by **Open**, **Resolved** and **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:433",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:432",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -55260,7 +55261,7 @@
       "quote": "within 4 DIP of the reported point",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentContextGate.ts:41",
+      "source": "src/main/services/preview/comments/commentContextGate.ts:49",
       "match": "export const CONTEXT_CURSOR_SLACK_DIP = 4"
     },
     {
@@ -55270,7 +55271,7 @@
       "quote": "(at most 20, `COMMENT_PICK_STACK_MAX`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-page-schema.ts:33",
+      "source": "src/shared/ipc/preview-comment-page-schema.ts:34",
       "match": "export const COMMENT_PICK_STACK_MAX = 20"
     },
     {
@@ -55490,7 +55491,7 @@
       "quote": "or <kbd>⌘L</kbd> / <kbd>Ctrl+L</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/browser/browserKeys.ts:142",
+      "source": "src/shared/browser/browserKeys.ts:150",
       "match": "{ action: 'focusAddress', keys: ['l']"
     },
     {
@@ -55500,7 +55501,7 @@
       "quote": "**Reload** becomes **Stop loading** while a page loads",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/NavigationRow.tsx:204",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/NavigationRow.tsx:207",
       "match": "aria-label=\"Stop loading\""
     },
     {
@@ -55510,7 +55511,7 @@
       "quote": "**Find in page…**, **Open in system browser**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/MoreMenu.tsx:98",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/MoreMenu.tsx:106",
       "match": "{ label: 'Open in system browser', action: actions.openInSystemBrowser"
     },
     {
@@ -55520,14 +55521,14 @@
       "quote": "**Clear browsing data…** and **Forget this project's browser data…**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/MoreMenu.tsx:102",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/MoreMenu.tsx:111",
       "match": "{ label: \"Forget this project's browser data…\", action: actions.forget, danger: true }"
     },
     {
       "id": "user-guide-reference-built-in-browser/15",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "**Pick element** in the **Pick and send** row under the address bar, or <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
+      "quote": "**Select mode** (the pointer-in-a-square icon) in the toolbar, or <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:46",
@@ -55537,31 +55538,31 @@
       "id": "user-guide-reference-built-in-browser/16",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "The row reads **Picking – click an element**.",
+      "quote": "the status bar under the page reads **Select mode · Esc to leave**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/pickRow.logic.ts:79",
-      "match": "if (label !== null) return { first: 'Picking – click an element', rest: [label] }"
+      "source": "src/shared/selectMode/selectModeCopy.ts:43",
+      "match": "const LEAVE_HINT = 'Esc to leave'"
     },
     {
       "id": "user-guide-reference-built-in-browser/17",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "**Parent element** and **Child element** (or <kbd>↑</kbd> and <kbd>↓</kbd>) move the pick",
+      "quote": "<kbd>↑</kbd> moves the outline to the parent element and <kbd>↓</kbd> back",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/PromptActionsPanel.tsx:207",
-      "match": "title=\"Parent element (↑)\""
+      "source": "src/shared/browser/browserKeys.ts:255",
+      "match": "{ action: 'parent', keys: ['ArrowUp'], mod: false },"
     },
     {
       "id": "user-guide-reference-built-in-browser/18",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "The panel shows the element's text and, when the page names it, its source file and line.",
+      "quote": "its header names the element and its size",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/capture/pickDetails.ts:20",
-      "match": "export const PICK_TEXT_MAX_CHARS"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/SelectMenu.tsx:52",
+      "match": "return `${summary.name}, ${summary.size}`"
     },
     {
       "id": "user-guide-reference-built-in-browser/19",
@@ -55570,8 +55571,8 @@
       "quote": "**Explain** sends at once. **Ask…**, **Change…** and **Prompt…** open a box",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/PromptActionsPanel.tsx:71",
-      "match": "const ACTION_LABEL: Readonly<Record<SendAction, string>> = { explain: 'Explain', ask: 'Ask…', change: 'Change…', prompt: 'Prompt…' }"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/browserSend.ts:35",
+      "match": "explain: 'Explain',"
     },
     {
       "id": "user-guide-reference-built-in-browser/20",
@@ -55580,28 +55581,28 @@
       "quote": "**Send** (or <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>) sends it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/InstructionDialog.tsx:217",
-      "match": "{busy ? 'Sending…' : 'Send'}"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/SelectPromptDialog.tsx:129",
+      "match": "const submitLabel = busy ? 'Sending…' : anyway ? 'Send anyway' : 'Send'"
     },
     {
       "id": "user-guide-reference-built-in-browser/21",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "the element you sent flashes briefly with an outline on the live page",
+      "quote": "a screen reader hears **Sent** and the action and terminal names",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/pick/pickFlash.ts:20",
-      "match": "export const SENT_FLASH_MS"
+      "source": "src/shared/selectMode/selectModeCopy.ts:108",
+      "match": "return `Sent ${action} to ${terminal}`"
     },
     {
       "id": "user-guide-reference-built-in-browser/22",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "with **Choose terminal**",
+      "quote": "asks whether to **Send anyway**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/PromptActionsPanel.tsx:319",
-      "match": "chooseTerminal: 'Choose terminal',"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/SelectPromptDialog.tsx:129",
+      "match": "const submitLabel = busy ? 'Sending…' : anyway ? 'Send anyway' : 'Send'"
     },
     {
       "id": "user-guide-reference-built-in-browser/23",
@@ -55610,7 +55611,7 @@
       "quote": "it asks whether to **Send anyway**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/pickRow.logic.ts:193",
+      "source": "src/renderer/src/components/terminalTarget/targetWords.ts:104",
       "match": "it may not be your agent. Send anyway?"
     },
     {
@@ -55820,7 +55821,7 @@
       "quote": "| Next and previous area | <kbd>F6</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/browser/browserKeys.ts:187",
+      "source": "src/shared/browser/browserKeys.ts:195",
       "match": "{ action: 'focusNextZone', keys: ['F6'], mod: false },"
     },
     {
@@ -55837,10 +55838,10 @@
       "id": "user-guide-reference-built-in-browser/46",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "Starting pick mode keeps hover content open, whether you start it with **Pick element** or with <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
+      "quote": "Starting Select mode keeps hover content open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/pick/pickModeSwitch.ts:47",
+      "source": "src/main/services/browser/pick/pickModeSwitch.ts:90",
       "match": "for (const t of this.frames.frameTargets()) this.focusEmulation(t.sessionKey, true)"
     },
     {

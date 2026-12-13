@@ -120,7 +120,7 @@ test.describe('built-in browser tab UI', () => {
     await expect.poll(async () => (await ui.tabs.tabs()).length).toBe(before - 1)
   })
 
-  test('025-AC-053 Tab walks the navigation row in design order, skipping disabled Back and Forward', async ({
+  test('025-AC-053 the toolbar\'s keys walk the navigation row in design order, skipping disabled Back and Forward', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -128,35 +128,41 @@ test.describe('built-in browser tab UI', () => {
     const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
     const panel = await ui.openWithButton()
     const { sites } = browserServers
+    const keyboard = windowWithTestProject.keyboard
     await panel.load(sites.static.url('/index.html'))
     await panel.waitForState({ committedUrl: sites.static.url('/index.html'), loading: false })
 
-    // No history: Shift+Tab from the field reaches Reload, never Back or Forward.
+    // The toolbar is one Tab stop and its arrow keys walk it (#508 roving tabindex). No history: the stop, reached
+    // by Shift+Tab from the field, is Reload, and Home lands there too – never on Back or Forward.
     await panel.addressBar.focus()
-    await windowWithTestProject.keyboard.press('Shift+Tab')
+    await keyboard.press('Shift+Tab')
     await expect(panel.button('Reload')).toBeFocused()
-    await windowWithTestProject.keyboard.press('Tab')
+    await panel.tool('More').focus()
+    await keyboard.press('Home')
+    await expect(panel.button('Reload')).toBeFocused()
+    await keyboard.press('ArrowRight')
     await expect(panel.addressBar).toBeFocused()
-    // Commit 18: Open in system browser follows the field, and More is the row's last control.
-    await windowWithTestProject.keyboard.press('Tab')
-    await expect(panel.tool('Open in system browser')).toBeFocused()
-    await windowWithTestProject.keyboard.press('Tab')
+    // Commit 18: Open in system browser follows the field, and More is the row's last control. The field's own arrow
+    // keys move its caret (QG-8 UX-01), so the row after it is walked back from More.
+    await panel.tool('More').focus()
+    await keyboard.press('ArrowLeft')
     await expect(panel.button('DevTools')).toBeFocused()
-    await windowWithTestProject.keyboard.press('Tab')
-    await expect(panel.tool('More')).toBeFocused()
+    await keyboard.press('ArrowLeft')
+    await expect(panel.tool('Open in system browser')).toBeFocused()
+    await keyboard.press('ArrowLeft')
+    await expect(panel.addressBar).toBeFocused()
 
-    // With history, Back joins the order and works with Enter.
+    // With history, Back joins the order – Home lands on it – and works with Enter.
     await panel.load(sites.static.url('/page-b.html'))
     await panel.waitForState({
       committedUrl: sites.static.url('/page-b.html'),
       canGoBack: true,
       loading: false
     })
-    await panel.addressBar.focus()
-    await windowWithTestProject.keyboard.press('Shift+Tab')
-    await windowWithTestProject.keyboard.press('Shift+Tab')
+    await panel.tool('More').focus()
+    await keyboard.press('Home')
     await expect(panel.button('Back')).toBeFocused()
-    await windowWithTestProject.keyboard.press('Enter')
+    await keyboard.press('Enter')
     await panel.waitForState({ committedUrl: sites.static.url('/index.html'), loading: false })
   })
 

@@ -1,5 +1,7 @@
 # Comment menu matrix
 
+> **Amended by #507/#509 (Select mode).** Comment mode is now **Select mode**, one mode with the built-in browser's pick mode, turned on with Cmd/Ctrl+E (Cmd/Ctrl+Alt+M kept for one release). In the mode, a click, Enter, Shift+F10 or the Menu key opens the **Select menu** for the outlined target instead of the new-comment window: the comment items first ("Add comment", or "Open thread" first on commented words), then the prompt items – in Markdown the editor's prompts, in HTML Explain, Ask…, Change… and Prompt…. This reverses R-13 (comments-v2): the menu in the mode now holds prompts too. The mode label reads "Select mode · {label}, line {n} · Esc to leave" and follows focus ("Esc closes the menu" in the menu). Rows below that say "comment mode" describe the same mode under its old name; the cells for the mode with the pointer still apply, except that a click now opens the menu.
+
 Approved by the owner on 2026-10-29 (pre-approval given in the session that built spec 024; recorded per the owner's instruction). See [approvals.md](approvals.md).
 
 Requirement: 024-FR-027 (a), with 024-FR-004, 024-FR-006, 024-FR-019 (OD-01) and 024-NFR-006. Acceptance: 024-AC-035 – the overlay tests assert every cell, in both previews.
@@ -34,7 +36,7 @@ Requirement: 024-FR-027 (a), with 024-FR-004, 024-FR-006, 024-FR-019 (OD-01) and
 | M-11 | Markdown | off | no | writable | 1. **Comment on {kind}** ─ the prompt items in their shipped order (Copy selection is hidden) |
 | M-12 | Markdown | off | yes | writable | 1. **Comment on selection** · 2. **Comment on the whole {kind}** ─ the prompt items ─ **Copy selection** |
 | M-13 | Markdown | on | no | writable | 1. **Add comment** – on the picked block |
-| M-14 | Markdown | on | yes | writable | 1. **Comment on selection** · 2. **Comment on the whole {kind}** – comment items only, no prompt items (R-13) |
+| M-14 | Markdown | on | yes | writable | 1. **Comment on selection** · 2. **Comment on the whole {kind}** – comment items only, no prompt items (R-13). *Since #509 the Select menu adds the prompt items after these; R-13 is reversed.* |
 | M-15 | Markdown | off | no | read-only or paused | 1. **Comment on {kind}** – disabled, reason ─ the prompt items |
 | M-16 | Markdown | off | yes | read-only or paused | 1. **Comment on selection** – disabled, reason · 2. **Comment on the whole {kind}** – disabled, reason ─ the prompt items ─ **Copy selection** |
 | M-17 | Markdown | on | any | read-only or paused | Not reachable: comment mode is unavailable (§ 2) |

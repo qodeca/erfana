@@ -136,11 +136,11 @@ async function scrollToLow(preview: HtmlPreviewPage): Promise<number> {
   return Number(y)
 }
 
-/** Click `#low` in comment mode and save the draft main opens; returns the new thread's key. */
+/** Click `#low` in Select mode and save the draft main opens for its Select menu (#509 D17); returns the new thread's key. */
 async function addOnLow(app: ElectronApplication, page: Page, panelId: string, draftNumber: number): Promise<string> {
   expect(await clickAt(app, 'low', HtmlPreviewPage.target(PAGE)), '#low not found').toBe(true)
   const draft = await waitForDraftOpened(page, draftNumber)
-  expect(draft).toMatchObject({ panelId, kind: 'open', displayPath: PAGE, draftKey: expect.stringMatching(/^[0-9a-f]{32}$/), target: { tag: 'p', elementId: 'low' } })
+  expect(draft, JSON.stringify({ ...draft, promptFacts: undefined })).toMatchObject({ panelId, kind: 'menu', displayPath: PAGE, draftKey: expect.stringMatching(/^[0-9a-f]{32}$/), target: { tag: 'p', elementId: 'low' } })
   if (draft.kind === 'icon' || draft.draftToken === undefined) throw new Error(`no draft token: ${JSON.stringify(draft)}`)
   const saved = await saveComment(page, { panelId, op: 'add', draftToken: draft.draftToken, text: NOTE })
   expect(saved).toMatchObject({ ok: true, threadKey: expect.stringMatching(/^t/) })
@@ -395,7 +395,7 @@ test.describe('HTML Preview comments – service and IPC (P5 exit)', () => {
     await scrollToLow(preview)
     expect(await clickAt(app, 'low', target), '#low not found').toBe(true)
     const draft = await waitForDraftOpened(page, 1)
-    expect(draft).toMatchObject({ panelId, kind: 'open', displayPath: PAGE, target: { tag: 'p', elementId: 'low' } })
+    expect(draft).toMatchObject({ panelId, kind: 'menu', displayPath: PAGE, target: { tag: 'p', elementId: 'low' } })
   })
 
   test('§10.4 a pin offers "New comment": its draft saves a second thread on the element, and the list carries the stored quote', async ({

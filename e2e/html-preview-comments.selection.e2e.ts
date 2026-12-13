@@ -95,7 +95,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await resetCommentSettings(windowWithTestProject)
   })
 
-  test('024-AC-004 (b) C-16 in comment mode a drag selects; Enter opens the window on the words; Save writes sel', async ({
+  test('024-AC-004 (b) C-16 in comment mode a drag selects; Enter opens the Selection menu, whose Comment on selection opens the window on the words; Save writes sel', async ({
     windowWithTestProject,
     appWithTestProject,
     testProject
@@ -114,6 +114,8 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     // A drag is no pick: no window yet.
     await expect(chrome.window()).toHaveCount(0)
     expect(await pressInPage(app, 'Enter', [], TARGET)).toBe(true)
+    // In Select mode Enter on selected words opens the Selection menu; the window opens from its item (#509 D17).
+    await chrome.chooseCommentOnSelection()
     await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Note-SEL-b: name the customers', PAGE, NAME)
 
@@ -138,6 +140,8 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await chrome.modeOn(app, panelId, TARGET)
     await selectWords(app)
     expect(await pressInPage(app, 'Enter', [], TARGET)).toBe(true)
+    // In Select mode Enter on selected words opens the Selection menu; the window opens from its item (#509 D17).
+    await chrome.chooseCommentOnSelection()
     await chrome.saveNewComment('Note-SEL-a1: first', PAGE, NAME)
     // The save reloads the page with its block. Drag only once the reloaded page is the live one
     // (its load is in, and its pin is drawn on #ship): a reload landing mid-gesture (macOS: +577 ms)
@@ -202,6 +206,8 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await chrome.modeOn(app, panelId, TARGET)
     const at = await selectWords(app)
     expect(await pressInPage(app, 'Enter', [], TARGET)).toBe(true)
+    // In Select mode Enter on selected words opens the Selection menu; the window opens from its item (#509 D17).
+    await chrome.chooseCommentOnSelection()
     await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Note-SEL-d09', PAGE, NAME)
     await waitForCommentLoad(app, PAGE, 'page', 1)
@@ -231,7 +237,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Section')
   })
 
-  test('I-13 in comment mode a click on an underline opens that one thread', async ({ windowWithTestProject, appWithTestProject }) => {
+  test('I-13 in comment mode a click on an underline opens the Select menu with Open thread first, which opens that one thread', async ({ windowWithTestProject, appWithTestProject }) => {
     const app = appWithTestProject
     const page = windowWithTestProject
     const preview = new HtmlPreviewPage(page, app)
@@ -251,6 +257,8 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
       await waitForViewShown(app, TARGET)
       expect(await dragInPage(app, { x: from, y }, { x: to, y }, TARGET), 'no preview to drag in').toBe(true)
       expect(await pressInPage(app, 'Enter', [], TARGET)).toBe(true)
+      // In Select mode Enter on selected words opens the Selection menu; the window opens from its item (#509 D17).
+      await chrome.chooseCommentOnSelection()
       await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
       await chrome.saveNewComment(note, PAGE, NAME)
       await waitForCommentLoad(app, PAGE, 'page', count)
@@ -260,6 +268,10 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await comment(far - 60, far + 60, 'Note-SEL-far', 2)
 
     expect(await mouseAt(app, { x: far, y }, 'left', TARGET), 'no preview to click').toBe(true)
+    // In Select mode a click is the Select menu (#509 D17); on commented words Open thread comes first (M33).
+    await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
+    await expect(chrome.menu().getByRole('menuitem').first()).toHaveAttribute('data-testid', TEST_IDS.COMMENT_MENU_OPEN_THREAD)
+    await chrome.menu().getByTestId(TEST_IDS.COMMENT_MENU_OPEN_THREAD).click()
     await expect(chrome.window()).toContainText('Note-SEL-far', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).not.toContainText('Note-SEL-near')
   })
@@ -275,6 +287,8 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await chrome.modeOn(app, panelId, TARGET)
     await selectWords(app)
     expect(await pressInPage(app, 'Enter', [], TARGET)).toBe(true)
+    // In Select mode Enter on selected words opens the Selection menu; the window opens from its item (#509 D17).
+    await chrome.chooseCommentOnSelection()
     await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Note-SEL-k20', PAGE, NAME)
     await waitForCommentLoad(app, PAGE, 'page', 1)

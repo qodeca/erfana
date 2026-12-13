@@ -69,6 +69,8 @@ export interface BrowserTestHook extends BrowserProbeHook {
   exec(tabId: string, code: string): Promise<unknown>
   /** Move the pointer to page CSS px (`x`, `y`). */
   move(tabId: string, x: number, y: number): void
+  /** Page CSS px (`x`, `y`) in the view's DIP, which raw `sendInputEvent` takes: zoom and shrink-to-fit applied, rounded. */
+  toView(tabId: string, x: number, y: number): { x: number; y: number }
   /** Move, press and release the left button at page CSS px (`x`, `y`). */
   click(tabId: string, x: number, y: number): void
   /** Click the centre of the first element `selector` matches; resolves its CSS-px centre. */
@@ -153,6 +155,7 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
       const browserTab = tab(tabId)
       browserTab.contents.sendInputEvent({ type: 'mouseMove', ...toViewPoint(browserTab, x, y) })
     },
+    toView: (tabId, x, y) => toViewPoint(tab(tabId), x, y),
     click,
     clickSelector: async (tabId, selector) => {
       const centre = (await boundedExec(

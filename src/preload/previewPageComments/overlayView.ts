@@ -8,9 +8,9 @@
  *   flipped below at the viewport top, clamped sideways;
  * - one speech-bubble pin per commented element (`pins.ts`);
  * - transparent click-shields over iframes that are not commentable inside;
- * - in the top frame in comment mode, the 2 px mode frame and the
- *   "Comment mode · Esc to leave" tab, which moves to the bottom edge while
- *   the pointer is near the top;
+ * - in the top frame in Select mode, the 2 px mode frame and the
+ *   "Select mode · {target} · Esc to leave" tab, which moves to the bottom
+ *   edge while the pointer is near the top;
  * - the reveal flash (a static highlight, so reduced motion needs nothing);
  * - comment marks over the words comments are about (spec 024 C-12), which
  *   take clicks only in comment mode (C-17);
@@ -37,7 +37,7 @@ import { drawPin, showText, type PinPlacement } from './pins'
 import type { MarkPlacement } from './marks'
 import { NO_HOVER, type LinkedHover } from './overlayHits'
 import { boxOf, outlineBox, type Box, type Viewport } from './geometry'
-import { labelOf, type LabelParts, type LabelSuffix } from './label'
+import { labelOf, labelText, type LabelParts, type LabelSuffix } from './label'
 import { isAltHeld } from './altHold'
 
 /** The outlined element, already clipped and snapped. */
@@ -93,12 +93,34 @@ export interface ViewModel {
 export const COMMENT_BUTTON_TEXT = 'Comment'
 
 /**
- * The text of the mode tab (§10.10). Differences table A-03: both previews
- * read "Comment mode · Esc to leave" before a target is outlined; the HTML
- * Preview names its target in the floating label instead (D-05), so its tab
- * keeps this text.
+ * The text of the mode tab (§10.10; #507 D20): Select mode's page label, the
+ * sentence `shared/selectMode/selectModeCopy` `selectModeLabel('page')` words
+ * for all three tabs. A literal, because the sealed overlay imports only its
+ * own folder and the overlay core (ADR 0006); `overlayView.test.ts` pins it
+ * to that function. With an element outlined the tab names it too
+ * ({@link modeTabText}, #507 "Mode label", QG-9 F9). While a menu or the
+ * prompt dialog is open the page is hidden behind its still frame, so the
+ * renderer draws those labels over the still.
  */
-export const MODE_TAB_TEXT = 'Comment mode · Esc to leave'
+export const MODE_TAB_TEXT = 'Select mode · Esc to leave'
+
+/** The separator between the mode tab's clauses (`selectModeCopy`'s `SELECT_LABEL_SEPARATOR`). */
+const MODE_TAB_SEPARATOR = ' · '
+
+/**
+ * The mode tab's text with `target` outlined: `selectModeLabel('page', target)`
+ * in the sealed overlay's own words (`overlayView.test.ts` pins the two
+ * together). The target is the outline label's plain words; a blank one, or
+ * none, leaves {@link MODE_TAB_TEXT}.
+ *
+ * @param target - The outlined element's label words, or `null` with nothing outlined.
+ * @returns e.g. "Select mode · Section · “Buy now” · Esc to leave".
+ */
+export function modeTabText(target: string | null): string {
+  const named = target?.trim() ?? ''
+  if (named === '') return MODE_TAB_TEXT
+  return ['Select mode', named, 'Esc to leave'].join(MODE_TAB_SEPARATOR)
+}
 
 /** Gap between an element and its label. */
 const LABEL_GAP_PX = 2
@@ -208,6 +230,7 @@ export class OverlayView {
   render(model: ViewModel, viewport: Viewport): void {
     shown(this.frame, model.indicator.visible)
     shown(this.tab, model.indicator.visible)
+    showText(this.tab, modeTabText(model.outline === null ? null : labelText(model.outline.label)))
     this.tab.classList.toggle('erf-hpc-tab--bottom', model.indicator.bottom)
     this.renderShields(model.shields)
     shown(this.flash, model.flash !== null)

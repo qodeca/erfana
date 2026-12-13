@@ -7,7 +7,7 @@ vi.mock('../utils/mainClock', () => ({ mainClock: { now: () => Date.UTC(2026, 10
 
 import type { BrowserRuntime } from '../services/browser/browserAppSetup'
 import { PickBench, PickFaults } from '../services/browser/pick/pickSupport'
-import { BAND_DRAW_RECORDS, createBrowserPickTestHook } from './browserPickHook'
+import { BAND_DRAW_RECORDS, createBrowserPickTestHook, SEND_ORDER_RECORDS } from './browserPickHook'
 
 function runtime() {
   const tab = { id: 'browser-tab-1', contents: { capturePage: vi.fn(async () => ({ toPNG: () => Buffer.from('png bytes') })) } }
@@ -16,7 +16,7 @@ function runtime() {
     index: 2,
     firstIndex: 3,
     summary: () => ({ name: 'span#a' }),
-    afterNavigation: false,
+    afterNavigation: null,
     written: ['a.md'],
     moment: { pickPoint: { x: 1, y: 2 } }
   }
@@ -36,7 +36,8 @@ function runtime() {
     faults: new PickFaults(),
     bench: new PickBench(),
     store: { expire },
-    bandDrawn: null as ((tabId: string, box: unknown, state: { strips: readonly unknown[] }) => void) | null
+    bandDrawn: null as ((tabId: string, box: unknown, state: { strips: readonly unknown[] }) => void) | null,
+    cdpSent: null as ((tabId: string, method: string, sessionKey: string) => void) | null
   }
   const rt = { tabs: { list: () => [tab] }, picks } as unknown as BrowserRuntime
   return { rt, pick, picks, expire }
@@ -51,7 +52,7 @@ describe('createBrowserPickTestHook', () => {
     expect(hook.state('browser-tab-1')).toEqual({
       active: true,
       frozen: false,
-      capture: { id: 'c'.repeat(32), index: 2, firstIndex: 3, summary: { name: 'span#a' }, afterNavigation: false, written: ['a.md'], pickPoint: { x: 1, y: 2 } }
+      capture: { id: 'c'.repeat(32), index: 2, firstIndex: 3, summary: { name: 'span#a' }, afterNavigation: null, written: ['a.md'], pickPoint: { x: 1, y: 2 } }
     })
     pick.highlight.record = null
     pick.capture = null
@@ -78,7 +79,7 @@ describe('createBrowserPickTestHook', () => {
   it('025-AC-034 sets and clears the live outline’s test colours, reads the band as drawn, and gives the page as painted now', async () => {
     const { rt, picks, pick } = runtime()
     const hook = createBrowserPickTestHook(() => rt)
-    const pair = { ink: { r: 255, g: 0, b: 255, a: 1 }, paper: { r: 255, g: 255, b: 0, a: 1 } }
+    const pair = { line: { r: 255, g: 0, b: 255, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }
     hook.setHighlightColours(pair)
     expect(picks.faults.highlightColours()).toEqual(pair)
     hook.setHighlightColours(null)
@@ -87,7 +88,7 @@ describe('createBrowserPickTestHook', () => {
     hook.resetFaults()
     expect(picks.faults.highlightColours()).toBeNull()
     expect(hook.band('browser-tab-1')).toBeNull()
-    const state = { bounds: { x: 1, y: 2, width: 3, height: 4 }, strips: [{ tone: 'ink', rect: { x: 0, y: 0, width: 3, height: 1 } }], colours: { ink: '#ff00ff', paper: '#ffff00' } }
+    const state = { bounds: { x: 1, y: 2, width: 3, height: 4 }, strips: [{ tone: 'line', rect: { x: 0, y: 0, width: 3, height: 1 } }], colours: { line: '#ff00ff', fill: '#ffffff00' } }
     pick.highlight.band = state
     const read = hook.band('browser-tab-1')
     expect(read).toEqual(state)
@@ -161,7 +162,52 @@ describe('createBrowserPickTestHook', () => {
     }
   })
 
+  it('plan D10 logs the page functions, Debugger.pause and Debugger.resume per tab in send order, from the latest recordSendOrder on', () => {
+    const { rt, picks } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    expect(picks.cdpSent).toBeNull()
+    hook.recordSendOrder()
+    const send = picks.cdpSent!
+    send('browser-tab-1', 'DOM.describeNode', '')
+    send('browser-tab-1', 'Runtime.callFunctionOn', '')
+    send('browser-tab-2', 'Runtime.evaluate', 'S2')
+    send('browser-tab-1', 'Debugger.enable', '')
+    send('browser-tab-1', 'Debugger.pause', '')
+    send('browser-tab-1', 'Debugger.pause', 'S1')
+    send('browser-tab-1', 'Runtime.releaseObjectGroup', '')
+    send('browser-tab-1', 'Debugger.resume', '')
+    send('browser-tab-1', 'Runtime.evaluate', 'S1')
+    const order = hook.sendOrder('browser-tab-1')
+    expect(order).toEqual([
+      { method: 'Runtime.callFunctionOn', sessionKey: '' },
+      { method: 'Debugger.pause', sessionKey: '' },
+      { method: 'Debugger.pause', sessionKey: 'S1' },
+      { method: 'Debugger.resume', sessionKey: '' },
+      { method: 'Runtime.evaluate', sessionKey: 'S1' }
+    ])
+    expect(hook.sendOrder('browser-tab-2')).toEqual([{ method: 'Runtime.evaluate', sessionKey: 'S2' }])
+    expect(hook.sendOrder('browser-tab-9')).toEqual([])
+    // Copies: the hook's own record cannot be changed from outside.
+    ;(order[0] as { method: string }).method = 'changed'
+    expect(hook.sendOrder('browser-tab-1')[0].method).toBe('Runtime.callFunctionOn')
+    // A new recording forgets the earlier commands.
+    hook.recordSendOrder()
+    expect(hook.sendOrder('browser-tab-1')).toEqual([])
+  })
+
+  it('plan D10 keeps the latest SEND_ORDER_RECORDS commands, oldest dropped first', () => {
+    const { rt, picks } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    hook.recordSendOrder()
+    for (let i = 0; i < SEND_ORDER_RECORDS + 1; i++) picks.cdpSent!('browser-tab-1', 'Runtime.evaluate', String(i))
+    const order = hook.sendOrder('browser-tab-1')
+    expect(order).toHaveLength(SEND_ORDER_RECORDS)
+    expect(order[0].sessionKey).toBe('1')
+    expect(order.at(-1)?.sessionKey).toBe(String(SEND_ORDER_RECORDS))
+  })
+
   it('throws for a missing runtime, an unknown tab and a tab without a pick pipeline', () => {
+    expect(() => createBrowserPickTestHook(() => null).recordSendOrder()).toThrow('The browser runtime is not installed')
     expect(() => createBrowserPickTestHook(() => null).recordBandDraws()).toThrow('The browser runtime is not installed')
     expect(() => createBrowserPickTestHook(() => null).highlight('browser-tab-1')).toThrow('The browser runtime is not installed')
     const { rt, picks } = runtime()

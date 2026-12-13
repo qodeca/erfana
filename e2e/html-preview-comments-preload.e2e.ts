@@ -346,7 +346,8 @@ test.describe('HTML Preview comments – preload (P4 exit)', () => {
       .toBe('[true]')
 
     const pick = await pickAt(appWithTestProject, 'written', target)
-    expect(pick.payload).toMatchObject({ kind: 'open', via: 'pointer' })
+    // A Select-mode click is a menu pick (#509 D17).
+    expect(pick.payload).toMatchObject({ kind: 'menu', via: 'pointer' })
     // Written by the page, so it carries no token.
     expect(pick.payload.token).toBeUndefined()
     expect(await preview.eval('String(window.__clicked === true)', target)).toBe('false')
@@ -364,6 +365,6 @@ test.describe('HTML Preview comments – preload (P4 exit)', () => {
 
     await enterStubCommentMode(appWithTestProject, target)
     const pick = await pickAt(appWithTestProject, 'when', target)
-    expect(pick.payload).toMatchObject({ kind: 'open', token: tokenOn(load, 'when') })
+    expect(pick.payload).toMatchObject({ kind: 'menu', token: tokenOn(load, 'when') })
   })
 })

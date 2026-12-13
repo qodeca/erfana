@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { accentRgb, COMMENT_OVERLAY_THEME, type CommentOverlayTheme } from './commentOverlayTheme'
+import { accentRgb, COMMENT_OVERLAY_THEME, selectRgb, type CommentOverlayTheme } from './commentOverlayTheme'
 import { addCounts, countsOf, groupPins, NO_COUNTS, threadsOfWords } from './commentPins'
 import type { AnchorSelection } from '../../../../shared/comments/anchorSel'
 import type { CommentLoadView } from './ElementTokenTable'
@@ -103,7 +103,9 @@ describe('COMMENT_OVERLAY_THEME', () => {
     space1: '--space-1',
     space2: '--space-2',
     space4: '--space-4',
-    leading: '--leading-snug'
+    leading: '--leading-snug',
+    select: '--color-brand-violet-active',
+    selectFill: '--color-brand-violet-muted'
   }
 
   it.each(Object.entries(mapping))('%s mirrors %s', (key, cssName) => {
@@ -119,6 +121,11 @@ describe('COMMENT_OVERLAY_THEME', () => {
   it('accentRgb reads the accent as three channels', () => {
     expect(accentRgb()).toEqual([0xa0, 0xa8, 0xff])
     expect(accentRgb({ ...COMMENT_OVERLAY_THEME, accent: '#010203' })).toEqual([1, 2, 3])
+  })
+
+  it('#507 selectRgb reads the Select line as three channels – what the fresh still\'s ring check looks for', () => {
+    expect(selectRgb()).toEqual([0x76, 0x80, 0xff])
+    expect(selectRgb({ ...COMMENT_OVERLAY_THEME, select: '#010203' })).toEqual([1, 2, 3])
   })
 })
 

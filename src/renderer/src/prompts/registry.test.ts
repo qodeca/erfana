@@ -13,10 +13,10 @@ describe('Template Registry', () => {
   // The registry is built at module load time, so we test the actual registry
 
   describe('Registry Initialization', () => {
-    it('should load all 18 templates (markdown-preview + editor + browser prompts)', () => {
+    it('should load all 22 templates (markdown-preview + editor + browser + html-preview prompts)', () => {
       const allPrompts = getAllPrompts()
 
-      expect(allPrompts.length).toBe(18)
+      expect(allPrompts.length).toBe(22)
 
       const ids = getAllPromptIds()
       // Markdown-preview prompts
@@ -40,12 +40,17 @@ describe('Template Registry', () => {
       expect(ids).toContain('browser-ask')
       expect(ids).toContain('browser-change')
       expect(ids).toContain('browser-prompt')
+      // HTML preview prompts (#509)
+      expect(ids).toContain('html-preview-explain')
+      expect(ids).toContain('html-preview-ask')
+      expect(ids).toContain('html-preview-change')
+      expect(ids).toContain('html-preview-prompt')
     })
 
     it('should build PROMPT_REGISTRY with correct structure', () => {
       expect(PROMPT_REGISTRY).toBeDefined()
       expect(typeof PROMPT_REGISTRY).toBe('object')
-      expect(Object.keys(PROMPT_REGISTRY).length).toBe(18)
+      expect(Object.keys(PROMPT_REGISTRY).length).toBe(22)
     })
 
     it('should log correct count to console on module load', () => {
@@ -53,7 +58,7 @@ describe('Template Registry', () => {
       // The actual log happens when the module first loads, so we just verify
       // the registry matches the expected count
       const count = getAllPrompts().length
-      expect(count).toBe(18)
+      expect(count).toBe(22)
     })
   })
 
@@ -109,7 +114,7 @@ describe('Template Registry', () => {
       const prompts = getAllPrompts()
 
       expect(Array.isArray(prompts)).toBe(true)
-      expect(prompts.length).toBe(18)
+      expect(prompts.length).toBe(22)
     })
 
     it('should return configs with correct structure', () => {
@@ -133,7 +138,7 @@ describe('Template Registry', () => {
       const ids = getAllPromptIds()
 
       expect(Array.isArray(ids)).toBe(true)
-      expect(ids.length).toBe(18)
+      expect(ids.length).toBe(22)
 
       ids.forEach((id) => {
         expect(typeof id).toBe('string')
@@ -223,6 +228,12 @@ describe('Template Registry', () => {
 
       // Should be last in sorted array
       expect(prompts[prompts.length - 1].id).toBe('prompt')
+    })
+
+    it('should list the four html-preview prompts in order (#509)', () => {
+      const prompts = getPromptsForArea('html-preview')
+      expect(prompts.map((p) => p.id)).toEqual(['html-preview-explain', 'html-preview-ask', 'html-preview-change', 'html-preview-prompt'])
+      expect(prompts.map((p) => p.label)).toEqual(['Explain', 'Ask…', 'Change…', 'Prompt…'])
     })
 
     it('should return empty array for non-existent area', () => {

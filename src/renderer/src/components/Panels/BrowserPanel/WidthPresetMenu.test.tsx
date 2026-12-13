@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { WidthPresetMenu, widthMenuItems } from './WidthPresetMenu'
+import { WidthPresetMenu, presetText, widthButtonName, widthMenuItems } from './WidthPresetMenu'
 
 let portalRoot: HTMLDivElement
 beforeEach(() => {
@@ -65,13 +65,15 @@ describe('widthMenuItems (025-FR-012)', () => {
 })
 
 describe('WidthPresetMenu', () => {
-  it('names the button after the preset and opens the menu, which closes after a choice', () => {
+  it('#508 names the icon-only button with the preset and its width, and opens the menu, which closes after a choice', () => {
     const choose = vi.fn()
     render(<WidthPresetMenu preset="tablet" onChoose={choose} />)
-    const button = screen.getByRole('button', { name: 'Page width: Tablet width (768px)' })
+    const button = screen.getByRole('button', { name: 'Page width: Tablet width, 768px' })
     expect(button).toHaveAttribute('aria-haspopup', 'menu')
     expect(button).toHaveAttribute('aria-expanded', 'false')
-    expect(button).toHaveTextContent('Tablet width (768px)')
+    // Icon only: the preset's words are in the name and the tooltip, never drawn on the button (#508).
+    expect(button).toHaveTextContent('')
+    expect(button.querySelector('svg.lucide-tablet')).not.toBeNull()
     fireEvent.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
     // The current choice is exposed, not only drawn (menuitemradio, aria-checked).
@@ -81,14 +83,22 @@ describe('WidthPresetMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('#497 shows the shrink-to-fit scale and says it in the name and the tooltip; nothing at scale 1', () => {
+  it('#497 #508 says the shrink-to-fit scale in the name and the tooltip, never as text on the button; nothing at scale 1', () => {
     const { rerender } = render(<WidthPresetMenu preset="tablet" fitScale={300 / 768} onChoose={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Page width: Tablet width (768px), scaled to 39%' })
-    expect(button).toHaveTextContent('39%')
-    expect(button).toHaveAttribute('data-tip', 'Page width: Tablet width (768px)\nScaled to 39% to fit the panel')
-    expect(button).toHaveAttribute('aria-description', 'Page width: Tablet width (768px) – Scaled to 39% to fit the panel')
+    const button = screen.getByRole('button', { name: 'Page width: Tablet width, 768px, 39%' })
+    expect(button).toHaveTextContent('')
+    expect(button).toHaveAttribute('data-tip', 'Page width: Tablet width, 768px, 39%')
+    expect(button).toHaveAttribute('aria-description', 'Page width: Tablet width, 768px, 39%')
     rerender(<WidthPresetMenu preset="tablet" onChoose={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Page width: Tablet width (768px)' })).not.toHaveTextContent('%')
+    expect(screen.getByRole('button', { name: 'Page width: Tablet width, 768px' })).toBeInTheDocument()
+  })
+
+  it('#508 words the name as the issue does: preset, width, scale, then ", width only"', () => {
+    expect(widthButtonName('phoneLandscape', 72, undefined)).toBe('Page width: Phone landscape, 844px, 72%')
+    expect(widthButtonName('phoneLandscape', 72, 'widthOnly')).toBe('Page width: Phone landscape, 844px, 72%, width only')
+    expect(widthButtonName('full', null, undefined)).toBe('Page width: Full width')
+    expect(presetText('tabletLandscape')).toBe('Tablet landscape, 1024px')
+    expect(presetText('full')).toBe('Full width')
   })
 
   it('#499 aria-disabled while a pick menu or dialog is open: reached by the keyboard, opens nothing, says why', () => {
@@ -96,7 +106,7 @@ describe('WidthPresetMenu', () => {
     const still = { open: vi.fn(), close: vi.fn(), active: false }
     render(<WidthPresetMenu preset="phone" onChoose={choose} still={still as never} disabled />)
     // The accessible name carries the reason, so a screen reader says why it does nothing.
-    const button = screen.getByRole('button', { name: 'Page width: Phone width (390px). Close the menu to change the page width' })
+    const button = screen.getByRole('button', { name: 'Page width: Phone width, 390px. Close the menu to change the page width' })
     expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).not.toBeDisabled()
     button.focus()
@@ -137,10 +147,10 @@ describe('WidthPresetMenu', () => {
   it('#499 addition names the preset on the tooltip\'s first line for all five, and turns the icon for the landscape ones', () => {
     for (const [preset, label, turned] of [
       ['full', 'Full width', false],
-      ['phone', 'Phone width (390px)', false],
-      ['phoneLandscape', 'Phone landscape (844px)', true],
-      ['tablet', 'Tablet width (768px)', false],
-      ['tabletLandscape', 'Tablet landscape (1024px)', true]
+      ['phone', 'Phone width, 390px', false],
+      ['phoneLandscape', 'Phone landscape, 844px', true],
+      ['tablet', 'Tablet width, 768px', false],
+      ['tabletLandscape', 'Tablet landscape, 1024px', true]
     ] as const) {
       const { unmount } = render(<WidthPresetMenu preset={preset} onChoose={vi.fn()} />)
       const button = screen.getByRole('button', { name: `Page width: ${label}` })
@@ -152,8 +162,8 @@ describe('WidthPresetMenu', () => {
 
   it('#499 addition names a scaled landscape preset with its percent', () => {
     render(<WidthPresetMenu preset="phoneLandscape" fitScale={0.48} onChoose={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Page width: Phone landscape (844px), scaled to 48%' })
-    expect(button).toHaveAttribute('data-tip', 'Page width: Phone landscape (844px)\nScaled to 48% to fit the panel')
+    const button = screen.getByRole('button', { name: 'Page width: Phone landscape, 844px, 48%' })
+    expect(button).toHaveAttribute('data-tip', 'Page width: Phone landscape, 844px, 48%')
   })
 
   it('#499 addition: the open menu has 5 radios and 2 separators; typeahead P, P, T, T lands on both orientations of each device', () => {
@@ -195,14 +205,14 @@ describe('WidthPresetMenu', () => {
     expect(screen.getByRole('menuitemradio', { name: /^Phone landscape/ })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('#499 shows the "Width only" note when device mode could not start, and says why in the name and tooltip', () => {
+  it('#499 #508 says "width only" in the name and why in the tooltip when device mode could not start – no text on the button', () => {
     const { rerender } = render(<WidthPresetMenu preset="phone" deviceNote="widthOnly" onChoose={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Page width: Phone width (390px), width only' })
-    expect(button).toHaveTextContent('Width only')
-    expect(button).toHaveAttribute('data-tip', 'Page width: Phone width (390px)\nDevice mode could not start – the page is shown at the preset width only')
+    const button = screen.getByRole('button', { name: 'Page width: Phone width, 390px, width only' })
+    expect(button).toHaveTextContent('')
+    expect(button).toHaveAttribute('data-tip', 'Page width: Phone width, 390px, width only\nDevice mode could not start – the page is shown at the preset width only')
     rerender(<WidthPresetMenu preset="phone" deviceNote="widthOnly" fitScale={0.5} onChoose={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Page width: Phone width (390px), scaled to 50%, width only' })).toHaveTextContent('50%')
+    expect(screen.getByRole('button', { name: 'Page width: Phone width, 390px, 50%, width only' })).toHaveTextContent('')
     rerender(<WidthPresetMenu preset="phone" onChoose={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Page width: Phone width (390px)' })).not.toHaveTextContent('Width only')
+    expect(screen.getByRole('button', { name: 'Page width: Phone width, 390px' })).toBeInTheDocument()
   })
 })

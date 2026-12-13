@@ -47,7 +47,7 @@ export interface ExtrasOutlet {
   openLink(url: string): void
   /** Close the tab without asking (Erfana's close). */
   forceClose(): void
-  /** Pick mode, or a pick menu or dialog open: no page menu. */
+  /** Select mode, or a pick menu or dialog open: no page menu. */
   blocked(): boolean
 }
 

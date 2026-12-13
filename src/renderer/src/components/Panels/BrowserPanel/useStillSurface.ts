@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * One Erfana surface of a browser tab that draws over the page area – More,
- * the address suggestions, the target menu – opened over the page's still
+ * the address suggestions, the page-width menu – opened over the page's still
  * image (spec 025, 025-FR-054; ADR 0011 decision 3; design § Layout rules
  * "Popups that would cross into the page area"; commit 19).
  *

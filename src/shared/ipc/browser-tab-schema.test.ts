@@ -20,10 +20,10 @@ import {
   NoticeEventSchema,
   OriginPartsSchema,
   PickEventSchema,
-  RefineRequestSchema,
   ShowDownloadRequestSchema,
   StripEventSchema,
   TabStateEventSchema,
+  TargetStatusRequestSchema,
   TargetStatusResponseSchema,
   WidthPresetRequestSchema,
   WriteCaptureRequestSchema,
@@ -89,12 +89,12 @@ describe('browser-tab request schemas', () => {
     expect(TargetStatusResponseSchema.safeParse({ kind: 'wrapper', process: 'ssh', fresh: true }).success).toBe(true)
   })
 
-  it('accepts refine moves by direction or ancestor index only', () => {
-    const r = (move: unknown): boolean => RefineRequestSchema.safeParse({ tabId: TAB, captureId: CAPTURE, move }).success
-    expect(r('parent')).toBe(true)
-    expect(r({ ancestor: 3 })).toBe(true)
-    expect(r({ ancestor: -1 })).toBe(false)
-    expect(r('sideways')).toBe(false)
+  it('QG-7 SEC-1: a target status request may ask for the send-time read with atSend true, and nothing else', () => {
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1' }).success).toBe(true)
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: true }).success).toBe(true)
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: false }).success).toBe(false)
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: 'yes' }).success).toBe(false)
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: true, fresh: true }).success).toBe(false)
   })
 
   it('requires a bounds rect, seq, ack, visible and clip', () => {
@@ -178,6 +178,32 @@ describe('browser-tab event schemas', () => {
     expect(OriginPartsSchema.safeParse({ kind: 'file' }).success).toBe(true)
     expect(OriginPartsSchema.safeParse({ kind: 'nonWeb', scheme: 'mailto' }).success).toBe(true)
     expect(OriginPartsSchema.safeParse({ ...state.origin, port: '99999x' }).success).toBe(false)
+  })
+
+  it('a page change says whether it was a reload or another address (plan D32), nothing else', () => {
+    const ended = (extra: object): boolean => PickEventSchema.safeParse({ tabId: TAB, kind: 'ended', reason: 'pageChanged', ...extra }).success
+    expect(ended({})).toBe(true)
+    expect(ended({ navigation: 'reload' })).toBe(true)
+    expect(ended({ navigation: 'elsewhere' })).toBe(true)
+    expect(ended({ navigation: 'somewhere' })).toBe(false)
+    expect(ended({ navigation: true })).toBe(false)
+  })
+
+  it('a captured event may carry the pointer confirm point (plan D12), strict', () => {
+    const base = { tabId: TAB, kind: 'captured', captureId: CAPTURE, still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary: { name: 'a', size: '1 × 1', ancestors: [], box: { x: 0, y: 0, width: 1, height: 1 }, atTop: false, atStart: true, gone: false, changedAfterPick: false } }
+    expect(PickEventSchema.safeParse(base).success).toBe(true)
+    expect(PickEventSchema.safeParse({ ...base, pickPoint: { x: 12, y: 40 } }).success).toBe(true)
+    expect(PickEventSchema.safeParse({ ...base, pickPoint: { x: 12, y: 40, z: 1 } }).success).toBe(false)
+    expect(PickEventSchema.safeParse({ ...base, pickPoint: { x: 'left', y: 40 } }).success).toBe(false)
+  })
+
+  it('a highlight may say a key put it there (byKey, plan D30): true or absent, nothing else', () => {
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: 'span 4 × 4' }).success).toBe(true)
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: 'span 4 × 4', byKey: true }).success).toBe(true)
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: null, byKey: true }).success).toBe(true)
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: 'span', byKey: false }).success).toBe(false)
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: 'span', byKey: 'yes' }).success).toBe(false)
+    expect(PickEventSchema.safeParse({ tabId: TAB, kind: 'highlight', label: 'span', byPointer: true }).success).toBe(false)
   })
 
   it('validates pick, strip and find events', () => {

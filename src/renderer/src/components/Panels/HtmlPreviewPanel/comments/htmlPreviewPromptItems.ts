@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * The HTML Preview's prompt items in the Select menu (#509; plan S8c, D18,
+ * D25, D33): Explain, Ask…, Change… and Prompt…, from the `html-preview`
+ * prompt area in template order.
+ *
+ * - **Explain** sends at once; the others ask for the instruction first in the
+ *   shared, modal prompt dialog (`showPrompt`), as the Markdown Preview's do.
+ * - The variables are the page's file (main's project path) and the pick's
+ *   prompt facts – its DOM path and an outer-HTML excerpt – which
+ *   `executePromptTemplate` fences as untrusted page text before rendering.
+ *   The facts are never shown in the menu or said in an announcement (M4).
+ * - Every send goes through `sendPreviewPrompt`: the shell guard first, then
+ *   one bracketed paste to the most recently focused terminal, never
+ *   submitted (`autoExecute: false`); success says "Sent {action} to
+ *   {terminal}" in the tab's polite region, a failure is a toast.
+ * - A pick with no prompt facts (a frame the page could not describe) keeps
+ *   the items, disabled, with their reason – the Menu card's described item.
+ *
+ * Whatever the end – sent, cancelled, refused, failed – `onDone` runs once,
+ * so the layer can hand native focus back to the page (F9).
+ *
+ * @module HtmlPreviewPanel/comments/htmlPreviewPromptItems
+ */
+import { getPromptsForArea } from '../../../../prompts/registry'
+import type { PromptConfig, PromptVariables } from '../../../../prompts/types'
+import { logger } from '../../../../utils/logger'
+import { TEXT_INPUT_LIMITS } from '../../../../../../shared/constants'
+import { TEST_IDS } from '../../../../constants/testids'
+import type { ContextMenuItem } from '../../../ContextMenu/ContextMenu'
+import { sendPreviewPrompt, type PreviewPromptSendRequest } from '../../../ContextMenu/previewPromptSend'
+import type { PromptDialogConfig } from '../../../Dialog/types'
+import type { ElementDraft } from '../../../Comments/commentWindowTypes'
+
+/** The prompt area whose items the HTML Preview's Select menu shows. */
+export const HTML_PREVIEW_PROMPT_AREA = 'html-preview'
+
+/** Why the prompt items are disabled for a pick the page could not describe. */
+export const PROMPTS_UNAVAILABLE_REASON = "Erfana can't describe this element to an agent."
+
+/** What the prompt items need from the tab. */
+export interface HtmlPreviewPromptContext {
+  /** The Select menu's pick: its file and prompt facts. */
+  readonly menu: ElementDraft
+  /** The shared prompt dialog (`useDialog().showPrompt`); absent, the items that need input are disabled. */
+  readonly showPrompt?: (config: Omit<PromptDialogConfig, 'id'>) => Promise<string | null>
+  /** "Send anyway?" for the shell guard (`useDialog().showConfirm`). */
+  readonly confirm: PreviewPromptSendRequest['confirm']
+  /** Says a sentence in the tab's polite region. */
+  readonly announce: (text: string) => void
+  /** The prompt dialog opened (`true`) or closed (`false`): the label over the still follows it. */
+  readonly onDialog?: (open: boolean) => void
+  /** The flow ended, however: focus goes back to the page. */
+  readonly onDone: () => void
+  /** The send; the real one by default (tests inject). */
+  readonly send?: (request: PreviewPromptSendRequest) => Promise<unknown>
+}
+
+/** The variables of one pick, or `null` when the page gave no DOM path. */
+export function htmlPreviewPromptVariables(menu: ElementDraft, userInput?: string): PromptVariables | null {
+  const facts = menu.promptFacts
+  if (facts === undefined) return null
+  // The html-preview templates read neither the selection nor the document: the page is described by its facts.
+  return {
+    selectedText: '',
+    fullDocument: '',
+    filePath: menu.filePath,
+    domPath: facts.domPath,
+    ...(facts.outerHtml === '' ? {} : { outerHtmlExcerpt: facts.outerHtml }),
+    ...(userInput === undefined ? {} : { userInput })
+  }
+}
+
+/** The instruction for a prompt that needs one, or `null` when the reader cancelled. */
+async function askInstruction(prompt: PromptConfig, ctx: HtmlPreviewPromptContext): Promise<string | null> {
+  if (ctx.showPrompt === undefined) return null
+  ctx.onDialog?.(true)
+  try {
+    const answer = await ctx.showPrompt({
+      title: prompt.inputLabel ?? 'What would you like to do?',
+      message: '',
+      inputLabel: 'Your input:',
+      inputPlaceholder: prompt.inputPlaceholder ?? 'Enter your instructions or question here...',
+      minLength: TEXT_INPUT_LIMITS.MIN_LENGTH,
+      maxLength: TEXT_INPUT_LIMITS.MAX_LENGTH
+    })
+    return answer === null || answer.trim() === '' ? null : answer
+  } finally {
+    ctx.onDialog?.(false)
+  }
+}
+
+/** One prompt, from its item to its end. */
+async function runPrompt(prompt: PromptConfig, ctx: HtmlPreviewPromptContext): Promise<void> {
+  try {
+    const userInput = prompt.requiresInput === true ? await askInstruction(prompt, ctx) : undefined
+    if (userInput === null) return
+    const variables = htmlPreviewPromptVariables(ctx.menu, userInput)
+    if (variables === null) return
+    await (ctx.send ?? sendPreviewPrompt)({ promptId: prompt.id, variables, confirm: ctx.confirm, announce: ctx.announce })
+  } finally {
+    ctx.onDone()
+  }
+}
+
+/**
+ * The Select menu's prompt items for one pick.
+ *
+ * @param ctx - {@link HtmlPreviewPromptContext}
+ * @returns Explain, Ask…, Change…, Prompt…, in template order.
+ */
+export function htmlPreviewPromptItems(ctx: HtmlPreviewPromptContext): Array<ContextMenuItem & { readonly iconName: string }> {
+  const described = ctx.menu.promptFacts !== undefined
+  return getPromptsForArea(HTML_PREVIEW_PROMPT_AREA).map(prompt => {
+    const needsDialog = prompt.requiresInput === true && ctx.showPrompt === undefined
+    const disabled = !described || needsDialog
+    return {
+      label: prompt.label,
+      // The icon's registry name; the layer draws it (one renderer of registry icons per menu).
+      iconName: prompt.icon,
+      testId: `${TEST_IDS.COMMENT_MENU_PROMPT}-${prompt.id}`,
+      disabled,
+      ...(described ? {} : { reason: PROMPTS_UNAVAILABLE_REASON }),
+      // The send reports its own failures (a toast); anything that still escapes is logged, never the page's facts.
+      action: () =>
+        void runPrompt(prompt, ctx).catch((error: unknown) => {
+          logger.error('HTML preview prompt failed', error instanceof Error ? error : new Error(String(error)), { promptId: prompt.id })
+        })
+    }
+  })
+}
+

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser pick and send, renderer UI (spec 025 commit 19): the pick
- * row and its toggle, the prompt-actions panel over the page's still image,
- * Esc, the target chooser, the shell guard's banner, and the still image
- * under More and the address suggestions (ADR 0011).
+ * Built-in browser Select mode and send, renderer UI (spec 025; #509): the
+ * pick row and its toggle, the Select menu over the page's still image, Esc,
+ * the prompt dialog, the shell guard's banner in it, More's Open last
+ * capture, and the still image under More and the address suggestions
+ * (ADR 0011).
  *
  * Driven through Erfana's DOM (`BrowserPickUi`); the page's pointer and keys
  * through the main-side input hooks. Condition-based waits only. Each surface
@@ -40,7 +41,7 @@ async function loadPage(panel: BrowserPanelUi, url: string): Promise<void> {
 }
 
 test.describe('built-in browser pick and send (renderer UI)', () => {
-  test('the pick row toggles pick mode; a pick opens the panel over the still image; Esc closes it and picking goes on', async ({
+  test('the pick row toggles Select mode; a pick opens the Select menu over the still image; Esc closes it and Select mode goes on', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -55,14 +56,14 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await expect(pick.pickButton).not.toHaveAttribute('aria-disabled', 'true')
     await pick.pickButton.click()
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'true')
-    await expect(pick.status).toContainText('Picking')
+    await expect(pick.statusItem('select')).toHaveText('Select mode · Esc to leave')
     await shot(windowWithTestProject, 'pick-row-on')
 
     await pick.confirm('#save-label', 'span#save-label ')
     await expect(pick.still).toBeVisible()
-    await expect(pick.actions.getByRole('navigation', { name: 'Element path' })).toContainText('span#save-label')
+    await expect(pick.chip).toContainText('span#save-label, ')
     await expect(pick.action('Explain')).toBeFocused()
-    await shot(windowWithTestProject, 'pick-panel-over-still')
+    await shot(windowWithTestProject, 'select-menu-over-still')
 
     await windowWithTestProject.keyboard.press('Escape')
     await expect(pick.actions).toHaveCount(0, { timeout: WAIT_MS })
@@ -72,7 +73,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('Ask… opens the dialog in place of the panel; Back returns; the target chooser lists the terminal; a send to a non-agent shows the guard', async ({
+  test('Ask… opens the dialog in place of the menu; More lists Open last capture, disabled before a send; Explain toward a non-agent opens the field-less guard dialog', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -82,13 +83,11 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     const pick = new BrowserPickUi(panel, appWithTestProject)
     await loadPage(panel, browserServers.sites.static.url('/elements.html'))
 
-    await pick.target.click()
-    const menu = panel.menu('Target terminal')
+    await panel.tool('More').click()
+    const menu = panel.menu('More')
     await expect(menu).toBeVisible()
-    await expect(menu.getByRole('menuitem', { name: 'Open last capture' })).toHaveAttribute('aria-disabled', 'true')
-    await expect(pick.still).toBeVisible()
-    await expect(menu).toHaveCSS('opacity', '1')
-    await shot(windowWithTestProject, 'pick-target-menu')
+    await expect(menu.getByRole('menuitem', { name: /^Open last capture/ })).toHaveAttribute('aria-disabled', 'true')
+    await expect(menu).toContainText('Nothing sent from this browser tab yet')
     await windowWithTestProject.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
@@ -98,21 +97,24 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await pick.action('Ask').click()
     await expect(pick.dialog).toBeVisible()
     await expect(pick.actions).toHaveCount(0)
+    // Non-modal (plan D9): no aria-modal.
+    await expect(pick.dialog).not.toHaveAttribute('aria-modal')
     const field = pick.dialog.getByRole('textbox', { name: 'Your question' })
     await expect(field).toBeFocused()
     await pick.dialog.getByRole('button', { name: 'Send' }).click()
     await expect(pick.dialog.getByRole('alert')).toHaveText('Type your question before sending.')
-    await shot(windowWithTestProject, 'pick-dialog-empty')
-    await pick.dialog.getByRole('button', { name: 'Back to actions' }).click()
-    await expect(pick.actions).toBeVisible()
+    await shot(windowWithTestProject, 'select-dialog-empty')
+    await pick.dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(pick.dialog).toHaveCount(0)
 
-    // The app's terminal (or none) runs no agent: main's guard refuses and the panel keeps the pick.
+    // The app's terminal (or none) runs no agent: main's guard refuses, and the field-less dialog says so (plan D31).
+    await pick.confirm('#save-label', 'span#save-label ')
     await pick.action('Explain').click()
-    await expect(pick.actions.getByRole('alert')).toContainText(/^No agent is running/, { timeout: WAIT_MS })
-    await expect(pick.actions).toBeVisible()
-    await shot(windowWithTestProject, 'pick-guard')
+    await expect(pick.dialog.getByRole('alert')).toContainText(/^No (agent is running|terminal)/, { timeout: WAIT_MS })
+    await expect(pick.dialog.getByRole('textbox')).toHaveCount(0)
+    await shot(windowWithTestProject, 'select-guard')
     await windowWithTestProject.keyboard.press('Escape')
-    await expect(pick.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await expect(pick.dialog).toHaveCount(0, { timeout: WAIT_MS })
   })
 
   test('More and the address suggestions open over the page\'s still image, which goes when they close', async ({

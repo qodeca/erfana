@@ -243,12 +243,13 @@ export async function confirmPick(flow: PickFlow, page: BrowserPagePage, selecto
   await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
 }
 
-/** Send Explain from the open pick panel; the new context file once it is written, after pick mode ended. */
+/** Send Explain from the open Select menu; the new context file once it is written and the menu has gone (Select mode stays on, plan D24). */
 export async function explainFromPanel(flow: PickFlow, projectRoot: string): Promise<SentCapture> {
   const before = await contextFiles(projectRoot)
   await flow.action('Explain').click()
-  await expect(flow.status).toContainText('Sent Explain to Terminal', { timeout: PICK_WAIT_MS })
+  await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
   const capture = await newCapture(projectRoot, before)
-  await flow.waitForActive(false)
+  await expect(flow.actions).toHaveCount(0)
+  await flow.waitForActive(true)
   return { text: capture.text, facts: parseContextFile(capture.text).facts, screenshot: capture.screenshot }
 }

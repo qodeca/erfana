@@ -1,7 +1,7 @@
 # ADR 0007: Pick overlay drawn by the engine through the DevTools protocol
 
-- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel (`.local/panel/design-025-adr/`); amended 2026-11-03 for the engine-probe results of commit 8 (decisions 2, 4, 6, 7 and 11) and the owner's answers to Q1, Q2 and Q5; **amended 2026-11-05** (owner, queue item 24): the read-only "covered by" check of 025-FR-035 may hit-test the element drawn on top – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-covered-element-check); **amended 2026-11-05** (owner): the live outline is drawn by Erfana, in ink and paper, on a native surface over the page – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-live-outline-is-drawn-by-erfana); **amended 2026-11-26** (owner, #499): the allow-list gains the device-emulation commands of Phone and Tablet and a three-identity user-agent rule – see [Amendment 2026-11-26](#amendment-2026-11-26-owner-decision-device-emulation-and-three-identities)
-- **Date**: 2026-11-03 (amended 2026-11-05, 2026-11-26 and 2026-11-27)
+- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel (`.local/panel/design-025-adr/`); amended 2026-11-03 for the engine-probe results of commit 8 (decisions 2, 4, 6, 7 and 11) and the owner's answers to Q1, Q2 and Q5; **amended 2026-11-05** (owner, queue item 24): the read-only "covered by" check of 025-FR-035 may hit-test the element drawn on top – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-covered-element-check); **amended 2026-11-05** (owner): the live outline is drawn by Erfana, in ink and paper, on a native surface over the page – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-live-outline-is-drawn-by-erfana); **amended 2026-11-26** (owner, #499): the allow-list gains the device-emulation commands of Phone and Tablet and a three-identity user-agent rule – see [Amendment 2026-11-26](#amendment-2026-11-26-owner-decision-device-emulation-and-three-identities); **amended 2026-12-13** (owner, #507/#509): the live outline is a violet line with a fill in all three tabs – see [Amended 2026-12-13](#amended-2026-12-13-by-507509-the-outline-is-violet-with-a-fill)
+- **Date**: 2026-11-03 (amended 2026-11-05, 2026-11-26, 2026-11-27 and 2026-12-13)
 - **Deciders**: Marcin Obel (owner), Claude Code
 - **Related**: [spec 025](../../specs/spec-t4-025-built-in-browser/requirements/02-requirements.md) 025-FR-025 to 025-FR-029, 025-FR-033, 025-FR-035, 025-FR-038, 025-NFR-001, 025-NFR-004 · [solution design](../../specs/spec-t4-025-built-in-browser/architecture/001-solution-design.md) § 4, § 5, § 11 Q1–Q2 · [ADR 0005](./0005-sub-frame-preload-one-receive-channel.md) · [ADR 0008](./0008-freeze-with-debugger-pause-after-capture.md) · [design note](../designs/browser/README.md) § Pick overlay and label
 
@@ -123,6 +123,23 @@ Electron 44 gives main three tools:
 - **Rotation.** A rotate sends the partner's metrics, `Emulation.resetPageScaleFactor` after them, and the same identity again, as Chrome's `DeviceModeModel` does; touch and the safe area are not re-sent. When the values in force are not known (DevTools open, a failed check, a timed-out command outstanding), the full set of a profile's commands is sent in place instead. Neither reloads.
 
 **Why.** The pinned set grows by two rows and keeps the one rule: nothing is sent that is not built into the app. Keeping the identities at three means the riskier rule – what a site sees as the browser – does not change.
+
+## Amended 2026-12-13 by #507/#509: the outline is violet, with a fill
+
+**Found.** The browser drew its own two-tone ink and paper outline, while the Markdown and HTML previews drew a violet one, and all three showed a crosshair. #507 makes one mechanic, **Select mode** (spec 025-FR-025, 025-FR-026), and the owner decided on 2026-12-12 that it looks the same in all three tabs.
+
+**Decided (owner, 2026-12-12). Decision 6 (the live highlight) now reads:**
+
+- The live outline is a **2px line in `--color-brand-violet-active`** (#7680FF) just outside the element's border box, plus a **muted fill** (`--color-brand-violet-muted`) over the box. The two-tone ink and paper arrangement of the amendment of 2026-11-05 is retired for the live outline.
+- **Surface.** The click-through child window of the 2026-11-05 amendment stays, and so do its input pass-through, placement and hiding rules. It now holds five plain `View`s: one translucent fill view first, so it sits beneath, then four 2 DIP line strips (`BAND_LINE_PX`, `BAND_STRIP_COUNT` in `pickBand.ts`). The colours are resolved from `design-tokens.css` at build time (`pickOutlineColours.ts`: `__ERFANA_OUTLINE_LINE__`, `__ERFANA_OUTLINE_FILL__`). The band is in window DIP, so the line stays 2 screen pixels at any page zoom or device scale.
+- **Forced colours** (`nativeTheme.inForcedColorsMode`): the line takes the system highlight colour and the fill is not drawn (`forcedOutline`). This replaces the 2026-11-05 note that the band ignores the system colours.
+- **Fallback without fill.** Where the window cannot be placed (Wayland) or fails, `Overlay.highlightQuad` draws the line in `--color-brand-violet-active` and **with no fill**: its `color` parameter stays the transparent `NO_FILL`, so the CDP allow-list is byte-identical. The missing fill is a recorded difference of the fallback, as its single colour was before.
+- **The still image** (`.erf-brw-still__outline` in `PickRow.css`) draws the same line and fill, so the live outline and the still look identical.
+- **Contrast (accepted debt).** The line clears 3:1 on white and black pages and falls below it on mid-tone and violet pages; the fill still marks the element. It is recorded on the Element picker card and in [technical debt](../technical-debt.md).
+
+**Decision 7 (the label)** is now echoed in the browser tab's **status bar**, not in the pick row's status slot (#508, ADR 0011 amendment 2026-12-13). **Decision 8 (the crosshair, S-11)** becomes the **default arrow**: the same user-origin style, `* { cursor: default !important }` (`DEFAULT_CURSOR_CSS` in `pickModeSwitch.ts`), still reaches the top document only; frames keep the page's own cursor.
+
+**Decision 6's earlier sentence stays as history:** the decided Focus card's rows for the picker are not rewritten; each code site that departs from the card carries a `deviates:` marker and the card lists it in its Exceptions, until the owner retires the old rows.
 
 ## Consequences
 

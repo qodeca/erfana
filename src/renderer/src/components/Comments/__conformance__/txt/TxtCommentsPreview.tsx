@@ -23,6 +23,8 @@ import { CommentWordsContext } from '../../commentWords'
 import { CommentOverlayLayer } from '../../overlay/CommentOverlayLayer'
 import { useCommentOverlayHost, type RendererCommentSource } from '../../overlay/useCommentOverlayHost'
 import { createTxtAdapter } from './txtAdapter'
+import { ContextMenu } from '../../../ContextMenu/ContextMenu'
+import { TEST_IDS } from '../../../../constants/testids'
 
 export const TXT_PANEL_ID = 'editor-notes-txt'
 export const TXT_FILE_PATH = '/project/notes.txt'
@@ -89,6 +91,7 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
             area={area}
             content={content}
             mode={host.mode}
+            place={host.place}
             showIcons={host.showIcons}
             outlined={host.outlined}
             placements={host.placements}
@@ -104,6 +107,18 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
           />
         )}
         {host.drawer !== null && <CommentDrawer {...host.drawer} />}
+        {/* #509 D17: a Select-mode click opens the host's menu; this test preview has no prompts, only the comment items. */}
+        {host.menu !== null && (
+          <ContextMenu
+            x={host.menu.x}
+            y={host.menu.y}
+            items={host.menu.items}
+            ariaLabel={host.menu.label}
+            header={host.menu.header}
+            containerTestId={TEST_IDS.COMMENT_CONTEXT_MENU}
+            onClose={host.closeMenu}
+          />
+        )}
         {host.window !== null && <CommentWindow {...host.window} />}
       </div>
     </CommentWordsContext.Provider>

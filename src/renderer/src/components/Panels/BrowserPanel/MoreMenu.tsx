@@ -16,8 +16,9 @@
  * width preset folds away; disabled with the pick row button's reason while a
  * pick menu or dialog is open, #499 – the keyboard reaches More then), Zoom in,
  * Zoom out and Zoom: {n}% – reset, Find in page…, Open in system browser,
- * DevTools, then Clear browsing data… and Forget this project's browser
- * data…. While the navigation row has folded tools into More (design
+ * Open last capture (the context file of this tab's last send; disabled with
+ * its reason drawn until there is one – #509, plan D24, M16), DevTools, then
+ * Clear browsing data… and Forget this project's browser data…. While the navigation row has folded tools into More (design
  * § States › Tiers, steps 4 and 7), they lead the menu (`navItems`).
  */
 import { useState } from 'react'
@@ -39,6 +40,8 @@ export interface MoreMenuActions {
   readonly find: () => void
   readonly openInSystemBrowser: () => void
   readonly devTools: () => void
+  /** Open this tab's last capture (its context file) in an editor tab (#509, plan D24). */
+  readonly openLastCapture: (contextPath: string) => void
   readonly clearData: () => void
   readonly forget: () => void
 }
@@ -56,7 +59,12 @@ export interface MoreMenuFacts {
   readonly presetReloading?: boolean
   /** `state.erfanaPage !== null`: one of Erfana's own pages shows (a choice applies to the next page). */
   readonly dormant?: boolean
+  /** The context file of this tab's last send, or `null` before any (Open last capture). */
+  readonly lastCapture?: string | null
 }
+
+/** Why Open last capture is disabled before the tab's first send (the Menu card's described item, M16). */
+export const NO_CAPTURE_REASON = 'Nothing sent from this browser tab yet'
 
 const SEPARATOR: ContextMenuItem = { label: '', action: () => undefined, separator: true }
 
@@ -96,11 +104,18 @@ export function moreMenuItems(facts: MoreMenuFacts, actions: MoreMenuActions): C
     { label: 'Find in page…', shortcut: formatShortcut('F', { mod: true }), action: actions.find, ...(facts.live ? {} : { disabled: true, reason: noPage }) },
     SEPARATOR,
     { label: 'Open in system browser', action: actions.openInSystemBrowser, ...(facts.live ? {} : { disabled: true, reason: noPage }) },
+    lastCaptureItem(facts.lastCapture ?? null, actions),
     { label: facts.devToolsOpen ? 'Show DevTools' : 'DevTools', shortcut: 'F12', action: actions.devTools },
     SEPARATOR,
     { label: 'Clear browsing data…', action: actions.clearData },
     { label: "Forget this project's browser data…", action: actions.forget, danger: true }
   ]
+}
+
+/** Open last capture: the last send's context file, or disabled with its reason drawn (M16). */
+function lastCaptureItem(lastCapture: string | null, actions: MoreMenuActions): ContextMenuItem {
+  if (lastCapture === null) return { label: 'Open last capture', action: () => undefined, disabled: true, reason: NO_CAPTURE_REASON }
+  return { label: 'Open last capture', action: () => actions.openLastCapture(lastCapture) }
 }
 
 /** Props for {@link MoreMenu}. */

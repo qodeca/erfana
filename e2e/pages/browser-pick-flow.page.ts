@@ -7,12 +7,13 @@
  * name, the page through main-side `webContents.sendInputEvent` (S-27), and
  * what main holds through the `pick` test hook.
  *
- * Builds on {@link BrowserPickUi} (the row, panel and dialog) and
- * {@link PickDriver} (pointer, keys and the hook reads). Adds:
+ * Builds on {@link BrowserPickUi} (the row, the Select menu and the prompt
+ * dialog) and {@link PickDriver} (pointer, keys and the hook reads). Adds:
  *
- * - the panel's header controls (Parent, Child, the ancestor path, ×) and the
- *   dialog's field and buttons;
- * - the status slot as the user reads it (visible clauses, joined by " · "),
+ * - the menu's header (the element's label) and the dialog's field and
+ *   buttons – there is no Parent, Child, path, ×, ← Actions or target
+ *   chooser any more (#509);
+ * - the status bar as the user reads it (its items, joined by " · "; #508),
  *   and a recorder that timestamps every change of it, so a note's duration
  *   is measured from when it showed to when it went – no timer decides;
  * - raw input to the page (right button, double click, drag, auto-repeat);
@@ -56,7 +57,7 @@ export interface OutlineBandRead {
   /** Every band window over the page's window: shown or not, where, and its strip views (surface DIP). */
   windows: Array<{ visible: boolean; bounds: Box; views: Array<{ visible: boolean; rect: Box }> }>
   /** What main drew (surface bounds, strips in draw order with their tone, the colours), or null. */
-  hook: { bounds: Box; strips: Array<{ tone: 'ink' | 'paper'; rect: Box }>; colours: { ink: string; paper: string } } | null
+  hook: { bounds: Box; strips: Array<{ tone: 'line' | 'fill'; rect: Box }>; colours: { line: string; fill: string | null } } | null
 }
 
 /** One change of the status slot, stamped with the window's `performance.now()`. */
@@ -69,19 +70,18 @@ interface StatusRecorder {
   __pickStatusLog?: Record<string, StatusChange[]>
 }
 
-/** The status slot's text as the user reads it: visible clauses joined by " · ", chips after. */
+/**
+ * Select mode's words in the status bar as the user reads them (#508): the Select label, then a note, joined by
+ * " · " – the old status slot's line. The hover label, Page paused and the values are left out (read them with
+ * {@link PickFlow.statusItem}), so a recorded change is a change of what Select mode says.
+ */
 function readStatus(root: Element | null): string {
   if (root === null) return ''
-  const visible = (el: Element): boolean => (el as HTMLElement).offsetParent !== null || getComputedStyle(el).display !== 'none'
-  const banner = root.querySelector('.erf-brw-banner-line')
-  if (banner === null) return (root.textContent ?? '').trim()
-  const first = banner.querySelector('.erf-brw-banner-line__first')
   const parts: string[] = []
-  if (first !== null) parts.push((first.textContent ?? '').trim())
-  for (const more of banner.querySelectorAll('.erf-brw-banner-line__more')) {
-    if (visible(more) && getComputedStyle(more).display !== 'none') parts.push((more.textContent ?? '').trim())
+  for (const item of root.querySelectorAll('[data-status-item="select"], [data-status-item="note"]')) {
+    const text = (item.textContent ?? '').trim()
+    if (text !== '') parts.push(text)
   }
-  if (first === null && parts.length === 0) parts.push((banner.textContent ?? '').trim())
   return parts.join(' · ')
 }
 
@@ -141,6 +141,10 @@ export class PickFlow {
     return this.ui.still
   }
 
+  get announcer(): Locator {
+    return this.ui.announcer
+  }
+
   get actions(): Locator {
     return this.ui.actions
   }
@@ -149,49 +153,13 @@ export class PickFlow {
     return this.ui.dialog
   }
 
-  /** The pick row's target button. */
-  get target(): Locator {
-    return this.ui.target
-  }
-
   action(name: string): Locator {
     return this.ui.action(name)
   }
 
-  get parentButton(): Locator {
-    return this.actions.getByRole('button', { name: 'Parent element', exact: true })
-  }
-
-  get childButton(): Locator {
-    return this.actions.getByRole('button', { name: 'Child element', exact: true })
-  }
-
-  get path(): Locator {
-    return this.actions.getByRole('navigation', { name: 'Element path' })
-  }
-
-  /** A name in the ancestor path (a button that moves the pick there). */
-  crumb(name: string): Locator {
-    return this.path.getByRole('button', { name, exact: true })
-  }
-
-  /** The element chip: "{name} · {size}". */
+  /** The Select menu's header: "{name}, {size}". */
   get chip(): Locator {
-    return this.path.locator('[aria-current="true"]')
-  }
-
-  get closeButton(): Locator {
-    return this.actions.getByRole('button', { name: 'Close – nothing is sent', exact: true })
-  }
-
-  /** The panel's header note (refinement ends, "That element is gone"). */
-  get panelNote(): Locator {
-    return this.actions.locator('.erf-brw-actions__note')
-  }
-
-  /** The panel's target button (the last Tab stop before ×). */
-  get panelTarget(): Locator {
-    return this.actions.getByRole('button', { name: /target terminal/ })
+    return this.ui.chip
   }
 
   get dialogField(): Locator {
@@ -206,27 +174,19 @@ export class PickFlow {
     return this.dialog.getByRole('button', { name: 'Cancel', exact: true })
   }
 
-  get dialogBack(): Locator {
-    return this.dialog.getByRole('button', { name: 'Back to actions', exact: true })
-  }
-
-  /** The send notice's buttons in the status slot. */
-  get showTerminal(): Locator {
-    return this.status.getByRole('button', { name: 'Show terminal', exact: true })
-  }
-
-  get openCapture(): Locator {
-    return this.status.getByRole('button', { name: 'Open capture', exact: true })
-  }
-
   /** The page area's frame (`erf-brw-frame--pick` while picking with focus in the tab). */
   get frame(): Locator {
     return this.panel.root.locator('.erf-brw-frame')
   }
 
-  /** The "Page paused" / "Still image" chip in the status slot. */
+  /** The status bar's "Capturing…" / "Page paused" item (#508). */
   get statusChip(): Locator {
-    return this.status.locator('.erf-brw-tag')
+    return this.ui.statusItem('capture')
+  }
+
+  /** One item of the status bar, by its `data-status-item` id. */
+  statusItem(id: string): Locator {
+    return this.ui.statusItem(id)
   }
 
   /** The pick row's width in CSS px. */
@@ -277,7 +237,7 @@ export class PickFlow {
     await expect.poll(() => this.rowWidth(), { timeout: PICK_WAIT_MS }).toBeCloseTo(width, 0)
   }
 
-  /** The status slot's text as the user reads it. */
+  /** Select mode's words in the status bar: the Select label, then a note (#508). */
   async statusText(): Promise<string> {
     return this.status.evaluate(readStatus)
   }
@@ -404,12 +364,16 @@ export class PickFlow {
     await this.input([{ type: 'mouseMove', x: Math.round(x), y: Math.round(y) }])
   }
 
-  /** Press and release `button` at (`x`, `y`); `count` 2 sends the second click of a double click too. */
-  async click(x: number, y: number, button: 'left' | 'right' = 'left', count = 1): Promise<void> {
+  /**
+   * Press and release `button` at (`x`, `y`); `count` 2 sends the second click of a double click too;
+   * `modifiers` are held for the presses (a macOS Ctrl+click: `['control']`).
+   */
+  async click(x: number, y: number, button: 'left' | 'right' = 'left', count = 1, modifiers: readonly string[] = []): Promise<void> {
     const at = { x: Math.round(x), y: Math.round(y) }
+    const held = modifiers.length === 0 ? {} : { modifiers }
     const events: PageInput[] = [{ type: 'mouseMove', ...at }]
     for (let i = 1; i <= count; i++) {
-      events.push({ type: 'mouseDown', ...at, button, clickCount: i }, { type: 'mouseUp', ...at, button, clickCount: i })
+      events.push({ type: 'mouseDown', ...at, button, clickCount: i, ...held }, { type: 'mouseUp', ...at, button, clickCount: i, ...held })
     }
     await this.input(events)
   }
@@ -464,22 +428,29 @@ export class PickFlow {
    * first page click only gives the page focus (025-FR-048): that click is
    * made first, and shown to pick nothing.
    */
-  /** The centre of the part of `box` inside the page's viewport (an element taller than the view is aimed at what shows). */
+  /**
+   * The centre of the part of `box` (page CSS px) inside the page's viewport – an element taller than the view is
+   * aimed at what shows – in the view's DIP, as {@link move} and {@link click} take it: at a zoom or a
+   * shrink-to-fit scale (Phone, Tablet) the two differ.
+   */
   async aim(box: Box): Promise<{ x: number; y: number }> {
     const view = await this.eval<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })')
     const left = Math.max(box.x, 0)
     const top = Math.max(box.y, 0)
     const right = Math.min(box.x + box.width, view.width)
     const bottom = Math.min(box.y + box.height, view.height)
-    return { x: Math.round((left + right) / 2), y: Math.round((top + bottom) / 2) }
+    return browserHook(this.app, 'toView', await this.tabId(), (left + right) / 2, (top + bottom) / 2)
   }
 
-  async pickByClick(selector: string, prefix: string): Promise<Box> {
+  /** In Select mode: hover `selector` and confirm it with a click – by default a left one; `how` picks the button and held keys. */
+  async pickByClick(selector: string, prefix: string, how: { readonly button?: 'left' | 'right'; readonly modifiers?: readonly string[] } = {}): Promise<Box> {
     await this.waitForActive(true)
     const box = await this.hover(selector, prefix)
     const at = await this.aim(box)
     const routing = await this.routing()
-    if (routing.focus !== 'page' || routing.firstClickOnlyFocuses === true) {
+    // Only focus that came back from outside the tab makes the first click a focusing one (025-FR-048); from the
+    // tab's own controls (the toolbar, the menu just closed) a click on the page confirms at once.
+    if (routing.focus === 'out' || routing.firstClickOnlyFocuses === true) {
       await this.click(at.x, at.y)
       await expect
         .poll(async () => {
@@ -492,7 +463,7 @@ export class PickFlow {
     }
     // A new pick is never part of the double click that confirmed the last one (025-FR-049).
     await this.passClickWindows()
-    await this.click(at.x, at.y)
+    await this.click(at.x, at.y, how.button ?? 'left', 1, how.modifiers ?? [])
     await expect(this.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     return box
   }
@@ -532,6 +503,25 @@ export class PickFlow {
     return (x, y) => {
       const i = (Math.round(y * scale) * shot.width + Math.round(x * scale)) * 4
       return [data[i + 2], data[i + 1], data[i]]
+    }
+  }
+
+  /**
+   * The still image's own pixels – the page as captured, without the Erfana
+   * surfaces drawn over it – as an RGB reader in the page area's CSS px.
+   * Read from the still's canvas, so a menu over the still does not hide what
+   * the still holds.
+   */
+  async stillPaint(): Promise<(x: number, y: number) => [number, number, number]> {
+    const shot = await this.still.locator('canvas').first().evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext('2d')
+      if (context === null) throw new Error('the still has no 2D canvas')
+      const rect = canvas.getBoundingClientRect()
+      return { width: canvas.width, scale: canvas.width / rect.width, data: Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data) }
+    })
+    return (x, y) => {
+      const i = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4
+      return [shot.data[i], shot.data[i + 1], shot.data[i + 2]]
     }
   }
 
@@ -684,6 +674,21 @@ export class PickFlow {
   /** Run `code` in the page's main world. */
   async eval<T>(code: string): Promise<T> {
     return (await this.panel.page()).eval<T>(code)
+  }
+
+  /**
+   * Send `script` to a page frozen under the Select menu or the prompt dialog (every confirm freezes, ADR 0008
+   * amended 2026-12-13): no page script runs until the page resumes. `ran()` says whether the page has run it yet.
+   * The hook's 5 s cap may reject the call meanwhile; the script stays queued in the page and runs once it resumes,
+   * which the caller checks by its effect.
+   */
+  sendWhileFrozen(script: string): { ran: () => boolean } {
+    let ran = false
+    this.eval(script).then(
+      () => (ran = true),
+      () => undefined
+    )
+    return { ran: () => ran }
   }
 
   /** The page's `__fixture.log` types, in order. */

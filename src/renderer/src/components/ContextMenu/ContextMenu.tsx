@@ -18,7 +18,7 @@ import { useOccluder } from '../../hooks/useOccluder'
 import { useOverlayStackEntry } from '../../hooks/useOverlayStackEntry'
 import { toAriaKeyShortcuts } from './ariaKeyShortcuts'
 import { firstItem, lastItem, stepFrom } from './menuItemSteps'
-import { placeUnderAnchor } from './placeUnderAnchor'
+import { placeAtPoint, placeUnderAnchor } from './placeUnderAnchor'
 import './ContextMenu.css'
 
 /**
@@ -92,6 +92,22 @@ interface ContextMenuProps {
   items: ContextMenuItem[]
   /** Called to close the menu; the parent unmounts it */
   onClose: () => void
+  /**
+   * Splits "an item was chosen" from "the menu was closed" (issue #509, the
+   * browser's Select menu). Without it an activated item hands focus back to
+   * the opener, runs its action and then calls `onClose`. With it, the item's
+   * action runs and then `onChosen(item)` – never `onClose`: the menu neither
+   * closes itself nor moves focus on activation, and unmounting it after a
+   * chosen item restores nothing. Escape, Tab and a click outside still call
+   * `onClose`.
+   *
+   * With `onChosen` the caller owns focus: keep the menu mounted, or move focus
+   * to a named element before unmounting it; focus must never fall to `<body>`.
+   */
+  onChosen?: (item: ContextMenuItem) => void
+  /** `false` while the caller works on a chosen item (Explain sending, plan D31): Escape (still
+   * consumed), Tab and a click outside do nothing and focus stays put. Default `true`. */
+  dismissible?: boolean
   /** Optional test ID for the container element (overrides default) */
   containerTestId?: string
   /** The menu's accessible name (Menu card: "Element" for a page element's menu) */
@@ -110,6 +126,20 @@ interface ContextMenuProps {
 
 /** Typed characters within this many ms extend one typeahead search. */
 export const TYPEAHEAD_RESET_MS = 800
+
+/**
+ * Add a typed key to the typeahead buffer, starting it afresh after a pause of
+ * more than {@link TYPEAHEAD_RESET_MS}. Outside the component because it reads
+ * the clock: it only ever runs from a key handler, never during render.
+ *
+ * @returns The buffered text, lower-cased
+ */
+function extendTypeahead(buffer: { text: string; at: number }, key: string): string {
+  const now = Date.now()
+  buffer.text = now - buffer.at > TYPEAHEAD_RESET_MS ? key : buffer.text + key
+  buffer.at = now
+  return buffer.text.toLowerCase()
+}
 
 /**
  * The shared right-click menu, with the keyboard contract `role="menu"`
@@ -153,6 +183,8 @@ export function ContextMenu({
   anchorElement,
   items,
   onClose,
+  onChosen,
+  dismissible = true,
   containerTestId,
   ariaLabel,
   header,
@@ -187,6 +219,9 @@ export function ContextMenu({
       ? activeIndex
       : firstItem(items)
   const typeahead = useRef({ text: '', at: 0 })
+  // Set once an item is chosen under `onChosen`: the caller owns focus from
+  // then on, so the unmount cleanup must not pull it back to the opener.
+  const chosenRef = useRef(false)
 
   // Occlude the live preview view for this menu's whole lifetime (item 66). The
   // shared ContextMenu is only mounted while open (parents render it behind a
@@ -197,6 +232,7 @@ export function ContextMenu({
   // Store onClose in a ref to avoid re-running effect when it changes
   // This prevents openTimeRef from being reset when context value updates
   const onCloseRef = useLatestRef(onClose)
+  const dismissibleRef = useLatestRef(dismissible)
 
   const restoreFocus = useCallback(() => {
     if (opener?.isConnected) {
@@ -220,6 +256,7 @@ export function ContextMenu({
     // it is also the overlay that takes Escape first.
     zIndex: '--z-context-menu',
     onEscape: () => {
+      if (!dismissibleRef.current) return
       restoreFocus()
       onCloseRef.current()
     },
@@ -236,7 +273,7 @@ export function ContextMenu({
     openTimeRef.current = new Event('context-menu-open').timeStamp
 
     const handleClickOutside = (e: MouseEvent) => {
-      if (e.timeStamp < openTimeRef.current) return
+      if (e.timeStamp < openTimeRef.current || !dismissibleRef.current) return
 
       // A press on the menu button is the button's to handle: it toggles the menu.
       if (opener && opener === anchorElement && opener.contains(e.target as Node)) return
@@ -254,50 +291,15 @@ export function ContextMenu({
       document.removeEventListener('mousedown', handleClickOutside, { capture: true })
     }
     // onCloseRef and the opener are stable, so this runs on mount/unmount only
-  }, [onCloseRef, opener, anchorElement])
+  }, [onCloseRef, dismissibleRef, opener, anchorElement])
 
-  // Calculate optimal position with viewport boundary checks
+  // Place the menu, kept inside the window
   useEffect(() => {
     if (menuRef.current && anchorElement) {
       placeUnderAnchor(menuRef.current, anchorElement)
       return
     }
-    if (menuRef.current && x !== undefined && y !== undefined) {
-      const menu = menuRef.current
-      const menuRect = menu.getBoundingClientRect()
-      const viewportWidth = window.innerWidth
-      const viewportHeight = window.innerHeight
-
-      // Position menu near the cursor (use clientX/Y directly)
-      // Small offset to avoid cursor covering the menu
-      let finalX = x + 8
-      let finalY = y + 8
-
-      // Check right edge - if menu would overflow, align to right edge of viewport
-      if (finalX + menuRect.width > viewportWidth) {
-        finalX = viewportWidth - menuRect.width - 8
-      }
-
-      // Check bottom edge - if menu would overflow, position at bottom of viewport
-      if (finalY + menuRect.height > viewportHeight) {
-        finalY = viewportHeight - menuRect.height - 8
-      }
-
-      // Ensure menu stays within left edge
-      if (finalX < 8) {
-        finalX = 8
-      }
-
-      // Ensure menu stays within top edge
-      if (finalY < 8) {
-        finalY = 8
-      }
-
-      // Apply calculated position and make visible
-      menu.style.left = `${finalX}px`
-      menu.style.top = `${finalY}px`
-      menu.style.opacity = '1'
-    }
+    if (menuRef.current && x !== undefined && y !== undefined) placeAtPoint(menuRef.current, x, y)
   }, [x, y, anchorElement])
 
   // Real DOM focus follows the roving stop. Declared after the positioning
@@ -317,6 +319,7 @@ export function ContextMenu({
     const menu = menuRef.current
     return () => {
       const active = document.activeElement
+      if (chosenRef.current) return
       if (menu && active instanceof Node && menu.contains(active) && opener?.isConnected) {
         opener.focus()
       }
@@ -325,9 +328,15 @@ export function ContextMenu({
 
   const handleItemClick = (item: ContextMenuItem) => {
     if (!item.separator && !item.disabled) {
-      restoreFocus()
-      item.action()
-      onClose()
+      if (onChosen) {
+        chosenRef.current = true
+        item.action()
+        onChosen(item)
+      } else {
+        restoreFocus()
+        item.action()
+        onClose()
+      }
     }
   }
 
@@ -337,11 +346,7 @@ export function ContextMenu({
    * letter pressed repeatedly cycles through the items that start with it.
    */
   const findByTypeahead = (key: string): number => {
-    const now = Date.now()
-    const buffer = typeahead.current
-    buffer.text = now - buffer.at > TYPEAHEAD_RESET_MS ? key : buffer.text + key
-    buffer.at = now
-    const typed = buffer.text.toLowerCase()
+    const typed = extendTypeahead(typeahead.current, key)
     // "ooo" means "the next item starting with o", not a search for "ooo".
     const repeated = [...typed].every((char) => char === typed[0])
     const wanted = repeated ? typed[0] : typed
@@ -377,6 +382,8 @@ export function ContextMenu({
       case ' ':
         event.preventDefault()
         event.stopPropagation()
+        // Only a fresh press runs an item: an auto-repeat held from before the menu opened (a Select-mode pick's Enter, 025-AC-030) does not.
+        if (event.repeat) return
         if (current >= 0) handleItemClick(items[current])
         return
       case 'Tab':
@@ -384,6 +391,7 @@ export function ContextMenu({
         // than walking out into the page behind it.
         event.preventDefault()
         event.stopPropagation()
+        if (!dismissible) return
         restoreFocus()
         onClose()
         return

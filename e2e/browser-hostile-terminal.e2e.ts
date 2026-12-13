@@ -9,7 +9,7 @@
  * Erfana's terminal panel runs the stub agent (`fixtures/browser/stub-agent.cjs`),
  * which records every byte the terminal sends it: "nothing reached the
  * terminal" is read from that record after a sentinel key the user types
- * there has arrived. Pick mode is read from main (`pick` hook) and from the
+ * there has arrived. Select mode is read from main (`pick` hook) and from the
  * pick row, with a real Ctrl/Cmd+E as the positive control.
  *
  * **Drag (`drag-file.html`).** A real drag out of the page runs the OS drag
@@ -46,7 +46,7 @@ async function typeSentinel(send: BrowserSendUi, agent: StubAgent, mark: string)
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('built-in browser hostile pages: the terminal and pick mode', () => {
+test.describe('built-in browser hostile pages: the terminal and Select mode', () => {
   test('025-AC-046 hostile page: no route opens a terminal or types into one', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -89,7 +89,7 @@ test.describe('built-in browser hostile pages: the terminal and pick mode', () =
     await hostile.expectOnlyTabsInBrowserSession()
   })
 
-  test('025-AC-046 hostile page: forged pick keys, clicks and messages neither start, confirm nor end pick mode, and send nothing', async ({
+  test('025-AC-046 hostile page: forged pick keys, clicks and messages neither start, confirm nor end Select mode, and send nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -102,21 +102,21 @@ test.describe('built-in browser hostile pages: the terminal and pick mode', () =
     const page = await send.panel.page()
     const driver = await send.driver()
 
-    // On load and once more: pick mode stays off.
+    // On load and once more: Select mode stays off.
     expect(leaks(await hostile.report(page))).toEqual([])
     await page.eval('window.__forge.run(); 0')
     await hostile.sentinel(page)
     await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'false')
     expect(await send.pickState()).toMatchObject({ active: false, capture: null })
 
-    // Positive control: the real Ctrl/Cmd+E from the page starts pick mode.
+    // Positive control: the real Ctrl/Cmd+E from the page starts Select mode.
     await page.waitForInputReady()
     await driver.key('e', [MOD])
     await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true', { timeout: SEND_WAIT_MS })
 
-    // Forged Enter, Up, Esc and clicks while pick mode is on: nothing is confirmed, and pick mode stays on.
+    // Forged Enter, Up, Esc and clicks while Select mode is on: nothing is confirmed, and Select mode stays on.
     await page.eval('window.__forge.run(); 0')
-    // Sentinel: a real pointer move is still highlighted, so pick mode is live and unconfirmed.
+    // Sentinel: a real pointer move is still highlighted, so Select mode is live and unconfirmed.
     await driver.hoverSelector('#victim span', 'span')
     await expect(send.pick.actions).toHaveCount(0)
     await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true')

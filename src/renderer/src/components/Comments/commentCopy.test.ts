@@ -179,10 +179,10 @@ describe('commentCopy', () => {
     expect(listButtonName(0, 0, 2)).toBe('Comments, none open')
   })
 
-  // Changed expectation under C-16 (was "– on: click an element to comment, Esc to leave").
-  it('describes the mode in its tooltip', () => {
-    expect(modeTooltip(false)).toBe('Comment mode (Ctrl+Alt+M) – off')
-    expect(modeTooltip(true)).toBe('Comment mode is on (Ctrl+Alt+M). Click a section or select text. Press Esc to stop.')
+  // Changed expectation under #507 D6 (was "Comment mode (Ctrl+Alt+M) – off" / "Comment mode is on (…)").
+  it('names Select mode and both chords in its tooltip, on or off', () => {
+    expect(modeTooltip(false)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
+    expect(modeTooltip(true)).toBe(modeTooltip(false))
   })
 
   it('024-AC-007 A-05 A-06 A-10: the drawer action, the picker ends and the not-found tag read the Markdown words', () => {

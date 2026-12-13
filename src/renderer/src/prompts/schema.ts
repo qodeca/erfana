@@ -30,7 +30,7 @@ const DropdownSchema = z.object({
  */
 export const PromptFrontmatterSchema = z.object({
   /** The area where this prompt appears (e.g., markdown-preview, code-editor) */
-  area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser']),
+  area: z.enum(['markdown-preview', 'code-editor', 'global', 'diagram-viewer', 'browser', 'html-preview']),
 
   /** Optional sub-area for more specific placement */
   subArea: z.enum(['context-menu', 'toolbar', 'command-palette', 'mermaid-error', 'mermaid-direction', 'chat']).optional(),
@@ -89,7 +89,16 @@ export const PromptFrontmatterSchema = z.object({
    * capture variables (userInput, contextRef, screenshotRef, cropRef) reach the
    * renderer, so no page-derived text can enter the prompt.
    */
-  browserCapture: z.boolean().optional().default(false)
+  browserCapture: z.boolean().optional().default(false),
+
+  /**
+   * Whether this prompt sends an HTML preview pick (#509, plan D18). When true,
+   * the file path, DOM path and outer-HTML excerpt are fenced into one
+   * untrusted block (prompts/htmlPreviewCapture.ts) before rendering, and only
+   * `userInput` and that block reach the renderer, so page text never meets a
+   * template token.
+   */
+  htmlPreviewCapture: z.boolean().optional().default(false)
 })
 
 /**

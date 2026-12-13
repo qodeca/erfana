@@ -76,7 +76,6 @@ exports[`preload surface > window.api.browserTab exposes the expected members 1`
   "pageClipboard",
   "pickMode",
   "pickSurface",
-  "refine",
   "setBounds",
   "showDownload",
   "still",
@@ -335,6 +334,7 @@ exports[`preload surface > window.api.previewComments exposes the expected membe
   "onSaveSettled",
   "reveal",
   "save",
+  "selectMenu",
   "setMode",
   "setUnsavedSources",
 ]

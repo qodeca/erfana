@@ -303,7 +303,7 @@ export function CommentDrawer(props: CommentDrawerProps): React.JSX.Element {
               closeRef.current?.focus()
             }}
           >
-            {DRAWER_COPY.turnOnMode}
+            {words.turnOnMode}
           </ActionButton>
         )}
       </div>

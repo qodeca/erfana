@@ -6,7 +6,7 @@ import { createRef } from 'react'
 
 vi.mock('../../../utils/platform', () => ({ isMacOS: () => true, isWindows: () => false }))
 
-import { MoreMenu, moreMenuItems, type MoreMenuActions, type MoreMenuFacts } from './MoreMenu'
+import { MoreMenu, moreMenuItems, NO_CAPTURE_REASON, type MoreMenuActions, type MoreMenuFacts } from './MoreMenu'
 import { PICK_SURFACE_REASON } from './WidthPresetMenu'
 
 const actions = (): MoreMenuActions => ({
@@ -15,6 +15,7 @@ const actions = (): MoreMenuActions => ({
   find: vi.fn(),
   openInSystemBrowser: vi.fn(),
   devTools: vi.fn(),
+  openLastCapture: vi.fn(),
   clearData: vi.fn(),
   forget: vi.fn()
 })
@@ -60,6 +61,7 @@ describe('moreMenuItems', () => {
       'Zoom: 100% – reset',
       'Find in page…',
       'Open in system browser',
+      'Open last capture',
       'DevTools',
       'Clear browsing data…',
       "Forget this project's browser data…"
@@ -185,6 +187,30 @@ describe('MoreMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull()
     fireEvent.keyDown(button, { key: 'ArrowDown' })
     expect(screen.getByRole('menu', { name: 'More' })).toBeInTheDocument()
+  })
+})
+
+describe('Open last capture (#509, plan D24, M16)', () => {
+  it('is a described item before the first send: disabled, its reason drawn and tied by aria-describedby', () => {
+    const acts = actions()
+    render(<MoreMenu {...facts()} actions={acts} buttonRef={createRef<HTMLButtonElement>()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const item = screen.getByRole('menuitem', { name: 'Open last capture' })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(item).toHaveClass('context-menu-item--described')
+    expect(item).toHaveAccessibleDescription(NO_CAPTURE_REASON)
+    fireEvent.click(item)
+    expect(acts.openLastCapture).not.toHaveBeenCalled()
+  })
+
+  it('opens the last send\'s context file once there is one', () => {
+    const acts = actions()
+    render(<MoreMenu {...facts({ lastCapture: '.erfana/browser/captures/a.md' })} actions={acts} buttonRef={createRef<HTMLButtonElement>()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const item = screen.getByRole('menuitem', { name: 'Open last capture' })
+    expect(item).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(item)
+    expect(acts.openLastCapture).toHaveBeenCalledWith('.erfana/browser/captures/a.md')
   })
 })
 

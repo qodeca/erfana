@@ -43,6 +43,10 @@ export interface OverlayTheme {
   readonly space2: string
   readonly space4: string
   readonly leading: string
+  /** The Select mode outline's line (issue #507). */
+  readonly select: string
+  /** The Select mode outline's translucent fill (issue #507). */
+  readonly selectFill: string
 }
 
 /**
@@ -67,6 +71,8 @@ export const DEFAULT_THEME: OverlayTheme = Object.freeze({
   space1: '2px', // --space-1
   space2: '4px', // --space-2
   space4: '8px', // --space-4
+  select: '#7680ff', // --color-brand-violet-active
+  selectFill: 'rgba(160, 168, 255, 0.2)', // --color-brand-violet-muted
   leading: '1.375' // --leading-snug
 })
 
@@ -121,8 +127,19 @@ export interface CommentState {
   readonly childFrames?: readonly ChildFrameState[]
   /** Move the keyboard picker to the `<iframe>` of this child (Alt+↑ out of it). */
   readonly focusFrame?: string
+  /**
+   * The second Cmd/Ctrl+E in Select mode (#507 D16, QG-4b M24): one send only;
+   * the frame with the pointer (else the top frame) asks for the Select menu.
+   */
+  readonly selectMenu?: true
   /** Draw nothing while main prints the page to PDF (§4.2 `PreviewExportController`, M-064). */
   readonly hidden?: true
+  /**
+   * The page's own zoom factor (1 = 100 %), which main sends with every state
+   * (issue #507, D3): the outline's line is `ring / zoom` CSS px wide, so it
+   * stays two screen pixels at any zoom. Absent: 1.
+   */
+  readonly zoom?: number
 }
 
 /** The state before main has said anything: no mode, no pins. */
@@ -141,6 +158,9 @@ const LENGTH = /^\d{1,3}(\.\d{1,3})?px$/
 const RATIO = /^\d(\.\d{1,3})?$/
 const TAG = /^[A-Za-z][A-Za-z0-9:-]*$/
 const LARGEST_SCROLL = 10_000_000
+/** The page zoom factors a state may carry: Chromium's zoom levels stay well inside this. */
+const ZOOM_MIN = 0.1
+const ZOOM_MAX = 10
 const MAX_CHILD_FRAMES = 1_000
 
 const THEME_RULES: Readonly<Record<keyof OverlayTheme, RegExp>> = {
@@ -159,7 +179,9 @@ const THEME_RULES: Readonly<Record<keyof OverlayTheme, RegExp>> = {
   space1: LENGTH,
   space2: LENGTH,
   space4: LENGTH,
-  leading: RATIO
+  leading: RATIO,
+  select: COLOUR,
+  selectFill: COLOUR
 }
 
 type Bag = Readonly<Record<string, unknown>>
@@ -266,16 +288,22 @@ function parseOpenSections(raw: unknown): number[] | undefined {
   return [...new Set(raw as number[])].sort((a, b) => a - b)
 }
 
+/** A page zoom factor in range, or undefined (the outline then assumes 100 %). */
+function parseZoom(raw: unknown): number | undefined {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= ZOOM_MIN && raw <= ZOOM_MAX ? raw : undefined
+}
+
 /** Parse a `commentState` message; `null` when it is not one. */
 export function parseCommentState(raw: unknown): CommentState | null {
   if (!isBag(raw) || typeof raw.mode !== 'boolean') return null
   const theme = parseTheme(raw.theme)
-  const hidden = raw.hidden === true ? { hidden: true as const } : {}
+  const zoomFactor = parseZoom(raw.zoom)
+  const flags = { ...(raw.hidden === true ? { hidden: true as const } : {}), ...(zoomFactor === undefined ? {} : { zoom: zoomFactor }) }
   // A page served raw after a save reload still gets its open sections back, like its scroll.
   const openSections = parseOpenSections(raw.openSections)
   const sections = openSections ? { openSections } : {}
   if (raw.commentable !== true) {
-    return { mode: raw.mode, commentable: false, showIcons: false, icons: [], theme, ...hidden, ...sections }
+    return { mode: raw.mode, commentable: false, showIcons: false, icons: [], theme, ...flags, ...sections }
   }
   const restore = parseRestore(raw.restore)
   const childFrames = parseChildFrames(raw.childFrames)
@@ -290,7 +318,8 @@ export function parseCommentState(raw: unknown): CommentState | null {
     ...sections,
     ...(childFrames ? { childFrames } : {}),
     ...(isKey(raw.focusFrame) ? { focusFrame: raw.focusFrame } : {}),
-    ...hidden
+    ...(raw.selectMenu === true ? { selectMenu: true as const } : {}),
+    ...flags
   }
 }
 

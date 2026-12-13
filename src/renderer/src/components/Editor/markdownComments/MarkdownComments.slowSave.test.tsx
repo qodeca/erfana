@@ -17,7 +17,7 @@ import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
 import { resetCommentPendingWrites } from '../../Comments/commentPendingWrites'
 import { noteCommentPinsDrawn, resetCommentTiming } from '../../Comments/overlay/commentTiming'
-import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock } from './__test-utils__/harness'
+import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', ''].join('\n')
 const STILL_SAVING = 'Still saving to notes.md. Your comment appears here once it is written – no need to save again.'
@@ -27,7 +27,7 @@ const paragraph = (): HTMLElement => document.querySelector<HTMLElement>('.markd
 async function saveNewComment(): Promise<void> {
   const user = userEvent.setup()
   await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
-  await user.click(paragraph())
+  await addCommentOn(user, paragraph())
   await user.type(await screen.findByTestId('comment-new-field'), 'Tighten this')
   await user.click(screen.getByTestId('comment-save'))
 }

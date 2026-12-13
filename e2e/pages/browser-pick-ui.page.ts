@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The built-in browser's pick and send UI (spec 025, commit 19): the pick
- * row, the prompt-actions panel and the instruction dialog over the page's
- * still image, and the target chooser – driven the way a user drives them,
- * through Erfana's DOM, by role and accessible name.
+ * The built-in browser's Select mode and send UI (spec 025; #509): the pick
+ * row, the Select menu (the shared context menu, drawn in the portal root)
+ * and the prompt dialog over the page's still image – driven the way a user
+ * drives them, through Erfana's DOM, by role and accessible name. There is
+ * no target chooser: the prompt goes to the most recently focused terminal.
  *
  * The page's own pointer and keys go through {@link PickDriver} (main-side
  * input hooks): the native page is not part of Erfana's DOM. Condition-based
@@ -32,39 +33,60 @@ export class BrowserPickUi {
   }
 
   get pickButton(): Locator {
-    return this.row.getByRole('button', { name: 'Pick element', exact: true })
+    return this.row.getByRole('button', { name: 'Select mode', exact: true })
   }
 
-  /** The pick row's status slot (a polite live region). */
+  /** The pick row's last control: the width preset (there is no target chooser, #509). */
+  get lastControl(): Locator {
+    return this.row.getByRole('button', { name: /^Page width: / })
+  }
+
+  /** The browser status bar under the page (#508): plain text, no live role – what Select mode says goes to {@link announcer}. */
   get status(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.PICK_STATUS)
+    return this.panel.root.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)
   }
 
-  /** The pick row's target button. */
-  get target(): Locator {
-    return this.row.getByRole('button', { name: /target terminal/ })
+  /** One item of the status bar, by its `data-status-item` id (select, note, hover, capture, held, preset, scale, widthOnly, zoom, popup). */
+  statusItem(id: string): Locator {
+    return this.status.locator(`[data-status-item="${id}"]`)
+  }
+
+  /** The toolbar: the navigation row and the pick row, one `role="toolbar"` and one Tab stop (#508). */
+  get toolbar(): Locator {
+    return this.panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR)
+  }
+
+  /** The tab's hidden polite region: what Select mode says (the only word after a send, plan D24). */
+  get announcer(): Locator {
+    return this.panel.root.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)
   }
 
   get still(): Locator {
     return this.panel.root.getByTestId(BROWSER_TEST_IDS.STILL)
   }
 
+  /** The Select menu: the shared context menu, drawn in the window's portal root (not inside the panel). */
   get actions(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.PROMPT_ACTIONS)
+    return this.panel.window.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)
   }
 
+  /** The prompt dialog, hosted non-modally inside the panel. */
   get dialog(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.INSTRUCTION_DIALOG)
+    return this.panel.root.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)
   }
 
-  /** The panel's element chip, "{name} · {size}" – the current entry of the element path. */
+  /** The menu's header: the element's label, "{name}, {size}". */
   get chip(): Locator {
-    return this.actions.getByRole('navigation', { name: 'Element path' }).locator('[aria-current="true"]')
+    return this.actions.locator('.context-menu-header')
   }
 
-  /** An action of the panel (Explain, Ask, Change, Prompt). */
+  /**
+   * An item of the Select menu. Pass the visible label ("Explain", "Ask…");
+   * a bare dialog action name ("Ask") is matched with its ellipsis.
+   */
   action(name: string): Locator {
-    return this.actions.getByRole('button', { name, exact: true })
+    const label = name === 'Explain' || name.endsWith('…') ? name : `${name}…`
+    return this.actions.getByRole('menuitem', { name: label, exact: true })
   }
 
   /** The pointer and keys inside the page. */

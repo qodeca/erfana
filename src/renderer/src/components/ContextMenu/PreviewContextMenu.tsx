@@ -3,7 +3,7 @@
 import { ContextMenu, ContextMenuItem } from './ContextMenu'
 import { COPY_SELECTION_LABEL, clipboardIcon, clipboardShortcut } from './clipboardMenuItems'
 import { useDialog } from '../Dialog'
-import { executePromptTemplate } from '../../utils/panelUtils'
+import { sendPreviewPrompt } from './previewPromptSend'
 import { PROMPT_REGISTRY, getPromptsForArea } from '../../prompts/registry'
 import { formatLineRange } from '../../prompts/helpers'
 import { renderIcon } from '../../utils/iconRegistry'
@@ -43,7 +43,23 @@ interface PreviewContextMenuProps {
   hideCopy?: boolean
   /** The menu's accessible name (the kind noun when it is about a block). */
   ariaLabel?: string
+  /**
+   * A first line that is not an item, naming what the menu is about (the
+   * Select mode target, issue #509); passed through to {@link ContextMenu}.
+   */
+  header?: string
+  /**
+   * Says a sentence in the tab's polite region: after a send, "Sent {action}
+   * to {terminal}" (plan D33). Nothing is said without it.
+   */
+  onAnnounce?: (text: string) => void
 }
+
+/** When a send finished, for the scroll-to-bottom wait (issue #52); kept out of the component body (react-hooks/purity). */
+const sentAt = (): number => Date.now()
+
+/** Without a polite region, a send's announcement goes nowhere. */
+const SAY_NOTHING = (): void => {}
 
 
 /**
@@ -82,10 +98,12 @@ export function PreviewContextMenu({
   onClose,
   leadingItems = [],
   hideCopy = false,
-  ariaLabel
+  ariaLabel,
+  header,
+  onAnnounce = SAY_NOTHING
 }: PreviewContextMenuProps) {
   // New unified dialog system
-  const { showPrompt } = useDialog()
+  const { showPrompt, showConfirm } = useDialog()
 
   // Terminal portal context for scroll scheduling (issue #52)
   const terminalPortal = useTerminalPortalOptional()
@@ -202,13 +220,14 @@ export function PreviewContextMenu({
       diagramType // Add diagram type from dropdown if provided
     }
 
-    // Execute prompt template using centralized function
-    const result = await executePromptTemplate(config.id, variables)
+    // #509 D33: the browser's send – the most recently focused terminal, one bracketed paste with control
+    // characters stripped, no panel switch before it; no terminal is an error toast, and nothing is written.
+    const outcome = await sendPreviewPrompt({ promptId: config.id, variables, confirm: showConfirm, announce: onAnnounce })
 
     // Schedule scroll-to-bottom after prompt execution (issue #52)
-    if (result.success && result.completionTs && terminalPortal?.lastUserScrollTsRef) {
+    if (outcome === 'sent' && terminalPortal?.lastUserScrollTsRef) {
       scheduleScrollIfNeeded({
-        completionTs: result.completionTs,
+        completionTs: sentAt(),
         terminalPortal: {
           terminalControls: terminalPortal.terminalControls,
           isTerminalReady: terminalPortal.isTerminalReady
@@ -222,8 +241,11 @@ export function PreviewContextMenu({
   }
 
   // A right-click with nothing selected still opens the menu (#463): every
-  // item shows, disabled, so the commands stay discoverable.
+  // item shows, disabled, so the commands stay discoverable. A block with a
+  // source line range – an image, a rule, a Mermaid diagram – sends its source
+  // lines, so its prompts are enabled even with no text of its own (#509 D19).
   const hasText = selectedText.trim().length > 0
+  const hasLines = startLine !== undefined && endLine !== undefined
 
   const handleCopySelection = () => {
     // Transport errors (incl. logging) are owned by the textClipboard service
@@ -241,7 +263,7 @@ export function PreviewContextMenu({
       label: prompt.label,
       icon: renderIcon(prompt.icon),
       action: () => handleAction(prompt.id),
-      disabled: !hasText,
+      disabled: !hasText && !hasLines,
       testId: PROMPT_TEST_ID_MAP[prompt.id]
     })),
     ...(hideCopy
@@ -267,6 +289,7 @@ export function PreviewContextMenu({
       onClose={onClose}
       containerTestId={TEST_IDS.CONTEXT_MENU_PREVIEW}
       ariaLabel={ariaLabel}
+      header={header}
     />
   )
 }

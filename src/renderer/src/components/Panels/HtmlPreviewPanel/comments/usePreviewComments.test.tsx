@@ -36,6 +36,7 @@ import {
 } from './__test-helpers__/commentTestKit'
 import { carriedDrafts } from '../../../Comments/commentCarriedDrafts'
 import { ANNOUNCE, COPY, DRAWER_COPY } from '../../../Comments/commentCopy'
+import { selectModeLabel } from '../../../../../../shared/selectMode/selectModeCopy'
 import { REVEAL_SETTLE_MS } from './useRevealNote'
 import { COMMENT_LIST_COPY, HTML_WORDS, SELECTION_COPY } from '../../../Comments/commentCopyWords'
 import { drawerRows } from '../../../Comments/commentRows'
@@ -84,6 +85,8 @@ interface HarnessProps {
   readonly height?: number
   /** dockview shows this tab (`DOCKVIEW_PANEL_VISIBLE`). */
   readonly visible?: boolean
+  /** The page failed to load (`loadState === 'failed'`). */
+  readonly failed?: boolean
   readonly onValue: (value: PreviewComments) => void
 }
 
@@ -93,6 +96,7 @@ function Harness({
   width = 1000,
   height = 600,
   visible = true,
+  failed = false,
   onValue
 }: HarnessProps) {
   const pageAreaRef = useRef<HTMLDivElement>(null)
@@ -104,7 +108,8 @@ function Harness({
     pageAreaRef,
     panelRootRef,
     containerApi: undefined,
-    visible
+    visible,
+    failed
   })
   onValue(value)
   return (
@@ -126,12 +131,20 @@ describe('usePreviewComments', () => {
   let fake: FakeCommentsBridge
   let latest: PreviewComments
   const focusPage = vi.fn(async () => ({ ok: true }))
-  // Main's forwarded keys for this window (C-13: the page's Alt+F9 / Alt+Shift+F9).
-  let forwardedKey: ((payload: { panelId: string; key: string; accel: boolean }) => void) | null = null
-  const onForwardedShortcut = vi.fn((cb: typeof forwardedKey) => {
-    forwardedKey = cb
+  // Main's forwarded keys for this window (C-13: the page's Alt+F9 / Alt+Shift+F9; #507: Cmd/Ctrl+E), to every
+  // listener, as the bridge does; `null` with none.
+  type Forwarded = (payload: { panelId: string; key: string; accel: boolean }) => void
+  const forwarded = new Set<Forwarded>()
+  let forwardedKey: Forwarded | null = null
+  const syncForwarded = (): void => {
+    forwardedKey = forwarded.size === 0 ? null : payload => [...forwarded].forEach(cb => cb(payload))
+  }
+  const onForwardedShortcut = vi.fn((cb: Forwarded) => {
+    forwarded.add(cb)
+    syncForwarded()
     return () => {
-      if (forwardedKey === cb) forwardedKey = null
+      forwarded.delete(cb)
+      syncForwarded()
     }
   })
   const onValue = (value: PreviewComments) => {
@@ -396,11 +409,12 @@ describe('usePreviewComments', () => {
       } as never)
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleMode(false))
-      await waitFor(() => expect(latest.layer.polite).toBe(ANNOUNCE.modeOff))
+      await waitFor(() => expect(latest.layer.polite).toBe(HTML_WORDS.modeOff))
+      expect(HTML_WORDS.modeOff).toBe('Select mode off.')
       expect(latest.toolbar.mode).toBe(false)
     })
 
-    it('R-023 survives a same-tab navigation and the save reload', async () => {
+    it('#507 D23 the save reload keeps Select mode; a same-tab move to another page ends it, keeping the icons toggle (R-023)', async () => {
       const { rerender } = render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleMode(false))
       await waitFor(() => expect(latest.toolbar.mode).toBe(true))
@@ -408,9 +422,29 @@ describe('usePreviewComments', () => {
       rerender(<Harness onValue={onValue} ready={false} />)
       rerender(<Harness onValue={onValue} ready />)
       expect(latest.toolbar.mode).toBe(true)
+      fake.bridge.setMode.mockClear()
       // Same-tab move to another page of the project.
       rerender(<Harness onValue={onValue} filePath="/project/about.html" />)
-      expect(latest.toolbar.mode).toBe(true)
+      await waitFor(() => expect(latest.toolbar.mode).toBe(false))
+      expect(fake.bridge.setMode).toHaveBeenCalledTimes(1)
+      expect(fake.bridge.setMode).toHaveBeenCalledWith({ panelId: PANEL, on: false, showIcons: true })
+    })
+
+    it('#507 D23 the tab going hidden, or the page failing to load, ends Select mode; with the mode off nothing is sent', async () => {
+      const { rerender } = render(<Harness onValue={onValue} />)
+      rerender(<Harness onValue={onValue} visible={false} />)
+      rerender(<Harness onValue={onValue} />)
+      expect(fake.bridge.setMode).not.toHaveBeenCalled()
+      act(() => latest.toolbar.onToggleMode(false))
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      rerender(<Harness onValue={onValue} visible={false} />)
+      await waitFor(() => expect(latest.toolbar.mode).toBe(false))
+      rerender(<Harness onValue={onValue} />)
+      act(() => latest.toolbar.onToggleMode(false))
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      rerender(<Harness onValue={onValue} failed />)
+      await waitFor(() => expect(latest.toolbar.mode).toBe(false))
+      expect(fake.bridge.setMode).toHaveBeenLastCalledWith({ panelId: PANEL, on: false, showIcons: true })
     })
 
     it('a page change closes an open menu and window', () => {
@@ -488,9 +522,88 @@ describe('usePreviewComments', () => {
     })
   })
 
+  describe('#507 S8c the Select-mode key (D16, M24)', () => {
+    it('Ctrl+E in the chrome turns Select mode on and takes the keyboard into the page; the second asks main for the menu, by panel id only', async () => {
+      const { getByTestId } = render(<Harness onValue={onValue} />)
+      fireEvent.keyDown(getByTestId('root'), { key: 'e', code: 'KeyE', ctrlKey: true })
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      expect(fake.bridge.setMode).toHaveBeenCalledWith({ panelId: PANEL, on: true, showIcons: true })
+      await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
+      expect(fake.bridge.selectMenu).not.toHaveBeenCalled()
+      fireEvent.keyDown(getByTestId('root'), { key: 'e', code: 'KeyE', ctrlKey: true })
+      expect(fake.bridge.selectMenu).toHaveBeenCalledTimes(1)
+      expect(fake.bridge.selectMenu).toHaveBeenCalledWith(PANEL)
+      expect(fake.bridge.setMode).toHaveBeenCalledTimes(1)
+    })
+
+    it('the forwarded select-mode key (focus in the page) does the same, for this panel only', async () => {
+      render(<Harness onValue={onValue} />)
+      act(() => forwardedKey?.({ panelId: 'preview-other', key: 'select-mode', accel: true }))
+      expect(fake.bridge.setMode).not.toHaveBeenCalled()
+      act(() => forwardedKey?.({ panelId: PANEL, key: 'select-mode', accel: true }))
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      act(() => forwardedKey?.({ panelId: PANEL, key: 'select-mode', accel: true }))
+      expect(fake.bridge.selectMenu).toHaveBeenCalledWith(PANEL)
+    })
+
+    it('not Cmd+E on Windows, not with Shift or Alt, not before the page is ready, not while a menu or window is open', () => {
+      const { getByTestId, rerender } = render(<Harness onValue={onValue} ready={false} />)
+      fireEvent.keyDown(getByTestId('root'), { key: 'e', code: 'KeyE', ctrlKey: true })
+      act(() => forwardedKey?.({ panelId: PANEL, key: 'select-mode', accel: true }))
+      rerender(<Harness onValue={onValue} />)
+      fireEvent.keyDown(getByTestId('root'), { key: 'e', code: 'KeyE', metaKey: true })
+      fireEvent.keyDown(getByTestId('root'), { key: 'E', code: 'KeyE', ctrlKey: true, shiftKey: true })
+      fireEvent.keyDown(getByTestId('root'), { key: 'e', code: 'KeyE', ctrlKey: true, altKey: true })
+      act(() => fake.emitDraft(menuDraft()))
+      act(() => forwardedKey?.({ panelId: PANEL, key: 'select-mode', accel: true }))
+      expect(fake.bridge.setMode).not.toHaveBeenCalled()
+      expect(fake.bridge.selectMenu).not.toHaveBeenCalled()
+    })
+
+    it('Cmd/Ctrl+Alt+M still toggles alongside it', async () => {
+      const { getByTestId } = render(<Harness onValue={onValue} />)
+      fireEvent.keyDown(getByTestId('root'), { key: 'm', code: 'KeyM', ctrlKey: true, altKey: true })
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      expect(fake.bridge.selectMenu).not.toHaveBeenCalled()
+    })
+
+    it('D20 the still label names the menu, then the dialog, while Select mode is on; nothing outside the mode', async () => {
+      render(<Harness onValue={onValue} />)
+      act(() => fake.emitDraft(menuDraft()))
+      expect(latest.stillLabel).toBeNull()
+      act(() => latest.layer.onMenuClose(false))
+      act(() => latest.toolbar.onToggleMode(false))
+      await waitFor(() => expect(latest.toolbar.mode).toBe(true))
+      act(() => fake.emitDraft(menuDraft()))
+      expect(latest.stillLabel).toBe(selectModeLabel('menu'))
+      act(() => latest.layer.onPromptDialog?.(true))
+      expect(latest.stillLabel).toBe(selectModeLabel('dialog'))
+      act(() => latest.layer.onMenuClose(true))
+      act(() => latest.layer.onPromptDialog?.(false))
+      expect(latest.stillLabel).toBeNull()
+    })
+
+    it('F9 a prompt that ended hands native focus back to the page; its send says so in the polite region', async () => {
+      render(<Harness onValue={onValue} />)
+      focusPage.mockClear()
+      act(() => latest.layer.onReturnToPage?.())
+      await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
+      act(() => latest.layer.onPromptSent?.('Sent Explain to zsh'))
+      await waitFor(() => expect(latest.layer.polite).toBe('Sent Explain to zsh'))
+    })
+
+    it('M33 Open thread opens the threads named by the menu, as a pin opens them', () => {
+      render(<Harness onValue={onValue} />)
+      const draft = menuDraft({ openThreadKeys: ['t1'] } as never)
+      act(() => fake.emitDraft(draft))
+      act(() => latest.layer.onOpenThreads?.(draft))
+      expect(latest.layer.request).toMatchObject({ kind: 'threads', threadKeys: ['t1'], blockKeys: [], opener: 'page' })
+    })
+  })
+
   describe('menu matrix § 2 and § 3 – a file that cannot take a new comment (HTML)', () => {
     const CONFLICTED = fileView({ writable: false, readOnlyReason: 'conflict-markers' })
-    const MODE_BLOCKED = 'Comment mode is unavailable: index.html has two versions mixed together. Fix this first, or ask a developer to help.'
+    const MODE_BLOCKED = 'Select mode is unavailable: index.html has two versions mixed together. Fix this first, or ask a developer to help.'
 
     it('M-07 the page\'s file is read-only: the toggle is unavailable with its reason, and asking for the mode only says why', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [CONFLICTED] })
@@ -539,7 +652,7 @@ describe('usePreviewComments', () => {
       render(<Harness onValue={onValue} />)
       await waitFor(() =>
         expect(latest.toolbar.modeUnavailableText).toBe(
-          "Comment mode is unavailable: One comment in index.html is broken, so Erfana can't add new ones. Fix or delete the broken comment first."
+          "Select mode is unavailable: One comment in index.html is broken, so Erfana can't add new ones. Fix or delete the broken comment first."
         )
       )
     })

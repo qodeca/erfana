@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { useBrowserPickStore, type PickSummary } from '../../../stores/useBrowserPickStore'
 import { PickAnnouncer } from './PickAnnouncer'
 import { BROWSER_TEST_IDS } from './browserTestIds'
+import { ANNOUNCE_OFF, ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
 
 const TAB = 'browser-tab-1'
 const CAPTURE = 'a'.repeat(32)
+const SECOND = 'b'.repeat(32)
 const SUMMARY: PickSummary = {
   name: 'button.cta',
   size: '176 × 32',
@@ -22,8 +24,17 @@ const SUMMARY: PickSummary = {
 const region = () => screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)
 const apply = (event: Parameters<ReturnType<typeof useBrowserPickStore.getState>['apply']>[0], now?: number): void =>
   act(() => useBrowserPickStore.getState().apply(event, now))
+const captured = (captureId = CAPTURE): void =>
+  apply({ tabId: TAB, kind: 'captured', captureId, still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary: SUMMARY })
+/** One whole capture: Capturing…, the still image, the freeze, then the menu closing. */
+function captureAndFreeze(captureId: string): void {
+  apply({ tabId: TAB, kind: 'capturing' })
+  captured(captureId)
+  apply({ tabId: TAB, kind: 'frozen', captureId })
+  act(() => useBrowserPickStore.getState().dropCapture(TAB, captureId))
+}
 
-describe('PickAnnouncer (design § Announcements, M-45)', () => {
+describe('PickAnnouncer (design § Announcements; plan D15, D24, D30, M9)', () => {
   afterEach(() => {
     useBrowserPickStore.getState().forget(TAB)
   })
@@ -35,93 +46,105 @@ describe('PickAnnouncer (design § Announcements, M-45)', () => {
     expect(region()).toHaveTextContent('')
   })
 
-  it('says pick mode on and off, and never the hover label', () => {
+  it('says the mode on and off, and never a pointer hover label', () => {
     render(<PickAnnouncer tabId={TAB} sent={null} />)
     apply({ tabId: TAB, kind: 'mode', on: true })
-    expect(region()).toHaveTextContent('Picking. Esc to stop.')
+    expect(region()).toHaveTextContent(ANNOUNCE_ON)
     apply({ tabId: TAB, kind: 'highlight', label: 'a.link · 40 × 12' })
-    expect(region()).toHaveTextContent('Picking. Esc to stop.')
+    expect(region()).toHaveTextContent(ANNOUNCE_ON)
     expect(region()).not.toHaveTextContent('a.link')
     apply({ tabId: TAB, kind: 'mode', on: false })
-    expect(region()).toHaveTextContent('Picking stopped.')
+    expect(region()).toHaveTextContent(ANNOUNCE_OFF)
   })
 
-  it('says each refinement and the pause once', () => {
+  it('plan D30: a byKey highlight is spoken with its size read out; a pointer hover is not; the same label twice is said twice', () => {
     render(<PickAnnouncer tabId={TAB} sent={null} />)
     apply({ tabId: TAB, kind: 'mode', on: true })
-    apply({ tabId: TAB, kind: 'captured', captureId: CAPTURE, still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary: SUMMARY })
-    apply({ tabId: TAB, kind: 'refined', captureId: CAPTURE, summary: { ...SUMMARY, name: 'div.card', size: '320 × 200', ancestors: ['html', 'body'] } }, 10)
-    expect(region()).toHaveTextContent('Picked div.card, 320 by 200.')
+    apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
+    expect(region()).toHaveTextContent('div.card 320 by 200.')
+    const first = region().firstElementChild
+    apply({ tabId: TAB, kind: 'highlight', label: 'span.hover 4 × 4' })
+    expect(region()).toHaveTextContent('div.card 320 by 200.')
+    expect(region().firstElementChild).toBe(first)
+    apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
+    expect(region().firstElementChild).not.toBe(first)
+    expect(region()).toHaveTextContent('div.card 320 by 200.')
+  })
+
+  it('plan D30: says the top and back notes of a key walk, in the shared words', () => {
+    render(<PickAnnouncer tabId={TAB} sent={null} />)
+    apply({ tabId: TAB, kind: 'mode', on: true })
+    apply({ tabId: TAB, kind: 'note', note: 'topOfPage' })
+    expect(region()).toHaveTextContent('Top of the page.')
+    apply({ tabId: TAB, kind: 'note', note: 'backAtStart' })
+    expect(region()).toHaveTextContent('Back at the element you started from.')
+    // A note the region does not speak leaves the last sentence.
+    apply({ tabId: TAB, kind: 'note', note: 'pageMoved' })
+    expect(region()).toHaveTextContent('Back at the element you started from.')
+  })
+
+  it('M9: "Capturing…" each capture, "Page paused" once per Select session', () => {
+    render(<PickAnnouncer tabId={TAB} sent={null} />)
+    apply({ tabId: TAB, kind: 'mode', on: true })
+    apply({ tabId: TAB, kind: 'capturing' })
+    expect(region()).toHaveTextContent('Capturing…')
+    captured(CAPTURE)
     apply({ tabId: TAB, kind: 'frozen', captureId: CAPTURE })
+    expect(region()).toHaveTextContent('Page paused.')
+    act(() => useBrowserPickStore.getState().dropCapture(TAB, CAPTURE))
+
+    // The second capture in the same session: Capturing… again, the freeze silent.
+    apply({ tabId: TAB, kind: 'capturing' })
+    expect(region()).toHaveTextContent('Capturing…')
+    const capturingNode = region().firstElementChild
+    captured(SECOND)
+    apply({ tabId: TAB, kind: 'frozen', captureId: SECOND })
+    expect(region()).not.toHaveTextContent('Page paused.')
+    expect(region().firstElementChild).toBe(capturingNode)
+    act(() => useBrowserPickStore.getState().dropCapture(TAB, SECOND))
+
+    // A new session (off, then on) says it once more.
+    apply({ tabId: TAB, kind: 'mode', on: false })
+    apply({ tabId: TAB, kind: 'mode', on: true })
+    captureAndFreeze('c'.repeat(32))
     expect(region()).toHaveTextContent('Page paused.')
   })
 
-  it('says the send with its fallback, and re-announces a repeated sentence as a new node', () => {
+  it('plan D24: says "Sent {action} to {terminal}." and a repeated send as a new node', () => {
     const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} />)
-    rerender(<PickAnnouncer tabId={TAB} sent="Sent Explain to Terminal" />)
-    expect(region()).toHaveTextContent('Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.')
+    rerender(<PickAnnouncer tabId={TAB} sent={{ text: 'Sent Explain to Terminal', seq: 1 }} />)
+    expect(region()).toHaveTextContent('Sent Explain to Terminal.')
+    expect(region()).not.toHaveTextContent('target menu')
     const first = region().firstElementChild
-    rerender(<PickAnnouncer tabId={TAB} sent={null} />)
-    rerender(<PickAnnouncer tabId={TAB} sent="Sent Explain to Terminal" />)
+    rerender(<PickAnnouncer tabId={TAB} sent={{ text: 'Sent Explain to Terminal', seq: 2 }} />)
     expect(region().firstElementChild).not.toBe(first)
-    expect(region()).toHaveTextContent('Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.')
+    expect(region()).toHaveTextContent('Sent Explain to Terminal.')
   })
 
-  it('says the page change, element gone and load-a-page notes (design § Announcements)', () => {
+  it('Select mode stays on after a send: nothing says it stopped', () => {
+    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} />)
+    apply({ tabId: TAB, kind: 'mode', on: true })
+    captured(CAPTURE)
+    act(() => useBrowserPickStore.getState().dropCapture(TAB, CAPTURE))
+    rerender(<PickAnnouncer tabId={TAB} sent={{ text: 'Sent Ask to Terminal', seq: 1 }} />)
+    expect(region()).toHaveTextContent('Sent Ask to Terminal.')
+    expect(region()).not.toHaveTextContent(ANNOUNCE_OFF)
+  })
+
+  it('says the page change, element gone and load-a-page notes in Select mode words, one full stop each', () => {
     render(<PickAnnouncer tabId={TAB} sent={null} />)
     apply({ tabId: TAB, kind: 'mode', on: true })
-    apply({ tabId: TAB, kind: 'captured', captureId: CAPTURE, still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary: SUMMARY })
+    captured(CAPTURE)
     act(() => {
       const store = useBrowserPickStore.getState()
       store.dropCapture(TAB, CAPTURE)
       store.showNote(TAB, 'pageChanged')
     })
-    expect(region()).toHaveTextContent('The page changed – pick the element again.')
+    expect(region()).toHaveTextContent('The page changed – select the element again.')
     expect(region()).not.toHaveTextContent('again..')
     act(() => useBrowserPickStore.getState().showNote(TAB, 'elementGone'))
-    expect(region()).toHaveTextContent('That element is gone – pick again.')
+    expect(region()).toHaveTextContent('That element is gone – select again.')
     act(() => useBrowserPickStore.getState().showNote(TAB, 'loadAPage'))
-    expect(region()).toHaveTextContent('Load a page to pick an element.')
-  })
-
-  it('says that a send started, once, while it waits for Enter (round-3 UX review)', () => {
-    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} />)
-    rerender(<PickAnnouncer tabId={TAB} sent={null} sending sendingText="Sending Explain to Terminal…" />)
-    expect(region()).toHaveTextContent('Sending Explain to Terminal…')
-    const notice = { text: 'Sent Explain to Terminal' }
-    rerender(<PickAnnouncer tabId={TAB} sent={notice.text} sentKey={notice} sending={false} sendingText={null} />)
-    expect(region()).toHaveTextContent('Sent Explain to Terminal.')
-  })
-
-  it('says the send, not "Picking stopped.", when pick mode goes off one render before the notice', () => {
-    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} />)
-    apply({ tabId: TAB, kind: 'mode', on: true })
-    rerender(<PickAnnouncer tabId={TAB} sent={null} sending />)
-    // Main ends pick mode as it records the send, before the closeSent reply lands.
-    apply({ tabId: TAB, kind: 'mode', on: false })
-    expect(region()).toHaveTextContent('Picking. Esc to stop.')
-    const notice = { text: 'Sent Explain to Terminal' }
-    rerender(<PickAnnouncer tabId={TAB} sent={notice.text} sentKey={notice} sending={false} />)
-    expect(region()).toHaveTextContent('Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.')
-    expect(region()).not.toHaveTextContent('Picking stopped.')
-  })
-
-  it('says "Picking stopped." once a send ends without a notice', () => {
-    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} />)
-    apply({ tabId: TAB, kind: 'mode', on: true })
-    rerender(<PickAnnouncer tabId={TAB} sent={null} sending />)
-    apply({ tabId: TAB, kind: 'mode', on: false })
-    rerender(<PickAnnouncer tabId={TAB} sent={null} sending={false} />)
-    expect(region()).toHaveTextContent('Picking stopped.')
-  })
-
-  it('says a second identical send that replaces the notice still showing', () => {
-    const first = { text: 'Sent Explain to Terminal' }
-    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={first.text} sentKey={first} />)
-    const before = region().firstElementChild
-    const second = { text: 'Sent Explain to Terminal' }
-    rerender(<PickAnnouncer tabId={TAB} sent={second.text} sentKey={second} />)
-    expect(region().firstElementChild).not.toBe(before)
-    expect(region()).toHaveTextContent('Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.')
+    expect(region()).toHaveTextContent('Load a page to use Select mode.')
   })
 })

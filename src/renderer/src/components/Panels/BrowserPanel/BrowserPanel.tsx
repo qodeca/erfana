@@ -5,13 +5,14 @@
  * 025-FR-001 to 025-FR-004, 025-FR-007, 025-FR-063; solution design § 9.1,
  * commit 17; design `docs/designs/browser/`, proposed).
  *
- * The page runs in a native view main owns; this panel is the DOM around it:
- * the navigation row (with More and the address chips), the find row, the
- * strip rows (the refused address first), and the page area whose
- * placeholder the view covers – or an Erfana page drawn there instead – plus
- * the page right-click menu and Clear browsing data (commit 18); the pick
- * row, the page's still image under Erfana's surfaces, the prompt-actions
- * panel and the instruction dialog (commit 19, `useBrowserPick`). Glue
+ * The page runs in a native view main owns; this panel is the DOM around it,
+ * in ADR 0011's zones: the toolbar – the navigation row (with More) and the
+ * pick row, one `role="toolbar"` with a roving tabindex (#508) – the find
+ * row, the strip rows (the refused address first), the page area whose
+ * placeholder the view covers – or an Erfana page drawn there instead – and
+ * the status bar (#508); plus the page right-click menu and Clear browsing
+ * data (commit 18), the page's still image under Erfana's surfaces, the
+ * Select menu and the prompt dialog (#509, `useBrowserPick`). Glue
  * only: the tab's lifetime is `browserTabLifecycle`, its state the browser tab
  * store, where the page sits `useBrowserBounds`, keys `useBrowserKeys`, focus
  * into the page `useBrowserPageFocus`, decisions `browserPanel.logic.ts`.
@@ -41,7 +42,6 @@ import { useBrowserPageFocus } from './useBrowserPageFocus'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { StripRows } from './StripRows'
 import { FindRow } from './FindRow'
-import { AddressChips } from './AddressChips'
 import { PageContextMenu } from './PageContextMenu'
 import { ClearDataDialog } from './ClearDataDialog'
 import type { MoreMenuActions } from './MoreMenu'
@@ -51,15 +51,14 @@ import { PickRow } from './PickRow'
 import { PickAnnouncer } from './PickAnnouncer'
 import { ToolbarTooltipBubble, useToolbarTooltip } from './ToolbarTooltip'
 import { PickSurface } from './PickSurface'
-import { TargetChooser, type TargetChooserHandle } from './TargetChooser'
 import { WidthPresetMenu } from './WidthPresetMenu'
-import { WidthPresetAnnouncer } from './WidthPresetAnnouncer'
+import { BrowserStatusBar } from './BrowserStatusBar'
+import { useRovingToolbar } from './useRovingToolbar'
 import { drawnPercent } from './browserMenus.logic'
 import { useBrowserTarget } from './useBrowserTarget'
 import { useBrowserPick } from './useBrowserPick'
 import { useStillSurface } from './useStillSurface'
 import { pickPlace } from './pickRow.logic'
-import { ACTION_NAMES } from './browserSend'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { useProjectManagementContextSafe } from '../../../context/ProjectManagementContext'
 import { useTerminalPortalOptional } from '../../../context/TerminalPortalContext'
@@ -114,11 +113,12 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const still = useBrowserStillStore(s => (tabId === null ? null : (s.byTab.get(tabId) ?? null)))
   const projectPath = useProjectManagementContextSafe()?.projectPath ?? null
   const [toolbarFocused, setToolbarFocused] = useState(false)
-  /** Focus left the tab with the panel open, which closed it; until focus comes back (025-FR-065). */
-  const [panelClosedOnLeave, setPanelClosedOnLeave] = useState(false)
+  /** Of the tab's own DOM, focus is in the toolbar or the status bar (not the dialog, an Erfana page or the strip). */
+  const [inToolbar, setInToolbar] = useState(false)
+  /** Focus left the tab with the Select menu open, which closed it; until focus comes back (025-FR-065). */
+  const [menuClosedOnLeave, setMenuClosedOnLeave] = useState(false)
   const moreStill = useStillSurface(tabId, 'more')
   const suggestStill = useStillSurface(tabId, 'suggestions')
-  const targetStill = useStillSurface(tabId, 'target')
   const widthStill = useStillSurface(tabId, 'width')
   const target = useBrowserTarget()
 
@@ -129,6 +129,8 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const placeholderRef = useRef<HTMLDivElement>(null)
   const pageAreaRef = useRef<HTMLDivElement>(null)
   const pickRowRef = useRef<HTMLDivElement>(null)
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
+  useRovingToolbar(toolbar)
   const [refused, setRefused] = useState<string | null>(null)
   const refusedId = `erf-brw-refused-${useId().replace(/[^\w-]/g, '')}`
 
@@ -150,7 +152,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   // would keep DOM focus – and hide its formatted, fitted display – until a click elsewhere.
   // It lets go once the page has focus: after Enter or Esc sent it there, or a click on the page.
   // The blur is focus moving into the page, not leaving the tab: the root's blur handler must not close
-  // an open prompt-actions panel for it (that would drop the held capture).
+  // an open Select menu for it (that would drop the held capture).
   const releasingAddressRef = useRef(false)
   const releaseAddress = useCallback(() => {
     if (document.activeElement !== addressRef.current) return
@@ -161,7 +163,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
       releasingAddressRef.current = false
     }
   }, [])
-  const focusPage = useBrowserPageFocus({ panelId, tabId, erfanaPage: state?.erfanaPage ?? null, onFocused: releaseAddress })
+  const focusPage = useBrowserPageFocus({ panelId, tabId, erfanaPage: state?.erfanaPage ?? null, onScreen: isVisible, onFocused: releaseAddress })
   useEffect(() => {
     if (pageFocused) releaseAddress()
   }, [pageFocused, releaseAddress])
@@ -182,9 +184,6 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     else target.focus()
   }, [live, focusPage, focusAddress])
 
-  // The panel's and the dialog's target button, so the banner's Choose terminal opens its menu (025-FR-061).
-  const panelTargetRef = useRef<TargetChooserHandle>(null)
-  const openTargetMenu = useCallback(() => panelTargetRef.current?.openMenu(), [])
   const terminalPortal = useTerminalPortalOptional()
   // Open terminal: a new terminal once the target's shell has exited; with none at all, showing the panel starts one.
   const startIfGone = useStartIfGone(
@@ -199,28 +198,33 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
       logger.warn('Browser Open terminal failed', { error: errorText(error) })
     })
   }, [startIfGone])
-  const pick = useBrowserPick({ tabId, live, target, containerApi, projectPath, focusPage: focusPageArea, openTargetMenu, startTerminal })
-  // The "panel closed when you left" banner lasts until focus is back in the tab or pick mode ends
+  const pick = useBrowserPick({ tabId, live, target, containerApi, projectPath, focusPage: focusPageArea, startTerminal })
+  // The "menu closed when you left" banner lasts until focus is back in the tab or Select mode ends
   // (state adjusted during render, React's pattern for state derived from a change).
-  if (panelClosedOnLeave && (pageFocused || toolbarFocused || !pick.tab.on)) setPanelClosedOnLeave(false)
+  if (menuClosedOnLeave && (pageFocused || toolbarFocused || !pick.tab.on)) setMenuClosedOnLeave(false)
   const dialogOpen = pick.surface === 'dialog'
-
-  // While the dialog is open the rows above the page are inert (025-FR-050);
-  // with the panel open they stay live, and a press on them closes it (025-FR-049).
-  useEffect(() => {
-    const root = rootRef.current
-    if (root === null) return
-    const rows = [navRef.current, pickRowRef.current, root.querySelector<HTMLElement>(`[data-testid="${BROWSER_TEST_IDS.STRIP}"]`)]
-    for (const row of rows) if (row !== null) row.inert = dialogOpen
-  }, [dialogOpen])
+  // The non-modal dialog leaves the toolbar reachable (design UX-02): Tab out of it lands on the toolbar's
+  // current control, F6 cycles toolbar → dialog → status bar, and Esc in the toolbar comes back here.
+  // With the Select menu open a press on the rows is the menu's click outside, which closes it (025-FR-049).
+  const focusDialog = useCallback(() => {
+    const dialog = pageAreaRef.current?.querySelector<HTMLElement>(`[data-testid="${BROWSER_TEST_IDS.SELECT_DIALOG}"]`)
+    dialog?.querySelector<HTMLElement>('textarea, input, button:not([disabled])')?.focus()
+  }, [])
+  const focusToolbar = useCallback(() => {
+    const current = toolbar?.querySelector<HTMLElement>('[tabindex="0"]')
+    if (current === null || current === undefined) focusAddress()
+    else current.focus()
+  }, [toolbar, focusAddress])
 
   const openFind = useCallback(() => {
     if (live) setFindOpen(true)
   }, [live])
 
-  // Toolbar tooltips: on hover and keyboard focus, drawn in the pick row's band, two-press Esc (025-AC-065).
+  // Toolbar tooltips: on hover and keyboard focus, drawn in the pick row's band (025-AC-065). Outside Select mode
+  // the first Esc only hides a focus tooltip; in Select mode it hides it and routes, in one press (QG-4b M12).
   const tooltipRows = useMemo(() => [navRef, pickRowRef], [])
-  const tooltip = useToolbarTooltip({ rows: tooltipRows, band: pickRowRef, scope: rootRef, enabled: !dialogOpen })
+  const escRoutes = pick.tab.on || pick.surface !== 'none'
+  const tooltip = useToolbarTooltip({ rows: tooltipRows, band: pickRowRef, scope: rootRef, enabled: true, escRoutes })
   // An Esc the page took ended pick mode: a hover-only tooltip goes with that press (025-AC-065).
   const pickOn = pick.tab.on
   const { dismissHover } = tooltip
@@ -240,7 +244,8 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     focusLastTool,
     focusPageArea,
     pickSurface: pick.surface,
-    closePanel: () => pick.close('toolbar')
+    closeMenu: () => pick.close('toolbar'),
+    focusDialog
   })
 
   // A new empty tab opens with the address bar focused (025-FR-001), once it is drawn –
@@ -308,10 +313,11 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
       devTools: () => {
         if (tabId !== null) browserTabGateway.devTools(tabId).catch(fail('Browser tab DevTools failed'))
       },
+      openLastCapture: pick.openCapture,
       clearData: () => setClearOpen(true),
       forget: () => setForgetOpen(true)
     }),
-    [tabId]
+    [tabId, pick.openCapture]
   )
 
   const popupBlocked = rows.some(shown => shown.row.kind === 'popupBlocked')
@@ -328,33 +334,13 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     if (live) focusPage()
   }, [live, focusPage])
 
-  const place = pickPlace({ surface: pick.surface, pageFocused, toolbarFocused, panelClosedOnLeave })
-  const targetButton = (variant: 'row' | 'panel'): JSX.Element => (
-    <TargetChooser
-      target={target}
-      lastCapture={pick.lastCapture}
-      onChosen={pick.targetChosenAgain}
-      onShowTerminal={pick.showTerminal}
-      onOpenCapture={pick.openCapture}
-      variant={variant}
-      still={variant === 'row' ? targetStill : undefined}
-      handleRef={variant === 'panel' ? panelTargetRef : undefined}
-    />
-  )
+  const place = pickPlace({ surface: pick.surface, pageFocused, toolbarFocused, inToolbar, menuClosedOnLeave })
   const { surface, close: closePick } = pick
   // Another editor tab hid this one: the menu or dialog closes without sending, its capture goes
   // and the page runs again; the dialog's text stays for the next dialog (025-FR-052).
   useEffect(() => {
     if (!isVisible && surface !== 'none') closePick('tabHidden')
   }, [isVisible, surface, closePick])
-  /** A press on the navigation row, the pick row or the strip closes the panel without sending (025-FR-049). */
-  const onRowPress = useCallback(
-    (event: React.PointerEvent) => {
-      if (surface !== 'panel' || !(event.target instanceof Element)) return
-      if (event.target.closest('.erf-brw-nav, .erf-brw-pick, .erf-site-prompts') !== null) closePick('toolbar')
-    },
-    [surface, closePick]
-  )
 
   return (
     <div
@@ -363,96 +349,88 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
       data-testid={BROWSER_TEST_IDS.PANEL}
       data-browser-tab-id={tabId ?? undefined}
       onKeyDown={keys.onKeyDown}
-      onFocus={() => {
+      onFocus={event => {
         setToolbarFocused(true)
+        setInToolbar(event.target instanceof Element && event.target.closest('[data-brw-zone="toolbar"], .erf-status-bar') !== null)
         keys.onFocus()
       }}
       onBlur={event => {
         const next = event.relatedTarget
-        // A menu this tab opened (the panel's target menu) draws in the portal: focus there has not left the tab.
+        // A menu this tab opened (the Select menu, More) draws in the portal: focus there has not left the tab.
         const intoPortal = next instanceof Element && next.closest('#portal-root') !== null
         if (!intoPortal && (!(next instanceof Node) || rootRef.current?.contains(next) !== true)) {
           setToolbarFocused(false)
-          // Focus left the tab: the panel closes and its capture goes; a dialog stays with its text (025-FR-014).
-          // The banner then says why the panel went (025-FR-065). Focus that went into the page has not left it.
-          if (surface === 'panel' && !releasingAddressRef.current) {
+          setInToolbar(false)
+          // Focus left the tab: the menu closes and its capture goes; a dialog stays with its text (025-FR-014).
+          // The banner then says why the menu went (025-FR-065). Focus that went into the page has not left it.
+          if (surface === 'menu' && !releasingAddressRef.current) {
             closePick('focusLeft')
-            setPanelClosedOnLeave(true)
+            setMenuClosedOnLeave(true)
           }
         }
         keys.onBlur(event)
       }}
-      onPointerDownCapture={onRowPress}
     >
-      <NavigationRow
-        ref={navRef}
-        state={state}
-        addressRef={addressRef}
-        lastToolRef={lastToolRef}
-        onBack={() => history('back')}
-        onForward={() => history('forward')}
-        onReload={() => history('reload')}
-        onStop={() => history('stop')}
-        onDevTools={() => {
-          if (tabId === null) return
-          browserTabGateway.devTools(tabId).catch((error: unknown) => {
-            logger.warn('Browser tab DevTools failed', { error: errorText(error) })
-          })
-        }}
-        onSubmitAddress={(input, source = 'address') => load(input, source)}
-        moreStill={moreStill}
-        suggestStill={suggestStill}
-        onAddressEscape={() => {
-          setRefused(null)
-          if (live) focusPage()
-        }}
-        onAddressEdit={() => setRefused(null)}
-        errorId={refused === null ? null : refusedId}
-        onOpenInSystemBrowser={() => (tabId === null ? Promise.resolve() : openInSystemBrowser(tabId))}
-        moreActions={moreActions}
-        widthLocked={pick.surface !== 'none'}
-        chips={
-          <AddressChips
-            state={state}
-            popupBlocked={popupBlocked}
-            addressRef={addressRef}
-            onResetZoom={() => moreActions.zoom('reset')}
-            onShowPopupRow={showPopupRow}
-          />
-        }
-      />
-      <PickRow
-        ref={pickRowRef}
-        tabId={tabId}
-        pick={pick.tab}
-        live={live}
-        place={place}
-        still={still !== null}
-        heldRequests={heldRequests}
-        notice={pick.notice}
-        onToggle={pick.togglePick}
-        onShowTerminal={pick.showTerminal}
-        onOpenCapture={pick.openCapture}
-        onNoticeDone={pick.dismissNotice}
-        target={targetButton('row')}
-        widthPreset={
-          state !== null && <WidthPresetMenu
-              preset={state.widthPreset}
-              fitScale={state.fitScale}
-              deviceNote={state.deviceNote}
-              reloading={state.presetReloading === true}
-              dormant={state.erfanaPage !== null}
-              onChoose={moreActions.widthPreset}
-              still={widthStill}
-              disabled={pick.surface !== 'none'}
-            />
-        }
-        surface={pick.surface}
-        tooltip={<ToolbarTooltipBubble view={tooltip.view} />}
-        tooltipOpen={tooltip.view !== null}
-      />
-      <WidthPresetAnnouncer tabId={tabId} state={state} />
-      <PickAnnouncer tabId={tabId} sent={pick.notice?.text ?? null} sentKey={pick.notice} sending={pick.busy !== null} sendingText={pick.busy === null ? null : `Sending ${ACTION_NAMES[pick.busy]} to ${target.terminalName ?? 'the terminal'}…`} />
+      <div
+        ref={setToolbar}
+        className="erf-brw-toolbar"
+        role="toolbar"
+        aria-label="Browser toolbar"
+        data-brw-zone="toolbar"
+        data-testid={BROWSER_TEST_IDS.TOOLBAR}
+      >
+        <NavigationRow
+          ref={navRef}
+          state={state}
+          addressRef={addressRef}
+          lastToolRef={lastToolRef}
+          onBack={() => history('back')}
+          onForward={() => history('forward')}
+          onReload={() => history('reload')}
+          onStop={() => history('stop')}
+          onDevTools={() => {
+            if (tabId === null) return
+            browserTabGateway.devTools(tabId).catch((error: unknown) => {
+              logger.warn('Browser tab DevTools failed', { error: errorText(error) })
+            })
+          }}
+          onSubmitAddress={(input, source = 'address') => load(input, source)}
+          moreStill={moreStill}
+          suggestStill={suggestStill}
+          onAddressEscape={() => {
+            setRefused(null)
+            if (dialogOpen) focusDialog()
+            else if (live) focusPage()
+          }}
+          onAddressEdit={() => setRefused(null)}
+          errorId={refused === null ? null : refusedId}
+          onOpenInSystemBrowser={() => (tabId === null ? Promise.resolve() : openInSystemBrowser(tabId))}
+          moreActions={moreActions}
+          widthLocked={pick.surface !== 'none'}
+          lastCapture={pick.lastCapture}
+        />
+        <PickRow
+          ref={pickRowRef}
+          pick={pick.tab}
+          live={live}
+          onToggle={pick.togglePick}
+          widthPreset={
+            state !== null && <WidthPresetMenu
+                preset={state.widthPreset}
+                fitScale={state.fitScale}
+                deviceNote={state.deviceNote}
+                reloading={state.presetReloading === true}
+                dormant={state.erfanaPage !== null}
+                onChoose={moreActions.widthPreset}
+                still={widthStill}
+                disabled={pick.surface !== 'none'}
+              />
+          }
+          surface={pick.surface}
+          tooltip={<ToolbarTooltipBubble view={tooltip.view} />}
+        />
+      </div>
+      <PickAnnouncer tabId={tabId} sent={pick.sent} />
       {findOpen && live && tabId !== null && <FindRow tabId={tabId} result={findResult} onClose={closeFind} />}
       <StripRows tabId={tabId} rows={rows} refused={refused} refusedId={refusedId} onEmpty={focusPageArea} />
       <PageArea
@@ -467,12 +445,27 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         still={still}
         outline={pick.tab.capture?.summary.box ?? null}
         pickFrame={pick.tab.on || pick.surface !== 'none' ? (pageFocused || toolbarFocused ? 'on' : 'away') : null}
-        onStillPress={() => {
-          if (pick.surface === 'panel') pick.close('clickOutside')
-        }}
         overlay={
-          <PickSurface pick={pick} image={still?.image ?? null} zoomPercent={drawnPercent(state)} target={targetButton('panel')} />
+          <PickSurface
+            pick={pick}
+            image={still?.image ?? null}
+            zoomPercent={drawnPercent(state)}
+            pageOrigin={pageOrigin}
+            visible={isVisible}
+            onDialogTabOut={focusToolbar}
+          />
         }
+      />
+      <BrowserStatusBar
+        tabId={tabId}
+        pick={pick.tab}
+        place={place}
+        heldRequests={heldRequests}
+        state={state}
+        popupBlocked={popupBlocked}
+        addressRef={addressRef}
+        onResetZoom={() => moreActions.zoom('reset')}
+        onShowPopupRow={showPopupRow}
       />
       <PageContextMenu tabId={tabId} pageOrigin={pageOrigin} onClosed={afterMenu} />
       {clearOpen && <ClearDataDialog onClose={() => setClearOpen(false)} />}

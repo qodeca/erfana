@@ -25,6 +25,7 @@ export const previewCommentsBridge: PreviewCommentsBridge = {
     ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'new-on-thread', threadKey }),
   keepDraft: (panelId, draftToken) =>
     ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'keep-draft', draftToken }),
+  selectMenu: (panelId) => ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'select-menu' }),
   save: (request) => ipcRenderer.invoke(PreviewCommentChannels.SAVE, request),
   bulk: (request) => ipcRenderer.invoke(PreviewCommentChannels.BULK, request),
   setUnsavedSources: (paths) =>

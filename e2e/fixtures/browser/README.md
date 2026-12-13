@@ -85,6 +85,7 @@ Each page states its acceptance IDs in its first paragraph. Pages load `fixture.
 | `elements.html` | `span` › `button` › `div`, SVG with classes, a canvas, ids `:r1:` and `1abc`, a 10.6 px element, an emoji at label and class character 40, a long class list; mutation and resize counters (`resetCounters()` first) |
 | `hover-menu.html` | A script hover menu that closes on `blur` and `visibilitychange` (logged), a CSS `:hover` menu, a page clock and a cross-origin frame clock advanced by `tick()` |
 | `changing.html` | `#changing`, advanced by `advance()` through five coloured states, removed by `remove()`; `reload()`, `navigate(url)` |
+| `busy-main-thread.html` | Plan #507 QG-4a: once `__busy.arm()` is called, the next `pointermove` blocks the main thread for 5 s; `__busy.blocked` counts the blocks |
 | `popups.html`, `popup-child.html` | `target=_blank` and plain links, `noopener`, 500 × 600, default, 99999 × 99999, 200 × 400 and positioned popups, `window.open('')` written by the opener, `openMany(6)` with no user action; the popup posts `ok` and sets a cookie |
 | `dialogs.html` | `alert` (once and three times), `confirm`, `prompt`, `beforeunload`, a file input, `window.print()`, a keydown log |
 | `downloads.html`, `auto-download.html` | A plain, an unsafe-name, a dropped and a held download, a `blob:` download, a download with no user action; a page that downloads on load |

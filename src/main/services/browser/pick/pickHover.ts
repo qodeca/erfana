@@ -13,25 +13,30 @@
  *   Down, or once the pointer has rested on one element for
  *   {@link CHAIN_REST_MS} – never for an element the pointer only crossed.
  *   A move to another element starts over from it.
+ * - **The keyboard start** (plan D29): with nothing hovered, the first Up or
+ *   Down – or a key confirm (`seedThenConfirm`) – outlines the start target
+ *   (`pickStartTarget.ts`) instead of asking for a mouse move; the next Up
+ *   walks from it. Outlines a key put there say so (`byKey`, plan D30), so
+ *   the tab speaks them; pointer hover stays silent.
  */
 import type { Clock, TimerHandle } from '../../../../shared/clock'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { RoutingEvent } from '../../../../shared/browser/routingState'
-import type { PickNode, PickReader } from './pickCdp'
+import { sameNode, type PickNode, type PickReader } from './pickCdp'
 import { readChain, type ElementChain } from './pickElement'
 import type { PickFrames } from './pickFrames'
-import { sameNode } from './pickFlash'
-import type { Point, PointerReport } from './pickGeometry'
+import { centre, type Point, type PointerReport } from './pickGeometry'
 import type { PickHighlight } from './pickHighlight'
 import type { PickHitTest } from './pickHitTest'
 import { liveStep } from './pickMenu'
+import type { StartTarget } from './pickStartTarget'
 import type { PickBench } from './pickSupport'
 
 /** How long the pointer rests on one element before its chain is read ahead of an Up or Down. */
 export const CHAIN_REST_MS = 150
 
 type Note = Extract<PickEvent, { kind: 'note' }>['note']
-type Emit = (event: { kind: 'highlight'; label: string | null } | { kind: 'note'; note: Note }) => void
+type Emit = (event: { kind: 'highlight'; label: string | null; byKey?: true } | { kind: 'note'; note: Note }) => void
 
 export interface PickHoverDeps {
   readonly reader: PickReader
@@ -48,6 +53,8 @@ export interface PickHoverDeps {
   readonly canHover: () => boolean
   readonly routing: (event: RoutingEvent) => void
   readonly emit: Emit
+  /** The keyboard start target (`pickStartTarget.ts`), or null; never rejects. */
+  readonly startTarget: () => Promise<StartTarget | null>
 }
 
 /** The hovered element, where the highlight is on its chain, and the chain once read. */
@@ -69,6 +76,8 @@ export class PickHover {
    * whose outline is still being drawn.
    */
   private viewPoint: Point | null = null
+  /** The keyboard start target being found and outlined now, or null. */
+  private seeding: Promise<boolean> | null = null
 
   constructor(private readonly deps: PickHoverDeps) {}
 
@@ -77,19 +86,22 @@ export class PickHover {
     return this.viewPoint
   }
 
-  /** Hit-test `report` and outline what is under it; one at a time, the latest wins. */
-  move(report: PointerReport): void {
+  /**
+   * Hit-test `report` and outline what is under it; one at a time, the latest wins. Resolves when this move's
+   * own hover has ended – at once for a move queued behind another.
+   */
+  move(report: PointerReport): Promise<void> {
     if (this.busy) {
       this.queued = report
-      return
+      return Promise.resolve()
     }
     this.busy = true
     const startedAt = this.deps.clock.now()
-    void this.once(report, startedAt).finally(() => {
+    return this.once(report, startedAt).finally(() => {
       this.busy = false
       const next = this.queued
       this.queued = null
-      if (next !== null && this.deps.canHover()) this.move(next)
+      if (next !== null && this.deps.canHover()) void this.move(next)
     })
   }
 
@@ -111,10 +123,52 @@ export class PickHover {
     this.deps.emit({ kind: 'highlight', label: null })
   }
 
-  /** Up or Down on the live page: walk the hovered element's chain, read now if not yet. */
+  /**
+   * Outline the keyboard start target as the hovered element (plan D29).
+   * Resolves whether one was outlined; the caller shows `moveTheMouse` when not.
+   * A seed already running is joined, not raced: two outlines at once would
+   * each cancel the other's (`PickHighlight.show` keeps only the newest), and
+   * the cancelled one would answer "move the mouse" for a page that has a
+   * start target – an Up and a Down pressed in quick succession.
+   *
+   * With an element already hovered – the pointer's hover landed first – that element stays and the seed answers
+   * `true` without reading the start target, at the start or once it was read (delta review F-02).
+   */
+  seed(): Promise<boolean> {
+    if (this.hovered !== null) return Promise.resolve(true)
+    if (this.seeding !== null) return this.seeding
+    const run = this.seedOnce().finally(() => {
+      if (this.seeding === run) this.seeding = null
+    })
+    this.seeding = run
+    return run
+  }
+
+  private async seedOnce(): Promise<boolean> {
+    const target = await this.deps.startTarget()
+    if (this.hovered !== null) return this.deps.canHover()
+    if (target === null || !this.deps.canHover()) return false
+    return this.outline(target.node, target.viewPoint, true)
+  }
+
+  /**
+   * Outline `node` again as the hovered element – the element of a menu
+   * that closed with Select mode still on, so the next Enter confirms it
+   * (QG-4b M5). Never rejects.
+   */
+  async outlineAgain(node: PickNode, viewPoint: Point): Promise<void> {
+    if (this.deps.canHover()) await this.outline(node, viewPoint, false).catch(() => false)
+  }
+
+  /** Up or Down on the live page: walk the hovered element's chain, read now if not yet; with nothing hovered, seed the start target. */
   async refine(move: 'parent' | 'child'): Promise<void> {
+    // A key pressed while the start target is still being outlined walks from it once it is.
+    if (this.hovered === null && this.seeding !== null) await this.seeding
     const hovered = this.hovered
-    if (hovered === null) return this.deps.emit({ kind: 'note', note: 'moveTheMouse' })
+    if (hovered === null) {
+      if (!(await this.seed())) this.deps.emit({ kind: 'note', note: 'moveTheMouse' })
+      return
+    }
     const chain = await this.chainOf(hovered).catch(() => null)
     // The first read can take a while: a move to another element meanwhile wins, and this press is dropped.
     if (!this.stillOn(hovered)) return
@@ -123,7 +177,19 @@ export class PickHover {
     hovered.index = step.index
     const record = await this.deps.highlight.show(step.node)
     if (!this.stillOn(hovered)) return this.reoutline()
-    if (record !== null) this.deps.emit({ kind: 'highlight', label: record.label })
+    if (record !== null) this.deps.emit({ kind: 'highlight', label: record.label, byKey: true })
+  }
+
+  /** Outline `node` and make it the hovered element; `viewPoint` null takes its box's centre. */
+  private async outline(node: PickNode, viewPoint: Point | null, byKey: boolean): Promise<boolean> {
+    this.forget()
+    const record = await this.deps.highlight.show(node)
+    if (record === null || !this.deps.canHover()) return false
+    this.viewPoint = viewPoint ?? centre(record.box)
+    this.setHovered(this.restingOn(node))
+    this.deps.routing({ type: 'hover', element: true })
+    this.deps.emit(byKey ? { kind: 'highlight', label: record.label, byKey: true } : { kind: 'highlight', label: record.label })
+    return true
   }
 
   /** Whether `hovered` is still the hovered element and a hover may outline. */

@@ -4,7 +4,11 @@
  * E2E Tests for Context Menu – Explain prompt flow
  *
  * Validates the Explain prompt works end-to-end in both preview and editor
- * contexts: right-click → context menu → click Explain → terminal opens.
+ * contexts: right-click → context menu → click Explain → the prompt reaches
+ * the terminal. In the preview (#509 D33) the prompt goes to the terminal the
+ * user last focused – here the one opened with the project (#55). With none
+ * open an error toast says so (unit-tested in `previewPromptSend.test.ts`: this
+ * launch opens one with the project, so it never has none).
  *
  * Uses manual launch pattern (not composed fixtures) because
  * appWithTestProject/withOpenFile are fixme'd (fixture-smoke.e2e.ts:97-121).
@@ -19,6 +23,8 @@ import { expect, _electron as electron, type Page } from '@playwright/test'
 import { test } from './fixtures/index'
 import * as path from 'path'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
+import { TerminalPage } from './pages/terminal.page'
+import { toastWithText } from './utils/toast'
 import {
   TEST_IDS,
   byTestId,
@@ -99,7 +105,9 @@ test.describe('Context Menu – Explain prompt', () => {
       args: [path.join(__dirname, '..'), `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
       env: {
         ...process.env,
-        NODE_ENV: 'development'
+        NODE_ENV: 'development',
+        // The terminal's screen read (TerminalPage.readScreen) for Step 10.
+        ERFANA_E2E_TEST_HOOKS: '1'
       }
     })
 
@@ -159,6 +167,11 @@ test.describe('Context Menu – Explain prompt', () => {
       await previewPane.click({ position: { x: 5, y: 5 } })
       await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
 
+      // The terminal opened with the project (#55) is the most recently focused one: wait until its shell is ready.
+      const terminal = new TerminalPage(window)
+      await expect(byTestId(window, TEST_IDS.TERMINAL_INSTANCE)).toBeVisible({ timeout: 15000 })
+      await terminal.waitForPrompt()
+
       // ── Step 7: Re-select, right-click, click Explain ──
       await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
@@ -169,10 +182,15 @@ test.describe('Context Menu – Explain prompt', () => {
       // ── Step 8: Menu closes ──
       await expect(previewMenu).not.toBeVisible({ timeout: 2000 })
 
-      // ── Step 9: Terminal opens (prompt was dispatched) ──
-      // Explain has autoExecute: true, so clicking it sends the prompt to terminal
-      const terminalInstance = byTestId(window, TEST_IDS.TERMINAL_INSTANCE)
-      await expect(terminalInstance).toBeVisible({ timeout: 15000 })
+      // ── Step 9: Explain sends the selected words to that terminal, one paste, no panel opened for it ──
+      await expect
+        .poll(async () => (await terminal.readScreen()).lines.join('\n'), {
+          message: 'the Explain prompt should reach the open terminal',
+          timeout: 15000
+        })
+        .toContain('important concept')
+      await expect(byTestId(window, TEST_IDS.TERMINAL_INSTANCE)).toHaveCount(1)
+      await expect(toastWithText(window, 'Prompt not sent')).toHaveCount(0)
     } finally {
       await closeApp(electronApp, window)
       await cleanupProject()

@@ -34,8 +34,8 @@ export function createTerminalManager(): ITerminalManager {
     sendToTerminal: async (content, autoExecute = false) => {
       return useTerminalStore.getState().sendToTerminal(content, autoExecute)
     },
-    sendToTerminalId: async (terminalId, content) => {
-      return useTerminalStore.getState().sendToTerminalId(terminalId, content)
+    sendToTerminalId: async (terminalId, content, options) => {
+      return useTerminalStore.getState().sendToTerminalId(terminalId, content, options)
     },
     /**
      * Event-based waiting for terminal readiness

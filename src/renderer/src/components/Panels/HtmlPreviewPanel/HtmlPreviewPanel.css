@@ -107,6 +107,27 @@
   display: flex;
 }
 
+/*
+ * Select mode's place while the page is a still (#507 D20): the menu or a
+ * prompt's dialog hid the native view, and its still image may show the mode
+ * tab as it was. This DOM label sits where the page's own tab sits – top
+ * centre, the Select line's violet with ink text – and says what Esc does now.
+ * Drawn only while the view is hidden, so the native page never covers it.
+ */
+.html-preview-still-label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-4);
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  background: var(--color-accent-primary);
+  color: var(--color-brand-black);
+}
+
 .html-preview-page-area--drawer > .html-preview-placeholder {
   position: relative;
   inset: auto;

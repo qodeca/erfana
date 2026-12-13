@@ -17,7 +17,7 @@
  */
 export const COMMENT_TEST_IDS = {
   // =========================================================================
-  // HTML Preview Comments (76)
+  // HTML Preview Comments (80)
   // =========================================================================
   // docs/designs/comments/html-preview-comments.md §12.4. Every key starts with
   // COMMENT_ so the section count test can find them.
@@ -29,12 +29,20 @@ export const COMMENT_TEST_IDS = {
   COMMENT_TOOL_LIST: 'preview-band-comments',
   /** Show comment icons toggle in the preview toolbar */
   COMMENT_TOOL_ICONS: 'preview-band-comment-icons',
+  /** The Select-mode toggle's hidden description: its reason and chords (#507 M13) */
+  COMMENT_TOOL_MODE_DESCRIPTION: 'preview-band-comment-mode-description',
 
   // Element menu and live regions
   /** The element menu (right-click in comment mode) */
   COMMENT_CONTEXT_MENU: 'comment-context-menu',
   /** Element menu: Add comment */
   COMMENT_MENU_ADD: 'comment-menu-add',
+  /** Select menu: Open thread, first after a click on commented words (#509 M33) */
+  COMMENT_MENU_OPEN_THREAD: 'comment-menu-open-thread',
+  /** Select menu: an html-preview prompt item; the prompt's id follows, e.g. `comment-menu-prompt-html-preview-explain` (#509 S8c) */
+  COMMENT_MENU_PROMPT: 'comment-menu-prompt',
+  /** The Select-mode label drawn over the still frame while the menu or the prompt dialog is open (#507 D20) */
+  COMMENT_STILL_LABEL: 'comment-still-label',
   /** The tab's polite live region */
   COMMENT_ANNOUNCE: 'comment-announce',
   /** The tab's assertive live region */

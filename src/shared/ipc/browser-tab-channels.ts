@@ -40,9 +40,8 @@ export const BROWSER_TAB_CHANNELS = {
   devTools: 'browser-tab:devTools',
   openExternal: 'browser-tab:openExternal',
   pickMode: 'browser-tab:pickMode',
-  refine: 'browser-tab:refine',
   closePick: 'browser-tab:closePick',
-  /** The held capture moved between the prompt-actions panel and the instruction dialog (commit 19). */
+  /** The held capture moved from the Select menu to the prompt dialog (#509). */
   pickSurface: 'browser-tab:pickSurface',
   /** The page as a still image, for a surface over the page area (ADR 0011, commit 19). */
   still: 'browser-tab:still',

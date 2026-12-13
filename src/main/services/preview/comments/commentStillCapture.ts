@@ -10,7 +10,7 @@
  * the selected outline – which the preload paints before it sends the pick.
  * One animation frame is not enough for the paint to reach a capture (S6:
  * 9 of 20); two are (40 of 40). So: wait two frames in the top frame, capture
- * through the still-frame cache's fresh path, check that the outline's accent
+ * through the still-frame cache's fresh path, check that the outline's line
  * pixels are there, and capture once more when they are not.
  *
  * The same two-frame wait reports where the picked frame's `<iframe>` sits in
@@ -35,12 +35,15 @@ import {
   type FrameOffset
 } from './commentScripts'
 
-/** Accent pixels a capture must show on the outline before it is kept. */
+/** Line pixels a capture must show on the outline before it is kept. */
 export const RING_MIN_PIXELS = 3
-/** How far a channel may stray from the accent and still count (anti-aliasing, colour management). */
+/** How far a channel may stray from the line colour and still count (anti-aliasing, colour management). */
 const CHANNEL_TOLERANCE = 24
-/** The outline's ring width in CSS pixels (`--border-width-thick`). */
-const RING_CSS_PX = 2
+/**
+ * The outline's line width in DIP (`--border-width-thick`): the preload draws
+ * it `2px / zoom` wide, so it is two screen DIP at any page zoom (issue #507).
+ */
+const RING_DIP = 2
 
 /** Where the picked frame sits: the top frame (-1), or the index of its top-level ancestor. */
 export interface PickFramePlace {
@@ -82,6 +85,7 @@ export interface RingGeometry {
   readonly pageZoom: number
   /** The view's size in DIPs – the capture's rectangle. */
   readonly viewSize: { readonly width: number; readonly height: number }
+  /** The outline line's colour (`commentOverlayTheme.selectRgb`): the name predates Select mode. */
   readonly accent: readonly [number, number, number]
 }
 
@@ -108,10 +112,12 @@ function accentPixels(
 }
 
 /**
- * Whether `image` shows the outline ring around the picked element: accent
- * pixels in a band just inside each edge of its box, clipped to the capture.
- * A box that is not on the capture at all, or an image that cannot be read,
- * passes – there is nothing to check, and the capture is kept.
+ * Whether `image` shows the outline ring around the picked element: line
+ * pixels in a band across each edge of its box – the line sits just outside
+ * the box (issue #507), or just inside the capture's edge where the box runs
+ * past it – clipped to the capture. A box that is not on the capture at all,
+ * or an image that cannot be read, passes – there is nothing to check, and
+ * the capture is kept.
  */
 export function ringPainted(image: PreviewNativeImage, geometry: RingGeometry): boolean {
   if (image.crop === undefined || image.toBitmap === undefined) return true
@@ -123,14 +129,17 @@ export function ringPainted(image: PreviewNativeImage, geometry: RingGeometry): 
   const right = Math.min(size.width, Math.ceil((geometry.box.x + geometry.offset.x + geometry.box.w) * scale))
   const bottom = Math.min(size.height, Math.ceil((geometry.box.y + geometry.offset.y + geometry.box.h) * scale))
   if (right - left < 2 || bottom - top < 2) return true
-  const band = Math.max(1, Math.round(RING_CSS_PX * scale))
-  const width = right - left
-  const height = bottom - top
+  // The line is RING_DIP wide on the screen whatever the page zoom: the capture's pixels per DIP, not per CSS px.
+  const band = Math.max(1, Math.round(RING_DIP * (size.width / geometry.viewSize.width)))
+  const across = (from: number, to: number, limit: number): [number, number] => [Math.max(0, from), Math.min(limit, to)]
+  const [x0, x1] = across(left - band, right + band, size.width)
+  const [y0, y1] = across(top - band, bottom + band, size.height)
+  const strip = (x: [number, number], y: [number, number]) => ({ x: x[0], y: y[0], width: Math.max(0, x[1] - x[0]), height: Math.max(0, y[1] - y[0]) })
   const edges = [
-    { x: left, y: top, width, height: Math.min(band, height) },
-    { x: left, y: Math.max(top, bottom - band), width, height: Math.min(band, height) },
-    { x: left, y: top, width: Math.min(band, width), height },
-    { x: Math.max(left, right - band), y: top, width: Math.min(band, width), height }
+    strip([x0, x1], across(top - band, top + band, size.height)),
+    strip([x0, x1], across(bottom - band, bottom + band, size.height)),
+    strip(across(left - band, left + band, size.width), [y0, y1]),
+    strip(across(right - band, right + band, size.width), [y0, y1])
   ]
   const found = edges.reduce((sum, rect) => sum + accentPixels(image, rect, geometry.accent), 0)
   return found >= RING_MIN_PIXELS

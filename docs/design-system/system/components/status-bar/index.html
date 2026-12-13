@@ -56,8 +56,11 @@
   A panel that reports a live value gets one footer strip, <code>.erf-status-bar</code>: <code>--header-height</code> tall,
   on <code>--color-bg-tertiary</code> with a <code>--border-width</code> top rule. Three slots – the leading identity, a
   spacer, the trailing values. As the panel narrows the meter goes first, then the badge, then the name ellipsises;
-  <strong>the value is never dropped</strong>. It is display-only and never a tab stop. One polite live region
-  announces a change of band, and nothing else.
+  <strong>the value is never dropped</strong>. It is display-only and never a tab stop – <strong>unless it holds a
+  button</strong>: then its buttons form one <code>role="toolbar"</code> cluster with a roving tabindex, one Tab stop while it
+  holds a button and none when it holds none (<a href="#interactive">Interactive items</a>). A bar that announces uses one
+  polite live region for a change of band, and nothing else; a bar whose panel already has a polite region (the browser tab)
+  has no live region of its own.
 </p>
 
 <div class="ds-note">
@@ -239,13 +242,34 @@ is non-text and needs 3:1.</p>
   </tbody>
 </table>
 
+<h2 id="interactive">Interactive items</h2>
+<p class="ds-muted">Proposed with the browser's status bar (#508, <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#status-bar">Select mode screen</a>).
+A status bar may hold buttons that act on a value it shows – the browser's zoom (resets zoom) and pop-up blocked (moves focus to the
+pop-up row). The rule for every such bar:</p>
+<ul class="ds-muted">
+  <li><strong>One cluster.</strong> The buttons sit together in one <code>role="toolbar"</code> element with a name that says whose status it is
+  ("Browser status"). Text items stay outside it, as plain text.</li>
+  <li><strong>One Tab stop, only while it holds a button.</strong> A roving tabindex: the last-focused button keeps <code>tabindex="0"</code>, the others
+  <code>-1</code>; ←/→ move between them and wrap, Home/End jump. With no button showing, nothing in the bar is focusable and Tab skips it.</li>
+  <li><strong>Focus never falls to the page body.</strong> A focused button that goes away (its value went back to normal, or it dropped at a narrow
+  width) sends focus to a named control of the panel – the browser's address field.</li>
+  <li><strong>No live region on the bar.</strong> A value the user changed is not announced; anything that must be heard goes through the panel's single
+  hidden polite region, never through the bar.</li>
+  <li><strong>Buttons keep their names and a 24 × 24 target</strong> (Surfaces card floor), the Buttons card's ghost look at the bar's text size, and the
+  Focus card's ring.</li>
+  <li><strong>Nothing is cut in a word.</strong> A bar with its own drop order drops whole items (<code>white-space: nowrap</code>, no <code>text-overflow</code>
+  on an item); the never-drop items have short forms, used when the full forms do not fit.</li>
+</ul>
+
 <h2 id="keyboard">The keyboard contract</h2>
 <p class="ds-muted">There is nothing to operate, so there is no tab stop and no tooltip that only the pointer can open.
 Everything the bar shows is on screen as text, or in the meter's value text.</p>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th><th>Held by</th></tr></thead>
   <tbody>
-    <tr><td><kbd>Tab</kbd></td><td>Skips the bar.</td><td>The next control after the panel.</td><td>No app test</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>Skips a display-only bar. A bar holding a button: one stop, on the cluster's current button.</td><td>The next control after the panel, or the cluster's button.</td><td>No app test; the browser bar: <code>BrowserStatusBar.test.tsx</code> (planned, #508)</td></tr>
+    <tr><td><kbd>←</kbd> / <kbd>→</kbd>, <kbd>Home</kbd> / <kbd>End</kbd></td><td>Inside the cluster: the previous / next button, wrapping; the first / last.</td><td>That button.</td><td><code>BrowserStatusBar.test.tsx</code> (planned)</td></tr>
+    <tr><td><kbd>F6</kbd> (browser tab)</td><td>The status bar is a zone after the page in the tab's F6 cycle.</td><td>The cluster's current button.</td><td><code>useBrowserKeys.test.tsx</code> (planned)</td></tr>
     <tr><td>Screen reader, reading</td><td>The bar is a <code>role="group"</code> named for its panel (“Claude Code status”). The meter is <code>role="meter"</code>, named “Claude Code context usage”, with <code>aria-valuetext</code> “Opus 4.8, 48% used, 96k of 200k tokens”. A git count reads as words (“3 modified”), not as “M3”.</td><td>–</td><td><code>ClaudeStatusBar.test.tsx</code> holds the meter's name and value text; no test for the git words</td></tr>
     <tr><td>Screen reader, live</td><td>One <code>aria-live="polite"</code> region per bar, present and empty from the start. It speaks only when the band changes: “Context usage high: 48% used.”, “Context almost full: 72% used.”, “Context usage back to normal: 20% used.”</td><td>–</td><td>No app test – no live region ships today</td></tr>
   </tbody>
@@ -353,10 +377,23 @@ quote them, because a number typed here would drift from the code.</p>
   <li><a href="../../foundations/motion.html">Motion</a>: the fill's transition stops under reduced motion.</li>
 </ul>
 
+<h2 id="adoption-browser">Adoption: the browser tab (proposed, #508)</h2>
+<p class="ds-muted">The built-in browser gets an always-present <code>.erf-status-bar</code> at the foot of its tab (<code>BrowserStatusBar.tsx</code>, planned):
+the Select mode label, notes and errors, the hover label, "Capturing…" / "Page paused", held site requests, width preset, scale, "Width only",
+and the zoom and pop-up blocked buttons. It is empty at full height when there is nothing to show, so the page above never moves. Drawn on the
+<a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#status-bar">Select mode screen</a>; the list and drop order are in its
+<a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html">design note</a>.</p>
+
 <section id="exceptions">
 <h2>Exceptions</h2>
-<p class="ds-muted">None recorded. A shipping status bar that departs from this card carries a
-<code>deviates:</code> marker at the site and gets a row here, naming the file.</p>
+<p class="ds-muted">A shipping status bar that departs from this card carries a
+<code>deviates:</code> marker at the site and gets a row here, naming the file. Proposed screens that depart are listed too.</p>
+<table>
+  <thead><tr><th>File</th><th>Departure</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><code>docs/designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html</code> (proposed screen, #508)</td><td>The browser bar has no identity-then-values collapse. It takes measured steps, each only while its items still do not fit and undone in reverse when room comes back – no fixed width, no width container query: the hover label sheds class tokens from its end, then its id (tag and size stay); then whole items drop – Width only, scale, zoom, width preset, held requests; then <strong>pop-up blocked shrinks to its icon</strong>; then the never-drop items (the Select mode label, notes and errors, "Capturing…" / "Page paused") take short forms instead of ellipsising; last of all the hover label drops entirely. Icon only, pop-up blocked keeps the accessible name "Pop-up blocked – go to the pop-up row" and shows the same text as the app tooltip (Tooltip card) on hover and on keyboard focus, not linked by <code>aria-describedby</code> because it repeats the name. The leading slot carries the mode label, not a name.</td><td>The bar shows many short states, not one identity and one value; #508 forbids cutting a word. Measuring, not a breakpoint, because the strings change length with the language, the element and the user's text spacing. The pop-up button is the one control the user must still reach, so it shrinks instead of dropping, and its tooltip gives back the words the icon lost.</td></tr>
+  </tbody>
+</table>
 </section>
 </main>
 </body>

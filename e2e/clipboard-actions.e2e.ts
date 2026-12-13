@@ -235,7 +235,7 @@ test.describe('HTML preview – Copy selection in the right-click menu (#463)', 
     const chrome = new CommentChrome(page, preview, 'copy.html')
     await writeSystemClipboard(app, CLIPBOARD_SENTINEL)
 
-    // Comment mode instruments a page with no comments yet, so a right-click opens Erfana's menu.
+    // Select mode instruments a page with no comments yet, so a right-click opens Erfana's menu.
     const panelId = await openCommentPage(preview, app, HTML_PAGE, HTML_TITLE)
     await chrome.modeOn(app, panelId, HTML_TARGET)
     await waitForViewShown(app, HTML_TARGET)

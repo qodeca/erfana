@@ -69,6 +69,18 @@ export const PICK_TAG_MAX_CHARS = 32
 export const TAG_MAX_CHARS = 128
 /** A tag name main accepts in a pick (`preview-comment-schema.ts`); any other is left out. */
 export const PICK_TAG_PATTERN = /^[A-Za-z][\w.:-]*$/
+/** Characters of a menu pick's DOM path (`PROMPT_FACTS_DOM_PATH_MAX_CHARS` in `shared/comments/promptFacts.ts`, #509). */
+export const PROMPT_FACTS_DOM_PATH_MAX_CHARS = 512
+/** UTF-16 units of a menu pick's outer HTML (`PROMPT_FACTS_OUTER_HTML_MAX_CHARS` in `shared/comments/promptFacts.ts`). */
+export const PROMPT_FACTS_OUTER_HTML_MAX_CHARS = 4_000
+/** One `CSS.escape`d identifier – the same source as `shared/comments/promptFacts.ts`. */
+const IDENT = String.raw`(?:[A-Za-z0-9_-]|\\[!-\/:-@\[-\x60{-~]|\\[0-9a-fA-F]{1,6} |[^\x00-\x7F\p{C}\p{Z}])+`
+/** One DOM-path step – the same source as `shared/comments/promptFacts.ts`. */
+const STEP = String.raw`[A-Za-z][A-Za-z0-9-]*(?:#${IDENT})?(?:\.${IDENT})*:nth-of-type\([1-9]\d{0,5}\)`
+/** A step main accepts (`DOM_PATH_STEP_PATTERN` in `shared/comments/promptFacts.ts`). */
+export const DOM_PATH_STEP_PATTERN = new RegExp(`^${STEP}$`, 'u')
+/** A DOM path main accepts (`DOM_PATH_PATTERN` in `shared/comments/promptFacts.ts`). */
+export const DOM_PATH_PATTERN = new RegExp(`^${STEP}(?: > ${STEP})*$`, 'u')
 /** Largest CSS-pixel coordinate a pick's box carries (`preview-comment-schema.ts`). */
 export const PICK_BOX_MAX_PX = 10_000_000
 /** Keys in each list of one anchors report (§8). */

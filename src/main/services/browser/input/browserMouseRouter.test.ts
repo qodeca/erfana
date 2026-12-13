@@ -52,10 +52,9 @@ describe('BrowserMouseRouter', () => {
   })
 
   it.each([
-    ['pick mode', { ...BROWSE, pick: true }],
     ['an open menu', { ...BROWSE, pick: true, surface: 'menu' as const }],
     ['an open dialog', { ...BROWSE, pick: true, surface: 'dialog' as const }]
-  ])('blocks presses, releases and the context menu in %s', (_name, blocked) => {
+  ])('blocks presses, releases and the context menu in %s; only the left press reaches the reducer', (_name, blocked) => {
     state = blocked
     expect(send('mouseDown', 'left')).toBe(true)
     expect(send('mouseUp', 'left')).toBe(true)
@@ -64,6 +63,51 @@ describe('BrowserMouseRouter', () => {
     expect(send('mouseUp', 'right')).toBe(true)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(focusPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('a right press in Select mode never reaches the page and confirms (plan D11)', () => {
+    state = { ...BROWSE, pick: true }
+    expect(send('mouseDown', 'right')).toBe(true)
+    expect(send('contextMenu')).toBe(true)
+    expect(send('mouseUp', 'right')).toBe(true)
+    expect(dispatch.mock.calls).toEqual([[{ type: 'pageClick', now: 1234, doubleClickMs: 400 }]])
+    expect(focusPage).toHaveBeenCalledTimes(1)
+    // A left press there is the same confirm.
+    expect(send('mouseDown', 'left')).toBe(true)
+    expect(dispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('Ctrl+left press on macOS confirms: the engine reports a left press, which the reducer confirms', () => {
+    state = { ...BROWSE, pick: true }
+    const ctrlClick = { type: 'mouseDown', button: 'left' as const, modifiers: ['control'] }
+    const event = fakeEvent()
+    router.handle(event, ctrlClick)
+    expect(event.prevented).toBe(true)
+    expect(send('contextMenu')).toBe(true)
+    expect(dispatch.mock.calls).toEqual([[{ type: 'pageClick', now: 1234, doubleClickMs: 400 }]])
+  })
+
+  it('a middle press is dropped in Select mode, with its release, and confirms nothing', () => {
+    state = { ...BROWSE, pick: true }
+    expect(send('mouseDown', 'middle')).toBe(true)
+    expect(send('mouseUp', 'middle')).toBe(true)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(focusPage).not.toHaveBeenCalled()
+  })
+
+  it('the click guard applies to a right press: dropped with its release, focus given to the page', () => {
+    state = { ...BROWSE, pick: true }
+    effects = [{ type: 'note', note: 'pageMoved' }]
+    expect(send('mouseDown', 'right')).toBe(true)
+    expect(send('mouseUp', 'right')).toBe(true)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(focusPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('a right press while browsing reaches the page and confirms nothing', () => {
+    expect(send('mouseDown', 'right')).toBe(false)
+    expect(send('mouseUp', 'right')).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('leaves other buttons and the context menu to the page while browsing', () => {

@@ -32,7 +32,6 @@ import type {
   NoticeEvent,
   PickEvent,
   ClosePickRequestSchema,
-  RefineRequest,
   WriteCaptureRequest,
   WriteCaptureResponse,
   TargetStatusResponse,
@@ -121,17 +120,16 @@ export interface BrowserTabBridge {
   onFocus(callback: (event: FocusEvent) => void): () => void
   /** A browser or reserved key main took from page or toolbar focus, as a named action (ADR 0011 decision 14). */
   onForwardedKey(callback: (event: ForwardedKeyEvent) => void): () => void
-  /** Pick mode on or off, status-slot notes and the pick pipeline's events. */
+  /** Select mode on or off, status notes and the pick pipeline's events. */
   onPick(callback: (event: PickEvent) => void): () => void
-  /** **Pick element**: pick mode on or off for the tab; `ok: false` when it did not change (an empty tab, 025-FR-025). */
+  /** The **Select mode** toggle: Select mode on or off for the tab; `ok: false` when it did not change (an empty tab, 025-FR-025). */
   pickMode(tabId: string, on: boolean): Promise<PickActionResponse>
-  /** Up, Down, **Parent element**, **Child element** or a name of the ancestor path on the held capture (025-FR-027). */
-  refine(request: RefineRequest): Promise<PickActionResponse>
-  /** The menu or dialog closed (`esc`, `cancel`, …) – or a send succeeded (`sent`): pick mode ends (025-FR-032). */
+  /** The menu or dialog closed (`esc`, `cancel`, …) – or a send succeeded (`sent`): the capture is released and Select mode stays on (plan D24). */
   closePick(request: ClosePickRequest): Promise<PickActionResponse>
   /**
-   * The held capture's surface is now the panel (`menu`) or the instruction
-   * dialog: a navigation then closes the panel but keeps the dialog (025-FR-053).
+   * The held capture's surface is now the prompt dialog (Ask…, Change…,
+   * Prompt…, or a guard after Explain): a navigation then closes the Select
+   * menu but keeps the dialog (025-FR-053, plan D32).
    */
   pickSurface(tabId: string, captureId: string, surface: PickSurfaceName): Promise<PickActionResponse>
   /** The page as a still image (raw BGRA), for a surface drawn over the page area; `{ error }` when none could be taken. */
@@ -140,8 +138,11 @@ export interface BrowserTabBridge {
   writeCapture(request: WriteCaptureRequest): Promise<WriteCaptureResponse>
   /** The terminal write failed after the files were written: delete them; the capture stays held (025-FR-046). */
   discardCaptureFiles(tabId: string, captureId: string): Promise<PickActionResponse>
-  /** The target terminal's foreground class for the toolbar (025-FR-061). */
-  targetStatus(terminalId: string): Promise<TargetStatusResponse>
+  /**
+   * The target terminal's foreground class (025-FR-061): the toolbar's read, or with
+   * `atSend` the read a send makes right before it writes (QG-7 SEC-1).
+   */
+  targetStatus(terminalId: string, options?: { readonly atSend: true }): Promise<TargetStatusResponse>
   /**
    * Find in page (025-FR-008); results arrive as {@link BrowserTabBridge.onFindResult}.
    * `findNext` keeps Electron's meaning: `true` starts a new search (the text

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * #499 one coordinate space for pick mode at Phone (plan § 3, `pick/pageGeometry.ts`):
+ * #499 one coordinate space for Select mode at Phone (plan § 3, `pick/pageGeometry.ts`):
  * layout-viewport CSS px through the fit scale, the zoom and the pinch.
  *
  * - Taps on targets at the four corners and the centre of the device land on
@@ -62,7 +62,7 @@ async function fitTo(browserTabs: { app: ElectronApplication; moveTo(id: string,
   return drawnScale(app, page.tabId)
 }
 
-/** Hover `selector`'s centre in pick mode until the highlight is on it; the move is retried while the page is not ready for hit testing. */
+/** Hover `selector`'s centre in Select mode until the highlight is on it; the move is retried while the page is not ready for hit testing. */
 async function hoverOutline(app: ElectronApplication, driver: PickDriver, page: BrowserPagePage, selector: string, at?: { x: number; y: number }) {
   const box = await stableRect(page, selector)
   const point = at ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
@@ -79,7 +79,7 @@ async function hoverOutline(app: ElectronApplication, driver: PickDriver, page: 
 
 /**
  * `selector`'s box once two reads in a row agree: under device mode text autosizing re-lays a page out when its
- * scale or pointer layout changes (pick mode on, a double tap), which moves what is below the text.
+ * scale or pointer layout changes (Select mode on, a double tap), which moves what is below the text.
  */
 async function stableRect(page: BrowserPagePage, selector: string): Promise<Rect> {
   let last = ''
@@ -107,13 +107,14 @@ async function expectOutline(app: ElectronApplication, driver: PickDriver, page:
   const topLeft = await cssToDip(app, page, box)
   const k = (await drawnScale(app, page.tabId)) * (await pinch(page)).scale
   const expected = { x: placed.view.x - placed.clip.x + topLeft.x, y: placed.view.y - placed.clip.y + topLeft.y, width: box.width * k }
-  // The outer ink line sits 1 DIP outside the element's box, each edge rounded to whole DIP; the band is drawn
-  // right after the highlight's record, so it is read until it shows this box.
+  // The band's fill covers the element's box, each edge rounded to whole DIP (#507: the line is 2 DIP outside it);
+  // the band is drawn right after the highlight's record, so it is read until it shows this box.
   const offBy = async (): Promise<number | null> => {
     const band = await testHook<BandState | null>(app, 'pick', 'band', page.tabId)
     if (band === null) return null // The engine draws the outline (Wayland): its quad is the box above.
-    const ink = band.strips[0]!.rect
-    return Math.max(Math.abs(ink.x + 1 - expected.x), Math.abs(ink.y + 1 - expected.y), Math.abs(ink.width - 2 - expected.width))
+    const fill = band.strips.find((s) => s.tone === 'fill')?.rect
+    if (fill === undefined) return Infinity
+    return Math.max(Math.abs(fill.x - expected.x), Math.abs(fill.y - expected.y), Math.abs(fill.width - expected.width))
   }
   await expect.poll(async () => (await offBy()) ?? 0, { timeout: WAIT_MS, message: `${where}: the band within 1 DIP of ${JSON.stringify(expected)}` }).toBeLessThanOrEqual(1)
 }
@@ -199,7 +200,7 @@ test.describe('#499 pick geometry at Phone', () => {
       await page.wheel(centre.x / (await drawnScale(app, page.tabId)), centre.y / (await drawnScale(app, page.tabId)), PAN_WHEEL_DELTA)
       await expect.poll(panned, { timeout: 1_000, message: 'the zoomed-in page panned' }).toBeGreaterThan(0)
     }).toPass({ timeout: WAIT_MS })
-    // The pan is a smooth scroll: wait until it ends, or pick mode would outline the paragraph where it was mid-pan.
+    // The pan is a smooth scroll: wait until it ends, or Select mode would outline the paragraph where it was mid-pan.
     let lastPan = NaN
     await expect
       .poll(async () => {
@@ -210,7 +211,7 @@ test.describe('#499 pick geometry at Phone', () => {
       }, { timeout: WAIT_MS, intervals: [100], message: 'the pan ended' })
       .toBe(true)
 
-    // Pick mode turns touch emulation off, as Chrome's element picker does; the page may keep or drop the double tap's
+    // Select mode turns touch emulation off, as Chrome's element picker does; the page may keep or drop the double tap's
     // zoom, so the pick is checked against what is drawn under the pointer in the page's state now.
     await driver.mode(true)
     await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)

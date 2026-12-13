@@ -17,6 +17,7 @@ import { PREVIEW_LIMITS } from '../../shared/preview-limits'
 import { PreviewCommentPageChannels } from '../../shared/ipc/preview-comment-channels'
 import { CommentPickSchema } from '../../shared/ipc/preview-comment-schema'
 import { TAG_MAX_CHARS as SHARED_TAG_MAX_CHARS } from '../../shared/comments/format'
+import * as sharedPromptFacts from '../../shared/comments/promptFacts'
 import {
   BLOCK_HEADER as SHARED_BLOCK_HEADER,
   ELEMENT_TOKEN_ATTRIBUTE,
@@ -26,6 +27,10 @@ import {
 import {
   BLOCK_HEADER,
   COMMENTS_ARGUMENT,
+  DOM_PATH_PATTERN,
+  DOM_PATH_STEP_PATTERN,
+  PROMPT_FACTS_DOM_PATH_MAX_CHARS,
+  PROMPT_FACTS_OUTER_HTML_MAX_CHARS,
   COMMENT_ANCHORS_CHANNEL,
   COMMENT_HELLO_CHANNEL,
   COMMENT_PICK_CHANNEL,
@@ -88,6 +93,20 @@ describe('previewPageComments constants match main', () => {
       OPEN_SECTIONS_MAX: PREVIEW_LIMITS.COMMENT_OPEN_SECTIONS_MAX,
       SECTIONS_SCANNED_MAX: PREVIEW_LIMITS.COMMENT_SECTIONS_SCANNED_MAX
     })
+  })
+
+  it('#509 M4, M22 builds prompt facts within the caps and the DOM-path shape main checks', () => {
+    expect({ PROMPT_FACTS_DOM_PATH_MAX_CHARS, PROMPT_FACTS_OUTER_HTML_MAX_CHARS }).toEqual({
+      PROMPT_FACTS_DOM_PATH_MAX_CHARS: sharedPromptFacts.PROMPT_FACTS_DOM_PATH_MAX_CHARS,
+      PROMPT_FACTS_OUTER_HTML_MAX_CHARS: sharedPromptFacts.PROMPT_FACTS_OUTER_HTML_MAX_CHARS
+    })
+    for (const [own, shared] of [
+      [DOM_PATH_PATTERN, sharedPromptFacts.DOM_PATH_PATTERN],
+      [DOM_PATH_STEP_PATTERN, sharedPromptFacts.DOM_PATH_STEP_PATTERN]
+    ]) {
+      expect(own.source).toBe(shared.source)
+      expect(own.flags).toBe(shared.flags)
+    }
   })
 
   it('describes a pick within what main’s pick schema accepts (R3-13 L5, R3-6)', () => {

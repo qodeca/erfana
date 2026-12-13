@@ -43,6 +43,7 @@ import {
   MessageSquareOff,
   MessageSquarePlus,
   MessagesSquare,
+  SquareMousePointer,
   X,
   LucideProps
 } from 'lucide-react'
@@ -97,6 +98,8 @@ export type IconName =
   | 'message-square-off'
   | 'message-square-plus'
   | 'messages-square'
+  // Select mode's toggle in all three tabs (#507, plan D22).
+  | 'square-mouse-pointer'
   | 'x'
 
 /**
@@ -130,6 +133,7 @@ const ICON_REGISTRY: Record<IconName, ComponentType<LucideProps>> = {
   'message-square-off': MessageSquareOff,
   'message-square-plus': MessageSquarePlus,
   'messages-square': MessagesSquare,
+  'square-mouse-pointer': SquareMousePointer,
   'x': X
 }
 

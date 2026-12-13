@@ -4,14 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
-import { CROSSHAIR_CSS } from './pickModeSwitch'
-import { STILL_MAX_EDGE_PX } from './BrowserTabPick'
+import { DEFAULT_CURSOR_CSS } from './pickModeSwitch'
+import { CAPTURE_READS_DEADLINE_MS, FREEZE_DRAIN_MS, STILL_MAX_EDGE_PX } from './BrowserTabPick'
 import { pickHarness, settle, type PickHarness } from './__test-helpers__/pickHarness'
 import { CHAIN_REST_MS } from './pickHover'
-import { PICK_CHAIN } from '../cdp/cdpPickFunctions'
+import { PICK_CHAIN, PICK_FOCUSED, PICK_STYLES } from '../cdp/cdpPickFunctions'
+import { OUTER_HTML_CUT } from '../cdp/cdpPinned'
+import { SOURCE_HINTS_BUDGET_MS } from '../capture/sourceHints'
+import { logger } from '../../LoggingService'
 import { PAINT_WAIT_CAP_MS, PAINT_WAIT_SCRIPT, PAINT_WAIT_WORLD_ID } from './pickPainted'
 import { OutlineBand } from './pickBand'
 import { SCROLL_SETTLE_MS } from './pickHighlight'
+import { PickFreeze } from './pickFreeze'
 
 /** Pick mode on, the pointer over the label, its highlight shown. */
 async function hovering(h: PickHarness, x = 35, y = 30): Promise<void> {
@@ -39,13 +43,13 @@ describe('BrowserTabPick', () => {
   })
 
   describe('pick mode on and off (025-FR-025)', () => {
-    it('turns the engine side on with the routing: domains, focus emulation on every frame, crosshair', async () => {
+    it('turns the engine side on with the routing: domains, focus emulation on every frame, default cursor (#507)', async () => {
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
       expect(h.pick.isActive).toBe(true)
       expect(h.page.cdp.enabled).toBe(1)
       expect(h.page.cdp.calls('Emulation.setFocusEmulationEnabled').map((c) => c.sessionKey)).toEqual(['', 'S1'])
-      expect(h.contents.css).toEqual([CROSSHAIR_CSS])
+      expect(h.contents.css).toEqual([DEFAULT_CURSOR_CSS])
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
       expect(h.pick.isActive).toBe(false)
@@ -208,12 +212,95 @@ describe('BrowserTabPick', () => {
       expect(h.pick.highlight.record?.label).toMatch(/^body /)
     })
 
-    it('asks for a mouse move when nothing is hovered, and notes a chain that cannot be read', async () => {
+    it('Up with nothing outlined outlines the focused element; the next Up walks from it (plan D29)', async () => {
+      h.page.focusedId = 4
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
       h.pick.refine('parent')
       await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      expect(h.state().highlighted).toBe(true)
+      expect(h.page.cdp.calls('Runtime.callFunctionOn').some((c) => (c.params as { functionDeclaration: string }).functionDeclaration === PICK_FOCUSED.source)).toBe(true)
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+    })
+
+    it('a second Up before the first one outlined the start target walks from it, with no "move the mouse" note', async () => {
+      h.page.focusedId = 4
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.pick.refine('parent')
+      h.pick.refine('parent')
+      await settle()
+      expect(h.events.filter((e) => e.kind === 'note')).toEqual([])
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+    })
+
+    it('an Enter while an Up is still outlining the start target confirms that element, once', async () => {
+      h.page.focusedId = 4
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.pick.refine('parent')
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(h.events.filter((e) => e.kind === 'note')).toEqual([])
+      expect(h.events.filter((e) => e.kind === 'captured')).toHaveLength(1)
+      expect(h.pick.capture?.entry.name.id).toBe('save')
+    })
+
+    it('Up with nothing outlined and nothing focused outlines the first element in view, 16 DIP in (plan D29)', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.pick.refine('child')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+      h.pick.refine('child')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'backAtStart' })
+    })
+
+    it('the first element in view falls back to the centre when the corner holds only body or html', async () => {
+      const t = pickHarness({ viewSize: { width: 800, height: 600 } })
+      t.page.add({ id: 7, tag: 'p', parent: 2, attrs: { id: 'middle' }, box: [380, 280, 40, 40] })
+      t.page.remove(3)
+      t.page.remove(4)
+      t.page.remove(5)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.pick.refine('parent')
+      await settle()
+      expect(t.pick.highlight.record?.label).toMatch(/^p#middle /)
+    })
+
+    it('the seed emits highlight with byKey; keyboard moves say so, pointer hover does not (plan D30)', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.pick.refine('parent')
+      await settle()
+      expect(h.events.at(-1)).toEqual({ tabId: 'tab-1', kind: 'highlight', label: expect.stringMatching(/^div#outer /), byKey: true })
+      h.pick.refine('parent')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'highlight', byKey: true })
+      h.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(h.events.at(-1)).toEqual({ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' })
+    })
+
+    it('asks for a mouse move only when there is no start target, and notes a chain that cannot be read', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.page.cdp.handle('DOM.getNodeForLocation', () => {
+        throw new Error('No node found at given location')
+      })
+      h.pick.refine('parent')
+      await settle()
       expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'moveTheMouse' })
+      expect(h.pick.highlight.record).toBeNull()
+      const fresh = pickHarness()
+      h = fresh
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
       h.page.broken.add(5)
       h.contents.mouse('mouseMove', 35, 30)
       await settle()
@@ -300,6 +387,8 @@ describe('BrowserTabPick', () => {
       expect(hide).toBeGreaterThan(-1)
       const captured = h.events.find((e) => e.kind === 'captured')!
       expect(captured).toMatchObject({ captureId: id, stillWidth: 1600, stillHeight: 1200, summary: { name: 'span#label', atStart: true } })
+      // A key confirm opens the menu at the outline: no pointer point travels (plan D12).
+      expect(captured).not.toHaveProperty('pickPoint')
       expect(h.pick.capture?.id).toBe(id)
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 35, y: 30 })
       expect(h.state().surface).toBe('menu')
@@ -486,6 +575,8 @@ describe('BrowserTabPick', () => {
       await settle()
       expect(h.pick.capture?.entry.name.id).toBe('save')
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
+      // A pointer confirm opens the Select menu at the press point (plan D12).
+      expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 25, y: 22 } })
     })
 
     it('fails the capture with its reason when the screenshot stays empty; pick mode stays on', async () => {
@@ -509,7 +600,7 @@ describe('BrowserTabPick', () => {
     it('fails the capture when nothing is highlighted', async () => {
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
-      await h.pick.startCapture(false)
+      await h.pick.startCapture()
       expect(h.events.at(-1)).toMatchObject({ kind: 'captureFailed', reason: 'The element under the pointer could not be read' })
     })
 
@@ -521,14 +612,365 @@ describe('BrowserTabPick', () => {
       expect(el.facts.outerHtml).toBe('<span></span>')
     })
 
-    it('outlines the same element again after the menu closes (no stale "same element" skip)', async () => {
+    it('closing the menu re-outlines the same element once the page runs again (QG-4b M5)', async () => {
       const id = await confirmed(h)
+      await settle()
+      expect(h.pick.isFrozen).toBe(true)
+      expect(h.pick.highlight.record).toBeNull()
       expect(h.pick.close(id, 'esc')).toBe(true)
       await settle()
-      expect(h.pick.highlight.record).toBeNull()
+      expect(h.pick.isFrozen).toBe(false)
+      expect(h.pick.highlight.record?.label).toBe('span#label 40 × 20')
+      expect(h.state()).toMatchObject({ pick: true, surface: 'none', highlighted: true })
+      // The outline went out after the resume: no page function met the paused page.
+      const resume = h.page.cdp.sent.map((c) => c.method).lastIndexOf('Debugger.resume')
+      const outline = h.page.cdp.sent.map((c) => c.method).lastIndexOf('Overlay.highlightQuad')
+      expect(outline).toBeGreaterThan(resume)
+      // The pointer back on it keeps the same outline (no stale "same element" skip).
       h.contents.mouse('mouseMove', 35, 30)
       await settle()
       expect(h.pick.highlight.record?.label).toBe('span#label 40 × 20')
+    })
+
+    it('Esc then Enter reopens the menu for the same element (QG-4b M5)', async () => {
+      const first = await confirmed(h)
+      await settle()
+      h.pick.close(first, 'esc')
+      await settle()
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      const second = h.pick.capture
+      expect(second?.id).not.toBe(first)
+      expect(second?.entry.name.id).toBe('label')
+      expect(second?.moment.pickPoint).toEqual({ x: 35, y: 30 })
+      expect(h.state().surface).toBe('menu')
+    })
+
+    it('Enter with nothing outlined seeds the start target and confirms it (plan D29)', async () => {
+      h.page.focusedId = 4
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(h.events.find((e) => e.kind === 'highlight')).toMatchObject({ byKey: true })
+      expect(h.pick.capture?.entry.name.id).toBe('save')
+      // The focused element's pick point is its box's centre.
+      expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 70, y: 35 })
+      expect(h.state().surface).toBe('menu')
+    })
+
+    it('Enter with no start target shows the note and captures nothing', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.page.cdp.handle('DOM.getNodeForLocation', () => {
+        throw new Error('No node found at given location')
+      })
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'moveTheMouse' })
+      expect(h.pick.capture).toBeNull()
+      expect(h.state().capturing).toBe(false)
+    })
+
+    it('records the point of a right press, which confirms like a left one (plan D11)', async () => {
+      await hovering(h)
+      h.routing.dispatch({ type: 'pageClick', now: h.clock.now(), doubleClickMs: 500 })
+      h.contents.mouse('mouseDown', 25, 22, 'right')
+      await settle()
+      expect(h.pick.capture?.entry.name.id).toBe('save')
+      expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
+      // A pointer confirm opens the Select menu at the press point (plan D12).
+      expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 25, y: 22 } })
+    })
+
+    it('the capture is kept until cancel or sent', async () => {
+      const id = await confirmed(h)
+      await settle()
+      h.routing.dispatch({ type: 'dialogOpen' })
+      h.clock.advance(60_000)
+      await settle()
+      expect(h.pick.capture?.id).toBe(id)
+      h.pick.close(id, 'cancel')
+      expect(h.pick.capture).toBeNull()
+
+      const t = pickHarness()
+      const sent = await confirmed(t)
+      t.clock.advance(60_000)
+      await settle()
+      expect(t.pick.capture?.id).toBe(sent)
+      t.pick.close(sent, 'sent')
+      expect(t.pick.capture).toBeNull()
+    })
+
+    it('nothing is flashed after a send; Select mode stays on (plan D24)', async () => {
+      const id = await confirmed(h)
+      await settle()
+      const drawnBefore = h.page.cdp.calls('Overlay.highlightQuad').length
+      h.pick.close(id, 'sent')
+      await settle()
+      h.clock.advance(5_000)
+      await settle()
+      expect(h.page.cdp.calls('Overlay.highlightQuad').length).toBe(drawnBefore)
+      expect(h.pick.highlight.record).toBeNull()
+      expect(h.pick.isActive).toBe(true)
+      expect(h.pick.isFrozen).toBe(false)
+      expect(h.state()).toMatchObject({ pick: true, surface: 'none' })
+      // The next hover outlines as usual.
+      h.contents.mouse('mouseMove', 25, 22)
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+    })
+  })
+
+  describe('freeze on every confirm (ADR 0008, plan D10)', () => {
+    it('a click confirm freezes after facts and hints', async () => {
+      await hovering(h)
+      h.routing.dispatch({ type: 'pageClick', now: h.clock.now(), doubleClickMs: 500 })
+      h.contents.mouse('mouseDown', 35, 30)
+      await settle()
+      const id = h.pick.capture!.id
+      expect(h.pick.isFrozen).toBe(true)
+      expect(h.events.at(-1)).toEqual({ tabId: 'tab-1', kind: 'frozen', captureId: id })
+      const methods = h.page.cdp.sent.map((c) => c.method)
+      const pause = methods.indexOf('Debugger.pause')
+      // The facts (outer HTML, styles) went out before the pause; no page function after it.
+      const reads = h.page.cdp.sent.filter((c) => c.method === 'Runtime.callFunctionOn')
+      expect(reads.some((c) => (c.params as { functionDeclaration: string }).functionDeclaration === OUTER_HTML_CUT.source)).toBe(true)
+      expect(methods.lastIndexOf('Runtime.callFunctionOn')).toBeLessThan(pause)
+      expect(kinds(h).indexOf('refined')).toBeLessThan(kinds(h).indexOf('frozen'))
+      expect(h.state()).toMatchObject({ surface: 'menu', frozen: true })
+    })
+
+    it('facts that never answer (the page’s main thread blocked 5 s): the gate closes at the deadline, no Runtime.callFunctionOn is sent after Debugger.pause, the freeze is skipped while a call is in flight, and writeCapture still completes', async () => {
+      const blocked = new Promise<void>((resolve) => h.clock.setTimeout(resolve, 5_000))
+      const facts = new Set([OUTER_HTML_CUT.source, PICK_STYLES.source])
+      await hovering(h)
+      h.page.stall = (source) => (facts.has(source) ? blocked : null)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      const capture = h.pick.capture!
+      expect(h.state().surface).toBe('menu')
+      h.clock.advance(SOURCE_HINTS_BUDGET_MS)
+      await settle()
+      expect(h.pick.reader.gate.isClosed).toBe(false)
+      h.clock.advance(CAPTURE_READS_DEADLINE_MS - SOURCE_HINTS_BUDGET_MS)
+      await settle()
+      expect(h.pick.reader.gate.isClosed).toBe(true)
+      expect(h.pick.reader.gate.pending).toBeGreaterThan(0)
+      const sentAtGate = h.page.cdp.calls('Runtime.callFunctionOn').length
+      h.clock.advance(FREEZE_DRAIN_MS)
+      await settle()
+      // Skipped: never paused, still captured, input still dropped (the routing keeps the menu).
+      expect(h.page.cdp.calls('Debugger.pause')).toEqual([])
+      expect(h.pick.isFrozen).toBe(false)
+      expect(h.events.some((e) => e.kind === 'frozen')).toBe(false)
+      expect(vi.mocked(logger.info)).toHaveBeenCalledWith('Browser pick: freeze skipped – a page call is still running', expect.any(Object))
+      // The send reads what it has: the facts resolve to the snapshot, marked not read; nothing new goes to the page.
+      const element = await capture.element()
+      expect(element.facts).toMatchObject({ notRead: true, outerHtml: '' })
+      expect(h.page.cdp.calls('Runtime.callFunctionOn').length).toBe(sentAtGate)
+      // The page unblocks: the calls answer, nothing more is sent while the capture is held.
+      h.clock.advance(5_000)
+      await settle()
+      expect(h.pick.reader.gate.pending).toBe(0)
+      expect(h.page.cdp.calls('Runtime.callFunctionOn').length).toBe(sentAtGate)
+      // Released: the gate opens again.
+      h.pick.close(capture.id, 'cancel')
+      expect(h.pick.reader.gate.isClosed).toBe(false)
+    })
+
+    it('a call in flight that answers within the drain lets the freeze go ahead', async () => {
+      // A page function still running at the deadline that answers 100 ms later.
+      const slow = new Promise<void>((resolve) => h.clock.setTimeout(resolve, CAPTURE_READS_DEADLINE_MS + 100))
+      await hovering(h)
+      h.page.stall = (source) => (source === OUTER_HTML_CUT.source ? slow : null)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      h.clock.advance(CAPTURE_READS_DEADLINE_MS)
+      await settle()
+      expect(h.pick.reader.gate.isClosed).toBe(true)
+      expect(h.pick.isFrozen).toBe(false)
+      h.clock.advance(100)
+      await settle()
+      expect(h.pick.isFrozen).toBe(true)
+      const methods = h.page.cdp.sent.map((c) => c.method)
+      expect(methods.lastIndexOf('Runtime.callFunctionOn')).toBeLessThan(methods.indexOf('Debugger.pause'))
+      // The page resumes: the gate opens.
+      h.pick.close(h.pick.capture!.id, 'esc')
+      await settle()
+      expect(h.pick.reader.gate.isClosed).toBe(false)
+    })
+  })
+
+  describe('the page-call gate across captures (QG-8 F3)', () => {
+    it('a thaw of capture A that lands while capture B is held leaves B\'s gate closed', async () => {
+      const idA = await confirmed(h, true)
+      await settle()
+      expect(h.pick.isFrozen).toBe(true)
+      // A's resume goes out, but its answer is slow to come back.
+      let thawLands: () => void = () => undefined
+      const slowThaw = new Promise<void>((resolve) => (thawLands = resolve))
+      const original = PickFreeze.prototype.unfreeze
+      const spy = vi.spyOn(PickFreeze.prototype, 'unfreeze').mockImplementation(async function (this: PickFreeze) {
+        await original.call(this)
+        await slowThaw
+      })
+      try {
+        h.pick.close(idA, 'esc')
+        await settle()
+        expect(h.pick.capture).toBeNull()
+        // B is confirmed while A's thaw is still in flight (the gate opened for its reads).
+        h.pick.reader.gate.open()
+        h.contents.mouse('mouseMove', 36, 31)
+        await settle()
+        h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+        await settle()
+        const b = h.pick.capture
+        expect(b).not.toBeNull()
+        expect(b!.id).not.toBe(idA)
+        expect(h.pick.reader.gate.isClosed).toBe(true)
+        thawLands()
+        await settle()
+        expect(h.pick.capture).toBe(b)
+        expect(h.pick.reader.gate.isClosed).toBe(true)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('a thaw with no capture held, or of the held capture itself, opens the gate', async () => {
+      const id = await confirmed(h, true)
+      await settle()
+      expect(h.pick.reader.gate.isClosed).toBe(true)
+      h.pick.close(id, 'esc')
+      await settle()
+      expect(h.pick.capture).toBeNull()
+      expect(h.pick.reader.gate.isClosed).toBe(false)
+    })
+  })
+
+  describe('keys, moves and confirms while Select mode is still turning on (plan D29)', () => {
+    /** A harness whose touch suspension – the first step of turning on – waits until `release` is called. */
+    function slowStart(): { t: PickHarness; release: () => void } {
+      let release: () => void = () => undefined
+      const t = pickHarness({ suspendTouch: (suspended) => (suspended ? new Promise<void>((resolve) => (release = resolve)) : Promise.resolve()) })
+      t.page.cdp.gatePickDomains = true
+      return { t, release: () => release() }
+    }
+
+    it('an Up before the pick domains are on outlines the start target once they are, with no "move the mouse" note', async () => {
+      const { t, release } = slowStart()
+      t.page.focusedId = 4
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.pick.refine('parent')
+      await settle()
+      expect(t.page.cdp.enabled).toBe(0)
+      expect(t.events.some((e) => e.kind === 'note')).toBe(false)
+      release()
+      await settle()
+      expect(t.pick.highlight.record?.label).toMatch(/^button#save /)
+      expect(t.events.some((e) => e.kind === 'note')).toBe(false)
+    })
+
+    it('an Enter before the pick domains are on seeds and confirms the start target once they are', async () => {
+      const { t, release } = slowStart()
+      t.page.focusedId = 4
+      t.routing.dispatch({ type: 'pickButton' })
+      t.routing.dispatch({ type: 'enter', now: t.clock.now() })
+      await settle()
+      expect(t.pick.capture).toBeNull()
+      release()
+      await settle()
+      expect(t.pick.capture?.entry.name.id).toBe('save')
+      expect(t.state().surface).toBe('menu')
+      expect(t.events.some((e) => e.kind === 'note')).toBe(false)
+    })
+
+    it('a move before the pick domains are on is hit-tested once they are, not answered with an empty highlight', async () => {
+      const { t, release } = slowStart()
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(t.events.filter((e) => e.kind === 'highlight')).toEqual([])
+      release()
+      await settle()
+      expect(t.pick.highlight.record?.label).toBe('span#label 40 × 20')
+      expect(t.events.filter((e) => e.kind === 'highlight')).toEqual([{ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' }])
+    })
+
+    it('F-02 the hover where the pointer already is lands before a key seed, and the seed keeps it: one outline, no race', async () => {
+      const { t, release } = slowStart()
+      t.page.focusedId = 4
+      t.contents.mouse('mouseMove', 35, 30)
+      t.routing.dispatch({ type: 'pickButton' })
+      t.routing.dispatch({ type: 'enter', now: t.clock.now() })
+      await settle()
+      release()
+      await settle()
+      // The pointer's element is confirmed; the focused button was never read as a start target.
+      expect(t.pick.capture?.entry.name.id).toBe('label')
+      expect(t.page.cdp.calls('Runtime.callFunctionOn').some((c) => (c.params as { functionDeclaration?: string }).functionDeclaration === PICK_FOCUSED.source)).toBe(false)
+      expect(t.events.filter((e) => e.kind === 'highlight')).toEqual([{ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' }])
+      expect(t.events.some((e) => e.kind === 'note')).toBe(false)
+    })
+
+    it('F-02 a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {
+      const { t, release } = slowStart()
+      t.page.focusedId = 4
+      t.contents.mouse('mouseMove', 35, 30)
+      t.contents.mouse('mouseLeave', 35, 30)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.pick.refine('parent')
+      release()
+      await settle()
+      expect(t.pick.highlight.record?.label).toMatch(/^button#save /)
+      expect(t.events.some((e) => e.kind === 'highlight' && e.label === 'span#label 40 × 20')).toBe(false)
+    })
+
+    it('F-05 an Up and a Down pressed in quick succession share one seed: the start target is read once, and no "move the mouse"', async () => {
+      const { t, release } = slowStart()
+      t.page.focusedId = 4
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.pick.refine('parent')
+      t.pick.refine('child')
+      release()
+      await settle()
+      const focusedReads = t.page.cdp.calls('Runtime.callFunctionOn').filter((c) => (c.params as { functionDeclaration?: string }).functionDeclaration === PICK_FOCUSED.source)
+      expect(focusedReads).toHaveLength(1)
+      expect(t.pick.highlight.record).not.toBeNull()
+      expect(t.events.some((e) => e.kind === 'note' && e.note === 'moveTheMouse')).toBe(false)
+    })
+
+    it('F-03 Select mode turned off while it was turning on leaves no focus emulation on, and the pick domains off', async () => {
+      const { t, release } = slowStart()
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      release()
+      await settle()
+      expect(t.pick.isActive).toBe(false)
+      expect(t.page.cdp.calls('Emulation.setFocusEmulationEnabled').filter((c) => (c.params as { enabled: boolean }).enabled)).toEqual([])
+      // Not left on: never enabled after the off, or disabled again by it.
+      expect(t.page.cdp.disabled).toBeGreaterThanOrEqual(t.page.cdp.enabled)
+    })
+  })
+
+  describe('seedThenConfirm (QG-8 F8)', () => {
+    it('confirms nothing when Select mode ended while the start target was being found', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      // Select mode ends before the seed answers.
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      expect(h.pick.capture).toBeNull()
+      expect(h.events.some((e) => e.kind === 'captured' || e.kind === 'capturing')).toBe(false)
+      expect(h.events.some((e) => e.kind === 'note')).toBe(false)
     })
   })
 
@@ -548,13 +990,16 @@ describe('BrowserTabPick', () => {
       expect(h.page.cdp.calls('Debugger.resume').length).toBeGreaterThan(0)
     })
 
-    it('runs no page function while frozen: refinement uses the prefetched facts and no React lookup', async () => {
+    it('runs no page function while frozen: an Up refines nothing, and the send reads the prefetched facts', async () => {
       const id = await confirmed(h, true)
       await settle()
       const before = h.page.cdp.calls('Runtime.callFunctionOn').length
+      const eventsBefore = h.events.length
       expect(h.pick.refine('parent')).toBeUndefined()
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'refined', captureId: id, summary: { name: 'button#save' } })
+      expect(h.events.length).toBe(eventsBefore)
+      expect(h.pick.capture?.id).toBe(id)
+      expect(h.pick.capture?.entry.name.id).toBe('label')
       const el = await h.pick.capture!.element()
       expect(el.hints.sourceAttributes).toEqual([['data-source', 'src/Save.tsx:4']])
       expect(h.page.cdp.calls('Runtime.callFunctionOn').length).toBe(before)
@@ -583,11 +1028,18 @@ describe('BrowserTabPick', () => {
   })
 
   describe('the menu', () => {
-    it('refines the held capture with Up and Down', async () => {
+    it('plan D34: Up and Down with the menu open never refine the held capture, nor reach the hover', async () => {
       const id = await confirmed(h)
+      const summary = h.pick.capture!.summary()
+      const eventsBefore = h.events.length
+      const sentBefore = h.page.cdp.sent.length
       h.pick.refine('parent')
+      h.pick.refine('child')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'refined', captureId: id, summary: { name: 'button#save' } })
+      expect(h.events.slice(eventsBefore).filter((e) => e.kind === 'refined' || e.kind === 'highlight' || e.kind === 'note')).toEqual([])
+      expect(h.page.cdp.sent.slice(sentBefore).filter((c) => c.method === 'Runtime.callFunctionOn')).toEqual([])
+      expect(h.pick.capture?.id).toBe(id)
+      expect(h.pick.capture!.summary()).toEqual(summary)
     })
 
     it('maps each close reason to the routing and releases the capture', async () => {
@@ -603,10 +1055,30 @@ describe('BrowserTabPick', () => {
       h.routing.dispatch({ type: 'dialogOpen' })
       h.contents.emit('did-navigate')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'ended', reason: 'pageChanged' })
-      expect(h.pick.capture?.afterNavigation).toBe(true)
+      expect(h.events.at(-1)).toMatchObject({ kind: 'ended', reason: 'pageChanged', navigation: 'reload' })
+      expect(h.pick.capture?.afterNavigation).toBe('reload')
       h.pick.close(id, 'cancel')
       expect(h.pick.capture).toBeNull()
+    })
+
+    it('a reload marks reload, another URL marks elsewhere (plan D32)', async () => {
+      const id = await confirmed(h)
+      h.routing.dispatch({ type: 'dialogOpen' })
+      h.contents.emit('did-navigate', {}, 'https://app.test/#section')
+      await settle()
+      expect(h.pick.capture?.afterNavigation).toBe('reload')
+      h.pick.close(id, 'cancel')
+
+      const t = pickHarness()
+      const other = await confirmed(t)
+      t.routing.dispatch({ type: 'dialogOpen' })
+      t.contents.url = 'https://app.test/other'
+      t.contents.emit('did-navigate', {}, 'https://app.test/other')
+      await settle()
+      expect(t.pick.capture?.id).toBe(other)
+      expect(t.pick.capture?.afterNavigation).toBe('elsewhere')
+      // The renderer hears which: the dialog's banner and Send follow it (plan D32).
+      expect(t.events.filter((e) => e.kind === 'ended').at(-1)).toEqual({ tabId: 'tab-1', kind: 'ended', reason: 'pageChanged', navigation: 'elsewhere' })
     })
 
     it('ends pick mode with the page-changed reason when the page navigates under the open menu (025-FR-053)', async () => {
@@ -621,7 +1093,7 @@ describe('BrowserTabPick', () => {
       await settle()
       h.contents.emit('did-navigate')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'ended', reason: 'navigated' })
+      expect(h.events.at(-1)).toEqual({ tabId: 'tab-1', kind: 'ended', reason: 'navigated' })
       expect(h.pick.isActive).toBe(false)
     })
 
@@ -640,6 +1112,8 @@ describe('BrowserTabPick', () => {
       expect(h.pick.isActive).toBe(true)
       expect(h.pick.capture?.entry.name.id).toBe('save')
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
+      // The capture records CSS px; the renderer opens the menu at the point in page view DIP (plan D12).
+      expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 50, y: 44 } })
       expect(h.state().surface).toBe('menu')
     })
 
@@ -650,6 +1124,8 @@ describe('BrowserTabPick', () => {
       await settle()
       expect(scaled.pick.capture?.entry.name.id).toBe('save')
       expect(scaled.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
+      // Back in view DIP for the menu: the point it was asked at.
+      expect(scaled.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 25, y: 22 } })
     })
 
     it('works with pick mode off, where the session refuses the DOM domain until pick mode turns it on', async () => {

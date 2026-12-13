@@ -207,6 +207,7 @@ export function installCommentsBridge(): FakeCommentsBridge {
     reveal: vi.fn(async () => ({ ok: true as const })),
     bulk: vi.fn(async () => ({ ok: true as const, files: [{ fileKey: 'f', ok: true as const, done: 1 }] })),
     keepDraft: vi.fn(async () => ({ ok: true as const })),
+    selectMenu: vi.fn(async () => ({ ok: true as const })),
     save: vi.fn(async () => ({ ok: true as const, threadKey: 't9' })),
     setUnsavedSources: vi.fn(async () => ({ ok: true as const })),
     onDraftOpened: vi.fn(subscribe(listeners.draft)),

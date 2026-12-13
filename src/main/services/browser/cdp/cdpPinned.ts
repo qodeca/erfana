@@ -160,12 +160,13 @@ export interface Rgba {
 }
 
 /**
- * The engine's one-colour fallback outline (ADR 0007 decision 6, owner
- * decision Q2; amended 2026-11-05): `--color-accent-primary`
- * (`--color-brand-violet`, #A0A8FF), opaque. Used only where Erfana's own
- * ink-and-paper band cannot be placed (Wayland) or failed (`pickBand.ts`).
+ * The engine's fallback outline (ADR 0007 decision 6; issue #507): the
+ * Select mode line, `--color-brand-violet-active` (#7680FF), opaque. Used
+ * only where Erfana's own band cannot be placed (Wayland) or failed
+ * (`pickBand.ts`). Unlike the band it has no fill: `color` stays
+ * {@link NO_FILL}, which the allow-list pins.
  */
-export const PICK_OUTLINE_COLOUR: Rgba = Object.freeze({ r: 160, g: 168, b: 255, a: 1 })
+export const PICK_OUTLINE_COLOUR: Rgba = Object.freeze({ r: 118, g: 128, b: 255, a: 1 })
 
 /** No fill: the live highlight is an outline only (Q2); `Overlay.highlightQuad`'s `color` is pinned to it. */
 export const NO_FILL: Rgba = Object.freeze({ r: 0, g: 0, b: 0, a: 0 })

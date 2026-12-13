@@ -57,7 +57,12 @@ function attachInput(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabSer
   const setup = deps.input
   if (setup === undefined) return
   const host = entry.outlet.host
-  const input = newTabInput(tab, host, setup, (step) => entry.page?.zoom(step), (open) => entry.site?.holdRequests(open))
+  // A pick menu or dialog opening is focus moving into it: a page focus still waiting for the page to show is dropped.
+  const onSurface = (open: boolean): void => {
+    if (open) tab.cancelPendingFocus()
+    entry.site?.holdRequests(open)
+  }
+  const input = newTabInput(tab, host, setup, (step) => entry.page?.zoom(step), onSurface)
   entry.input = input
   entry.features.add({
     name: 'input',

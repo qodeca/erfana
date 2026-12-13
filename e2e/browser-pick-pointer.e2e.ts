@@ -20,7 +20,7 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { AgentTerminal, captureFiles, contextFiles, newCapture, NoKeyTrap, PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
 import { TabBarPage } from './pages/tab-bar.page'
-import { ECHO_AGENT } from './fixtures/browser/echoAgent'
+import type { Box } from './pages/browser-pick.page'
 
 /** The first item row's Save label: span.save-label › button.save-button › div.item-actions › li.item-row. */
 const REACT_ITEM = '.save-label'
@@ -50,10 +50,13 @@ async function expectTarget24(control: Locator, name: string): Promise<void> {
   expect(box.height, `${name} height`).toBeGreaterThanOrEqual(24)
 }
 
-/** A point on the still image (over the page) outside the menu: the page's heading. */
-async function stillOutsideMenu(flow: PickFlow, selector: string): Promise<{ x: number; y: number }> {
+/**
+ * A point on the still image (over the page) outside the menu, on `target`: a box read from the page before the
+ * confirm, because the page is frozen under the menu and answers no script (ADR 0008, amended 2026-12-13). The
+ * still shows the page as it was at the confirm, so that box is where the still draws it.
+ */
+async function stillOutsideMenu(flow: PickFlow, selector: string, target: Box): Promise<{ x: number; y: number }> {
   const area = (await flow.panel.placeholder.boundingBox())!
-  const target = await flow.rect(selector)
   const at = { x: area.x + target.x + 6, y: area.y + target.y + target.height / 2 }
   const menu = (await flow.actions.boundingBox())!
   const inside = at.x >= menu.x && at.x <= menu.x + menu.width && at.y >= menu.y && at.y <= menu.y + menu.height
@@ -67,7 +70,7 @@ async function stillOutsideMenu(flow: PickFlow, selector: string): Promise<{ x: 
 test.use({ needsOsFocus: true })
 
 test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
-  test('the whole walk – Pick element, hover, click, Parent, Child, a path name, Change, the instruction, Send – sends one prompt; Show terminal and Open capture work', async ({
+  test('the whole walk – Select mode, hover, click, Change…, the instruction, Send – sends one prompt, shows nothing after it, and More › Open last capture opens it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -77,22 +80,13 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     const agent = new AgentTerminal(windowWithTestProject, flow)
     await agent.start()
     await flow.load(browserServers.sites.react18.url('/'))
-    // Hide the terminal panel, so Show terminal has something to show; the terminal and its `cat` keep running.
-    await agent.terminal.close()
     const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
     await trap.expectArmed()
 
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
-    await expect(flow.chip).toHaveText(/^span\.save-label · /)
-    await expect(flow.panelTarget).toHaveAttribute('aria-label', `Terminal · ${ECHO_AGENT.name}, target terminal`)
-    await flow.parentButton.click()
-    await expect(flow.chip).toHaveText(/^button\.save-button · /)
-    await flow.childButton.click()
-    await expect(flow.chip).toHaveText(/^span\.save-label · /)
-    await flow.crumb('li.item-row').click()
-    await expect(flow.chip).toHaveText(/^li\.item-row · /)
+    await expect(flow.chip).toHaveText(/^span\.save-label, /)
 
     await flow.action('Change').click()
     await expect(flow.dialog).toBeVisible()
@@ -100,17 +94,18 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await flow.dialogField.fill(text)
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.status).toContainText('Sent Change to Terminal', { timeout: WAIT_MS })
+    await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
     const capture = await newCapture(testProject.path, before)
-    expect(capture.text).toContain('li.item-row')
+    expect(capture.text).toContain('span.save-label')
+    // Nothing visible after the send (plan D24): no notice, no buttons; Select mode stays on.
+    await expect(flow.status).not.toContainText('Sent')
+    await expect(flow.dialog).toHaveCount(0)
+    expect((await flow.state()).active).toBe(true)
 
-    // Show terminal: the terminal panel comes back, and the prompt is in it once.
-    await flow.showTerminal.click()
-    await expect(agent.terminal.getTerminal()).toBeVisible({ timeout: WAIT_MS })
     // One submission shows twice: the terminal echoes the line `cat` reads, and `cat` writes it back.
     await expect.poll(() => agent.count(text), { timeout: WAIT_MS }).toBe(PER_PROMPT)
-    // Open capture: the context file opens in an editor tab.
-    await flow.openCapture.click()
+    // More › Open last capture (M16): the context file opens in an editor tab.
+    await flow.panel.chooseMore('Open last capture')
     await new TabBarPage(windowWithTestProject).waitForTab(capture.name)
     expect(await contextFiles(testProject.path)).toHaveLength(before.length + 1)
     expect(await agent.count(text)).toBe(PER_PROMPT)
@@ -124,18 +119,16 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
 
     await flow.pickButton.click()
+    // The element under the pointer: with Parent, Child and the path names gone (#509, plan D34) the pointer alone
+    // selects what it clicks, here the row's Save label, as in the walk above.
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
-    await flow.parentButton.click()
-    await expect(flow.chip).toHaveText(/^button\.save-button · /)
-    await flow.childButton.click()
-    await expect(flow.chip).toHaveText(/^span\.save-label · /)
-    await flow.crumb('div.item-actions').click()
-    await expect(flow.chip).toHaveText(/^div\.item-actions · /)
+    await expect(flow.chip).toHaveText(/^span\.save-label, /)
     const before = await contextFiles(testProject.path)
     await flow.action('Explain').click()
-    await expect(flow.status).toContainText('Sent Explain to Terminal', { timeout: WAIT_MS })
-    expect((await newCapture(testProject.path, before)).text).toContain('div.item-actions')
+    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
+    expect((await newCapture(testProject.path, before)).text).toContain('span.save-label')
     await expect(flow.dialog).toHaveCount(0)
+    await expect(flow.actions).toHaveCount(0)
     await trap.expectNoKeys()
   })
 
@@ -158,8 +151,8 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
       if ((await pageMenu.count()) === 0) await flow.click(at.x, at.y, 'right')
       await expect(pageMenu).toBeVisible({ timeout: 2000 })
     }).toPass({ timeout: WAIT_MS })
-    const pickThis = pageMenu.getByRole('menuitem', { name: 'Pick this element' })
-    await expectTarget24(pickThis, 'Pick this element')
+    const pickThis = pageMenu.getByRole('menuitem', { name: 'Select this element' })
+    await expectTarget24(pickThis, 'Select this element')
     // Pressed, then given up by sliding onto another part of the menu before release: nothing is picked.
     await pressAndSlideOff(windowWithTestProject, pickThis, pageMenu.getByRole('menuitem').first())
     await expect(pageMenu).toBeVisible()
@@ -168,15 +161,51 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await pickThis.click()
     // At once: no further click.
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^span\.save-label · /)
+    await expect(flow.chip).toHaveText(/^span\.save-label, /)
     const before = await contextFiles(testProject.path)
     await flow.action('Explain').click()
-    await expect(flow.status).toContainText('Sent Explain to Terminal', { timeout: WAIT_MS })
+    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
     expect((await newCapture(testProject.path, before)).text).toContain('span.save-label')
     await trap.expectNoKeys()
   })
 
-  test('a hover-only menu item: click Pick element, hover the menu open, click the item – the menu stays open and the item is picked', async ({
+  for (const [how, input] of [
+    ['a right press', { button: 'right' as const }],
+    ['a Ctrl+click', { button: 'left' as const, modifiers: ['control'] }]
+  ] as const) {
+    test(`in Select mode ${how} confirms like a left click: the menu opens on that element and the page receives no press or context menu (plan D11)`, async ({
+      appWithTestProject,
+      windowWithTestProject,
+      browserServers
+    }) => {
+      const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+      await flow.load(browserServers.sites.static.url('/hover-menu.html'))
+      // Every press and context menu the page receives is logged (test-owned listeners).
+      await flow.eval(
+        `window.__fixture.clear(); for (const t of ['mousedown', 'mouseup', 'contextmenu', 'click']) document.addEventListener(t, (e) => window.__fixture.record('page-' + t, e.target.tagName), true); 0`
+      )
+      const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
+      await flow.pickButton.click()
+      await flow.waitForActive(true)
+      await flow.pickByClick('h1', 'h1 ', input)
+      await expect(flow.chip).toHaveText(/^h1, /)
+      // One confirm route: the capture freezes as any confirm does.
+      await flow.waitForFrozen(true)
+      // No page menu of its own opened over the Select menu.
+      await expect(flow.panel.menu('Page actions')).toHaveCount(0)
+      // Closed by the pointer too: a click on the toolbar resumes the page; Select mode stays on.
+      await flow.panel.addressBar.click()
+      await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+      await flow.waitForFrozen(false)
+      expect((await flow.state()).active, 'Select mode stays on').toBe(true)
+      // Read once the page runs again – frozen under the menu, it answers no script (ADR 0008, amended 2026-12-13) –
+      // and a press it had been sent would have been delivered by now: it received none.
+      expect((await flow.pageLog()).filter((e) => e.type.startsWith('page-'))).toEqual([])
+      await trap.expectNoKeys()
+    })
+  }
+
+  test('a hover-only menu item: click Select mode, hover the menu open, click the item – the menu stays open and the item is picked', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -190,45 +219,50 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     const trigger = await flow.rect('#menu-trigger')
     await flow.move(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
     await (await flow.panel.page()).waitFor(`window.__fixture.menuOpen()`, 'the hover menu opened')
+    // Read while the page runs: the click that closes the menu below lands on it.
+    const heading = await flow.rect('h1')
     await flow.pickByClick('#item-reports', 'a#item-reports ')
-    await expect(flow.chip).toHaveText(/^a#item-reports · /)
+    await expect(flow.chip).toHaveText(/^a#item-reports, /)
+    // The page is frozen under the menu (ADR 0008, amended 2026-12-13) and answers no script: read it once a click
+    // outside the menu – on the still image over the page, never delivered to it (025-FR-049) – closed the menu and
+    // the page runs again.
+    await flow.waitForFrozen(true)
+    const area = (await flow.panel.placeholder.boundingBox())!
+    await windowWithTestProject.mouse.click(area.x + heading.x + 8, area.y + heading.y + heading.height / 2)
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await flow.waitForFrozen(false)
     expect(await flow.eval<boolean>('window.__fixture.menuOpen()'), 'the hover menu stayed open').toBe(true)
     expect((await flow.pageLog()).filter((e) => e.type === 'item-click')).toEqual([])
     await trap.expectNoKeys()
   })
 
-  test('toward a shell, a click on Choose terminal opens the terminal menu, a click on a terminal there answers the warning, and the menu stays open with the pick', async ({
+  test('toward a shell, the Ask… dialog warns before the send; a click on Show terminal shows the terminal, and the dialog stays with the pick', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).open()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.open()
+    await agent.terminal.close()
     await flow.load(browserServers.sites.react18.url('/'))
     const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
 
     await flow.pickButton.click()
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
-    const banner = flow.actions.locator('.erf-brw-banner')
+    await flow.action('Ask').click()
+    const banner = flow.dialog.locator('.erf-brw-banner')
     await expect(banner).toContainText('not an agent')
-    const choose = flow.actions.getByRole('button', { name: 'Choose terminal', exact: true })
-    await expectTarget24(choose, 'Choose terminal')
+    const show = banner.getByRole('button', { name: 'Show terminal', exact: true })
+    await expectTarget24(show, 'Show terminal')
     const capture = (await flow.state()).capture
-    // Pressed, then given up: the warning stays as it was.
-    await pressAndSlideOff(windowWithTestProject, choose, banner.locator('.erf-brw-banner__text'))
-    await expect(banner).toContainText('not an agent')
-    await expect(flow.actions).toBeVisible()
-    // Choose terminal opens the terminal menu (025-FR-061, 025-AC-077); a click on a terminal there sets the target.
-    await choose.click()
-    const menu = flow.panel.menu('Target terminal')
-    await expect(menu).toBeVisible()
-    await expect(flow.actions).toBeVisible()
-    await menu.getByRole('menuitem', { name: /^Terminal · \S+/ }).first().click()
-    await expect(menu).toHaveCount(0)
-    await expect(flow.actions).toBeVisible()
-    // The chosen terminal still runs only a shell, so the banner says so again (as in 025-AC-077); nothing was sent.
-    await expect(banner).toContainText('No agent is running in Terminal')
+    // Pressed, then given up: the terminal panel stays hidden.
+    await pressAndSlideOff(windowWithTestProject, show, banner.locator('.erf-brw-banner__text'))
+    await expect(agent.terminal.getTerminal()).toBeHidden()
+    await show.click()
+    await expect(agent.terminal.getTerminal()).toBeVisible({ timeout: WAIT_MS })
+    await expect(flow.dialog).toBeVisible()
     expect((await flow.state()).capture).toEqual(capture)
     expect(await captureFiles(testProject.path)).toEqual([])
     await trap.expectNoKeys()
@@ -271,7 +305,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await expect(agent.terminal.getTerminal()).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.dialog).toBeVisible()
     expect((await flow.state()).capture?.id, 'the same pick').toBe(capture!.id)
-    await expect(flow.status).not.toContainText('Sent ')
+    await expect(flow.announcer).not.toContainText('Sent ')
     await trap.expectNoKeys()
   })
 
@@ -289,8 +323,9 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     const terminalBefore = await agent.text()
 
     await flow.pickButton.click()
+    const heading = await flow.rect('h2')
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
-    const at = await stillOutsideMenu(flow, 'h2')
+    const at = await stillOutsideMenu(flow, 'h2', heading)
     await windowWithTestProject.mouse.click(at.x, at.y)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     expect((await flow.state()).capture).toBeNull()
@@ -306,7 +341,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await trap.expectNoKeys()
   })
 
-  test('in the dialog, Cancel closes it and ← Actions returns to the menu, with nothing sent', async ({
+  test('in the dialog, Cancel closes it with nothing sent; there is no ← Actions (#509)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -321,18 +356,18 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
     await flow.action('Prompt').click()
     await expect(flow.dialog).toBeVisible()
-    await flow.dialogField.fill(instruction('back'))
-    await flow.dialogBack.click()
-    await expect(flow.dialog).toHaveCount(0)
-    await expect(flow.actions).toBeVisible()
-    await expect(flow.chip).toHaveText(/^span\.save-label · /)
-
-    await flow.action('Prompt').click()
-    await expect(flow.dialog).toBeVisible()
+    // Cancel and Send, and the shared prompt dialog's keyboard-shortcut help (plan D9); no ← Actions.
+    const buttons = flow.dialog.getByRole('button')
+    await expect(buttons).toHaveCount(3)
+    await expect(buttons.nth(0)).toHaveAccessibleName('View keyboard shortcuts')
+    await expect(buttons.nth(1)).toHaveText('Cancel')
+    await expect(buttons.nth(2)).toHaveText('Send')
+    await expect(flow.dialog.getByRole('button', { name: /Actions/ })).toHaveCount(0)
     await flow.dialogField.fill(instruction('cancel'))
     await flow.dialogCancel.click()
     await expect(flow.dialog).toHaveCount(0)
     await expect(flow.actions).toHaveCount(0)
+    expect((await flow.state()).capture).toBeNull()
     expect(await captureFiles(testProject.path)).toEqual([])
     await trap.expectNoKeys()
   })
@@ -354,8 +389,8 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
       expect(await agent.text()).toBe(terminalBefore)
     }
 
-    // Pick element: given up, pick mode stays off.
-    await expectTarget24(flow.pickButton, 'Pick element')
+    // Select mode: given up, it stays off.
+    await expectTarget24(flow.pickButton, 'Select mode')
     await pressAndSlideOff(windowWithTestProject, flow.pickButton, flow.status)
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false')
     expect((await flow.state()).active).toBe(false)
@@ -363,17 +398,13 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await flow.pickButton.click()
     await flow.pickByClick(REACT_ITEM, REACT_ITEM_LABEL)
     const chip = await flow.chip.textContent()
-    // Off-control spot inside the menu: its footer hint.
-    const menuSpot = flow.actions.locator('.erf-brw-actions__hint')
+    // Off-control spot inside the menu: its header (the element's label).
+    const menuSpot = flow.chip
     const controls: Array<[string, Locator]> = [
-      ['Parent element', flow.parentButton],
-      ['Child element', flow.childButton],
-      ['the path name li.item-row', flow.crumb('li.item-row')],
       ['Explain', flow.action('Explain')],
       ['Ask…', flow.action('Ask')],
       ['Change…', flow.action('Change')],
-      ['Prompt…', flow.action('Prompt')],
-      ['the target button', flow.panelTarget]
+      ['Prompt…', flow.action('Prompt')]
     ]
     for (const [name, control] of controls) {
       await expectTarget24(control, name)
@@ -381,19 +412,18 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
       await expect(flow.actions, `${name}: the menu stays`).toBeVisible()
       await expect(flow.dialog, `${name}: no dialog`).toHaveCount(0)
       await expect(flow.chip, `${name}: the pick is unchanged`).toHaveText(chip!)
-      await expect(windowWithTestProject.getByRole('menu'), `${name}: no chooser`).toHaveCount(0)
+      await expect(windowWithTestProject.getByRole('menu'), `${name}: only the Select menu`).toHaveCount(1)
     }
     await nothingSent()
 
-    // The dialog's controls: Send, Cancel and ← Actions.
+    // The dialog's controls: Send and Cancel.
     await flow.action('Change').click()
     await expect(flow.dialog).toBeVisible()
     await flow.dialogField.fill(instruction('slide'))
     const dialogSpot = flow.dialog.getByRole('heading').first()
     for (const [name, control] of [
       ['Send', flow.dialogSend],
-      ['Cancel', flow.dialogCancel],
-      ['← Actions', flow.dialogBack]
+      ['Cancel', flow.dialogCancel]
     ] as const) {
       await expectTarget24(control, name)
       await pressAndSlideOff(windowWithTestProject, control, dialogSpot)
@@ -401,21 +431,16 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     }
     await nothingSent()
 
-    // The send notice's Show terminal and Open capture: given up, nothing shows or opens.
+    // More › Open last capture after the send (M16): given up, nothing opens.
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.status).toContainText('Sent Change to Terminal', { timeout: WAIT_MS })
+    await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
     const capture = await newCapture(testProject.path, before)
-    await agent.terminal.close()
-    const statusSpot = flow.status.locator('.erf-brw-banner-line__first').or(flow.status.getByText('Sent Change to Terminal')).first()
-    for (const [name, control] of [
-      ['Show terminal', flow.showTerminal],
-      ['Open capture', flow.openCapture]
-    ] as const) {
-      await expectTarget24(control, name)
-      await pressAndSlideOff(windowWithTestProject, control, statusSpot)
-    }
-    await expect(agent.terminal.getTerminal()).toBeHidden()
+    await flow.panel.tool('More').click()
+    const more = flow.panel.menu('More')
+    const openLast = more.getByRole('menuitem', { name: /^Open last capture/ })
+    await expectTarget24(openLast, 'Open last capture')
+    await pressAndSlideOff(windowWithTestProject, openLast, more.getByRole('menuitem').first())
     await expect(new TabBarPage(windowWithTestProject).tab(capture.name)).toHaveCount(0)
     await trap.expectNoKeys()
   })

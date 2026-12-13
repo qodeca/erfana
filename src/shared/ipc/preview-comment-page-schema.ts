@@ -22,6 +22,7 @@ import { PREVIEW_LIMITS } from '../preview-limits'
 import { ELEMENT_TOKEN_PATTERN, utf8Length } from '../htmlComments'
 import { TAG_MAX_CHARS, codePointLength } from '../comments/format'
 import { SEL_CONTEXT_MAX_CHARS, SEL_EXACT_MAX_CHARS } from '../comments/anchorSel'
+import { DOM_PATH_PATTERN, PROMPT_FACTS_DOM_PATH_MAX_CHARS, PROMPT_FACTS_OUTER_HTML_MAX_CHARS } from '../comments/promptFacts'
 
 /** Characters in a main-minted key: pin, frame, file, thread and block keys. */
 export const COMMENT_KEY_MAX_CHARS = 40
@@ -112,6 +113,23 @@ export const CommentPickSelSchema = z
   .strict()
 export type CommentPickSel = z.infer<typeof CommentPickSelSchema>
 
+/**
+ * A menu pick's prompt facts (#509, plan D18, QG-4b M4, M22): the element's DOM
+ * path and an excerpt of its outer HTML, for the HTML preview's prompts. Page
+ * text: main passes it through unchanged, never logs it and never words it
+ * into a header or an announcement; a prompt renders it only inside its
+ * fenced untrusted block.
+ */
+export const CommentPromptFactsSchema = z
+  .object({
+    domPath: z.string().min(1).max(PROMPT_FACTS_DOM_PATH_MAX_CHARS).regex(DOM_PATH_PATTERN),
+    outerHtml: z.string().max(PROMPT_FACTS_OUTER_HTML_MAX_CHARS),
+    /** The outer HTML was longer and has been cut. */
+    cut: z.literal(true).optional()
+  })
+  .strict()
+export type CommentPromptFacts = z.infer<typeof CommentPromptFactsSchema>
+
 /** `preview-page:commentPick` (§8, §19 R3-5, R3-8). */
 export const CommentPickSchema = z
   .object({
@@ -147,6 +165,8 @@ export const CommentPickSchema = z
     long: z.literal(true).optional(),
     /** The selection ran past the target and was cut to the element it started in (024-FR-004). */
     crossed: z.literal(true).optional(),
+    /** A `menu` pick: the DOM path and outer HTML the HTML preview's prompts send (#509, M4). */
+    promptFacts: CommentPromptFactsSchema.optional(),
     view: CommentPickViewSchema
   })
   .strict()
@@ -164,6 +184,7 @@ export const CommentPickSchema = z
   })
   .refine(pick => pick.added === undefined || pick.say === 'showing', { message: 'only a showing step reaches an added element' })
   .refine(pick => pick.runtime === undefined || pick.token !== undefined, { message: 'a runtime element is described below a tokened ancestor' })
+  .refine(pick => pick.promptFacts === undefined || pick.kind === 'menu', { message: 'only a menu pick carries prompt facts' })
 export type CommentPick = z.infer<typeof CommentPickSchema>
 
 /** Why a frame's overlay gave up (the preload's `anchors.ts`). */

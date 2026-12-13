@@ -28,6 +28,7 @@ import {
   VIEW_HASH_MAX_CHARS
 } from './constants'
 import { pathBelow, quoteOf, snapshotOf, whiteSpaceOf, type PickQuote } from './domPath'
+import { promptFactsOf, type PromptFacts } from './promptFacts'
 import type { Point } from './geometry'
 import type { TokenRegistry } from './tokens'
 import type { PageSel, PageWords } from './words'
@@ -109,6 +110,8 @@ export interface PickPayload extends PickTarget {
   readonly long?: true
   /** The selection ran past the target and was cut to it. */
   readonly crossed?: true
+  /** A `menu` pick: the element's DOM path and outer HTML for the HTML preview's prompts (#509, M4). */
+  readonly promptFacts?: PromptFacts
   readonly view: PickView
 }
 
@@ -332,6 +335,17 @@ export class PickBudgets {
     this.post(payload)
     return limiter === this.pick
   }
+}
+
+/**
+ * What a pick says for the prompts (#509, plan D18, M4): the prompt facts of
+ * `element` on a `menu` pick, nothing on any other kind or when no DOM path
+ * main accepts can name it.
+ */
+export function promptFactsPart(kind: PickKind, element: Element): Pick<PickPayload, 'promptFacts'> {
+  if (kind !== 'menu') return {}
+  const promptFacts = promptFactsOf(element)
+  return promptFacts === undefined ? {} : { promptFacts }
 }
 
 /** A right-click's `context` pick: on the selected words, or on `element`. */

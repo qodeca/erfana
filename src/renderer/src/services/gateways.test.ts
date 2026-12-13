@@ -247,7 +247,6 @@ const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   onForwardedKey: true,
   onPick: true,
   pickMode: true,
-  refine: true,
   closePick: true,
   pickSurface: true,
   still: true,

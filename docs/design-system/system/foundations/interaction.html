@@ -1,0 +1,123 @@
+<!-- @card group="Foundations" name="Interaction rules" subtitle="One way to do one thing – menus, dialogs, tooltips, toolbars, status and sending prompts, the same in every tab" status="proposed" reviewed="never" answers="Add an action to a menu; Choose between a popup and a dialog; Describe a button; Put an action on a toolbar; Show a status; Send a prompt to the terminal" -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaction rules – Erfana design system</title>
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../ds.css">
+<link rel="stylesheet" href="../components/button/button.css">
+<link rel="stylesheet" href="../components/menu/menu.css">
+<link rel="stylesheet" href="../components/tooltip/tooltip.css">
+<style>
+  .ia-rule { max-inline-size: 90ch; }
+  .ia-stage { /* mockup: app scale */ position: relative; display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-8);
+              padding-block-end: calc(var(--space-24) * 1.25); background: var(--color-bg-primary); font-size: var(--text-sm); }
+  .ia-label { /* mockup: app scale */ display: inline-block; padding: var(--space-1) var(--space-4); background: var(--color-brand-violet-active);
+              color: var(--color-text-on-accent); font-family: var(--font-sans); font-size: var(--text-sm); white-space: nowrap; }
+  .ia-wrong { color: var(--color-text-secondary); }
+</style>
+</head>
+<body>
+<nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../index.html#foundations">Foundations</a> <span aria-hidden="true">/</span> <span aria-current="page">Interaction rules</span></nav>
+<main>
+<h1>Interaction rules</h1>
+<p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed · from the owner's UAT of Select mode, 2026-12-13</p>
+<p class="ds-lede" id="decision"><strong>One way to do one thing, and it looks and works the same in every tab.</strong> An action lives in one place; a menu, a dialog, a tooltip, a toolbar and a status each have one shape; and a prompt action always reaches the agent – pasted and sent with Enter. Every rule below carries its reason, so a case it does not name can be decided by the reason.</p>
+<div class="ds-note"><strong>Where this comes from.</strong> The owner's acceptance test of Select mode (#507–#509) found the same job done several ways: a floating Comment chip beside the menu's Add comment, a floating comment window beside a centred prompt dialog, text descriptions inside a toolbar beside tooltips elsewhere, a status bar in one tab and a label in two others, prompts that were pasted but not sent. The <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html">Select mode screen</a> applies these rules; its App-wide audit lists where the rest of the app still breaks them.</div>
+
+<h2 id="principle">The one principle</h2>
+<p class="ia-rule">Before adding a control, a popup or a status, ask: <strong>does the app already have a way to do this?</strong> If yes, reuse it – the same component, the same words, the same place. Add a second way only when the first cannot reach the case, and then record it in the card's Exceptions with the reason.</p>
+<p><strong>Why.</strong> Each extra way is one more thing to learn, one more place for a bug, and – as the UAT showed – the two ways drift apart in look and behaviour within a release.</p>
+
+<section id="menus">
+<h2>Menus</h2>
+<p class="ia-rule"><strong>Rule.</strong> Every menu is the shared <code>ContextMenu</code> (Menu card). Menus that offer the same actions show them with <strong>the same labels, the same icons and in the same order</strong>: comment items first (Open thread, Add comment), a separator, then the prompt actions Explain (<code>lightbulb</code>), Ask (<code>message-circle-question-mark</code>), Change (<code>pencil</code>), Prompt (<code>square-terminal</code>). A tab's own items (for example Visualize) come after the shared ones, never between them. <strong>No label ends in "…"</strong> (owner, 2026-12-13): the dialog that follows is the answer to "does it ask for more?". A menu holds only action items – no header or context line above them (owner, 2026-12-13); what the menu is about is its accessible name. In Select mode a left or a right click opens the Select menu; outside Select mode a right-click in a preview shows only the basic menu (Copy, Select all).</p>
+<p><strong>Why.</strong> People find an action by its place and its icon before they read it. If Explain is the third item with a lightbulb in one tab and the second with arrows in another, every tab is learnt twice. An icon must say what the action does: arrows read as "make bigger", sparkles say "AI" about an app that only hosts the agent.</p>
+<p><strong>For a case this card does not name.</strong> Prompt actions appear in two places only: the editor's right-click menu (on its text) and the Select menu in Select mode. A new action that several menus need gets one label and one icon, chosen once, and is added to all of them in the same slot. An action that only one surface needs goes at the end of that menu. A menu that would mix comment and prompt actions outside Select mode is a sign the action belongs in Select mode.</p>
+</section>
+<div class="ds-frames">
+  <figure class="ds-frame"><div aria-hidden="true" class="ia-stage"><div class="erf-menu"><div class="erf-menu-item erf-menu-item--active"><span class="erf-menu-icon"><svg data-icon="message-square-plus" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/></svg></span><span class="erf-menu-label">Add comment</span></div><div class="erf-menu-separator"></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="lightbulb" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><span class="erf-menu-label">Explain</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="message-circle-question-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="erf-menu-label">Ask</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="pencil" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span><span class="erf-menu-label">Change</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="square-terminal" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg></span><span class="erf-menu-label">Prompt</span></div></div></div>
+    <figcaption><strong>Right</strong> – the shared order, icons and labels, in every tab and in the editor.</figcaption></figure>
+  <figure class="ds-frame"><div aria-hidden="true" class="ia-stage"><div class="erf-menu"><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="maximize-2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></span><span class="erf-menu-label">Explain</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="circle-help" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="erf-menu-label">Ask…</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="pen-line" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="erf-menu-label">Modify…</span></div><div class="erf-menu-item"><span class="erf-menu-icon"><svg data-icon="sparkles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></span><span class="erf-menu-label">Prompt…</span></div></div></div>
+    <figcaption><strong>Wrong</strong> – what shipped before: arrows for Explain, sparkles for Prompt, "…" on labels, Modify in one tab and Change in another.</figcaption></figure>
+</div>
+
+<section id="one-way">
+<h2>One way to add, one way to open</h2>
+<p class="ia-rule"><strong>Rule.</strong> No floating chip, hover button or second popup repeats an action the menu already has – for example, no "Comment" chip after a text selection. A <strong>marker</strong> that shows something that already exists is allowed (the violet speech bubble on commented words); clicking it opens that thing, it never creates a new one.</p>
+<p><strong>Why.</strong> A chip and a menu item that do the same job split the user's habit, and the chip covers page content the user is trying to read.</p>
+<p><strong>For a case this card does not name.</strong> If a new idea starts as "a small button that appears when…", first add it as a menu item. Keep a marker only if it shows state the user cannot see otherwise.</p>
+</section>
+
+<section id="dialogs">
+<h2>Dialogs</h2>
+<p class="ia-rule"><strong>Rule.</strong> One dialog for every prompt and every comment – new comment, reply and thread view included: centred and modal (<code>BaseDialog</code> with <code>PromptDialogBody</code>), the Dialog card's shell, a title that is the action only, with its menu icon ("Ask", "Add comment" – the same in every tab), a context box under the title – a picture of what was selected, its name, its place and, for a prompt, the terminal it goes to – the same field with one character limit for prompts and comments (4,000) and its counter under the field, the same footer (Cancel, then the action named by its verb), one error look – the decided Form controls card's field error: red edge, <code>circle-x</code> icon and message under the field, linked by <code>aria-describedby</code> –, the same keys (<kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd> sends, <kbd>Esc</kbd> closes, <kbd>Tab</kbd> stays inside). A thread shows earlier comments above the reply field and puts its own actions (Open in file, Resolve) in the footer's start. Nothing is anchored beside an element.</p>
+<p><strong>Why.</strong> A window anchored beside an element is cut off by the panes around it (the terminal, the project tree) and has to be placed differently in every tab. A centred dialog has one place, one size rule and one focus contract that <code>BaseDialog</code> already tests.</p>
+<p><strong>For a case this card does not name.</strong> Any free-text message to the agent or to a file (a prompt, a comment, a reply) and any confirmation of a consequential action is this dialog. Fields that are part of a tool – the address field, Find in page, renaming a tree row in place – stay inline. A surface that only shows information is a tooltip or a status, not a dialog.</p>
+</section>
+
+<section id="tooltips">
+<h2>Tooltips and button text</h2>
+<p class="ia-rule"><strong>Rule.</strong> A toolbar button is an icon with an accessible name. Its description – with its shortcut – is the app tooltip (<code>.erf-tooltip</code>, Tooltip card), shown on hover <strong>and</strong> on keyboard focus. No description text is drawn inside a toolbar row, and no native <code>title</code> is the only description. A tooltip opens above its button (Tooltip card), or below at a panel's top edge – but <strong>never over a live page view</strong> (built-in browser, HTML preview): the page paints over anything Erfana draws, so there it opens over Erfana's own chrome instead.</p>
+<p><strong>Why.</strong> A row of text descriptions takes the room the controls need and exists nowhere else in the app. A <code>title</code> box never shows for the keyboard and cannot be styled, so keyboard users never learn what the button does.</p>
+<p><strong>For a case this card does not name.</strong> If a control needs more words than a tooltip holds, the control is unclear – rename it or move it into a menu with a reason line, do not add a text strip.</p>
+</section>
+<div class="ds-frames">
+  <figure class="ds-frame"><div aria-hidden="true" class="ia-stage"><span class="erf-button erf-button--icon"><svg data-icon="arrow-left" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span><span class="erf-tooltip-anchor is-open"><span class="erf-button erf-button--icon is-focus"><svg data-icon="search" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span><span class="erf-tooltip erf-tooltip--below">Find in page <kbd>⌘F</kbd></span></span><span class="erf-button erf-button--icon"><svg data-icon="history" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span></div>
+    <figcaption><strong>Right</strong> – icons in the row; the description appears as a tooltip on focus.</figcaption></figure>
+</div>
+
+<section id="toolbars">
+<h2>Toolbars</h2>
+<p class="ia-rule"><strong>Rule.</strong> Icons only. Actions that fit are on the toolbar, not under "…". The "…" button appears only when the row runs out of room, and it takes the buttons from the end (the decided Toolbar overflow card). A dropdown opens directly under the button that opened it, its start edge on the button's start edge (it flips above only when there is no room below), so the eye goes straight from the button to the choices. A small dropdown is allowed for a small group of related choices – up to about five, such as page widths, or a pair, such as the two clear-data actions. A panel may use a second toolbar row when one row cannot hold its navigation and its actions; navigation and the address keep the first row. <strong>Every pair of neighbouring controls has the same gap</strong>, measured box edge to box edge: inside a group (a zoom −, %, + trio) as much as between groups. A control with more content – a dropdown with its caret, a percent – widens its own box; it never eats into the gap. A separator sits in the middle of an equal gap on each side (owner, 2026-12-13).</p>
+<p><strong>Why.</strong> An action under "…" at full width is an action the user does not know exists. Uneven gaps make two buttons read as one control, or a group read as broken. A dropdown for a small, related group keeps the row short without hiding unrelated actions together.</p>
+<p><strong>For a case this card does not name.</strong> When a new button would push a row into overflow at a common width, first check whether a group of related buttons can become one small dropdown.</p>
+</section>
+
+<section id="status">
+<h2>Status display</h2>
+<p class="ia-rule"><strong>Rule.</strong> A tab shows its status in one place. In the tabs with Select mode that place is <strong>one violet label at the top of the content, in the UI font</strong>: it holds the Select mode target, the key that gets out, and notes and errors, and <strong>it shows only while Select mode is on</strong> (owner, 2026-12-13). Other values live on the control they are about: the page width on the width button, zoom on its button, blocked pop-ups and site requests in their strip rows. One label at a time, never two over each other, and no second label drawn on the element. The label is display only; the user acts on the control or the row the status is about. A value already shown on a control (zoom on its button) is not repeated in the label (owner, 2026-12-13).</p>
+<p><strong>Why.</strong> Two places for status (a bottom bar and a top label) split the user's attention, and the bottom one is far from the content it describes. A number shown twice invites the question of which one is right.</p>
+<p><strong>For a case this card does not name.</strong> A new status about Select mode goes into the label, with its place in the label's drop order; any other status goes on the control or row it is about. If the status needs an action, the action goes on the toolbar or in the row the status is about, never into the label.</p>
+</section>
+<div class="ds-frames">
+  <figure class="ds-frame"><div aria-hidden="true" class="ia-stage"><span class="ia-label">Select mode · article.card 344 × 193 · Esc to leave</span></div><figcaption><strong>Select mode on</strong> – target and the key that gets out.</figcaption></figure>
+  <figure class="ds-frame"><div aria-hidden="true" class="ia-stage"><span class="ia-wrong">(no label)</span></div><figcaption><strong>Select mode off</strong> – no label in any tab; the width and zoom show on their own buttons.</figcaption></figure>
+</div>
+
+<section id="sending">
+<h2>Sending prompts</h2>
+<p class="ia-rule"><strong>Rule.</strong> A prompt action pastes the prompt into the target terminal <strong>and presses Enter</strong> – in every tab, from the menu directly (Explain) or after the dialog's Send. The only block is a terminal that shows a <strong>bare shell</strong> (zsh, bash, fish or similar with nothing running): then nothing is pasted, and a toast says so and what to do. Any running program – Claude Code, Qwen Code, Codex or any other – receives the prompt. A message never contradicts what happened: no "not sent" after text reached the terminal.</p>
+<p><strong>Why.</strong> The user chose an action; stopping short of Enter leaves them to finish it by hand and makes the action look broken. A list of known agents is always out of date, while "a bare shell" is the one case where Enter certainly does harm (the shell would run the prompt as commands).</p>
+<p><strong>For a case this card does not name.</strong> Any new surface that sends to a terminal uses the same guarded send path, so the bare-shell check and the words of the toast stay the same everywhere.</p>
+</section>
+
+<section id="native-views">
+<h2>Menus over a page Erfana does not draw</h2>
+<p class="ia-rule"><strong>Rule.</strong> A menu, dropdown or Select menu that reaches over a live page view (built-in browser, HTML preview) draws <strong>on top of the page, and the page stays live and visible</strong> around it. Erfana draws the menu in a small transparent <strong>menu layer</strong> – a view stacked above the page view, only as big as the menu, taking input only at its own pixels. The page is never hidden, moved away or swapped for a picture for a menu (owner, 2026-12-13). The old still-picture swap stays only as a fallback when the layer cannot be shown, and for full-window surfaces such as Settings.</p>
+<p><strong>Why.</strong> A page view is always painted over the window's own UI, so a menu drawn in the window ends up under the page, and swapping the page for a picture makes the user lose the very content the menu is about. An empty or frozen-looking area reads as "the page broke".</p>
+<p><strong>For a case this card does not name.</strong> Any new small surface that can cross a page view – a suggestion list, a popover – opens in the menu layer. A modal dialog keeps its scrim; whether its page stays live under the scrim follows the same layer once it exists.</p>
+</section>
+
+<h2 id="keyboard">The keyboard contract</h2>
+<table class="ds-keys"><thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead><tbody>
+<tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd></td><td>Turns Select mode on; when on, opens the Select menu for the outlined element</td><td>The content, then the first menu item</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>←</kbd> <kbd>→</kbd></td><td>In Select mode, outline the parent / back toward the child; the previous / next sibling. The first press outlines the start target (the focused element, else the first content block), so every element is reachable without a pointer</td><td>The content</td></tr>
+<tr><td><kbd>Enter</kbd>, <kbd>Shift+F10</kbd>, Menu key</td><td>In Select mode, opens the Select menu</td><td>The first menu item</td></tr>
+<tr><td><kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd></td><td>In the dialog, sends (prompt) or saves (comment)</td><td>Back where the dialog was opened from</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Closes the top surface: tooltip, then menu, then dialog, then leaves Select mode</td><td>What opened it</td></tr>
+</tbody></table>
+
+<section id="exceptions">
+<h2>Exceptions</h2>
+<table><thead><tr><th>Where</th><th>Rule</th><th>Why</th></tr></thead><tbody><tr><td>Editor right-click menu</td><td>No Add comment item</td><td>The editor has no comment target yet; the prompt items match the shared set</td></tr><tr><td>Markdown split view</td><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> works only with focus in the preview pane</td><td>Monaco binds ⌘E on macOS; <kbd>⌘⌥M</kbd> / <kbd>Ctrl+Alt+M</kbd> works from anywhere for one release</td></tr><tr><td>HTML preview toolbar</td><td>The permission band's "0 blocked · 0 allowed" chip is text in a toolbar</td><td>The decided Permission band card owns it; changing it is the owner's call (Select mode README, Owner decisions needed)</td></tr></tbody></table>
+<p class="ds-muted">The app's current breaks of these rules are listed, with fixes, in the <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html">Select mode README</a> (audit).</p>
+</section>
+</main>
+</body>
+</html>

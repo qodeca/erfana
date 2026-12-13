@@ -96,4 +96,6 @@ export interface BrowserTabPickDeps {
   readonly isGitIgnored?: IsGitIgnored
   /** Erfana's live outline (ADR 0007 decision 6, amended 2026-11-05); without it the engine draws one. */
   readonly band?: OutlineBand | null
+  /** The system highlight colour while forced colours are on, else null; the outline then takes it, with no fill (issue #507). */
+  readonly forcedHighlight?: () => string | null
 }

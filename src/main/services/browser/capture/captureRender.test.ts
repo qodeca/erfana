@@ -118,6 +118,13 @@ describe('captureRender', () => {
       ])
     })
 
+    it('notes facts cut off before the freeze as not read, and the context file says so (plan D10)', () => {
+      const e = element({ facts: facts({ outerHtml: '', styles: [], matchedRules: null, notRead: true }) })
+      expect(captureNotes(moment(), e, { x: 10, y: 10, width: 20, height: 10 })).toEqual(['factsNotRead'])
+      const rendered = renderCapture(moment(), e, options())
+      expect(rendered.context.text).toContain('- element facts not read – the page did not answer in time')
+    })
+
     it('notes nothing for a visible element that did not move', () => {
       expect(captureNotes(moment(), element(), { x: 10, y: 10, width: 20, height: 10 })).toEqual([])
     })

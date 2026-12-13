@@ -16,6 +16,7 @@ import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
 import { BrowserSendUi, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
 import { mainHook, type Box } from './pages/browser-pick.page'
 import type { ElectronApplication, Locator } from '@playwright/test'
+import { browserSelectLabel } from '../src/shared/selectMode/selectModeCopy'
 
 type Modifier = 'shift' | 'control' | 'alt' | 'meta'
 
@@ -74,7 +75,11 @@ test.describe('025-AC-066 leaving the tab by key or by mouse ends the pick and s
     // A new pick: the text is in Change… and in Ask….
     await send.pickElement('#save-label', 'span#save-label ')
     await expect(await send.openDialog('Change')).toHaveValue('label cut off')
-    await send.pick.dialog.getByRole('button', { name: 'Back to actions' }).click()
+    // There is no ← Actions (#509): hiding the tab closes the dialog and keeps the text for the next action.
+    await otherTab.click()
+    await ownTab.click()
+    await expect(send.pick.dialog).toHaveCount(0, { timeout: SEND_WAIT_MS })
+    await send.pickElement('#save-label', 'span#save-label ')
     await expect(await send.openDialog('Ask')).toHaveValue('label cut off')
 
     // Cancel empties it.
@@ -191,7 +196,7 @@ async function pageKeydowns(send: BrowserSendUi): Promise<string[]> {
 test.describe('025-AC-064 keys with the instruction dialog open', () => {
   test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('typing and Ctrl/Cmd+R stay in the dialog, Ctrl/Cmd+W keeps the tab, a click in the tab area does nothing, F6 and Shift+F6 keep focus, an IME composition keeps Esc and Enter', async ({
+  test('typing and Ctrl/Cmd+R stay in the dialog, Ctrl/Cmd+W keeps the tab, a click in the tab area does nothing, F6 and Shift+F6 leave the dialog open and cycle back to it, an IME composition keeps Esc and Enter', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -205,11 +210,11 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     await page.eval(`window.__notReloaded = true; window.__fixture.clear(); 0`)
     await send.pickElement('#target-label', 'span#target-label ')
     const field = await send.openDialog('Change')
-    const slot = 'Picking – Esc or Cancel closes the dialog'
-    /** The status slot reads the dialog's line and no note (its chip says the page shows a still image). */
+    const slot = browserSelectLabel('dialog')
+    /** The status bar reads the dialog's Select label and no note (#508). */
     const expectSlot = async (): Promise<void> => {
-      await expect(send.pick.status.locator('.erf-brw-banner-line__first')).toHaveText(slot)
-      await expect(send.pick.status.locator('.erf-brw-banner-line__more')).toHaveCount(0)
+      await expect(send.pick.statusItem('select')).toHaveText(slot)
+      await expect(send.pick.statusItem('note')).toHaveCount(0)
     }
     await expectSlot()
 
@@ -225,20 +230,27 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     await expect(field).toHaveValue('abcd')
     await expect(send.ui.editorTabs).toHaveCount(1)
     await expect(send.pick.dialog).toBeVisible()
-    expect(await page.eval<boolean>('window.__notReloaded === true')).toBe(true)
+    // That the page did not reload is read once the dialog closes: the page is frozen under it (ADR 0008,
+    // amended 2026-12-13), so it runs no script until then.
 
     // A click elsewhere in the tab's area (the page's still image) does nothing.
     await send.pick.still.click({ position: { x: 5, y: 5 } })
     await expect(send.pick.dialog).toBeVisible()
     await expect(field).toHaveValue('abcd')
 
-    // F6 and Shift+F6: focus stays in the dialog, no note, the slot reads the same.
+    // F6 and Shift+F6 cycle toolbar → dialog → status bar, the dialog in the page's place (025-FR-050): each
+    // takes focus out of the dialog, which stays open, and pressing on comes back to it, with its text and slot.
     await field.focus()
     for (const modifiers of [[], ['shift']] as Modifier[][]) {
       await send.windowKey('F6', modifiers)
+      await expect(field).not.toBeFocused()
+      await expect(send.pick.dialog).toBeVisible()
+      await expect(async () => {
+        if (!(await field.evaluate(el => el === document.activeElement))) await send.windowKey('F6', modifiers)
+        await expect(field).toBeFocused({ timeout: 1000 })
+      }).toPass({ timeout: SEND_WAIT_MS })
       await keyboard.type('e')
       await expect(field).toHaveValue(modifiers.length === 0 ? 'abcde' : 'abcdee')
-      await expect(field).toBeFocused()
       await expectSlot()
     }
 
@@ -257,13 +269,16 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     // Positive control: with no composition, Esc closes the dialog.
     await keyboard.press('Escape')
     await expect(send.pick.dialog).toHaveCount(0)
+    const driver = await send.driver()
+    await expect.poll(async () => (await driver.state()).frozen, { timeout: SEND_WAIT_MS }).toBe(false)
+    expect(await page.eval<boolean>('window.__notReloaded === true')).toBe(true)
 
     expect(await pageKeydowns(send)).toEqual([])
     expect(await agent.received()).toBe('')
     expect(await send.captureFiles()).toEqual([])
   })
 
-  test('after a Ctrl/Cmd+E pick, ← Actions returns to the menu on the same frozen capture with focus on Change, and Ask… keeps the typed text', async ({
+  test('plan D8: after a Ctrl/Cmd+E pick, Change… replaces the menu on the same frozen capture, and nothing is sent', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -282,11 +297,10 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     const captureId = (await driver.state()).capture!.id
 
     await send.openDialog('Change', 'label cut off')
-    await send.pick.dialog.getByRole('button', { name: 'Back to actions' }).click()
-    await expect(send.pick.actions).toBeVisible()
-    await expect(send.pick.action('Change')).toBeFocused()
+    // The dialog took the menu's place without the menu's close path (#498 cannot recur): the same capture, still frozen.
+    await expect(send.pick.actions).toHaveCount(0)
     expect(await driver.state()).toMatchObject({ frozen: true, capture: { id: captureId } })
-    await expect(await send.openDialog('Ask')).toHaveValue('label cut off')
+    await expect(send.pick.dialog.getByRole('button', { name: 'Back to actions' })).toHaveCount(0)
     expect(await agent.received()).toBe('')
     expect(await send.captureFiles()).toEqual([])
   })
@@ -299,11 +313,8 @@ async function mouse(send: BrowserSendUi, where: 'pageMouse' | 'windowMouse', ty
 
 const centre = (box: Box): { x: number; y: number } => ({ x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) })
 
-/**
- * **Pick element** at any width: below 380 px its visible label folds away and
- * its accessible name falls back to its tooltip, so it is found by its class.
- */
-const pickToggle = (send: BrowserSendUi): Locator => send.pick.row.locator('.erf-brw-pickbtn')
+/** **Select mode** at any width: an icon with the same accessible name at every width (#508). */
+const pickToggle = (send: BrowserSendUi): Locator => send.pick.pickButton
 
 /** {@link BrowserSendUi.pickElement} at any width: pick mode on, hover `selector`, Return, the panel open. */
 async function pickAtAnyWidth(send: BrowserSendUi, selector: string, labelPrefix: string): Promise<void> {
@@ -337,10 +348,10 @@ async function setPanelWidth(app: ElectronApplication, panel: Locator, width: nu
  * input to the page, and a press or release that lands on Erfana's window,
  * go main-side through `sendInputEvent` (S-27).
  */
-test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', () => {
+test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
   test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('Tab, Shift+Tab and Space are Erfana’s; a, Ctrl/Cmd+E, Ctrl/Cmd+F and a zoom key do nothing; Alt+Up moves to the parent; the page logs none', async ({
+  test('plan D34: Down, Up, a letter and Space are the menu\'s; Ctrl/Cmd+E, Ctrl/Cmd+F and a zoom key do nothing; Tab closes it; the page logs none', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -356,29 +367,39 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
     const keyboard = windowWithTestProject.keyboard
 
     await expect(send.pick.action('Explain')).toBeFocused()
-    await send.windowKey('Tab')
+    const captureId = (await send.pickState()).capture!.id
+    await send.windowKey('Down')
     await expect(send.pick.action('Ask')).toBeFocused()
-    await send.windowKey('Tab', ['shift'])
+    await send.windowKey('Up')
     await expect(send.pick.action('Explain')).toBeFocused()
-    // Space on Ask… opens its dialog; ← Actions comes back.
-    await send.windowKey('Tab')
-    await keyboard.press('Space')
-    await expect(send.pick.dialog).toBeVisible()
-    await send.pick.dialog.getByRole('button', { name: 'Back to actions' }).click()
-    await expect(send.pick.actions).toBeVisible()
+    // A letter is type-ahead: "p" goes to Prompt….
+    await send.windowKey('p')
+    await expect(send.pick.action('Prompt')).toBeFocused()
+    // Up and Down never refined the held capture.
+    expect((await send.pickState()).capture?.id).toBe(captureId)
+    await expect(send.pick.chip).toHaveText(/^span#target-label, /)
 
     for (const [key, modifiers] of [
-      ['a', []],
       ['e', [MOD]],
       ['f', [MOD]],
       ['=', [MOD]]
     ] as Array<[string, Modifier[]]>) {
       await send.windowKey(key, modifiers)
     }
-    // Alt+Up as a sentinel: once the parent shows, the keys before it were handled.
-    await send.windowKey('Up', ['alt'])
-    await expect(send.pick.actions.getByRole('navigation', { name: 'Element path' })).toContainText('button#target-button · ')
+    // Down as a sentinel: once focus moves on, the keys before it were handled.
+    await send.windowKey('Down')
+    await expect(send.pick.action('Explain')).toBeFocused()
     await expect(send.pick.actions).toBeVisible()
+    // Space on Ask… opens its dialog.
+    await send.windowKey('Down')
+    await keyboard.press('Space')
+    await expect(send.pick.dialog).toBeVisible()
+    await send.pick.dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(send.pick.dialog).toHaveCount(0)
+    // Tab closes a menu without sending (Menu card).
+    await send.pickElement('#target-label', 'span#target-label ')
+    await send.windowKey('Tab')
+    await expect(send.pick.actions).toHaveCount(0, { timeout: SEND_WAIT_MS })
     await expect(send.panel.findRow).toHaveCount(0)
     expect(await page.eval<number>('devicePixelRatio')).toBe(zoom)
     expect(await pageKeydowns(send)).toEqual([])
@@ -456,7 +477,7 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
   })
 
   for (const width of [1280, 400]) {
-    test(`at ${width} px, F6 closes the menu with focus on Pick element; Shift+F6 closes it with focus on More, the last visible control of the navigation row`, async ({
+    test(`at ${width} px, F6 closes the menu with focus on Select mode; Shift+F6 closes it with focus on More, the last visible control of the navigation row`, async ({
       appWithTestProject,
       windowWithTestProject,
       browserServers,
@@ -465,10 +486,11 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
       const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
       const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
       await send.load(browserServers.sites.static.url('/elements.html'))
-      // With no strip row Shift+F6 goes to More; a Linux host without a keyring adds one of its own.
+      // With no strip row Shift+F6 goes to More; a Linux host without a keyring adds a row of its own.
       await send.panel.dismissHostRows()
       await setPanelWidth(appWithTestProject, send.panel.root, width)
-      // More is the last navigation control drawn at this width.
+      // 025-FR-049: Shift+F6 from the menu goes to the last visible control of the navigation row – More, always
+      // shown (025-FR-023) – not to the pick row's width preset, although both rows are one toolbar now (#508).
       const drawn = send.panel.root.locator('.erf-brw-nav button:visible')
       await expect(drawn.last()).toHaveAccessibleName('More')
       for (const [modifiers, focused] of [
@@ -498,11 +520,24 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
     await send.load(browserServers.sites.static.url('/popups.html'))
     // The strip's last control must be the pop-up row's: no host row ("No keyring" on Linux) beside it.
     await send.panel.dismissHostRows()
-    await pickAtAnyWidth(send, 'h1', 'h1 ')
-    // The page opens pop-ups with the menu open (no user activation): the strip prompt shows above the page.
+    // The pointer rests on the page, so the strip row below arms the click guard (S-29) – a known moment to pass it.
+    await (await send.pick.driver()).move(4, 4)
+    // The page opens pop-ups without user activation: the strip prompt shows above the page. Before the pick,
+    // because every confirm freezes the page under the menu (ADR 0008, amended 2026-12-13) – a frozen page runs
+    // no script.
     await (await send.panel.page()).eval('window.__fixture.openMany(6)')
     const row = send.panel.stripRow('popupBlocked')
     await expect(row).toBeVisible({ timeout: SEND_WAIT_MS })
+    // The row moved the page under the pointer: confirms are dropped for the click guard's span (S-29). Main arms
+    // the guard when the page view moves, which can land after the row is drawn: wait for it, then pass it, or a
+    // guard armed after the pass would drop the Return below on main's test clock.
+    const tabId = await send.panel.tabId()
+    await expect
+      .poll(async () => (await mainHook<{ clickGuardUntil: number }>(send.app, 'browserInput', 'routingState', tabId)).clickGuardUntil, { timeout: SEND_WAIT_MS })
+      .toBeGreaterThan(0)
+    await send.passClickGuard()
+    await pickAtAnyWidth(send, 'h1', 'h1 ')
+    await expect(row).toBeVisible()
     await expect(send.pick.actions).toBeVisible()
     await expect(send.pick.action('Explain')).toBeFocused()
     await windowWithTestProject.keyboard.press('Shift+F6')
@@ -545,9 +580,9 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
     await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
     await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
 
-    // Sentinel: Alt+Up after the clicks is handled by the same menu, on the same capture.
-    await send.windowKey('Up', ['alt'])
-    await expect(send.pick.actions.getByRole('navigation', { name: 'Element path' })).toContainText('button#save-button · ')
+    // Sentinel: Down after the clicks is handled by the same menu, on the same capture.
+    await send.windowKey('Down')
+    await expect(send.pick.action('Ask')).toBeFocused()
     await expect(send.pick.actions).toBeVisible()
     expect(await send.pickState()).toMatchObject({ active: true, capture: { id: first!.id } })
     expect(await agent.received()).toBe('')
@@ -582,8 +617,8 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
     if (over === null) throw new Error('Explain is not drawn')
     // The release lands on Erfana's window, over Explain.
     await mouse(send, 'windowMouse', 'mouseUp', centre(over))
-    // Sentinel: Tab after the release is the menu's, so the release was handled before it.
-    await send.windowKey('Tab')
+    // Sentinel: Down after the release is the menu's, so the release was handled before it.
+    await send.windowKey('Down')
     await expect(send.pick.action('Ask')).toBeFocused()
     await expect(send.pick.actions).toBeVisible()
     expect(await agent.received()).toBe('')
@@ -597,7 +632,7 @@ test.describe('025-AC-063 keys and clicks with the prompt-actions menu open', ()
     if (ask === null) throw new Error('Ask is not drawn')
     await window.mouse.move(ask.x + ask.width / 2, ask.y + ask.height / 2, { steps: 4 })
     await window.mouse.up()
-    await send.windowKey('Tab', ['shift'])
+    await send.windowKey('Up')
     await expect(send.pick.actions).toBeVisible()
     await expect(send.pick.dialog).toHaveCount(0)
     expect(await agent.received()).toBe('')

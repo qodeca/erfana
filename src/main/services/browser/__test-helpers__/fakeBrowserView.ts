@@ -109,14 +109,18 @@ export interface FakeHost {
   focus: ReturnType<typeof vi.fn>
   destroy(): void
   zoom: number
+  /** The window's own `webContents` events (`before-input-event`, `before-mouse-event`, `blur`), fired by hand. */
+  windowEvents: EventEmitter
 }
 
 let nextWindowId = 1
 
 export function fakeHost(): FakeHost {
   let destroyed = false
+  const windowEvents = new EventEmitter()
   const fake = {
     zoom: 1,
+    windowEvents,
     addChildView: vi.fn(),
     removeChildView: vi.fn(),
     send: vi.fn(),
@@ -130,7 +134,14 @@ export function fakeHost(): FakeHost {
     isDestroyed: () => destroyed,
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
-    webContents: { getZoomFactor: () => fake.zoom, send: fake.send, focus: fake.focus, isDestroyed: () => destroyed }
+    webContents: {
+      getZoomFactor: () => fake.zoom,
+      send: fake.send,
+      focus: fake.focus,
+      isDestroyed: () => destroyed,
+      on: (event: string, listener: (...args: unknown[]) => void) => windowEvents.on(event, listener),
+      removeListener: (event: string, listener: (...args: unknown[]) => void) => windowEvents.removeListener(event, listener)
+    }
   } as unknown as TabHost
   return fake
 }

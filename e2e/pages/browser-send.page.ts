@@ -26,10 +26,14 @@ import * as path from 'node:path'
 import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
+import { toastWithText } from '../utils/toast'
 import { BrowserTabUiPage, type BrowserPanelUi } from './browser-tab-ui.page'
 import { BrowserPickUi } from './browser-pick-ui.page'
 import { mainHook, PICK_WAIT_MS, type Box, type HookPickState, type PickDriver } from './browser-pick.page'
 import { TerminalPage } from './terminal.page'
+
+/** The deny-rule offer's title (`PROFILE_TOAST` in `useBrowserPick.ts`). */
+export const PROFILE_OFFER_TITLE = 'Keep your agent out of the browser profile'
 
 export const SEND_WAIT_MS = 15_000
 export const CAPTURES_REL = path.join('.erfana', 'browser', 'captures')
@@ -152,16 +156,33 @@ export class BrowserSendUi {
     await this.terminal.sendCommand(command)
   }
 
-  /** Wait until the pick row's target button reads `name` (it is asked anew while the menu is closed). */
+  /**
+   * Wait until main reads the newest terminal as `name` describes it. There is
+   * no target chooser any more (#509), so main's own answer (`targetStatus`)
+   * is described the way the chooser named it – "Terminal · {process}, target
+   * terminal", plus ", no agent running" for a shell, and "Terminal, target
+   * terminal, process not known yet" while the foreground is unknown (an agent
+   * and a wrapper read alike) – and matched against `name`.
+   */
   async waitForTarget(name: RegExp): Promise<void> {
-    await expect(async () => {
-      // The target is read when the chooser opens; open and close it until main's answer is in.
-      await this.pick.target.click()
-      await expect(this.panel.menu('Target terminal')).toBeVisible()
-      await this.window.keyboard.press('Escape')
-      await expect(this.panel.menu('Target terminal')).toHaveCount(0)
-      await expect(this.pick.target).toHaveAccessibleName(name, { timeout: 1_000 })
-    }).toPass({ timeout: SEND_WAIT_MS })
+    const driver = await this.driver()
+    await expect
+      .poll(
+        async () => {
+          const id = await this.window.evaluate(async () => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the preload bridge, untyped in e2e
+            const listed = await (window as any).api.terminal.list()
+            const ids: string[] = listed.success ? listed.terminals.map((t: { id: string }) => t.id) : []
+            return ids[ids.length - 1] ?? null
+          })
+          if (id === null) return 'no terminal'
+          const status = await driver.targetStatus(id)
+          if (status.kind === 'unknown' || status.process === null) return 'Terminal, target terminal, process not known yet'
+          return `Terminal · ${status.process}, target terminal${status.kind === 'shell' ? ', no agent running' : ''}`
+        },
+        { timeout: SEND_WAIT_MS, message: `target ${name}` }
+      )
+      .toMatch(name)
   }
 
   /** Load `url` through the address bar and wait until the page takes input. */
@@ -173,7 +194,7 @@ export class BrowserSendUi {
     await page.waitForInputReady()
   }
 
-  /** Turn pick mode on with **Pick element**, hover `selector`, press Return, and wait for the panel. */
+  /** Turn Select mode on with the **Select mode** toggle, hover `selector`, press Return, and wait for the Select menu. */
   async pickElement(selector: string, labelPrefix: string): Promise<void> {
     if ((await this.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await this.pick.pickButton.click()
     await expect(this.pick.pickButton).toHaveAttribute('aria-pressed', 'true')
@@ -204,17 +225,20 @@ export class BrowserSendUi {
   }
 
   /**
-   * Enter confirms only once the click guard is over (025-FR-047, S-29): a change that moved the page view –
-   * a landscape preset centres it, so applying one moves it down – arms the guard for 500 ms. Steps main's
-   * clock past it, as `PickFlow.passClickWindows` does, rather than waiting out real time.
+   * Enter or a click confirms only once the click guard is over (025-FR-047, S-29): a change that moved the
+   * page view – a landscape preset centres it, so applying one moves it down – arms the guard for 500 ms. A
+   * click also counts as the second press of a double-click for the double-click interval after the click
+   * that confirmed the last pick (`ignoreClicksUntil`). Steps main's clock past both, as
+   * `PickFlow.passClickWindows` does, rather than waiting out real time.
    */
   async passClickGuard(): Promise<void> {
-    const { clickGuardUntil } = await mainHook<{ clickGuardUntil: number }>(this.app, 'browserInput', 'routingState', await this.panel.tabId())
+    const routing = await mainHook<{ clickGuardUntil: number; ignoreClicksUntil: number }>(this.app, 'browserInput', 'routingState', await this.panel.tabId())
     const now = await mainHook<number>(this.app, 'clock', 'now')
-    if (clickGuardUntil >= now) await mainHook(this.app, 'clock', 'advance', clickGuardUntil - now + 1)
+    const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil)
+    if (until >= now) await mainHook(this.app, 'clock', 'advance', until - now + 1)
   }
 
-  /** Send Explain from the open panel and return the context file's text and the project-relative paths it names. */
+  /** Send Explain from the open Select menu and return the context file's text and the project-relative paths it names. */
   async explainAndRead(agent: StubAgent): Promise<{ context: string; contextPath: string; screenshotPath: string; cropPath: string }> {
     await agent.reset()
     await this.pick.action('Explain').click()
@@ -233,7 +257,7 @@ export class BrowserSendUi {
     }
   }
 
-  /** Open the dialog of `action` (Ask, Change, Prompt) from the panel, type `text` and return the field. */
+  /** Open the dialog of `action` (Ask, Change, Prompt) from the Select menu, type `text` and return the field. */
   async openDialog(action: 'Ask' | 'Change' | 'Prompt', text?: string): Promise<Locator> {
     await this.pick.action(action).click()
     await expect(this.pick.dialog).toBeVisible()
@@ -251,12 +275,12 @@ export class BrowserSendUi {
     return this.pick.dialog.getByRole('button', { name: 'Send', exact: true })
   }
 
-  /** The send notice in the pick row's status slot. */
-  get notice(): Locator {
-    return this.pick.status.locator('.erf-brw-notice')
+  /** The tab's hidden polite region: after a send it says "Sent {action} to {terminal}." and nothing visible shows (plan D24). */
+  get announcer(): Locator {
+    return this.pick.announcer
   }
 
-  /** The banner of the panel or dialog (a guard, a pre-warning, "Sends to"). */
+  /** The banner of the dialog (a guard, a pre-warning, a page note). */
   banner(surface: Locator): Locator {
     return surface.locator('.erf-brw-banner').filter({ has: this.window.locator('.erf-brw-banner__text') })
   }
@@ -284,6 +308,31 @@ export class BrowserSendUi {
       scan(false)
       new MutationObserver(() => scan(true)).observe(document.body, { childList: true, subtree: true })
     }, TEST_IDS.TOAST)
+  }
+
+  /**
+   * The toasts recorded since {@link recordToasts}, without the deny-rule offer ("Keep your agent out of the
+   * browser profile"), which shows once per project as Select mode first turns on (plan D24, M28) – not as an
+   * answer to a send. Fails when the offer showed more than once.
+   */
+  async toastsBesidesProfileOffer(): Promise<Array<{ type: string; text: string }>> {
+    const log = await this.toastLog()
+    const offer = (t: { type: string; text: string }): boolean => t.type === 'info' && t.text.startsWith(PROFILE_OFFER_TITLE)
+    expect(log.filter(offer).length, 'the deny-rule offer shows at most once').toBeLessThanOrEqual(1)
+    return log.filter((t) => !offer(t))
+  }
+
+  /**
+   * Wait for the deny-rule offer that the first Select-mode turn-on in a project shows (plan D24, M28) and close
+   * it. In a small window (the Linux run at device scale 2) the toast finds no clear place beside the page, so
+   * Erfana hides the page behind a still image while it shows (`toastPlacement.ts`, fail-safe), and the
+   * pointer cannot reach the page until it is gone.
+   */
+  async dismissProfileOffer(): Promise<void> {
+    const offer = toastWithText(this.window, PROFILE_OFFER_TITLE)
+    await expect(offer, 'the deny-rule offer shows on the first Select-mode turn-on').toBeVisible({ timeout: SEND_WAIT_MS })
+    await offer.getByTestId(TEST_IDS.TOAST_BTN_DISMISS).click()
+    await expect(offer).toHaveCount(0)
   }
 
   /** The toasts recorded since {@link recordToasts}. */

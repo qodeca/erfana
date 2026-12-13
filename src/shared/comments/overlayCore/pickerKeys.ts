@@ -9,15 +9,17 @@
  * host hands in its own tree: the HTML page's elements, or a renderer preview's
  * targets.
  *
- * - **The keys:** Tab, Shift+Tab, Alt+Up, Alt+Down, Enter, Shift+F10 or the
- *   Menu key, Esc. A key held with Ctrl or Cmd is never the picker's (copy,
- *   Find, the mode shortcut), and neither is one the list does not name: those
- *   stay the page's. Alt+Up and Alt+Down match on the physical key, so Option
- *   on macOS and any layout work.
+ * - **The keys:** Tab, Shift+Tab, Up, Down, Enter, Shift+F10 or the Menu key,
+ *   Esc. A key held with Ctrl or Cmd is never the picker's (copy, Find, the
+ *   mode shortcut), and neither is one the list does not name: those stay the
+ *   page's. Up and Down match on the physical key, so any layout works.
  * - **Tab and Shift+Tab** move among siblings, at the same level, and stop at
- *   either end with a sentence: they never climb. **Alt+Up and Alt+Down**
- *   change level, and Alt+Down goes back the way Alt+Up came, else to the first
- *   child.
+ *   either end with a sentence: they never climb. **Up and Down** change level
+ *   (Select mode, #507 "Keys": the same arrows as the built-in browser), and
+ *   Down goes back the way Up came, else to the first child.
+ * - **Alt+Up and Alt+Down** are the older chords for the same two moves, kept
+ *   as aliases for one more release (#507, like Cmd/Ctrl+Alt+M for the mode).
+ *   Option on macOS works the same.
  */
 
 /** What a picker key does. */
@@ -39,17 +41,24 @@ export interface PickerKeyEvent {
 /** The picker step a key is, or `null` for a key the picker leaves alone. */
 export function pickerStepOf(event: PickerKeyEvent): PickerStep | null {
   if (event.ctrlKey || event.metaKey) return null
-  if (event.altKey) {
-    if (event.shiftKey) return null
-    const physical = event.code === '' ? event.key : event.code
-    if (physical === 'ArrowUp') return 'parent'
-    return physical === 'ArrowDown' ? 'child' : null
-  }
+  const level = levelStepOf(event)
+  if (level !== null || event.altKey) return level
   if (event.key === 'Tab') return event.shiftKey ? 'previous' : 'next'
   if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) return 'menu'
   if (event.shiftKey) return null
   if (event.key === 'Enter') return 'open'
   return event.key === 'Escape' ? 'exit' : null
+}
+
+/**
+ * Up or Down – bare, or with Alt as the older alias (#507) – as a level
+ * change; never with Shift, which extends a selection.
+ */
+function levelStepOf(event: PickerKeyEvent): 'parent' | 'child' | null {
+  if (event.shiftKey) return null
+  const physical = event.code === '' ? event.key : event.code
+  if (physical === 'ArrowUp') return 'parent'
+  return physical === 'ArrowDown' ? 'child' : null
 }
 
 /** What the walk asks of a host's tree. */

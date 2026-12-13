@@ -10,12 +10,10 @@
  * was taken at the pick ({@link CaptureMoment}: the image, the logs, the
  * page address and title, the chain with every entry's box) never changes.
  *
- * Refinement moves {@link BrowserCapture.index} along the chain – Up toward
- * the root, Down back toward the element first picked – and the outline is
- * redrawn from the snapshot boxes; the moved-to element's facts are read
- * when it is reached (live while the page runs; read before the freeze for
- * a frozen page). Several quick moves: the last wins, earlier reads are
- * dropped (025-FR-053).
+ * A held capture is never refined: once the Select menu is open, Up and Down
+ * move between its items (plan D34), so {@link BrowserCapture.index} stays on
+ * the element first picked. Every entry's facts can still be read – before a
+ * freeze, so a frozen page needs no page function.
  */
 import { ancestorPathNames, elementName, elementSize } from '../../../../shared/browser/elementLabel'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
@@ -29,40 +27,50 @@ import { elementText, sourceLine } from './pickDetails'
 
 export type PickSummary = Extract<PickEvent, { kind: 'captured' }>['summary']
 
-export type RefineMove = 'parent' | 'child' | { readonly ancestor: number }
-
-/** Why a move did nothing, as the status-slot note names it (025-FR-027). */
-export type RefineRefusal = 'topOfPage' | 'backAtStart' | 'elementGone'
-
 /** Reads the facts and hints of one chain entry; supplied by the tab's pick controller. */
 export interface EntryReader {
   facts(entry: ChainEntry, index: number): Promise<ElementFacts>
   hints(index: number): Promise<SourceHints>
+  /** What the snapshot alone says of an entry whose facts were cut off, marked not read (plan D10). */
+  notRead(entry: ChainEntry, index: number): ElementFacts
 }
+
+/**
+ * How the page navigated while the menu or dialog held the capture (plan
+ * D32): `reload` – the same address, fragment aside, so the dialog may still
+ * send it; `elsewhere` – another address, so a send is refused.
+ */
+export type NavigationKind = 'reload' | 'elsewhere'
 
 const ZERO: Box = { x: 0, y: 0, width: 0, height: 0 }
 
 export class BrowserCapture {
-  /** The chain entry picked now; starts at the element first picked (the last entry). */
-  private current: number
+  /** The chain entry picked: the element first picked (the last entry). */
+  private readonly current: number
   readonly firstIndex: number
   private readonly factsByIndex = new Map<number, Promise<ElementFacts>>()
   private readonly hintsByIndex = new Map<number, Promise<SourceHints>>()
   /** The text and source line of each entry whose facts or hints have arrived, for {@link summary}. */
   private readonly textByIndex = new Map<number, string | null>()
   private readonly sourceByIndex = new Map<number, string | null>()
-  private moveGeneration = 0
   private goneFlag = false
   /** The page froze after the hints (a second-Ctrl/Cmd+E pick). */
   frozen = false
-  /** The page navigated while the menu or dialog was open; only the dialog may still send it (025-FR-053). */
-  afterNavigation = false
+  /** The page navigated while the menu or dialog was open, and how; `null` while it has not (025-FR-053, plan D32). */
+  afterNavigation: NavigationKind | null = null
   /** Names of the files the last send wrote, for `discardCaptureFiles`. */
   written: readonly string[] = []
   /** A write in flight: a second submit joins it, so each confirmation writes once (025-FR-031). */
   writing: Promise<unknown> | null = null
   /** The device-size image taken after the menu showed (#499), or `null` – the moment's own image stays. */
   private deviceImage: Promise<Bitmap | null> = Promise.resolve(null)
+  private cut = false
+  /** Resolves {@link readsCut}; assigned by its executor, which runs synchronously in the initializer below. */
+  private cutNow!: () => void
+  /** Resolves when the reads are cut off before a freeze ({@link cutReads}). */
+  private readonly readsCut = new Promise<void>((resolve) => {
+    this.cutNow = resolve
+  })
 
   constructor(
     readonly id: string,
@@ -121,41 +129,29 @@ export class BrowserCapture {
     return { ...(text === null ? {} : { text }), ...(source === null ? {} : { source }) }
   }
 
-  /** The page removed the picked element: no move works any more; the capture stays (025-FR-027). */
+  /** The page removed the picked element; the capture stays (025-FR-027). */
   markGone(): void {
     this.goneFlag = true
   }
 
   /**
-   * Move the pick. Returns the refusal when nothing moved, or the move's
-   * generation – {@link isLatest} tells whether a later move replaced it.
+   * Stop waiting for the page (plan D10): every facts read still running, and
+   * every later one, resolves at once to what the snapshot holds, marked not
+   * read – so a send completes while the page's main thread is blocked.
    */
-  move(move: RefineMove): { refused: RefineRefusal } | { generation: number } {
-    if (this.goneFlag) return { refused: 'elementGone' }
-    let next = this.current
-    if (move === 'parent') {
-      if (this.current === 0) return { refused: 'topOfPage' }
-      next = this.current - 1
-    } else if (move === 'child') {
-      if (this.current === this.firstIndex) return { refused: 'backAtStart' }
-      next = this.current + 1
-    } else {
-      if (!Number.isInteger(move.ancestor) || move.ancestor < 0 || move.ancestor > this.current) return { refused: 'topOfPage' }
-      next = move.ancestor
-    }
-    this.current = next
-    return { generation: ++this.moveGeneration }
-  }
-
-  isLatest(generation: number): boolean {
-    return generation === this.moveGeneration
+  cutReads(): void {
+    this.cut = true
+    this.cutNow()
   }
 
   /** The facts of entry `index`, read once. */
   facts(index = this.current): Promise<ElementFacts> {
     let facts = this.factsByIndex.get(index)
     if (facts === undefined) {
-      facts = this.reader.facts(this.chain.entries[index], index)
+      const entry = this.chain.entries[index]
+      facts = this.cut
+        ? Promise.resolve(this.reader.notRead(entry, index))
+        : Promise.race([this.reader.facts(entry, index), this.readsCut.then(() => this.reader.notRead(entry, index))])
       // A failed read is retried at the next ask, not cached.
       facts.then((f) => this.textByIndex.set(index, elementText(f.outerHtml)), () => this.factsByIndex.delete(index))
       this.factsByIndex.set(index, facts)

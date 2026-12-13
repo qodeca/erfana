@@ -301,10 +301,11 @@ test.describe('built-in browser capture and send (main side)', () => {
     await pick.waitForEvent((e) => e.kind === 'frozen' && e.captureId === captured.captureId, before)
     expect((await pick.state()).frozen).toBe(true)
 
-    // Refining while frozen still works: the chain was read before the pause.
-    const refinedAt = (await pick.events()).length
-    await pick.refine(captured.captureId!, 'parent')
-    expect((await pick.waitForEvent((e) => e.kind === 'refined', refinedAt)).summary?.name).toBe('li')
+    // Up never refines the held, frozen capture (plan D34): its summary stays the picked element.
+    const upAt = (await pick.events()).length
+    await pick.key('Up')
+    expect((await pick.state()).capture?.summary.name).toBe('a#item-reports')
+    expect((await pick.events()).slice(upAt).filter((e) => e.kind === 'refined')).toEqual([])
 
     expect((await pick.close(captured.captureId!, 'esc')).ok).toBe(true)
     await expect.poll(async () => (await pick.state()).frozen, { timeout: WAIT_MS }).toBe(false)
@@ -320,15 +321,18 @@ test.describe('built-in browser capture and send (main side)', () => {
     const captureId = await confirmPick(pick, '#save-label', 'span#save-label ')
     const before = (await pick.events()).length
     const next = browserServers.sites.static.url('/plain.html')
-    await pick.page.eval(`setTimeout(() => { location.href = ${JSON.stringify(next)} }, 0); 0`)
+    // Every confirm freezes the page under the menu (ADR 0008, amended 2026-12-13): it runs no script of its own, so
+    // its document changes by a navigation started outside it, through main.
+    await expect.poll(async () => (await pick.state()).frozen, { timeout: WAIT_MS }).toBe(true)
+    await browserTabs.navigate(pick.tabId, next)
     await pick.page.waitForLoaded(next)
     const ended = await pick.waitForEvent((e) => e.kind === 'ended', before)
     expect(ended.reason).toBe('pageChanged')
-    // The capture stays for the open menu, marked as taken before the change.
+    // The capture stays for the open menu, marked as taken before a move to another address (plan D32).
     const state = await pick.state()
     if (state.capture !== null) {
       expect(state.capture.id).toBe(captureId)
-      expect(state.capture.afterNavigation).toBe(true)
+      expect(state.capture.afterNavigation).toBe('elsewhere')
     }
   })
 })

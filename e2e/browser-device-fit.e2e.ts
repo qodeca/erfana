@@ -139,13 +139,13 @@ test.describe('#499 device fit', () => {
     })
   }
   /**
-   * The clip gate (#499 addition, plan-landscape § 1.3): the longest label, "Tablet landscape (1024px)", with
-   * the scale and the "Width only" note beside it, and the target chooser with its process tag shown. The
-   * target's terminal name is the fixed "Terminal", so the long part is the process tag – which is never cut
-   * (025-FR-061) – under a 15-character program name (the kernel's process-name limit on Linux). At 700 px the
-   * label is folded; at 701 and 800 px it shows: no pick-row child cuts its content or leaves the row.
+   * The clip gate (#499 addition, plan-landscape § 1.3), for the icon-only toolbar (#508): with the longest
+   * preset, "Tablet landscape, 1024px", scaled and width only, the width preset is an icon whose name carries
+   * all of it, and the words move to the status bar. The agent still runs under a 15-character program name (the
+   * kernel's process-name limit on Linux), as before. At 700, 701 and 800 px no pick-row child cuts its content or
+   * leaves the row, and the status bar cuts no word.
    */
-  test('the pick row never clips at 700, 701 and 800 px with Tablet landscape scaled, width only, and the process tag shown', async ({
+  test('the pick row never clips at 700, 701 and 800 px with Tablet landscape scaled and width only; the words are in the status bar', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -163,17 +163,18 @@ test.describe('#499 device fit', () => {
       ([id, preset]) => (window as unknown as { api: { browserTab: { widthPreset(t: string, p: string): Promise<unknown> } } }).api.browserTab.widthPreset(id, preset),
       [tabId, 'tabletLandscape'] as const
     )
-    const width = send.pick.row.getByRole('button', { name: /^Page width: Tablet landscape \(1024px\), scaled to \d+%, width only$/ })
+    const width = send.pick.row.getByRole('button', { name: /^Page width: Tablet landscape, 1024px, \d+%, width only$/ })
     await expect(width).toBeVisible({ timeout: WAIT_MS })
-    const label = width.locator('.erf-brw-width__label')
-    const target = send.pick.row.getByRole('button', { name: new RegExp(`· ${agent}, target terminal$`) })
+    // Icon only (#508): the button draws no words; the status bar shows them.
+    await expect(width).toHaveText('')
     for (const panelWidth of [700, 701, 800]) {
       await setRowWidth(send, panelWidth)
-      if (panelWidth === 700) await expect(label, 'folded at 700 px').toBeHidden()
-      else await expect(label, `shown at ${panelWidth} px`).toBeVisible()
-      await expect(width).toContainText('Width only')
-      await expect(target.locator('.erf-brw-target__proc')).toHaveText(`· ${agent}`)
+      await expect(width).toBeVisible()
+      await expect(send.pick.statusItem('widthOnly')).toHaveText('Width only')
+      await expect(send.pick.statusItem('preset')).toHaveText('Tablet landscape, 1024px')
       await expect.poll(() => clippedChildren(send.pick.row), { timeout: WAIT_MS, message: `no pick-row child clips at ${panelWidth} px` }).toEqual([])
+      const bar = await send.pick.status.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+      expect(bar.scroll, `the status bar fits at ${panelWidth} px`).toBeLessThanOrEqual(bar.client)
     }
   })
 })

@@ -58,7 +58,7 @@ Related issues: [#431](https://github.com/qodeca/erfana/issues/431).
 
 **What they do:** With selected text, both menus offer **Explain**, **Modify**, **Ask**, **Visualize**, and **Prompt**; the editor also offers **Cut**, **Copy**, **Paste**, **Delete**, while Markdown Preview offers **Copy selection**. The clipboard items show their shortcuts. The prompt actions send text to the agent running in the terminal. **How to reach them:** right-click in the editor or preview. Without a selection both menus still open, with the items that need one greyed out. See [prompt templates](prompt-templates.md).
 
-In HTML Preview, the right-click menu lists the comment items, then **Copy selection** <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, which copies the words you right-clicked. It is greyed out when you did not right-click on selected words. The page is read-only, so there is no Cut, Paste or Delete. This menu appears only while comments are turned on in [Settings > Comments](settings.md#comments).
+In HTML Preview, the right-click menu lists the comment items, then **Copy selection** <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, which copies the words you right-clicked. It is greyed out when you did not right-click on selected words. The page is read-only, so there is no Cut, Paste or Delete. This menu appears only while comments are turned on in [Settings > Comments](settings.md#comments). In Select mode, selecting or right-clicking in either preview opens the **Select menu** instead: the comment items, then the prompt actions; the built-in browser's Select menu holds **Explain**, **Ask…**, **Change…** and **Prompt…** (see [Select mode and send](built-in-browser.md#select-mode-and-send)).
 
 ## Terminal and text-box context menus
 

@@ -52,6 +52,9 @@ const save = (op: string, status?: 'open' | 'resolved'): CommentSaveRequest =>
 const CALLS: Record<string, () => Record<string, string | copy.SaveFailureCopy>> = {
   commentModeShortcutLabel: () => ({ '()': copy.commentModeShortcutLabel() }),
   commentModeAriaShortcut: () => ({ '()': copy.commentModeAriaShortcut() }),
+  // #507 (plan D16, M13): the Select-mode chord, and the toggle's two chords.
+  selectModeShortcutLabel: () => ({ '()': copy.selectModeShortcutLabel() }),
+  selectModeAriaShortcuts: () => ({ '()': copy.selectModeAriaShortcuts() }),
   saveShortcutLabel: () => ({ '()': copy.saveShortcutLabel() }),
   saveShortcutAria: () => ({ '()': copy.saveShortcutAria() }),
   unavailableTooltip: () =>

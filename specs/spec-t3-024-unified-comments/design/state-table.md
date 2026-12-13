@@ -1,5 +1,7 @@
 # Comment state table
 
+> **Amended by #507/#509 (Select mode).** Comment mode is now **Select mode**, one mode with the built-in browser's pick mode, turned on with Cmd/Ctrl+E (Cmd/Ctrl+Alt+M kept for one release). In the mode, a click, Enter, Shift+F10 or the Menu key opens the **Select menu** for the outlined target instead of the new-comment window: the comment items first ("Add comment", or "Open thread" first on commented words), then the prompt items – in Markdown the editor's prompts, in HTML Explain, Ask…, Change… and Prompt…. This reverses R-13 (comments-v2): the menu in the mode now holds prompts too. The mode label reads "Select mode · {label}, line {n} · Esc to leave" and follows focus ("Esc closes the menu" in the menu). Rows below that say "comment mode" describe the same mode under its old name; the cells for the mode with the pointer still apply, except that a click now opens the menu. **Reload (HTML preview, run decision, #507).** A reload the user starts ends Select mode; the automatic reload after a save keeps it.
+
 Approved by the owner on 2026-10-29 (pre-approval given in the session that built spec 024; recorded per the owner's instruction). See [approvals.md](approvals.md).
 
 Requirement: 024-FR-027 (b), with comments-v2 C-05, C-06, C-09, C-14, C-15, C-20, OD-04, OD-05, OD-06 and 024-FR-015. Acceptance: 024-AC-035 – the drawer and window tests assert every cell and the precedence rule, in both previews.
