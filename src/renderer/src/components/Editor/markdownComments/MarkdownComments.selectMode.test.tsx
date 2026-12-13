@@ -96,6 +96,8 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       const user = userEvent.setup()
       await ready()
       await user.keyboard('{Control>}e{/Control}')
+      // The keyboard turn-on outlines the first block; let it land first, or it can take the outline back from the hover.
+      await waitFor(() => expect(polite().textContent).toBe(MARKDOWN_SELECT_WORDS.onAt(MD_SPOKEN_COPY.target('H1 heading', 1, 'Plan', 0))))
       fireEvent.mouseMove(paragraph())
       expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
       await user.keyboard('{Control>}e{/Control}')
