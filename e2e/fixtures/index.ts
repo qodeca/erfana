@@ -31,13 +31,15 @@ import {
   expect,
   _electron as electron,
   ElectronApplication,
-  Page
+  Page,
+  TestInfo
 } from '@playwright/test'
 import * as fs from 'fs'
 import * as path from 'path'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
 import { waitForAppShell } from './appShell'
+import { FailureLogs } from './failureLogs'
 import { KeyboardHelper } from '../pages/keyboard.helper'
 import { TerminalPage } from '../pages/terminal.page'
 import { MonacoPage } from '../pages/monaco.page'
@@ -115,6 +117,7 @@ async function resetRendererStorageDirs(userDataDir: string): Promise<void> {
  * @param userDataDir - Worker-scoped user-data directory
  * @param homeDir - Worker-scoped sandbox home (`~/.erfana`, `~/.claude`, ...)
  * @param use - Playwright's fixture consumer
+ * @param testInfo - The test; when it fails, the app's logs from this launch are attached to it (`failureLogs.ts`)
  * @param resetRendererStorage - Wipe persisted web storage before launching
  */
 async function launchApp(
@@ -122,12 +125,14 @@ async function launchApp(
   userDataDir: string,
   homeDir: string,
   use: (app: ElectronApplication) => Promise<void>,
+  testInfo: TestInfo,
   resetRendererStorage = false
 ): Promise<void> {
   if (resetRendererStorage) {
     await resetRendererStorageDirs(userDataDir)
   }
 
+  const logs = await FailureLogs.mark(homeDir)
   const app = await electron.launch({
     args: [...args, `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
     env: buildAppEnv({ homeDir })
@@ -137,7 +142,11 @@ async function launchApp(
 
   // KNOWN_WAIT: electron-log flush before close (teardown path, not assertion)
   await new Promise((resolve) => setTimeout(resolve, 100))
-  await closeAppAndWait(app)
+  try {
+    await closeAppAndWait(app)
+  } finally {
+    await logs.attachIfFailed(testInfo)
+  }
 }
 
 /**
@@ -302,12 +311,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
 
   // Test-scoped: app launch
-  app: async ({ userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, osFocusLock: _lock }, use) => {
+  app: async ({ userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, osFocusLock: _lock }, use, testInfo) => {
     await launchApp(
       [PROJECT_ROOT, ...extraLaunchArgs],
       userDataDir,
       homeDir,
       use,
+      testInfo,
       resetRendererStorage
     )
   },
@@ -320,13 +330,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Test-scoped: app with project loaded
   appWithProject: async (
     { userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, osFocusLock: _lock },
-    use
+    use,
+    testInfo
   ) => {
     await launchApp(
       [PROJECT_ROOT, DEFAULT_TEST_PROJECT, ...extraLaunchArgs],
       userDataDir,
       homeDir,
       use,
+      testInfo,
       resetRendererStorage
     )
   },
@@ -422,13 +434,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       testProject: _testProject,
       osFocusLock: _lock
     },
-    use
+    use,
+    testInfo
   ) => {
     await launchApp(
       [PROJECT_ROOT, ...extraLaunchArgs],
       userDataDir,
       homeDir,
       use,
+      testInfo,
       resetRendererStorage
     )
   },

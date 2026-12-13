@@ -98,6 +98,8 @@ export interface FakeHost {
   focus: ReturnType<typeof vi.fn>
   destroy(): void
   zoom: number
+  /** What the window's `isFocused` answers. */
+  windowFocused: boolean
 }
 
 let nextWindowId = 1
@@ -106,6 +108,7 @@ export function fakeHost(): FakeHost {
   let destroyed = false
   const fake = {
     zoom: 1,
+    windowFocused: true,
     addChildView: vi.fn(),
     removeChildView: vi.fn(),
     send: vi.fn(),
@@ -117,6 +120,7 @@ export function fakeHost(): FakeHost {
   fake.host = {
     id: nextWindowId++,
     isDestroyed: () => destroyed,
+    isFocused: () => fake.windowFocused,
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
     webContents: { getZoomFactor: () => fake.zoom, send: fake.send, focus: fake.focus, isDestroyed: () => destroyed }

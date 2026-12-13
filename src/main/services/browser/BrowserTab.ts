@@ -46,6 +46,7 @@ import { sanitizePageText } from '../../../shared/browser/pageText'
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
+import { FocusDropLog } from './page/focusDropLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
 import { TabLocalLoad } from './local/tabLocalLoad'
@@ -56,7 +57,7 @@ import type { TabCertificateState } from './site/browserCertificates'
 const ERR_ABORTED = -3
 
 /** The window a tab lives in: its content view holds the page view. */
-export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'getContentBounds' | 'contentView' | 'webContents'>
+export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents'>
 
 /** The served local folders, as a tab uses them (`local/LocalFileServers.ts`). */
 export interface TabLocalFiles {
@@ -150,6 +151,8 @@ export class BrowserTab {
   private closed = false
   /** The certificate warning page and the address bar's warning sign (025-FR-021, `site/browserCertificates.ts`). */
   private certificate: TabCertificateState = { warning: null, sign: null }
+  /** Where a focus request came to nothing, rate-capped (`page/focusDropLog.ts`). */
+  private readonly focusDrops: FocusDropLog
 
   constructor(deps: BrowserTabDeps) {
     this.deps = deps
@@ -159,6 +162,7 @@ export class BrowserTab {
     this.projectRoot = deps.projectRoot
     this.caseSensitive = deps.caseSensitive
     this.contents = deps.view.webContents
+    this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
     this.viewFrame = new TabViewFrame({
       host: deps.host,
@@ -275,9 +279,25 @@ export class BrowserTab {
     if (!this.contents.isDestroyed() && this.contents.isFocused() && !host.isDestroyed()) host.webContents.focus()
   }
 
-  /** Move keyboard focus into the page; only a shown page can take it. */
+  /**
+   * Move keyboard focus into the page; only a shown page can take it. A
+   * request that comes to nothing leaves one log line: the view was detached
+   * (hidden between the renderer's ask and this call), the page is gone, or
+   * `focus()` ran and the page still does not hold focus.
+   */
   focusPage(): void {
-    if (this.viewFrame.isAttached() && !this.contents.isDestroyed()) this.contents.focus()
+    if (!this.viewFrame.isAttached()) {
+      this.focusDrops.report('info', 'detached')
+      return
+    }
+    if (this.contents.isDestroyed()) {
+      this.focusDrops.report('info', 'destroyed')
+      return
+    }
+    this.contents.focus()
+    if (this.contents.isFocused()) return
+    const host = this.deps.host
+    this.focusDrops.report('warn', 'not-taken', { windowFocused: !host.isDestroyed() && host.isFocused() })
   }
 
   /**
