@@ -81,6 +81,11 @@ const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.chips.getByRole('bu
  * data-fold="3") and at 110% (run 49044122365: no chip, the row without DevTools
  * and Open in system browser). The fold is measured after the chip appears, so
  * this waits for one of the two places to settle before it reads either.
+ *
+ * Each poll reads without waiting: a folded chip is `display: none`, so its role
+ * locator stops matching, and an auto-waiting read (`textContent`) that starts
+ * just before the fold blocks the whole poll until it times out without ever
+ * reading `data-fold` again (run 49061549621, 110%).
  */
 async function expectZoomShown(window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip' | 'more'> {
   await panel.waitForState({ zoomPercent: percent })
@@ -92,7 +97,7 @@ async function expectZoomShown(window: Page, panel: BrowserPanelUi, percent: num
       async () => {
         const fold = ((await nav.getAttribute('data-fold')) ?? '').split(/\s+/)
         if (fold.includes('3')) where = 'more'
-        else if ((await chip.count()) > 0 && (await chip.textContent()) === `${percent}%`) where = 'chip'
+        else if ((await chip.allTextContents()).includes(`${percent}%`)) where = 'chip'
         else where = ''
         return where
       },
