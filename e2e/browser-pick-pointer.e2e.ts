@@ -26,8 +26,8 @@ import { ECHO_AGENT } from './fixtures/browser/echoAgent'
 const REACT_ITEM = '.save-label'
 const REACT_ITEM_LABEL = 'span.save-label '
 
-/** How often one prompt's text shows in the terminal: the tty's echo of the line `cat` reads, and `cat`'s copy. */
-const PER_PROMPT = 2
+/** How often one prompt's text shows in the terminal: once with `cat` (echo off), twice with Windows' `node` (see ECHO_AGENT). */
+const PER_PROMPT = ECHO_AGENT.copiesPerLine
 
 /** A unique instruction per test run, so the terminal count reads this send alone. */
 const instruction = (what: string): string => `Make the ${what} blue ${Date.now().toString(36)}`
@@ -104,10 +104,10 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     const capture = await newCapture(testProject.path, before)
     expect(capture.text).toContain('li.item-row')
 
-    // Show terminal: the terminal panel comes back, and the prompt is in it once.
+    // Show terminal: the terminal panel comes back, and the prompt was sent to it once.
     await flow.showTerminal.click()
     await expect(agent.terminal.getTerminal()).toBeVisible({ timeout: WAIT_MS })
-    // One submission shows twice: the terminal echoes the line `cat` reads, and `cat` writes it back.
+    // One submission shows PER_PROMPT times: `cat`'s copy (the tty's echo is off); on Windows also the console's echo.
     await expect.poll(() => agent.count(text), { timeout: WAIT_MS }).toBe(PER_PROMPT)
     // Open capture: the context file opens in an editor tab.
     await flow.openCapture.click()
