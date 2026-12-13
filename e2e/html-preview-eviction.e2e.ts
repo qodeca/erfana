@@ -60,9 +60,14 @@ test.describe('HTML preview — live-view budget', () => {
 
     // Open every page and wait for each to be genuinely live (title sentinel),
     // so "first" is the least recently ACTIVE view when the budget is exceeded.
+    // And `ready` before the next open: main takes a page's still frame at
+    // `ready` and only while its tab is on screen, so switching away on the
+    // title alone could hide "first" before it was ever photographed – and an
+    // evicted tab with no frame is exactly what the assertion below rejects.
     for (let i = 0; i < PAGE_COUNT; i += 1) {
       await preview.open(FILES[i])
       await preview.waitForTitled(`-EVICT-${i + 1}`)
+      await preview.waitForReady(FILES[i])
     }
 
     // Eviction: exactly the budget stays live, and the first page is not among
