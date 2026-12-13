@@ -24,11 +24,14 @@
  * directive run of other tools' comments (§ 4.4), and is dropped when it
  * lies inside a generated START/END region or right after a line a block
  * must not follow (§ 4.3: inside a fence, an open type-6/7 HTML block, a
- * table). Whether the rendering survives is the render check's call.
+ * table), or where the block's line break would close a frontmatter. Whether
+ * the rendering survives is the render check's call.
  */
 import { isBlockHeader } from '../comments/blocks'
 import { inAnyRegion } from '../comments/foreignComments'
 import type { Slot } from '../comments/fileKind'
+import { eolAt } from '../comments/splice'
+import { splitFrontmatter } from '../markdown/previewPipeline'
 import { MARKDOWN_COMMENT_MAX_SLOTS } from './markdownLimits'
 import type { MdBlock, MdIndex, MdTarget } from './mdIndex'
 import { regionEndName } from './mdCommentScan'
@@ -117,10 +120,31 @@ function indentOf(carrier: MdBlock): number {
   return container !== carrier.parent ? container!.contentColumn : containerColumnOf(carrier)
 }
 
+/** Stands in for the block's lines: no line of a block is a `---` fence line. */
+const BLOCK_STAND_IN = '<!---->'
+
+/**
+ * True when a block written at `offset` would turn the file's head into
+ * frontmatter. The preview splits frontmatter on LF and CRLF only, so a
+ * `---` line after a CR-only break closes nothing; the block's own line break
+ * (the planner's {@link eolAt}) may be LF, and then `---\n…\n---` hides the
+ * block and everything above it from the preview. The block's lines are
+ * never `---`, so only its trailing line break can close one: a stand-in
+ * block with the same break tells. A file that already has frontmatter keeps
+ * it – the split is lazy and ends before any slot.
+ */
+function closesFrontmatter(index: MdIndex, offset: number): boolean {
+  const { text, bomLength } = index
+  if (index.bodyStart > bomLength) return false
+  const probe = text.slice(bomLength, offset) + BLOCK_STAND_IN + eolAt(text, offset) + text.slice(offset)
+  return splitFrontmatter(probe).yaml !== null
+}
+
 /** True when a slot on line `line` may be tried (§ 4.3, § 4.4). */
 function slotAllowed(index: MdIndex, line: number): boolean {
   const offset = index.lines.starts[line]
   if (index.regions.some(region => region.start < offset && offset < region.end)) return false
+  if (closesFrontmatter(index, offset)) return false
   const before = line - 1
   return before < index.bodyLine || index.unsafeLines[before] !== 1
 }
