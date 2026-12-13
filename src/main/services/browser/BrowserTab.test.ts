@@ -347,6 +347,50 @@ describe('applyBounds (025-FR-007)', () => {
     tab.focusPage()
     expect(contents.focus).toHaveBeenCalledTimes(1)
   })
+
+  describe('a focus request that comes to nothing leaves one line (ids and flags only)', () => {
+    const DROPPED = 'Browser tab page focus request dropped'
+
+    it('logs a detached view at info', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      tab.focusPage()
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'detached' })
+    })
+
+    it('logs a destroyed page at info, without focusing it', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      contents.destroyed = true
+      tab.focusPage()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'destroyed' })
+    })
+
+    it('warns when focus() ran and the page still does not hold focus, naming whether the window does', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.warn).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      host.windowFocused = false
+      tab.focusPage()
+      expect(contents.focus).toHaveBeenCalledTimes(1)
+      expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: false })
+    })
+
+    it('logs nothing when the page takes focus', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      vi.mocked(logger.warn).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      contents.focus.mockImplementation(() => {
+        contents.focused = true
+      })
+      tab.focusPage()
+      expect(logger.info).not.toHaveBeenCalled()
+      expect(logger.warn).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('DevTools (025-FR-013)', () => {

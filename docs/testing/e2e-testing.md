@@ -443,6 +443,8 @@ Every launch – fixture or a spec's own `electron.launch` – also appends `E2E
 
 The home is per **worker**, so tests in one worker still share it; a spec that CHANGES a global setting and needs a clean slate per launch gives that launch its own home, as `settings-persistence.e2e.ts` does (`HOME` / `USERPROFILE` on top of `buildAppEnv()`).
 
+**A failed test carries the app's logs.** The worker's home – and its logs – is deleted when the worker ends, so the launch fixtures (`app`, `appWithProject`, `appWithTestProject`) mark the end of `main.log` and `renderer.log` before the launch and, after the app has closed, attach what that launch appended as `app-main.log` and `app-renderer.log` when the test did not end as expected (`e2e/fixtures/failureLogs.ts`; each cut to its last 2,097,152 characters). They show in the list reporter's output, the HTML report and the Linux job's uploaded artifact. A spec's own `electron.launch` (including `launchBrowserApp` restarts) and the visual fixtures do not attach them.
+
 ### OS keyboard focus: the focus lock
 
 Only one window on the machine is the OS key window, and every test launches its own Erfana, whose `mainWindow.show()` activates the new app. With two workers each launch took the key window from the other worker's app, so a test whose subject is native focus – pick mode, key routing, focus moving into a page's `WebContentsView` – saw its page blur with its window and never get focus back (wrong pick banner, "main hears toolbar focus", a capture no longer held, a note ending after a few hundred ms). Playwright's focus emulation covers the DOM only; main hears the real `blur`.
