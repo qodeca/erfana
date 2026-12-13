@@ -197,6 +197,16 @@ describe('slots (design § 4.1–4.3)', () => {
     expect(add(table, 'list')).toEqual({ refused: 'no-slot' })
   })
 
+  it('024-AC-037 a slot whose line break would close a frontmatter is skipped (seed 1078781835)', () => {
+    // The CR-only `\r---` closes nothing; a block written before it ends in the
+    // file's first line break, LF, and `---\n…\n---` would hide it as frontmatter.
+    const text = '---\n\r---'
+    const doc = parseMd(text)
+    expect(markdownSlots(mdOf(doc), targetBy(doc, 'divider', '', 1))).toEqual([])
+    expect(add(text, 'divider', '', 1)).toEqual({ refused: 'no-slot' })
+    expect(placed(text, written(add(text, 'divider', '', 0)).plan)).toEqual({ line: 1, indent: '' })
+  })
+
   it('design § 4.5: a block inside a list item offers its own slot, then the whole list, then one level up', () => {
     const text = '- a\n  - b\n\n    later para\n'
     const doc = parseMd(text)
