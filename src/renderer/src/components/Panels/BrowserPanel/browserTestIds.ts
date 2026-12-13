@@ -22,21 +22,24 @@ export const BROWSER_TEST_IDS = {
   /** The find row. */
   FIND_ROW: 'browser-find-row',
   /** The address bar's chips. */
-  CHIPS: 'browser-address-chips',
   /** A browser popup's origin strip (its own window). */
   POPUP_STRIP: 'browser-popup-strip',
   /** The pick row under the navigation row. */
   PICK_ROW: 'browser-pick-row',
-  /** The pick row's status slot. */
-  PICK_STATUS: 'browser-pick-status',
+  /** The status bar at the bottom of the tab (#508); each item carries `data-status-item`. */
+  STATUS_BAR: 'browser-status-bar',
+  /** The tab's one `role="toolbar"`: the navigation row and the pick row (#508). */
+  TOOLBAR: 'browser-toolbar',
   /** The tab's hidden polite region for pick and send (design § Announcements, M-45). */
   PICK_ANNOUNCER: 'browser-pick-announcer',
-  /** The toolbar tooltip, drawn inside the pick row's band (025-AC-065). */
+  /** The tab's hidden polite region for page-width changes (design § Announcements, #499 addition). */
+  WIDTH_ANNOUNCER: 'browser-width-announcer',
+  /** A toolbar or status-bar tooltip, drawn inside the pick row's or the status bar's band (025-AC-065). */
   TOOLBAR_TOOLTIP: 'browser-toolbar-tooltip',
   /** The page's still image in the page area. */
   STILL: 'browser-still-image',
-  /** The prompt-actions panel (the picked-element card). */
-  PROMPT_ACTIONS: 'browser-prompt-actions',
-  /** The instruction dialog. */
-  INSTRUCTION_DIALOG: 'browser-instruction-dialog'
+  /** The Select menu (#509); each item is `browser-select-menu-{action}`. */
+  SELECT_MENU: 'browser-select-menu',
+  /** The in-panel prompt dialog of Ask…, Change…, Prompt… and a guard after Explain (#509, plan D9). */
+  SELECT_DIALOG: 'browser-select-dialog'
 } as const

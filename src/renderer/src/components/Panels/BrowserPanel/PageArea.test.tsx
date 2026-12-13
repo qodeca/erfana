@@ -76,7 +76,7 @@ describe('PageArea', () => {
       still: { image, source: 'pick' },
       outline: { x: 0, y: 0, width: 1, height: 1 },
       overlay: (
-        <div className="erf-brw-actions">
+        <div className="erf-brw-select-surface">
           <button type="button">Explain</button>
         </div>
       ),
@@ -105,7 +105,7 @@ describe('PageArea', () => {
       outline: { x: 0, y: 0, width: 1, height: 1 },
       // The target chooser's menu: a React child of the surface, drawn in the portal root.
       overlay: (
-        <div className="erf-brw-actions">
+        <div className="erf-brw-select-surface">
           {createPortal(<div role="menuitem">Terminal · cat</div>, portalRoot)}
         </div>
       ),

@@ -19,6 +19,13 @@
  * is selected. Choosing it returns focus to the page, as a dismissal does. The
  * window is {@link CommentWindow}.
  *
+ * In Select mode (#509 S8c, D17) the menu is the Select menu instead: "Open
+ * thread" first after a click on commented words (M33), the comment items, a
+ * separator, then the `html-preview` prompts – Explain, Ask…, Change…,
+ * Prompt… ({@link htmlPreviewPromptItems}) – and no Copy selection. A prompt
+ * item counts as chosen, so the menu's close leaves focus alone; the prompt's
+ * own end hands native focus back to the page (`onReturnToPage`, F9).
+ *
  * The live regions are mounted for the tab's whole life and empty until they
  * speak: a region created together with its text is not announced. Polite:
  * mode changes and "Comment saved to {file}."; assertive: errors.
@@ -26,6 +33,8 @@
  * @module HtmlPreviewPanel/comments/PreviewCommentsLayer
  */
 import { useRef } from 'react'
+import { useOptionalDialog } from '../../../Dialog/DialogContext'
+import { htmlPreviewPromptItems } from './htmlPreviewPromptItems'
 import type { AnchorSelection } from '../../../../../../shared/comments/anchorSel'
 import { HTML_WORDS } from '../../../Comments/commentCopyWords'
 import { hostMenuItems, hostMenuLabel } from '../../../Comments/overlay/hostMenu'
@@ -89,7 +98,17 @@ export interface PreviewCommentsLayerProps {
   readonly drawerId?: string
   /** Injected clock for the window's times (tests). */
   readonly now?: () => Date
+  /** Select mode's prompts (#509): says "Sent {action} to {terminal}"; absent, the Select menu has no prompts. */
+  readonly onPromptSent?: (text: string) => void
+  /** A prompt's dialog opened (`true`) or closed: the label over the still follows it (#507 D20). */
+  readonly onPromptDialog?: (open: boolean) => void
+  /** A prompt ended – sent, cancelled or failed: native focus goes back to the page (F9). */
+  readonly onReturnToPage?: () => void
+  /** The Select menu's "Open thread" (M33). */
+  readonly onOpenThreads?: (menu: ElementDraft) => void
 }
+
+
 
 /**
  * The menu's Copy selection (#463): the Markdown Preview's label, icon and hint.
@@ -117,6 +136,8 @@ function copyItem(selection: boolean, copy: (() => void) | undefined): ContextMe
  */
 export function PreviewCommentsLayer(props: PreviewCommentsLayerProps): React.JSX.Element {
   const { menu, request } = props
+  const dialog = useOptionalDialog()
+  const select = (props.mode ?? true) && props.onPromptSent !== undefined
   const canComment =
     menu !== null && menu.draftToken !== undefined && menu.draftKey !== undefined && menu.target !== undefined
   // Set by the item's action, read by the close that ContextMenu runs right after it.
@@ -138,22 +159,43 @@ export function PreviewCommentsLayer(props: PreviewCommentsLayerProps): React.JS
           : HTML_WORDS.reasonText(menu.reason ?? 'not-commentable', menu.displayPath)
   // The matrix gives labels, order and each item's action, and keeps each item, disabled with its reason line,
   // when it cannot be used. The ref is written only on click; ContextMenu never runs a disabled item.
+  const openThread = select && menu?.openThreadKeys !== undefined && props.onOpenThreads !== undefined ? () => props.onOpenThreads?.(menu) : undefined
   const commentItems: ContextMenuItem[] =
     menu === null
       ? []
       : hostMenuItems(
           { mode: props.mode ?? true, tag: menu.target?.tag ?? '', blocked, refused: null, words: HTML_WORDS, selection },
-          { open: () => props.onAddComment(menu), openWords: () => props.onAddComment(menu, 'words') }
+          { open: () => props.onAddComment(menu), openWords: () => props.onAddComment(menu, 'words'), openThread }
         ).map(item => ({
           ...item,
-          icon: renderIcon('message-square-plus', { size: 16, 'aria-hidden': true }),
+          icon: renderIcon(item.testId === TEST_IDS.COMMENT_MENU_OPEN_THREAD ? 'message-square' : 'message-square-plus', { size: 16, 'aria-hidden': true }),
           action: () => {
             chosen.current = true
             item.action()
           }
         }))
-  const items: ContextMenuItem[] =
-    menu === null ? [] : [...commentItems, { separator: true } as ContextMenuItem, copyItem(selection, props.onCopySelection)]
+  const trailing: ContextMenuItem[] =
+    menu === null
+      ? []
+      : select
+        ? htmlPreviewPromptItems({
+            menu,
+            showPrompt: dialog?.showPrompt,
+            confirm: dialog?.showConfirm ?? (async () => false),
+            announce: text => props.onPromptSent?.(text),
+            onDialog: props.onPromptDialog,
+            onDone: () => props.onReturnToPage?.()
+            // Chosen: the menu's close leaves focus alone; the prompt's end returns it (F9).
+          }).map(({ iconName, ...item }) => ({
+            ...item,
+            icon: renderIcon(iconName, { size: 16, 'aria-hidden': true }),
+            action: () => {
+              chosen.current = true
+              item.action()
+            }
+          }))
+        : [copyItem(selection, props.onCopySelection)]
+  const items: ContextMenuItem[] = menu === null ? [] : [...commentItems, { separator: true } as ContextMenuItem, ...trailing]
   return (
     <>
       <div

@@ -266,6 +266,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     const panelId = await openCommentPage(preview, app, STATIC, '-HPC-STATIC-')
     await chrome.modeOn(app, panelId, STATIC_TARGET)
     await clickElement(app, 'vat', 'left', STATIC_TARGET)
+    await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
 
     // The "agent" adds a section above the element and rewords a line after it.
@@ -554,6 +555,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     // Comment the paragraph inside it: one block before it, and after the save's reload it is open, with its pin.
     const before = await diskBytes(file)
     await clickElement(app, 'folded', 'left', target)
+    await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Folded-Rev4: say why 64 KB', FOLDED)
     const inserted = singleBlockInsert(before, await diskBytes(file))
@@ -631,10 +633,11 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     await csp.modeOn(app, cspPanel, cspTarget)
     const forge = "(['pointerdown','mousedown','mouseup','contextmenu','click'].forEach(t => document.getElementById('target').dispatchEvent(new MouseEvent(t, { bubbles: true, button: t === 'contextmenu' ? 2 : 0 }))), document.getElementById('target').click(), 'forged')"
     expect(await preview.eval(forge, cspTarget)).toBe('forged')
-    // A real click after the forged ones: only it opens the window.
+    // A real click after the forged ones: only it opens the Select menu (#509 D17), whose Add comment opens the window.
     await clickElement(app, 'target', 'left', cspTarget)
+    await csp.chooseAddComment()
     await expect(csp.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
-    expect((await draftsOpened(page)).map(d => d.kind)).toEqual(['menu', 'open'])
+    expect((await draftsOpened(page)).map(d => d.kind)).toEqual(['menu', 'menu'])
     await page.getByTestId('comment-cancel').click()
 
     expect((await fsp.stat(file)).mtimeMs).toBe(mtime)
@@ -663,6 +666,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     const commented = ['in-pre', 'inline', 'in-ws', 'label', 'plain']
     for (const [n, id] of commented.entries()) {
       await clickElement(app, id, 'left', target)
+      await chrome.chooseAddComment()
       await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
       await chrome.saveNewComment(`Layout-P7 ${id}`, RAW)
       await waitForCommentLoad(app, RAW, 'page', n + 1)
@@ -689,6 +693,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     const panelId = await openCommentPage(preview, app, STATIC, '-HPC-STATIC-')
     await chrome.modeOn(app, panelId, STATIC_TARGET)
     await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await chrome.chooseAddComment()
     await chrome.saveNewComment('Pdf-P7: no pin in print', STATIC)
     await expectPin(app, 'team-copy', true, STATIC_TARGET)
 

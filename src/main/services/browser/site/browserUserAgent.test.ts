@@ -6,8 +6,13 @@ import {
   browserUserAgentOverride,
   chromiumBrands,
   currentBrowserUserAgentOverride,
+  IDENTITY_IDS,
+  presentedIdentity,
+  type IdentityId,
   type UserAgentFacts
 } from './browserUserAgent'
+import { jsonEqual } from '../cdp/cdpAllowList'
+import { DEVICE_PROFILES } from '../../../../shared/browser/deviceProfiles'
 
 const MAC_ARM: UserAgentFacts = { platform: 'darwin', chromeVersion: '152.0.7977.167', arch: 'arm64', systemVersion: '27.2.0' }
 
@@ -95,5 +100,52 @@ describe('currentBrowserUserAgentOverride', () => {
     expect(Object.isFrozen(identity)).toBe(true)
     expect(Object.isFrozen(identity.userAgentMetadata.brands[0])).toBe(true)
     expect(identity.userAgentMetadata.formFactors).toEqual(['Desktop'])
+  })
+})
+
+describe('presentedIdentity (#499)', () => {
+  it('desktop is the 025-FR-024 identity itself', () => {
+    expect(jsonEqual(presentedIdentity('desktop'), currentBrowserUserAgentOverride())).toBe(true)
+    expect(presentedIdentity('desktop')).toBe(currentBrowserUserAgentOverride())
+  })
+
+  it.each(['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'] as const)('the %s profile presents its identity: the portrait profile as DevTools sends it', profileId => {
+    const profile = DEVICE_PROFILES[profileId]
+    expect(presentedIdentity(profile.identity)).toEqual({ userAgent: profile.userAgent, userAgentMetadata: profile.userAgentMetadata })
+  })
+
+  it('refuses a landscape profile id as an identity of its own (still three identities)', () => {
+    expect(() => presentedIdentity('phoneLandscape' as IdentityId)).toThrow(/unknown identity/)
+    expect(() => presentedIdentity('tabletLandscape' as IdentityId)).toThrow(/unknown identity/)
+    expect(IDENTITY_IDS).toHaveLength(3)
+  })
+
+  it.each(['phone', 'tablet'] as const)('%s is the device profile as DevTools sends it: its user agent, iOS metadata, no brands', id => {
+    const profile = DEVICE_PROFILES[id]
+    expect(presentedIdentity(id)).toEqual({ userAgent: profile.userAgent, userAgentMetadata: profile.userAgentMetadata })
+    expect(presentedIdentity(id).userAgentMetadata).not.toHaveProperty('brands')
+    expect(presentedIdentity(id).userAgentMetadata).toMatchObject({ platform: 'iOS', platformVersion: '18.5', mobile: true })
+  })
+
+  it('builds each identity once, frozen to the leaves', () => {
+    for (const id of IDENTITY_IDS) {
+      const identity = presentedIdentity(id)
+      expect(presentedIdentity(id)).toBe(identity)
+      expect(Object.isFrozen(identity)).toBe(true)
+      expect(Object.isFrozen(identity.userAgentMetadata)).toBe(true)
+    }
+    expect(Object.isFrozen(IDENTITY_IDS)).toBe(true)
+    expect(IDENTITY_IDS).toEqual(['desktop', 'phone', 'tablet'])
+  })
+
+  it('three distinct identities, none carrying an Electron or Erfana token', () => {
+    const all = IDENTITY_IDS.map(presentedIdentity)
+    expect(new Set(all.map(i => i.userAgent)).size).toBe(3)
+    expect(JSON.stringify(all)).not.toMatch(/electron|erfana/i)
+  })
+
+  it('refuses an id that names no identity', () => {
+    expect(() => presentedIdentity('watch' as IdentityId)).toThrow(/unknown identity/)
+    expect(() => presentedIdentity('toString' as IdentityId)).toThrow(/unknown identity/)
   })
 })

@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device probe frame</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("frame")</script>
+</head>
+<body>
+<p>#499. A cross-site frame of <code>probe.html</code> (served on <code>other.test</code>): it reads its own device values and posts them to its parent.</p>
+<script>
+  addEventListener('load', function () {
+    parent.postMessage({ probe: window.__probe }, '*')
+  })
+</script>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

@@ -13,15 +13,22 @@
 import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as net from 'node:net'
+import * as os from 'node:os'
 import * as path from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import sharp from 'sharp'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { PAGE_AREA, type BrowserTabPage } from './pages/browser-tab.page'
+import { applyPreset } from './pages/browser-device.page'
+import type { BrowserPagePage } from './pages/browser-page.page'
 import { userDataProfileFolder } from './pages/browser-profile.page'
 
 const IS_MAC = process.platform === 'darwin'
 const MOD = IS_MAC ? 'meta' : 'control'
 const WAIT_MS = 15_000
+const execFileAsync = promisify(execFile)
 
 type Rec = Record<string, unknown>
 
@@ -92,6 +99,85 @@ let seq = 1_000_000
 function placeIn(window: Page, tabId: string, bounds: Rec, clip: Rec): Promise<unknown> {
   seq += 1
   return bridge(window, 'setBounds', { tabId, bounds, seq, ack: false, visible: true, clip })
+}
+
+type Rect = { x: number; y: number; width: number; height: number }
+
+/** A button at 600–720 CSS px, past a 300 px panel, counting its clicks; the page's own colour is magenta. */
+const FAR_BUTTON_SCRIPT = `(() => {
+  document.documentElement.style.background = 'rgb(255, 0, 255)'
+  document.body.style.background = 'rgb(255, 0, 255)'
+  const b = document.createElement('button')
+  b.id = 'far'
+  b.style.cssText = 'position:absolute;left:600px;top:200px;width:120px;height:60px'
+  b.addEventListener('click', () => { window.__farClicks = (window.__farClicks ?? 0) + 1 })
+  document.body.append(b)
+  return true
+})()`
+
+/**
+ * A tap on the page at `at` in view DIP under device mode's touch (#499): the press and the release as two
+ * separate sends, as a hand makes them. Sent in one go, with a move before, the touch emulator does not convert
+ * them and the click lands at unscaled coordinates.
+ */
+async function tapInView(app: ElectronApplication, page: Pick<BrowserPagePage, 'tabId'>, at: { x: number; y: number }): Promise<void> {
+  const send = (type: 'mouseDown' | 'mouseUp'): Promise<void> =>
+    app.evaluate(
+      ({ webContents }, [id, point, kind]) => {
+        const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
+        const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+        const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
+        if (contents === undefined) throw new Error(`No browser tab ${id}`)
+        contents.sendInputEvent({ type: kind as 'mouseDown', x: Math.round(point.x), y: Math.round(point.y), button: 'left', clickCount: 1 })
+      },
+      [page.tabId, at, type] as const
+    )
+  await send('mouseDown')
+  await send('mouseUp')
+}
+
+/** The pointer leaves the page view (`mouseLeave`), so a placement change is not a move under it (025-FR-047). */
+async function pointerLeaves(app: ElectronApplication, page: Pick<BrowserPagePage, 'tabId'>): Promise<void> {
+  await app.evaluate(({ webContents }, id) => {
+    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
+    const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+    const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
+    if (contents === undefined) throw new Error(`No browser tab ${id}`)
+    contents.sendInputEvent({ type: 'mouseLeave', x: -1, y: -1 })
+  }, page.tabId)
+}
+
+/**
+ * One pixel of the window holding tab `tabId` as the screen shows it, at `at` in the window's content (CSS px at Erfana's
+ * 100%): `screencapture -l` of the window, which – unlike `capturePage` of its renderer – includes the native
+ * page view. macOS only.
+ */
+async function windowPixel(app: ElectronApplication, tabId: string, at: { x: number; y: number }): Promise<{ r: number; g: number; b: number }> {
+  const geometry = await app.evaluate(({ BrowserWindow }, id) => {
+    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; windowId: number }> } } }).__erfanaTestHooks
+    const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+    const win = entry === undefined ? null : BrowserWindow.fromId(entry.windowId)
+    if (win === null) throw new Error(`No window for browser tab ${id}`)
+    return { source: win.getMediaSourceId(), frame: win.getBounds(), content: win.getContentBounds() }
+  }, tabId)
+  const windowId = geometry.source.split(':')[1]
+  const file = path.join(os.tmpdir(), `erfana-e2e-window-${process.pid}-${Date.now()}.png`)
+  try {
+    await execFileAsync('screencapture', ['-x', '-o', '-l', windowId, file])
+    const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const k = info.width / geometry.frame.width
+    const x = Math.round((geometry.content.x - geometry.frame.x + at.x) * k)
+    const y = Math.round((geometry.content.y - geometry.frame.y + at.y) * k)
+    const i = (y * info.width + x) * info.channels
+    return { r: data[i]!, g: data[i + 1]!, b: data[i + 2]! }
+  } finally {
+    await fs.promises.rm(file, { force: true })
+  }
+}
+
+/** The page's magenta, give or take colour management. */
+function isPageColour(p: { r: number; g: number; b: number }): boolean {
+  return p.r > 200 && p.g < 80 && p.b > 200
 }
 
 test.describe('built-in browser page features', () => {
@@ -283,13 +369,15 @@ test.describe('built-in browser page features', () => {
     await expect.poll(() => factor(tab), { timeout: WAIT_MS }).toBeCloseTo(1, 5)
   })
 
-  test('025-AC-012 width presets: page widths, a narrow panel clips the view, and a preset resets the zoom', async ({
+  test('025-AC-012 width presets: Phone and Tablet are device mode, a narrow panel shrinks the device to fit, and a preset resets the zoom', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
     windowWithTestProject
   }) => {
-    const url = browserServers.sites.static.url('/index.html')
+    // #499: Phone and Tablet are Chrome's device mode, so a page with a viewport tag lays out at the device width
+    // (one without lays out 980 px wide, as on a phone – browser-device-parity). A preset change reloads the page.
+    const url = browserServers.sites.static.url('/device/solid.html')
     const page = await browserTabs.open()
     const tab = page.tabId
     await browserTabs.navigate(tab, url)
@@ -300,27 +388,99 @@ test.describe('built-in browser page features', () => {
     await bridge(windowWithTestProject, 'zoom', tab, 'in')
     await waitForState(browserTabs, tab, { zoomPercent: 125 })
 
-    await bridge(windowWithTestProject, 'widthPreset', tab, 'phone')
+    await applyPreset(browserTabs, page, 'phone')
     await waitForState(browserTabs, tab, { widthPreset: 'phone', zoomPercent: 100 })
     await expect.poll(innerWidth, { timeout: WAIT_MS }).toBe(390)
-    await bridge(windowWithTestProject, 'widthPreset', tab, 'tablet')
+    await applyPreset(browserTabs, page, 'tablet')
     await expect.poll(innerWidth, { timeout: WAIT_MS }).toBe(768)
-    await bridge(windowWithTestProject, 'widthPreset', tab, 'full')
+    await applyPreset(browserTabs, page, 'full')
     await expect.poll(innerWidth, { timeout: WAIT_MS }).toBe(PAGE_AREA.width)
 
-    // A panel narrower than the preset: the view keeps 390, its clipping parent is the panel.
+    // A panel narrower than the device (#497, #499): the page keeps Tablet's 768 × 1024 CSS px, drawn shrunk to fit
+    // the panel on both axes; the view stays inside it – on macOS a parent view does not clip, so nothing else would.
     const narrow = { x: PAGE_AREA.x, y: PAGE_AREA.y, width: 300, height: PAGE_AREA.height }
-    await bridge(windowWithTestProject, 'widthPreset', tab, 'phone')
-    await placeIn(windowWithTestProject, tab, { ...narrow, width: 390 }, narrow)
-    await expect.poll(innerWidth, { timeout: WAIT_MS }).toBe(390)
+    const viewHeight = Math.floor(1024 * (300 / 768) + 1e-9)
+    const scale = Math.min(300 / 768, viewHeight / 1024)
+    await applyPreset(browserTabs, page, 'tablet')
+    // The old horizontal-scroll push (a wider `bounds` left of the panel) must not move the view.
+    await placeIn(windowWithTestProject, tab, { ...narrow, x: narrow.x - 90, width: 768 }, narrow)
+    await expect.poll(() => pageHook<{ fit: Rec | null }>(appWithTestProject, 'placement', tab), { timeout: WAIT_MS }).toMatchObject({
+      fit: { kind: 'device', scale: expect.closeTo(scale, 6) }
+    })
+    expect(await innerWidth()).toBe(768)
+    const placed = await pageHook<{ clip: Rect; view: Rect; fit: Rec | null }>(appWithTestProject, 'placement', tab)
+    expect(placed.clip).toMatchObject({ x: narrow.x, width: 300 })
+    expect(placed.view).toMatchObject({ width: 300, height: viewHeight })
+    expect(placed.view.x).toBeGreaterThanOrEqual(placed.clip.x)
+    expect(placed.view.x + placed.view.width).toBeLessThanOrEqual(placed.clip.x + placed.clip.width)
+    expect(placed.view.y).toBeGreaterThanOrEqual(placed.clip.y)
+    expect(placed.view.y + placed.view.height).toBeLessThanOrEqual(placed.clip.y + placed.clip.height)
+    await waitForState(browserTabs, tab, { widthPreset: 'tablet', fitScale: expect.closeTo(scale, 6) })
+
+    // A tap (touch is on) at the scaled position reaches the element at its CSS position.
+    await page.eval(FAR_BUTTON_SCRIPT)
+    await tapInView(appWithTestProject, page, { x: 660 * scale, y: 230 * scale })
+    await expect.poll(() => page.eval<number>('window.__farClicks ?? 0'), { timeout: WAIT_MS }).toBe(1)
+
+    // Two more resizes (the pointer leaves the page first, as on a drag of the panel edge – a page that moves
+    // under the pointer drops the next click, 025-FR-047): each tap maps with the scale the page answered, which
+    // the state's fitScale follows – never the placed scale ahead of it.
+    for (const [i, width] of [450, 300].entries()) {
+      await pointerLeaves(appWithTestProject, page)
+      const height = Math.floor(1024 * (width / 768) + 1e-9)
+      const fit = Math.min(width / 768, height / 1024)
+      const area = { ...narrow, width }
+      await placeIn(windowWithTestProject, tab, area, area)
+      await waitForState(browserTabs, tab, { fitScale: expect.closeTo(fit, 6) })
+      await tapInView(appWithTestProject, page, { x: 660 * fit, y: 230 * fit })
+      await expect.poll(() => page.eval<number>('window.__farClicks ?? 0'), { timeout: WAIT_MS }).toBe(2 + i)
+    }
+
+    // Page zoom under device mode: the view does not move.
+    await bridge(windowWithTestProject, 'zoom', tab, 'in')
+    await waitForState(browserTabs, tab, { zoomPercent: 110, fitScale: expect.closeTo(scale, 6) })
+    expect((await pageHook<{ view: Rect }>(appWithTestProject, 'placement', tab)).view).toEqual(placed.view)
+    await bridge(windowWithTestProject, 'zoom', tab, 'reset')
+
+    // The full area again: Tablet's height still needs a scale, centred on both axes.
+    await placeIn(windowWithTestProject, tab, PAGE_AREA, PAGE_AREA)
+    const fullScale = Math.min(1, PAGE_AREA.width / 768, PAGE_AREA.height / 1024)
     await expect
-      .poll(() => pageHook<{ clip: Rec; viewInClip: Rec } | null>(appWithTestProject, 'placement', tab), { timeout: WAIT_MS })
-      .toMatchObject({ clip: { width: 300 }, viewInClip: { x: 0, width: 390 } })
-    // Scrolled to the far right: the view's right edge meets the panel's, nothing is drawn outside.
-    await placeIn(windowWithTestProject, tab, { ...narrow, x: narrow.x - 90, width: 390 }, narrow)
-    await expect
-      .poll(() => pageHook<{ viewInClip: Rec } | null>(appWithTestProject, 'placement', tab), { timeout: WAIT_MS })
-      .toMatchObject({ viewInClip: { x: -90, width: 390 } })
+      .poll(() => pageHook<{ fit: Rec | null; view: Rect }>(appWithTestProject, 'placement', tab), { timeout: WAIT_MS })
+      .toMatchObject({ fit: { kind: 'device' }, view: { width: Math.floor(768 * fullScale + 1e-9), height: PAGE_AREA.height } })
+    await expect.poll(innerWidth, { timeout: WAIT_MS }).toBe(768)
+    // Full width: unscaled, no scale in the state.
+    await applyPreset(browserTabs, page, 'full')
+    await expect.poll(async () => (await browserTabs.lastState(tab)) as unknown as Rec, { timeout: WAIT_MS }).not.toHaveProperty('fitScale')
+  })
+
+  test('025-AC-012 #497 real pixels: a page shrunk to fit draws inside a narrow panel and nothing right of it', async ({
+    browserTabs,
+    browserServers,
+    appWithTestProject,
+    windowWithTestProject
+  }) => {
+    test.skip(!IS_MAC, 'Reads the window through macOS screencapture')
+    // #499: Tablet is device mode – a magenta page with a viewport tag, so it lays out at the device's 768 px.
+    const url = browserServers.sites.static.url('/device/solid.html')
+    const page = await browserTabs.open()
+    const tab = page.tabId
+    await browserTabs.navigate(tab, url)
+    await page.waitForLoaded(url)
+    const narrow = { x: PAGE_AREA.x, y: PAGE_AREA.y, width: 300, height: PAGE_AREA.height }
+    await applyPreset(browserTabs, page, 'tablet')
+    await placeIn(windowWithTestProject, tab, narrow, narrow)
+    await expect.poll(() => page.eval<number>('window.innerWidth'), { timeout: WAIT_MS }).toBe(768)
+    await expect.poll(async () => (await pageHook<{ view: Rect }>(appWithTestProject, 'placement', tab)).view.width, { timeout: WAIT_MS }).toBe(300)
+    // In the middle of the device box (centred on both axes in the panel), where only the page's colour is drawn.
+    const inside = { x: narrow.x + 150, y: narrow.y + narrow.height / 2 }
+    // Without Screen Recording permission for the process running the tests, screencapture makes no image.
+    const probe = await windowPixel(appWithTestProject, tab, inside).catch((error: unknown) => error)
+    test.skip(probe instanceof Error && /could not create image/.test(probe.message), 'No Screen Recording permission for screencapture')
+    // Page colour inside the panel; none right of it, where Tablet's 768 px used to draw over the terminal area.
+    await expect.poll(async () => isPageColour(await windowPixel(appWithTestProject, tab, inside)), { timeout: WAIT_MS }).toBe(true)
+    const outside = { x: narrow.x + narrow.width + 40, y: inside.y }
+    expect(isPageColour(await windowPixel(appWithTestProject, tab, outside))).toBe(false)
   })
 
   test('025-AC-023 Clear browsing data: cookies and site data alone, a failed step is reported, and the tab reloads', async ({

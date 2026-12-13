@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overflow</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("overflow")</script>
+<style>#tall { height: 3000px; background: linear-gradient(#e3f2fd, #0d47a1); }</style>
+</head>
+<body>
+<h1>Overflow</h1>
+<p>#499. Taller than any viewport: <code>scrollbarWidth</code> in <code>window.__probe</code> is 0 with overlay scrollbars (a mobile device) and the classic
+scrollbar's width otherwise.</p>
+<div id="tall"></div>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

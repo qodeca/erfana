@@ -46,21 +46,30 @@ The running page is a native view that swallows every key, so the preview's shor
 
 **Zoom is not forwarded.** `Cmd/Ctrl+Plus`, `-` and `0` reach a focused preview through the View menu (see [Application menu](#application-menu)).
 
-### Comment mode
+### Select mode (was comment mode)
 
-**Cmd+Option+M** (macOS) or **Ctrl+Alt+M** (Windows, Linux) turns comment mode on and off, in the HTML preview and in the Markdown **Preview Only** view. One rule serves both processes, `matchCommentModeKey` in `src/shared/commentModeKey.ts`: main matches it in the page's `before-input-event` (`previewInputForward.ts`), and the panels match it on their own chrome and dockview group element (`usePreviewComments`, `useHostPointerKeys`). It matches the **typed** key `m` with exactly those modifiers – no Shift, no other modifier, a press only – so AltGr+M on a layout where that types a character (µ on German) keeps typing it. On macOS, where Option changes the typed character, the physical `KeyM` stands in when the typed key is not printable ASCII. **Esc** leaves comment mode.
+Since #507 the previews' comment mode and the built-in browser's pick mode are one **Select mode**, with one chord: **Cmd+E** (macOS) or **Ctrl+E** (Windows, Linux) in all three tabs. One rule serves both processes, `matchSelectModeKey` in `src/shared/selectModeKey.ts` (typed `e` or physical `KeyE`, exactly Cmd on macOS or Ctrl elsewhere; a test pins it to the browser's pick binding in `src/shared/browser/browserKeys.ts`). It reaches each tab its own way:
 
-The comment keys are one table for both previews. The [user bindings](./user-guide/reference/keyboard-shortcuts.md#comments) live in the guide.
+- **Built-in browser** – main's key routing (`browserKeys.ts`, `pickShortcut`). The first press turns Select mode on; while it is on, a press opens the Select menu for the outlined element, outlining the keyboard start target first when nothing is outlined (plan D29).
+- **HTML preview** – main forwards it from the page's `before-input-event` as `select-mode` (`previewInputForward.ts`); with focus in the chrome it is the panel's `onPanelKey` chain. `usePreviewSelectMode` turns the mode on, or, when it is on, sends the strict `preview:commentCommand` `select-menu`, which main hands to that panel's page as a one-shot `selectMenu` on `preview-page:commentState`.
+- **Markdown preview** – the active-panel-gated listener in `useHostPointerKeys`, which acts only while focus is inside the preview pane or the view is **Preview Only**: never while you type in Monaco in a split view.
+
+The older chord, **Cmd+Option+M** / **Ctrl+Alt+M**, still toggles Select mode in both previews for one release (`matchCommentModeKey` in `src/shared/commentModeKey.ts`, matched on the **typed** key `m` with exactly those modifiers, so AltGr+M on a layout where that types a character keeps typing it; on macOS the physical `KeyM` stands in when Option changed the typed key). **Esc** leaves Select mode – after it has closed an open menu or dialog.
+
+The preview Select-mode keys are one table for both previews; the browser's are in its [user reference](./user-guide/reference/built-in-browser.md#keyboard-shortcuts). The [user bindings](./user-guide/reference/keyboard-shortcuts.md#comments) live in the guide.
 
 | Key | Where | What it does | Source |
 | --- | --- | --- | --- |
-| Tab, Shift+Tab | Comment mode | Next or previous part at the same level; stops at either end and says so | `pickerStepOf` in `src/shared/comments/overlayCore/pickerKeys.ts` |
-| Alt+Up, Alt+Down | Comment mode | Parent; back the way Alt+Up came, else the first child | `pickerStepOf` |
-| Enter | Comment mode | Comment on the outlined part | `pickerStepOf` |
-| Esc | Comment mode | Leaves the mode | `pickerStepOf` |
-| Shift+F10 or the Menu key | Comment mode, or focus on the preview outside it | Opens the comment menu | `pickerStepOf`; [outside the mode](#dialog-shortcuts) |
+| Tab, Shift+Tab | Select mode | Next or previous part at the same level; stops at either end and says so | `pickerStepOf` in `src/shared/comments/overlayCore/pickerKeys.ts` |
+| Alt+Up, Alt+Down | Select mode | Parent; back the way Alt+Up came, else the first child | `pickerStepOf` |
+| Enter | Select mode | Opens the Select menu for the outlined part (its **Add comment** opens the comment window) | `pickerStepOf` |
+| Cmd/Ctrl+E | Select mode on | Opens the Select menu for the outlined or hovered part | `selectModeKey.ts` |
+| Esc | Select mode | Leaves the mode | `pickerStepOf` |
+| Shift+F10 or the Menu key | Select mode, or focus on the preview outside it | Opens the Select menu; outside the mode, the comment menu | `pickerStepOf`; [outside the mode](#dialog-shortcuts) |
 | Alt+F9, Alt+Shift+F9 | Anywhere in the panel | Next or previous open comment; matched on the physical key | `src/shared/commentStepKey.ts` |
 | F6 | Comment window and preview, Markdown only | Moves focus between them. The HTML window is modal (differences table D-01), so it has no dock and F6 does nothing | `CommentWindowShell.tsx` |
+
+In the built-in browser, **Shift+F10** and the **Menu key** are the pick `menu` action (`PICK_KEYS` in `browserKeys.ts`) and confirm like Enter; Up and Down refine the outline only before the menu opens, and inside the open menu they move between its items (plan D34).
 
 ## Image viewer
 
@@ -70,7 +79,7 @@ The image panel handles its own keys in `imageViewer.logic.ts`; the [user-facing
 
 `BaseDialog` owns Escape and focus trapping where enabled. Native focus determines what Enter activates, so a focused Cancel button cancels. `CameraDialog` keeps shutter-on-Enter only when focus is outside a button, select or input; it checks that target before calling `preventDefault()`. `PromptDialog` submits on `Cmd/Ctrl+Enter`, leaving plain Enter for textarea newlines. `FilePickerDialog` handles arrows, Enter, Escape and copying the selected path; `ChatBubble` uses `Cmd/Ctrl+Enter` to send. User bindings are in the [dialog shortcut reference](./user-guide/reference/keyboard-shortcuts.md#dialogs-and-file-picker).
 
-**Shift+F10** or the **Menu key** outside comment mode, focus in the HTML preview's page, opens Erfana's comment menu on the selected words, the focused element, or the element at the middle of the view. The page's preload handles the key, because macOS fires no `contextmenu` for it, and main accepts the menu only within a second of a real press it recorded in `before-input-event`. The page keeps the key: if it cancels the key or the `contextmenu`, no menu opens ([security](security.md)).
+**Shift+F10** or the **Menu key** outside Select mode, focus in the HTML preview's page, opens Erfana's comment menu on the selected words, the focused element, or the element at the middle of the view. The page's preload handles the key, because macOS fires no `contextmenu` for it, and main accepts the menu only within a second of a real press it recorded in `before-input-event`. The page keeps the key: if it cancels the key or the `contextmenu`, no menu opens ([security](security.md)).
 
 ## Context menus
 

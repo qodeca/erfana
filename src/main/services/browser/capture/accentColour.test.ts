@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { mainDesignTokenDefines, resolveTokenHex } from '../../../../../electron.vite.design-tokens'
+import { mainDesignTokenDefines, resolveTokenArgb, resolveTokenHex } from '../../../../../electron.vite.design-tokens'
 import { hexToRgb, OUTLINE_COLOUR, OUTLINE_TOKEN, outlineColour } from './accentColour'
 
 const TOKENS_CSS = readFileSync(join(__dirname, '../../../../renderer/src/styles/design-tokens.css'), 'utf8')
@@ -50,18 +50,34 @@ describe('electron.vite.design-tokens (the build-time resolution)', () => {
     expect(() => resolveTokenHex(css, '--loop')).toThrow(/deeper than/)
   })
 
-  it('defines __ERFANA_ACCENT_PRIMARY__ and the live outline’s ink and paper from the real stylesheet', () => {
+  it('#507 resolves an rgba() or #rrggbb token to #aarrggbb, and refuses anything else', () => {
+    const tokens = ':root { --m: rgba(160, 168, 255, 0.2); --o: rgba(1, 2, 3, 1); --z: rgba(0,0,0,0); --h: #ABCDEF; --r: var(--m); --bad: rgba(300, 0, 0, 0.5); --a2: rgba(1, 2, 3, 1.5); --hsl: hsla(1, 2%, 3%, 0.5); }'
+    expect(resolveTokenArgb(tokens, '--m')).toBe('#33a0a8ff')
+    expect(resolveTokenArgb(tokens, '--r')).toBe('#33a0a8ff')
+    expect(resolveTokenArgb(tokens, '--o')).toBe('#ff010203')
+    expect(resolveTokenArgb(tokens, '--z')).toBe('#00000000')
+    expect(resolveTokenArgb(tokens, '--h')).toBe('#ffabcdef')
+    for (const bad of ['--bad', '--a2', '--hsl']) expect(() => resolveTokenArgb(tokens, bad)).toThrow(/not a #rrggbb or rgba\(\) colour/)
+    expect(() => resolveTokenArgb(tokens, '--missing')).toThrow(/not declared/)
+  })
+
+  it('defines __ERFANA_ACCENT_PRIMARY__ and the Select mode outline’s line and fill from the real stylesheet (#507)', () => {
     expect(mainDesignTokenDefines()).toEqual({
       __ERFANA_ACCENT_PRIMARY__: JSON.stringify(tokenHex(OUTLINE_TOKEN).toLowerCase()),
-      __ERFANA_OUTLINE_INK__: JSON.stringify(tokenHex('--color-brand-black').toLowerCase()),
-      __ERFANA_OUTLINE_PAPER__: JSON.stringify(tokenHex('--color-white').toLowerCase())
+      __ERFANA_OUTLINE_LINE__: JSON.stringify(tokenHex('--color-brand-violet-active').toLowerCase()),
+      __ERFANA_OUTLINE_FILL__: JSON.stringify('#33a0a8ff')
     })
+    expect(tokenHex('--color-brand-violet-muted')).toBe('rgba(160, 168, 255, 0.2)')
+    expect(__ERFANA_OUTLINE_LINE__).toBe(tokenHex('--color-brand-violet-active').toLowerCase())
+    expect(__ERFANA_OUTLINE_FILL__).toBe('#33a0a8ff')
     expect(
       mainDesignTokenDefines(
-        ':root { --color-brand-x: #010203; --color-accent-primary: var(--color-brand-x); --color-brand-black: #0A0B0C; --color-white: #fefefe; }'
+        ':root { --color-brand-x: #010203; --color-accent-primary: var(--color-brand-x); --color-brand-violet-active: #0A0B0C; --color-brand-violet-muted: rgba(1, 2, 3, 0.5); }'
       )
-    ).toEqual({ __ERFANA_ACCENT_PRIMARY__: '"#010203"', __ERFANA_OUTLINE_INK__: '"#0a0b0c"', __ERFANA_OUTLINE_PAPER__: '"#fefefe"' })
+    ).toEqual({ __ERFANA_ACCENT_PRIMARY__: '"#010203"', __ERFANA_OUTLINE_LINE__: '"#0a0b0c"', __ERFANA_OUTLINE_FILL__: '"#80010203"' })
     // Without either token the build fails rather than inline a colour it cannot draw.
-    expect(() => mainDesignTokenDefines(':root { --color-accent-primary: #010203; --color-white: #fefefe; }')).toThrow(/--color-brand-black is not declared/)
+    expect(() => mainDesignTokenDefines(':root { --color-accent-primary: #010203; --color-brand-violet-muted: rgba(1, 2, 3, 0.5); }')).toThrow(
+      /--color-brand-violet-active is not declared/
+    )
   })
 })

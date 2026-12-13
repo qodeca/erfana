@@ -22,7 +22,14 @@
  * on, leave Esc with the page, whose preload leaves the mode
  * (html-preview-comments.md §3, §7.1, §10.1; M-052). The comment stepper's
  * pair, Alt+F9 / Alt+Shift+F9 (comments-v2 C-13), is two rows of the frozen
- * list, likewise taken only while comments are on.
+ * list, likewise taken only while comments are on. So is the Select-mode key,
+ * Cmd/Ctrl+E (#507, plan D16: the shared rule in `shared/selectModeKey`),
+ * forwarded as `select-mode`: the renderer turns the mode on, or – with the
+ * mode on – asks the page for the Select menu. Off, the press stays the page's.
+ *
+ * The page's Select mode takes Esc itself, full screen or not: the preview's
+ * session grants no permission, so a page can never be in full screen and
+ * there is nothing for Esc to leave first (#507 D23, QG-4b M26).
  *
  * Some keys are noted and NOT forwarded: Shift+F10 or the Menu key, and in
  * comment mode Enter, stay the page's, and main only records that they
@@ -35,6 +42,7 @@
  */
 
 import { COMMENT_MODE_KEY, matchCommentModeKey } from '../../../shared/commentModeKey'
+import { matchSelectModeKey } from '../../../shared/selectModeKey'
 import { matchPreviewNavKey, type PreviewNavAction } from '../../../shared/previewNavKeys'
 import { commentStepOf, type CommentStep } from '../../../shared/commentStepKey'
 import { pickerStepOf, type PickerStep } from '../../../shared/comments/overlayCore/pickerKeys'
@@ -55,6 +63,11 @@ export interface ForwardedShortcut {
    * view – off, the press stays with the page. `accel` is always `false`.
    */
   readonly comment?: true
+  /**
+   * The Select-mode key (#507): Cmd/Ctrl+E by the shared rule
+   * (`shared/selectModeKey`), taken only while comments are on for the view.
+   */
+  readonly select?: true
 }
 
 /**
@@ -86,7 +99,9 @@ export const PREVIEW_FORWARDED_SHORTCUTS = Object.freeze([
   // renderer opens the next (previous) comment's window – the page never sees
   // the press, and nothing in the page's preload changes.
   { key: 'comment-next', accel: false, comment: true },
-  { key: 'comment-previous', accel: false, comment: true }
+  { key: 'comment-previous', accel: false, comment: true },
+  // Select mode's key (#507, plan D16): the renderer turns the mode on, or opens the Select menu while it is on.
+  { key: 'select-mode', accel: true, select: true }
 ] as const satisfies readonly ForwardedShortcut[])
 
 /**
@@ -180,10 +195,12 @@ export function matchForwardedShortcut(
 
   const accelDown = platform === 'darwin' ? input.meta : input.control
   const navAction = matchPreviewNavKey(input, platform)
-  const step = comments !== undefined && comments.enabled() ? commentStepOf(input) : null
+  const commentsOn = comments !== undefined && comments.enabled()
+  const step = commentsOn ? commentStepOf(input) : null
+  const select = commentsOn && matchSelectModeKey(input, platform === 'darwin')
 
   for (const shortcut of PREVIEW_FORWARDED_SHORTCUTS) {
-    if (matchesShortcut(shortcut, input, accelDown, navAction, step)) {
+    if (matchesShortcut(shortcut, input, accelDown, navAction, step, select)) {
       // In comment mode the page's preload takes Esc: it leaves the mode first.
       return shortcut.key === 'Escape' && comments?.modeOn() === true ? null : shortcut.key
     }
@@ -226,16 +243,23 @@ function freshPickerStep(input: ForwardableInput): PickerStep | null {
   return pickerStepOf({ key, code, shiftKey, altKey, ctrlKey, metaKey })
 }
 
-/** One row of the frozen list against one key press. `step` is `null` while comments are off for the view. */
+/**
+ * One row of the frozen list against one key press. `step` is `null`, and
+ * `select` `false`, while comments are off for the view.
+ */
 function matchesShortcut(
   shortcut: ForwardedShortcut,
   input: ForwardableInput,
   accelDown: boolean,
   navAction: PreviewNavAction | null,
-  step: CommentStep | null
+  step: CommentStep | null,
+  select: boolean
 ): boolean {
   if (shortcut.nav === true) {
     return navAction === shortcut.key
+  }
+  if (shortcut.select === true) {
+    return select
   }
   if (shortcut.comment === true) {
     return step !== null && shortcut.key === `comment-${step}`

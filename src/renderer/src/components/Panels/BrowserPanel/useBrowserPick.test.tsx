@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { act, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DockviewApi } from 'dockview'
 
 const gateway = vi.hoisted(() => ({
   pickMode: vi.fn(),
   closePick: vi.fn(),
-  refine: vi.fn(),
   pickSurface: vi.fn(),
   writeCapture: vi.fn(),
   discardCaptureFiles: vi.fn()
@@ -29,8 +28,9 @@ vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), debug: vi.fn(
 
 import { IDLE_PICK, useBrowserPickStore, type PickSummary } from '../../../stores/useBrowserPickStore'
 import type { PickEvent } from '../../../../../shared/ipc/browser-tab-schema'
-import { targetView, type TargetStatus } from './pickRow.logic'
-import { useBrowserPick, type UseBrowserPickOptions } from './useBrowserPick'
+import { targetView, type TargetStatus } from '../../terminalTarget/targetWords'
+import { PROFILE_TOAST, useBrowserPick, type BrowserPick, type UseBrowserPickOptions } from './useBrowserPick'
+import { PickSurface } from './PickSurface'
 import type { BrowserTarget } from './useBrowserTarget'
 
 const TAB = 'browser-tab-1'
@@ -61,7 +61,6 @@ function setup(overrides: Partial<UseBrowserPickOptions> = {}) {
     containerApi: {} as DockviewApi,
     projectPath: `/projects/p${++project}`,
     focusPage,
-    openTargetMenu: vi.fn(),
     startTerminal: vi.fn(),
     ...overrides
   }
@@ -70,6 +69,9 @@ function setup(overrides: Partial<UseBrowserPickOptions> = {}) {
 }
 
 const capture = (): void => act(() => useBrowserPickStore.getState().apply(CAPTURED))
+const pageChanged = (navigation?: 'reload' | 'elsewhere'): void =>
+  act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged', ...(navigation === undefined ? {} : { navigation }) }))
+const modeOn = (): void => act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
 const pickTab = () => useBrowserPickStore.getState().byTab.get(TAB) ?? IDLE_PICK
 const flush = async (): Promise<void> => {
   await act(async () => undefined)
@@ -84,46 +86,47 @@ describe('useBrowserPick', () => {
     useBrowserPickStore.getState().forget(TAB)
   })
 
-  it('does not re-render the panel for a hover: the hover label is left out of what it subscribes to (performance review)', () => {
+  it('does not re-render the panel for a hover or a key outline: neither is in what it subscribes to (performance review)', () => {
     let renders = 0
     const { result } = renderHook(() => {
       renders++
-      return useBrowserPick({ tabId: TAB, live: true, target: makeTarget(), containerApi: {} as DockviewApi, projectPath: '/p', focusPage: vi.fn(), openTargetMenu: vi.fn(), startTerminal: vi.fn() })
+      return useBrowserPick({ tabId: TAB, live: true, target: makeTarget(), containerApi: {} as DockviewApi, projectPath: null, focusPage: vi.fn(), startTerminal: vi.fn() })
     })
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
+    modeOn()
     const before = renders
     const tab = result.current.tab
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'highlight', label: 'a.link · 40 × 12' }))
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'highlight', label: 'div.card · 320 × 200' }))
+    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'highlight', label: 'div.card · 320 × 200', byKey: true }))
     expect(renders).toBe(before)
     expect(result.current.tab).toBe(tab)
     expect(result.current.tab).not.toHaveProperty('label')
+    expect(result.current.tab).not.toHaveProperty('keyLabel')
   })
 
-  it('refuses Pick element without a live page with the load-a-page note', () => {
+  it('refuses the toggle without a live page with the load-a-page note', () => {
     const { result } = setup({ live: false })
     act(() => result.current.togglePick())
     expect(gateway.pickMode).not.toHaveBeenCalled()
     expect(pickTab().note).toBe('loadAPage')
   })
 
-  it('toggles pick mode, and with a capture held closes it as the toolbar', () => {
+  it('toggles Select mode, opens the Select menu on a capture, and with a capture held closes it as the toolbar', () => {
     const { result } = setup()
     act(() => result.current.togglePick())
     expect(gateway.pickMode).toHaveBeenCalledWith(TAB, true)
     capture()
-    expect(result.current.surface).toBe('panel')
+    expect(result.current.surface).toBe('menu')
     act(() => result.current.togglePick())
     expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'toolbar' })
     expect(result.current.surface).toBe('none')
     expect(still.release).toHaveBeenCalledWith(TAB, 'pick')
   })
 
-  it('opens the panel with the pre-warning for a shell, and refreshes the target', () => {
+  it('computes the pre-warning for a shell for the dialog, and refreshes the target as the capture arrives', () => {
     const target = makeTarget({ kind: 'shell', process: 'zsh' })
     const { result } = setup({ target })
     capture()
-    expect(result.current.banner).toMatchObject({ kind: 'preWarnShell' })
+    expect(result.current.banner).toMatchObject({ kind: 'preWarnShell', action: 'showTerminal' })
     expect(target.refresh).toHaveBeenCalled()
   })
 
@@ -136,142 +139,196 @@ describe('useBrowserPick', () => {
     expect(pickTab().capture).toBeNull()
   })
 
-  it('refines and switches between the panel and the dialog, keeping the typed text across dialog actions', () => {
+  it('plan D8: choosing Ask… tells main pickSurface at once and opens the dialog – the menu\'s close path never runs (#498)', () => {
+    const { result, focusPage } = setup()
+    capture()
+    act(() => result.current.choose('ask'))
+    expect(gateway.pickSurface).toHaveBeenCalledWith(TAB, CAPTURE, 'dialog')
+    expect(gateway.closePick).not.toHaveBeenCalled()
+    expect(focusPage).not.toHaveBeenCalled()
+    expect(result.current).toMatchObject({ surface: 'dialog', dialogAction: 'ask' })
+    expect(pickTab().capture?.captureId).toBe(CAPTURE)
+    expect(send.sendCapture).not.toHaveBeenCalled()
+  })
+
+  it('keeps one typed instruction per tab in the pick store, followed from one dialog action to the next (M-25, plan D9)', () => {
     const { result } = setup()
     capture()
-    act(() => result.current.refine('parent'))
-    expect(gateway.refine).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, move: 'parent' })
-    act(() => result.current.openDialog('ask'))
-    expect(gateway.pickSurface).toHaveBeenCalledWith(TAB, CAPTURE, 'dialog')
-    expect(result.current).toMatchObject({ surface: 'dialog', dialogAction: 'ask', returnAction: 'ask' })
+    act(() => result.current.choose('ask'))
     act(() => result.current.setDraft('why?'))
     expect(result.current.draft).toBe('why?')
-    act(() => result.current.back())
-    expect(gateway.pickSurface).toHaveBeenLastCalledWith(TAB, CAPTURE, 'menu')
-    expect(result.current.surface).toBe('panel')
-    act(() => result.current.openDialog('ask'))
-    expect(result.current.draft).toBe('why?')
-    // The text follows the reviewer to another dialog action (M-25, 025-AC-064).
-    act(() => result.current.back())
-    act(() => result.current.openDialog('change'))
+    expect(pickTab().draft).toBe('why?')
+    act(() => result.current.close('tabHidden'))
+    capture()
+    act(() => result.current.choose('change'))
     expect(result.current).toMatchObject({ dialogAction: 'change', draft: 'why?' })
   })
 
   it('keeps the typed text when a hidden tab closes the dialog, and drops it on Cancel (025-FR-052)', () => {
     const { result } = setup()
     capture()
-    act(() => result.current.openDialog('change'))
+    act(() => result.current.choose('change'))
     act(() => result.current.setDraft('label cut off'))
     act(() => result.current.close('tabHidden'))
     expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'tabHidden' })
     expect(result.current.surface).toBe('none')
     capture()
-    act(() => result.current.openDialog('ask'))
+    act(() => result.current.choose('ask'))
     expect(result.current.draft).toBe('label cut off')
     act(() => result.current.close('cancel'))
+    expect(pickTab().draft).toBe('')
     capture()
-    act(() => result.current.openDialog('ask'))
+    act(() => result.current.choose('ask'))
     expect(result.current.draft).toBe('')
   })
 
-  it('closes the panel on a page change with a note, but keeps the dialog (025-FR-053)', () => {
+  it('closes the Select menu on a page change with the select-again note, but keeps the dialog (025-FR-053)', () => {
     const { result } = setup()
     capture()
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' }))
+    pageChanged('reload')
     expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'cancel' })
     expect(pickTab()).toMatchObject({ capture: null, note: 'pageChanged' })
     expect(result.current.surface).toBe('none')
 
     capture()
-    act(() => result.current.openDialog('change'))
+    act(() => result.current.choose('change'))
     gateway.closePick.mockClear()
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' }))
+    pageChanged('elsewhere')
     expect(result.current.surface).toBe('dialog')
+    expect(pickTab().capture?.afterNavigation).toBe('elsewhere')
     expect(gateway.closePick).not.toHaveBeenCalled()
   })
 
-  describe('focus when a page change closes the panel (WCAG 2.4.3)', () => {
-    /** A stand-in for the panel's DOM: a focusable action inside a `.erf-picker-owned` root. */
-    function mountPanelDom(): { root: HTMLDivElement; action: HTMLButtonElement } {
+  it('plan D32: after a reload the dialog still sends the held capture', async () => {
+    send.sendCapture.mockResolvedValue({ kind: 'sent', contextPath: 'c.md' })
+    const { result } = setup()
+    capture()
+    act(() => result.current.choose('ask'))
+    act(() => result.current.setDraft('why?'))
+    pageChanged('reload')
+    act(() => result.current.send('ask'))
+    await flush()
+    expect(send.sendCapture.mock.calls[0][1]).toMatchObject({ captureId: CAPTURE, action: 'ask', instruction: 'why?' })
+    expect(result.current.surface).toBe('none')
+    expect(toasts.showErrorToast).not.toHaveBeenCalled()
+  })
+
+  it('plan D32: after another address Send answers "select again", closes the dialog, releases the capture and keeps the text', async () => {
+    send.sendCapture.mockResolvedValue({ kind: 'failed', reason: 'The page changed – select the element again' })
+    const { result, focusPage } = setup()
+    capture()
+    act(() => result.current.choose('change'))
+    act(() => result.current.setDraft('Make it blue'))
+    pageChanged('elsewhere')
+    act(() => result.current.send('change'))
+    await flush()
+    expect(toasts.showErrorToast).toHaveBeenCalledWith(
+      "Couldn't send to your agent",
+      'The page changed – select the element again. Nothing was sent, and your text is kept for the next dialog.'
+    )
+    expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'cancel' })
+    expect(result.current.surface).toBe('none')
+    expect(pickTab().capture).toBeNull()
+    expect(pickTab().draft).toBe('Make it blue')
+    expect(focusPage).toHaveBeenCalled()
+  })
+
+  describe('focus when a page change closes the menu (WCAG 2.4.3)', () => {
+    /** A stand-in for the menu's DOM: a focusable item inside an `.erf-brw-select-surface` root. */
+    function mountMenuDom(): { root: HTMLDivElement; item: HTMLButtonElement } {
       const root = document.createElement('div')
-      root.className = 'erf-brw-actions erf-picker-owned'
-      const action = document.createElement('button')
-      root.append(action)
+      root.className = 'context-menu erf-brw-select-surface'
+      const item = document.createElement('button')
+      root.append(item)
       document.body.append(root)
-      return { root, action }
+      return { root, item }
     }
-    const pageChanged = (): void => act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' }))
 
-    it('moves focus to the page area when focus was inside the panel', () => {
-      const { root, action } = mountPanelDom()
+    it('moves focus to the page area when focus was inside the menu', () => {
+      const { root, item } = mountMenuDom()
       const { focusPage } = setup()
       capture()
-      act(() => action.focus())
-      // React removes the panel with its focused button in the same commit; focus falls to the body.
+      act(() => item.focus())
+      // React removes the menu with its focused item in the same commit; focus falls to the body.
       root.remove()
-      pageChanged()
+      pageChanged('elsewhere')
       expect(focusPage).toHaveBeenCalledTimes(1)
     })
 
-    it('also when the panel took focus as it opened, before the hook listened', () => {
-      const { root, action } = mountPanelDom()
-      action.focus()
+    it('also when the menu took focus as it opened, before the hook listened', () => {
+      const { root, item } = mountMenuDom()
+      item.focus()
       const { focusPage } = setup()
       capture()
       root.remove()
-      pageChanged()
+      pageChanged('reload')
       expect(focusPage).toHaveBeenCalledTimes(1)
     })
 
-    it('leaves focus alone when it had moved out of the panel', () => {
-      const { root, action } = mountPanelDom()
+    it('leaves focus alone when it had moved out of the menu', () => {
+      const { root, item } = mountMenuDom()
       const elsewhere = document.createElement('input')
       document.body.append(elsewhere)
       const { focusPage } = setup()
       capture()
-      act(() => action.focus())
+      act(() => item.focus())
       act(() => elsewhere.focus())
       root.remove()
-      pageChanged()
+      pageChanged('reload')
       expect(focusPage).not.toHaveBeenCalled()
       elsewhere.remove()
     })
   })
 
-  it('drops the typed text when a page change closes the panel the dialog went back to (025-FR-052, 025-FR-053)', () => {
-    const { result } = setup()
-    capture()
-    act(() => result.current.openDialog('ask'))
-    act(() => result.current.setDraft('why is this blue?'))
-    act(() => result.current.back())
-    expect(result.current.surface).toBe('panel')
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' }))
-    expect(result.current.surface).toBe('none')
-    capture()
-    act(() => result.current.openDialog('ask'))
-    expect(result.current.draft).toBe('')
-  })
-
-  it('sends, shows the notice and the deny-rule offer once per project', async () => {
+  it('plan D24: after a send nothing visible appears – no toast, no notice – the polite region gets the sentence, and focus goes to the page', async () => {
     send.sendCapture.mockResolvedValue({ kind: 'sent', contextPath: '.erfana/browser/captures/c.md' })
-    const { result, focusPage, options } = setup()
+    const { result, focusPage } = setup()
     capture()
-    act(() => result.current.send('explain'))
+    act(() => result.current.choose('explain'))
     expect(result.current.busy).toBe('explain')
+    expect(result.current.surface).toBe('menu')
     await flush()
     expect(send.sendCapture.mock.calls[0][1]).toMatchObject({ tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', action: 'explain', instruction: '', sendAnyway: false })
     expect(result.current).toMatchObject({ busy: null, surface: 'none', lastCapture: '.erfana/browser/captures/c.md' })
-    expect(result.current.notice).toEqual({ text: 'Sent Explain to Terminal', contextPath: '.erfana/browser/captures/c.md' })
+    expect(result.current.sent).toEqual({ text: 'Sent Explain to Terminal', seq: 1 })
+    expect(result.current).not.toHaveProperty('notice')
+    expect(toasts.showInfoToast).not.toHaveBeenCalled()
+    expect(toasts.showErrorToast).not.toHaveBeenCalled()
     expect(focusPage).toHaveBeenCalled()
-    expect(toasts.showInfoToast).toHaveBeenCalledOnce()
-    act(() => result.current.dismissNotice())
-    expect(result.current.notice).toBeNull()
 
+    // The same sentence again is a new announcement.
     capture()
-    act(() => result.current.send('explain'))
+    act(() => result.current.choose('explain'))
     await flush()
+    expect(result.current.sent).toEqual({ text: 'Sent Explain to Terminal', seq: 2 })
+  })
+
+  it('M28: the profile toast shows once, on the first Select-mode turn-on in a project – never after a send', async () => {
+    send.sendCapture.mockResolvedValue({ kind: 'sent', contextPath: 'c.md' })
+    const { result } = setup()
+    expect(toasts.showInfoToast).not.toHaveBeenCalled()
+    modeOn()
+    expect(toasts.showInfoToast).toHaveBeenCalledExactlyOnceWith(PROFILE_TOAST.title, PROFILE_TOAST.body)
+    capture()
+    act(() => result.current.choose('explain'))
+    await flush()
+    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: false }))
+    modeOn()
     expect(toasts.showInfoToast).toHaveBeenCalledOnce()
-    expect(options.projectPath).toMatch(/^\/projects\//)
+  })
+
+  it('M28: another project gets its own one-time toast; no project, none', () => {
+    const first = setup({ projectPath: '/projects/once-a' })
+    modeOn()
+    first.unmount()
+    useBrowserPickStore.getState().forget(TAB)
+    setup({ projectPath: '/projects/once-b' })
+    modeOn()
+    expect(toasts.showInfoToast).toHaveBeenCalledTimes(2)
+    useBrowserPickStore.getState().forget(TAB)
+    setup({ projectPath: null })
+    modeOn()
+    expect(toasts.showInfoToast).toHaveBeenCalledTimes(2)
   })
 
   it('passes the deps through to main and the prompt template', async () => {
@@ -296,28 +353,83 @@ describe('useBrowserPick', () => {
     })
   })
 
-  it('swaps in a guard banner, sends anyway on its answer, and keeps the panel after a failure', async () => {
+  it('plan D31: a failed Explain is a toast with the retry words; the menu and the capture stay', async () => {
+    send.sendCapture.mockResolvedValue({ kind: 'failed', reason: 'The terminal closed' })
+    const { result } = setup()
+    capture()
+    act(() => result.current.choose('explain'))
+    await flush()
+    expect(toasts.showErrorToast).toHaveBeenCalledWith("Couldn't send to your agent", 'The terminal closed. Nothing was sent – choose Explain to try again.')
+    expect(result.current).toMatchObject({ surface: 'menu', busy: null })
+    expect(pickTab().capture?.captureId).toBe(CAPTURE)
+    expect(gateway.closePick).not.toHaveBeenCalled()
+  })
+
+  it('plan D31: a guard after Explain opens the field-less dialog with the guard; Send anyway answers it', async () => {
     send.sendCapture.mockResolvedValueOnce({ kind: 'guard', guard: { kind: 'wrapper', process: 'npx' } })
     const { result } = setup()
     capture()
-    act(() => result.current.send('explain'))
+    act(() => result.current.choose('explain'))
     await flush()
+    expect(gateway.pickSurface).toHaveBeenCalledWith(TAB, CAPTURE, 'dialog')
+    expect(result.current).toMatchObject({ surface: 'dialog', dialogAction: 'explain' })
     expect(result.current.banner).toMatchObject({ kind: 'sendAnyway', text: 'Terminal is running npx – it may not be your agent. Send anyway?' })
     send.sendCapture.mockResolvedValueOnce({ kind: 'failed', reason: 'The terminal closed' })
     act(() => result.current.bannerAction('sendAnyway'))
     await flush()
     expect(send.sendCapture.mock.calls[1][1]).toMatchObject({ sendAnyway: true, action: 'explain' })
-    expect(toasts.showErrorToast).toHaveBeenCalledWith("Couldn't send to your agent", 'The terminal closed. Nothing was sent – choose Explain to try again.')
-    expect(result.current.surface).toBe('panel')
+    expect(toasts.showErrorToast).toHaveBeenCalledWith("Couldn't send to your agent", 'The terminal closed. Nothing was sent – press Send to try again.')
+    expect(result.current.surface).toBe('dialog')
   })
 
-  it('ignores the user\'s closes while a send waits for Enter, but a page change still closes (round-3 UX review)', async () => {
+  it('QG-8 F1: the field-less dialog\'s Send anyway button reaches main with sendAnyway – no loop on the same guard', async () => {
+    const real = await vi.importActual<typeof import('./browserSend')>('./browserSend')
+    send.sendCapture.mockImplementation(real.sendCapture)
+    gateway.writeCapture
+      .mockResolvedValueOnce({ guard: { kind: 'wrapper', process: 'npx' } })
+      .mockResolvedValueOnce({ error: 'The terminal closed' })
+    let pick: BrowserPick | null = null
+    function Harness(props: UseBrowserPickOptions): JSX.Element {
+      const value = useBrowserPick(props)
+      pick = value
+      return <PickSurface pick={value} image={null} zoomPercent={100} pageOrigin={() => null} visible />
+    }
+    render(
+      <Harness tabId={TAB} live target={makeTarget()} containerApi={{} as DockviewApi} projectPath={null} focusPage={vi.fn()} startTerminal={vi.fn()} />
+    )
+    capture()
+    act(() => pick!.choose('explain'))
+    await flush()
+    expect(gateway.writeCapture).toHaveBeenNthCalledWith(1, { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1' })
+    fireEvent.click(screen.getByRole('button', { name: 'Send anyway' }))
+    await flush()
+    expect(gateway.writeCapture).toHaveBeenCalledTimes(2)
+    expect(gateway.writeCapture).toHaveBeenNthCalledWith(2, { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', sendAnyway: true })
+  })
+
+  it('a guard in the dialog stays in the dialog: no second pickSurface', async () => {
+    send.sendCapture.mockResolvedValueOnce({ kind: 'guard', guard: { kind: 'shell', process: 'zsh' } })
+    const { result } = setup()
+    capture()
+    act(() => result.current.choose('ask'))
+    act(() => result.current.setDraft('why?'))
+    act(() => result.current.send('ask'))
+    await flush()
+    expect(gateway.pickSurface).toHaveBeenCalledTimes(1)
+    expect(result.current).toMatchObject({ surface: 'dialog', dialogAction: 'ask', draft: 'why?' })
+    expect(result.current.banner).toMatchObject({ kind: 'guardShell', action: 'showTerminal' })
+  })
+
+  it('ignores the user\'s closes while a send waits for Enter, but a hidden tab still closes (round-3 UX review)', async () => {
     let finish: (value: { kind: 'failed'; reason: string }) => void = () => undefined
     send.sendCapture.mockReturnValue(new Promise(resolve => (finish = resolve)))
     const { result } = setup()
     capture()
-    act(() => result.current.send('explain'))
+    act(() => result.current.choose('explain'))
     expect(result.current.busy).toBe('explain')
+    // A second choice while busy sends nothing more.
+    act(() => result.current.choose('explain'))
+    expect(send.sendCapture).toHaveBeenCalledOnce()
     for (const reason of ['esc', 'cancel', 'clickOutside', 'toolbar'] as const) act(() => result.current.close(reason))
     expect(gateway.closePick).not.toHaveBeenCalled()
     expect(pickTab().capture).not.toBeNull()
@@ -331,7 +443,7 @@ describe('useBrowserPick', () => {
     send.sendCapture.mockResolvedValue({ kind: 'failed', reason: 'Disk full' })
     const { result } = setup()
     capture()
-    act(() => result.current.openDialog('change'))
+    act(() => result.current.choose('change'))
     act(() => result.current.setDraft('Make it blue'))
     act(() => result.current.send('change'))
     await flush()
@@ -340,27 +452,19 @@ describe('useBrowserPick', () => {
     expect(result.current).toMatchObject({ surface: 'dialog', draft: 'Make it blue' })
   })
 
-  it('answers the banner buttons: Open terminal shows the panel and starts a new terminal, Choose terminal opens the terminal menu, a choice there rewrites the banner', () => {
+  it('answers the banner buttons: Open terminal shows the panel and starts one, Show terminal only shows it; the dialog stays', () => {
     const target = makeTarget({ kind: 'shell', process: 'zsh' })
-    const { result, rerender, options } = setup({ target })
+    const { result, options } = setup({ target })
     capture()
+    act(() => result.current.choose('ask'))
     act(() => result.current.bannerAction('openTerminal'))
     expect(activity.setActivePanel).toHaveBeenCalledWith('terminal', 'right')
     expect(options.startTerminal).toHaveBeenCalledOnce()
-    expect(options.openTargetMenu).not.toHaveBeenCalled()
-    expect(result.current.surface).toBe('panel')
-    act(() => result.current.bannerAction('chooseTerminal'))
-    expect(options.openTargetMenu).toHaveBeenCalledOnce()
+    act(() => result.current.bannerAction('showTerminal'))
+    expect(activity.setActivePanel).toHaveBeenCalledTimes(2)
     expect(options.startTerminal).toHaveBeenCalledOnce()
-    // The menu is open, nothing chosen yet: the pre-warning stays.
-    expect(result.current.banner).toMatchObject({ kind: 'preWarnShell' })
-    act(() => result.current.targetChosenAgain())
-    expect(result.current.banner).toMatchObject({ kind: 'guardShell' })
-    const agent = makeTarget()
-    rerender({ ...options, target: agent })
-    act(() => result.current.targetChosenAgain())
-    expect(agent.refresh).toHaveBeenCalled()
-    expect(result.current.banner).toEqual({ kind: 'targetChosen', text: 'Sends to → Terminal · claude – send again when ready.', action: null })
+    expect(result.current.surface).toBe('dialog')
+    expect(send.sendCapture).not.toHaveBeenCalled()
   })
 
   it('opens a capture under the project root, and says so when the editor is not ready', () => {
@@ -393,13 +497,16 @@ describe('useBrowserPick', () => {
     }
   })
 
-  it('shows the terminal without moving focus, and does nothing without a tab', () => {
+  it('offers no refine, back, notice or target chooser any more (#509, plan D34)', () => {
     const { result } = setup({ tabId: null })
-    act(() => result.current.showTerminal())
-    expect(activity.setActivePanel).toHaveBeenCalledWith('terminal', 'right')
+    for (const gone of ['refine', 'back', 'notice', 'dismissNotice', 'targetChosenAgain', 'showTerminal', 'returnAction']) {
+      expect(result.current, gone).not.toHaveProperty(gone)
+    }
     act(() => result.current.togglePick())
     act(() => result.current.close('esc'))
+    act(() => result.current.choose('ask'))
     expect(gateway.pickMode).not.toHaveBeenCalled()
     expect(gateway.closePick).not.toHaveBeenCalled()
+    expect(gateway.pickSurface).not.toHaveBeenCalled()
   })
 })

@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bfcache A</title>
+</head>
+<body>
+<p>#499. Page A of the back/forward pair: every <code>pageshow</code> is logged with <code>persisted</code> and the device the page
+reports (<code>window.__shows</code>, and posted to /__probe-log). Probe P10: Electron 44 never restores from the back/forward cache.</p>
+<a id="next" href="/device/bfcache-b.html">Go to page B</a>
+<script>
+  window.__shows = []
+  addEventListener('pageshow', function (e) {
+    var show = { persisted: e.persisted, userAgent: navigator.userAgent, innerWidth: innerWidth, maxTouchPoints: navigator.maxTouchPoints }
+    window.__shows.push(show)
+    fetch('/__probe-log?page=bfcache-a&' + location.search.slice(1), { method: 'POST', body: JSON.stringify(show) }).catch(function () {})
+  })
+</script>
+</body>
+</html>

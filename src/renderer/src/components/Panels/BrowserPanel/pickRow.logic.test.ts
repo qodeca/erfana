@@ -3,25 +3,24 @@
 import { describe, expect, it } from 'vitest'
 import {
   NOTE_TEXT,
-  guardBanner,
   heldRequestsText,
+  NOTE_SHORT_TEXT,
   noteDuration,
-  pickBanner,
   pickAnnouncement,
   pickPlace,
-  preWarning,
   spokenSize,
   type PickAnnounceFacts,
-  targetChosen,
-  targetView,
+  selectPlaceOf,
   type PickPlace
 } from './pickRow.logic'
+import { STATUS_NOTES } from '../../../../../shared/browser/routingState'
+import { ANNOUNCE_OFF, ANNOUNCE_ON, browserSelectLabel } from '../../../../../shared/selectMode/selectModeCopy'
 
 describe('pickPlace (025-FR-065)', () => {
-  const base = { surface: 'none' as const, pageFocused: false, toolbarFocused: false, panelClosedOnLeave: false }
+  const base = { surface: 'none' as const, pageFocused: false, toolbarFocused: false, menuClosedOnLeave: false }
 
-  it('names the panel or dialog first, then the page, then the toolbar', () => {
-    expect(pickPlace({ ...base, surface: 'panel', pageFocused: true })).toBe('panel')
+  it('names the menu or dialog first, then the page, then the toolbar', () => {
+    expect(pickPlace({ ...base, surface: 'menu', pageFocused: true })).toBe('menu')
     expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true })).toBe('dialog')
     expect(pickPlace({ ...base, surface: 'dialog' })).toBe('outDialog')
     expect(pickPlace({ ...base, pageFocused: true, toolbarFocused: true })).toBe('page')
@@ -29,32 +28,34 @@ describe('pickPlace (025-FR-065)', () => {
     expect(pickPlace(base)).toBe('out')
   })
 
-  it('says the panel closed when focus left with it open, until focus is back in the tab', () => {
-    expect(pickPlace({ ...base, panelClosedOnLeave: true })).toBe('outPanelClosed')
-    expect(pickBanner(pickPlace({ ...base, panelClosedOnLeave: true }), '⌘E', null).first).toBe('Picking – the panel closed when you left; pick again')
-    expect(pickPlace({ ...base, panelClosedOnLeave: true, pageFocused: true })).toBe('page')
-    expect(pickPlace({ ...base, panelClosedOnLeave: true, toolbarFocused: true })).toBe('toolbar')
+  it('says the menu closed when focus left with it open, until focus is back in the tab', () => {
+    expect(pickPlace({ ...base, menuClosedOnLeave: true })).toBe('outMenuClosed')
+    expect(pickPlace({ ...base, menuClosedOnLeave: true, pageFocused: true })).toBe('page')
+    expect(pickPlace({ ...base, menuClosedOnLeave: true, toolbarFocused: true })).toBe('toolbar')
+  })
+
+  it('tells the toolbar from the dialog while the non-modal dialog stays open (design UX-02)', () => {
+    expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true, inToolbar: true })).toBe('toolbarDialog')
+    expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true, inToolbar: false })).toBe('dialog')
+    // Out of the tab the dialog stays, and the toolbar flag no longer counts.
+    expect(pickPlace({ ...base, surface: 'dialog', inToolbar: true })).toBe('outDialog')
+    // Without a dialog the toolbar is the toolbar, whatever the flag.
+    expect(pickPlace({ ...base, toolbarFocused: true, inToolbar: true })).toBe('toolbar')
   })
 })
 
-describe('pickBanner (025-FR-065)', () => {
-  it('names the click, Esc and the pick key on the page, and lets the hover label replace the later clauses', () => {
-    expect(pickBanner('page', '⌘E', null)).toEqual({
-      first: 'Picking – click an element',
-      rest: ['Esc to stop', '⌘E picks under the mouse']
-    })
-    expect(pickBanner('page', 'Ctrl+E', 'button.save')).toEqual({ first: 'Picking – click an element', rest: ['button.save'] })
-  })
-
+describe('selectPlaceOf (design § Mode label by place, plan D20)', () => {
   it.each<[PickPlace, string]>([
-    ['toolbar', 'Picking – Esc returns to the page'],
-    ['panel', 'Picking – Esc or click outside closes the panel'],
-    ['dialog', 'Picking – Esc or Cancel closes the dialog'],
-    ['out', 'Picking – click the page to continue'],
-    ['outPanelClosed', 'Picking – the panel closed when you left; pick again'],
-    ['outDialog', 'Picking – click to return to the dialog']
-  ])('says one clause with focus at %s', (place, first) => {
-    expect(pickBanner(place, '⌘E', 'ignored')).toEqual({ first, rest: [] })
+    ['page', 'Select mode · Esc to leave'],
+    ['toolbar', 'Esc returns to the page'],
+    ['toolbarDialog', 'Esc returns to the dialog'],
+    ['menu', 'Esc closes the menu'],
+    ['dialog', 'Esc or Cancel closes the dialog'],
+    ['out', 'Select mode · click the page to continue'],
+    ['outMenuClosed', 'Select mode · click the page to continue'],
+    ['outDialog', 'Select mode · click the page to continue']
+  ])('words focus at %s through browserSelectLabel', (place, words) => {
+    expect(browserSelectLabel(selectPlaceOf(place))).toBe(words)
   })
 })
 
@@ -65,74 +66,48 @@ describe('notes', () => {
     expect(noteDuration('pageChanged')).toBe(4000)
     expect(noteDuration('topOfPage')).toBe(2000)
     expect(noteDuration('elementGone')).toBe(2000)
-    expect(NOTE_TEXT.pageChanged).toBe('The page changed – pick the element again.')
+    expect(NOTE_TEXT.pageChanged).toBe('The page changed – select the element again')
     expect(Object.isFrozen(NOTE_TEXT)).toBe(true)
   })
-})
 
-describe('targetView', () => {
-  it('reads no terminal, an unknown foreground, a bare shell and an agent', () => {
-    expect(targetView(null, null)).toEqual({ text: 'No terminal open', name: 'No terminal open, target terminal', warn: true })
-    expect(targetView('Terminal', null)).toEqual({
-      text: '→ Terminal · …',
-      name: 'Terminal, target terminal, process not known yet',
-      warn: false
+  it('gives the long notes the short forms the status bar falls back to, each shorter than its note (design step 8)', () => {
+    expect(NOTE_SHORT_TEXT).toEqual({
+      moveTheMouse: 'Nothing to select here',
+      pageMoved: 'Page moved – click again',
+      elementGone: 'Element gone – select again',
+      pageChanged: 'Page changed – select again'
     })
-    expect(targetView('Terminal', { kind: 'unknown', process: 'zsh' }).text).toBe('→ Terminal · …')
-    expect(targetView('Terminal', { kind: 'agent', process: null }).text).toBe('→ Terminal · …')
-    expect(targetView('Terminal', { kind: 'shell', process: 'zsh' })).toEqual({
-      text: '→ Terminal · zsh',
-      name: 'Terminal · zsh, target terminal, no agent running',
-      warn: true
-    })
-    expect(targetView('Terminal', { kind: 'agent', process: 'claude' })).toEqual({
-      text: '→ Terminal · claude',
-      name: 'Terminal · claude, target terminal',
-      warn: false
-    })
-  })
-})
-
-describe('preWarning (M-28)', () => {
-  it('warns about no terminal and a bare shell only', () => {
-    expect(preWarning(null, null)).toMatchObject({ kind: 'preWarnNoTerminal', action: 'openTerminal' })
-    const shell = preWarning('Terminal', { kind: 'shell', process: 'zsh' })
-    expect(shell).toMatchObject({ kind: 'preWarnShell', action: 'chooseTerminal' })
-    expect(shell?.text).toMatch(/^Terminal is running zsh, not an agent\./)
-    // One terminal in v1 (025-FR-061): the text names no other terminal to choose (round-3 UX review).
-    expect(shell?.text).toMatch(/^Terminal is running zsh, not an agent\. Start your agent there, then pick again – /)
-    expect(shell?.text).not.toContain('another terminal')
-    expect(preWarning('Terminal', { kind: 'shell', process: null })?.text).toContain('running a shell')
-    expect(preWarning('Terminal', { kind: 'agent', process: 'claude' })).toBeNull()
-    expect(preWarning('Terminal', null)).toBeNull()
-  })
-})
-
-describe('guardBanner (025-FR-061)', () => {
-  it('maps each refusal to its words and button', () => {
-    expect(guardBanner('noTerminal', 'Terminal', null)).toMatchObject({ kind: 'guardNoTerminal', action: 'openTerminal' })
-    expect(guardBanner('shell', null, 'zsh')).toMatchObject({ kind: 'guardNoTerminal' })
-    expect(guardBanner('shell', 'Terminal', 'zsh')).toEqual({
-      kind: 'guardShell',
-      text: 'No agent is running in Terminal – start your agent there, then send again.',
-      action: 'chooseTerminal'
-    })
-    expect(guardBanner('wrapper', 'Terminal', 'npx')).toEqual({
-      kind: 'sendAnyway',
-      text: 'Terminal is running npx – it may not be your agent. Send anyway?',
-      action: 'sendAnyway'
-    })
-    expect(guardBanner('wrapper', 'Terminal', null).text).toBe(
-      "Erfana can't tell what Terminal is running – it may not be your agent. Send anyway?"
-    )
-    expect(guardBanner('unknown', 'Terminal', 'npx').kind).toBe('sendAnyway')
+    for (const [note, short] of Object.entries(NOTE_SHORT_TEXT)) {
+      expect(short.length).toBeLessThan(NOTE_TEXT[note as keyof typeof NOTE_TEXT].length)
+    }
+    expect(Object.isFrozen(NOTE_SHORT_TEXT)).toBe(true)
   })
 
-  it('replaces a guard with the chosen target', () => {
-    expect(targetChosen(targetView('Terminal', { kind: 'agent', process: 'claude' }))).toEqual({
-      kind: 'targetChosen',
-      text: 'Sends to → Terminal · claude – send again when ready.',
-      action: null
+  it('keeps the note durations of 4 s and 2 s now that the notes show in the status bar (#508)', () => {
+    expect(noteDuration('loadAPage')).toBe(4000)
+    expect(noteDuration('moveTheMouse')).toBe(4000)
+    expect(noteDuration('pageChanged')).toBe(4000)
+    expect(noteDuration('pageMoved')).toBe(2000)
+    expect(noteDuration('backAtStart')).toBe(2000)
+    expect(noteDuration('elementGone')).toBe(2000)
+  })
+
+  it('takes every status note\'s duration from main\'s STATUS_NOTES, one source for both processes (A6)', () => {
+    for (const [note, { ms }] of Object.entries(STATUS_NOTES)) {
+      expect(noteDuration(note as keyof typeof STATUS_NOTES)).toBe(ms)
+    }
+    expect(noteDuration('pageChanged')).toBe(4000)
+  })
+
+  it('words every note as main does: one source for both processes, in Select mode words', () => {
+    expect(NOTE_TEXT).toEqual({
+      loadAPage: 'Load a page to use Select mode',
+      moveTheMouse: 'Nothing to select here yet – move the mouse over the page',
+      pageMoved: 'The page moved – click again',
+      topOfPage: 'Top of the page',
+      backAtStart: 'Back at the element you started from',
+      elementGone: 'That element is gone – select again',
+      pageChanged: 'The page changed – select the element again'
     })
   })
 })
@@ -147,74 +122,79 @@ describe('heldRequestsText (025-FR-054, S-28)', () => {
   })
 })
 
-describe('pickAnnouncement (design § Announcements, M-45)', () => {
+describe('pickAnnouncement (design § Announcements; plan D15, D24, D30, M9)', () => {
   const idle: PickAnnounceFacts = {
     on: false,
     frozen: false,
     captureId: null,
-    changedAt: null,
-    name: null,
-    size: null,
+    capturing: false,
     note: null,
     noteSeq: 0,
-    sent: null
+    keyLabel: null,
+    keySeq: 0,
+    sent: null,
+    sentSeq: 0
   }
-  const held: PickAnnounceFacts = { ...idle, on: true, captureId: 'c1', name: 'button.cta', size: '176 × 32' }
+  const held: PickAnnounceFacts = { ...idle, on: true, captureId: 'c1' }
 
-  it('says pick mode on and off', () => {
-    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe('Picking. Esc to stop.')
-    expect(pickAnnouncement({ ...idle, on: true }, idle)).toBe('Picking stopped.')
+  it('says Select mode on and off in the shared words (plan D15)', () => {
+    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe(ANNOUNCE_ON)
+    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(pickAnnouncement({ ...idle, on: true }, idle)).toBe(ANNOUNCE_OFF)
   })
 
-  it('says each refinement with the size spoken, and nothing for the first capture or a same-element refresh', () => {
+  it('says nothing for the first capture or a same-element refresh: no held refinement exists any more (plan D34)', () => {
     expect(pickAnnouncement({ ...idle, on: true }, held)).toBeNull()
-    expect(pickAnnouncement(held, { ...held, changedAt: 5, name: 'div.card', size: '320 × 200' })).toBe('Picked div.card, 320 by 200.')
-    expect(pickAnnouncement({ ...held, changedAt: 5 }, { ...held, changedAt: 5 })).toBeNull()
+    expect(pickAnnouncement(held, { ...held })).toBeNull()
   })
 
-  it('says a refinement end note as a sentence, but not other notes', () => {
-    expect(pickAnnouncement(held, { ...held, note: 'topOfPage', noteSeq: 1 })).toBe('Top of the page.')
+  it('plan D30: says a key outline with the size read out, again for each key press', () => {
+    const on = { ...idle, on: true }
+    expect(pickAnnouncement(on, { ...on, keyLabel: 'div.card 320 × 200', keySeq: 1 })).toBe('div.card 320 by 200.')
+    expect(pickAnnouncement({ ...on, keyLabel: 'a', keySeq: 1 }, { ...on, keyLabel: 'a', keySeq: 2 })).toBe('a.')
+    expect(pickAnnouncement({ ...on, keyLabel: 'a', keySeq: 1 }, { ...on, keyLabel: 'a', keySeq: 1 })).toBeNull()
+    expect(pickAnnouncement(on, { ...on, keyLabel: null, keySeq: 1 })).toBeNull()
+  })
+
+  it('plan D30: says the key-walk end notes whenever they show, but not other notes', () => {
+    const on = { ...idle, on: true }
+    expect(pickAnnouncement(on, { ...on, note: 'topOfPage', noteSeq: 1 })).toBe('Top of the page.')
     expect(pickAnnouncement(held, { ...held, note: 'backAtStart', noteSeq: 1 })).toBe('Back at the element you started from.')
     expect(pickAnnouncement(held, { ...held, note: 'pageMoved', noteSeq: 1 })).toBeNull()
-    expect(pickAnnouncement({ ...idle, on: true }, { ...idle, on: true, note: 'topOfPage', noteSeq: 1 })).toBeNull()
+    expect(pickAnnouncement(held, { ...held, note: 'moveTheMouse', noteSeq: 1 })).toBeNull()
   })
 
   it('says the page change, element gone and load-a-page notes whenever they show, with one full stop each', () => {
     // The page change drops the capture as its note shows: no held capture on either side.
-    expect(pickAnnouncement(held, { ...idle, on: true, note: 'pageChanged', noteSeq: 1 })).toBe('The page changed – pick the element again.')
-    expect(pickAnnouncement(held, { ...held, note: 'elementGone', noteSeq: 1 })).toBe('That element is gone – pick again.')
-    expect(pickAnnouncement(idle, { ...idle, note: 'loadAPage', noteSeq: 1 })).toBe('Load a page to pick an element.')
+    expect(pickAnnouncement(held, { ...idle, on: true, note: 'pageChanged', noteSeq: 1 })).toBe('The page changed – select the element again.')
+    expect(pickAnnouncement(held, { ...held, note: 'elementGone', noteSeq: 1 })).toBe('That element is gone – select again.')
+    expect(pickAnnouncement(idle, { ...idle, note: 'loadAPage', noteSeq: 1 })).toBe('Load a page to use Select mode.')
     // The same note shown again (a new noteSeq) is said again; an unchanged noteSeq is not.
     const loadAPage = { ...idle, note: 'loadAPage' as const, noteSeq: 1 }
-    expect(pickAnnouncement(loadAPage, { ...loadAPage, noteSeq: 2 })).toBe('Load a page to pick an element.')
+    expect(pickAnnouncement(loadAPage, { ...loadAPage, noteSeq: 2 })).toBe('Load a page to use Select mode.')
     expect(pickAnnouncement(loadAPage, loadAPage)).toBeNull()
   })
 
-  it('says a second identical send that replaces the notice still showing', () => {
-    const first = { ...idle, sent: 'Sent Explain to Terminal', sentKey: {} }
-    expect(pickAnnouncement(first, { ...first, sentKey: {} })).toBe('Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.')
-    expect(pickAnnouncement(first, { ...first })).toBeNull()
+  it('M9: says "Capturing…" as each capture starts', () => {
+    const on = { ...idle, on: true }
+    expect(pickAnnouncement(on, { ...on, capturing: true })).toBe('Capturing…')
+    expect(pickAnnouncement({ ...on, capturing: true }, { ...on, capturing: true })).toBeNull()
   })
 
-  it('does not say "Picking stopped." while a send is in flight', () => {
-    expect(pickAnnouncement({ ...held, sending: true }, { ...idle, sending: true })).toBeNull()
-    expect(pickAnnouncement({ ...held, sending: false }, { ...idle, sending: false })).toBe('Picking stopped.')
-  })
-
-  it('says "Page paused." once, when the held capture freezes', () => {
+  it('M9: says "Page paused." when the held capture freezes, unless it was said in this Select session', () => {
     expect(pickAnnouncement(held, { ...held, frozen: true })).toBe('Page paused.')
+    expect(pickAnnouncement(held, { ...held, frozen: true }, true)).toBeNull()
     expect(pickAnnouncement({ ...held, frozen: true }, { ...held, frozen: true })).toBeNull()
   })
 
-  it('says the send with the fallback named, instead of "Picking stopped." when the send ends pick mode', () => {
-    const sent = { ...idle, sent: 'Sent Explain to Terminal' }
-    const expected = 'Sent Explain to Terminal. Show terminal and Open last capture are also in the target menu.'
-    expect(pickAnnouncement(held, sent)).toBe(expected)
-    expect(pickAnnouncement({ ...sent, on: true }, sent)).toBeNull()
-    expect(pickAnnouncement(sent, idle)).toBeNull()
+  it('plan D24: says the send, once per send, ahead of anything else in the same change', () => {
+    const sent = { ...held, sent: 'Sent Explain to Terminal', sentSeq: 1 }
+    expect(pickAnnouncement(held, { ...sent, note: 'elementGone', noteSeq: 1 })).toBe('Sent Explain to Terminal.')
+    expect(pickAnnouncement(sent, { ...sent })).toBeNull()
+    expect(pickAnnouncement(sent, { ...sent, sentSeq: 2 })).toBe('Sent Explain to Terminal.')
   })
 
-  it('never speaks about the hover label: it is not one of the facts', () => {
+  it('never speaks about the pointer hover label: it is not one of the facts', () => {
     expect(Object.keys(idle)).not.toContain('label')
   })
 })

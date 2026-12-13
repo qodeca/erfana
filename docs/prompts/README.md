@@ -32,7 +32,7 @@ Templates split into two categories: **read-only** prompts (Explain, Ask, Prompt
 
 ```
 prompts/
-├── templates/       # Template markdown files (18 templates)
+├── templates/       # Template markdown files (22 templates)
 ├── parser.ts        # YAML frontmatter parser
 ├── renderer.ts      # CSP-safe renderer
 ├── schema.ts        # Zod validation (includes mutatesDocument flag)

@@ -18,10 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTerminalStore } from '../../../stores/useTerminalStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { logger } from '../../../utils/logger'
-import { targetView, type TargetStatus, type TargetView } from './pickRow.logic'
-
-/** The name the one terminal panel goes by in the target's words. */
-export const TERMINAL_NAME = 'Terminal'
+import { TERMINAL_NAME, targetView, type TargetStatus, type TargetView } from '../../terminalTarget/targetWords'
 /** Wait before asking again after a `fresh: false` answer. */
 export const TARGET_REASK_MS = 1000
 /** Most re-asks for one terminal before the answer stands. */

@@ -24,7 +24,7 @@ export interface TabInputSetup {
 
 /** The routers of `tab` in `host`; `zoom` reaches the tab's page features. */
 export function newTabInput(
-  tab: Pick<BrowserTab, 'id' | 'contents'>,
+  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage'>,
   host: TabHost,
   setup: TabInputSetup,
   zoom: (step: 'in' | 'out' | 'reset') => void,
@@ -42,6 +42,8 @@ export function newTabInput(
     focusWindow: () => {
       if (!host.isDestroyed()) host.webContents.focus()
     },
+    pageInWindow: () => tab.isAttached(),
+    refocusWhenShown: () => tab.focusPage(),
     events: {
       forwardedKey: (action) => sendTabEvent(host, BROWSER_TAB_EVENTS.forwardedKey, ForwardedKeyEventSchema, { tabId, action }),
       pageFocus: (pageFocused) => sendTabEvent(host, BROWSER_TAB_EVENTS.focus, FocusEventSchema, { tabId, pageFocused }),

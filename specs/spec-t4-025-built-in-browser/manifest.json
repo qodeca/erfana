@@ -2,9 +2,9 @@
   "spec_id": 25,
   "slug": "built-in-browser",
   "tier": "T4",
-  "version": "0.14.0",
+  "version": "0.17.0",
   "created": "2026-10-31T22:42:00.358Z",
-  "updated": "2026-11-05T06:00:00.000Z",
+  "updated": "2026-11-27T09:00:00.000Z",
   "application": {
     "name": "Built-in browser with element prompts",
     "domain": null,
@@ -42,7 +42,7 @@
       "title": "Requirements",
       "exists": true,
       "word_count": 18675,
-      "last_updated": "2026-11-03T06:00:00.000Z",
+      "last_updated": "2026-11-26T20:00:00.000Z",
       "validation_score": null
     },
     {
@@ -51,7 +51,7 @@
       "title": "Use cases",
       "exists": true,
       "word_count": 1923,
-      "last_updated": "2026-11-01T18:24:20.000Z",
+      "last_updated": "2026-11-26T20:00:00.000Z",
       "validation_score": null
     },
     {
@@ -60,7 +60,7 @@
       "title": "Acceptance criteria",
       "exists": true,
       "word_count": 15836,
-      "last_updated": "2026-11-03T06:00:00.000Z",
+      "last_updated": "2026-11-26T20:00:00.000Z",
       "validation_score": null
     },
     {
@@ -1379,6 +1379,13 @@
       "operation": "UPDATE",
       "target": "spec",
       "description": "Owner decisions of 2026-11-05 applied (v0.14.0): workers send no client hints (FR-024, AC-024); React 18 development builds may name the source (FR-037, AC-037); one terminal session in v1, multiple terminals a follow-up (FR-061, AC-077, notes); no in-use indicator for camera, microphone or screen (FR-019, FR-043, AC-019); key pick point is the last mouse position over the highlighted element (FR-033, AC-033); flood limit counts log events and the four read network events separately (FR-038, AC-038); executable-download warning text (FR-020, AC-020). ADR 0009, ADR 0012 and design rule R2-M9 amended in their own files.",
+      "by": "claude-code"
+    },
+    {
+      "date": "2026-11-26T20:00:00.000Z",
+      "operation": "UPDATE",
+      "target": "spec",
+      "description": "Owner decision of 2026-11-26 applied (v0.16.0, #499): Phone and Tablet copy Chrome DevTools device mode (iPhone 12 Pro, iPad Mini) instead of setting the width only, and Chrome's fit-to-window replaces the width-only shrink of #497 for them. FR-012 rewritten; FR-013 (detection by screen size, pixel ratio and user agent), FR-024 (three identities, Full width restores the desktop one), FR-025 and FR-028 (touch off while picking), FR-033 and FR-034 (schema 2, Device line, image scale, device-size PNG), FR-044 and NFR-001 (pinned emulation) amended; UC-005 and AC-012, AC-013, AC-024, AC-033, AC-034 rewritten. ADR 0007, 0008 and 0011 amended. Requirement line numbers in requirements_index and word counts not refreshed.",
       "by": "claude-code"
     }
   ],

@@ -4,7 +4,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
 {
   "ANNOUNCE": {
     "deleted": "Comment deleted from index.html.",
-    "modeOff": "Comment mode off.",
+    "modeOff": "Select mode off.",
     "pickerNoChild": "Nothing inside to select.",
     "pickerShowing (added)": "Showing a section created by a script, near line 12.",
     "pickerShowing (added, no tag)": "Showing a section created by a script, near line 12.",
@@ -75,7 +75,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "show": "Show",
     "showIcons": "Show comment icons",
     "title": "Comments",
-    "turnOnMode": "Turn on comment mode",
+    "turnOnMode": "Turn on Select mode",
   },
   "FILE_LIMIT_TEXT": "This file is too big for comments. The limit is 25 MB.",
   "IDENTITY_COPY": {
@@ -95,10 +95,10 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "title": "Before your first comment",
   },
   "KIND_COPY": {
-    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on comment mode and click a paragraph.",
-    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on comment mode and click an element.",
-    "modeOn (a paragraph)": "Comment mode is on. Click a paragraph or select text to comment. Press Tab to move between paragraphs. Press Esc to stop.",
-    "modeOn (an element)": "Comment mode is on. Click an element or select text to comment. Press Tab to move between elements. Press Esc to stop.",
+    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
+    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
+    "modeOn (a paragraph)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
+    "modeOn (an element)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
     "newCommentTitle (element)": "New comment on element",
     "newCommentTitle (list item)": "New comment on list item",
   },
@@ -119,8 +119,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "title": "Comments",
   },
   "TOOL_COPY": {
-    "mode": "Comment mode",
-    "modeNotReady": "Comment mode – available once the page has loaded",
+    "mode": "Select mode",
+    "modeNotReady": "Select mode – available once the page has loaded",
     "pins": "Show comment icons",
     "pinsOff": "Comment icons are hidden",
     "pinsOn": "Show comment icons – on",
@@ -173,8 +173,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "two need": "Comments, 3 open, 2 need attention",
   },
   "modeTooltip": {
-    "off": "Comment mode (Ctrl+Alt+M) – off",
-    "on": "Comment mode is on (Ctrl+Alt+M). Click a section or select text. Press Esc to stop.",
+    "off": "Select mode (Ctrl+E or Ctrl+Alt+M)",
+    "on": "Select mode (Ctrl+E or Ctrl+Alt+M)",
   },
   "notFoundText": {
     "line 42": "Erfana can't find the text this comment was about. The comment is still in index.html, line 42.",
@@ -273,6 +273,12 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
   "savedAnnouncement": {
     "index.html": "Comment saved to index.html.",
   },
+  "selectModeAriaShortcuts": {
+    "()": "Control+E Control+Alt+M",
+  },
+  "selectModeShortcutLabel": {
+    "()": "Ctrl+E",
+  },
   "threadsTitle": {
     "one": "Comment on element",
     "two": "Comments on element",
@@ -320,7 +326,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
 {
   "ANNOUNCE": {
     "deleted": "Comment deleted from index.html.",
-    "modeOff": "Comment mode off.",
+    "modeOff": "Select mode off.",
     "pickerNoChild": "Nothing inside to select.",
     "pickerShowing (added)": "Showing a section created by a script, near line 12.",
     "pickerShowing (added, no tag)": "Showing a section created by a script, near line 12.",
@@ -391,7 +397,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "show": "Show",
     "showIcons": "Show comment icons",
     "title": "Comments",
-    "turnOnMode": "Turn on comment mode",
+    "turnOnMode": "Turn on Select mode",
   },
   "FILE_LIMIT_TEXT": "This file is too big for comments. The limit is 25 MB.",
   "IDENTITY_COPY": {
@@ -411,10 +417,10 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "title": "Before your first comment",
   },
   "KIND_COPY": {
-    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on comment mode and click a paragraph.",
-    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on comment mode and click an element.",
-    "modeOn (a paragraph)": "Comment mode is on. Click a paragraph or select text to comment. Press Tab to move between paragraphs. Press Esc to stop.",
-    "modeOn (an element)": "Comment mode is on. Click an element or select text to comment. Press Tab to move between elements. Press Esc to stop.",
+    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
+    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
+    "modeOn (a paragraph)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
+    "modeOn (an element)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
     "newCommentTitle (element)": "New comment on element",
     "newCommentTitle (list item)": "New comment on list item",
   },
@@ -435,8 +441,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "title": "Comments",
   },
   "TOOL_COPY": {
-    "mode": "Comment mode",
-    "modeNotReady": "Comment mode – available once the page has loaded",
+    "mode": "Select mode",
+    "modeNotReady": "Select mode – available once the page has loaded",
     "pins": "Show comment icons",
     "pinsOff": "Comment icons are hidden",
     "pinsOn": "Show comment icons – on",
@@ -489,8 +495,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "two need": "Comments, 3 open, 2 need attention",
   },
   "modeTooltip": {
-    "off": "Comment mode (⌥⌘M) – off",
-    "on": "Comment mode is on (⌥⌘M). Click a section or select text. Press Esc to stop.",
+    "off": "Select mode (⌘E or ⌥⌘M)",
+    "on": "Select mode (⌘E or ⌥⌘M)",
   },
   "notFoundText": {
     "line 42": "Erfana can't find the text this comment was about. The comment is still in index.html, line 42.",
@@ -588,6 +594,12 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
   },
   "savedAnnouncement": {
     "index.html": "Comment saved to index.html.",
+  },
+  "selectModeAriaShortcuts": {
+    "()": "Meta+E Meta+Alt+M",
+  },
+  "selectModeShortcutLabel": {
+    "()": "⌘E",
   },
   "threadsTitle": {
     "one": "Comment on element",

@@ -170,27 +170,32 @@ Fixed sentences quoted in the flows ("The page reloaded – …", "No agent is r
 
 **Priority:** Medium
 
-**Description:** The reviewer checks a page at phone width and reports a broken element.
+**Description:** The reviewer checks a page the way a phone or tablet shows it and reports a broken element.
 
 **Preconditions:**
 - A browser tab shows the page.
 
 **Main flow:**
 1. The reviewer selects the **Phone width (390px)** preset (025-FR-012).
-2. The page renders 390px wide (width only; no device emulation, 025-FR-012).
-3. The reviewer picks an overflowing element and sends **Change**.
-4. The context file records the 390px viewport and the **Phone width** preset (025-FR-033); the screenshot shows the phone-width page (025-FR-034).
+2. Erfana switches the tab to the iPhone 12 Pro device mode and reloads the page once, so the site receives the iPhone user agent; a site that picks its layout by user agent, viewport tag or touch support now sends its phone layout. The page is 390 × 844 CSS pixels, drawn smaller when the panel is smaller, with the scale shown in percent (025-FR-012).
+3. The reviewer picks an overflowing element; touch emulation is off while picking, so the highlight follows the mouse (025-FR-025), and sends **Change**.
+4. The context file records the **Phone width** preset, the device ("iPhone 12 Pro, portrait, 390 × 844, pixel ratio 3, mobile user agent, touch"), the page's pixel ratio and the image scale (025-FR-033); the screenshot shows the page at the device's size, 1170 pixels wide (025-FR-034).
 
 **Postconditions:**
-- The context file records the 390px viewport and the **Phone width** preset.
+- The context file records the **Phone width** preset and the iPhone 12 Pro device line.
 
 **Alternative flows:**
-- A1: The reviewer uses DevTools device mode instead; the context file records preset `none` and the viewport size the page reports (025-FR-033).
+- A1: The reviewer uses DevTools device mode with another device; the context file records preset `none`, "set by DevTools" and the size the page reports (025-FR-013, 025-FR-033). With the same device as the preset, it records the preset.
+- A2: The reviewer selects **Tablet width (768px)**; the device is the iPad Mini, 768 × 1024, pixel ratio 2, and the screenshot is 1536 pixels wide. A real iPad identifies as a Mac, so a site may show a tablet layout here that a real iPad would not (025-FR-012).
+- A3: The reviewer selects **Full width**; Erfana removes the emulation, restores its own browser identity and reloads once. A site that redirected the phone to a mobile address stays there (025-FR-012).
+- A4: The page asks before it may be left (a leave-page prompt). The reviewer chooses **Stay**; the old preset stays and nothing reloads (025-FR-058).
+- A5: Device mode cannot start; the tab shows the page at the preset width only, with the note **Width only**, and the context file says so (025-FR-012, 025-FR-033).
+- A6: The reviewer rotates the device: they select **Phone landscape (844px)** (or, from Tablet width, **Tablet landscape (1024px)**). Erfana turns the same device in place without reloading, as Chrome does: the page receives its orientation and resize events, its zoom, scroll and form contents stay, and pick mode ends without sending. The page is 844 × 390; a send records **Phone landscape**, the device line "iPhone 12 Pro, landscape, 844 × 390, …" and a screenshot 2532 pixels wide (2048 at Tablet landscape) (owner decision, 2026-11-27; 025-FR-012, 025-FR-033, 025-FR-034).
 
 **Error flows:**
 - E1: The capture cannot be written at step 3; no prompt is sent and an error toast names the reason (025-FR-046).
 
-**Traces to:** 025-FR-012, 025-FR-033, 025-FR-034, 025-FR-046
+**Traces to:** 025-FR-012, 025-FR-013, 025-FR-025, 025-FR-033, 025-FR-034, 025-FR-046
 
 ---
 

@@ -9,7 +9,7 @@
  * formatter's; steps 3–7 are the toolbar's, taken only when the scheme, the
  * whole registrable domain and the port still do not fit:
  *
- * 3. The zoom chip, Open in system browser and DevTools go into More.
+ * 3. Open in system browser and DevTools go into More (zoom is in the status bar, #508).
  * 4. Forward and Reload go into More; their keys keep working.
  * 5. The address bar's margins shrink to `--space-2`.
  * 6. The badge word collapses to its icon.

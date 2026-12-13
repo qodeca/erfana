@@ -9,7 +9,7 @@
  * drawer is ever opened. The page's own file in it decides: read-only for
  * comments (git conflicts, a comment with no end, 500 comments, too large,
  * not UTF-8, a link, gone) makes the mode unavailable. The toggle goes
- * `aria-disabled` with "Comment mode is unavailable: {reason}." as its
+ * `aria-disabled` with "Select mode is unavailable: {reason}." as its
  * tooltip; a mode that was on turns off and says the same sentence; asking
  * for it says it again. Existing comments stay reachable through the drawer.
  *
@@ -18,7 +18,7 @@
 import { useCallback, useEffect } from 'react'
 import type { CommentFileView } from '../../../../../../shared/ipc/comment-common-schema'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
-import { HTML_WORDS, MD_SURFACE_COPY } from '../../../Comments/commentCopyWords'
+import { HTML_WORDS } from '../../../Comments/commentCopyWords'
 
 /** Options for {@link usePreviewModeBlock}. */
 export interface PreviewModeBlockOptions {
@@ -40,7 +40,7 @@ export interface PreviewModeBlockOptions {
 
 /** What the panel does with the block. */
 export interface PreviewModeBlock {
-  /** The toggle's "Comment mode is unavailable: {reason}." while blocked, else `null`. */
+  /** The toggle's "Select mode is unavailable: {reason}." while blocked, else `null`. */
   readonly text: string | null
   /** `true` (and the sentence said) when the mode may not turn on now. */
   readonly refuse: () => boolean
@@ -69,7 +69,7 @@ export function pageBlockReason(files: readonly CommentFileView[]): string | nul
 export function usePreviewModeBlock(options: PreviewModeBlockOptions): PreviewModeBlock {
   const { live, filePath, readList, files, mode } = options
   const reason = pageBlockReason(files)
-  const text = reason === null ? null : MD_SURFACE_COPY.modeUnavailable(reason)
+  const text = reason === null ? null : HTML_WORDS.modeUnavailable(reason)
   const textRef = useLatestRef(text)
   const actions = useLatestRef({ turnOff: options.turnOff, announce: options.announce })
 

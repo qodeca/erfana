@@ -137,4 +137,86 @@ describe('LeavePageGuard', () => {
     other.guard.detach()
     expect(other.contents.listenerCount('will-prevent-unload')).toBe(1)
   })
+
+  it('#499 plan § 1.8 the outcome hears the prompt show and a Stay; Leave repeats with no stay', () => {
+    const { clock, contents, guard } = setup()
+    const outcome = { shown: vi.fn(), stay: vi.fn() }
+    const repeat = vi.fn()
+    guard.arm(repeat, outcome)
+    contents.unload()
+    expect(outcome.shown).toHaveBeenCalledTimes(1)
+    clock.advance(500)
+    guard.answer('lp', 'stay')
+    expect(outcome.stay).toHaveBeenCalledTimes(1)
+    expect(repeat).not.toHaveBeenCalled()
+
+    guard.arm(repeat, outcome)
+    contents.unload()
+    // did-stop-loading after the prompt shows keeps the answer's action.
+    contents.emit('did-stop-loading')
+    clock.advance(500)
+    guard.answer('lp', 'leave')
+    expect(repeat).toHaveBeenCalledTimes(1)
+    expect(outcome.stay).toHaveBeenCalledTimes(1)
+    expect(outcome.shown).toHaveBeenCalledTimes(2)
+  })
+
+  it('a close whose prompt shows is not forced at the timeout: the answer decides', () => {
+    const { clock, contents, forceClose, guard } = setup()
+    guard.closeByUser()
+    contents.unload()
+    // A second close while the prompt shows: its timer finds the row up and leaves the answer to the user.
+    guard.closeByUser()
+    clock.advance(LEAVE_CLOSE_TIMEOUT_MS)
+    expect(forceClose).not.toHaveBeenCalled()
+  })
+
+  it('#499 an outcome may leave out either hook, and an armed load may have none', () => {
+    const { clock, contents, guard } = setup()
+    const stayOnly = { stay: vi.fn() }
+    guard.arm(vi.fn(), stayOnly)
+    contents.unload()
+    clock.advance(500)
+    guard.answer('lp', 'stay')
+    expect(stayOnly.stay).toHaveBeenCalledTimes(1)
+
+    const shownOnly = { shown: vi.fn() }
+    guard.arm(vi.fn(), shownOnly)
+    contents.unload()
+    expect(shownOnly.shown).toHaveBeenCalledTimes(1)
+    clock.advance(500)
+    expect(() => guard.answer('lp', 'stay')).not.toThrow()
+
+    const repeat = vi.fn()
+    guard.arm(repeat)
+    contents.unload()
+    clock.advance(500)
+    guard.answer('lp', 'stay')
+    expect(repeat).not.toHaveBeenCalled()
+  })
+
+  it('#499 a disarm drops its own arm only: an unload then asks nothing, and a newer arm stays', () => {
+    const { contents, guard } = setup()
+    const outcome = { shown: vi.fn(), stay: vi.fn() }
+    const disarm = guard.arm(vi.fn(), outcome)
+    disarm()
+    contents.unload()
+    expect(outcome.shown).not.toHaveBeenCalled()
+
+    const older = guard.arm(vi.fn())
+    const newer = { shown: vi.fn() }
+    guard.arm(vi.fn(), newer)
+    older()
+    contents.unload()
+    expect(newer.shown).toHaveBeenCalledTimes(1)
+  })
+
+  it('#499 an armed load with no prompt tells its outcome nothing', () => {
+    const { contents, guard } = setup()
+    const outcome = { shown: vi.fn(), stay: vi.fn() }
+    guard.arm(vi.fn(), outcome)
+    contents.emit('did-navigate')
+    expect(contents.unload()).toBe(true)
+    expect(outcome.shown).not.toHaveBeenCalled()
+  })
 })

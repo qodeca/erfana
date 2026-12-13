@@ -58,6 +58,8 @@ export interface ElementFacts {
   readonly boxInView: Box | null
   readonly boxInFrame: Box
   readonly connected: boolean
+  /** The read was cut off before a freeze (plan D10): only the snapshot's facts; the context file says so. */
+  readonly notRead?: true
 }
 
 export interface FactsContext {

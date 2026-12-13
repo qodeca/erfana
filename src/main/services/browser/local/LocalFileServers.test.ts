@@ -228,6 +228,11 @@ describe('arms and the request gate', () => {
     servers.arm(url)
     now += ARM_LIFETIME_MS
     expect(consume(url)).toBe(false)
+    // #499: an arm whose load never started is dropped at once.
+    now -= ARM_LIFETIME_MS
+    servers.arm(url)
+    servers.disarm(`${url}#frag`)
+    expect(consume(url)).toBe(false)
   })
 
   it('ignores an arm for an address no server owns, or not a URL', () => {

@@ -137,7 +137,8 @@ test.describe('025-AC-029 picks inside frames', () => {
       const inner = kind.id === 'sandboxed' ? await twinButton(flow) : await flow.frameEval<Box>(kind.frames[kind.frames.length - 1], RECT('#frame-button'))
       const button = shift(inner, offset)
 
-      await flow.pickButton.click()
+      // Select mode stays on after each send (plan D24): turned on only when it is off.
+      if (!(await flow.state()).active) await flow.pickButton.click()
       await flow.waitForActive(true)
       // The button's left padding: the button itself, not its label.
       await hoverUntil(flow, { x: button.x + 3, y: button.y + 3 }, /^button#frame-button /, button, `${kind.id} outline`)
@@ -149,10 +150,11 @@ test.describe('025-AC-029 picks inside frames', () => {
       await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
       const before = await contextFiles(testProject.path)
       await flow.action('Explain').click()
-      await expect(flow.status).toContainText('Sent Explain to Terminal', { timeout: WAIT_MS })
+      await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
       const capture = await newCapture(testProject.path, before)
       expect(section(capture.text, 'Frame chain'), `${kind.id} frame chain`).toEqual(kind.origins)
-      await flow.waitForActive(false)
+      await expect(flow.actions).toHaveCount(0)
+      await flow.waitForActive(true)
     }
   })
 
@@ -325,7 +327,7 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
     await flow.eval(`document.getElementById('overlay').style.pointerEvents = 'auto'; 0`)
     await flow.key('Return')
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^div#covered · /)
+    await expect(flow.chip).toHaveText(/^div#covered, /)
     await expectCoveredByDiv(flow, testProject.path)
   })
 })

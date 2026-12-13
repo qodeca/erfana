@@ -13,15 +13,16 @@
  *
  * While an Erfana surface draws over the page (commit 19, ADR 0011), the
  * page's still image is drawn here (`StillImage`) and the surface – the
- * prompt-actions panel or the instruction dialog – over it (`overlay`). A
- * press on the still image outside the surface is `onStillPress` (the panel
- * closes, 025-FR-049), except the later presses of a double-click. In pick mode the frame turns lime – solid, or dashed
- * while keyboard focus is outside the tab (025-FR-065).
+ * Select menu (drawn in the portal root) or the prompt dialog – over it
+ * (`overlay`). A press on the still image outside the surface is
+ * `onStillPress`, except the later presses of a double-click. In Select mode the frame is a dashed violet edge – dotted
+ * while keyboard focus is outside the tab (025-FR-065, plan D21) – so it never reads as the solid page-focus ring.
  */
 import type { BrowserTabState } from '../../../stores/useBrowserTabStore'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { CertificatePage, CrashedPage, EmptyTabPage, LoadErrorPage } from './ErfanaPages'
 import { StillImage } from './StillImage'
+import { drawnPercent } from './browserMenus.logic'
 import type { TabStill } from '../../../stores/useBrowserStillStore'
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
 
@@ -40,7 +41,7 @@ export interface PageAreaProps {
   readonly still?: TabStill | null
   /** The picked element's box, outlined on a pick's still image. */
   readonly outline?: BrowserRect | null
-  /** Pick mode's frame: `on` (solid lime) or `away` (dashed, focus outside the tab). */
+  /** Select mode's frame: `on` (dashed violet) or `away` (dotted, focus outside the tab). */
   readonly pickFrame?: 'on' | 'away' | null
   /** The surface drawn over the still image. */
   readonly overlay?: React.ReactNode
@@ -139,11 +140,11 @@ export function PageArea({
             // React bubbles a portal's events through its React parents: a press in a menu the surface opened
             // (the target chooser, drawn in the portal root) is not a press on the still image (025-FR-030).
             const inDom = event.target instanceof Node && event.currentTarget.contains(event.target)
-            const onSurface = event.target instanceof Element && event.target.closest('.erf-brw-actions') !== null
+            const onSurface = event.target instanceof Element && event.target.closest('.erf-brw-select-surface') !== null
             if (inDom && !onSurface) onStillPress?.()
           }}
         >
-          <StillImage image={still.image} outline={still.source === 'pick' ? outline : null} zoomPercent={state?.zoomPercent ?? 100} />
+          <StillImage image={still.image} outline={still.source === 'pick' ? outline : null} zoomPercent={drawnPercent(state)} />
           {overlay}
         </div>
       )}

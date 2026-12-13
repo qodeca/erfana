@@ -87,6 +87,8 @@ export interface BrowserStill {
 
 interface TabHold {
   readonly holders: Set<string>
+  /** A picture is on screen and covers the page (set by a presented picture, cleared by the full release). */
+  covered: boolean
   /** Bumped by every new picture and every full release; an older capture is dropped. */
   generation: number
   cancelReturn: (() => void) | null
@@ -111,7 +113,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
   const entry = (tabId: string): TabHold => {
     let hold = tabs.get(tabId)
     if (hold === undefined) {
-      hold = { holders: new Set(), generation: 0, cancelReturn: null }
+      hold = { holders: new Set(), covered: false, generation: 0, cancelReturn: null }
       tabs.set(tabId, hold)
     }
     return hold
@@ -130,6 +132,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
     await deps.nextFrame()
     if (hold.generation !== generation || !hold.holders.has(holder)) return false
     deps.setCover(panel.panelId, true)
+    hold.covered = true
     return true
   }
 
@@ -138,6 +141,12 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
       const panel = deps.panelOf(tabId)
       if (panel === null || !panel.live) return false
       const hold = entry(tabId)
+      // A picture already covers the page (the pick's, or another surface's): share it. The page view is out of
+      // the window then, and Linux draws no frames for it, so a new capture would never answer (#506).
+      if (hold.covered && hold.holders.size > 0) {
+        hold.holders.add(holder)
+        return true
+      }
       hold.holders.add(holder)
       const generation = hold.generation
       let answer: StillResponse
@@ -164,6 +173,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
       const hold = tabs.get(tabId)
       if (hold === undefined || !hold.holders.delete(holder) || hold.holders.size > 0) return
       hold.generation++
+      hold.covered = false
       const panel = deps.panelOf(tabId)
       if (panel !== null) deps.setCover(panel.panelId, false)
       hold.cancelReturn?.()

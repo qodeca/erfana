@@ -50,7 +50,7 @@ readonly DAYS_20_YEARS=7305
 # as `.test`, so every fixture host is listed by name; `*.test` stays in the
 # list for clients (and future hosts) that do accept it.
 readonly VALID_HOSTS=(
-  '*.test' app.test other.test third.test staging.test auth.test github.test
+  '*.test' app.test m.app.test other.test third.test staging.test auth.test github.test
   react18.test react19.test hostile.test hostile-other.test
   notify.test geo.test camera.test mic.test screen.test clipboard.test
   midi.test usb.test fullscreen.test storage.test site-a.test site-b.test localhost

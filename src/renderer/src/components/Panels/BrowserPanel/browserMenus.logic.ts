@@ -7,11 +7,31 @@
  */
 import type { ContextActionRequest } from '../../../../../shared/ipc/browser-tab-bridge-types'
 import type { OriginPartsPayload } from '../../../../../shared/ipc/browser-tab-schema'
-import { WIDTH_PRESETS, type WidthPresetId } from '../../../../../shared/browser/widthPresets'
+import { presetChange, WIDTH_PRESETS, type PresetChange, type PresetChangeContext, type WidthPresetId } from '../../../../../shared/browser/widthPresets'
+import { DEVICE_PROFILES, type DeviceIdentityId } from '../../../../../shared/browser/deviceProfiles'
 import { ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from '../../../../../shared/browser/zoomSteps'
 import { hostText } from '../../../../../shared/browser/originFormat'
 
 export type ContextAction = ContextActionRequest['action']
+
+/**
+ * Where a point of the page view – view px from its top-left, as main sends a menu's point – lies in the window.
+ * At a width preset narrower than the page area (Phone, Tablet) the page view sits centred in the area, as the
+ * still image does (plan D12), so the point moves right by half the room left beside it.
+ *
+ * @param point - The point in the page view
+ * @param area - The page area's window position and width
+ * @param pageWidth - The page view's width in the same px (the still image's); a wider one fills the area
+ * @returns The point in the window
+ */
+export function pageViewPointInWindow(
+  point: { readonly x: number; readonly y: number },
+  area: { readonly left: number; readonly top: number; readonly width: number },
+  pageWidth: number
+): { x: number; y: number } {
+  const inset = (area.width - Math.min(pageWidth, area.width)) / 2
+  return { x: area.left + inset + point.x, y: area.top + point.y }
+}
 
 /** The page menu's item names (spec-fixed, deck *Items*). */
 export const CONTEXT_ACTION_LABELS: Readonly<Record<ContextAction, string>> = {
@@ -26,13 +46,13 @@ export const CONTEXT_ACTION_LABELS: Readonly<Record<ContextAction, string>> = {
   copyLinkAddress: 'Copy link address',
   copyImage: 'Copy image',
   openImageInNewTab: 'Open image in new tab',
-  pickThisElement: 'Pick this element',
+  pickThisElement: 'Select this element',
   inspect: 'Inspect'
 }
 
 /**
  * The hint beside a page-menu item (deck): ⌘[ ⌘] ⌘R ⌘C ⌘V ⌘A on macOS,
- * Alt+← Alt+→ Ctrl+R Ctrl+C Ctrl+V Ctrl+A elsewhere, Inspect F12. **Pick this
+ * Alt+← Alt+→ Ctrl+R Ctrl+C Ctrl+V Ctrl+A elsewhere, Inspect F12. **Select this
  * element has no hint** (M-35); link and image items have none.
  *
  * @param action - The item
@@ -112,15 +132,69 @@ export function linkHeader(origin: OriginPartsPayload | null): string | undefine
   return origin.scheme === 'mailto' ? 'mailto: link – opens your email app' : `${origin.scheme}: link – opens another app`
 }
 
-/** The page-width items of More (deck *Width presets*): label, and the reason line for Phone and Tablet. */
-export function widthPresetItems(): ReadonlyArray<{ id: WidthPresetId; label: string; reason?: string }> {
-  // Full first, as the deck orders the group.
-  const ordered = [...WIDTH_PRESETS].sort((a, b) => (a.id === 'full' ? -1 : b.id === 'full' ? 1 : 0))
-  return ordered.map(preset =>
-    preset.id === 'full'
-      ? { id: preset.id, label: preset.label }
-      : { id: preset.id, label: preset.label, reason: 'Width only – touch and mobile mode are in DevTools' }
-  )
+/** One page-width choice: its group is the identity it presents (`full` for Full width) – separators go between groups. */
+export interface WidthPresetItem {
+  readonly id: WidthPresetId
+  readonly label: string
+  readonly group: 'full' | DeviceIdentityId
+  readonly reason?: string
+}
+
+/** What each outcome of choosing a device preset says after the device's name (#499 addition, plan-landscape § 1.1). */
+const REASON_TAIL: Readonly<Record<PresetChange, string>> = {
+  reload: 'mobile, touch, reloads the page',
+  rotate: 'turns the device, no reload',
+  dormant: 'mobile, touch, applies to the next page',
+  joinReload: 'mobile, touch, joins the reload under way',
+  none: 'mobile, touch'
+}
+
+/**
+ * The page-width choices of the pick row's button and of More (deck *Width presets*): label, group, and for a
+ * device preset the reason line naming the Chrome device and what choosing it does now – read from
+ * `presetChange`, the rule main applies, so the line never promises another outcome (#499 addition, D9).
+ *
+ * @param current - The chosen preset (`state.widthPreset`)
+ * @param ctx - From the tab state: `reloading` is `presetReloading === true`, `dormant` is `erfanaPage !== null`
+ */
+export function widthPresetItems(current: WidthPresetId, ctx: PresetChangeContext): readonly WidthPresetItem[] {
+  // WIDTH_PRESETS is in menu order already: Full first, as the deck orders the group, rotation partners together.
+  return WIDTH_PRESETS.map(preset => {
+    if (preset.device === null) return { id: preset.id, label: preset.label, group: 'full' }
+    const profile = DEVICE_PROFILES[preset.device]
+    const reason = `${profile.deviceName} – ${REASON_TAIL[presetChange(current, preset.id, ctx)]}`
+    return { id: preset.id, label: preset.label, group: profile.identity, reason }
+  })
+}
+
+/**
+ * The shrink-to-fit scale (#497) in whole percent for the width preset
+ * button, or `null` when the page is drawn at its own size. Kept within
+ * 1–99, so a scaled page never reads "100%".
+ *
+ * @param fitScale - `state.fitScale`: below 1 while scaled, absent otherwise
+ *
+ * @example
+ * ```ts
+ * fitPercent(0.7234) // 72
+ * fitPercent(undefined) // null
+ * ```
+ */
+export function fitPercent(fitScale: number | undefined): number | null {
+  if (fitScale === undefined || !(fitScale > 0 && fitScale < 1)) return null
+  return Math.min(99, Math.max(1, Math.round(fitScale * 100)))
+}
+
+/**
+ * How large the page is drawn, in percent of its CSS px: its zoom times the
+ * shrink-to-fit scale (#497). The still image's outline and the pick panel's
+ * anchor use it.
+ *
+ * @param state - The tab's state, or `null` (100%)
+ */
+export function drawnPercent(state: { readonly zoomPercent: number; readonly fitScale?: number } | null): number {
+  if (state === null) return 100
+  return state.zoomPercent * (state.fitScale ?? 1)
 }
 
 /** Whether zoom can step further in `step`'s direction from `percent`. */

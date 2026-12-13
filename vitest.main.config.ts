@@ -725,8 +725,6 @@ export default defineConfig({
         'src/main/services/browser/page/loadFailureLog.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/main/services/browser/capture/pickDetails.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // measured 100/100/100/100
-        'src/main/services/browser/pick/pickFlash.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
       },
       exclude: [
         'node_modules/**',

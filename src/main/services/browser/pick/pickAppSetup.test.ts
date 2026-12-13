@@ -3,14 +3,17 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { fromId, createFromBitmap, logger, getSwitchValue, openBandWindow } = vi.hoisted(() => ({
+const { fromId, createFromBitmap, createFromBuffer, logger, getSwitchValue, openBandWindow, nativeTheme, getColor } = vi.hoisted(() => ({
+  nativeTheme: { inForcedColorsMode: false },
+  getColor: vi.fn((): string => '#0078d7ff'),
+  createFromBuffer: vi.fn(),
   fromId: vi.fn(),
   getSwitchValue: vi.fn(() => ''),
   openBandWindow: vi.fn(() => ({ draw: vi.fn(), hide: vi.fn(), destroy: vi.fn() })),
   createFromBitmap: vi.fn(() => ({ toPNG: () => Buffer.from([137, 80]) })),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }))
-vi.mock('electron', () => ({ app: { commandLine: { getSwitchValue } }, BrowserWindow: { fromId }, nativeImage: { createFromBitmap } }))
+vi.mock('electron', () => ({ app: { commandLine: { getSwitchValue } }, BrowserWindow: { fromId }, nativeImage: { createFromBitmap, createFromBuffer }, nativeTheme, systemPreferences: { getColor } }))
 vi.mock('./pickBandWindow', async (importOriginal) => ({ ...(await importOriginal<typeof import('./pickBandWindow')>()), openBandWindow }))
 vi.mock('../../LoggingService', () => ({ logger }))
 vi.mock('../../../ipc/browserTab/pick-handlers', () => ({ registerBrowserTabPickHandlers: vi.fn() }))
@@ -19,7 +22,7 @@ import { createManualClock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import type { BrowserTab } from '../BrowserTab'
 import { BrowserProjectTeardown } from '../browserProjectTeardown'
-import { bandOpener, encodePng, installBrowserPicks, registerPickSession } from './pickAppSetup'
+import { bandOpener, decodePng, encodePng, forcedHighlight, installBrowserPicks, registerPickSession } from './pickAppSetup'
 import { FakePickCdp } from './__test-helpers__/fakePickCdp'
 
 function session() {
@@ -30,10 +33,49 @@ function session() {
 describe('pickAppSetup', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  describe('forcedHighlight (#507 D4)', () => {
+    const platform = process.platform
+    const setPlatform = (value: NodeJS.Platform): void => void Object.defineProperty(process, 'platform', { value, configurable: true })
+    afterEach(() => {
+      setPlatform(platform)
+      nativeTheme.inForcedColorsMode = false
+    })
+
+    it('is the system highlight colour only on Windows with forced colours on', () => {
+      setPlatform('win32')
+      expect(forcedHighlight()).toBeNull()
+      expect(getColor).not.toHaveBeenCalled()
+      nativeTheme.inForcedColorsMode = true
+      expect(forcedHighlight()).toBe('#0078d7ff')
+      expect(getColor).toHaveBeenCalledWith('highlight')
+      setPlatform('darwin')
+      expect(forcedHighlight()).toBeNull()
+    })
+
+    it('a failed read draws the product colours', () => {
+      setPlatform('win32')
+      nativeTheme.inForcedColorsMode = true
+      getColor.mockImplementationOnce(() => {
+        throw new Error('unsupported')
+      })
+      expect(forcedHighlight()).toBeNull()
+    })
+  })
+
   it('encodes a BGRA bitmap as PNG through Electron', () => {
     const data = new Uint8Array(16)
     expect(encodePng({ data, width: 2, height: 2 })).toEqual(new Uint8Array([137, 80]))
     expect(createFromBitmap).toHaveBeenCalledWith(expect.any(Buffer), { width: 2, height: 2 })
+  })
+
+  it('#499 decodes the device-size PNG to a BGRA bitmap, and refuses an empty or a short one', () => {
+    const image = (width: number, height: number, bytes: number, empty = false) => ({ getSize: () => ({ width, height }), isEmpty: () => empty, toBitmap: () => Buffer.alloc(bytes) })
+    createFromBuffer.mockReturnValueOnce(image(2, 3, 24))
+    expect(decodePng(new Uint8Array([137, 80]))).toMatchObject({ width: 2, height: 3, data: expect.any(Uint8Array) })
+    createFromBuffer.mockReturnValueOnce(image(0, 0, 0, true))
+    expect(decodePng(new Uint8Array([1]))).toBeNull()
+    createFromBuffer.mockReturnValueOnce(image(2, 3, 20))
+    expect(decodePng(new Uint8Array([1]))).toBeNull()
   })
 
   it('registers the pick channels over the lazily reached tab service, and follows the project for expiry', () => {

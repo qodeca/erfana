@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+/**
+ * Device mode in a built-in browser tab (#499): the parity golden, choosing a
+ * preset and waiting until it applied, the device hook's state, and the
+ * comparisons the device specs share. Condition-based waits only.
+ */
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { expect, type ElectronApplication } from '@playwright/test'
+import type { DeviceModeSnapshot } from '../../src/main/services/browser/page/pageDeviceModeTypes'
+import type { BrowserTabPage } from './browser-tab.page'
+import { testHook, type BrowserPagePage, type DeviceProbeReading } from './browser-page.page'
+
+export type DevicePreset = 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape'
+export type Preset = DevicePreset | 'full'
+
+/** The identity each preset presents: a landscape preset presents its portrait device's (025-NFR-001). */
+const IDENTITY_OF: Readonly<Record<Preset, 'desktop' | 'phone' | 'tablet'>> = {
+  full: 'desktop',
+  phone: 'phone',
+  phoneLandscape: 'phone',
+  tablet: 'tablet',
+  tabletLandscape: 'tablet'
+}
+
+const WAIT_MS = 15_000
+
+/** One device's part of `fixtures/browser/device-parity.golden.json`. */
+export interface GoldenDevice {
+  deviceName: string
+  probe: { first: DeviceProbeReading; load: DeviceProbeReading }
+  frame: { first: DeviceProbeReading; load: DeviceProbeReading }
+  worker: { userAgent: string; userAgentData: DeviceProbeReading['userAgentData'] }
+  noViewport: { clientWidth: number; innerWidth: number; visualViewportScale: number }
+  safeArea: DeviceProbeReading['safeArea']
+  headers: Record<string, Record<string, string>>
+}
+
+export interface Golden {
+  provenance: { electron: string; chromium: string; displayScale: number }
+  devices: Record<DevicePreset, GoldenDevice>
+}
+
+/** The parity golden recorded from Chrome DevTools' own device mode (`npm run record:device-parity`). */
+export function readGolden(): Golden {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'browser', 'device-parity.golden.json'), 'utf8')) as Golden
+}
+
+/** `PageDeviceMode.snapshot()` through the device hook. */
+export type DeviceState = DeviceModeSnapshot
+
+export function deviceState(app: ElectronApplication, tabId: string): Promise<DeviceState> {
+  return testHook<DeviceState>(app, 'device', 'deviceState', tabId)
+}
+
+/** The user agent the tab presents at `preset`. */
+export async function presetUserAgent(app: ElectronApplication, preset: Preset): Promise<string> {
+  const identity = await testHook<{ userAgent: string }>(app, 'device', 'identity', IDENTITY_OF[preset])
+  return identity.userAgent
+}
+
+/**
+ * Choose `preset` and wait until it applied and the page in the tab, loaded
+ * again (or applied in place), reports its user agent and finished loading.
+ */
+export async function applyPreset(tabs: BrowserTabPage, page: BrowserPagePage, preset: Preset): Promise<void> {
+  const ua = await presetUserAgent(tabs.app, preset)
+  await tabs.choosePreset(page.tabId, preset)
+  await expect
+    .poll(async () => {
+      const state = await deviceState(tabs.app, page.tabId)
+      return state.applied === preset && state.pending === null
+    }, { timeout: WAIT_MS, message: `${preset} applied` })
+    .toBe(true)
+  await page.waitFor(`navigator.userAgent === ${JSON.stringify(ua)} && document.readyState === 'complete'`, `the page at ${preset}`)
+}
+
+/**
+ * The settle point of a change applied in place (#499 addition, plan-landscape § 8.2 "Settle protocol"): the
+ * tab has `preset` applied with nothing pending, and the verify of the current generation answered and
+ * matched. Returns that state.
+ */
+export async function settleInPlace(app: ElectronApplication, tabId: string, preset: Preset): Promise<DeviceState> {
+  await expect
+    .poll(async () => {
+      const s = await deviceState(app, tabId)
+      return s.applied === preset && s.pending === null && s.lastVerify !== null && s.lastVerify.generation === s.generation && s.lastVerify.match
+    }, { timeout: WAIT_MS, message: `${preset} applied in place and verified` })
+    .toBe(true)
+  return deviceState(app, tabId)
+}
+
+/**
+ * One more round trip after the settle point: two task turns and a probe read in the page, then one more
+ * snapshot read – so an event or a request still in flight has landed before the second look. Task turns
+ * (a `MessageChannel` ping), not animation frames: frames do not run while the test window is occluded.
+ */
+export async function secondRoundTrip(app: ElectronApplication, page: BrowserPagePage): Promise<DeviceState> {
+  await page.eval(`new Promise((resolve) => {
+    const turn = (next) => { const channel = new MessageChannel(); channel.port1.onmessage = next; channel.port2.postMessage(0) }
+    turn(() => turn(() => resolve(JSON.stringify(window.__deviceProbe ? window.__deviceProbe.collect() : null))))
+  })`)
+  return deviceState(app, page.tabId)
+}
+
+/** `presentedIdentity('desktop')`, read from the app through the device hook (025-FR-024). */
+export interface DesktopIdentity {
+  userAgent: string
+  userAgentMetadata: { brands: Array<{ brand: string; version: string }>; platform: string; mobile: boolean }
+}
+
+export function desktopIdentity(app: ElectronApplication): Promise<DesktopIdentity> {
+  return testHook<DesktopIdentity>(app, 'device', 'identity', 'desktop')
+}
+
+/** `reading` shows Erfana's desktop identity: its user agent and, on a secure page, its client-hint data. */
+export function expectDesktopReading(where: string, reading: Pick<DeviceProbeReading, 'userAgent' | 'userAgentData'>, desktop: DesktopIdentity): void {
+  expect(reading.userAgent, `${where}: navigator.userAgent`).toBe(desktop.userAgent)
+  expect(reading.userAgentData, `${where}: navigator.userAgentData`).toEqual({
+    brands: desktop.userAgentMetadata.brands,
+    mobile: false,
+    platform: desktop.userAgentMetadata.platform
+  })
+}
+
+/** The touch values a device probe reports (`device/probe.js`), read on any page now. */
+export type TouchValues = Pick<DeviceProbeReading, 'maxTouchPoints' | 'ontouchstart' | 'media'>
+
+export function touchValues(page: BrowserPagePage): Promise<TouchValues> {
+  return page.eval<TouchValues>(`(() => {
+    const choice = (feature, values) => values.find((v) => matchMedia('(' + feature + ': ' + v + ')').matches) ?? null
+    return {
+      maxTouchPoints: navigator.maxTouchPoints,
+      ontouchstart: 'ontouchstart' in window,
+      media: {
+        pointer: choice('pointer', ['coarse', 'fine', 'none']),
+        anyPointer: choice('any-pointer', ['coarse', 'fine', 'none']),
+        hover: choice('hover', ['hover', 'none']),
+        anyHover: choice('any-hover', ['hover', 'none']),
+        orientation: choice('orientation', ['portrait', 'landscape'])
+      }
+    }
+  })()`)
+}
+
+/** The page's touch values equal the golden's for `preset` (pick mode off). */
+export async function expectGoldenTouch(page: BrowserPagePage, preset: DevicePreset, where: string): Promise<void> {
+  const golden = readGolden().devices[preset].probe.load
+  const want: TouchValues = { maxTouchPoints: golden.maxTouchPoints, ontouchstart: golden.ontouchstart, media: golden.media }
+  await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(want)
+}
+
+/** `reading` equals the golden one, `navigator.platform` (recorded as `$host`) aside, which must be `hostPlatform`. */
+export function expectGoldenReading(where: string, reading: DeviceProbeReading, golden: DeviceProbeReading, hostPlatform: string): void {
+  const { platform, ...rest } = reading
+  const { platform: goldenPlatform, ...goldenRest } = golden
+  expect(goldenPlatform, `${where}: the golden records the host platform`).toBe('$host')
+  expect(platform, `${where}: navigator.platform stays the host's`).toBe(hostPlatform)
+  expect(rest, where).toEqual(goldenRest)
+}

@@ -25,6 +25,16 @@
  *   .erf-picker-owned     the lime top edge on a surface that answers the pick
  *                         (prompt-actions panel, instruction dialog)
  *
+ * Select mode (#507, 2026-12-12) – one mechanic in the browser, the Markdown
+ * preview and the HTML preview – replaces the parts above for picking:
+ *   .erf-select-outline   a 2px --color-brand-violet-active line just outside
+ *                         the border box, with a --color-brand-violet-muted fill
+ *                         over the box; the same in all three tabs
+ *   .erf-select-frame     the browser's page frame in Select mode: 2px dashed
+ *                         violet-active in the gutter (--away: dotted)
+ * The older parts stay for the history screens that still draw them
+ * (docs/designs/browser/prompt-actions.html, picking.html).
+ *
  * Positions are the component's (it measures the element); this file draws.
  * The two-tone outline is allowed by the Focus card only for the comment
  * overlay today – extending it here is browser note OD-2, an owner call.
@@ -133,6 +143,35 @@
   border-block-start: var(--border-width-thick) solid var(--color-accent-secondary);
 }
 
+/* ---------- Select mode (#507) ---------- */
+
+/* The hovered or held element in Select mode, in every tab. The line is the
+   pressed brand violet, 2px, drawn just outside the border box (outline at
+   offset 0), so the element's own edge stays visible inside it; the muted
+   violet fill covers the box. One colour, not two tones: the owner chose one
+   look for all three tabs (2026-12-12). It clears 3:1 on white and black
+   pages and falls below it on mid-tone and violet pages – measured on the
+   Element picker card and accepted as a recorded loss. */
+.erf-select-outline {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  outline: var(--border-width-thick) solid var(--color-brand-violet-active);
+  outline-offset: 0;
+  background: var(--color-brand-violet-muted);
+}
+
+/* The browser's page frame while Select mode owns the keys: dashed, so it
+   differs from the Focus card's solid page ring by shape as well as by
+   meaning. Same gutter and offset as the ring, so the page never resizes. */
+.erf-select-frame {
+  outline: var(--border-width-thick) dashed var(--color-brand-violet-active);
+  outline-offset: var(--space-1);
+}
+
+/* Select mode on, focus outside the tab: dotted. */
+.erf-select-frame--away { outline-style: dotted; }
+
 /* ---------- user settings ---------- */
 
 /* Forced colours: box-shadow and fills are dropped, so the outline is drawn as
@@ -160,4 +199,8 @@
   .erf-picker-label__size { color: HighlightText; }
   .erf-picker-frame { outline-color: Highlight; outline-style: dashed; }
   .erf-picker-frame--away { outline-style: dotted; }
+  /* Select mode: the line takes Highlight and the fill goes, as the system
+     drops it anyway; the frame keeps its dash in Highlight. */
+  .erf-select-outline { outline-color: Highlight; background: none; }
+  .erf-select-frame { outline-color: Highlight; }
 }

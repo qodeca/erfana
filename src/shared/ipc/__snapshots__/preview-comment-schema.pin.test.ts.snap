@@ -262,6 +262,30 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
           ],
           "type": "object",
         },
+        "promptFacts": {
+          "additionalProperties": false,
+          "properties": {
+            "cut": {
+              "const": true,
+              "type": "boolean",
+            },
+            "domPath": {
+              "maxLength": 512,
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\)(?: > [A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\))*$",
+              "type": "string",
+            },
+            "outerHtml": {
+              "maxLength": 4000,
+              "type": "string",
+            },
+          },
+          "required": [
+            "domPath",
+            "outerHtml",
+          ],
+          "type": "object",
+        },
         "runtime": {
           "additionalProperties": false,
           "properties": {
@@ -468,6 +492,7 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
       "a showing step names its element by token, and only it does",
       "only a showing step reaches an added element",
       "a runtime element is described below a tokened ancestor",
+      "only a menu pick carries prompt facts",
       "(no message)",
       "too long",
       "too long",
@@ -590,6 +615,34 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
       "required": [
         "x",
         "y",
+      ],
+      "type": "object",
+    },
+    "refinements": [],
+  },
+  "CommentPromptFactsSchema": {
+    "jsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "cut": {
+          "const": true,
+          "type": "boolean",
+        },
+        "domPath": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\)(?: > [A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\))*$",
+          "type": "string",
+        },
+        "outerHtml": {
+          "maxLength": 4000,
+          "type": "string",
+        },
+      },
+      "required": [
+        "domPath",
+        "outerHtml",
       ],
       "type": "object",
     },
@@ -1033,6 +1086,25 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           ],
           "type": "object",
         },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "const": "select-menu",
+              "type": "string",
+            },
+            "panelId": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string",
+            },
+          },
+          "required": [
+            "panelId",
+            "command",
+          ],
+          "type": "object",
+        },
       ],
     },
     "refinements": [],
@@ -1076,6 +1148,17 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
               ],
               "type": "string",
             },
+            "openThreadKeys": {
+              "items": {
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[\\w-]+$",
+                "type": "string",
+              },
+              "maxItems": 500,
+              "minItems": 1,
+              "type": "array",
+            },
             "panelId": {
               "maxLength": 256,
               "minLength": 1,
@@ -1098,6 +1181,30 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
               "required": [
                 "x",
                 "y",
+              ],
+              "type": "object",
+            },
+            "promptFacts": {
+              "additionalProperties": false,
+              "properties": {
+                "cut": {
+                  "const": true,
+                  "type": "boolean",
+                },
+                "domPath": {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\)(?: > [A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\))*$",
+                  "type": "string",
+                },
+                "outerHtml": {
+                  "maxLength": 4000,
+                  "type": "string",
+                },
+              },
+              "required": [
+                "domPath",
+                "outerHtml",
               ],
               "type": "object",
             },
@@ -1416,6 +1523,8 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "a draft comes with its key and its target",
       "words come with a draft",
       "a reason comes only without a draft",
+      "only a menu carries prompt facts",
+      "only a menu names threads to open",
       "a range inside the text",
     ],
   },
@@ -3055,6 +3164,30 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           ],
           "type": "object",
         },
+        "promptFacts": {
+          "additionalProperties": false,
+          "properties": {
+            "cut": {
+              "const": true,
+              "type": "boolean",
+            },
+            "domPath": {
+              "maxLength": 512,
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\)(?: > [A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\))*$",
+              "type": "string",
+            },
+            "outerHtml": {
+              "maxLength": 4000,
+              "type": "string",
+            },
+          },
+          "required": [
+            "domPath",
+            "outerHtml",
+          ],
+          "type": "object",
+        },
         "runtime": {
           "additionalProperties": false,
           "properties": {
@@ -3261,6 +3394,7 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "a showing step names its element by token, and only it does",
       "only a showing step reaches an added element",
       "a runtime element is described below a tokened ancestor",
+      "only a menu pick carries prompt facts",
       "(no message)",
       "too long",
       "too long",
@@ -3476,6 +3610,34 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "required": [
         "x",
         "y",
+      ],
+      "type": "object",
+    },
+    "refinements": [],
+  },
+  "CommentPromptFactsSchema": {
+    "jsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "cut": {
+          "const": true,
+          "type": "boolean",
+        },
+        "domPath": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\)(?: > [A-Za-z][A-Za-z0-9-]*(?:#(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)?(?:\\.(?:[A-Za-z0-9_-]|\\\\[!-\\/:-@\\[-\\x60{-~]|\\\\[0-9a-fA-F]{1,6} |[^\\x00-\\x7F\\p{C}\\p{Z}])+)*:nth-of-type\\([1-9]\\d{0,5}\\))*$",
+          "type": "string",
+        },
+        "outerHtml": {
+          "maxLength": 4000,
+          "type": "string",
+        },
+      },
+      "required": [
+        "domPath",
+        "outerHtml",
       ],
       "type": "object",
     },

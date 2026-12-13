@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
+import { ANNOUNCE_OFF, ANNOUNCE_ON } from '../../../../shared/selectMode/selectModeCopy'
 import { CommentUnavailableReasonSchema } from '../../../../shared/ipc/preview-comment-schema'
 import { bannedHtmlWords, bannedMarkdownWords } from './__test-utils__/commentWordBans'
 import { COPY, DRAWER_COPY, IDENTITY_COPY, SETTINGS_COPY, TOOL_COPY } from './commentCopy'
@@ -56,6 +57,9 @@ const FIELDS: { readonly [K in keyof CommentWords]: (words: CommentWords) => str
   noTarget: words => words.noTarget.reason,
   pinsOff: words => words.pinsOff,
   modeOn: words => words.modeOn,
+  modeOff: words => words.modeOff,
+  modeUnavailable: words => words.modeUnavailable('notes.md is read-only.'),
+  turnOnMode: words => words.turnOnMode,
   reasonText: words => REASONS.filter(reason => !FORCED_REASONS.has(reason)).map(reason => words.reasonText(reason, FILE)).join(' | '),
   unavailableText: words =>
     CommentUnavailableReasonSchema.options.filter(reason => !FORCED_UNAVAILABLE.has(reason)).map(words.unavailableText).join(' | '),
@@ -134,9 +138,22 @@ const HTML_ONLY: ReadonlySet<string> = new Set([
 ])
 
 describe('the two word tables', () => {
+  // #507 S8c: the mode's fields no longer stand apart – both previews say Select mode.
   it('024-AC-007 D-04 every field is one template: only the {kind} word differs', () => {
     for (const [key, read] of Object.entries(FIELDS)) {
       expect(asHtml(read(MARKDOWN_WORDS)), key).toBe(read(HTML_WORDS))
+    }
+  })
+
+  it('#507 S8b S8c: the mode fields name Select mode in both previews, with the same words', () => {
+    expect(asHtml(MARKDOWN_WORDS.drawerNone)).toBe(HTML_WORDS.drawerNone)
+    for (const words of [MARKDOWN_WORDS, HTML_WORDS]) {
+      expect(words.modeOn).toBe(ANNOUNCE_ON)
+      expect(words.modeOff).toBe(ANNOUNCE_OFF)
+      expect(words.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
+      expect(words.modeUnavailable('notes.md is read-only.')).toBe('Select mode is unavailable: notes.md is read-only.')
+      expect(words.turnOnMode).toBe('Turn on Select mode')
+      expect(`${words.drawerNone} ${words.modeOn} ${words.modeOff} ${words.turnOnMode}`).not.toMatch(/comment mode/i)
     }
   })
 
@@ -216,13 +233,18 @@ describe('what each preview shows (024-AC-008)', () => {
     const shown = [...shared, ...wordTableStrings(MARKDOWN_WORDS, 'paragraph'), ['SETTINGS_COPY.markdownFlagHint', SETTINGS_COPY.markdownFlagHint]]
     const offenders = shown
       .filter(([name]) => !HTML_ONLY.has(name))
+      // #507: Select mode's on-sentence is the same in all three tabs (plan S1, D20), "element" included.
+      .filter(([, text]) => text !== ANNOUNCE_ON)
       .flatMap(([name, text]) => bannedMarkdownWords(text).map(word => `${name}: ${word} – "${text}"`))
     expect(offenders).toEqual([])
   })
 
   it('no HTML string shown holds a banned word', () => {
     const shown = [...shared, ...wordTableStrings(HTML_WORDS, 'section')]
-    const offenders = shown.flatMap(([name, text]) => bannedHtmlWords(text).map(word => `${name}: ${word} – "${text}"`))
+    const offenders = shown
+      // #507 S8c: the same exception as the Markdown table – Select mode's on-sentence is one sentence in all three tabs.
+      .filter(([, text]) => text !== ANNOUNCE_ON)
+      .flatMap(([name, text]) => bannedHtmlWords(text).map(word => `${name}: ${word} – "${text}"`))
     expect(offenders).toEqual([])
   })
 

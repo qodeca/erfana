@@ -29,6 +29,10 @@ export interface CommentOverlayTheme {
   readonly space2: string
   readonly space4: string
   readonly leading: string
+  /** The Select mode outline's line (issue #507). */
+  readonly select: string
+  /** The Select mode outline's translucent fill (issue #507). */
+  readonly selectFill: string
 }
 
 /** The theme every frame gets. */
@@ -48,11 +52,23 @@ export const COMMENT_OVERLAY_THEME: CommentOverlayTheme = Object.freeze({
   space1: '2px', // --space-1
   space2: '4px', // --space-2
   space4: '8px', // --space-4
+  select: '#7680ff', // --color-brand-violet-active
+  selectFill: 'rgba(160, 168, 255, 0.2)', // --color-brand-violet-muted
   leading: '1.375' // --leading-snug
 })
 
-/** The accent as red, green, blue: what the fresh still's ring check looks for. */
-export function accentRgb(theme: CommentOverlayTheme = COMMENT_OVERLAY_THEME): readonly [number, number, number] {
-  const hex = theme.accent.replace('#', '')
+/** `#rrggbb` as red, green, blue. */
+function rgbOf(colour: string): readonly [number, number, number] {
+  const hex = colour.replace('#', '')
   return [0, 2, 4].map(at => Number.parseInt(hex.slice(at, at + 2), 16)) as unknown as readonly [number, number, number]
+}
+
+/** The accent as red, green, blue. */
+export function accentRgb(theme: CommentOverlayTheme = COMMENT_OVERLAY_THEME): readonly [number, number, number] {
+  return rgbOf(theme.accent)
+}
+
+/** The Select mode line as red, green, blue: what the fresh still's ring check looks for (issue #507). */
+export function selectRgb(theme: CommentOverlayTheme = COMMENT_OVERLAY_THEME): readonly [number, number, number] {
+  return rgbOf(theme.select)
 }

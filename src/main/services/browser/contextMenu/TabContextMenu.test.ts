@@ -79,7 +79,7 @@ describe('TabContextMenu', () => {
     expect(events).toEqual([])
   })
 
-  it('offers Back, Forward and Pick this element when they apply', () => {
+  it('offers Back, Forward and Select this element when they apply', () => {
     const { contents, open } = setup({ pick: true })
     contents.back = true
     contents.forward = true

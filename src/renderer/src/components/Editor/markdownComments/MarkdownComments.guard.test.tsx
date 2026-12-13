@@ -18,7 +18,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { MARKDOWN_WORDS, MD_SURFACE_COPY } from '../../Comments/commentCopyWords'
 import { TABINDEX_MARKER } from '../../Comments/overlay/commentContentAttrs'
 import { SELECTION_BUTTON_DELAY_MS } from '../../Comments/overlay/useSelectionComments'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const SITE = 'https://example.com/'
 const DOC = ['# Plan', '', `Read [the brief](${SITE}) first.`, '', '- Freeze the API.', '- Run the load test.', ''].join('\n')
@@ -113,7 +113,7 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
   it('OVL-G-01 / D-06: a pointer pick is the pick – the block takes the host’s tabindex and focus, and gets it back when the window closes', async () => {
     const user = await ready()
     await user.click(modeTool())
-    await user.click(paragraph())
+    await addCommentOn(user, paragraph())
     expect(paragraph()).toHaveAttribute(TABINDEX_MARKER)
     const field = await screen.findByTestId('comment-new-field')
     await waitFor(() => expect(field).toHaveFocus())

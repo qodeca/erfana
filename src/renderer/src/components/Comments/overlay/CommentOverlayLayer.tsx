@@ -44,6 +44,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
+import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
 import { modeTabMovesAway } from '../../../../../shared/comments/overlayCore/reveal'
 import { renderIcon } from '../../../utils/iconRegistry'
 import { TEST_IDS } from '../../../constants/testids'
@@ -65,6 +66,8 @@ export interface CommentOverlayLayerProps {
   /** The preview's scrolling content: a size change moves the icons. */
   readonly content: HTMLElement | null
   readonly mode: boolean
+  /** Where focus is while the mode is on: the mode tab's words follow it (#507 D20); `'page'` by default. */
+  readonly place?: SelectModePlace
   readonly showIcons: boolean
   readonly outlined: HTMLElement | null
   readonly placements: readonly ThreadPlacement[]
@@ -319,7 +322,10 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
   }, [content])
 
   const tab = mode
-    ? MD_SURFACE_COPY.modeTab(outlined === null ? null : { noun: targetNounOf(adapter, outlined), line: adapter.lineOf(outlined) })
+    ? MD_SURFACE_COPY.modeTab(
+        outlined === null ? null : { noun: targetNounOf(adapter, outlined), line: adapter.lineOf(outlined) },
+        props.place
+      )
     : null
 
   return (

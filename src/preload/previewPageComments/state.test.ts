@@ -52,7 +52,9 @@ describe('DEFAULT_THEME', () => {
     space1: '--space-1',
     space2: '--space-2',
     space4: '--space-4',
-    leading: '--leading-snug'
+    leading: '--leading-snug',
+    select: '--color-brand-violet-active',
+    selectFill: '--color-brand-violet-muted'
   }
 
   it.each(Object.entries(mapping))('%s mirrors %s', (key, cssName) => {
@@ -221,5 +223,26 @@ describe('parseCommentState', () => {
 
   it('starts idle', () => {
     expect(IDLE_STATE).toEqual({ mode: false, commentable: false, showIcons: false, icons: [], theme: DEFAULT_THEME })
+  })
+})
+
+describe('commentState zoom (#507 D3)', () => {
+  it('carries the page zoom factor main sends, so the outline line can be 2px / zoom', () => {
+    expect(parseCommentState({ mode: true, theme: DEFAULT_THEME, zoom: 1.44 })?.zoom).toBe(1.44)
+    expect(parseCommentState({ mode: true, commentable: true, theme: DEFAULT_THEME, zoom: 0.5 })?.zoom).toBe(0.5)
+  })
+
+  it('drops a zoom that is not a factor in range, so the page assumes 100 %', () => {
+    for (const zoom of [0, -1, 0.05, 11, Number.NaN, Number.POSITIVE_INFINITY, '1.2', null, {}]) {
+      expect(parseCommentState({ mode: true, theme: DEFAULT_THEME, zoom })).not.toHaveProperty('zoom')
+    }
+    expect(parseCommentState({ mode: true, theme: DEFAULT_THEME })).not.toHaveProperty('zoom')
+  })
+
+  it('takes the Select colours from main, and refuses a value that is not a plain colour', () => {
+    const theme = parseCommentState({ mode: true, theme: { ...DEFAULT_THEME, select: '#123456', selectFill: 'rgba(1, 2, 3, 0.5)' } })?.theme
+    expect(theme).toMatchObject({ select: '#123456', selectFill: 'rgba(1, 2, 3, 0.5)' })
+    const bad = parseCommentState({ mode: true, theme: { ...DEFAULT_THEME, select: 'var(--x)', selectFill: 'url(x)' } })?.theme
+    expect(bad).toMatchObject({ select: DEFAULT_THEME.select, selectFill: DEFAULT_THEME.selectFill })
   })
 })

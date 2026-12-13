@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser, renderer chrome (spec 025 commit 18): the strip rows
- * (pop-up blocked, leave page), the address-bar chips, the find row, More and
+ * (pop-up blocked, leave page), the status bar's zoom and pop-up buttons (#508), the find row, More and
  * its dialogs, the page right-click menu, the Erfana pages (load error,
  * certificate, crashed), the popup's origin strip and File › New browser tab.
  *
@@ -70,46 +70,13 @@ async function centre(panel: BrowserPanelUi, selector: string): Promise<{ x: num
 }
 
 /** The zoom chip at the end of the address bar. */
-const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.chips.getByRole('button', { name: /% zoom, reset to 100%$/ })
+const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.statusBar.getByRole('button', { name: /% zoom, reset to 100%$/ })
 
-/**
- * Wait until main's tab state holds `percent`, then until the row shows it, and
- * return where. Main's state first, so a lost key fails here and is not mistaken
- * for a hidden chip. When the address needs the room, fold step 3 moves the zoom
- * chip into More (navFold.logic.ts), and that can happen at any level: the chip's
- * own width is what tips the fold. On Linux CI it hit at 125% (2026-11-08,
- * data-fold="3") and at 110% (run 49044122365: no chip, the row without DevTools
- * and Open in system browser). The fold is measured after the chip appears, so
- * this waits for one of the two places to settle before it reads either.
- *
- * Each poll reads without waiting: a folded chip is `display: none`, so its role
- * locator stops matching, and an auto-waiting read (`textContent`) that starts
- * just before the fold blocks the whole poll until it times out without ever
- * reading `data-fold` again (run 49061549621, 110%).
- */
-async function expectZoomShown(window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip' | 'more'> {
+/** Main's tab state first, then the zoom button in the status bar (#508: no fold moves it into More any more). */
+async function expectZoomShown(_window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip'> {
   await panel.waitForState({ zoomPercent: percent })
-  const chip = zoomChipOf(panel)
-  const nav = panel.root.locator('.erf-brw-nav').first()
-  let where = ''
-  await expect
-    .poll(
-      async () => {
-        const fold = ((await nav.getAttribute('data-fold')) ?? '').split(/\s+/)
-        if (fold.includes('3')) where = 'more'
-        else if ((await chip.allTextContents()).includes(`${percent}%`)) where = 'chip'
-        else where = ''
-        return where
-      },
-      { timeout: WAIT_MS, message: `${percent}% shows on the zoom chip or, folded, in More` }
-    )
-    .not.toBe('')
-  if (where === 'chip') return 'chip'
-  await panel.tool('More').click()
-  await expect(panel.menu('More').getByRole('menuitem', { name: new RegExp(`^Zoom: ${percent}% – reset`) })).toBeVisible({ timeout: WAIT_MS })
-  await window.keyboard.press('Escape')
-  await expect(panel.menu('More')).toHaveCount(0, { timeout: WAIT_MS })
-  return 'more'
+  await expect(zoomChipOf(panel)).toHaveText(`${percent}%`, { timeout: WAIT_MS })
+  return 'chip'
 }
 
 /** Record what `shell.openExternal` is asked to open, instead of opening it. */
@@ -146,8 +113,8 @@ test.describe('built-in browser tab chrome', () => {
     await expect(row).toBeVisible({ timeout: WAIT_MS })
     await expect(row).toHaveAccessibleName(/^Pop-up blocked – .+ tried to open a new tab or window\.$/)
     await expect(row.getByRole('button', { name: 'Always allow for this site', exact: true })).toBeVisible()
-    // The prompt and its answers are in the strip; the toolbar holds only the chip that points at it.
-    const chip = panel.chips.getByRole('button', { name: 'Pop-up blocked, show options' })
+    // The prompt and its answers are in the strip; the status bar holds only the button that points at it (#508).
+    const chip = panel.statusBar.getByRole('button', { name: 'Pop-up blocked – go to the pop-up row' })
     await expect(chip).toBeVisible()
     await expect(panel.navigation.getByRole('button', { name: /^(Allow once|Always allow for this site|Dismiss)$/ })).toHaveCount(0)
     await shot(windowWithTestProject, 'strip-popup-blocked')
@@ -295,10 +262,14 @@ test.describe('built-in browser tab chrome', () => {
     await expect(panel.findRow).toHaveCount(0)
 
     await page.waitForInputReady()
+    const zoomChip = zoomChipOf(panel)
     await page.key('=', [MOD])
     await expectZoomShown(windowWithTestProject, panel, 110)
     await page.key('=', [MOD])
-    if ((await expectZoomShown(windowWithTestProject, panel, 125)) === 'chip') await shot(windowWithTestProject, 'chip-zoom')
+    // Main's tab state first, then the status bar's zoom button (#508: no fold moves it into More any more).
+    await panel.waitForState({ zoomPercent: 125 })
+    await expect(zoomChip).toHaveText('125%', { timeout: WAIT_MS })
+    await shot(windowWithTestProject, 'status-bar-zoom')
     await page.key('0', [MOD])
     await panel.waitForState({ zoomPercent: 100 })
     await expect(zoomChipOf(panel)).toHaveCount(0, { timeout: WAIT_MS })

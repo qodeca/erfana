@@ -1,7 +1,7 @@
 # ADR 0007: Pick overlay drawn by the engine through the DevTools protocol
 
-- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel (`.local/panel/design-025-adr/`); amended 2026-11-03 for the engine-probe results of commit 8 (decisions 2, 4, 6, 7 and 11) and the owner's answers to Q1, Q2 and Q5; **amended 2026-11-05** (owner, queue item 24): the read-only "covered by" check of 025-FR-035 may hit-test the element drawn on top – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-covered-element-check); **amended 2026-11-05** (owner): the live outline is drawn by Erfana, in ink and paper, on a native surface over the page – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-live-outline-is-drawn-by-erfana)
-- **Date**: 2026-11-03 (amended 2026-11-05)
+- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel (`.local/panel/design-025-adr/`); amended 2026-11-03 for the engine-probe results of commit 8 (decisions 2, 4, 6, 7 and 11) and the owner's answers to Q1, Q2 and Q5; **amended 2026-11-05** (owner, queue item 24): the read-only "covered by" check of 025-FR-035 may hit-test the element drawn on top – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-covered-element-check); **amended 2026-11-05** (owner): the live outline is drawn by Erfana, in ink and paper, on a native surface over the page – see [Amendment 2026-11-05](#amendment-2026-11-05-owner-decision-the-live-outline-is-drawn-by-erfana); **amended 2026-11-26** (owner, #499): the allow-list gains the device-emulation commands of Phone and Tablet and a three-identity user-agent rule – see [Amendment 2026-11-26](#amendment-2026-11-26-owner-decision-device-emulation-and-three-identities); **amended 2026-12-13** (owner, #507/#509): the live outline is a violet line with a fill in all three tabs – see [Amended 2026-12-13](#amended-2026-12-13-by-507509-the-outline-is-violet-with-a-fill)
+- **Date**: 2026-11-03 (amended 2026-11-05, 2026-11-26, 2026-11-27 and 2026-12-13)
 - **Deciders**: Marcin Obel (owner), Claude Code
 - **Related**: [spec 025](../../specs/spec-t4-025-built-in-browser/requirements/02-requirements.md) 025-FR-025 to 025-FR-029, 025-FR-033, 025-FR-035, 025-FR-038, 025-NFR-001, 025-NFR-004 · [solution design](../../specs/spec-t4-025-built-in-browser/architecture/001-solution-design.md) § 4, § 5, § 11 Q1–Q2 · [ADR 0005](./0005-sub-frame-preload-one-receive-channel.md) · [ADR 0008](./0008-freeze-with-debugger-pause-after-capture.md) · [design note](../designs/browser/README.md) § Pick overlay and label
 
@@ -77,6 +77,69 @@ Electron 44 gives main three tools:
 - *Wayland detection is inferred* from the switch and the session variables; a wrong guess either keeps the engine's outline or places the band where the compositor puts it.
 - *Forced colours.* The band draws its tokens, not the system colours; decision 6's forced-colours rule applies to the engine fallback only.
 - *Design system.* The decided Focus card's Exceptions row for the element picker still names "a 2px accent ring with a 1px ink line on both sides" and "one colour" on the live page; updating it is the owner's call.
+
+## Amendment 2026-11-26 (owner decision): device emulation and three identities
+
+**Found.** Phone and Tablet now copy Chrome DevTools device mode (025-FR-012, #499). That needs commands the list did not hold – metrics, touch, mouse-to-touch, a safe-area override, a read of the page's own device values and a device-size screenshot – and a user-agent rule wider than the one desktop identity of 025-FR-024. A free-form emulation command would let a bug present any device, or any size.
+
+**Decided (owner, 2026-11-26).** The list stays closed and every new command accepts only the exact parameters of a built-in profile (`src/shared/browser/deviceProfiles.ts`, `src/main/services/browser/cdp/cdpPinned.ts`, `cdpAllowList.ts`).
+
+- **Tab table.** These are allowed for a tab session and nothing else:
+
+  | Method | Rule | Targets |
+  |---|---|---|
+  | `Emulation.setDeviceMetricsOverride` | The parameters minus `scale` equal one profile's pinned set (`mobile: true`, `dontSetVisibleSize: true`, positions 0, the device's size, screen size, pixel ratio and the profile's orientation); `scale` is required, finite, and from 0.05 to 1 | Top target |
+  | `Emulation.clearDeviceMetricsOverride`, `Emulation.resetPageScaleFactor` | No parameters | Top target |
+  | `Emulation.setSafeAreaInsetsOverride` | `{ insets: {} }` | Top target |
+  | `Emulation.setTouchEmulationEnabled` | `{ enabled: true, maxTouchPoints: 1 }` or `{ enabled: false }` | Every frame target |
+  | `Emulation.setEmitTouchEventsForMouse` | `{ enabled: true, configuration: 'mobile' }` or `{ enabled: false }` | Every frame target |
+  | `Runtime.evaluate` | The hang probe as before, or the device-facts read: its pinned flags plus a required integer `contextId` of Erfana's own isolated world, never the page's world | Facts: top target |
+  | `Page.captureScreenshot` | `{ format: 'png' }`, no clip | Top target |
+  | `Network.setUserAgentOverride`, `Emulation.setUserAgentOverride` | Equal to one of **three** built-in identities: the desktop one of 025-FR-024, Phone or Tablet | Every target |
+
+- **Top only.** `checkCdpCommand` takes the session key, so a command marked top-only is refused for a child target (a frame or worker), as Chrome's `DeviceModeModel` sends them to the top target only.
+- **Popup table.** A popup session has its own table. It holds none of the device methods and accepts the desktop identity only, so a popup never presents a device.
+- **Facts read.** The device-facts read returns seven values (screen size, pixel ratio, user agent, touch points, `innerWidth`, `innerHeight`) and is shape-checked; it runs with the capture reads, before the freeze (ADR 0008), after each commit and after DevTools closes. It reads values and changes nothing.
+- **Screenshot.** The device-size `Page.captureScreenshot` is sent only while the page view is held out of the window and the page is not frozen (ADR 0011 decision 6). A clip is not allowed: it hung for 5 s in the probe.
+- **Not in CDP.** The width-only fallback of #497 is Electron's `webContents.enableDeviceEmulation`, a main-process API outside the DevTools protocol, so it is not on this list; it is reached only when the device path has failed (ADR 0011 decision 6).
+
+**Identity on workers (probe, 2026-11-26).** A dedicated worker attaches to its own tab's session and shows and sends that tab's identity. A service worker is attached by every tab session of its site: its fetches carry the identity last sent by any of them, but its own `navigator.userAgent` and its script request keep the process's default user agent (`app.userAgentFallback`). No tab session attaches to a shared worker: its `navigator.userAgent` and fetches show that default (its script request carries the opening tab's). Electron's default names `ERFANA/<version>` and `Electron/<version>` (025-FR-024 forbids both), so Erfana sets `app.userAgentFallback` to the desktop identity before ready (`browserAppSetup.installBrowserBeforeReady`, #499 review SEC-1); Erfana's own windows present it too. At Phone and Tablet this means a shared worker, and a service worker's own `navigator.userAgent`, show the desktop identity rather than the device. This is a documented limit (user guide), not a gap to close here.
+
+**Client hints.** The Phone and Tablet identities carry `userAgentMetadata` – platform `iOS`, platform version `18.5`, model `iPhone` or `iPad`, mobile, no brand list – as Chrome DevTools sends for these devices; Chromium fills its default brand list. A user-agent override with a phone string and no metadata leaves `navigator.userAgentData` absent, which Chrome does not do for these devices. Client hints go only on secure origins.
+
+**Why.** The list keeps one rule for every command: nothing is sent that is not built into the app. Three identities and two device profiles are a fixed set, so the unit test can pin every accepted value and the refusals (0.0499, 0, above 1, a missing or non-number `scale`, an extra key, a changed size or pixel ratio, a fourth user agent, a desktop user agent with phone metrics, a facts read without `contextId`, a top-only method on a child target, any device method in a popup).
+
+**Residual risk.** A bug could send a built-in profile at the wrong moment; the page would then see a phone it did not ask for. The device is visible in the toolbar and the context file records it.
+
+## Amendment 2026-11-27 (owner decision): landscape profiles, three identities still
+
+**Found.** In user acceptance testing the owner added **Phone landscape (844px)** and **Tablet landscape (1024px)** (025-FR-012, #499 addition): Chrome's horizontal modes of the same two devices, and a rotate between a device's two presets that applies in place, as Chrome's does.
+
+**Decided (owner, 2026-11-27).**
+
+- **Four pinned bases.** `Emulation.setDeviceMetricsOverride` now accepts the pinned set of one of **four** profiles: iPhone 12 Pro at 390 × 844 and at 844 × 390, iPad Mini at 768 × 1024 and at 1024 × 768. The orientation is pinned per base (`portraitPrimary` at 0, `landscapePrimary` at 90), so a portrait size with a landscape orientation, or the reverse, is refused. The landscape profiles are derived from the portrait ones (width and height swapped, everything else copied), so their user agent, metadata and touch cannot drift.
+- **Identities stay three.** The two orientations of a device share one identity; the user-agent rule still accepts the desktop, Phone and Tablet identities only, and the identity check compares the identity id list, not the profile list. No new protocol method is added; the popup table is unchanged and still accepts no device method.
+- **Metrics and identity agree.** The metrics sent always belong to a profile of the identity in force – a phone identity with tablet metrics is never sent. This is a send-layer invariant: one send reads one profile and sends that profile's metrics and identity (`deviceModeSends.ts`, tested in `deviceModeSends.test.ts` and `cdpAllowList.test.ts`).
+- **Rotation.** A rotate sends the partner's metrics, `Emulation.resetPageScaleFactor` after them, and the same identity again, as Chrome's `DeviceModeModel` does; touch and the safe area are not re-sent. When the values in force are not known (DevTools open, a failed check, a timed-out command outstanding), the full set of a profile's commands is sent in place instead. Neither reloads.
+
+**Why.** The pinned set grows by two rows and keeps the one rule: nothing is sent that is not built into the app. Keeping the identities at three means the riskier rule – what a site sees as the browser – does not change.
+
+## Amended 2026-12-13 by #507/#509: the outline is violet, with a fill
+
+**Found.** The browser drew its own two-tone ink and paper outline, while the Markdown and HTML previews drew a violet one, and all three showed a crosshair. #507 makes one mechanic, **Select mode** (spec 025-FR-025, 025-FR-026), and the owner decided on 2026-12-12 that it looks the same in all three tabs.
+
+**Decided (owner, 2026-12-12). Decision 6 (the live highlight) now reads:**
+
+- The live outline is a **2px line in `--color-brand-violet-active`** (#7680FF) just outside the element's border box, plus a **muted fill** (`--color-brand-violet-muted`) over the box. The two-tone ink and paper arrangement of the amendment of 2026-11-05 is retired for the live outline.
+- **Surface.** The click-through child window of the 2026-11-05 amendment stays, and so do its input pass-through, placement and hiding rules. It now holds five plain `View`s: one translucent fill view first, so it sits beneath, then four 2 DIP line strips (`BAND_LINE_PX`, `BAND_STRIP_COUNT` in `pickBand.ts`). The colours are resolved from `design-tokens.css` at build time (`pickOutlineColours.ts`: `__ERFANA_OUTLINE_LINE__`, `__ERFANA_OUTLINE_FILL__`). The band is in window DIP, so the line stays 2 screen pixels at any page zoom or device scale.
+- **Forced colours** (`nativeTheme.inForcedColorsMode`): the line takes the system highlight colour and the fill is not drawn (`forcedOutline`). This replaces the 2026-11-05 note that the band ignores the system colours.
+- **Fallback without fill.** Where the window cannot be placed (Wayland) or fails, `Overlay.highlightQuad` draws the line in `--color-brand-violet-active` and **with no fill**: its `color` parameter stays the transparent `NO_FILL`, so the CDP allow-list is byte-identical. The missing fill is a recorded difference of the fallback, as its single colour was before.
+- **The still image** (`.erf-brw-still__outline` in `PickRow.css`) draws the same line and fill, so the live outline and the still look identical.
+- **Contrast (accepted debt).** The line clears 3:1 on white and black pages and falls below it on mid-tone and violet pages; the fill still marks the element. It is recorded on the Element picker card and in [technical debt](../technical-debt.md).
+
+**Decision 7 (the label)** is now echoed in the browser tab's **status bar**, not in the pick row's status slot (#508, ADR 0011 amendment 2026-12-13). **Decision 8 (the crosshair, S-11)** becomes the **default arrow**: the same user-origin style, `* { cursor: default !important }` (`DEFAULT_CURSOR_CSS` in `pickModeSwitch.ts`), still reaches the top document only; frames keep the page's own cursor.
+
+**Decision 6's earlier sentence stays as history:** the decided Focus card's rows for the picker are not rewritten; each code site that departs from the card carries a `deviates:` marker and the card lists it in its Exceptions, until the owner retires the old rows.
 
 ## Consequences
 

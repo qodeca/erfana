@@ -29,6 +29,7 @@ export class FakePickCdp implements PickCdp {
   readonly hangProbeCalls: string[] = []
   readonly hangProbe: HangProbeControl = {
     isHung: false,
+    isRunning: true,
     setVisible: () => undefined,
     suspend: (reason) => void this.hangProbeCalls.push(`suspend:${reason}`),
     resume: (reason) => void this.hangProbeCalls.push(`resume:${reason}`),

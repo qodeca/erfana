@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { ANCHOR_CHECK_MIN_MS, RENDER_FALLBACK_MS } from './constants'
-import { CROSSHAIR_CSS } from './overlayStyles'
+import { DEFAULT_CURSOR_CSS } from './overlayStyles'
 import { CursorSheet, PageWatch, RenderScheduler } from './scheduling'
 import { installBrowserDoubles, type BrowserDoubles } from './__test-helpers__/browserDoubles'
 import { microtasks } from './__test-helpers__/harness'
@@ -180,14 +180,14 @@ describe('CursorSheet', () => {
     doubles.restore()
   })
 
-  it('adopts the crosshair sheet beside the page’s own sheets, and removes only it', () => {
+  it('adopts the default-cursor sheet beside the page’s own sheets, and removes only it (#507)', () => {
     const pageSheet = new CSSStyleSheet()
     document.adoptedStyleSheets = [pageSheet]
     const cursor = new CursorSheet(document)
     cursor.set(true)
     cursor.set(true)
     expect(document.adoptedStyleSheets).toHaveLength(2)
-    expect(doubles.sheetText(document.adoptedStyleSheets[1])).toBe(CROSSHAIR_CSS)
+    expect(doubles.sheetText(document.adoptedStyleSheets[1])).toBe(DEFAULT_CURSOR_CSS)
     cursor.set(false)
     cursor.set(false)
     expect(document.adoptedStyleSheets).toEqual([pageSheet])

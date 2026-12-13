@@ -58,6 +58,49 @@ describe('CDP sendCommand guard (025-NFR-001, S23)', () => {
     ])
   })
 
+  // #499 plan § 2: a page's DevTools front end and page script run only from the test hooks, compiled out of
+  // production builds. PdfService runs a readiness check in its own hidden window, never a browser tab's page.
+  it('no main-process source outside testHooks/ reaches DevTools\' front end or runs page script by executeJavaScript', () => {
+    const testHooks = path.join(MAIN_DIR, 'testHooks') + path.sep
+    const offenders = sources(MAIN_DIR)
+      .filter(f => !f.startsWith(testHooks))
+      .filter(f => {
+        const text = readFileSync(f, 'utf8')
+        return text.includes('devToolsWebContents') || (/\.executeJavaScript\s*\(/.test(text) && rel(f) !== 'services/PdfService.ts')
+      })
+      .map(rel)
+    expect(offenders).toEqual([])
+  })
+
+  // #499 SEC-4: the test hooks reach production code only through the one gated entry, `index.ts`'s
+  // `loadTestHooks` (a dynamic import behind `__ERFANA_TEST_HOOKS__`), so none is bundled into a production path.
+  it('no main-process source outside testHooks/ imports from testHooks/, except index.ts loading loadTestHooks', () => {
+    const testHooks = path.join(MAIN_DIR, 'testHooks') + path.sep
+    const imports = sources(MAIN_DIR)
+      .filter(f => !f.startsWith(testHooks))
+      .flatMap(f =>
+        [...readFileSync(f, 'utf8').matchAll(/(?:\bfrom|\bimport\s*\(|\brequire\s*\()\s*['"]([^'"]*testHooks(?:\/[^'"]*)?)['"]/g)].map(m => `${rel(f)} → ${m[1]}`)
+      )
+    expect(imports).toEqual(['index.ts → ./testHooks/loadTestHooks'])
+  })
+
+  // SEC-L2: `scripts/check-no-test-hooks.mjs` finds a bundled hook by the sentinel `index.ts` exports. That holds
+  // for every hook module (devToolsDriver.ts and browserDeviceHook.ts included) only while each is reachable
+  // through `index.ts` alone: the test above keeps production code out, this keeps the one gate on `index.ts`.
+  it('loadTestHooks reaches the hooks only through a dynamic import of index.ts, which carries the sentinel', () => {
+    const loader = readFileSync(path.join(MAIN_DIR, 'testHooks', 'loadTestHooks.ts'), 'utf8')
+    const local = [...loader.matchAll(/(?:\bfrom|\bimport\s*\(|\brequire\s*\()\s*['"](\.\/[^'"]*)['"]/g)].map(m => m[0].replace(/\s+/g, ''))
+    expect(local).toEqual(["import('./index'"])
+    expect(readFileSync(path.join(MAIN_DIR, 'testHooks', 'index.ts'), 'utf8')).toMatch(/export const TEST_HOOK_SENTINEL = '[A-Z_]+'/)
+  })
+
+  it('inside testHooks/, only the one DevTools driver names DevTools\' device-mode internals', () => {
+    const offenders = sources(path.join(MAIN_DIR, 'testHooks'))
+      .filter(f => /DeviceModeModel|models\/emulation/.test(readFileSync(f, 'utf8')))
+      .map(rel)
+    expect(offenders).toEqual(['testHooks/devToolsDriver.ts'])
+  })
+
   it('no main-process source reaches the debugger object directly outside cdp/', () => {
     const offenders = sources(MAIN_DIR)
       .filter(f => !f.startsWith(CDP_DIR + path.sep))

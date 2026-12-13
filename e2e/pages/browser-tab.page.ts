@@ -12,6 +12,7 @@
  * browser session – come from the test hooks (`browserHook`).
  */
 import { expect, type ElectronApplication, type Page } from '@playwright/test'
+import type { TabStateEvent } from '../../src/shared/ipc/browser-tab-state-schema'
 import { BrowserPagePage, browserHook, type BrowserSessionContents, type HookTab } from './browser-page.page'
 
 /** The fields of a `browser-tab:state` event the tests read. */
@@ -26,6 +27,9 @@ export interface TabState {
   erfanaPage: string | null
   devToolsOpen: boolean
   zoomPercent: number
+  widthPreset: TabStateEvent['widthPreset']
+  deviceNote?: TabStateEvent['deviceNote']
+  presetReloading?: TabStateEvent['presetReloading']
 }
 
 /** Where tests place a shown tab's page, in the window's CSS px. */
@@ -96,6 +100,11 @@ export class BrowserTabPage {
 
   devTools(tabId: string): Promise<unknown> {
     return this.call('devTools', tabId)
+  }
+
+  /** Choose a width preset from the toolbar (025-FR-012, #499): Phone and Tablet, portrait or landscape, are Chrome's device mode. */
+  choosePreset(tabId: string, preset: 'full' | 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape'): Promise<unknown> {
+    return this.call('widthPreset', tabId, preset)
   }
 
   close(tabId: string): Promise<unknown> {

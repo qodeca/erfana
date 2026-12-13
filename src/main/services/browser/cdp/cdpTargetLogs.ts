@@ -21,10 +21,9 @@ import { TargetFloodBudget } from './cdpFloodBudget'
 import type { FailedRequestSource } from './cdpLogCollector'
 import { CONSOLE_OBJECT_GROUP, NETWORK_ENABLE_PARAMS } from './cdpPinned'
 import type { CdpDetachCause, CdpTargetInfo } from './cdpSessionTypes'
-import type { CdpWebContents } from './cdpTypes'
+import { TOP_TARGET, type CdpWebContents } from './cdpTypes'
 
-/** The top target's session key (Electron's root session has no id). */
-export const TOP_TARGET = ''
+export { TOP_TARGET } from './cdpTypes'
 
 /** Delay before a target's console objects are released, so a burst of calls costs one release. */
 export const CONSOLE_RELEASE_DELAY_MS = 250

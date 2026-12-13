@@ -7,7 +7,7 @@ import { PickReader } from './pickCdp'
 import { PickFrames } from './pickFrames'
 import { OutlineBand, type BandStrip, type BandSurface } from './pickBand'
 import type { Box } from './pickGeometry'
-import { OUTLINE_PAIR } from './pickOutlineColours'
+import { OUTLINE_COLOURS, type OutlineColours } from './pickOutlineColours'
 import { PickHighlight, SCROLL_SETTLE_MS } from './pickHighlight'
 import type { FaultPair } from './pickSupport'
 import { samplePage } from './__test-helpers__/samplePage'
@@ -40,8 +40,14 @@ describe('PickHighlight', () => {
     expect(Object.keys(call.params as object).sort()).toEqual(['color', 'outlineColor', 'quad'])
   })
 
-  it('025-AC-034 the engine’s fallback outline takes the ink test colour while a hook sets the pair, and the accent otherwise', async () => {
-    let colour: FaultPair | null = { ink: { r: 0, g: 200, b: 100, a: 1 }, paper: { r: 255, g: 255, b: 0, a: 1 } }
+  it('#507 the engine’s fallback outline is the violet-active line, and its color stays NO_FILL', () => {
+    expect(PICK_OUTLINE_COLOUR).toEqual({ r: 0x76, g: 0x80, b: 0xff, a: 1 })
+    expect(OUTLINE_COLOURS.line).toBe('#7680ff')
+    expect(pickOutlineParams([0, 0, 1, 0, 1, 1, 0, 1]).color).toBe(NO_FILL)
+  })
+
+  it('025-AC-034 the engine’s fallback outline takes the line test colour while a hook sets the pair, and the violet-active line otherwise', async () => {
+    let colour: FaultPair | null = { line: { r: 0, g: 200, b: 100, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }
     let highlight: PickHighlight | undefined
     const page = samplePage({
       beforeFrames: (p) => {
@@ -137,10 +143,10 @@ describe('PickHighlight', () => {
 
   describe('Erfana’s band (ADR 0007 decision 6, amended 2026-11-05)', () => {
     class Surface implements BandSurface {
-      draws: Array<{ bounds: Box; strips: readonly BandStrip[]; colours: { ink: string; paper: string } }> = []
+      draws: Array<{ bounds: Box; strips: readonly BandStrip[]; colours: OutlineColours }> = []
       hides = 0
       destroyed = 0
-      draw(bounds: Box, strips: readonly BandStrip[], colours: { ink: string; paper: string }): void {
+      draw(bounds: Box, strips: readonly BandStrip[], colours: OutlineColours): void {
         this.draws.push({ bounds, strips, colours })
       }
       hide(): void {
@@ -165,29 +171,47 @@ describe('PickHighlight', () => {
       return { page, highlight: highlight!, surface, clock }
     }
 
-    it('draws ink, paper, ink around the top-level box in the product colours, and sends no engine outline', async () => {
+    it('#507 draws the fill over the top-level box and a 2 DIP line outside it in the product colours, and sends no engine outline', async () => {
       const { page, highlight, surface } = withBand()
       const record = await highlight.show(top(4))
       expect(record).toEqual({ node: top(4), box: { x: 20, y: 20, width: 100, height: 30 }, label: 'button#save 100 × 30' })
       expect(page.cdp.calls('Overlay.highlightQuad')).toEqual([])
       expect(page.cdp.calls('Overlay.hideHighlight')).toEqual([])
       const [drawn] = surface.draws
-      expect(drawn.colours).toEqual(OUTLINE_PAIR)
-      expect(drawn.strips[0]).toEqual({ tone: 'ink', rect: { x: 19, y: 19, width: 102, height: 4 } })
-      expect(drawn.strips[4]).toEqual({ tone: 'paper', rect: { x: 20, y: 20, width: 100, height: 2 } })
-      expect(highlight.band?.colours).toEqual(OUTLINE_PAIR)
+      expect(drawn.colours).toEqual(OUTLINE_COLOURS)
+      expect(drawn.strips[0]).toEqual({ tone: 'fill', rect: { x: 20, y: 20, width: 100, height: 30 } })
+      expect(drawn.strips[1]).toEqual({ tone: 'line', rect: { x: 18, y: 18, width: 104, height: 2 } })
+      expect(highlight.band?.colours).toEqual(OUTLINE_COLOURS)
     })
 
     it('draws a node in a cross-site frame at its top-level box', async () => {
       const { highlight, surface } = withBand()
       await highlight.show({ sessionKey: 'S1', backendNodeId: 102, frameId: 'F1' })
-      expect(surface.draws[0].strips[4].rect).toEqual({ x: 410, y: 110, width: 50, height: 2 })
+      expect(surface.draws[0].strips[0]).toMatchObject({ tone: 'fill', rect: { x: 410, y: 110, width: 50 } })
     })
 
     it('025-AC-034 draws the band in the test colours while a hook sets them', async () => {
-      const { highlight, surface } = withBand(() => ({ ink: { r: 255, g: 0, b: 255, a: 1 }, paper: { r: 255, g: 255, b: 0, a: 1 } }))
+      const { highlight, surface } = withBand(() => ({ line: { r: 255, g: 0, b: 255, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }))
       await highlight.show(top(4))
-      expect(surface.draws[0].colours).toEqual({ ink: '#ff00ff', paper: '#ffff00' })
+      expect(surface.draws[0].colours).toEqual({ line: '#ff00ff', fill: '#ffffff00' })
+    })
+
+    it('#507 D4 in forced colours the band takes the system highlight and draws no fill; back to the product colours when they go', async () => {
+      let forced: string | null = '#0078d7ff'
+      const surface = new Surface()
+      const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
+      let highlight: PickHighlight | undefined
+      samplePage({
+        beforeFrames: (p) => {
+          const reader = new PickReader(p.cdp)
+          highlight = new PickHighlight(reader, new PickFrames(p.cdp, reader), { band, clock: createManualClock(), forcedHighlight: () => forced })
+        }
+      })
+      await highlight!.show(top(4))
+      expect(surface.draws.at(-1)?.colours).toEqual({ line: '#0078d7', fill: null })
+      forced = null
+      await highlight!.show(top(5))
+      expect(surface.draws.at(-1)?.colours).toEqual(OUTLINE_COLOURS)
     })
 
     it('hides the band for a node without a box, and on hide and forget – with no engine command', async () => {
@@ -253,7 +277,7 @@ describe('PickHighlight', () => {
       clock.advance(1)
       await settled()
       expect(surface.draws).toHaveLength(2)
-      expect(surface.draws[1].strips[4].rect).toEqual({ x: 20, y: 5, width: 100, height: 2 })
+      expect(surface.draws[1].strips[0]).toEqual({ tone: 'fill', rect: { x: 20, y: 5, width: 100, height: 30 } })
       expect(highlight.record?.box).toEqual({ x: 20, y: 5, width: 100, height: 30 })
     })
 

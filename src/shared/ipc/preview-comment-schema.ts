@@ -39,6 +39,7 @@ import {
   CommentPickerSaySchema as PickerSaySchema,
   CommentPickSelSchema,
   CommentPointSchema,
+  CommentPromptFactsSchema,
   CommentRuntimeTagSchema as RuntimeTagSchema,
   CommentTagNameSchema as TagNameSchema
 } from './preview-comment-page-schema'
@@ -56,9 +57,10 @@ export {
   CommentPickSelSchema,
   CommentPickViewSchema,
   CommentPointSchema,
+  CommentPromptFactsSchema,
   PICK_RUNTIME_TAG_MAX_CHARS
 } from './preview-comment-page-schema'
-export type { CommentAnchors, CommentBox, CommentOverlayLoss, CommentPick } from './preview-comment-page-schema'
+export type { CommentAnchors, CommentBox, CommentOverlayLoss, CommentPick, CommentPromptFacts } from './preview-comment-page-schema'
 export type { CommentPickRuntime, CommentPickSel, CommentPickView, CommentPoint } from './preview-comment-page-schema'
 // One definition with the file-comment family (spec 024 architecture note 001 § 4).
 export {
@@ -118,13 +120,18 @@ export type CommentPanelRequest = z.infer<typeof CommentPanelRequestSchema>
  * life, `commentKeyStore.ts` `DRAFT_MAX_AGE_MS`), or start a new comment on a
  * listed thread's target for a window that has no pin's draft (C-22). That one
  * answers with an ack; the draft comes as `preview:commentDraftOpened`.
+ * `select-menu` (#507 "Keys", plan D16, QG-4b M24): the second Cmd/Ctrl+E in
+ * Select mode – main asks the panel's own page, through a one-shot
+ * `selectMenu` on its next `preview-page:commentState`, for the Select menu of
+ * the element under the pointer (or the outlined one). It names nothing else.
  */
 export const CommentCommandRequestSchema = z.discriminatedUnion('command', [
   z.object({ panelId: PanelIdSchema, command: z.literal('reveal'), threadKey: KeySchema }).strict(),
   z.object({ panelId: PanelIdSchema, command: z.literal('new-on-thread'), threadKey: KeySchema }).strict(),
   z
     .object({ panelId: PanelIdSchema, command: z.literal('keep-draft'), draftToken: z.string().regex(COMMENT_DRAFT_TOKEN_PATTERN) })
-    .strict()
+    .strict(),
+  z.object({ panelId: PanelIdSchema, command: z.literal('select-menu') }).strict()
 ])
 export type CommentCommandRequest = z.infer<typeof CommentCommandRequestSchema>
 
@@ -253,7 +260,18 @@ export const CommentDraftOpenedSchema = z
         /** The target's text, and the selected words in it when main found them there (024-FR-004). */
         words: CommentDraftWordsSchema.optional(),
         /** Words were selected, but they are not in the file as written (a script added them): the window says so. */
-        wordsMissing: z.literal(true).optional()
+        wordsMissing: z.literal(true).optional(),
+        /**
+         * A menu from a `menu` pick: the page's DOM path and outer HTML for the HTML
+         * preview's prompts (#509, M4), passed through from the pick unchanged.
+         * Page text – never a header, an announcement or a log line.
+         */
+        promptFacts: CommentPromptFactsSchema.optional(),
+        /**
+         * A Select-mode click on commented words (#509 M33): the threads on those
+         * words, as keys, so the menu's first item is "Open thread". Only on a menu.
+         */
+        openThreadKeys: z.array(KeySchema).min(1).max(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE).optional()
       })
       .strict(),
     z
@@ -285,6 +303,12 @@ export const CommentDraftOpenedSchema = z
   )
   .refine(event => event.kind === 'icon' || event.draftToken === undefined || event.reason === undefined, {
     message: 'a reason comes only without a draft'
+  })
+  .refine(event => event.kind === 'menu' || !('promptFacts' in event) || event.promptFacts === undefined, {
+    message: 'only a menu carries prompt facts'
+  })
+  .refine(event => event.kind === 'menu' || !('openThreadKeys' in event) || event.openThreadKeys === undefined, {
+    message: 'only a menu names threads to open'
   })
 export type CommentDraftOpened = z.infer<typeof CommentDraftOpenedSchema>
 
@@ -422,6 +446,8 @@ export interface PreviewCommentsBridge {
   newOnThread(panelId: string, threadKey: string): Promise<CommentAck>
   /** C-14.2: keep the open new-comment window's draft alive. */
   keepDraft(panelId: string, draftToken: string): Promise<CommentAck>
+  /** #507 D16, M24: the second Cmd/Ctrl+E in Select mode – the page opens the Select menu. */
+  selectMenu(panelId: string): Promise<CommentAck>
   save(request: CommentSaveRequest): Promise<CommentSaveResult>
   bulk(request: CommentBulkRequest): Promise<CommentBulkResult>
   setUnsavedSources(paths: readonly string[]): Promise<CommentAck>

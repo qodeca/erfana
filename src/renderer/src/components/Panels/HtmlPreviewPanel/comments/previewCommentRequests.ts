@@ -44,6 +44,20 @@ export function pinWindowRequest(panelId: string, pin: PinDraft, listAfter: numb
   }
 }
 
+/**
+ * The Select menu's "Open thread" (#509 M33): the threads on the commented words the click landed on,
+ * opened as the pin's window opens them – no damaged blocks – with the menu's draft for "New comment".
+ *
+ * @returns The threads-view request, or `null` when the menu names no thread.
+ */
+export function openThreadsRequest(panelId: string, menu: ElementDraft, listAfter: number, mode: boolean): CommentWindowRequest | null {
+  const threadKeys = menu.openThreadKeys
+  if (threadKeys === undefined || threadKeys.length === 0) return null
+  const { point, displayPath, filePath, frame, fileKey, draftToken, draftKey, target } = menu
+  const pin: PinDraft = { panelId, kind: 'icon', point, displayPath, filePath, frame, fileKey, threadKeys, blockKeys: [], draftToken, draftKey, target }
+  return pinWindowRequest(panelId, pin, listAfter, mode)
+}
+
 /** What a menu item or a pick comments on: the selected words, or the whole element. */
 export type DraftScope = 'words' | 'whole'
 

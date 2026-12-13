@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Comments outside comment mode, read off the page's own input (differences
+ * Comments outside Select mode, read off the page's own input (differences
  * table D-09, D-10; comments-v2 C-16, C-17; docs/designs/comments/
  * spike-outside-mode.md).
  *
@@ -38,7 +38,7 @@ import type { PageWords } from './words'
 export interface OutsideModeDeps {
   readonly win: Window
   readonly doc: Document
-  /** Comment mode is off, and the frame can hold comments. */
+  /** Select mode is off, and the frame can hold comments. */
   readonly open: () => boolean
   /** Erfana's own overlay host. */
   readonly isOverlay: (element: Element) => boolean
@@ -60,7 +60,7 @@ const pointOf = (event: MouseEvent): Point => ({ x: event.clientX, y: event.clie
 
 const hasModifier = (event: MouseEvent): boolean => event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
 
-/** One frame's reading of the page's mouse, outside comment mode. */
+/** One frame's reading of the page's mouse, outside Select mode. */
 export class OutsideMode {
   /** Where the primary button went down on the page, in this frame. */
   private down: Point | null = null
@@ -70,7 +70,7 @@ export class OutsideMode {
 
   constructor(private readonly deps: OutsideModeDeps) {}
 
-  /** A trusted click-family event, comment mode off. `onOverlay`: it hit Erfana's overlay, never the page. */
+  /** A trusted click-family event, Select mode off. `onOverlay`: it hit Erfana's overlay, never the page. */
   seen(event: Event, onOverlay: boolean): void {
     if (event.type === 'mousedown') this.press(event as MouseEvent, onOverlay)
     else if (!onOverlay && event.type === 'mouseup') this.release(event as MouseEvent)

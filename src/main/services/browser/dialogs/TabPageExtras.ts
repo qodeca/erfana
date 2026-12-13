@@ -26,7 +26,7 @@ import type { AnswerResult } from '../permissions/tabStrip'
 import type { BrowserPopups, TabPopupLink } from '../popups/BrowserPopups'
 import { TabContextMenu, type ContextActionResult, type ContextMenuEvent, type MenuActions } from '../contextMenu/TabContextMenu'
 import type { ContextAction } from '../contextMenu/contextMenuItems'
-import { LeavePageGuard } from './leavePage'
+import { LeavePageGuard, type LeaveOutcome } from './leavePage'
 
 /** What the extras need of a `BrowserTab`. */
 export interface ExtrasTab {
@@ -47,7 +47,7 @@ export interface ExtrasOutlet {
   openLink(url: string): void
   /** Close the tab without asking (Erfana's close). */
   forceClose(): void
-  /** Pick mode, or a pick menu or dialog open: no page menu. */
+  /** Select mode, or a pick menu or dialog open: no page menu. */
   blocked(): boolean
 }
 
@@ -111,9 +111,9 @@ export class TabPageExtras {
     })
   }
 
-  /** Arm the leave-page prompt before a load the user started. */
-  arm(repeat: () => void): void {
-    this.leave.arm(repeat)
+  /** Arm the leave-page prompt before a load the user started; `outcome` hears of the prompt (#499). Returns the disarm. */
+  arm(repeat: () => void, outcome?: LeaveOutcome): () => void {
+    return this.leave.arm(repeat, outcome)
   }
 
   /** The user closes the tab: the page may ask to stay. */

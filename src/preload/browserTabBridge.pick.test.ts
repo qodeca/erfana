@@ -14,7 +14,6 @@ import {
   ClosePickRequestSchema,
   DiscardCaptureFilesRequestSchema,
   PickModeRequestSchema,
-  RefineRequestSchema,
   TargetStatusRequestSchema,
   WriteCaptureRequestSchema
 } from '../shared/ipc/browser-tab-schema'
@@ -35,21 +34,21 @@ beforeEach(() => {
 describe('browserTabBridge pick and send', () => {
   it('wraps each pick request in the payload main validates, on its own channel', async () => {
     expect(await browserTabBridge.pickMode(TAB, true)).toEqual({ ok: true })
-    await browserTabBridge.refine({ tabId: TAB, captureId: CAPTURE, move: { ancestor: 2 } })
     await browserTabBridge.closePick({ tabId: TAB, captureId: CAPTURE, reason: 'sent' })
     await browserTabBridge.writeCapture({ tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', sendAnyway: true })
     await browserTabBridge.discardCaptureFiles(TAB, CAPTURE)
     await browserTabBridge.targetStatus('terminal-1')
+    await browserTabBridge.targetStatus('terminal-1', { atSend: true })
 
     expect(invoke.mock.calls).toEqual([
       [C.pickMode, { tabId: TAB, on: true }],
-      [C.refine, { tabId: TAB, captureId: CAPTURE, move: { ancestor: 2 } }],
       [C.closePick, { tabId: TAB, captureId: CAPTURE, reason: 'sent' }],
       [C.writeCapture, { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', sendAnyway: true }],
       [C.discardCaptureFiles, { tabId: TAB, captureId: CAPTURE }],
-      [C.targetStatus, { terminalId: 'terminal-1' }]
+      [C.targetStatus, { terminalId: 'terminal-1' }],
+      [C.targetStatus, { terminalId: 'terminal-1', atSend: true }]
     ])
-    const schemas = [PickModeRequestSchema, RefineRequestSchema, ClosePickRequestSchema, WriteCaptureRequestSchema, DiscardCaptureFilesRequestSchema, TargetStatusRequestSchema]
+    const schemas = [PickModeRequestSchema, ClosePickRequestSchema, WriteCaptureRequestSchema, DiscardCaptureFilesRequestSchema, TargetStatusRequestSchema, TargetStatusRequestSchema]
     invoke.mock.calls.forEach(([, payload], i) => expect(schemas[i].safeParse(payload).success, String(invoke.mock.calls[i][0])).toBe(true))
   })
 
@@ -62,5 +61,12 @@ describe('browserTabBridge pick and send', () => {
     ])
     expect(PickSurfaceRequestSchema.safeParse(invoke.mock.calls[0][1]).success).toBe(true)
     expect(StillRequestSchema.safeParse(invoke.mock.calls[1][1]).success).toBe(true)
+  })
+
+  it('M25: the bridge no longer offers a held-capture refine – no verb, no channel (plan D34)', () => {
+    expect('refine' in browserTabBridge).toBe(false)
+    expect(Object.values(C)).not.toContain('browser-tab:refine')
+    // The surface goes one way only: the Select menu to the dialog.
+    expect(PickSurfaceRequestSchema.safeParse({ tabId: TAB, captureId: CAPTURE, surface: 'menu' }).success).toBe(false)
   })
 })

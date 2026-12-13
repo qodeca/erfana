@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One frame's comment overlay (docs/designs/comments/html-preview-comments.md §6,
- * §7.1–§7.3, §7.5 step 6–7, §7.10, §10; folded sections: §19 Rev 4).
- *
- * It holds the state main last sent, the document's tokens, the hover and
- * keyboard-picker position, and draws the overlay in one render pass per
- * animation frame. The input side (`input.ts`) calls in with trusted events
- * only; everything that leaves for main goes through `send`.
+ * One frame's comment overlay (docs/designs/comments/html-preview-comments.md §6, §7.1–§7.3, §7.5 step
+ * 6–7, §7.10, §10; folded sections: §19 Rev 4; Select mode: #507, #509). It holds the state main last sent,
+ * the document's tokens, the hover and keyboard-picker position, and draws the overlay in one render pass
+ * per animation frame. The input side (`input.ts`) calls in with trusted events only; everything that
+ * leaves for main goes through `send`.
  */
 import { reduceCommentMode, type CommentModeStep } from '../../shared/comments/overlayCore/modeState'
 import { AnchorReporter } from './anchors'
@@ -28,8 +26,9 @@ import { focusedElement, pageTree, pickableExcept, pickerStart, type PickablePre
 import { MarkResolver, type MarkPlacement } from './marks'
 import { elementOfHit, hitAt, linkedHover, NO_HOVER, routeOverlayEvent, type OverlayHit } from './overlayHits'
 import { HelloRepeater, RevealFlash } from './revealFlash'
-import { describeTarget, elementPoint, PickBudgets, screenOf, stackPart, StepSender, stepElementOf, viewOf, wordsPart, type PickKind, type PickPayload } from './picks'
+import { describeTarget, elementPoint, PickBudgets, promptFactsPart, screenOf, stackPart, StepSender, stepElementOf, viewOf, wordsPart, type PickKind, type PickPayload } from './picks'
 import { OutsideMode } from './outsideMode'
+import { SelectMenuFrame } from './selectMenuFrame'
 import { PageMenu } from './pageMenu'
 import { onSelection, SelectionButton, selectionEnd, selectionInView } from './selectionButton'
 import { readSelection, type PageWords } from './words'
@@ -87,6 +86,7 @@ export class CommentController {
   private readonly flash: RevealFlash
   private readonly hellos: HelloRepeater
   private keyboardMenuAt = Number.NEGATIVE_INFINITY
+  private readonly selectMenuFrame: SelectMenuFrame
   /** Erfana's menu outside comment mode: the right-click and the keyboard's route (OD-01, K-1). */
   readonly menu: PageMenu
   /** The button and underline clicks outside comment mode (D-09, D-10). */
@@ -112,6 +112,7 @@ export class CommentController {
     this.button = new SelectionButton(deps.win, now, () => this.scheduler.soon())
     this.flash = new RevealFlash(now, () => this.scheduler.soon())
     this.hellos = new HelloRepeater(now, deps.send)
+    this.selectMenuFrame = new SelectMenuFrame(deps.isTop)
     const open = (): boolean => !this.state.mode && this.state.commentable
     this.menu = new PageMenu({ win: deps.win, tokens: this.tokens, now, open, words: () => this.selectionWords(), wordsAt: point => this.wordsAt(point), wordsPoint: () => selectionEnd(deps.win), keyTarget: () => this.menuKeyTarget(), send: payload => this.sendPick(payload) })
     this.outside = new OutsideMode({ win: deps.win, doc, open, isOverlay: element => this.host.isHost(element), button: this.button, tokens: this.tokens, words: () => this.selectionWords(), markAt: (point, path) => this.marks.find(mark => contains(mark.box, point) && path.includes(mark.element)) ?? null, pageVersion: () => this.watch.version, openMark: (mark, event) => this.pickIcon(mark.markKey, mark.element, event), redraw: () => this.scheduler.soon() })
@@ -159,8 +160,8 @@ export class CommentController {
     const previous = this.state
     this.state = next
     this.entering = previous !== IDLE_STATE && !previous.mode && next.mode
-    if (this.view !== null && (JSON.stringify(next.theme) !== JSON.stringify(previous.theme) || next.hidden !== previous.hidden)) {
-      this.host.setCss(overlayCss(next.theme, next.hidden))
+    if (this.view !== null && (JSON.stringify(next.theme) !== JSON.stringify(previous.theme) || next.hidden !== previous.hidden || next.zoom !== previous.zoom)) {
+      this.host.setCss(overlayCss(next.theme, next.hidden, next.zoom))
     }
     this.followMode(reduceCommentMode({ on: previous.mode }, { type: 'set', on: next.mode }))
     this.watch.set(next.mode || next.icons.length > 0)
@@ -172,6 +173,7 @@ export class CommentController {
       const iframe = iframeOfKey(this.frameMap, next.focusFrame)
       if (iframe !== undefined) this.moveTo(iframe)
     }
+    if (next.selectMenu === true && this.selectMenuFrame.takes(this.state.mode, this.pointer !== null)) this.pickerAction('menu')
   }
 
   /** Whether an event hit Erfana's overlay (its path holds the host). */
@@ -189,6 +191,7 @@ export class CommentController {
   /** A trusted pointer move. */
   pointerAt(point: Point): void {
     this.pointer = point
+    this.selectMenuFrame.moved()
     this.pickHold.pointerMoved()
     if (this.state.mode) {
       const raw = this.hitElement(point)
@@ -199,6 +202,7 @@ export class CommentController {
 
   /** The pointer left the frame (or entered a child frame) – or the view hid under it ({@link PickHold}). */
   pointerLeft(): void {
+    this.selectMenuFrame.left(this.pointer === null ? null : this.hitElement(this.pointer))
     this.pointer = null
     if (!this.pickHold.pointerLeft() && !this.levelHold) this.current = null
     this.scheduler.soon()
@@ -221,15 +225,11 @@ export class CommentController {
     if (hit === null) return
     routeOverlayEvent(hit, event, {
       icon: (key, element, click, members) => this.pickIcon(key, element, click, members),
-      element: (kind, element, click, words) => this.pickElement(kind, element, click, words)
+      element: (kind, element, click, words, markKey) => this.pickElement(kind, element, click, words, null, markKey)
     })
   }
 
-  /**
-   * A trusted press, click or context menu on the page, in comment mode. A
-   * drag selects words and shows the Comment button; a click picks (024-FR-004,
-   * overlayCore `gesture`). The menu is about the words only with the pointer on them (I-22).
-   */
+  /** A trusted press, click or context menu in Select mode: a drag selects words (Comment button), a click or right-click opens the Select menu (#509 D17, 024-FR-004); words only under the pointer (I-22). */
   pageEvent(event: MouseEvent): void {
     const target = event.target instanceof Element ? event.target : null
     if (target === null) return
@@ -244,7 +244,7 @@ export class CommentController {
     }
     if (event.type === 'click' && event.button === 0 && event.detail > 0) {
       if (this.button.release(at, this.selectionWords())) this.holdWords()
-      else this.pickElement('open', element, event)
+      else this.pickElement('menu', element, event)
     }
   }
 
@@ -256,7 +256,7 @@ export class CommentController {
     this.levelHold = false
   }
 
-  /** A keyboard picker step, in comment mode. */
+  /** A keyboard picker step, in Select mode: Enter, like Shift+F10 and the Menu key, opens the Select menu (#509 D17). */
   pickerAction(step: PickerStep): void {
     if (step === 'exit') {
       this.followMode(reduceCommentMode({ on: this.state.mode }, { type: 'escape' }))
@@ -266,7 +266,7 @@ export class CommentController {
     const started = this.current?.isConnected === true
     const current = this.ensureCurrent()
     if (current === null) return
-    if (step === 'open' || step === 'menu') this.pickOutlined(step, current)
+    if (step === 'open' || step === 'menu') this.pickOutlined(step === 'menu', current)
     else if (!started) this.moveTo(current) // The first key lands on the start element: nobody was told where it was.
     else this.followMove(movePicker(this.tree, current, this.downPath, step))
   }
@@ -296,8 +296,7 @@ export class CommentController {
   private hitElement(point: Point): Element | null {
     const hit = this.overlayHit(point)
     if (hit !== null) return elementOfHit(hit)
-    const { doc } = this.deps
-    const element = doc.elementFromPoint(point.x, point.y)
+    const element = this.deps.doc.elementFromPoint(point.x, point.y)
     return element === null || this.host.isHost(element) ? null : element
   }
 
@@ -351,22 +350,22 @@ export class CommentController {
     else this.steps.say(move.end, undefined, viewOf(this.deps.win))
   }
 
-  /** Enter and the menu act on what is outlined (K-11): the Comment button's words only when they are its words. */
-  private pickOutlined(kind: 'open' | 'menu', element: Element): void {
-    if (kind === 'menu') this.keyboardMenuAt = this.deps.now()
+  /** Enter and the menu keys open the Select menu on what is outlined (K-11, #509 D17); `menuKey`: its `contextmenu` follows. */
+  private pickOutlined(menuKey: boolean, element: Element): void {
+    if (menuKey) this.keyboardMenuAt = this.deps.now()
     const shown = this.button.wordsInView(viewportOf(this.deps.win))
     const words = shown?.target === element ? shown : null
-    this.pickElement(kind, element, undefined, words, words === null ? null : this.button.menuPoint())
+    this.pickElement('menu', element, undefined, words, words === null ? null : this.button.menuPoint())
   }
 
-  private pickElement(kind: Extract<PickKind, 'menu' | 'open'>, element: Element, event?: MouseEvent, words: PageWords | null = null, point: Point | null = null): void {
+  private pickElement(kind: Extract<PickKind, 'menu' | 'open'>, element: Element, event?: MouseEvent, words: PageWords | null = null, point: Point | null = null, markKey?: string /* commented words clicked: "Open thread" first (#509 M33) */): void {
     if (!this.state.commentable) return
     const where = event === undefined ? { point: point ?? elementPoint(element) } : { screen: screenOf(event) }
     const via = event === undefined ? 'keyboard' : 'pointer'
     const target = describeTarget(this.tokens, element)
     this.button.hide()
-    this.paintSelected(element)
-    this.sendPick({ kind, via, ...target, ...wordsPart(words, target), ...where, view: viewOf(this.deps.win) })
+    this.paintSelected(element, markKey ?? null)
+    this.sendPick({ kind, via, ...target, ...(kind === 'menu' && markKey !== undefined ? { key: markKey } : {}), ...wordsPart(words, target), ...promptFactsPart(kind, element), ...where, view: viewOf(this.deps.win) })
   }
 
   /** The page's selected words, if any (never in the overlay). */
@@ -472,7 +471,7 @@ export class CommentController {
     const root = this.host.ensure()
     if (root === null) return
     if (this.view === null) {
-      this.host.setCss(overlayCss(this.state.theme, this.state.hidden))
+      this.host.setCss(overlayCss(this.state.theme, this.state.hidden, this.state.zoom))
       this.view = new OverlayView(doc, root, pxOf(this.state.theme.size) * 1.4 + 2)
     }
     this.view.render(

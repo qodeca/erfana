@@ -55,13 +55,13 @@ describe('useStillSurface', () => {
   })
 
   it('keeps the same surface across renders and releases on a tab change and unmount', () => {
-    const { result, rerender, unmount } = renderHook(({ tab }) => useStillSurface(tab, 'target'), { initialProps: { tab: 'tab-1' } })
+    const { result, rerender, unmount } = renderHook(({ tab }) => useStillSurface(tab, 'width'), { initialProps: { tab: 'tab-1' } })
     const first = result.current
     rerender({ tab: 'tab-1' })
     expect(result.current).toBe(first)
     rerender({ tab: 'tab-2' })
-    expect(still.release).toHaveBeenCalledWith('tab-1', 'target')
+    expect(still.release).toHaveBeenCalledWith('tab-1', 'width')
     unmount()
-    expect(still.release).toHaveBeenCalledWith('tab-2', 'target')
+    expect(still.release).toHaveBeenCalledWith('tab-2', 'width')
   })
 })

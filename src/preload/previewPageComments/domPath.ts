@@ -37,7 +37,7 @@ const SEGMENT = /^(.+):nth-of-type\((\d+)\)$/
 const WHITESPACE = /\s+/g
 
 /** 1-based position of `element` among its parent's element children with the same tag. */
-function nthOfType(element: Element): number {
+export function nthOfType(element: Element): number {
   let n = 1
   for (let cur = element.previousElementSibling; cur !== null; cur = cur.previousElementSibling) {
     if (cur.localName === element.localName) n += 1

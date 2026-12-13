@@ -34,6 +34,7 @@ const HIDDEN_CSS = '.erf-hpc-root { display: none !important; }'
  */
 const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
   .erf-hpc-outline, .erf-hpc-flash, .erf-hpc-frame { border-color: Highlight; outline-color: CanvasText; }
+  .erf-hpc-outline { outline-color: Highlight; background: transparent; }
   .erf-hpc-label, .erf-hpc-tab { background: Highlight; color: HighlightText; border-color: HighlightText; }
   .erf-hpc-label__tag, .erf-hpc-label__code, .erf-hpc-label__size { color: HighlightText; }
   .erf-hpc-pin .erf-hpc-pin__body { fill: Highlight; stroke: HighlightText; }
@@ -53,8 +54,20 @@ const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
  * `var()`: a `var()` in the page would read the page's own custom properties
  * (card Exceptions, "Every colour and size").
  */
+/*
+ * deviates: docs/design-system/system/foundations/focus.html – the Select mode
+ * outline is a violet-active line with a muted fill, not the focus ring: it
+ * marks the element Select mode acts on (issue #507).
+ */
 /**
  * The CSS text of the overlay for `theme`; `hidden` draws none of it.
+ *
+ * The outline (Select mode, issue #507) is a `ring` line in `select` with
+ * the `selectFill` fill over the element's box. The line is a CSS `outline`
+ * at offset 0, so it sits just outside the element as in the browser and the
+ * Markdown preview, and the box keeps the element's geometry. It is
+ * `ring / zoom` CSS px wide – `zoom` is the page's own zoom factor – so it
+ * stays two screen pixels at any page zoom.
  *
  * Pin states, most specific last: hover changes the fill of an open pin only
  * (never a selected or damaged one, and not in forced colours, where the
@@ -62,12 +75,11 @@ const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
  * warning fill, and its `!` stays ink when selected too – accent on the
  * warning fill would be about 1.05:1.
  */
-export function overlayCss(t: OverlayTheme, hidden = false): string {
+export function overlayCss(t: OverlayTheme, hidden = false, zoom = 1): string {
   return `
 .erf-hpc-root, .erf-hpc-root * { box-sizing: border-box; border-radius: 0; margin: 0; padding: 0; }
 .erf-hpc-root { position: fixed; inset: 0; pointer-events: none; font-family: ${t.font}; font-size: ${t.size}; line-height: ${t.leading}; color: ${t.paper}; }
-.erf-hpc-outline { position: fixed; pointer-events: none; border: ${t.ring} solid ${t.accent}; outline: ${t.hairline} solid ${t.ink}; box-shadow: inset 0 0 0 ${t.hairline} ${t.ink}; }
-.erf-hpc-outline--selected { background: color-mix(in srgb, ${t.accent} 12%, transparent); }
+.erf-hpc-outline { position: fixed; pointer-events: none; outline: calc(${t.ring} / ${zoom}) solid ${t.select}; outline-offset: 0; background: ${t.selectFill}; }
 .erf-hpc-flash { position: fixed; pointer-events: none; border: ${t.ring} solid ${t.accent}; background: color-mix(in srgb, ${t.accent} 24%, transparent); }
 .erf-hpc-label { position: fixed; pointer-events: none; padding: 0 ${t.space2}; white-space: nowrap; direction: ltr; unicode-bidi: isolate; background: ${t.ink}; color: ${t.paper}; border: ${t.hairline} solid ${t.accent}; }
 .erf-hpc-label__tag { color: ${t.accent}; }
@@ -103,7 +115,7 @@ export function overlayCss(t: OverlayTheme, hidden = false): string {
 /* The Comment button over a selection (C-16): the ink ground with an accent edge, because the page's ground is unknown (D-37) – square, small text. */
 .erf-hpc-button { position: fixed; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: ${t.space2}; padding: 0 ${t.space4}; font: inherit; color: ${t.paper}; background: ${t.ink}; border: ${t.hairline} solid ${t.accent}; }
 .erf-hpc-button svg { width: calc(2 * ${t.space4}); height: calc(2 * ${t.space4}); fill: none; stroke: ${t.paper}; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.erf-hpc-shield { position: fixed; pointer-events: auto; background: transparent; cursor: crosshair; }
+.erf-hpc-shield { position: fixed; pointer-events: auto; background: transparent; cursor: default; }
 .erf-hpc-frame { position: fixed; inset: 0; pointer-events: none; border: ${t.ring} solid ${t.accent}; }
 .erf-hpc-tab { position: fixed; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; padding: ${t.space1} ${t.space4}; white-space: nowrap; background: ${t.accent}; color: ${t.ink}; }
 .erf-hpc-tab--bottom { top: auto; bottom: 0; }
@@ -114,5 +126,5 @@ ${FORCED_COLOURS_CSS}
 ${hidden ? HIDDEN_CSS : ''}`
 }
 
-/** The page-wide cursor rule for comment mode (§10.1 "Cursor: system crosshair"). */
-export const CROSSHAIR_CSS = '*, *::before, *::after { cursor: crosshair !important; }'
+/** The page-wide cursor rule for Select mode: the default arrow, links included (issue #507; was §10.1's crosshair). */
+export const DEFAULT_CURSOR_CSS = '*, *::before, *::after { cursor: default !important; }'

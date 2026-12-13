@@ -28,8 +28,10 @@
  *   same site share that process and end with it.
  * - **Find** (025-FR-008): `findInPage` and `stopFindInPage`; every
  *   `found-in-page` result goes out as `browser-tab:findResult`.
- * - **Zoom and width presets** (025-FR-008, 025-FR-012) are per site, so the
- *   project-wide `BrowserPages` decides the level; this tab applies it.
+ * - **Zoom** (025-FR-008) is per site, so the project-wide `BrowserPages`
+ *   decides the level; this tab applies it. **Width presets** (025-FR-012)
+ *   belong to the tab's `PageDeviceMode` (#499); a preset that applies
+ *   resets the site's zoom through here.
  * - **Commits** go to `BrowserPages` for the history and the site's zoom.
  *
  * Every navigation to a new document clears the load-error and crashed
@@ -47,6 +49,7 @@ import type { AnswerResult } from '../permissions/tabStrip'
 import { HungNotice } from './hungNotice'
 import { logLoadFailure } from './loadFailureLog'
 import { loadErrorFor, type PageFacts } from './tabPageState'
+import type { DevicePageLink } from './PageDeviceMode'
 
 type Listener = (...args: unknown[]) => void
 
@@ -77,7 +80,8 @@ export interface PageTab {
   readonly projectRoot: string
   readonly caseSensitive: boolean
   readonly contents: PageContents
-  readonly viewFrame: { readonly widthPreset: WidthPresetId; setPreset(preset: WidthPresetId): void }
+  /** The width preset's owner (`PageDeviceMode`, #499). */
+  readonly deviceMode: { choose(preset: WidthPresetId): void; connectPage(page: DevicePageLink): void; erfanaPageMayShow(): void }
   hasPendingUserNavigation(): boolean
   history(step: 'reload'): void
   state(): Pick<TabStateEvent, 'committedUrl' | 'erfanaPage'>
@@ -164,6 +168,12 @@ export class BrowserTabPage {
       deps.outlet.findResult({ tabId: deps.tab.id, active, total })
     })
     this.unlistenHang = deps.hang?.onHang((event) => this.hangEvent(event)) ?? null
+    // A preset change ends pick mode and resets the site's zoom; Erfana's load-error and crashed pages are not emulated (#499).
+    deps.tab.deviceMode.connectPage({
+      endPick: () => deps.outlet.endPick(),
+      resetZoom: () => deps.site.zoom(this, 'reset'),
+      showsErrorPage: () => this.loadError !== null || this.crashed
+    })
   }
 
   get tab(): PageTab {
@@ -211,12 +221,13 @@ export class BrowserTabPage {
     this.deps.outlet.stateChanged()
   }
 
-  /** A width preset (025-FR-012): the view takes the preset's width and the zoom resets to 100%. */
+  /**
+   * A width preset (025-FR-012, #499): its owner, `PageDeviceMode`, reloads
+   * the page for it (or applies it at once on an Erfana page), resets the
+   * site's zoom to 100% when it applies, and sends the state.
+   */
   widthPreset(preset: WidthPresetId): void {
-    if (preset === this.deps.tab.viewFrame.widthPreset) return
-    this.deps.tab.viewFrame.setPreset(preset)
-    this.deps.site.zoom(this, 'reset')
-    this.deps.outlet.stateChanged()
+    this.deps.tab.deviceMode.choose(preset)
   }
 
   /**
@@ -276,6 +287,7 @@ export class BrowserTabPage {
     this.failedUrl = null
     this.loadError = null
     this.crashed = false
+    this.deps.tab.deviceMode.erfanaPageMayShow()
     this.deps.outlet.stateChanged()
   }
 
@@ -291,6 +303,7 @@ export class BrowserTabPage {
     logLoadFailure(code, url, this.deps.displayAddress)
     this.failedUrl = url
     this.loadError = page
+    this.deps.tab.deviceMode.erfanaPageMayShow()
     this.deps.outlet.stateChanged()
   }
 
@@ -307,6 +320,7 @@ export class BrowserTabPage {
       return
     }
     this.crashed = true
+    this.deps.tab.deviceMode.erfanaPageMayShow()
     this.deps.outlet.stateChanged()
   }
 

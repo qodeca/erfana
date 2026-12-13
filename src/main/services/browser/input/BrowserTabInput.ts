@@ -118,6 +118,16 @@ export interface BrowserTabInputDeps {
    * keys to the page view; this pulls them back (025-AC-071).
    */
   readonly focusWindow?: () => void
+  /**
+   * Whether the page view is in its window now (`BrowserTab.isAttached`). Without it every page blur is read
+   * as the page's own: see {@link BrowserTabInput} `onPageBlur`.
+   */
+  readonly pageInWindow?: () => boolean
+  /**
+   * Give the page keyboard focus again once it is back in its window (`BrowserTab.focusPage`), unless focus moves
+   * elsewhere first: an Erfana overlay or a tab switch took the focused page out of its window.
+   */
+  readonly refocusWhenShown?: () => void
 }
 
 /** The tab's pick pipeline, attached after the routers exist (`pick/BrowserPicks.ts`). */
@@ -293,6 +303,19 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // A page whose process ended (a crash) has no main document to compare: its blur routes as before.
     const current = this.mainDocument()
     if (this.focusDocument !== null && current !== null && current !== this.focusDocument) return
+    // Under an open pick panel or dialog the still image covers the page area: Erfana took the page out of its
+    // window and handed the keyboard to its own (`page/TabPageFocus.ts`). That blur is focus moving to
+    // the tab's own surface, not leaving the tab. Routed as `focusOut` whenever it beat the panel's own focus
+    // report, it closed the panel and dropped its capture, so every command then answered "The capture is no
+    // longer held" (UAT, 2026-12-07). Focus that really leaves the tab is the renderer's to report.
+    if (this.routing.surface !== 'none' && this.deps.pageInWindow?.() === false) {
+      this.dispatch({ type: 'focusToolbar' })
+      return
+    }
+    // With no pick surface open, a page taken out of its window while focused was covered by another Erfana
+    // overlay – a toast with no room beside the page, a dialog – or its editor tab was hidden. Focus goes to the
+    // window meanwhile and comes back to the page when it is shown again, unless it moves elsewhere first.
+    if (this.deps.pageInWindow?.() === false) this.deps.refocusWhenShown?.()
     this.dispatch(this.toolbarFocused ? { type: 'focusToolbar' } : { type: 'focusOut' })
   }
 
@@ -336,7 +359,8 @@ export class BrowserTabInput implements ToolbarKeyTarget {
   private pickKey(action: PickKeyAction): void {
     const now = this.deps.clock.now()
     if (action === 'exitPick') this.dispatch({ type: 'pickEsc' })
-    else if (action === 'confirm') this.dispatch({ type: 'enter', now })
+    // Shift+F10 and the Menu key confirm like Enter (plan D11).
+    else if (action === 'confirm' || action === 'menu') this.dispatch({ type: 'enter', now })
     else if (this.deps.refine !== undefined) this.deps.refine(action)
     else this.pick?.refine(action)
   }

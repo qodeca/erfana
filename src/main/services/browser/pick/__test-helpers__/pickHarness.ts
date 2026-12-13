@@ -9,7 +9,7 @@ import { EventEmitter } from 'node:events'
 import { createManualClock, type TestClock } from '../../../../../shared/clock'
 import { INITIAL_ROUTING_STATE, reduceRouting, type RoutingEvent, type RoutingState } from '../../../../../shared/browser/routingState'
 import type { PickEvent } from '../../../../../shared/ipc/browser-tab-schema'
-import { BrowserTabPick, type PickContents, type PickRouting } from '../BrowserTabPick'
+import { BrowserTabPick, type BrowserTabPickDeps, type PickContents, type PickRouting } from '../BrowserTabPick'
 import type { OutlineBand } from '../pickBand'
 import { PickBench, PickFaults } from '../pickSupport'
 import type { FakePage } from './fakePage'
@@ -91,7 +91,22 @@ export interface PickHarness {
 }
 
 export function pickHarness(
-  options: { projectRoot?: string | null; crossSite?: boolean; viewSize?: { width: number; height: number } | null; band?: OutlineBand } = {}
+  options: {
+    projectRoot?: string | null
+    crossSite?: boolean
+    viewSize?: { width: number; height: number } | null
+    band?: OutlineBand
+    /** The shrink-to-fit scale (#497); absent leaves the dep out. */
+    fitScale?: number
+    /** Device mode's touch suspension (#499); absent leaves the dep out. */
+    suspendTouch?: (suspended: boolean) => Promise<void>
+    /** The capture's device facts (#499); absent leaves the dep out. */
+    captureDevice?: BrowserTabPickDeps['captureDevice']
+    /** The device-size image (#499); absent leaves the dep out. */
+    deviceImage?: BrowserTabPickDeps['deviceImage']
+    /** Told when pick mode ended (#499); absent leaves the dep out. */
+    pickEnded?: () => void
+  } = {}
 ): PickHarness {
   const contents = new FakePickContents()
   const events: PickEvent[] = []
@@ -127,6 +142,11 @@ export function pickHarness(
         projectRoot: () => options.projectRoot ?? null,
         clock,
         viewSize: options.viewSize === undefined ? undefined : () => options.viewSize ?? null,
+        viewPerCssPx: options.fitScale === undefined ? undefined : () => contents.getZoomFactor() * (options.fitScale ?? 1),
+        suspendTouch: options.suspendTouch,
+        captureDevice: options.captureDevice,
+        deviceImage: options.deviceImage,
+        pickEnded: options.pickEnded,
         events: { pick: (e) => events.push(e) },
         faults,
         bench,

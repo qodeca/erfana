@@ -45,6 +45,7 @@ import type { BrowserPanelParams } from '../../../utils/openBrowserTab'
 import { browserState } from './__test__/browserState'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { TOOLTIP_HOVER_DELAY_MS } from './ToolbarTooltip'
+import { ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
 
 const PANEL = 'browser-panel-1'
 const TAB = 'browser-tab-1'
@@ -222,18 +223,92 @@ describe('BrowserPanel', () => {
     expect(gateway.history).toHaveBeenLastCalledWith(TAB, 'stop')
   })
 
-  it('returns focus to a live page on Esc in the field, and on F6 through the pick row', () => {
+  it('returns focus to a live page on Esc in the field, and on F6 from anywhere in the toolbar – one zone now (#508)', () => {
     renderPanel()
     host()
     const field = screen.getByRole('combobox', { name: 'Address and search' })
     fireEvent.keyDown(field, { key: 'Escape' })
     expect(focusPage).toHaveBeenCalledTimes(1)
-    // The pick row is always reserved, so it is the next F6 zone (025-FR-047, ADR 0011 decision 5).
+    // The navigation row and the pick row are one toolbar zone, so F6 from either goes on to the page (025-FR-047).
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6' })
-    const pickButton = screen.getByRole('button', { name: 'Pick element' })
-    expect(pickButton).toHaveFocus()
-    fireEvent.keyDown(pickButton, { key: 'F6' })
     expect(focusPage).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Select mode' }), { key: 'F6' })
+    expect(focusPage).toHaveBeenCalledTimes(3)
+  })
+
+  it('#508 wraps both rows in one toolbar with one Tab stop, the arrow keys walking every control', async () => {
+    renderPanel()
+    host({ canGoBack: true })
+    // The toolbar re-reads its controls when its DOM changes (a mutation observer's microtask).
+    await act(async () => undefined)
+    const toolbar = screen.getByRole('toolbar', { name: 'Browser toolbar' })
+    expect(toolbar).toContainElement(screen.getByRole('group', { name: 'Navigation' }))
+    expect(toolbar).toContainElement(screen.getByTestId(BROWSER_TEST_IDS.PICK_ROW))
+    const stops = [...toolbar.querySelectorAll('button, input')].filter(control => (control as HTMLElement).tabIndex === 0)
+    expect(stops).toEqual([screen.getByRole('button', { name: 'Back' })])
+    const back = screen.getByRole('button', { name: 'Back' })
+    act(() => back.focus())
+    fireEvent.keyDown(back, { key: 'ArrowLeft' })
+    // Wraps from the first control to the last: the width preset at the pick row's end.
+    expect(document.activeElement).toHaveAccessibleName(/^Page width: /)
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Home' })
+    expect(back).toHaveFocus()
+    expect(back.tabIndex).toBe(0)
+  })
+
+  it('#508 every toolbar button shows its app tooltip on focus at once and on hover after the delay', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      renderPanel()
+      host({ canGoBack: true, canGoForward: true })
+      const toolbar = screen.getByRole('toolbar', { name: 'Browser toolbar' })
+      const buttons = [...toolbar.querySelectorAll<HTMLButtonElement>('button')]
+      expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual(
+        expect.arrayContaining(['Back', 'Forward', 'Reload', 'Open in system browser', 'DevTools', 'More', 'Select mode'])
+      )
+      for (const button of buttons) {
+        const words = (button.dataset.tip ?? '').split('\n')[0]
+        expect(words, button.getAttribute('aria-label') ?? '').not.toBe('')
+        act(() => button.focus())
+        expect(screen.getByRole('tooltip'), button.getAttribute('aria-label') ?? '').toHaveTextContent(words)
+        act(() => button.blur())
+        expect(screen.queryByRole('tooltip')).toBeNull()
+        fireEvent.pointerOver(button)
+        expect(screen.queryByRole('tooltip')).toBeNull()
+        act(() => vi.advanceTimersByTime(TOOLTIP_HOVER_DELAY_MS))
+        expect(screen.getByRole('tooltip'), button.getAttribute('aria-label') ?? '').toHaveTextContent(words)
+        fireEvent.pointerOut(button, { relatedTarget: document.body })
+        expect(screen.queryByRole('tooltip')).toBeNull()
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('#508 keeps the status bar under the page area at every state, with no live role of its own', () => {
+    renderPanel()
+    host()
+    const bar = screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)
+    const area = screen.getByTestId(BROWSER_TEST_IDS.PAGE_PLACEHOLDER).parentElement as HTMLElement
+    expect(area.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bar).not.toHaveAttribute('aria-live')
+    expect(bar.querySelector('[aria-live]')).toBeNull()
+    host({ erfanaPage: 'empty', committedUrl: null })
+    expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toBeInTheDocument()
+  })
+
+  it('#508 a user\'s width, scale or zoom change is not announced by any region of the tab', () => {
+    renderPanel()
+    host()
+    const regions = (): string[] => [...document.querySelectorAll('[aria-live]')].map(region => region.textContent ?? '')
+    const before = regions()
+    host({ widthPreset: 'phoneLandscape', fitScale: 0.72 })
+    host({ widthPreset: 'phone', fitScale: 0.5, zoomPercent: 125 })
+    host({ widthPreset: 'tablet', deviceNote: 'widthOnly', zoomPercent: 100 })
+    expect(regions()).toEqual(before)
+    expect(screen.queryByTestId(BROWSER_TEST_IDS.WIDTH_ANNOUNCER)).toBeNull()
+    // The status bar shows them instead.
+    expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toHaveTextContent('Tablet width, 768px')
   })
 
   it('moves F6 into an Erfana page instead of the native page', async () => {
@@ -241,7 +316,6 @@ describe('BrowserPanel', () => {
     host({ erfanaPage: 'crashed' })
     act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Address and search' }), { key: 'F6' })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Pick element' }), { key: 'F6' })
     // The crash page's own Reload, not the navigation row's (whose tooltip text is its description).
     const erfanaPage = document.querySelector<HTMLElement>('.erf-brw-frame__erfana')
     expect(erfanaPage).not.toBeNull()
@@ -259,9 +333,8 @@ describe('BrowserPanel', () => {
     const address = screen.getByRole('combobox', { name: 'Address and search' })
     act(() => address.focus())
     fireEvent.keyDown(address, { key: 'F6' })
-    const pickButton = screen.getByRole('button', { name: 'Pick element' })
-    expect(pickButton).toHaveFocus()
-    fireEvent.keyDown(pickButton, { key: 'F6' })
+    expect(address).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Select mode' }), { key: 'F6' })
     expect(address).toHaveFocus()
     expect(focusPage).not.toHaveBeenCalled()
   })
@@ -283,25 +356,40 @@ describe('BrowserPanel', () => {
     expect(focusPage).toHaveBeenCalled()
   })
 
-  it('025-AC-065 a hover-only tooltip on Pick element hides when the page\'s Esc ends pick mode', async () => {
+  it('QG-4b M12 in Select mode one Esc on a focused toolbar control hides its tooltip and returns focus to the page', () => {
     renderPanel()
     host()
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
-    fireEvent.pointerOver(screen.getByRole('button', { name: 'Pick element' }))
+    const reload = screen.getByRole('button', { name: 'Reload' })
+    act(() => reload.focus())
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Reload (⌘R)')
+    fireEvent.keyDown(reload, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(focusPage).toHaveBeenCalledTimes(1)
+    act(() => useBrowserPickStore.getState().forget(TAB))
+  })
+
+  it('025-AC-065 a hover-only tooltip on Select mode hides when the page\'s Esc ends Select mode', async () => {
+    renderPanel()
+    host()
+    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'Select mode' }))
     await act(async () => new Promise(resolve => setTimeout(resolve, TOOLTIP_HOVER_DELAY_MS + 20)))
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Stop picking')
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Select mode (⌘E)')
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: false }))
     expect(screen.queryByRole('tooltip')).toBeNull()
     act(() => useBrowserPickStore.getState().forget(TAB))
   })
 
-  it('has one hidden polite region for pick and send, and the visible status slot is not live (M-45)', () => {
+  it('has one hidden polite region for Select mode and send, and the visible status bar is not live (M-45, plan D15)', () => {
     renderPanel()
     host()
     expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)).toHaveAttribute('aria-live', 'polite')
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_STATUS)).not.toHaveAttribute('aria-live')
+    expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).not.toHaveAttribute('aria-live')
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)).toHaveTextContent('Picking. Esc to stop.')
+    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)).toHaveTextContent(ANNOUNCE_ON)
+    // The label is in the status bar, by place (plan D20).
+    expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toHaveTextContent('Select mode · click the page to continue')
     act(() => useBrowserPickStore.getState().forget(TAB))
   })
 
@@ -328,17 +416,17 @@ describe('BrowserPanel', () => {
     ).toContain('erf-brw-frame--focused')
   })
 
-  it('reserves the pick row under the navigation row and toggles pick mode from it (025-FR-025)', () => {
+  it('reserves the pick row under the navigation row and toggles Select mode from it (025-FR-025)', () => {
     renderPanel()
     host()
     const row = screen.getByTestId(BROWSER_TEST_IDS.PICK_ROW)
     expect(row).toHaveAttribute('data-brw-zone', 'pick')
-    fireEvent.click(screen.getByRole('button', { name: 'Pick element' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Select mode' }))
     expect(gateway.pickMode).toHaveBeenCalledWith(TAB, true)
   })
 
-  it('draws the prompt-actions panel over the still image on a capture, and closes it on Esc', () => {
-    const summary: PickSummary = {
+  describe('the Select menu and the prompt dialog (#509)', () => {
+    const SUMMARY: PickSummary = {
       name: 'button.cta',
       size: '176 × 32',
       ancestors: ['html', 'button.cta'],
@@ -348,127 +436,140 @@ describe('BrowserPanel', () => {
       gone: false,
       changedAfterPick: false
     }
-    renderPanel()
-    host()
-    act(() => {
-      useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(4), width: 1, height: 1 }, source: 'pick' })
-      useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true })
-      useBrowserPickStore
-        .getState()
-        .apply({ tabId: TAB, kind: 'captured', captureId: 'a'.repeat(32), still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary })
-    })
-    expect(screen.getByTestId(BROWSER_TEST_IDS.STILL)).toBeInTheDocument()
-    const panel = screen.getByTestId(BROWSER_TEST_IDS.PROMPT_ACTIONS)
-    const explain = screen.getByRole('button', { name: 'Explain' })
-    expect(explain).toHaveFocus()
-    // Focus into a menu in the portal (the panel's target menu) has not left the tab.
-    const portal = document.createElement('div')
-    portal.id = 'portal-root'
-    const item = document.createElement('button')
-    portal.appendChild(item)
-    document.body.appendChild(portal)
-    fireEvent.blur(explain, { relatedTarget: item })
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PROMPT_ACTIONS)).toBeInTheDocument()
-    portal.remove()
-    fireEvent.keyDown(panel, { key: 'Escape' })
-    expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'a'.repeat(32), reason: 'esc' })
-    expect(screen.queryByTestId(BROWSER_TEST_IDS.PROMPT_ACTIONS)).toBeNull()
-    act(() => {
-      useBrowserPickStore.getState().forget(TAB)
-      useBrowserStillStore.getState().clear(TAB)
-    })
-  })
+    let portal: HTMLDivElement
 
-  it('keeps the panel open when the address field lets go because the page took focus', () => {
-    const summary: PickSummary = {
-      name: 'a',
-      size: '1 × 1',
-      ancestors: ['html', 'a'],
-      box: { x: 0, y: 0, width: 1, height: 1 },
-      atTop: false,
-      atStart: true,
-      gone: false,
-      changedAfterPick: false
-    }
-    renderPanel()
-    host()
-    act(() => {
-      useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(4), width: 1, height: 1 }, source: 'pick' })
-      useBrowserPickStore
-        .getState()
-        .apply({ tabId: TAB, kind: 'captured', captureId: 'd'.repeat(32), still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary })
+    beforeEach(() => {
+      portal = document.createElement('div')
+      portal.id = 'portal-root'
+      document.body.appendChild(portal)
     })
-    const field = screen.getByRole('combobox', { name: 'Address and search' })
-    act(() => field.focus())
-    act(() => pageFocusOptions.onFocused?.())
-    expect(field).not.toHaveFocus()
-    expect(gateway.closePick).not.toHaveBeenCalled()
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PROMPT_ACTIONS)).toBeInTheDocument()
-    act(() => {
-      useBrowserPickStore.getState().forget(TAB)
-      useBrowserStillStore.getState().clear(TAB)
+    afterEach(() => {
+      act(() => {
+        useBrowserPickStore.getState().forget(TAB)
+        useBrowserStillStore.getState().clear(TAB)
+      })
+      portal.remove()
     })
-  })
 
-  it('closes the panel when focus leaves the tab', () => {
-    const summary: PickSummary = {
-      name: 'a',
-      size: '1 × 1',
-      ancestors: ['html', 'a'],
-      box: { x: 0, y: 0, width: 1, height: 1 },
-      atTop: false,
-      atStart: true,
-      gone: false,
-      changedAfterPick: false
+    function captureHeld(captureId: string): void {
+      act(() => {
+        useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(4), width: 1, height: 1 }, source: 'pick' })
+        useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true })
+        useBrowserPickStore
+          .getState()
+          .apply({ tabId: TAB, kind: 'captured', captureId, still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary: SUMMARY })
+      })
     }
-    renderPanel()
-    host()
-    act(() => {
-      useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(4), width: 1, height: 1 }, source: 'pick' })
-      useBrowserPickStore
-        .getState()
-        .apply({ tabId: TAB, kind: 'captured', captureId: 'b'.repeat(32), still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary })
+
+    it('opens the Select menu over the still image on a capture, named by the element, and closes it on Esc', () => {
+      renderPanel()
+      host()
+      captureHeld('a'.repeat(32))
+      expect(screen.getByTestId(BROWSER_TEST_IDS.STILL)).toBeInTheDocument()
+      const menu = screen.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)
+      expect(portal).toContainElement(menu)
+      expect(screen.getByRole('menu')).toHaveAccessibleName('button.cta, 176 by 32')
+      const explain = screen.getByRole('menuitem', { name: 'Explain' })
+      expect(explain).toHaveFocus()
+      fireEvent.keyDown(explain, { key: 'Escape' })
+      expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'a'.repeat(32), reason: 'esc' })
+      expect(screen.queryByTestId(BROWSER_TEST_IDS.SELECT_MENU)).toBeNull()
+      expect(focusPage).toHaveBeenCalled()
     })
-    const outside = document.createElement('button')
-    document.body.appendChild(outside)
-    fireEvent.blur(screen.getByRole('button', { name: 'Explain' }), { relatedTarget: outside })
-    expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'b'.repeat(32), reason: 'focusLeft' })
-    outside.remove()
-    act(() => {
-      useBrowserPickStore.getState().forget(TAB)
-      useBrowserStillStore.getState().clear(TAB)
+
+    it('focus moving inside the portal (the menu itself) has not left the tab', () => {
+      renderPanel()
+      host()
+      captureHeld('e'.repeat(32))
+      const explain = screen.getByRole('menuitem', { name: 'Explain' })
+      fireEvent.blur(explain, { relatedTarget: screen.getByRole('menuitem', { name: 'Ask…' }) })
+      expect(gateway.closePick).not.toHaveBeenCalled()
+      expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)).toBeInTheDocument()
     })
-  })
-  it('closes an open dialog without sending when another editor tab hides this one (025-FR-052)', () => {
-    const summary: PickSummary = {
-      name: 'a',
-      size: '1 × 1',
-      ancestors: ['html', 'a'],
-      box: { x: 0, y: 0, width: 1, height: 1 },
-      atTop: false,
-      atStart: true,
-      gone: false,
-      changedAfterPick: false
-    }
-    const { setVisible } = renderPanel()
-    host()
-    act(() => {
-      useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(4), width: 1, height: 1 }, source: 'pick' })
-      useBrowserPickStore
-        .getState()
-        .apply({ tabId: TAB, kind: 'captured', captureId: 'c'.repeat(32), still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary })
+
+    it('keeps the menu open when the address field lets go because the page took focus', () => {
+      renderPanel()
+      host()
+      captureHeld('d'.repeat(32))
+      const field = screen.getByRole('combobox', { name: 'Address and search' })
+      act(() => field.focus())
+      act(() => pageFocusOptions.onFocused?.())
+      expect(field).not.toHaveFocus()
+      expect(gateway.closePick).not.toHaveBeenCalled()
+      expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)).toBeInTheDocument()
     })
-    const change = screen.getByRole('button', { name: 'Change' })
-    // A fresh Enter on the action, then its keyboard click (025-FR-030).
-    fireEvent.keyDown(change, { key: 'Enter' })
-    fireEvent.click(change)
-    expect(screen.getByTestId(BROWSER_TEST_IDS.INSTRUCTION_DIALOG)).toBeInTheDocument()
-    setVisible(false)
-    expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'c'.repeat(32), reason: 'tabHidden' })
-    expect(screen.queryByTestId(BROWSER_TEST_IDS.INSTRUCTION_DIALOG)).toBeNull()
-    act(() => {
-      useBrowserPickStore.getState().forget(TAB)
-      useBrowserStillStore.getState().clear(TAB)
+
+    it('closes the menu when focus leaves the tab, and the status bar says how to continue', () => {
+      renderPanel()
+      host()
+      captureHeld('b'.repeat(32))
+      expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toHaveTextContent('Esc closes the menu')
+      const outside = document.createElement('button')
+      document.body.appendChild(outside)
+      fireEvent.blur(screen.getByRole('menuitem', { name: 'Explain' }), { relatedTarget: outside })
+      expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'b'.repeat(32), reason: 'focusLeft' })
+      expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toHaveTextContent('Select mode · click the page to continue')
+      outside.remove()
+    })
+
+    it('UX-02: with the dialog open the toolbar stays reachable – Tab out of the dialog, F6 back, Esc in the toolbar back', async () => {
+      renderPanel()
+      host()
+      captureHeld('9'.repeat(32))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Ask…' }))
+      await act(async () => undefined)
+      const dialog = screen.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)
+      const toolbar = screen.getByRole('toolbar', { name: 'Browser toolbar' })
+      expect(toolbar.closest('[inert]')).toBeNull()
+      // The rows are no longer made inert while the dialog is open (they were, before UX-02).
+      expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ROW).inert).not.toBe(true)
+      expect(screen.getByRole('group', { name: 'Navigation' }).inert).not.toBe(true)
+      // Tab past the dialog's last control lands on the toolbar's one stop; the dialog stays open.
+      const buttons = within(dialog).getAllByRole('button')
+      const last = buttons[buttons.length - 1]
+      act(() => last.focus())
+      fireEvent.keyDown(last, { key: 'Tab' })
+      const stop = document.activeElement as HTMLElement
+      expect(toolbar).toContainElement(stop)
+      expect(stop.tabIndex).toBe(0)
+      expect(screen.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)).toHaveTextContent('Esc returns to the dialog')
+      // Esc on a toolbar button returns to the dialog, not to the page.
+      const reload = screen.getByRole('button', { name: 'Reload' })
+      act(() => reload.focus())
+      fireEvent.keyDown(reload, { key: 'Escape' })
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
+      expect(focusPage).not.toHaveBeenCalled()
+      // F6 from the toolbar comes round to the dialog, which takes the page's place in the cycle.
+      act(() => reload.focus())
+      fireEvent.keyDown(reload, { key: 'F6' })
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
+      expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)).toBeInTheDocument()
+      expect(gateway.closePick).not.toHaveBeenCalled()
+    })
+
+    it('plan D8: Change… replaces the menu with the dialog on the same capture, without closing the pick', () => {
+      renderPanel()
+      host()
+      captureHeld('f'.repeat(32))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Change…' }))
+      expect(gateway.pickSurface).toHaveBeenCalledWith(TAB, 'f'.repeat(32), 'dialog')
+      expect(gateway.closePick).not.toHaveBeenCalled()
+      expect(screen.queryByTestId(BROWSER_TEST_IDS.SELECT_MENU)).toBeNull()
+      const dialog = screen.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)
+      expect(dialog).toHaveAccessibleName('Change this element')
+      // Hosted in the panel, never in the portal (plan D9).
+      expect(screen.getByTestId(BROWSER_TEST_IDS.PANEL)).toContainElement(dialog)
+    })
+
+    it('closes an open dialog without sending when another editor tab hides this one (025-FR-052)', () => {
+      const { setVisible } = renderPanel()
+      host()
+      captureHeld('c'.repeat(32))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Change…' }))
+      expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)).toBeInTheDocument()
+      setVisible(false)
+      expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'c'.repeat(32), reason: 'tabHidden' })
+      expect(screen.queryByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)).toBeNull()
     })
   })
 })

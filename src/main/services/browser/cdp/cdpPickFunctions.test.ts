@@ -14,6 +14,7 @@ import {
   PICK_ANCESTOR,
   PICK_CHAIN,
   PICK_CHAIN_MAX,
+  PICK_FOCUSED,
   PICK_PAGE_FUNCTIONS,
   PICK_STRING_MAX,
   PICK_STYLES,
@@ -51,7 +52,7 @@ describe('pinned pick functions', () => {
   })
 
   it('are all registered in the pinned registry, read-only', () => {
-    expect(PICK_PAGE_FUNCTIONS).toEqual([PICK_CHAIN, PICK_ANCESTOR, PICK_STYLES, REACT_LOOKUP, REACT_DEBUG_STACK])
+    expect(PICK_PAGE_FUNCTIONS).toEqual([PICK_CHAIN, PICK_ANCESTOR, PICK_STYLES, REACT_LOOKUP, REACT_DEBUG_STACK, PICK_FOCUSED])
     for (const fn of PICK_PAGE_FUNCTIONS) {
       expect(CDP_PAGE_FUNCTIONS).toContain(fn)
       expect(fn.throwOnSideEffect).toBe(true)
@@ -204,6 +205,33 @@ describe('pinned pick functions', () => {
       expect(debugStack(el)).toBeNull()
       el['__reactFiber$1'] = { type: 'b', _debugStack: 'text', return: { type: 'div', return: null } }
       expect(debugStack(el)).toBeNull()
+    })
+  })
+
+  describe('pickFocused (the keyboard start target, plan D29)', () => {
+    const focused = (on: unknown) => compile(PICK_FOCUSED).call(on)
+
+    it('answers the focused element of the document it is called on, by reference', () => {
+      byId('save').focus()
+      expect(focused(document)).toBe(byId('save'))
+      // Called on any node of the document: its owner document's focus.
+      expect(focused(byId('app'))).toBe(byId('save'))
+    })
+
+    it('answers null when focus is on body, on html or nowhere', () => {
+      byId('save').blur()
+      expect(document.activeElement).toBe(document.body)
+      expect(focused(document)).toBeNull()
+      const doc = { nodeType: 9, activeElement: null, body: {}, documentElement: {} }
+      expect(focused(doc)).toBeNull()
+      const html = { nodeType: 9, activeElement: null as unknown, body: {}, documentElement: {} }
+      html.activeElement = html.documentElement
+      expect(focused(html)).toBeNull()
+    })
+
+    it('is pinned read-only, by its exact source', () => {
+      expect(PICK_FOCUSED.throwOnSideEffect).toBe(true)
+      expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_FOCUSED.source)).toEqual([PICK_FOCUSED])
     })
   })
 })

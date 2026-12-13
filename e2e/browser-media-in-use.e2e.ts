@@ -16,6 +16,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
 import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
+import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 
 test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 
@@ -42,11 +43,20 @@ test.describe('025-FR-019 no in-use indicator', () => {
       expect(await flow.eval<boolean>(`streams.length === 1 && streams[0].getTracks().every((t) => t.readyState === 'live')`)).toBe(true)
       await expect(flow.panel.stripRow('permission')).toHaveCount(0)
 
-      // No indicator: no chip in the address bar, nothing on the editor tab, nothing anywhere in the window.
+      // No indicator: nothing in the toolbar or the status bar, nothing on the editor tab, nothing anywhere in the window.
       const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
       const deviceWords = /camera|microphone|screen|is using your/i
-      await expect(flow.panel.chips.getByText(deviceWords)).toHaveCount(0)
-      await expect(flow.panel.chips.getByRole('img')).toHaveCount(0)
+      await expect(flow.panel.statusBar.getByText(deviceWords)).toHaveCount(0)
+      // The toolbar, without the address bar: that shows the page's own address, whose host (camera.test) names the device.
+      const toolbar = flow.panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR)
+      const toolbarText = await toolbar.evaluate((el) => {
+        const copy = el.cloneNode(true) as HTMLElement
+        copy.querySelector('[role="combobox"]')?.parentElement?.remove()
+        return copy.textContent ?? ''
+      })
+      expect(toolbarText, 'the toolbar besides the address').not.toMatch(deviceWords)
+      await expect(toolbar.getByLabel(deviceWords)).toHaveCount(0)
+      await expect(toolbar.getByRole('img', { name: deviceWords })).toHaveCount(0)
       await expect(ui.editorTabs).toHaveCount(1)
       await expect(ui.editorTabs.first()).not.toHaveText(deviceWords)
       await expect(ui.editorTabs.first().getByLabel(deviceWords)).toHaveCount(0)

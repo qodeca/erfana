@@ -14,9 +14,10 @@
  * device pixel ratio, never wider than the area – so a width preset narrower
  * than the panel stays centred as the live page was.
  *
- * Over a pick's capture the picked element gets the Element picker card's
- * two-tone outline – outline only, no fill (owner decision Q2) – from the
- * summary's box in page CSS px, scaled by the tab's zoom.
+ * Over a pick's capture the picked element gets the Select mode outline – a
+ * 2px violet-active line just outside it with a muted violet fill (issue
+ * #507), the live band's look – from the summary's box in page CSS px,
+ * scaled by the tab's zoom.
  */
 import { useLayoutEffect, useRef } from 'react'
 import type { StillBitmap } from '../../../stores/useBrowserStillStore'
@@ -28,7 +29,7 @@ export interface StillImageProps {
   readonly image: StillBitmap
   /** The picked element's box in page CSS px, outlined on the picture; `null` for none. */
   readonly outline: BrowserRect | null
-  /** The tab's zoom, in percent: page CSS px to view px. */
+  /** How large the page is drawn, in percent: page CSS px to view px – its zoom times the shrink-to-fit scale (`drawnPercent`). */
   readonly zoomPercent: number
 }
 

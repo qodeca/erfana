@@ -42,10 +42,16 @@ import type { BrowserWindow, Session, WebContents, WebContentsView } from 'elect
 import type { NavigationSource, TabStateEvent } from '../../../shared/ipc/browser-tab-schema'
 import { BROWSER_URL_MAX_CHARS } from '../../../shared/ipc/browser-tab-schema'
 import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '../../../shared/browser/originFormat'
-import { sanitizePageText } from '../../../shared/browser/pageText'
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
+import { TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
+import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
+import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
+import type { LeaveOutcome } from './dialogs/leavePage'
+import { mainClock } from '../../utils/mainClock'
+import { TabFirstDocument } from './page/tabFirstDocument'
+import { listenForLoadState } from './browserTabLoadState'
 import { FocusDropLog } from './page/focusDropLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
@@ -59,34 +65,7 @@ const ERR_ABORTED = -3
 /** The window a tab lives in: its content view holds the page view. */
 export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents'>
 
-/** The served local folders, as a tab uses them (`local/LocalFileServers.ts`). */
-export interface TabLocalFiles {
-  isLocalAddress(url: string): boolean
-  /** Arm `url` for one Erfana-started top-level load. */
-  arm(url: string): void
-  /** `file://<path>` for a served address, or `null`. */
-  displayAddress(url: string): string | null
-  /** The served folders' gate (`LocalFileServers.allowsRequest`), for what the page navigates. */
-  allowsRequest(request: { url: string; resourceType: string; topUrl: string | null; contentsId?: number }): boolean
-  /** Record the tab's pending top-level load (`null`, or a non-served address, clears it). */
-  setPendingLoad(contentsId: number, url: string | null): void
-  /** The tab's pending load ended; with `url`, only when that address is the pending one. */
-  endPendingLoad(contentsId: number, url?: string): void
-}
-
-/** What a tab tells its CDP session (`cdp/BrowserCdpSession.ts`). */
-export interface BrowserTabCdpLink {
-  /** Shown or hidden: the hang probe runs every second only on a shown tab. */
-  setVisible(visible: boolean): void
-  detach(): void
-}
-
-/**
- * Where the tab's CDP session attaches. Called once, after the tab's
- * listeners are in place and before its first page loads; `null` when no
- * session could attach (the tab works without one).
- */
-export type BrowserTabCdpHook = (contents: WebContents) => BrowserTabCdpLink | null
+export type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 
 export interface BrowserTabDeps {
   readonly id: string
@@ -113,10 +92,13 @@ export interface BrowserTabDeps {
   readonly onPageMoved?: () => void
   /** Served local folders; without them no local file loads. */
   readonly local?: TabLocalFiles
-  /** The page view's clipping parent for width presets (ADR 0011 decision 6); without it the view goes straight into the window. */
+  /** The page view's page area parent (ADR 0011 decision 6; it does not clip on macOS, #497); without it the view goes straight into the window. */
   readonly createClip?: () => ClipView
-  /** Told before each load the user starts, with a way to repeat it (`dialogs/leavePage.ts`). */
-  readonly armLeave?: (repeat: () => void) => void
+  /**
+   * Told before each load the user starts, with a way to repeat it and what hears of its prompt
+   * (`dialogs/leavePage.ts`); returns what disarms that arm while it is still the armed one.
+   */
+  readonly armLeave?: (repeat: () => void, outcome?: LeaveOutcome) => (() => void) | void
 }
 
 /** A `navigate` answer: started, or refused by 025-FR-005. */
@@ -144,13 +126,18 @@ export class BrowserTab {
   private committedUrl: string | null = null
   private pendingUrl: string | null = null
   private title = ''
-  /** The page view in its window: shown, hidden, placed for the width preset (`page/TabViewFrame.ts`). */
+  /** The page view in its window: shown, hidden, placed for the page mode (`page/TabViewFrame.ts`). */
   readonly viewFrame: TabViewFrame
+  /** The width preset and device mode, the one owner of the page's size, scale and identity (#499, `page/PageDeviceMode.ts`). */
+  readonly deviceMode: PageDeviceMode
+  /** An empty tab's first document at Phone or Tablet: `about:blank` first (#499 probe P1). */
+  private readonly firstDocument: TabFirstDocument
   private withdrawDevTools: (() => void) | null = null
   private cdp: BrowserTabCdpLink | null = null
   private closed = false
   /** The certificate warning page and the address bar's warning sign (025-FR-021, `site/browserCertificates.ts`). */
   private certificate: TabCertificateState = { warning: null, sign: null }
+  private readonly pageFocus: TabPageFocus
   /** Where a focus request came to nothing, rate-capped (`page/focusDropLog.ts`). */
   private readonly focusDrops: FocusDropLog
 
@@ -164,16 +151,33 @@ export class BrowserTab {
     this.contents = deps.view.webContents
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
+    const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,
       clip: deps.createClip?.() ?? null,
       onShown: (shown) => {
         this.cdp?.setVisible(shown)
-        if (!shown) this.keepKeyboardInWindow()
+        this.pageFocus.shownChanged(shown)
       },
-      onPageMoved: () => this.deps.onPageMoved?.()
+      onPageMoved: () => this.deps.onPageMoved?.(),
+      // The toolbar shows the scale while the page is fitted (#497, #499).
+      onPlacement: (fit) => {
+        this.deviceMode.placement(fit)
+        this.changed()
+      }
     })
+    this.deviceMode = new PageDeviceMode({
+      contents: this.contents,
+      frame: this.viewFrame,
+      clock: mainClock,
+      reloadForPreset: (outcome) => this.reloadForPreset(outcome),
+      hasDocument: () => this.committedUrl !== null,
+      erfanaPage: () => this.erfanaPage() !== null,
+      stateChanged: () => this.changed()
+    })
+    this.firstDocument = new TabFirstDocument({ contents: this.contents, deviceMode: this.deviceMode, isClosed: () => this.closed })
     this.contents.setWindowOpenHandler(() => ({ action: 'deny' }))
     hardenBrowserContents(this.contents)
     guardPageNavigation(this.contents, {
@@ -182,10 +186,50 @@ export class BrowserTab {
       committedUrl: () => this.committedUrl,
       contentsId: this.contents.id
     })
-    this.listenForLoadState()
+    listenForLoadState(this.contents, {
+      firstDocument: this.firstDocument,
+      deviceMode: this.deviceMode,
+      localLoad: this.localLoad,
+      committedUrl: () => this.committedUrl,
+      setCommitted: (url, newDocument) => {
+        this.committedUrl = url
+        if (newDocument) this.title = ''
+      },
+      setPending: (url, alwaysEmit) => this.setPending(url, alwaysEmit),
+      setTitle: (title) => (this.title = title),
+      changed: () => this.changed()
+    })
     this.listenForDevTools()
     this.contents.once('destroyed', () => this.handleDestroyed())
     this.cdp = deps.attachCdp?.(this.contents) ?? null
+    this.deviceMode.connectCdp(this.cdp?.device ?? null)
+  }
+
+  /**
+   * A preset change's reload (#499 § 1.8): Reload's path, cache bypassed; Leave repeats it, `outcome` hears the
+   * prompt. Returns what abandons it when it never starts (a POST result): the leave-page arm, the pending
+   * address and the local-load arm go, as they would at a commit.
+   */
+  reloadForPreset(outcome: PresetReloadOutcome): () => void {
+    // The latest arm only: each Leave repeat re-arms, and the abandon must disarm the one in force.
+    let disarm: (() => void) | undefined
+    const url = this.committedUrl
+    const start = (): void => {
+      const armed = this.deps.armLeave?.(() => {
+        outcome.repeated()
+        start()
+      }, outcome)
+      disarm = typeof armed === 'function' ? armed : undefined
+      this.localLoad.arm(url)
+      this.setPending(url)
+      this.contents.reloadIgnoringCache()
+    }
+    start()
+    return () => {
+      disarm?.()
+      this.localLoad.abandon(url)
+      this.setPending(null)
+    }
   }
 
   /** Load `url` for a navigation the user started (`source` is never `page`). */
@@ -269,35 +313,14 @@ export class BrowserTab {
     return this.viewFrame.push({ bounds, clip }, seq, visible)
   }
 
-  /**
-   * A page taken out of its window while it held keyboard focus would keep it
-   * where nothing can be seen: the surface Erfana draws over its still image
-   * (ADR 0011) – the prompt-actions panel, a menu – takes the keys instead.
-   */
-  private keepKeyboardInWindow(): void {
-    const host = this.deps.host
-    if (!this.contents.isDestroyed() && this.contents.isFocused() && !host.isDestroyed()) host.webContents.focus()
+  /** Move keyboard focus into the page, now or – while it is out of its window – once it is shown again. */
+  focusPage(): void {
+    this.pageFocus.request()
   }
 
-  /**
-   * Move keyboard focus into the page; only a shown page can take it. A
-   * request that comes to nothing leaves one log line: the view was detached
-   * (hidden between the renderer's ask and this call), the page is gone, or
-   * `focus()` ran and the page still does not hold focus.
-   */
-  focusPage(): void {
-    if (!this.viewFrame.isAttached()) {
-      this.focusDrops.report('info', 'detached')
-      return
-    }
-    if (this.contents.isDestroyed()) {
-      this.focusDrops.report('info', 'destroyed')
-      return
-    }
-    this.contents.focus()
-    if (this.contents.isFocused()) return
-    const host = this.deps.host
-    this.focusDrops.report('warn', 'not-taken', { windowFocused: !host.isDestroyed() && host.isFocused() })
+  /** Drop a page focus still waiting for the page to show: focus moved elsewhere first (`page/TabPageFocus.ts`). */
+  cancelPendingFocus(): void {
+    this.pageFocus.cancel()
   }
 
   /**
@@ -324,6 +347,7 @@ export class BrowserTab {
   /** Show the certificate warning page or the warning sign, or neither (`site/browserCertificates.ts`). */
   setCertificateState(state: TabCertificateState): void {
     this.certificate = state
+    this.deviceMode.erfanaPageMayShow()
     this.changed()
   }
 
@@ -362,7 +386,10 @@ export class BrowserTab {
       canGoForward: history.canGoForward(),
       loading: this.contents.isLoading(),
       zoomPercent: 100,
-      widthPreset: this.viewFrame.widthPreset,
+      widthPreset: this.deviceMode.chosen,
+      ...(this.deviceMode.applied !== 'full' && this.deviceMode.drawnScale < 1 ? { fitScale: this.deviceMode.drawnScale } : {}),
+      ...(this.deviceMode.deviceNote === undefined ? {} : { deviceNote: this.deviceMode.deviceNote }),
+      ...(this.deviceMode.reloading ? { presetReloading: true as const } : {}),
       security: this.certificate.warning !== null ? 'warningUp' : (this.certificate.sign ?? securityStateOf(shown)),
       erfanaPage: this.erfanaPage(),
       ...(this.certificate.warning === null ? {} : { certificate: this.certificate.warning }),
@@ -380,6 +407,8 @@ export class BrowserTab {
   close(): void {
     if (this.closed) return
     this.closed = true
+    this.pageFocus.cancel()
+    this.deviceMode.dispose()
     this.withdrawDevToolsExpectation()
     this.cdp?.detach()
     this.cdp = null
@@ -398,6 +427,10 @@ export class BrowserTab {
 
   private load(url: string, source: NavigationSource): void {
     this.setPending(isUserStarted(source) ? url : null)
+    this.firstDocument.load(url, (next) => this.loadNow(next))
+  }
+
+  private loadNow(url: string): void {
     this.contents.loadURL(url).catch((error: unknown) => {
       // Stop or a newer navigation rejects the older load with ERR_ABORTED;
       // every other failure is the page's own load error (did-fail-load).
@@ -406,49 +439,15 @@ export class BrowserTab {
     })
   }
 
-  private listenForLoadState(): void {
-    const contents = this.contents
-    contents.on('did-start-navigation', (details) => {
-      if (!details.isMainFrame || details.isSameDocument) return
-      this.localLoad.navigationStarted(details.url, Boolean(details.initiator), this.committedUrl)
-      // A navigation the page started drops the user's pending address.
-      if (details.initiator) this.setPending(null)
-    })
-    contents.on('did-navigate', (_event, url) => {
-      this.localLoad.end()
-      this.committedUrl = url
-      this.title = ''
-      this.setPending(null, true)
-    })
-    contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
-      if (!isMainFrame) return
-      this.committedUrl = url
-      this.changed()
-    })
-    contents.on('did-fail-load', (_event, _code, _description, url, isMainFrame) => {
-      if (!isMainFrame) return
-      // An older load replaced by the pending one fails too: it must not clear the newer one.
-      this.localLoad.end(url)
-      this.setPending(null, true)
-    })
-    contents.on('did-start-loading', () => this.changed())
-    contents.on('did-stop-loading', () => {
-      this.localLoad.end()
-      this.setPending(null, true)
-    })
-    contents.on('page-title-updated', (_event, title) => {
-      this.title = sanitizePageText(title)
-      this.changed()
-    })
-  }
-
   private listenForDevTools(): void {
     this.contents.on('devtools-opened', () => {
       this.withdrawDevToolsExpectation()
+      this.deviceMode.devToolsChanged(true)
       this.changed()
     })
     this.contents.on('devtools-closed', () => {
       this.withdrawDevToolsExpectation()
+      this.deviceMode.devToolsChanged(false)
       this.changed()
     })
   }
@@ -485,6 +484,8 @@ export class BrowserTab {
 
   private handleDestroyed(): void {
     this.closed = true
+    this.pageFocus.cancel()
+    this.deviceMode.dispose()
     this.localLoad.end()
     this.withdrawDevToolsExpectation()
     this.cdp?.detach()

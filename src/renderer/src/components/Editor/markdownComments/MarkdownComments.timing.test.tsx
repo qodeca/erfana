@@ -18,7 +18,7 @@ import { COMMENT_TIMING_MARKS, resetCommentTiming } from '../../Comments/overlay
 import { MarkdownPreview } from '../MarkdownPreview'
 import type { ViewMode } from '../MarkdownEditorPanel/types'
 import { useMarkdownComments } from './useMarkdownComments'
-import { FILE_PATH, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
@@ -76,8 +76,13 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     setSettings()
     // jsdom has no layout: give every box a size so the icon has room.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
+    // The Select menu (#509 D17) portals into #portal-root.
+    const portal = document.createElement('div')
+    portal.id = 'portal-root'
+    document.body.appendChild(portal)
   })
   afterEach(() => {
+    document.getElementById('portal-root')?.remove()
     vi.restoreAllMocks()
     performance.clearMarks()
   })
@@ -164,7 +169,7 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
       ]
     })
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
-    await user.click(document.querySelector<HTMLElement>('li[data-line-start="5"]')!)
+    await addCommentOn(user, document.querySelector<HTMLElement>('li[data-line-start="5"]')!)
     await user.type(await screen.findByTestId('comment-new-field'), 'Tighten this.')
     expect(marks(COMMENT_TIMING_MARKS.saveStart)).toHaveLength(0)
     await user.click(screen.getByTestId('comment-save'))

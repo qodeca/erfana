@@ -12,6 +12,8 @@
  * the mapping instead of describing it:
  *
  *   accent      -> var(--color-accent-primary)
+ *   select      -> var(--color-brand-violet-active)   (Select mode's outline line, #507)
+ *   selectFill  -> var(--color-brand-violet-muted)    (Select mode's outline fill, #507)
  *   accentHover -> var(--color-brand-violet-hover)
  *   ink         -> var(--color-brand-black)
  *   paper       -> var(--color-brand-white)
@@ -47,13 +49,13 @@
                 font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-snug);
                 color: var(--color-brand-white); }
 
-/* Two-tone ring: the accent alone fails 3:1 on a white page, the ink line alone
-   fails on a black one. Together one of the two edges always clears it. */
+/* deviates: docs/design-system/system/foundations/focus.html – the Select mode outline is a violet-active
+   line with a muted fill, not the focus ring: it marks the element Select mode acts on (issue #507).
+   The line is an outline at offset 0, just outside the element; the shipping rule divides its width by the
+   page's zoom factor (`ring / zoom`) so it stays two screen pixels – a card page has no zoom. */
 .erf-hpc-outline { position: absolute; pointer-events: none;
-                   border: var(--border-width-thick) solid var(--color-accent-primary);
-                   outline: var(--border-width) solid var(--color-brand-black);
-                   box-shadow: inset 0 0 0 var(--border-width) var(--color-brand-black); }
-.erf-hpc-outline--selected { background: color-mix(in srgb, var(--color-accent-primary) 12%, transparent); }
+                   outline: var(--border-width-thick) solid var(--color-brand-violet-active); outline-offset: 0;
+                   background: var(--color-brand-violet-muted); }
 .erf-hpc-flash { position: absolute; pointer-events: none;
                  border: var(--border-width-thick) solid var(--color-accent-primary);
                  background: color-mix(in srgb, var(--color-accent-primary) 24%, transparent); }
@@ -99,9 +101,9 @@
                       box-shadow: 0 0 0 var(--space-2) var(--color-brand-black); }
 
 /* A transparent shield over a frame that is not commentable inside (§19 R3-3). */
-.erf-hpc-shield { position: absolute; pointer-events: auto; background: transparent; cursor: crosshair; }
+.erf-hpc-shield { position: absolute; pointer-events: auto; background: transparent; cursor: default; }
 
-/* Comment mode: a 2px frame inside the page edge, and the tab. */
+/* Select mode: a 2px frame inside the page edge, and the tab. */
 .erf-hpc-frame { position: absolute; inset: 0; pointer-events: none;
                  border: var(--border-width-thick) solid var(--color-accent-primary); }
 .erf-hpc-tab { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none;
@@ -114,6 +116,7 @@
    the theme; a selected pin inverts so it still differs from an open one (Exceptions, "Forced colours") */
 @media (forced-colors: active) {
   .erf-hpc-outline, .erf-hpc-flash, .erf-hpc-frame { border-color: Highlight; outline-color: CanvasText; }
+  .erf-hpc-outline { outline-color: Highlight; background: transparent; }
   .erf-hpc-label, .erf-hpc-tab { background: Highlight; color: HighlightText; border-color: HighlightText; }
   .erf-hpc-label__tag, .erf-hpc-label__size { color: HighlightText; }
   .erf-hpc-pin .erf-hpc-pin__body { fill: Highlight; stroke: HighlightText; }

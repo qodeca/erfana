@@ -37,6 +37,7 @@ function props(
       find: vi.fn(),
       openInSystemBrowser: vi.fn(),
       devTools: vi.fn(),
+      openLastCapture: vi.fn(),
       clearData: vi.fn(),
       forget: vi.fn()
     },
@@ -190,3 +191,20 @@ describe('NavigationRow fold steps 3–7 (design § States › Tiers)', () => {
   })
 })
 
+describe('NavigationRow – icons only (#508)', () => {
+  it('shows no visible text besides the address field, and every button has an accessible name and a tooltip', () => {
+    render(<NavigationRow {...props(browserState({ canGoBack: true, canGoForward: true, zoomPercent: 150 }))} />)
+    const group = screen.getByRole('group', { name: 'Navigation' })
+    const buttons = [...group.querySelectorAll('button')]
+    expect(buttons.length).toBeGreaterThan(0)
+    for (const button of buttons) {
+      // An icon only: its words are its name, never text drawn on it.
+      expect(button.textContent, button.getAttribute('aria-label') ?? '').toBe('')
+      expect(button).toHaveAccessibleName()
+      expect(button.getAttribute('data-tip'), button.getAttribute('aria-label') ?? '').toBeTruthy()
+    }
+    // The zoom and pop-up chips moved to the status bar.
+    expect(screen.queryByRole('button', { name: /zoom/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Pop-up/ })).toBeNull()
+  })
+})

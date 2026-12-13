@@ -104,7 +104,7 @@ describe('BrowserCdpSession – attach and child targets (ADR 0007 decision 1, P
   })
 
   it('sends no identity with userAgent null', () => {
-    const { contents } = attached({ userAgent: null })
+    const { contents } = attached({ identity: null })
     attachChild(contents, 'S1', 'worker', 'W1')
     expect(contents.debugger.methods().filter(m => m.endsWith('setUserAgentOverride'))).toEqual([])
     expect(contents.debugger.methods('S1')).not.toContain('Network.setUserAgentOverride')

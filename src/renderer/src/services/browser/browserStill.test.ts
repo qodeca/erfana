@@ -45,8 +45,8 @@ describe('browserStill', () => {
   it('forget drops every holder and the picture at once, and throws away a capture still in flight', async () => {
     const pending = deferred<StillResponse>()
     const { still, deps, log } = setup({ capture: vi.fn(() => pending.promise) })
-    expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
     const late = still.hold(TAB, 'more')
+    expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
     still.forget(TAB)
     expect(still.holds(TAB, 'pick')).toBe(false)
     expect(still.holds(TAB, 'more')).toBe(false)
@@ -87,7 +87,30 @@ describe('browserStill', () => {
     expect(deps.setCover).toHaveBeenLastCalledWith(PANEL, false)
     still.release(TAB, 'suggestions')
     still.release('browser-tab-9', 'x')
-    expect(deps.setCover).toHaveBeenCalledTimes(3)
+    // The second holder shared the picture on screen: one cover, one uncover.
+    expect(deps.setCover).toHaveBeenCalledTimes(2)
+  })
+
+  it('shares a picture that already covers the page: a second holder opens at once and takes no new picture (#506)', async () => {
+    // While the pick's picture covers the page its view is out of the window, and Linux draws no frames for it:
+    // a new capture would never answer, so More would never open over the pick panel.
+    const pending = deferred<StillResponse>()
+    const { still, deps, log } = setup({ capture: vi.fn(() => pending.promise) })
+    expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
+    expect(await still.hold(TAB, 'more')).toBe(true)
+    expect(deps.capture).not.toHaveBeenCalled()
+    expect(still.holds(TAB, 'more')).toBe(true)
+    // The pick's picture stays: More does not replace it.
+    expect(log.filter(entry => entry.startsWith('image:'))).toEqual(['image:pick'])
+    still.release(TAB, 'more')
+    expect(deps.setCover).not.toHaveBeenCalledWith(PANEL, false)
+    still.release(TAB, 'pick')
+    expect(deps.setCover).toHaveBeenLastCalledWith(PANEL, false)
+    // Once uncovered, the next holder takes a fresh picture again.
+    const next = still.hold(TAB, 'more')
+    expect(deps.capture).toHaveBeenCalledTimes(1)
+    pending.resolve(OK)
+    expect(await next).toBe(true)
   })
 
   it('answers false and takes nothing for an Erfana page or an unknown tab', async () => {

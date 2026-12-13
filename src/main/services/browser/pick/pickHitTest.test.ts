@@ -115,6 +115,22 @@ describe('PickHitTest', () => {
       expect((await hitTest.atPointer({ x: 70, y: 60, globalX: 0, globalY: 0 }, { x: 100, y: 100 }, 2))?.node.backendNodeId).toBe(5)
     })
 
+    it('maps the view point through the pinch scale and pan into layout-viewport px, then adds the scroll (#499, probe P7)', async () => {
+      const { page, hitTest } = setup()
+      page.scrolls.set('', { x: 0, y: 100 })
+      page.cdp.handle('Page.getLayoutMetrics', (_p, key) =>
+        key === ''
+          ? { cssLayoutViewport: { clientWidth: 800, clientHeight: 600, pageX: 0, pageY: 100 }, cssVisualViewport: { offsetX: 10, offsetY: 5, scale: 2 } }
+          : { cssLayoutViewport: { clientWidth: 300, clientHeight: 150, pageX: 0, pageY: 0 } }
+      )
+      // Fit 0.5, pinch 2: one DIP is one CSS px; (25, 25) DIP is layout (35, 30), document (35, 130).
+      const hit = await hitTest.atPointer({ x: 25, y: 25, globalX: 0, globalY: 0 }, { x: 0, y: 0 }, 0.5)
+      expect(hit).toEqual({ node: { sessionKey: '', backendNodeId: 5, frameId: 'top' }, viewPoint: { x: 35, y: 30 } })
+      expect(page.cdp.calls('DOM.getNodeForLocation').at(-1)?.params).toMatchObject({ x: 35, y: 130 })
+      // The context-menu point takes the same road.
+      expect(await hitTest.atViewDip({ x: 25, y: 25 }, 0.5)).toEqual(hit)
+    })
+
     it("maps a frame-local report through the frame whose box starts at the derived origin (a transformed frame's widget)", async () => {
       const { hitTest } = setup()
       // Local 15, 10 in F1; globals = view origin + frame origin (400, 100) + local.

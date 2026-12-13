@@ -19,7 +19,9 @@ const APP: AppAddresses = { rendererEntry: 'file:///app/out/renderer/index.html'
 function make() {
   const view = fakeView()
   const armed: Array<() => void> = []
-  const armLeave = vi.fn((repeat: () => void) => armed.push(repeat))
+  const armLeave = vi.fn((repeat: () => void) => {
+    armed.push(repeat)
+  })
   const local = {
     isLocalAddress: (url: string) => url.startsWith('http://127.0.0.1:4000/'),
     arm: vi.fn(),

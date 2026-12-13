@@ -69,6 +69,7 @@ export function mockPromptFrontmatter(
     requiresInput: false,
     mutatesDocument: false,
     browserCapture: false,
+    htmlPreviewCapture: false,
     ...overrides
   }
 }

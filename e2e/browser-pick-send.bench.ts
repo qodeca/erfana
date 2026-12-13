@@ -23,7 +23,7 @@
  * - **(a) confirm → menu**: from the Return key's input event timestamp
  *   (`InputLatency::*`; main's send time just before `sendInputEvent` when
  *   the trace has none – main consumes the key) to the presentation of the
- *   first frame of Erfana's window that holds the prompt-actions panel (a
+ *   first frame of Erfana's window that holds the Select menu (a
  *   `console.timeStamp` marker at its insertion, then the frame that committed
  *   it). The page view leaves the window when the menu shows over the still
  *   image. That removal has no presentation time of its own, so it counts as
@@ -89,7 +89,7 @@ async function startTimedAgent(send: BrowserSendUi, recordFile: string): Promise
 }
 
 /**
- * Mark, in Erfana's window, the insertion of the prompt-actions panel and each
+ * Mark, in Erfana's window, the insertion of the Select menu and each
  * click on its **Explain** (with how long after the event the handler ran), and
  * record main's removals of the page view from the window.
  */
@@ -106,15 +106,15 @@ async function instrument(app: ElectronApplication, window: Page): Promise<void>
       document.addEventListener(
         'click',
         (event) => {
-          const button = (event.target as Element | null)?.closest?.('button')
-          if (button?.closest(selector) && button.textContent?.trim() === 'Explain') {
+          const item = (event.target as Element | null)?.closest?.('[role="menuitem"]')
+          if (item?.closest(selector) && item.textContent?.trim() === 'Explain') {
             console.timeStamp(`${explainMark} ${(performance.now() - event.timeStamp).toFixed(3)}`)
           }
         },
         true
       )
     },
-    [BROWSER_TEST_IDS.PROMPT_ACTIONS, MENU_MARK, EXPLAIN_MARK] as const
+    [BROWSER_TEST_IDS.SELECT_MENU, MENU_MARK, EXPLAIN_MARK] as const
   )
   await app.evaluate(({ BrowserWindow }) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a test-only record on main's globalThis

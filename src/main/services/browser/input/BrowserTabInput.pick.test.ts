@@ -76,7 +76,35 @@ describe('BrowserTabInput.attachPick', () => {
     contents.press(keyDown('e', ['meta']))
     input.dispatch({ type: 'hover', element: true })
     contents.press(keyDown('Enter'))
-    expect(pick.onEffect).toHaveBeenCalledWith({ type: 'startCapture', freeze: false })
+    expect(pick.onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
+  })
+
+  it.each([
+    ['Shift+F10', keyDown('F10', ['shift'])],
+    ['the Menu key', keyDown('ContextMenu')]
+  ])('%s confirms like Enter (the menu key)', (_name, press) => {
+    const input = make()
+    input.attachPick(pick)
+    loadAndFocus()
+    contents.press(keyDown('e', ['meta']))
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(press)
+    expect(pick.onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
+    expect(pick.refine).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Enter', keyDown('Enter')],
+    ['Shift+F10', keyDown('F10', ['shift'])],
+    ['the Menu key', keyDown('ContextMenu')]
+  ])('%s with nothing outlined hands seedThenConfirm to the pipeline (plan D29)', (_name, press) => {
+    const input = make()
+    input.attachPick(pick)
+    loadAndFocus()
+    contents.press(keyDown('e', ['meta']))
+    contents.press(press)
+    expect(pick.onEffect).toHaveBeenCalledWith({ type: 'seedThenConfirm' })
+    expect(pick.onEffect).not.toHaveBeenCalledWith({ type: 'startCapture' })
   })
 
   it('does nothing for pick before a pipeline is attached', () => {

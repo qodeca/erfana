@@ -17,18 +17,22 @@
  */
 import { useCallback } from 'react'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
+import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER } from '../../../services/browser/browserStill'
 import { isMacOS } from '../../../utils/platform'
 import { logger } from '../../../utils/logger'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
-import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkHeader, pageMenuEntries } from './browserMenus.logic'
+import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkHeader, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
 
 /** Props for {@link PageContextMenu}. */
 export interface PageContextMenuProps {
   readonly tabId: string | null
-  /** Where the page view sits in the window: the menu's point is relative to it. */
-  readonly pageOrigin: () => { readonly left: number; readonly top: number } | null
+  /**
+   * Where the page area sits in the window. The menu's point is relative to the page view, which a width preset
+   * narrower than the area (Phone, Tablet) centres in it.
+   */
+  readonly pageOrigin: () => { readonly left: number; readonly top: number; readonly width: number } | null
   /** Return focus to the page once the menu is gone. */
   readonly onClosed: () => void
 }
@@ -41,6 +45,8 @@ export interface PageContextMenuProps {
  */
 export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenuProps): JSX.Element | null {
   const menu = useBrowserChromeStore(s => (tabId !== null && s.menu?.tabId === tabId ? s.menu : null))
+  // The picture the menu opens over is the page view's own size: its width tells where the view sits (plan D12).
+  const still = useBrowserStillStore(s => (tabId === null ? null : (s.byTab.get(tabId)?.image ?? null)))
   const close = useCallback(() => {
     useBrowserChromeStore.getState().closeMenu()
     if (tabId !== null) browserStill.release(tabId, CONTEXT_MENU_STILL_HOLDER)
@@ -61,10 +67,12 @@ export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenu
           }
         }
   )
-  const rect = pageOrigin()
+  const rect = pageOrigin() ?? { left: 0, top: 0, width: 0 }
+  const ratio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
+  const at = pageViewPointInWindow(menu.at, rect, still === null ? rect.width : still.width / ratio)
   // ContextMenu opens 8px right of and below its anchor: the anchor is the clicked point.
-  const x = (rect?.left ?? 0) + menu.at.x - 8
-  const y = (rect?.top ?? 0) + menu.at.y - 8
+  const x = at.x - 8
+  const y = at.y - 8
   return (
     <ContextMenu
       key={menu.menuId}

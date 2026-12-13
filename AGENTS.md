@@ -54,7 +54,7 @@ scan of eight sessions (November 2026) found the same checks run hundreds of tim
 - Code: `src/main/` (main process), `src/preload/`, `src/renderer/` (React UI), `src/shared/` (IPC schemas).
 - Tests: `*.test.ts(x)` beside the code (Vitest); e2e in `e2e/` (Playwright with Electron).
 - Documents: `docs/`, by subject; the index is `docs/README.md`. Specs: `specs/` (`specs/registry.json`).
-- The design system: `docs/design-system/` (open `index.html`; the contract is its `README.md`). Feature designs: `docs/designs/<functionality>/`. Both are HTML, CSS and images only; how agents use them is in SDLC.md § Design system in this project.
+- The design system: `docs/design-system/` (open `index.html`; the contract is its `README.md`). Feature designs: `docs/designs/<functionality>/` (or, in the owner's trial, one dated file – `docs/designs/README.md` § Trial: one dated file for spec and design). Both are HTML, CSS and images only; how agents use them is in SDLC.md § Design system in this project.
 - The process: `SDLC.md` says how work moves; `CODE_REVIEW.md` says what a review checks.
 
 ## Changing a mechanism that already works

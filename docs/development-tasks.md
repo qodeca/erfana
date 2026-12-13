@@ -318,7 +318,7 @@ sendDirectly: false
 ### 2. Validate Schema
 
 Template automatically validates against Zod schema:
-- `area` (required): one of `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser`
+- `area` (required): one of `markdown-preview`, `code-editor`, `global`, `diagram-viewer`, `browser`, `html-preview`
 - `subArea` (optional): specific location – `context-menu`, `toolbar`, `command-palette`, `mermaid-error`, `mermaid-direction` or `chat`
 - `id` (optional): stable identifier; without it the id is slugified from `name` (see [Known issues – Template ID system](./known-issues.md#template-id-system))
 - `name` (required): Display name in UI

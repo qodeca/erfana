@@ -34,6 +34,8 @@ import { TOP_SESSION, type PickNode, type PickReader } from './pickCdp'
 import type { ChainEntry, ElementChain } from './pickElement'
 import type { PickFrames } from './pickFrames'
 import type { PickFaults } from './pickSupport'
+import { UNPINCHED, visibleLayoutBox, type PageViewport } from './pageGeometry'
+import type { Box } from './pickGeometry'
 
 /** A capture failure whose message the user sees (`captureFailed`). */
 export class CaptureFailure extends Error {}
@@ -105,19 +107,20 @@ export class PickCaptureReads {
   }
 
   /**
-   * The top-level viewport in CSS px: the whole page view the screenshot
-   * shows – `view` (window DIP) at page zoom `zoom` – a classic scrollbar
-   * included (025-FR-034). The layout viewport leaves the scrollbar out, so
-   * the image divided by it gave a device pixel ratio of 2.08 at 2× on Linux
-   * and shifted the drawn outline and the crop. Without a placed view, the
-   * layout viewport. Throws {@link CaptureFailure} when the page reports no
-   * size.
+   * What the screenshot shows, in top-level layout-viewport CSS px
+   * (`pageGeometry.ts`): the visual viewport's pan, and the whole page view –
+   * `view` (window DIP) at `drawn` (zoom × fit) and the pinch scale – a
+   * classic scrollbar included (025-FR-034). The layout viewport leaves the
+   * scrollbar out, so the image divided by it gave a device pixel ratio of
+   * 2.08 at 2× on Linux and shifted the drawn outline and the crop. Without a
+   * placed view, the layout viewport over the pinch. Throws
+   * {@link CaptureFailure} when the page reports no size.
    */
-  async viewport(view: { readonly width: number; readonly height: number } | null, zoom: number): Promise<{ width: number; height: number }> {
+  async viewport(view: { readonly width: number; readonly height: number } | null, drawn: number, facts: PageViewport = UNPINCHED): Promise<Box> {
     const size = await this.deps.frames.viewportSize(TOP_SESSION)
     if (!(size.width > 0 && size.height > 0)) throw new CaptureFailure('The page size could not be read')
-    const z = zoom > 0 ? zoom : 1
-    return view !== null && view.width > 0 && view.height > 0 ? { width: view.width / z, height: view.height / z } : size
+    if (view !== null && view.width > 0 && view.height > 0) return visibleLayoutBox(view, drawn, facts)
+    return { x: facts.offsetX, y: facts.offsetY, width: size.width / facts.scale, height: size.height / facts.scale }
   }
 
   /** The facts of entry `index` of `chain`; never rejects. */

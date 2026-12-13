@@ -34,6 +34,50 @@ export interface BrowserSessionContents {
   devToolsFrontEnd: boolean
 }
 
+/** One reading of `device/probe.js` (#499): what a page reports about its device. */
+export interface DeviceProbeReading {
+  userAgent: string
+  platform: string
+  userAgentData: { brands: Array<{ brand: string; version: string }>; mobile: boolean; platform: string } | null
+  innerWidth: number
+  innerHeight: number
+  screenWidth: number
+  screenHeight: number
+  devicePixelRatio: number
+  orientation: string | null
+  /** `screen.orientation.angle` (#499 landscape). */
+  orientationAngle: number | null
+  /** `window.orientation` when the page has it (mobile emulation), else null. */
+  windowOrientation: number | null
+  maxTouchPoints: number
+  ontouchstart: boolean
+  media: { pointer: string | null; anyPointer: string | null; hover: string | null; anyHover: string | null; orientation: string | null }
+  safeArea: { top: string; right: string; bottom: string; left: string }
+  clientWidth: number
+  scrollbarWidth: number
+  visualViewportScale: number | null
+}
+
+/** `window.__probe` of a device probe page: the first-script and after-load readings, and on `probe.html` its frame and worker. */
+export interface DeviceProbe {
+  page: string
+  first: DeviceProbeReading
+  load: DeviceProbeReading
+  done: boolean
+  kinds?: {
+    image: boolean
+    fetch: Record<string, string> | null
+    frame: { first: DeviceProbeReading; load: DeviceProbeReading } | null
+    worker: { userAgent: string; userAgentData: DeviceProbeReading['userAgentData']; headers: Record<string, string> } | null
+    websocket: boolean
+  }
+}
+
+/** The requests of `requests` (the fixture servers' log) that arrived at or after `since` (`Date.now()`). */
+export function requestsSince<T extends { at: number }>(requests: readonly T[], since: number): T[] {
+  return requests.filter((r) => r.at >= since)
+}
+
 /** How long a page condition may take to come true. */
 const PAGE_WAIT_MS = 15_000
 
@@ -153,6 +197,19 @@ export class BrowserPagePage {
 
   cookies(url: string): Promise<Array<{ name: string; value: string }>> {
     return browserHook(this.app, 'cookies', this.tabId, url)
+  }
+
+  /**
+   * The device probe of the page (`device/probe.js`, #499), once it read and
+   * posted its after-load values – and, on `probe.html`, once every request
+   * kind answered.
+   */
+  async readProbe(): Promise<DeviceProbe> {
+    await this.waitFor(
+      `(() => { const p = window.__probe; if (!p || !p.done) return false; const k = p.kinds; return !k || Boolean(k.image && k.fetch && k.frame && k.worker && k.websocket) })()`,
+      'the device probe finished'
+    )
+    return this.eval<DeviceProbe>('window.__probe')
   }
 
   /**

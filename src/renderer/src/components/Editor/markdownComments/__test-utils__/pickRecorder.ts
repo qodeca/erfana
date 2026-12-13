@@ -7,8 +7,9 @@
  * In the HTML Preview the overlay's asks are `commentPick` messages to main.
  * In a renderer-hosted preview they are the callbacks `useHostPointerKeys`
  * (the pointer and keys of the overlay) calls on `useCommentOverlayHost`:
- * `onPick` opens the window, `onMenu` the menu, `onExit` leaves comment
- * mode, `onOpenMark` opens the thread under commented words. A test wraps
+ * `onMenu` the Select menu – a click, Enter, Shift+F10 and a right-click all
+ * ask for it (#509 D17) – `onExit` leaves Select mode, `onOpenMark` opens
+ * the thread under commented words outside the mode (an `open`). A test wraps
  * the real hook with {@link recordPicks} through `vi.mock`, so every call
  * still reaches the host unchanged.
  *
@@ -52,17 +53,13 @@ export function recordPicks(
   return options =>
     real({
       ...options,
-      onPick: (target, byKey) => {
-        pickRecorder.picks.push({ kind: 'open', via: byKey ? 'keyboard' : 'pointer', element: target })
-        options.onPick(target, byKey)
-      },
       onOpenMark: (threadKey, at) => {
         pickRecorder.picks.push({ kind: 'open', via: 'pointer', element: at })
         options.onOpenMark(threadKey, at)
       },
-      onMenu: (target, at, byKey) => {
+      onMenu: (target, at, byKey, threadKey) => {
         pickRecorder.picks.push({ kind: 'menu', via: pickRecorder.via, element: target })
-        options.onMenu(target, at, byKey)
+        options.onMenu(target, at, byKey, threadKey)
       },
       onSay: text => {
         pickRecorder.said.push(text)

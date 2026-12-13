@@ -189,13 +189,24 @@ describe('BrowserTabPage find, zoom and presets', () => {
     expect(outlet.stateChanged).toHaveBeenCalledTimes(2)
   })
 
-  it('025-AC-012 a new preset re-places the view and resets the zoom; the same preset does nothing', () => {
-    const { tab, page, site } = setup()
+  it('025-AC-012 #499 a preset goes to the device mode, whose page link resets the zoom, ends pick and tells of error pages', () => {
+    const { tab, page, site, outlet } = setup()
     page.widthPreset('phone')
-    expect(tab.viewFrame.setPreset).toHaveBeenCalledWith('phone')
+    expect(tab.deviceMode.choose).toHaveBeenCalledWith('phone')
     expect(site.zoom).toHaveBeenCalledWith(page, 'reset')
     page.widthPreset('phone')
-    expect(tab.viewFrame.setPreset).toHaveBeenCalledTimes(1)
+    expect(site.zoom).toHaveBeenCalledTimes(1)
+    const link = tab.deviceMode.page!
+    link.endPick()
+    expect(outlet.endPick).toHaveBeenCalledTimes(1)
+    expect(link.showsErrorPage()).toBe(false)
+    expect(tab.deviceMode.erfanaPageMayShow).not.toHaveBeenCalled()
+    tab.contents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 })
+    expect(link.showsErrorPage()).toBe(true)
+    // The crashed page shows: the device mode's counters start over (dormant), and again when it goes.
+    expect(tab.deviceMode.erfanaPageMayShow).toHaveBeenCalledTimes(1)
+    tab.contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+    expect(tab.deviceMode.erfanaPageMayShow).toHaveBeenCalledTimes(2)
   })
 
   it('tells the site of every commit', () => {

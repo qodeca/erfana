@@ -40,14 +40,15 @@ export interface ITerminalManager {
   /**
    * Send text to a named terminal, whether or not it is the active one: the
    * text is stripped of control characters except line breaks, sent as one
-   * bracketed paste, then submitted with Enter.
+   * bracketed paste, then submitted with Enter unless `options.submit` is false.
    * Optional so managers that predate it still type-check; a send that names a
    * terminal fails when it is missing.
    * @param terminalId - The terminal to type into
    * @param content - Text to send
+   * @param options - `submit: false` pastes without pressing Enter (default true)
    * @returns Promise resolving to success status
    */
-  sendToTerminalId?(terminalId: string, content: string): Promise<boolean>
+  sendToTerminalId?(terminalId: string, content: string, options?: { submit?: boolean }): Promise<boolean>
 
   /**
    * Wait for terminal to become ready using events (not polling)

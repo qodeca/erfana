@@ -89,6 +89,9 @@ export const commentGateway = {
     ask(() => previewCommentsGateway.newOnThread(panelId, threadKey), UNAVAILABLE),
   keepDraft: (panelId: string, draftToken: string): Promise<CommentAck> =>
     ask(() => previewCommentsGateway.keepDraft(panelId, draftToken), UNAVAILABLE),
+  /** #507 D16, M24: the second Cmd/Ctrl+E in Select mode – the page opens the Select menu. */
+  selectMenu: (panelId: string): Promise<CommentAck> =>
+    ask(() => previewCommentsGateway.selectMenu(panelId), UNAVAILABLE),
   save: (request: CommentSaveRequest): Promise<CommentSaveResult> =>
     ask(() => previewCommentsGateway.save(request), UNAVAILABLE),
   bulk: (request: CommentBulkRequest): Promise<CommentBulkResult> =>

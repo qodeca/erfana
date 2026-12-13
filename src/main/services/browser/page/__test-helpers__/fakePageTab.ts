@@ -10,6 +10,7 @@ import { vi, type Mock } from 'vitest'
 import type { WidthPresetId } from '../../../../../shared/browser/widthPresets'
 import type { HangProbeEvent } from '../../cdp/browserHangProbe'
 import type { PageHangSource, PageTab, TabPageOutlet } from '../BrowserTabPage'
+import type { DevicePageLink } from '../PageDeviceMode'
 
 export class FakePageContents extends EventEmitter {
   destroyed = false
@@ -31,7 +32,14 @@ export interface FakePageTab extends PageTab {
   erfanaPage: 'empty' | 'certificate' | 'loadError' | 'crashed' | null
   pending: boolean
   readonly history: Mock<(step: 'reload') => void>
-  readonly viewFrame: { widthPreset: WidthPresetId; setPreset: Mock<(preset: WidthPresetId) => void> }
+  /** A device mode that applies a choice at once, resetting the site's zoom through the page link, as on a dormant tab. */
+  readonly deviceMode: {
+    chosen: WidthPresetId
+    page: DevicePageLink | null
+    choose: Mock<(preset: WidthPresetId) => void>
+    connectPage: Mock<(page: DevicePageLink) => void>
+    erfanaPageMayShow: Mock<() => void>
+  }
 }
 
 let nextTab = 1
@@ -47,11 +55,18 @@ export function fakePageTab(projectRoot = '/p', committedUrl: string | null = 'h
     erfanaPage: null,
     pending: false,
     history: vi.fn<(step: 'reload') => void>(),
-    viewFrame: {
-      widthPreset: 'full',
-      setPreset: vi.fn<(preset: WidthPresetId) => void>((preset) => {
-        tab.viewFrame.widthPreset = preset
-      })
+    deviceMode: {
+      chosen: 'full',
+      page: null,
+      choose: vi.fn<(preset: WidthPresetId) => void>((preset) => {
+        if (preset === tab.deviceMode.chosen) return
+        tab.deviceMode.chosen = preset
+        tab.deviceMode.page?.resetZoom()
+      }),
+      connectPage: vi.fn<(page: DevicePageLink) => void>((page) => {
+        tab.deviceMode.page = page
+      }),
+      erfanaPageMayShow: vi.fn<() => void>()
     },
     hasPendingUserNavigation: () => tab.pending,
     state: () => ({ committedUrl: tab.committedUrl, erfanaPage: tab.erfanaPage })

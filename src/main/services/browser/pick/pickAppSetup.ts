@@ -15,7 +15,7 @@
  * - Pick mode ends and capture writes finish in the teardown's `endPick` and
  *   `abortCaptureWrites` stages, before the views close (ADR 0009 decision 14).
  */
-import { app, BrowserWindow, nativeImage, type WebContents } from 'electron'
+import { app, BrowserWindow, nativeImage, nativeTheme, systemPreferences, type WebContents } from 'electron'
 import type { Clock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import { PickEventSchema, type PickEvent } from '../../../../shared/ipc/browser-tab-schema'
@@ -46,6 +46,16 @@ export function encodePng(bitmap: Bitmap): Uint8Array {
   return new Uint8Array(nativeImage.createFromBitmap(buffer, { width: bitmap.width, height: bitmap.height }).toPNG())
 }
 
+/** PNG bytes as a BGRA bitmap, through Electron's image codec; `null` for bytes that do not decode (#499). */
+export function decodePng(png: Uint8Array): Bitmap | null {
+  const image = nativeImage.createFromBuffer(Buffer.from(png.buffer, png.byteOffset, png.byteLength))
+  const { width, height } = image.getSize()
+  if (image.isEmpty() || width <= 0 || height <= 0) return null
+  const data = image.toBitmap()
+  if (data.length !== width * height * 4) return null
+  return { data: new Uint8Array(data.buffer, data.byteOffset, data.length), width, height }
+}
+
 /**
  * Opens the live outline's window over the browser window `hostId`; null
  * when that window is gone. Absent where a child window cannot be placed
@@ -56,6 +66,21 @@ export function bandOpener(): ((hostId: number, events: BandHostEvents) => BandS
   return (hostId, events) => {
     const host = BrowserWindow.fromId(hostId)
     return host === null || host.isDestroyed() ? null : openBandWindow(host, events)
+  }
+}
+
+/**
+ * The system highlight colour (`#rrggbbaa`) while Windows forced colours
+ * (high contrast) are on, else null: the live outline then takes it, with no
+ * fill (issue #507, D4). `nativeTheme.inForcedColorsMode` is Windows-only, and
+ * a failed read draws the product colours.
+ */
+export function forcedHighlight(): string | null {
+  if (process.platform !== 'win32' || !nativeTheme.inForcedColorsMode) return null
+  try {
+    return systemPreferences.getColor('highlight')
+  } catch {
+    return null
   }
 }
 
@@ -100,9 +125,11 @@ export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSe
   const picks = new BrowserPicks({
     clock: deps.clock,
     encodePng,
+    decodePng,
     terminals: deps.terminals,
     sessionOf: (contents) => sessions.get(contents) ?? null,
-    openBand: bandOpener()
+    openBand: bandOpener(),
+    forcedHighlight
   })
   // The tab service is built after this (it takes `withPicks`), so it is reached lazily.
   const tabs: Pick<BrowserTabService, 'inputFor' | 'tabOf'> = {

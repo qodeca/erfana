@@ -185,6 +185,23 @@ describe('commentFrameBroadcaster', () => {
     })
   })
 
+  it('#507 M24 selectMenu is one-shot: sendAll puts it on one send to every live frame of this view, and the next state has none', async () => {
+    const b = await bound()
+    b.broadcaster.sendAll({ selectMenu: true })
+    for (const frame of [b.top, b.child]) {
+      expect(frame.send).toHaveBeenCalledTimes(1)
+      expect(frame.send.mock.calls[0]).toEqual([PreviewCommentPageChannels.STATE, expect.objectContaining({ selectMenu: true })])
+    }
+    // A frame with no commentable file gets the mode alone: it has nothing to pick.
+    expect(b.blank.send.mock.calls[0][1]).not.toHaveProperty('selectMenu')
+    b.broadcaster.broadcast()
+    for (const frame of [b.top, b.child, b.blank]) {
+      expect(frame.send).toHaveBeenCalledTimes(2)
+      expect(frame.send.mock.calls[1][1]).not.toHaveProperty('selectMenu')
+    }
+    expect(b.broadcaster.stateFor(b.top)).not.toHaveProperty('selectMenu')
+  })
+
   it('broadcastSoon coalesces a tick into one send per live frame', async () => {
     const b = await bound()
     b.broadcaster.broadcastSoon()
@@ -243,6 +260,20 @@ describe('commentFrameBroadcaster', () => {
       panelId: expect.any(String),
       error: 'string'
     })
+  })
+
+  it('#507 D3 every state carries the page zoom factor, for the outline line; a factor it cannot draw is left out', async () => {
+    const b = await bound()
+    let zoom = 1.44
+    const broadcaster = createCommentFrameBroadcaster({ panelId: 'panel', frames: b.frames, mode: () => b.view, zoom: () => zoom, schedule: () => {} })
+    expect(broadcaster.stateFor(b.top)).toMatchObject({ zoom: 1.44 })
+    expect(broadcaster.stateFor(b.blank)).toMatchObject({ commentable: false, zoom: 1.44 })
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      zoom = bad
+      expect(broadcaster.stateFor(b.top)).not.toHaveProperty('zoom')
+    }
+    // Without a zoom source no field goes: the page reads 100 %.
+    expect(b.broadcaster.stateFor(b.top)).not.toHaveProperty('zoom')
   })
 
   it('without a schedule, broadcastSoon sends on the next turn of the event loop', async () => {

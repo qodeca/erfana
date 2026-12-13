@@ -313,11 +313,29 @@ export const REACT_DEBUG_STACK: CdpPageFunction = Object.freeze({
   throwOnSideEffect: true
 })
 
+/**
+ * The keyboard start target (plan D29): the focused element of the document
+ * this runs on (called on the top document's node, in Erfana's isolated
+ * world), by handle – or null when focus is on `body`, on `html` or
+ * nowhere, the rule of the HTML preview's `focusedElement`. Reads only.
+ */
+export const PICK_FOCUSED: CdpPageFunction = Object.freeze({
+  name: 'pickFocused',
+  source: `function () {
+  const doc = this.nodeType === 9 ? this : this.ownerDocument;
+  const el = doc ? doc.activeElement : null;
+  if (!el || el === doc.body || el === doc.documentElement) return null;
+  return el;
+}`,
+  throwOnSideEffect: true
+})
+
 /** Every pick function, for the registry in `cdpPinned.ts`. */
 export const PICK_PAGE_FUNCTIONS: readonly CdpPageFunction[] = Object.freeze([
   PICK_CHAIN,
   PICK_ANCESTOR,
   PICK_STYLES,
   REACT_LOOKUP,
-  REACT_DEBUG_STACK
+  REACT_DEBUG_STACK,
+  PICK_FOCUSED
 ])

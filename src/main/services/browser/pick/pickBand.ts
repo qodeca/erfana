@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The live pick outline drawn by Erfana, outside the page (spec 025,
- * 025-FR-026; ADR 0007 decision 6, amended 2026-11-05).
+ * The Select mode outline drawn by Erfana, outside the page (issue #507;
+ * spec 025, 025-FR-026; ADR 0007 decision 6).
  *
  * The band is the still image's outline (`PickRow.css`,
- * `.erf-brw-still__outline`) in window DIP: a 1px ink line just outside the
- * element's border box, a 2px paper line inside the edge and a 1px ink line
- * inside that. It is drawn as {@link BAND_STRIP_COUNT} opaque strips on a
- * surface Erfana owns (`pickBandWindow.ts`): four ink strips 4px thick, then
- * four paper strips 2px thick drawn over them, which leaves the two ink
- * lines. The surface covers the visible page area, so each strip is clipped
- * to it, and is placed again whenever the page view or its window moves.
+ * `.erf-brw-still__outline`) in window DIP: a {@link BAND_LINE_PX} DIP line
+ * just outside the element's border box, and a translucent fill over the
+ * box. It is drawn as at most {@link BAND_STRIP_COUNT} plain strips on a
+ * surface Erfana owns (`pickBandWindow.ts`): the fill first, so it sits
+ * beneath, then the four line strips around it. The band is in DIP, so the
+ * line stays 2 screen DIP at any page zoom or device scale. The surface
+ * covers the visible page area, so each strip is clipped to it, and is placed
+ * again whenever the page view or its window moves.
  *
  * The page cannot see the band: it is not in the page's document, the
  * page's process never draws it, and `capturePage` of the page view – which
@@ -20,21 +21,20 @@
  * Electron-free: the surface comes from {@link BandSurfaceFactory}, so the
  * unit tests drive a fake one.
  */
+// deviates: docs/design-system/system/foundations/focus.html – the Select mode outline is a violet-active
+// line with a muted fill, not the focus ring: it marks the element Select mode acts on (issue #507).
 import { intersect, type Box } from './pickGeometry'
-import type { OutlinePair } from './pickOutlineColours'
+import type { OutlineColours } from './pickOutlineColours'
 
-/** The ink line just outside the border box. */
-export const BAND_OUTER_INK_PX = 1
-/** The paper line, inside the border box's edge. */
-export const BAND_PAPER_PX = 2
-/** The ink line inside the paper. */
-export const BAND_INNER_INK_PX = 1
-/** Four ink strips, then four paper strips. */
-export const BAND_STRIP_COUNT = 8
+/** The line's width, DIP, just outside the border box (`--border-width-thick`). */
+export const BAND_LINE_PX = 2
+/** One fill strip, then four line strips. */
+export const BAND_STRIP_COUNT = 5
 
-export type BandTone = 'ink' | 'paper'
+/** `fill`: the translucent rect over the border box; `line`: one side of the line around it. */
+export type BandTone = 'line' | 'fill'
 
-/** One opaque strip of the band, in the surface's own coordinates (DIP). */
+/** One strip of the band, in the surface's own coordinates (DIP). */
 export interface BandStrip {
   readonly tone: BandTone
   readonly rect: Box
@@ -46,8 +46,10 @@ export interface BandPlacement {
   readonly clip: Box
   /** The page view; the element box is relative to its top-left. */
   readonly view: Box
-  /** The page's zoom factor: CSS px × zoom = DIP. */
+  /** DIP per page CSS px: the page's zoom factor times its shrink-to-fit scale (#497) times the pinch scale (#499). */
   readonly zoom: number
+  /** Where the view's top-left is in the page's layout viewport (CSS px): the pinch pan (`pageGeometry.ts`); absent: 0, 0. */
+  readonly offset?: { readonly x: number; readonly y: number }
 }
 
 /** The native surface the band is drawn on. */
@@ -56,7 +58,7 @@ export interface BandSurface {
    * Cover `bounds` (screen DIP), draw `strips` in their tones – every
    * strip slot not named is hidden – and show the surface without focus.
    */
-  draw(bounds: Box, strips: readonly BandStrip[], colours: OutlinePair): void
+  draw(bounds: Box, strips: readonly BandStrip[], colours: OutlineColours): void
   hide(): void
   destroy(): void
 }
@@ -79,7 +81,7 @@ export interface BandState {
   /** The surface's bounds, screen DIP. */
   readonly bounds: Box
   readonly strips: readonly BandStrip[]
-  readonly colours: OutlinePair
+  readonly colours: OutlineColours
 }
 
 const ring = (outer: Box, thickness: number, tone: BandTone): BandStrip[] => {
@@ -93,25 +95,26 @@ const ring = (outer: Box, thickness: number, tone: BandTone): BandStrip[] => {
 }
 
 /**
- * The band's strips around `box` (surface DIP), clipped to a surface of
- * `size`: ink strips first, paper after, so the paper draws over the ink.
- * Edges are rounded to whole DIP, as native views take them; a strip with no
- * area left is dropped.
+ * The band's strips for `box` (surface DIP), clipped to a surface of
+ * `size`: the fill over the border box first, so it draws beneath, then the
+ * four line strips just outside the box. Edges are rounded to whole DIP, as
+ * native views take them; a strip with no area left is dropped (a box with no
+ * area has no fill).
  */
 export function bandStrips(box: Box, size: { readonly width: number; readonly height: number }): BandStrip[] {
   const left = Math.round(box.x)
   const top = Math.round(box.y)
   const element = { x: left, y: top, width: Math.max(0, Math.round(box.x + box.width) - left), height: Math.max(0, Math.round(box.y + box.height) - top) }
-  const inkThickness = BAND_OUTER_INK_PX + BAND_PAPER_PX + BAND_INNER_INK_PX
   const outer = {
-    x: element.x - BAND_OUTER_INK_PX,
-    y: element.y - BAND_OUTER_INK_PX,
-    width: element.width + 2 * BAND_OUTER_INK_PX,
-    height: element.height + 2 * BAND_OUTER_INK_PX
+    x: element.x - BAND_LINE_PX,
+    y: element.y - BAND_LINE_PX,
+    width: element.width + 2 * BAND_LINE_PX,
+    height: element.height + 2 * BAND_LINE_PX
   }
   const surface = { x: 0, y: 0, width: size.width, height: size.height }
   const strips: BandStrip[] = []
-  for (const strip of [...ring(outer, inkThickness, 'ink'), ...ring(element, BAND_PAPER_PX, 'paper')]) {
+  const fill: BandStrip = { tone: 'fill', rect: element }
+  for (const strip of [fill, ...ring(outer, BAND_LINE_PX, 'line')]) {
     if (strip.rect.width <= 0 || strip.rect.height <= 0) continue
     const rect = intersect(strip.rect, surface)
     if (rect !== null) strips.push({ tone: strip.tone, rect })
@@ -145,7 +148,7 @@ export interface OutlineBandDeps {
 export class OutlineBand {
   /** `undefined` until the first draw opens it; `null` when it could not be opened or is gone. */
   private surface: BandSurface | null | undefined
-  private wanted: { readonly box: Box; readonly colours: OutlinePair } | null = null
+  private wanted: { readonly box: Box; readonly colours: OutlineColours } | null = null
   private drawn: BandState | null = null
   private readonly unwatch: (() => void) | null
 
@@ -164,7 +167,7 @@ export class OutlineBand {
   }
 
   /** Outline `box` (top-level viewport, CSS px) in `colours`. */
-  show(box: Box, colours: OutlinePair): void {
+  show(box: Box, colours: OutlineColours): void {
     this.wanted = { box, colours }
     this.redraw()
   }
@@ -246,9 +249,10 @@ export class OutlineBand {
 /** `box` (top-level viewport, CSS px) in the surface's coordinates (DIP). */
 function inSurface(box: Box, placement: BandPlacement): Box {
   const zoom = placement.zoom > 0 ? placement.zoom : 1
+  const offset = placement.offset ?? { x: 0, y: 0 }
   return {
-    x: placement.view.x - placement.clip.x + box.x * zoom,
-    y: placement.view.y - placement.clip.y + box.y * zoom,
+    x: placement.view.x - placement.clip.x + (box.x - offset.x) * zoom,
+    y: placement.view.y - placement.clip.y + (box.y - offset.y) * zoom,
     width: box.width * zoom,
     height: box.height * zoom
   }
