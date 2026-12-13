@@ -63,10 +63,24 @@ function overlaps(a: Box, b: Box): boolean {
  * at a covered button parks the pointer on the toast and waits for ever. Seen
  * in a full macOS VM run (2026-11-10): "Project Opened" covered Settings.
  * Toasts elsewhere stay, for the specs that read them.
+ *
+ * A toast slides in from 400px to the left (`toast-slide-in` in Toast.css), so
+ * one raised a moment ago can be measured off screen and clear of the target,
+ * then land on it before the click (E-021 met "Project Opened" at x = -384,
+ * 0 ms into its slide). The entry animations are awaited first so the boxes
+ * compared are the ones the click meets.
+ *
+ * A toast raised AFTER this call is not seen: wait first for whatever raises
+ * it (for "Project Opened", the project's files in the tree).
  */
 export async function dismissToastsOver(page: Page, target: Locator): Promise<void> {
   const targetBox = await target.boundingBox()
   if (!targetBox) return
+  await page.evaluate(async (selector) => {
+    const running = [...document.querySelectorAll(selector)].flatMap((el) => el.getAnimations())
+    // A toast removed mid-slide cancels its animation, which rejects `finished`.
+    await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)))
+  }, ANY_TOAST_SELECTOR)
   const toasts = anyToast(page)
   for (let i = (await toasts.count()) - 1; i >= 0; i--) {
     const toast = toasts.nth(i)
