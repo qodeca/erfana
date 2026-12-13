@@ -22,6 +22,8 @@ export function moment(over: Partial<CaptureMoment> = {}): CaptureMoment {
     image: whiteImage(200, 100),
     viewport: { width: 100, height: 50 },
     widthPreset: { kind: 'preset', name: 'Full width' },
+    device: { kind: 'desktop' },
+    pageDevicePixelRatio: 2,
     pickPoint: { x: 30, y: 20 },
     url: 'https://app.test/page',
     title: 'Page',

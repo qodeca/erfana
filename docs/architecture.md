@@ -207,7 +207,9 @@ src/
 │   ├── markdownComments/     # The Markdown kind: mdIndex, mdSlots, mdAnchor, mdRender (render check),
 │   │                         #   markdownLimits (checked before any parse), markdownKind
 │   ├── markdown/             # previewPipeline – one Markdown pipeline for the preview and main's render check
-│   ├── commentModeKey.ts     # The comment-mode chord (Cmd+Option+M / Ctrl+Alt+M), one rule for main and the renderer
+│   ├── commentModeKey.ts     # The comment-mode chord (Cmd+Option+M / Ctrl+Alt+M), kept as Select mode's second toggle key for one release; one rule for main and the renderer
+│   ├── selectModeKey.ts      # The Select mode chord (Cmd+E / Ctrl+E), one rule for main and the renderer (the built-in browser matches the same press in browser/browserKeys.ts)
+│   ├── selectMode/           # selectModeCopy.ts: the words of Select mode (label by place, announcements, tooltip) for the browser and both previews
 │   └── constants.ts, linkProtocolPolicy.ts, previewFrameBadgeText.ts, shellKind.ts, config/
 └── renderer/
     └── src/

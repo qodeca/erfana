@@ -231,6 +231,8 @@ export class PreviewLiveView {
       return
     }
     this.wc.setZoomLevel(level)
+    // The comment overlay's outline line is `2px / zoom`: every frame hears the new factor (#507).
+    this.parts.comments?.zoomChanged()
   }
 
   /** The page's current zoom level, or 0 once the view is gone. */

@@ -1,0 +1,33 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device workers</title>
+</head>
+<body>
+<p>#499. A dedicated, a shared and a service worker, each on this page's <code>?run=</code> so every test gets fresh ones. Each posts its
+<code>navigator.userAgent</code> and the identity headers of its own request (<code>window.__workers</code>). Probe P8: a shared worker and a service
+worker's own <code>navigator</code> report the session's identity, and a service worker's requests the identity last sent to it.</p>
+<script>
+  (function () {
+    var run = location.search
+    var out = (window.__workers = { dedicated: null, shared: null, service: null })
+    var dedicated = new Worker('/device/device-worker.js' + run)
+    dedicated.onmessage = function (e) { out.dedicated = e.data }
+    var shared = new SharedWorker('/device/device-shared.js' + run)
+    shared.port.onmessage = function (e) { out.shared = e.data }
+    shared.port.postMessage('report')
+    navigator.serviceWorker.register('/device/device-sw.js' + run, { scope: '/device/' })
+      .then(function () { return navigator.serviceWorker.ready })
+      .then(function (registration) {
+        navigator.serviceWorker.onmessage = function (e) { out.service = e.data }
+        registration.active.postMessage('report')
+      })
+      .catch(function (error) { out.service = { error: String(error) } })
+  })()
+</script>
+</body>
+</html>

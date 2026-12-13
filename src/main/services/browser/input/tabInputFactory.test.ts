@@ -26,13 +26,15 @@ import type { TabHost } from '../BrowserTab'
 import { newTabInput } from './tabInputFactory'
 
 let destroyed: boolean
+let attached: boolean
 const focus = vi.fn()
+const focusPage = vi.fn()
 const host = { isDestroyed: () => destroyed, webContents: { focus } } as unknown as TabHost
 const macAppKeys = { quit: vi.fn(), hide: vi.fn(), hideOthers: vi.fn(), minimize: vi.fn() }
 
 function deps(): Record<string, unknown> {
   newTabInput(
-    { id: 'browser-tab-1', contents: {} } as never,
+    { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage } as never,
     host,
     { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => macAppKeys },
     vi.fn()
@@ -43,6 +45,7 @@ function deps(): Record<string, unknown> {
 beforeEach(() => {
   vi.clearAllMocks()
   destroyed = false
+  attached = true
 })
 
 describe('newTabInput', () => {
@@ -53,6 +56,19 @@ describe('newTabInput', () => {
     destroyed = true
     focusWindow()
     expect(focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('pageInWindow answers whether the tab\'s page view is in its window now', () => {
+    const { pageInWindow } = deps() as { pageInWindow: () => boolean }
+    expect(pageInWindow()).toBe(true)
+    attached = false
+    expect(pageInWindow()).toBe(false)
+  })
+
+  it('refocusWhenShown asks the tab to focus its page, which waits until the page is shown again', () => {
+    const { refocusWhenShown } = deps() as { refocusWhenShown: () => void }
+    refocusWhenShown()
+    expect(focusPage).toHaveBeenCalledTimes(1)
   })
 
   it('sends forwarded keys, page focus and pick events to the host window', () => {

@@ -12,6 +12,9 @@
  * What it does:
  * - The browser identity (025-FR-024, `site/browserUserAgent.ts`) goes to every
  *   target first: a waiting child has it before it runs, the top before its first load.
+ *   It is one of three (desktop, Phone, Tablet – #499), changed only by
+ *   {@link BrowserCdpSession.setIdentity}; a frame target that attaches then
+ *   gets touch as the start payload says (`PageDeviceMode`), before its resume.
  * - Attaches, then `Target.setAutoAttach` with the fixed flattened options.
  *   Each child target (frame, worker, service worker) gets its enables sent
  *   without awaiting each, then `Runtime.runIfWaitingForDebugger` (P6) on a
@@ -47,7 +50,8 @@ import { BrowserHangProbe } from './browserHangProbe'
 import { BrowserLogBuffer, type LogSnapshot } from './browserLogBuffer'
 import { CdpLogCollector, type FailedRequestSource, type LogScope } from './cdpLogCollector'
 import { CdpRefusedError, checkCdpCommand, PICK_ONLY_DOMAINS, type CdpSessionKind } from './cdpAllowList'
-import { AUTO_ATTACH_PARAMS, HANG_PROBE_EVALUATE_PARAMS } from './cdpPinned'
+import { AUTO_ATTACH_PARAMS, EMIT_ON, HANG_PROBE_EVALUATE_PARAMS, TOUCH_ON } from './cdpPinned'
+import { ErfanaWorlds } from './cdpIsolatedWorlds'
 import { CdpTargetLogs, detachCause, isFrameTarget, newTargetRecord, originOf, TOP_TARGET, type TargetRecord } from './cdpTargetLogs'
 import {
   isRecord,
@@ -58,7 +62,7 @@ import {
   type DidNavigateListener
 } from './cdpTypes'
 import { EventHub } from './eventHub'
-import { currentBrowserUserAgentOverride, userAgentOverrideMethod, type BrowserUserAgentOverride } from '../site/browserUserAgent'
+import { presentedIdentity, userAgentOverrideMethod, type IdentityId } from '../site/browserUserAgent'
 import type { BrowserCdpSessionEvents, CdpDetachInfo, CdpTargetInfo, HangProbeControl } from './cdpSessionTypes'
 
 export type { BrowserCdpSessionEvents, CdpDetachCause, CdpDetachInfo, CdpProtocolEvent, CdpTargetInfo, HangProbeControl } from './cdpSessionTypes'
@@ -77,13 +81,18 @@ export { CONSOLE_RELEASE_DELAY_MS, TARGET_CLOSED_REASON, TOP_TARGET } from './cd
  */
 export const RESUME_DELAY_MS = 0
 
+/** What a frame target gets after its identity when it attaches: touch emulation on or not (#499). */
+export type StartPayloadProvider = (target: CdpTargetInfo) => { readonly touch: boolean }
+
+const NO_START_PAYLOAD: StartPayloadProvider = () => ({ touch: false })
+
 export interface BrowserCdpSessionOptions {
   readonly kind: CdpSessionKind
   readonly clock?: Clock
   /** Where failed requests come from (default `network`: only it sees a worker's, commit-8 probe). */
   readonly failedRequestSource?: FailedRequestSource
-  /** The identity every target gets before it runs (025-FR-024; default: this process's); `null` sends none. */
-  readonly userAgent?: BrowserUserAgentOverride | null
+  /** The identity every target gets before it runs (025-FR-024; default: `desktop`); `null` sends none. */
+  readonly identity?: IdentityId | null
   /** Leave Electron's development security warnings out of the logs (`electronPrintsSecurityWarnings`; default off). */
   readonly dropElectronSecurityWarnings?: boolean
 }
@@ -96,13 +105,18 @@ export class BrowserCdpSession {
   readonly kind: CdpSessionKind
   private readonly clock: Clock
   private readonly source: FailedRequestSource
-  private readonly userAgent: BrowserUserAgentOverride | null
+  /** Which of the three identities every target presents (#499); `null` sends none. Only {@link setIdentity} changes it. */
+  private identity: IdentityId | null
+  /** What a frame target gets after its identity when it attaches (#499 plan § 1.3); `PageDeviceMode` installs it. */
+  private startPayload: StartPayloadProvider = NO_START_PAYLOAD
   private readonly hub = new EventHub<BrowserCdpSessionEvents>('Browser CDP')
   private readonly buffer: BrowserLogBuffer
   private readonly collector: CdpLogCollector
   private readonly probe: BrowserHangProbe
   private readonly logs: CdpTargetLogs
   private readonly targets = new Map<string, TargetRecord>()
+  /** Erfana's isolated worlds on the top target: the only contexts the facts read may name (#499). */
+  readonly worlds = new ErfanaWorlds()
   private contents: CdpWebContents | null = null
   private topUrl = ''
   private pickActive = false
@@ -112,7 +126,7 @@ export class BrowserCdpSession {
     this.kind = options.kind
     this.clock = options.clock ?? mainClock
     this.source = options.failedRequestSource ?? 'network'
-    this.userAgent = options.userAgent === undefined ? currentBrowserUserAgentOverride() : options.userAgent
+    this.identity = options.identity === undefined ? 'desktop' : options.identity
     this.buffer = new BrowserLogBuffer(this.clock)
     this.collector = new CdpLogCollector(this.buffer, this.source, { dropElectronSecurityWarnings: options.dropElectronSecurityWarnings === true })
     this.probe = new BrowserHangProbe({
@@ -203,11 +217,52 @@ export class BrowserCdpSession {
       throw this.refused(method, 'pick mode is off')
     }
     if (method === 'Runtime.evaluate' && sessionKey !== TOP_TARGET) throw this.refused(method, 'top target only')
-    const checked = this.check(method, params)
+    const checked = this.check(method, params, sessionKey)
     const contents = this.contents
     if (!contents) throw new Error('BrowserCdpSession is not attached')
     if (!this.targets.has(sessionKey)) throw new Error('Unknown CDP target')
-    return contents.debugger.sendCommand(method, checked, sessionKey === TOP_TARGET ? undefined : sessionKey)
+    return this.worlds.watch(method, checked, sessionKey, contents.debugger.sendCommand(method, checked, sessionKey === TOP_TARGET ? undefined : sessionKey))
+  }
+
+  /** The identity every target presents now (#499), or `null`. */
+  get identityId(): IdentityId | null {
+    return this.identity
+  }
+
+  /**
+   * Present `id` on every attached target, and on every target that attaches
+   * from now on (#499 plan § 1.3). Takes an id, never a value, so no caller
+   * can present a fourth identity. Resolves when the top target answered;
+   * a child's failure (a target that vanished) is logged only.
+   *
+   * @throws Error synchronously when not attached
+   */
+  setIdentity(id: IdentityId): Promise<void> {
+    if (!this.contents) throw new Error('BrowserCdpSession is not attached')
+    this.identity = id
+    const params = presentedIdentity(id)
+    const sends = [...this.targets.values()].map((t) => {
+      const sent = this.sendAsync(userAgentOverrideMethod(t.type), params, t.sessionKey)
+      return t.sessionKey === TOP_TARGET ? sent : sent.catch((error) => logger.debug('Browser CDP: identity failed on a child', { error: String(error) }))
+    })
+    return Promise.all(sends).then(() => undefined)
+  }
+
+  /** Install what a frame target gets after its identity when it attaches (#499 plan § 1.3). */
+  setStartPayload(provider: StartPayloadProvider): void {
+    this.startPayload = provider
+  }
+
+  /**
+   * Detach the debugger as if something outside Erfana had, so the real
+   * `detached` path runs (#499 fault `detach`). E2e builds only.
+   *
+   * @throws Error outside an e2e build
+   */
+  detachForTest(): void {
+    if (!__ERFANA_TEST_HOOKS__) throw new Error('detachForTest is available in e2e builds only')
+    const contents = this.contents
+    if (contents && !contents.isDestroyed() && contents.debugger.isAttached()) contents.debugger.detach()
   }
 
   /** Every attached target, the top one first. */
@@ -247,9 +302,9 @@ export class BrowserCdpSession {
     await Promise.all(sends)
   }
 
-  private check(method: string, params: unknown): ReturnType<typeof checkCdpCommand> {
+  private check(method: string, params: unknown, sessionKey: string): ReturnType<typeof checkCdpCommand> {
     try {
-      return checkCdpCommand(this.kind, method, params)
+      return checkCdpCommand(this.kind, method, params, sessionKey, { isErfanaWorld: (id) => this.worlds.has(id) })
     } catch (error) {
       if (error instanceof CdpRefusedError) logger.warn('Browser CDP: command refused', { method, rule: error.rule })
       throw error
@@ -294,9 +349,21 @@ export class BrowserCdpSession {
     return record
   }
 
-  /** The browser identity, auto-attach and the log domains, each sent without awaiting the last. */
+  /**
+   * The identity, then – on a frame target – touch and mouse-to-touch as the
+   * start payload says, then auto-attach and the log domains, each sent
+   * without awaiting the last. A waiting child's resume goes out on a later
+   * task ({@link RESUME_DELAY_MS}), so it follows all of these.
+   */
   private startTarget(target: TargetRecord): void {
-    if (this.userAgent !== null) this.fire(userAgentOverrideMethod(target.type), target.sessionKey, this.userAgent)
+    if (this.identity !== null) this.fire(userAgentOverrideMethod(target.type), target.sessionKey, presentedIdentity(this.identity))
+    if (isFrameTarget(target) && target.sessionKey !== TOP_TARGET) {
+      const payload = this.startPayload(this.info(target))
+      if (payload.touch) {
+        this.fire('Emulation.setTouchEmulationEnabled', target.sessionKey, TOUCH_ON)
+        this.fire('Emulation.setEmitTouchEventsForMouse', target.sessionKey, EMIT_ON)
+      }
+    }
     this.fire('Target.setAutoAttach', target.sessionKey, AUTO_ATTACH_PARAMS)
     this.logs.enable(target)
   }
@@ -318,6 +385,7 @@ export class BrowserCdpSession {
     const target = this.targets.get(sessionId ?? TOP_TARGET)
     if (!target) return
     if (target.budget.count(method, params)) this.logs.tripped(target)
+    if (target.sessionKey === TOP_TARGET) this.worlds.topEvent(method, params)
     if (!isLogEvent(method)) {
       this.protocolEvent(target, method, params)
       return
@@ -386,6 +454,7 @@ export class BrowserCdpSession {
 
   private readonly onDidNavigate: DidNavigateListener = (_event, url) => {
     this.topUrl = url
+    this.worlds.clear()
     const top = this.targets.get(TOP_TARGET)
     if (!top) return
     // With its logs on, the top target's executionContextsCleared already
@@ -421,6 +490,7 @@ export class BrowserCdpSession {
     contents.removeListener('did-frame-navigate', this.onDidFrameNavigate)
     for (const target of this.targets.values()) this.clearTimers(target)
     this.targets.clear()
+    this.worlds.clear()
     this.collector.reset()
     this.pickActive = false
     this.probe.suspend('detached')

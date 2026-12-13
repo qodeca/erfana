@@ -36,6 +36,18 @@ afterEach(async () => {
 const menuOn = (token: string, tag: string) => ({ kind: 'menu', via: 'pointer', token, tag, screen: { x: 30, y: 40 }, box: { x: 0, y: 0, w: 40, h: 20 }, view: VIEW })
 
 describe('PreviewCommentService', () => {
+  it('#507 D3 every state carries the page zoom factor, and a zoom change sends every frame the new one', async () => {
+    f = await commentServiceFixture(BASE_PAGE)
+    await f.loadPage()
+    expect(f.top.lastState()).toMatchObject({ zoom: 1 })
+    const sent = f.top.send.mock.calls.length
+    ;(f.view.contents as { getZoomLevel: () => number }).getZoomLevel = () => 2
+    f.service.zoomChanged()
+    await flush()
+    expect(f.top.send.mock.calls.length).toBeGreaterThan(sent)
+    expect((f.top.lastState() as { zoom: number }).zoom).toBeCloseTo(1.44, 10)
+  })
+
   it('M-040 M-058 pick, save, one reload, and the reader put back', async () => {
     f = await commentServiceFixture(BASE_PAGE)
     const load = await f.loadPage()

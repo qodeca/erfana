@@ -11,6 +11,10 @@
  *
  * - {@link PickReader.call} turns the session's synchronous refusals into
  *   rejections, so a caller has one failure path.
+ * - {@link PageCallGate}: before the page freezes, the gate closes – every
+ *   new page function is refused at once, unsent, and the calls still in
+ *   flight are counted, so `Debugger.pause` never meets a call that would
+ *   then never answer (ADR 0008 decision 3; plan D10).
  * - Isolated worlds (`Page.createIsolatedWorld`, the pinned world name) are
  *   created once per frame and cached until {@link PickReader.reset} – a new
  *   document, a frame gone, or pick mode ending.
@@ -19,6 +23,7 @@
  */
 import type { LogSnapshot } from '../cdp/browserLogBuffer'
 import type { BrowserCdpSessionEvents, CdpTargetInfo, HangProbeControl } from '../cdp/cdpSessionTypes'
+import type { Clock, TimerHandle } from '../../../../shared/clock'
 import { ISOLATED_WORLD_NAME, PICK_OBJECT_GROUP, type CdpPageFunction } from '../cdp/cdpPinned'
 import { isRecord } from '../cdp/cdpTypes'
 
@@ -44,6 +49,11 @@ export interface PickNode {
   readonly frameId: string
 }
 
+/** Whether two handles name the same node. */
+export function sameNode(a: PickNode, b: PickNode): boolean {
+  return a.sessionKey === b.sessionKey && a.backendNodeId === b.backendNodeId
+}
+
 /** Thrown when a page function threw or returned nothing usable. */
 export class PickReadError extends Error {
   constructor(readonly fn: string) {
@@ -58,15 +68,93 @@ function resultValue(fn: string, raw: unknown): unknown {
   return raw.result
 }
 
+/** The commands that run page code: the ones a paused page never answers (ADR 0008 probe). */
+export const PAGE_FUNCTION_METHODS: ReadonlySet<string> = new Set(['Runtime.callFunctionOn', 'Runtime.evaluate'])
+
+/**
+ * The page-call gate of the freeze (plan D10). Open, it only counts the page
+ * functions in flight; closed, {@link PickReader.call} refuses every new one
+ * with `PickReadError('gated')` and sends nothing. It opens again when the
+ * page resumes or the capture is released.
+ */
+export class PageCallGate {
+  private closedNow = false
+  private inFlight = 0
+  private readonly idle: Array<() => void> = []
+
+  get isClosed(): boolean {
+    return this.closedNow
+  }
+
+  /** Page functions sent and not answered yet. */
+  get pending(): number {
+    return this.inFlight
+  }
+
+  close(): void {
+    this.closedNow = true
+  }
+
+  open(): void {
+    this.closedNow = false
+  }
+
+  /** Count `call` while it is in flight. */
+  track(call: Promise<unknown>): Promise<unknown> {
+    this.inFlight++
+    const done = (): void => {
+      this.inFlight--
+      if (this.inFlight === 0) for (const wake of this.idle.splice(0)) wake()
+    }
+    call.then(done, done)
+    return call
+  }
+
+  /**
+   * Whether every page function in flight answered within `ms` – true at
+   * once when none is. False means the page's main thread is blocked, and a
+   * pause sent now could leave a call that never answers.
+   */
+  drained(ms: number, clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>): Promise<boolean> {
+    if (this.inFlight === 0) return Promise.resolve(true)
+    return new Promise((resolve) => {
+      const pending: { timer?: TimerHandle } = {}
+      const wake = (): void => {
+        clock.clearTimeout(pending.timer)
+        resolve(true)
+      }
+      this.idle.push(wake)
+      pending.timer = clock.setTimeout(() => {
+        const at = this.idle.indexOf(wake)
+        if (at >= 0) this.idle.splice(at, 1)
+        resolve(this.inFlight === 0)
+      }, ms)
+    })
+  }
+}
+
 export class PickReader {
   private readonly worlds = new Map<string, Promise<number>>()
+  /** Closed around a freeze: page functions are refused, unsent (plan D10). */
+  readonly gate = new PageCallGate()
+  /**
+   * Told of every command once the session took it, in send order. Null in
+   * production; only the pick test hook sets it (through
+   * `BrowserPicks.cdpSent`), to show no page function goes out while the
+   * page is paused (plan D10).
+   */
+  onSent: ((method: string, sessionKey: string) => void) | null = null
 
   constructor(private readonly cdp: PickCdp) {}
 
-  /** Send one command; a synchronous refusal becomes a rejection. */
+  /** Send one command; a synchronous refusal, or a page function while the gate is closed, becomes a rejection. */
   call(method: string, params: unknown, sessionKey: string): Promise<unknown> {
+    const pageFunction = PAGE_FUNCTION_METHODS.has(method)
+    if (pageFunction && this.gate.isClosed) return Promise.reject(new PickReadError('gated'))
     try {
-      return this.cdp.send(method, params, sessionKey)
+      const sent = this.cdp.send(method, params, sessionKey)
+      this.onSent?.(method, sessionKey)
+      return pageFunction ? this.gate.track(sent) : sent
     } catch (error) {
       return Promise.reject(error)
     }

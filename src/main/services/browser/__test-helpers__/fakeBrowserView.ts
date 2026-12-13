@@ -34,6 +34,13 @@ export class FakeContents extends EventEmitter {
     canGoForward: (): boolean => this.index < this.entries.length - 1,
     getActiveIndex: (): number => this.index,
     getEntryAtIndex: (i: number): FakeHistoryEntry | undefined => this.entries[i],
+    getAllEntries: (): FakeHistoryEntry[] => [...this.entries],
+    removeEntryAtIndex: (i: number): boolean => {
+      if (i === this.index || i < 0 || i >= this.entries.length) return false
+      this.entries = this.entries.filter((_entry, index) => index !== i)
+      if (i < this.index) this.index -= 1
+      return true
+    },
     goBack: vi.fn(),
     goForward: vi.fn()
   }
@@ -44,6 +51,8 @@ export class FakeContents extends EventEmitter {
   loadURL = vi.fn(async (_url: string): Promise<void> => undefined)
   stop = vi.fn()
   reload = vi.fn()
+  reloadIgnoringCache = vi.fn()
+  getZoomFactor = (): number => 1
   focus = vi.fn()
   /** Whether the page holds keyboard focus. */
   focused = false
@@ -59,6 +68,8 @@ export class FakeContents extends EventEmitter {
     this.devToolsOpen = false
   })
   inspectElement = vi.fn()
+  enableDeviceEmulation = vi.fn()
+  disableDeviceEmulation = vi.fn()
   close = vi.fn(() => this.destroy())
 
   /** Mark destroyed and fire 'destroyed', as Electron does. */
@@ -98,6 +109,8 @@ export interface FakeHost {
   focus: ReturnType<typeof vi.fn>
   destroy(): void
   zoom: number
+  /** The window's own `webContents` events (`before-input-event`, `before-mouse-event`, `blur`), fired by hand. */
+  windowEvents: EventEmitter
   /** What the window's `isFocused` answers. */
   windowFocused: boolean
 }
@@ -106,8 +119,10 @@ let nextWindowId = 1
 
 export function fakeHost(): FakeHost {
   let destroyed = false
+  const windowEvents = new EventEmitter()
   const fake = {
     zoom: 1,
+    windowEvents,
     windowFocused: true,
     addChildView: vi.fn(),
     removeChildView: vi.fn(),
@@ -123,7 +138,14 @@ export function fakeHost(): FakeHost {
     isFocused: () => fake.windowFocused,
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
-    webContents: { getZoomFactor: () => fake.zoom, send: fake.send, focus: fake.focus, isDestroyed: () => destroyed }
+    webContents: {
+      getZoomFactor: () => fake.zoom,
+      send: fake.send,
+      focus: fake.focus,
+      isDestroyed: () => destroyed,
+      on: (event: string, listener: (...args: unknown[]) => void) => windowEvents.on(event, listener),
+      removeListener: (event: string, listener: (...args: unknown[]) => void) => windowEvents.removeListener(event, listener)
+    }
   } as unknown as TabHost
   return fake
 }

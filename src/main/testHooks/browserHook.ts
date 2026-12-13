@@ -69,6 +69,8 @@ export interface BrowserTestHook extends BrowserProbeHook {
   exec(tabId: string, code: string): Promise<unknown>
   /** Move the pointer to page CSS px (`x`, `y`). */
   move(tabId: string, x: number, y: number): void
+  /** Page CSS px (`x`, `y`) in the view's DIP, which raw `sendInputEvent` takes: zoom and shrink-to-fit applied, rounded. */
+  toView(tabId: string, x: number, y: number): { x: number; y: number }
   /** Move, press and release the left button at page CSS px (`x`, `y`). */
   click(tabId: string, x: number, y: number): void
   /** Click the centre of the first element `selector` matches; resolves its CSS-px centre. */
@@ -106,10 +108,10 @@ function boundedExec(contents: WebContents, code: string): Promise<unknown> {
   return Promise.race([contents.executeJavaScript(code), cap]).finally(() => clearTimeout(timer))
 }
 
-/** Page CSS px → the view's DIP, which `sendInputEvent` takes. */
-function toViewPoint(contents: WebContents, x: number, y: number): { x: number; y: number } {
-  const zoom = contents.getZoomFactor()
-  return { x: Math.round(x * zoom), y: Math.round(y * zoom) }
+/** Page CSS px → the view's DIP, which `sendInputEvent` takes: the page zoom times the scale the page is drawn at (#499 fit). */
+function toViewPoint(browserTab: BrowserTab, x: number, y: number): { x: number; y: number } {
+  const scale = browserTab.deviceMode.viewPerCssPx()
+  return { x: Math.round(x * scale), y: Math.round(y * scale) }
 }
 
 /** Build the browser hook over the runtime `getRuntime` returns at call time. */
@@ -126,8 +128,9 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
   }
 
   const click = (tabId: string, x: number, y: number): void => {
-    const contents = tab(tabId).contents
-    const at = toViewPoint(contents, x, y)
+    const browserTab = tab(tabId)
+    const contents = browserTab.contents
+    const at = toViewPoint(browserTab, x, y)
     contents.sendInputEvent({ type: 'mouseMove', ...at })
     contents.sendInputEvent({ type: 'mouseDown', ...at, button: 'left', clickCount: 1 })
     contents.sendInputEvent({ type: 'mouseUp', ...at, button: 'left', clickCount: 1 })
@@ -149,9 +152,10 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
     state: (tabId) => tab(tabId).state(),
     exec: (tabId, code) => boundedExec(tab(tabId).contents, code),
     move: (tabId, x, y) => {
-      const contents = tab(tabId).contents
-      contents.sendInputEvent({ type: 'mouseMove', ...toViewPoint(contents, x, y) })
+      const browserTab = tab(tabId)
+      browserTab.contents.sendInputEvent({ type: 'mouseMove', ...toViewPoint(browserTab, x, y) })
     },
+    toView: (tabId, x, y) => toViewPoint(tab(tabId), x, y),
     click,
     clickSelector: async (tabId, selector) => {
       const centre = (await boundedExec(
@@ -174,8 +178,8 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
       contents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
     },
     wheel: (tabId, x, y, deltaY) => {
-      const contents = tab(tabId).contents
-      contents.sendInputEvent({ type: 'mouseWheel', ...toViewPoint(contents, x, y), deltaX: 0, deltaY: -deltaY })
+      const browserTab = tab(tabId)
+      browserTab.contents.sendInputEvent({ type: 'mouseWheel', ...toViewPoint(browserTab, x, y), deltaX: 0, deltaY: -deltaY })
     },
     startInputProbe: (tabId) => {
       const contents = tab(tabId).contents

@@ -175,13 +175,13 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 ## Process documents and folders
 
-The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`.
+The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
 A folder appears when its first document does, so some of these do not exist yet.
 
 | Path | What lands there | Who it is for |
 |---|---|---|
-| `designs/` | one folder per functionality, each with a `README.md`; the [folder rules](designs/README.md) and the generated [index](designs/index.html) | whoever builds or reviews a screen |
+| `designs/` | one folder per functionality, each with a `README.md` (a dated trial folder holds one file instead); the [folder rules](designs/README.md) and the generated [index](designs/index.html) | whoever builds or reviews a screen |
 | `adrs/` | decision records and architecture pages (shared with the records above) | anyone about to reverse a choice |
 | `spikes/` | the findings page of a spike, never its prototype code | whoever decides after the spike |
 | `runbooks/` | what to do when an alert fires, how a release is rolled back | whoever is on call |

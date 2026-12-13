@@ -12,7 +12,7 @@
  * ```
  */
 import { OUTER_HTML_CUT } from '../../cdp/cdpPinned'
-import { PICK_ANCESTOR, PICK_CHAIN, PICK_STYLES, REACT_LOOKUP } from '../../cdp/cdpPickFunctions'
+import { PICK_ANCESTOR, PICK_CHAIN, PICK_FOCUSED, PICK_STYLES, REACT_LOOKUP } from '../../cdp/cdpPickFunctions'
 import type { CdpTargetInfo } from '../../cdp/cdpSessionTypes'
 import { FakePickCdp, frameTarget } from './fakePickCdp'
 
@@ -63,6 +63,14 @@ export class FakePage {
   /** Nodes no longer in their document (`isConnected` false). */
   readonly disconnected = new Set<number>()
   matchedStyles: unknown = { matchedCSSRules: [] }
+  /** The top document's focused element (`PICK_FOCUSED`), or null for `body` or nothing. */
+  focusedId: number | null = null
+  /**
+   * A busy page: a page function whose source this answers with a promise
+   * answers only once it settles (the page's main thread blocked); null or
+   * an answer of null runs it at once.
+   */
+  stall: ((functionDeclaration: string) => Promise<void> | null) | null = null
 
   constructor() {
     this.install()
@@ -171,10 +179,16 @@ export class FakePage {
       const q = this.quad(this.node(p.backendNodeId))
       return { quads: q === null ? [] : [q] }
     })
-    c.handle('DOM.getDocument', (_p, session) => ({ root: { nodeId: session === '' ? 1000 : 2000 } }))
+    c.handle('DOM.getDocument', (_p, session) => {
+      const root = [...this.nodes.values()].find((n) => n.session === session && n.parent === undefined)
+      return { root: { nodeId: session === '' ? 1000 : 2000, ...(root === undefined ? {} : { backendNodeId: root.id }) } }
+    })
     c.handle('DOM.querySelectorAll', () => ({ nodeIds: [55] }))
     c.handle('CSS.getMatchedStylesForNode', () => this.matchedStyles)
-    c.handle('Runtime.callFunctionOn', (p) => this.callFunction(p))
+    c.handle('Runtime.callFunctionOn', (p) => {
+      const busy = this.stall?.(String(p.functionDeclaration)) ?? null
+      return busy === null ? this.callFunction(p) : busy.then(() => this.callFunction(p))
+    })
   }
 
   private callFunction(p: Record<string, unknown>): unknown {
@@ -195,6 +209,8 @@ export class FakePage {
         return { result: { value: `<${node.tag}></${node.tag}>` } }
       case REACT_LOOKUP.source:
         return { result: { value: this.react.get(node.id) ?? null } }
+      case PICK_FOCUSED.source:
+        return { result: this.focusedId === null ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(this.focusedId) } }
       default:
         throw new Error('function not pinned')
     }

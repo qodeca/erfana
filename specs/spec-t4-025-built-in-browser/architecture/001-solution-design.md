@@ -12,6 +12,8 @@ The build plan for spec 025 (built-in browser with element prompts), v0.12.0: mo
 
 Conventions: paths are relative to the repository root; **(new)** marks a file that does not exist yet; **must change** marks existing code that has to change (§ 15); "inferred" marks a claim not checked in code or docs; "probe" marks an engine behaviour proved in commit 8 before the code that depends on it. The spec is not edited here; § 10 lists spec changes, § 17 design-screen changes.
 
+**Amended 2026-12-13 (0.24.2, #507, #508, #509).** Where the text below speaks of "pick mode", the "Pick element" button, the pick banner, the status slot, the prompt-actions panel, the instruction dialog, the target chooser, the send notice or a crosshair, read the current behaviour: **Select mode** with a toggle in the pick row, its label and the hover label in the **status bar** (`BrowserStatusBar`), the shared **Select menu** (`SelectMenu`) and the shared prompt dialog (`SelectPromptDialog`, hosting `PromptDialogBody`), the most recently focused terminal as the one target, no visible send notice, the default arrow cursor, and a violet outline. **Every confirm freezes the page** after its reads, behind the page-call gate; the `browser-tab:refine` channel and the Parent and Child buttons are gone. The requirements in `requirements/02-requirements.md` and the ADRs 0007, 0008 and 0011 carry the decisions; the design is `docs/designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html` (it wins where it differs from this file, the requirements or ADRs 0007, 0008 and 0011 – among other changes it makes the page frame solid, removes the bottom status bar and moves its statuses into the top violet label). The sections below keep their revision-2 wording where it has not been updated, so the history of the decisions stays readable; the paragraphs that describe the superseded behaviour are marked "(amended)".
+
 ## 1. What exists and what constrains the design
 
 | Fact | Where | Consequence |
@@ -106,11 +108,11 @@ Page-opened tabs are created by `BrowserTabService.createFromPage` in main under
 
 ## 4. Pick mode
 
-ADR 0007 decides the overlay; ADR 0011 the surfaces. In short: focus emulation on; `DOM`, `CSS`, `Overlay` enabled; mouse router blocks press, release, context menu and drag start and hit-tests moves from `globalX`/`globalY`; outline-only engine highlight (Q2, decided 2026-11-03); the exact label shown in the status slot (Q1). Confirm by click (re-hit-test at release), Enter or the second Ctrl/Cmd+E (confirms the highlighted node; re-hit-test only after a row shift – S-29), or **Pick this element**. While a capture is in flight the pick row shows "Capturing…" and further presses are dropped; one capture per confirm (screen change). Every exit of 025-FR-065 calls `BrowserTab.endPick(reason)`, which also turns focus emulation off and disables `DOM`, `CSS`, `Overlay`.
+ADR 0007 decides the overlay; ADR 0011 the surfaces. In short: focus emulation on; `DOM`, `CSS`, `Overlay` enabled; mouse router blocks press, release, context menu and drag start and hit-tests moves from `globalX`/`globalY`; outline-only highlight (Q2, decided 2026-11-03; amended: a 2px violet line with a muted violet fill drawn by Erfana in a transparent window over the page view, ADR 0007 decision 6, with the engine overlay as a line-only fallback); the exact label shown in the status bar (Q1, amended by #508). Confirm by a left click, a right-click, Ctrl+click on macOS or a two-finger tap (re-hit-test at the press), Enter, Shift+F10 or the Menu key, the second Ctrl/Cmd+E (confirms the highlighted node; re-hit-test only after a row shift – S-29), or **Select this element** (amended: all end in one capture route). While a capture is in flight the status bar shows "Capturing…" and further presses are dropped; one capture per confirm (screen change). Every exit of 025-FR-065 calls `BrowserTab.endPick(reason)`, which also turns focus emulation off and disables `DOM`, `CSS`, `Overlay`.
 
 **Refinement on the still image** (X5): at confirm, the boxes of the picked element's ancestor chain (to the root, across frames) and of its first-hovered descendant path are snapshotted with the screenshot. Up, Down, the stepper and the path draw from that snapshot; the facts of the new element are read live; when its live box differs from the snapshot by more than 1 px, the panel and the context file note "the page changed after the pick" (S-34).
 
-Facts are read as in revision 1 (DOM and CSS methods per owning session), except outer HTML, which is cut in the page by a fixed isolated-world function (ADR 0007 decision 3). Everything a refinement can reach is read **before** a freeze, and no page function runs while the page is frozen (ADR 0008 decision 3, the fallback). The hit test starts in the frame whose box begins at the event's global origin and maps the local point through the frame's quad, so transformed frames work (ADR 0007 decision 4). **Resolved source** (025-FR-037) is added only for files with a UI source extension (`.tsx`, `.jsx`, `.ts`, `.js`, `.vue`, `.svelte`, `.astro`, `.html`, `.css`, `.scss`, `.less`, `.mdx`), never under a dot-folder, `node_modules`, a git-ignored path, agent configuration (`CLAUDE.md`, `AGENTS.md`, `.claude/`), package manifests, lockfiles or CI files, and is labelled "reported by the page, confirmed to exist" (S-13).
+Facts are read as in revision 1 (DOM and CSS methods per owning session), except outer HTML, which is cut in the page by a fixed isolated-world function (ADR 0007 decision 3). A held capture is never refined (amended, 025-FR-027), so everything the capture needs is read **before** the freeze: the page-call gate closes 1.5 s after the screenshot, drains for up to 250 ms, and the page freezes only if no page function is still running, so no page function runs while the page is frozen (ADR 0008 decisions 2 and 3, amended 2026-12-13). The hit test starts in the frame whose box begins at the event's global origin and maps the local point through the frame's quad, so transformed frames work (ADR 0007 decision 4). **Resolved source** (025-FR-037) is added only for files with a UI source extension (`.tsx`, `.jsx`, `.ts`, `.js`, `.vue`, `.svelte`, `.astro`, `.html`, `.css`, `.scss`, `.less`, `.mdx`), never under a dot-folder, `node_modules`, a git-ignored path, agent configuration (`CLAUDE.md`, `AGENTS.md`, `.claude/`), package manifests, lockfiles or CI files, and is labelled "reported by the page, confirmed to exist" (S-13).
 
 **React 19 source through the source map** (owner decision, 2026-11-05, owner queue item 18). React 19 dropped `_debugSource`; a development build keeps, on each fiber, the `Error` React created where the element's JSX ran (`_debugStack`). When the React lookup finds a component but no source, a second pinned main-world function (`REACT_DEBUG_STACK`, `throwOnSideEffect: true`) returns that error **by handle** – reading its stack inside the function would call V8's stack getter, which the side-effect check refuses – and main reads the stack from the handle's protocol description (at most 8 KiB). The frame after the JSX call (React's own owner-stack rule) must name an `http:`/`https:` script of the picked element's frame origin; main reads that script and its trailing `sourceMappingURL` through the tab's own session (`session.fetch`: the page's request filter, private-network rule and certificate decisions apply; no credentials, no redirects), accepting only an inline `data:application/json` map or a map of the script's origin, each capped at 8 MiB and aborted when the 750 ms hint budget ends. The position is mapped with `@jridgewell/trace-mapping` (MIT, already shipped as a transitive dependency; now a direct one) – `JSON.parse` and a VLQ decoder, nothing evaluated. The original source becomes candidate paths (the dev server's path, Vite's `/@fs/`, a bundler scheme, an absolute entry); the first that passes the S-13 resolved-source rules becomes resolved source, and the source text in the untrusted block is that path, else the first candidate, as for React 18. Production builds have no `_debugStack`, and a build without a map has no `sourceMappingURL`: both say "source not found". Code: `capture/sourceMapLocation.ts`, `capture/pageResourceFetch.ts`, `pick/pickCaptureReads.ts`. A served local folder refuses the main-process read (its gate admits only its own page's requests), so a local-file React 19 page names no source.
 
@@ -147,7 +149,7 @@ Worst-case fixture defined as a viewport of 1920 × 1080 CSS px at DPR 2 (3840 �
 | Still image to renderer | 60 ms | Raw bitmap downscaled to the panel's device size (edge cap as `PreviewStillFrameCache`'s `MAX_SHARP_FRAME_EDGE_PX`), sent as `Uint8Array`, drawn on a canvas |
 | Move the view off-screen, show the menu | 30 ms | ADR 0011 decision 3 |
 
-The full facts (styles, matched rules, outer HTML, layout chain, logs snapshot) are read **after** the menu shows (P5) and must finish before send; the source hints run alongside (≤ 750 ms); then the freeze for a second-Ctrl/Cmd+E pick (ADR 0008). The overlay-in-screenshot question is a commit-8 probe (pixel check). A failure before the menu → toast, no menu, pick mode stays on.
+The full facts (styles, matched rules, outer HTML, layout chain, logs snapshot) are read **after** the menu shows (P5) and must finish before send; the source hints run alongside (≤ 750 ms); then the page-call gate and the freeze, for every confirm (amended; ADR 0008). The overlay-in-screenshot question is a commit-8 probe (pixel check). A failure before the menu → toast, no menu, Select mode stays on.
 
 Memory: one held capture per tab (worst case about 33 MB plus a downscaled copy); released on every exit.
 
@@ -166,7 +168,7 @@ Memory: one held capture per tab (worst case about 33 MB plus a downscaled copy)
 | Module (new) | Side | Role |
 |---|---|---|
 | `src/shared/browser/browserKeys.ts` | shared | Browser, reserved and pick keys; produced character with code fallback; IME |
-| `src/shared/browser/routingState.ts` | shared | Reducer over Out, Browse, Pick, Menu, Dialog, Toolbar; frozen flag; banner variant; where focus came from |
+| `src/shared/browser/routingState.ts` | shared | Reducer over Out, Browse, Pick, Menu, Dialog, Toolbar; frozen flag; the Select mode label place (`selectModeLabel`); where focus came from |
 | `src/main/services/browser/input/browserKeyRouter.ts` | main | `before-input-event` on page views; repeats and key-ups of consumed keys dropped; macOS Cmd+C/V/X/A/Z/Shift+Z, Cmd+Q (graceful quit), Cmd+H, Cmd+Option+H, Cmd+M handled directly; `setIgnoreMenuShortcuts(true)` while focused |
 | `src/main/services/browser/input/appWindowBrowserKeys.ts` | main | `before-input-event` on Erfana's window while the renderer reports browser toolbar focus: browser keys acted on, app-menu reload and zoom blocked |
 | `src/main/services/browser/input/browserMouseRouter.ts` | main | Early return outside pick mode except click guard and activation; pick blocking; hit test from global coordinates; first-click rule only when focus came from outside the tab; releases of dropped presses dropped |
@@ -188,7 +190,7 @@ Channels in `src/shared/ipc/browser-tab-channels.ts` (new), zod payloads in `src
 | `focusPage`, `focusOrigin` | R→M | `{ tabId }`; `{ tabId, from: 'outside' \| 'toolbar' }` |
 | `toolbarFocus` | R→M send | `{ tabId, focused }` (for `appWindowBrowserKeys`) |
 | `find`, `stopFind`, `zoom`, `widthPreset`, `devTools`, `openExternal` | R→M | as revision 1 |
-| `pickMode`, `refine`, `closePick` | R→M | as revision 1 |
+| `pickMode`, `closePick` | R→M | as revision 1; `refine` was removed by #509 |
 | `writeCapture` | R→M | `{ tabId, captureId, terminalId }` → `{ paths }` \| `{ guard }` \| `{ error }` |
 | `discardCaptureFiles`, `targetStatus` | R→M | `{ tabId, captureId }`; `{ terminalId }` → `{ kind: 'agent' \| 'shell' \| 'wrapper' \| 'unknown', process, fresh }` |
 | `answerStrip`, `contextAction`, `certificate`, `clearData`, `forget`, `suggest` | R→M | as revision 1 |
@@ -201,7 +203,7 @@ Preload: `src/preload/browserTabBridge.ts` (new) in `src/preload/index.ts`, type
 
 ### 9.1 Components and stores (new)
 
-`src/renderer/src/components/Panels/BrowserPanel/` – `BrowserPanel.tsx` (boundary keyed by project path), `NavigationRow`, `AddressBar`, `PickRow`, `FindRow`, `StripRows`, `PageArea`, `PromptActionsPanel`, `InstructionDialog`, `SendNotice`, `TargetChooser`, `PageContextMenu`, `ErfanaPages/*`, `ClearDataDialog`, `useBrowserBounds`, `useBrowserKeys`, `useBrowserSend`; `src/renderer/src/components/Tabs/BrowserTab.tsx` (title in `<bdi dir="auto">`, a fixed browser-kind mark); `src/renderer/src/stores/useBrowserTabStore.ts`; `src/renderer/src/browserPopup/` (popup entry); `src/shared/browser/originFormat.ts`, `elementLabel.ts`; the four templates and `browserCaptureFooter.ts`. **Open capture** opens the context file as source text in an editor tab with the preview off (panel finding S11), so page markup in it is never rendered.
+`src/renderer/src/components/Panels/BrowserPanel/` – `BrowserPanel.tsx` (boundary keyed by project path), `NavigationRow`, `AddressBar`, `PickRow` (the Select mode toggle and the width button), `BrowserStatusBar` (new, #508), `FindRow`, `StripRows`, `PageArea`, `SelectMenu` and `SelectPromptDialog` (new, #509; they replace `PromptActionsPanel`, `InstructionDialog`, `SendNotice` and `TargetChooser`), `PickAnnouncer`, `MoreMenu`, `PageContextMenu`, `ErfanaPages/*`, `ClearDataDialog`, `useBrowserBounds`, `useBrowserKeys`, `useBrowserSend`; `src/renderer/src/components/Tabs/BrowserTab.tsx` (title in `<bdi dir="auto">`, a fixed browser-kind mark); `src/renderer/src/stores/useBrowserTabStore.ts`; `src/renderer/src/browserPopup/` (popup entry); `src/shared/browser/originFormat.ts`, `elementLabel.ts`; the four templates and `browserCaptureFooter.ts`. **Open capture** opens the context file as source text in an editor tab with the preview off (panel finding S11), so page markup in it is never rendered.
 
 **Must change**: `OverlayGuardService.ts` → native-view guard; `useOccluder.ts`, `toastPlacement.ts`, `usePreviewViewportStore.ts` (`readNativeViewRects`); `EditorAreaSplitPanel.tsx`; `Tabs/index.ts`; the **+** button after the last tab (the app has no command palette); `src/main/menu.ts`; `PreviewToolbarTools.tsx`, `usePreviewPanelActions.ts`; `terminalPanel.logic.ts`, `useXtermSession.ts`.
 
@@ -231,7 +233,7 @@ Two notes (decided 2026-11-03):
 - **S-6, S-7** – the committed address is the loopback address `http://127.0.0.1:<port>/<token>/…` (Q4), not `erfana-local:`.
 - **S-9** – not needed: DevTools does not detach the session (Q5); pick stays available with DevTools open.
 - **S-10** – applied: native `alert`, `confirm` and `prompt` in v1 (Q6).
-- **S-11** – applied as probed: the crosshair shows over the top document only.
+- **S-11** – applied as probed: the crosshair shows over the top document only. (Amended by #507: the cursor is now the default arrow, still over the top document only.)
 - **S-16** – narrowed: the sign-in box also shows for a cross-origin frame (frame host named first, no focus); the rule "saved `http` sign-ins only for local or private hosts" is in 025-FR-005 rule 5 and 025-FR-022.
 - **S-19** – applied; its acceptance step uses geolocation, not notifications, for the Allow-then-restart check (025-AC-019).
 
@@ -359,7 +361,7 @@ Each commit passes the local pre-push list of `CLAUDE.md`. Commits 1–15 are ma
 | 16 | **Native-view guard** (renderer): `OverlayGuardService` generalised, `readNativeViewRects`, drag freeze and resize hold for browser views | Settings and a toast over a browser tab are visible (e2e) |
 | 17 | UI: panel, editor tab, navigation row, address bar, empty tab, DockLayout, command and menu, POMs | 025-AC-001, 004, 009 (UI), 053 (manual walk-through) |
 | 18 | UI: strip rows, Erfana pages, dialogs, context menu, Clear and Forget, popup window UI | UI halves of 12a–h ACs |
-| 19 | UI: pick row, banners, still image, panel, dialog, send notice, target chooser | 025-AC-026–031, 070, 073, 077, 080, 081, 083 |
+| 19 | UI: pick row, status bar, still image, Select menu, prompt dialog (amended; formerly banners, panel, send notice, target chooser) | 025-AC-026–031, 070, 073, 077, 080, 081, 083 |
 | 20 | Terminal links and paste confirmation, **Open in browser tab**, logging canaries, `docs/technical-debt.md`, `dependabot.yml`, `docs/build/electron-security-log.md`, user guide, release note | 025-AC-009, 010, 041, 042, 044, 045, 080 |
 | 21 | Release: bench, precision, audit, three platforms, manual use-case runs | 025-AC-043 (review per UI commit), 046–051, 054–059 (manual), 082 |
 
@@ -423,10 +425,10 @@ Main paths under `src/main/services/browser/`, shared under `src/shared/browser/
 | 025-FR-024 | `site/browserUserAgent` |
 | 025-FR-025 | `BrowserTab.setPickMode`, `input/browserMouseRouter` |
 | 025-FR-026 | `cdp/pickHighlight.ts` (new), `elementLabel`, `PickRow` echo |
-| 025-FR-027 | `cdp/pickRefine.ts` (new, snapshot boxes); `PromptActionsPanel` |
+| 025-FR-027 | `cdp/pickRefine.ts` (new, snapshot boxes; amended: Up and Down act before the menu opens, `PickHover.refine`) |
 | 025-FR-028 | `cdp/browserFreeze.ts` (new) |
 | 025-FR-029 | `cdp/BrowserCdpSession`, `cdp/pickHitTest.ts` (new) |
-| 025-FR-030, 031 | `PromptActionsPanel`, `InstructionDialog` |
+| 025-FR-030, 031 | `SelectMenu`, `SelectPromptDialog` (amended; formerly `PromptActionsPanel`, `InstructionDialog`) |
 | 025-FR-032 | `useBrowserSend`, templates, footer, `executePromptTemplate` |
 | 025-FR-033 to 035 | `capture/BrowserCapture`, `capture/captureFacts.ts` (new), `capture/drawOutline.ts` (new) |
 | 025-FR-036 | `contextFile`, `captureNames` |
@@ -448,7 +450,7 @@ Main paths under `src/main/services/browser/`, shared under `src/shared/browser/
 | 025-FR-058 | `site/browserDialogs` |
 | 025-FR-059 | `site/browserLoadErrors`, `netErrorMessages` |
 | 025-FR-060 | `SendNotice`; reveal option; engine flash |
-| 025-FR-061 | `BrowserTargetStatus`, `processSnapshot`; `TargetChooser` |
+| 025-FR-061 | `BrowserTargetStatus`, `processSnapshot` (amended: the target chooser is gone) |
 | 025-FR-063 | `site/browserHistory`, `terminalLocalAddressScan` |
 | 025-FR-065 | `routingState`; `PickRow`, `PageArea` |
 | 025-NFR-001 | Identity gate with kinds; channel allow-lists; `browserWebPreferences`; no preload; CDP allow-lists; registered-id exemption; hostile suite |

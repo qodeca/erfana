@@ -15,6 +15,8 @@
 
 The Markdown rules are approved as written; any change the Claude Code gate forces reopens them, and that change needs the owner again.
 
+**Later change (#507/#509, owner-approved plan for issue 507).** Comment mode became Select mode: in the mode a click opens the Select menu (comment items, then prompts) rather than the new-comment window, which reverses R-13, and the mode label and toggle use the Select-mode words. The differences table, the menu matrix and the state table carry a note saying so; the rows approved above are otherwise unchanged.
+
 ## 2. `decided` cards that comments-v2 changes
 
 Found by reading comments-v2 § 8 and § 8.1 and checking each card's status on its line 1 (2026-10-29). Two groups are affected:

@@ -451,7 +451,7 @@ Rewrite `:699` ("no file-write path" → "no write path from the page; one user-
 
 | Control | Pattern | Icon | Accessible name |
 |---|---|---|---|
-| Comment mode | Toggle, `aria-pressed`, `erf-band__tool--toggle` | `message-square-plus` | "Comment mode" (never changes) |
+| Comment mode | Toggle, `aria-pressed`, `erf-band__tool--toggle` | `message-square-plus` | "Comment mode" (never changes). *Changed by #507: "Select mode", icon `square-mouse-pointer`* |
 | Comments list | Disclosure, `aria-expanded` + `aria-controls` | `messages-square` + count | "Comments, 3 open" |
 | Pins | Toggle, `aria-pressed`, default on, per tab, not persisted | `message-square` / `message-square-off` | "Show comment icons" |
 
@@ -461,13 +461,14 @@ Rewrite `:699` ("no file-write path" → "no write path from the page; one user-
   - *Rev 3 note:* the shortcut has three routes – main's forwarder (focus in the page), the panel root's `onKeyDown` (focus in the chrome) and `usePreviewGroupKeys` (focus on dockview's group element, where `group.focus()` leaves it after a tab switch; the panel renders in the overlay layer, outside that element). The third route acts only for the active tab and skips keys the root already saw; it also carries Back/Forward. Without it the toggle did nothing right after a preview tab became active (found on macOS).
 - Leave with Esc, the toggle or the shortcut. Esc order with focus in the page: open window → comment mode → existing "return to chip".
 - Mode indicators: pressed toggle; 2 px accent frame inside the page edge; top-centre tab "Comment mode · Esc to leave" (moves to the bottom when the pointer comes within 48 px). The band height never changes.
-- Cursor: system `crosshair`.
+- Cursor: the default arrow (`DEFAULT_CURSOR_CSS`, links included). *Changed by #507:* the mode is Select mode in all three tabs, and Select mode keeps the default cursor everywhere; the system `crosshair` of v0.23.1 is gone, also from the click shield over a frame that is not commentable inside.
 - The mode belongs to the tab; it survives the save reload and same-tab navigation. Keyboard activation (`event.detail === 0`) moves focus into the page with the picker started.
 - The permission band card and `nav.css` narrow tiers are re-measured; below 446 px (the narrow tier) the Pins toggle leaves the row (the drawer's "Show comment icons" checkbox does the same job).
 
 ### 10.2 Outline and label
 
 - Border box only, two-tone: 2 px accent ring with 1 px ink line on both sides. Selected: same ring + 12% accent fill.
+  - *Changed by #507 (Select mode):* one 2 screen-px `--color-brand-violet-active` line just outside the border box (a CSS `outline` at offset 0, `ring / zoom` wide so page zoom never thins it) with the `--color-brand-violet-muted` fill over the box, in every state; no ink lines and no separate selected fill. Forced colours: a `Highlight` line, no fill. The same outline is drawn in the built-in browser and the Markdown Preview.
 - Label in plain words, `Section · “Buy now”` (owner decision, 2026-11-01, D-03, D-05), system monospace 11 px; ≤ 40 characters; the kind word in accent, rest paper; `dir="ltr"`. While Alt is held it adds, in grey, the code `button#buy.cta.primary` (≤ 2 classes then `…`) and the size `120×40`. Suffixes ` · script`, ` · frame other.html`, ` · 2 comments`; a frame that is not commentable inside reads `Section · refused frame` / `Section · inline frame` (below).
 - Above the element's top-left; flips below at the viewport top; clamped sideways.
 - Alt+↑ parent (stops at `<body>`, announces "Top level – no parent to select."); Alt+↓ back down the path, else first child; the level holds while the pointer stays inside that box. Instant, no tween.
@@ -613,7 +614,7 @@ Contrast numbers quoted in design-system cards go into `docs/design-system/claim
 
 | Where | String |
 |---|---|
-| Toggle tooltip | "Comment mode (Ctrl+Alt+M) – off" / "Comment mode is on (Ctrl+Alt+M). Click a section or select text. Press Esc to stop." (macOS: ⌥⌘M); not ready: "Comment mode – available once the page has loaded". *Shipped as written; the Writing card's macOS form is "(⌥⌘M)", which the screens draw – an open Writing card defect (`commentModeShortcutLabel`).* |
+| Toggle tooltip | "Comment mode (Ctrl+Alt+M) – off" / "Comment mode is on (Ctrl+Alt+M). Click a section or select text. Press Esc to stop." (macOS: ⌥⌘M); not ready: "Comment mode – available once the page has loaded" (since #507 "Select mode – available once the page has loaded"). *Shipped as written; the Writing card's macOS form is "(⌥⌘M)", which the screens draw – an open Writing card defect (`commentModeShortcutLabel`).* |
 | List button (v0.23.1; since 2026-10-31 "{n} comments, {k} damaged" or "Comments", see §10.1) | "Comments, {n} open" · "Comments, {n} open, {k} need attention" · "Comments, {n} open, 1 needs attention" (a count of 1 takes the singular verb) · "Comments, none yet" · "Comments, none open" (nothing open, but resolved threads exist) |
 | Pins tooltip | "Show comment icons – on" / "Comment icons are hidden" |
 | Mode tab | "Comment mode · Esc to leave" |

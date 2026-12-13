@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The e2e suite's reader of an Erfana capture context file (spec 025,
- * 025-FR-033; naming contract "Context-file contract", schema version 1;
+ * 025-FR-033; naming contract "Context-file contract", schema version 2;
  * `context-file.golden.md` is the committed example). Shared by every spec
  * that checks a context file's fields, so each reads the format one way.
  *
@@ -14,7 +14,7 @@
  */
 
 export interface ParsedContextFile {
-  /** `Schema version` → `1`, `Pick point (top-level viewport, CSS px)` → `x 92, y 202`, … */
+  /** `Schema version` → `2`, `Pick point (top-level viewport, CSS px)` → `x 92, y 202`, … */
   readonly facts: Readonly<Record<string, string>>
   readonly notes: readonly string[]
   /** Section heading (`Selector chain`) → its raw lines, blank edges trimmed. */
@@ -91,4 +91,11 @@ export function parseNumbers(value: string): Record<string, number> {
     out[name] = Number(number)
   }
   return out
+}
+
+/** `Image scale` (schema 2, #499): `3 image px per CSS px` → 3 – what the screenshot and the crop are drawn at. */
+export function imageScaleOf(facts: Readonly<Record<string, string>>): number {
+  const match = /^([0-9.]+) image px per CSS px$/.exec(facts['Image scale'] ?? '')
+  if (match === null) throw new Error(`no image scale in the context file: ${facts['Image scale'] ?? 'missing'}`)
+  return Number(match[1])
 }

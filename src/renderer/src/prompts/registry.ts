@@ -73,7 +73,8 @@ export const PROMPT_REGISTRY: Record<string, PromptConfig> = parsedTemplates.red
       defaultDropdownValue: parsed.frontmatter.dropdown?.defaultValue,
       textareaOptional: parsed.frontmatter.textareaOptional || false,
       mutatesDocument: parsed.frontmatter.mutatesDocument || false,
-      browserCapture: parsed.frontmatter.browserCapture || false
+      browserCapture: parsed.frontmatter.browserCapture || false,
+      htmlPreviewCapture: parsed.frontmatter.htmlPreviewCapture || false
     }
     acc[parsed.id] = config
     return acc

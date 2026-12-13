@@ -63,7 +63,7 @@ describe('contextMenuItems', () => {
     expect(contextMenuItems({ ...PLAIN, mediaType: 'video', srcURL: 'http://app.test/v.mp4' }, NO_HISTORY)).not.toContain('copyImage')
   })
 
-  it('Pick this element only where pick is wired, just before Inspect', () => {
+  it('Select this element only where Select mode is wired, just before Inspect', () => {
     expect(contextMenuItems(PLAIN, { ...NO_HISTORY, canPick: true })).toEqual(['reload', 'selectAll', 'pickThisElement', 'inspect'])
   })
 })

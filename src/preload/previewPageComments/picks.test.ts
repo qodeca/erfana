@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PICKS_PER_SECOND, PICK_BOX_MAX_PX, SNAPSHOT_MAX_BYTES, STEPS_PER_SECOND, TOKEN_ATTRIBUTE } from './constants'
 import { pathBelow, quoteOf, resolvePath, snapshotOf, whiteSpaceOf } from './domPath'
-import { boxOfElement, describeTarget, elementPoint, PickLimiter, type PickPayload, screenOf, StepSender, stepElementOf, viewOf } from './picks'
+import { boxOfElement, describeTarget, elementPoint, PickLimiter, type PickPayload, promptFactsPart, screenOf, StepSender, stepElementOf, viewOf } from './picks'
 import { TokenRegistry } from './tokens'
 import { microtasks, token } from './__test-helpers__/harness'
 
@@ -217,6 +217,20 @@ describe('the pick payload (J-008, SEC-05)', () => {
     expect(Object.keys(payload).sort()).toEqual(['box', 'kind', 'screen', 'tag', 'token', 'via', 'view', 'ws'])
     expect(payload.screen).toEqual({ x: 11, y: 0 })
     for (const value of Object.values(payload.view)) expect(Number.isFinite(value)).toBe(true)
+  })
+
+  it('#509 M4 a menu pick carries prompt facts; no other kind does', async () => {
+    await page(`<p id="p" ${TOKEN_ATTRIBUTE}="${token(1)}">Hi</p>`)
+    const facts = promptFactsPart('menu', byId('p'))
+    expect(facts).toEqual({ promptFacts: { domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > p#p:nth-of-type(1)', outerHtml: expect.stringContaining('Hi</p>') } })
+    expect(structuredClone(facts)).toEqual(facts)
+    for (const kind of ['open', 'icon', 'parent', 'exit', 'step', 'context'] as const) expect(promptFactsPart(kind, byId('p'))).toEqual({})
+  })
+
+  it('#509 M4 a menu pick on an element no DOM path can name carries no prompt facts', () => {
+    const odd = document.createElement('a_b')
+    document.body.append(odd)
+    expect(promptFactsPart('menu', odd)).toEqual({})
   })
 
   it('SEC-05 never carries a file path, an offset or an element', async () => {

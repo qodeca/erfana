@@ -40,7 +40,6 @@ import { MODE_TAB_AVOID_PX } from '../overlayCore/reveal'
 /** The longest name part a label shows before its size (design §10.2: at most 40 characters). */
 const LABEL_NAME_MAX_CHARS = 40
 
-const open = (target: OverlayTargetId): OverlayPick => ({ kind: 'open', via: 'pointer', target })
 const menu = (target: OverlayTargetId): OverlayPick => ({ kind: 'menu', via: 'pointer', target })
 
 /** Options for {@link runOverlaySuite}. */
@@ -82,6 +81,8 @@ export function runOverlaySuite(
 
   describe(`overlay behaviour – ${name}`, () => {
     let d: OverlayDriver
+    /** What a click (or Enter) in the mode asks of this host (#509 D17: the Select menu where the host has switched). */
+    const select = (target: OverlayTargetId, via: OverlayPick['via'] = 'pointer'): OverlayPick => ({ kind: d.selectPick, via, target })
 
     beforeEach(async () => {
       d = await makeDriver()
@@ -111,11 +112,11 @@ export function runOverlaySuite(
         expect(d.labelText('inner')).toBeNull()
       })
 
-      caseIt('OVL-M-03 on: a click is kept from the page and picks', () => {
+      caseIt('OVL-M-03 on: a click is kept from the page and picks (the Select menu where the host has switched)', () => {
         d.modeOn()
         d.click('inner')
         expect(d.pageSaw()).toEqual([])
-        expect(d.picks()).toEqual([open('inner')])
+        expect(d.picks()).toEqual([select('inner')])
       })
 
       caseIt('OVL-M-04 turning it off clears the outline and the label', () => {
@@ -162,7 +163,7 @@ export function runOverlaySuite(
 
       caseIt('OVL-G-01 click picks the innermost target under the pointer and paints it selected', () => {
         d.click('inner')
-        expect(d.picks()).toEqual([open('inner')])
+        expect(d.picks()).toEqual([select('inner')])
         expect(d.pickedTarget()).toBe('inner')
         expect(d.outlinedTarget()).toBe('inner')
         expect(d.outlineSelected()).toBe(true)
@@ -170,24 +171,24 @@ export function runOverlaySuite(
 
       caseIt('OVL-G-02 click on a parent outside its child picks the parent', () => {
         d.click('first')
-        expect(d.picks()).toEqual([open('first')])
+        expect(d.picks()).toEqual([select('first')])
       })
 
       caseIt('OVL-G-03 double click: each click of it picks, the page sees nothing (v0.23.1)', () => {
         d.doubleClick('inner')
-        expect(d.picks()).toEqual([open('inner'), open('inner')])
+        expect(d.picks()).toEqual([select('inner'), select('inner')])
         expect(d.pageSaw()).toEqual([])
       })
 
       caseIt('OVL-G-04 triple click: each click of it picks, the page sees nothing (v0.23.1)', () => {
         d.tripleClick('inner')
-        expect(d.picks()).toEqual([open('inner'), open('inner'), open('inner')])
+        expect(d.picks()).toEqual([select('inner'), select('inner'), select('inner')])
         expect(d.pageSaw()).toEqual([])
       })
 
       caseIt('OVL-G-05 a drag under 4 px is a click: it picks the target', () => {
         d.drag({ target: 'inner' }, { target: 'inner', dx: 3 })
-        expect(d.picks()).toEqual([open('inner')])
+        expect(d.picks()).toEqual([select('inner')])
       })
 
       caseIt('OVL-G-06 024-FR-004 a drag of 4 px inside one target selects: nothing is picked, the page sees nothing', () => {
@@ -211,7 +212,7 @@ export function runOverlaySuite(
 
       caseIt('OVL-G-09 Shift+click picks like a click (v0.23.1)', () => {
         d.click('inner', { shift: true })
-        expect(d.picks()).toEqual([open('inner')])
+        expect(d.picks()).toEqual([select('inner')])
         expect(d.pageSaw()).toEqual([])
       })
 
@@ -334,7 +335,7 @@ export function runOverlaySuite(
         expect(d.outlineSelected()).toBe(false)
         expect(d.labelText('second')).toBe(d.labels.second)
         d.click('second')
-        expect(d.picks().at(-1)).toEqual(open('second'))
+        expect(d.picks().at(-1)).toEqual(select('second'))
       })
 
       caseIt('OVL-L-06 after a cancelled pick, the pick stays outlined until the pointer really moves off it', async () => {
@@ -353,7 +354,7 @@ export function runOverlaySuite(
         await d.cancelPick()
         d.hover({ target: 'second' })
         d.pressEnter()
-        expect(d.picks().at(-1)).toEqual({ kind: 'open', via: 'keyboard', target: 'second' })
+        expect(d.picks().at(-1)).toEqual(select('second', 'keyboard'))
       })
 
       // Letting go outside the level is `overlayCore/pointerFollow`'s test: nothing in the fixture lies outside `container`.

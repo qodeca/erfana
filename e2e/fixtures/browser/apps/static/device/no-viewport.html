@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No viewport tag</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("no-viewport")</script>
+</head>
+<body>
+<h1>No viewport tag</h1>
+<p>#499. A page with no <code>&lt;meta name="viewport"&gt;</code>: a mobile browser lays it out 980 CSS px wide and zooms it out to fit
+(<code>clientWidth</code>, <code>visualViewport.scale</code> in <code>window.__probe</code>).</p>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

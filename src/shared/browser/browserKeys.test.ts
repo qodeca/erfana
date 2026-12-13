@@ -159,14 +159,50 @@ describe('pick and menu keys', () => {
     expect(matchPickKey(key('ArrowUp', 'ArrowUp', { control: true }), win)).toBeNull()
   })
 
-  it('025-AC-063 handles Tab, Shift+Tab, Space, Enter, Esc and the arrows in the menu', () => {
+  it("Shift+F10 and the Menu key are the pick 'menu' action", () => {
+    for (const platform of [mac, win, linux]) {
+      expect(matchPickKey(key('F10', 'F10', { shift: true }), platform)).toBe('menu')
+      expect(matchPickKey(key('ContextMenu', 'ContextMenu'), platform)).toBe('menu')
+      expect(matchPickKey(key('ContextMenu', 'ContextMenu', { shift: true }), platform)).toBe('menu')
+    }
+    expect(matchPickKey(key('F10', 'F10'), win)).toBeNull()
+    expect(matchPickKey(key('F10', 'F10', { shift: true, control: true }), win)).toBeNull()
+    expect(matchPickKey(key('F10', 'F10', { shift: true, alt: true }), linux)).toBeNull()
+    expect(matchPickKey(key('ContextMenu', 'ContextMenu', { control: true }), win)).toBeNull()
+    expect(matchPickKey(key('F10', 'F10', { shift: true }, 'keyUp'), win)).toBeNull()
+    expect(matchPickKey(key('F10', 'F10', { shift: true, isComposing: true }), win)).toBeNull()
+    // The menu's own table does not take them: the open menu is not re-confirmed.
+    expect(matchMenuKey(key('F10', 'F10', { shift: true }), win)).toBeNull()
+  })
+
+  it('025-AC-063 handles Tab, Shift+Tab, Space, Enter, Esc and the Menu card keys in the menu', () => {
     expect(matchMenuKey(key('Tab', 'Tab'), win)).toBe('nextControl')
     expect(matchMenuKey(key('Tab', 'Tab', { shift: true }), win)).toBe('previousControl')
     expect(matchMenuKey(key(' ', 'Space'), win)).toBe('space')
     expect(matchMenuKey(key('Enter', 'Enter'), win)).toBe('activate')
     expect(matchMenuKey(key('Escape', 'Escape'), win)).toBe('close')
-    expect(matchMenuKey(key('ArrowUp', 'ArrowUp', { alt: true }), mac)).toBe('parent')
-    expect(matchMenuKey(key('ArrowDown', 'ArrowDown'), mac)).toBe('child')
-    expect(matchMenuKey(key('a', 'KeyA'), win)).toBeNull()
+  })
+
+  it('plan D34: Up and Down move between the menu items – no parent or child once the menu is open', () => {
+    for (const platform of [win, mac, linux]) {
+      expect(matchMenuKey(key('ArrowUp', 'ArrowUp'), platform)).toBe('move')
+      expect(matchMenuKey(key('ArrowDown', 'ArrowDown'), platform)).toBe('move')
+      expect(matchMenuKey(key('Home', 'Home'), platform)).toBe('jump')
+      expect(matchMenuKey(key('End', 'End'), platform)).toBe('jump')
+    }
+    // The old Alt aliases were refinement keys; the menu never refines (Menu card keys only).
+    expect(matchMenuKey(key('ArrowUp', 'ArrowUp', { alt: true }), mac)).toBeNull()
+    expect(matchMenuKey(key('ArrowDown', 'ArrowDown', { alt: true }), win)).toBeNull()
+  })
+
+  it('plan D34: a printable key is type-ahead in the menu; a shortcut or a release is not', () => {
+    expect(matchMenuKey(key('a', 'KeyA'), win)).toBe('typeahead')
+    expect(matchMenuKey(key('E', 'KeyE', { shift: true }), mac)).toBe('typeahead')
+    expect(matchMenuKey(key('…', 'Period', { alt: true }), mac)).toBeNull()
+    expect(matchMenuKey(key('a', 'KeyA', { control: true }), win)).toBeNull()
+    expect(matchMenuKey(key('a', 'KeyA', { meta: true }), mac)).toBeNull()
+    expect(matchMenuKey(key('a', 'KeyA', {}, 'keyUp'), win)).toBeNull()
+    expect(matchMenuKey(key('a', 'KeyA', { isComposing: true }), win)).toBeNull()
+    expect(matchMenuKey(key('F2', 'F2'), win)).toBeNull()
   })
 })

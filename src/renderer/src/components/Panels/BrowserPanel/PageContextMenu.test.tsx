@@ -15,6 +15,7 @@ vi.mock('../../../services/browser/browserStill', () => ({ browserStill: still, 
 
 import { PageContextMenu } from './PageContextMenu'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
+import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 
 const TAB = 'browser-tab-1'
 let portalRoot: HTMLDivElement
@@ -28,6 +29,7 @@ afterEach(() => {
   cleanup()
   portalRoot.remove()
   useBrowserChromeStore.setState({ menu: null })
+  useBrowserStillStore.setState({ byTab: new Map() })
   vi.clearAllMocks()
 })
 
@@ -54,7 +56,7 @@ describe('PageContextMenu', () => {
 
   it('shows "Page actions" with the link header and the keys, and sends the chosen action', () => {
     const onClosed = vi.fn()
-    render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50 })} onClosed={onClosed} />)
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50, width: 600 })} onClosed={onClosed} />)
     open()
     const menu = screen.getByRole('menu', { name: 'Page actions' })
     expect(menu).toHaveAccessibleDescription('mailto: link – opens your email app')
@@ -63,6 +65,24 @@ describe('PageContextMenu', () => {
     expect(gateway.contextAction).toHaveBeenCalledWith({ tabId: TAB, menuId: 'm1', action: 'reload' })
     expect(useBrowserChromeStore.getState().menu).toBeNull()
     expect(onClosed).toHaveBeenCalled()
+  })
+
+  it('opens at the clicked point of the page view, which a Phone width centres in the page area (plan D12)', () => {
+    const area = { left: 100, top: 50, width: 600 }
+    // A 390 px wide picture at device pixel ratio 1: the view sits 105 px in from the area's left edge.
+    act(() => useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(0), width: 390, height: 700 }, source: 'page' }))
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => area} onClosed={vi.fn()} />)
+    open()
+    const menu = screen.getByRole('menu', { name: 'Page actions' })
+    // The anchor is 8 px up and left of the point and ContextMenu opens 8 px right of and below it: at the point.
+    expect(menu.style.left).toBe(`${100 + 105 + 40}px`)
+    expect(menu.style.top).toBe(`${50 + 30}px`)
+  })
+
+  it('at full width, or with no picture, the page view is the page area', () => {
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50, width: 600 })} onClosed={vi.fn()} />)
+    open()
+    expect(screen.getByRole('menu', { name: 'Page actions' }).style.left).toBe(`${100 + 40}px`)
   })
 
   it('logs a refused action', async () => {

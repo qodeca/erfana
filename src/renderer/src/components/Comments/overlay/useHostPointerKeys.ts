@@ -5,14 +5,22 @@
  * 024 024-NFR-006, 024-AC-029; comments-v2 C-08; differences table D-31;
  * menu matrix § 4).
  *
- * - **The mode shortcut** (Ctrl+Alt+M / Cmd+Option+M, `shared/commentModeKey`)
- *   is a `window` listener, so it is gated by the active panel – dockview
- *   keeps every tab mounted (src/renderer/CLAUDE.md).
+ * - **The mode shortcuts** – Cmd/Ctrl+E (`shared/selectModeKey`, #507 D16)
+ *   and the older Ctrl+Alt+M / Cmd+Option+M (`shared/commentModeKey`), kept
+ *   for one release – are a `window` listener, so they are gated by the
+ *   active panel – dockview keeps every tab mounted (src/renderer/CLAUDE.md).
+ *   The listener lives only while the host is live, which is the preview-only
+ *   view, so a Cmd/Ctrl+E typed in Monaco in a split view never reaches it
+ *   (M29); a modal dialog over the preview keeps its own keys. With Select
+ *   mode on, a second Cmd/Ctrl+E opens the Select menu for the outlined
+ *   target (or the first one in view); Cmd/Ctrl+Alt+M still toggles.
  * - **The scroller is a tab stop** (C-08.1) while the host is live; the
  *   attribute is the scroller's, never the exported content's.
- * - **In comment mode** the pointer outlines the target under it and a
- *   click picks it (`overlayCore/gesture`: a drag of 4 px or more, or a
- *   selection, selects words instead – 024-FR-004); the click never reaches
+ * - **In Select mode** the pointer outlines the target under it and a
+ *   click opens the Select menu for it (#509 D17; `overlayCore/gesture`: a
+ *   drag of 4 px or more, or a selection, selects words instead –
+ *   024-FR-004); a click on commented words opens the same menu with "Open
+ *   thread" first (M33), never the thread directly; the click never reaches
  *   a link, and the rest of the click family never reaches the preview's
  *   content (`contentGuard.ts`). A pointer pick paints the target picked as
  *   a key does – real focus and the Focus card's ring (D-06) – without
@@ -36,7 +44,9 @@
  *   with the HTML page. With nothing outlined, a key starts from the first
  *   target in view (K-10); with no target at all it says so.
  * - **A click on commented words** (C-17) – a plain click, no drag, not on a
- *   link – opens that thread, in and outside comment mode.
+ *   link – opens that thread outside Select mode; in it, the menu (M33).
+ * - **Enter** in Select mode opens the menu too, as Shift+F10 and the Menu
+ *   key do (D17); the comment window opens only from its "Add comment" item.
  *
  * @module components/Comments/overlay/useHostPointerKeys
  */
@@ -45,6 +55,7 @@ import { classifyGesture, type GesturePoint } from '../../../../../shared/commen
 import { movePicker, pickerStepOf } from '../../../../../shared/comments/overlayCore/pickerKeys'
 import { pointerTakesOver } from '../../../../../shared/comments/overlayCore/pointerFollow'
 import { commentModeKeyFromDomEvent, matchCommentModeKey } from '../../../../../shared/commentModeKey'
+import { matchSelectModeKey, selectModeKeyFromDomEvent } from '../../../../../shared/selectModeKey'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import { isMacOS } from '../../../utils/platform'
 import { MD_SPOKEN_COPY } from '../commentCopyWords'
@@ -52,6 +63,7 @@ import { clearPickTabIndex, setPickTabIndex } from './commentContentAttrs'
 import { guardContent } from './contentGuard'
 import { firstTargetInView, pickerEndSentence, previewTree } from './pickerKeys'
 import { targetNounOf, type PreviewCommentAdapter } from './previewAdapter'
+import { MARKDOWN_SELECT_WORDS } from '../selectModeWords'
 
 /** Where a keyboard-opened menu sits: the target's top-left plus this (menu matrix § 4). */
 const MENU_KEY_OFFSET_PX = 4
@@ -74,8 +86,6 @@ export interface HostPointerKeysOptions {
    * window → comment mode, and a pointer pick hands focus back to the preview while the window opens.
    */
   readonly onWindowEscape: () => void
-  /** A target was picked: by a click, or by Enter (`byKey`). */
-  readonly onPick: (target: HTMLElement, byKey: boolean) => void
   /** What a keyboard pick says about `target` (C-10). */
   readonly speak: (target: HTMLElement) => string
   /** The thread whose marked words are at a viewport point, or `null` (C-17). */
@@ -84,9 +94,10 @@ export interface HostPointerKeysOptions {
   readonly onOpenMark: (threadKey: string, at: HTMLElement | null) => void
   /**
    * Open the menu; `target` is the one under the pointer or outlined. The host takes a selection's when the
-   * pointer is on it (I-22), or on a key (`byKey`), except in comment mode, which acts on what is outlined (K-11).
+   * pointer is on it (I-22), or on a key (`byKey`), except in Select mode, which acts on what is outlined (K-11).
+   * `threadKey`: the click landed on that thread's commented words – the menu offers "Open thread" first (M33).
    */
-  readonly onMenu: (target: HTMLElement | null, at: { x: number; y: number }, byKey?: boolean) => void
+  readonly onMenu: (target: HTMLElement | null, at: { x: number; y: number }, byKey?: boolean, threadKey?: string) => void
   /** The selection's last line box, or `null` when nothing is selected (keyboard-opened menu, C-08.5). */
   readonly selectionRect: () => DOMRect | null
   /** The target holding a selection in view, or `null`: the keyboard's mode entry starts there (C-08.2, I-12). */
@@ -107,7 +118,8 @@ export interface HostPointerKeys {
    * Pick and focus the first target in view (comment mode turned on from the
    * keyboard); `lead` says "Comment mode on." with it, in one sentence (C-10).
    */
-  readonly focusFirst: (lead?: boolean) => void
+  /** True when it focused a block (and said it). */
+  readonly focusFirst: (lead?: boolean) => boolean
 }
 
 /** Keyboard steps after the mode turns on that add the keys to what they say (C-10 "the first three steps"). */
@@ -177,9 +189,14 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       paintPicked(target)
       target.scrollIntoView({ block: 'nearest' })
       const spoken = latest.current.speak(target)
-      const hint = steps.current < HINTED_STEPS ? MD_SPOKEN_COPY.hint : ''
+      // The keyboard entry's one sentence already says Enter is for actions (QG-8 UX-03).
+      if (lead) {
+        steps.current += 1
+        return latest.current.onSay(MARKDOWN_SELECT_WORDS.onAt(spoken))
+      }
+      const hint = steps.current < HINTED_STEPS ? MARKDOWN_SELECT_WORDS.stepHint : ''
       steps.current += 1
-      latest.current.onSay(lead ? MD_SPOKEN_COPY.modeOnAt(spoken) + hint : spoken + hint)
+      latest.current.onSay(spoken + hint)
     },
     [latest, paintPicked]
   )
@@ -193,17 +210,20 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
     return undefined
   }, [mode, live, releasePick])
 
-  // C-08.2: the block holding a selection in view, else the first block in view.
+  // C-08.2: the block holding a selection in view, else the first block in view. True when it focused (and said) one.
   const focusFirst = useCallback(
-    (lead = false) => {
-      // Asked a frame after the mode turned on: a pick, a menu or a window that came first keeps the focus.
-      if (pickedRef.current?.isConnected === true || latest.current.windowOpen) return
+    (lead = false): boolean => {
+      // Asked a frame after the mode turned on: a pick, a menu or a window that came first keeps the focus,
+      // and a mode turned off again meanwhile says nothing more (its "off" stays the last word).
+      if (!latest.current.mode || pickedRef.current?.isConnected === true || latest.current.windowOpen) return false
       const held = latest.current.selectionTarget()
       const first =
         held !== null && adapter.canComment(held).ok
           ? held
           : firstTargetInView(adapter, latest.current.scroller?.getBoundingClientRect() ?? null)
-      if (first !== null) focusTarget(first, lead)
+      if (first === null) return false
+      focusTarget(first, lead)
+      return true
     },
     [adapter, focusTarget, latest, pickedRef]
   )
@@ -217,17 +237,50 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
     if (!(mode && live)) setPicked(null)
   }
 
-  // ---- the mode shortcut: the active panel's only ----
+  /** What the keys act on: the pick, else what the pointer outlines, while it is still in the preview. */
+  const heldTarget = useCallback((): HTMLElement | null => {
+    // `marked` first: it is set with the focus, and the pick's state lands a render later.
+    const held = marked.current?.isConnected === true ? marked.current : (pickedRef.current ?? hoverRef.current)
+    return held?.isConnected === true ? held : null
+  }, [pickedRef, hoverRef])
+
+  /**
+   * The menu for `target` from a key, at its top-left (menu matrix § 4). Painted as the pick first unless it is
+   * the pick already – a block only hovered is not – so the menu and a prompt dialog hand focus back to it (#509 F9).
+   */
+  const menuByKey = useCallback(
+    (target: HTMLElement) => {
+      if (marked.current !== target) paintPicked(target)
+      const box = target.getBoundingClientRect()
+      latest.current.onMenu(target, { x: box.left + MENU_KEY_OFFSET_PX, y: box.top + MENU_KEY_OFFSET_PX }, true)
+    },
+    [latest, paintPicked]
+  )
+
+  // ---- the mode shortcuts: the active panel's only, and only while live (the preview-only view, M29) ----
   useEffect(() => {
     if (!live || !activePanel || windowOpen) return undefined
     const onKey = (event: KeyboardEvent): void => {
-      if (!matchCommentModeKey(commentModeKeyFromDomEvent(event), isMacOS())) return
+      const mac = isMacOS()
+      const select = matchSelectModeKey(selectModeKeyFromDomEvent(event), mac)
+      if (!select && !matchCommentModeKey(commentModeKeyFromDomEvent(event), mac)) return
+      // A modal dialog over the preview (the prompt dialog) keeps its own keys.
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]') !== null) return
       event.preventDefault()
-      latest.current.onToggleMode(true)
+      const { mode: on, adapter: current, scroller: el } = latest.current
+      if (!select || !on) {
+        latest.current.onToggleMode(true)
+        return
+      }
+      // D16: the second Cmd/Ctrl+E is the menu for what is outlined, else the first target in view (K-10).
+      const held = heldTarget()
+      const start = held ?? firstTargetInView(current, el?.getBoundingClientRect() ?? null)
+      if (start === null) latest.current.onSay(MD_SPOKEN_COPY.noTargets)
+      else menuByKey(start)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [live, activePanel, windowOpen, latest])
+  }, [live, activePanel, windowOpen, latest, heldTarget, menuByKey])
 
   // ---- the scroller: a tab stop with a name (C-08.1) ----
   useEffect(() => {
@@ -278,18 +331,21 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
         if (mark !== null) latest.current.onOpenMark(mark, targetOf(event))
         return
       }
-      // In comment mode a click is a pick, never a link (the preview's own handlers do not run).
+      // In Select mode a click is the menu's, never a link (the preview's own handlers do not run).
       event.preventDefault()
       event.stopPropagation()
+      // 024-FR-004: a drag or a selection selects words; only a plain click opens the menu.
+      if (gesture !== 'pick') return
       const target = targetOf(event)
-      if (mark !== null) latest.current.onOpenMark(mark, target)
-      else if (gesture === 'pick' && target !== null) {
-        // OVL-G-01 / D-06: a pointer pick is painted as the pick before the window opens (and hands focus back to it).
+      if (target !== null) {
+        // OVL-G-01 / D-06: the target is painted as the pick before the menu opens, so the menu and a prompt
+        // dialog hand focus back to it (#509 F9).
         keyHeld.current = false
         path.current = []
         paintPicked(target)
-        latest.current.onPick(target, false)
       }
+      // D17: the Select menu, as a right-click opens it; on commented words with "Open thread" first (M33).
+      latest.current.onMenu(target, { x: event.clientX, y: event.clientY }, false, mark ?? undefined)
     }
     const onContextMenu = (event: MouseEvent): void => {
       const target = targetOf(event)
@@ -334,9 +390,8 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       event.preventDefault()
       event.stopPropagation()
       swallowedKeys.add(keyOf(event))
-      // `marked` first: it is set with the focus, and the pick's state lands a render later. With no pick, the outline is the hover's.
-      const held = marked.current?.isConnected === true ? marked.current : (pickedRef.current ?? hoverRef.current)
-      const at = held?.isConnected === true ? held : null
+      // With no pick, the outline is the hover's.
+      const at = heldTarget()
       if (step === 'exit') {
         latest.current.onExit()
         return
@@ -344,14 +399,9 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       // K-10: nothing outlined yet – the key starts from the first target in view, as every picker key does.
       const start = at ?? firstTargetInView(current, scroller.getBoundingClientRect())
       if (start === null) latest.current.onSay(MD_SPOKEN_COPY.noTargets)
-      else if (step === 'open' || step === 'menu') {
-        if (at === null) paintPicked(start)
-        if (step === 'open') latest.current.onPick(start, true)
-        else {
-          const box = start.getBoundingClientRect()
-          latest.current.onMenu(start, { x: box.left + MENU_KEY_OFFSET_PX, y: box.top + MENU_KEY_OFFSET_PX }, true)
-        }
-      } else if (at === null) focusTarget(start)
+      // D17: Enter, Shift+F10 and the Menu key all open the Select menu.
+      else if (step === 'open' || step === 'menu') menuByKey(start)
+      else if (at === null) focusTarget(start)
       else {
         const move = movePicker(previewTree(current), at, path.current, step)
         if ('target' in move) {
@@ -390,7 +440,7 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       scroller.removeEventListener('keydown', onKeyDown)
       scroller.removeEventListener('keyup', onKeyUp)
     }
-  }, [live, scroller, adapter, latest, pickedRef, hoverRef, focusTarget, paintPicked, releasePick])
+  }, [live, scroller, adapter, latest, pickedRef, focusTarget, paintPicked, releasePick, heldTarget, menuByKey])
 
   const outlined = picked !== null && picked.isConnected ? picked : hover
   return { outlined, focusFirst }

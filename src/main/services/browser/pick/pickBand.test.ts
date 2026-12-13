@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it, vi } from 'vitest'
-import { BAND_STRIP_COUNT, bandStrips, OutlineBand, type BandHostEvents, type BandPlacement, type BandStrip, type BandSurface } from './pickBand'
+import { BAND_LINE_PX, BAND_STRIP_COUNT, bandStrips, OutlineBand, type BandHostEvents, type BandPlacement, type BandStrip, type BandSurface } from './pickBand'
 import type { Box } from './pickGeometry'
 
-const PAIR = { ink: '#161312', paper: '#ffffff' }
+const PAIR = { line: '#7680ff', fill: '#33a0a8ff' }
+
+/** Whether two rects share any area. */
+function intersectsBox(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
 
 /** The tone of the pixel at (x, y) once the strips are drawn in order (later over earlier), or null. */
 function toneAt(strips: readonly BandStrip[], x: number, y: number): string | null {
@@ -14,35 +19,36 @@ function toneAt(strips: readonly BandStrip[], x: number, y: number): string | nu
 }
 
 describe('bandStrips', () => {
-  it('draws ink 1px outside the border box, paper on its 2px edge and ink 1px inside – the still image’s outline', () => {
+  it('#507 draws one fill rect over the border box, then four 2 DIP line strips just outside it', () => {
     const strips = bandStrips({ x: 10, y: 20, width: 40, height: 30 }, { width: 200, height: 200 })
     expect(strips).toHaveLength(BAND_STRIP_COUNT)
-    expect(strips.slice(0, 4).every((s) => s.tone === 'ink')).toBe(true)
-    expect(strips.slice(4).every((s) => s.tone === 'paper')).toBe(true)
-    // Walking right from outside the left edge, at the middle row: page, ink, paper, paper, ink, element.
+    expect(BAND_LINE_PX).toBe(2)
+    expect(strips[0]).toEqual({ tone: 'fill', rect: { x: 10, y: 20, width: 40, height: 30 } })
+    expect(strips.slice(1).every((s) => s.tone === 'line')).toBe(true)
+    // Walking right from outside the left edge, at the middle row: page, line, line, then the filled box.
     const row = 35
-    expect([8, 9, 10, 11, 12, 13].map((x) => toneAt(strips, x, row))).toEqual([null, 'ink', 'paper', 'paper', 'ink', null])
-    // The right edge (box ends at x = 50): ink, paper, paper inside; ink just outside.
-    expect([46, 47, 48, 49, 50, 51].map((x) => toneAt(strips, x, row))).toEqual([null, 'ink', 'paper', 'paper', 'ink', null])
+    expect([7, 8, 9, 10, 11].map((x) => toneAt(strips, x, row))).toEqual([null, 'line', 'line', 'fill', 'fill'])
+    // The right edge (box ends at x = 50): fill inside, the line on the two DIP outside.
+    expect([48, 49, 50, 51, 52].map((x) => toneAt(strips, x, row))).toEqual(['fill', 'fill', 'line', 'line', null])
     // Top and bottom, at the middle column.
-    expect([18, 19, 20, 21, 22, 23].map((y) => toneAt(strips, 30, y))).toEqual([null, 'ink', 'paper', 'paper', 'ink', null])
-    expect([46, 47, 48, 49, 50, 51].map((y) => toneAt(strips, 30, y))).toEqual([null, 'ink', 'paper', 'paper', 'ink', null])
-    // The corner keeps the rings unbroken: the paper L turns inside the outer ink, the inner ink inside it.
-    expect(toneAt(strips, 9, 19)).toBe('ink')
-    expect(toneAt(strips, 10, 10 + 10)).toBe('paper')
-    expect(toneAt(strips, 11, 21)).toBe('paper')
-    expect(toneAt(strips, 12, 22)).toBe('ink')
-    expect(toneAt(strips, 13, 23)).toBeNull()
+    expect([17, 18, 19, 20, 21].map((y) => toneAt(strips, 30, y))).toEqual([null, 'line', 'line', 'fill', 'fill'])
+    expect([48, 49, 50, 51, 52].map((y) => toneAt(strips, 30, y))).toEqual(['fill', 'fill', 'line', 'line', null])
+    // The corner keeps the line unbroken, and the line never overlaps the fill.
+    expect(toneAt(strips, 8, 18)).toBe('line')
+    expect(toneAt(strips, 9, 19)).toBe('line')
+    expect(toneAt(strips, 51, 51)).toBe('line')
+    expect(toneAt(strips, 10, 20)).toBe('fill')
+    for (const line of strips.slice(1)) expect(intersectsBox(line.rect, strips[0].rect)).toBe(false)
   })
 
   it('rounds fractional edges to whole DIP, keeping the far edge where it falls', () => {
     const strips = bandStrips({ x: 10.4, y: 20.6, width: 40.2, height: 29.8 }, { width: 200, height: 200 })
-    const top = strips[0].rect
-    expect(top).toEqual({ x: 9, y: 20, width: 43, height: 4 })
+    expect(strips[0].rect).toEqual({ x: 10, y: 21, width: 41, height: 29 })
+    expect(strips[1].rect).toEqual({ x: 8, y: 19, width: 45, height: 2 })
   })
 
   it('clips every strip to the surface and drops the ones wholly outside it', () => {
-    // The element runs off the surface's left and top: only the right and bottom strips remain, cut at the edge.
+    // The element runs off the surface's left and top: the fill, and the right and bottom lines remain, cut at the edge.
     const strips = bandStrips({ x: -100, y: -100, width: 120, height: 130 }, { width: 50, height: 50 })
     for (const s of strips) {
       expect(s.rect.x).toBeGreaterThanOrEqual(0)
@@ -50,20 +56,26 @@ describe('bandStrips', () => {
       expect(s.rect.x + s.rect.width).toBeLessThanOrEqual(50)
       expect(s.rect.y + s.rect.height).toBeLessThanOrEqual(50)
     }
-    expect(strips.map((s) => s.tone)).toEqual(['ink', 'ink', 'paper', 'paper'])
+    expect(strips).toEqual([
+      { tone: 'fill', rect: { x: 0, y: 0, width: 20, height: 30 } },
+      { tone: 'line', rect: { x: 0, y: 30, width: 22, height: 2 } },
+      { tone: 'line', rect: { x: 20, y: 0, width: 2, height: 30 } }
+    ])
     expect(bandStrips({ x: 300, y: 300, width: 10, height: 10 }, { width: 50, height: 50 })).toEqual([])
   })
 
-  it('fills a tiny element with the band, never a strip of negative size (0, 1 and 2 DIP)', () => {
+  it('outlines a tiny element, never a strip of negative size (0, 1 and 2 DIP); a box with no area has no fill', () => {
     for (const size of [0, 1, 2]) {
       const strips = bandStrips({ x: 20, y: 20, width: size, height: size }, { width: 100, height: 100 })
       for (const s of strips) {
         expect(s.rect.width).toBeGreaterThan(0)
         expect(s.rect.height).toBeGreaterThan(0)
       }
-      expect(toneAt(strips, 19, 19)).toBe('ink')
+      expect(toneAt(strips, 19, 19)).toBe('line')
+      expect(strips.length).toBeLessThanOrEqual(BAND_STRIP_COUNT)
     }
-    expect(bandStrips({ x: 20, y: 20, width: 0, height: 0 }, { width: 100, height: 100 }).every((s) => s.tone === 'ink')).toBe(true)
+    expect(bandStrips({ x: 20, y: 20, width: 0, height: 0 }, { width: 100, height: 100 }).every((s) => s.tone === 'line')).toBe(true)
+    expect(bandStrips({ x: 20, y: 20, width: 1, height: 1 }, { width: 100, height: 100 })[0]).toEqual({ tone: 'fill', rect: { x: 20, y: 20, width: 1, height: 1 } })
   })
 })
 
@@ -120,6 +132,16 @@ function setup(options: { placement?: BandPlacement | null; open?: 'ok' | 'null'
 }
 
 describe('OutlineBand', () => {
+  it('maps the box through the pinch pan before the zoom (#499, pageGeometry)', () => {
+    const { band, surface } = setup({
+      placement: { clip: { x: 100, y: 200, width: 400, height: 300 }, view: { x: 100, y: 150, width: 400, height: 350 }, zoom: 2, offset: { x: 5, y: 20 } }
+    })
+    band.show({ x: 10, y: 50, width: 20, height: 10 }, PAIR)
+    // x 0 + (10 − 5) × 2 = 10; y 150 − 200 + (50 − 20) × 2 = 10; the line starts 2 DIP outside.
+    expect(surface.draws[0].strips[0].rect).toEqual({ x: 10, y: 10, width: 40, height: 20 })
+    expect(surface.draws[0].strips[1].rect).toEqual({ x: 8, y: 8, width: 44, height: 2 })
+  })
+
   it('opens its surface once, over the visible page area, and outlines the box at the page’s zoom and offset', () => {
     const { band, surface, open } = setup()
     expect(band.available).toBe(true)
@@ -128,8 +150,9 @@ describe('OutlineBand', () => {
     expect(open).toHaveBeenCalledTimes(1)
     const [first] = surface.draws
     expect(first.bounds).toEqual({ x: 100, y: 200, width: 400, height: 300 })
-    // view y 150 − clip y 200 + 50 × 2 = 50; x 0 + 10 × 2 = 20; size 40 × 20.
-    expect(first.strips[0].rect).toEqual({ x: 19, y: 49, width: 42, height: 4 })
+    // view y 150 − clip y 200 + 50 × 2 = 50; x 0 + 10 × 2 = 20; size 40 × 20 – the line stays 2 DIP at zoom 2.
+    expect(first.strips[0].rect).toEqual({ x: 20, y: 50, width: 40, height: 20 })
+    expect(first.strips[1].rect).toEqual({ x: 18, y: 48, width: 44, height: BAND_LINE_PX })
     expect(first.colours).toEqual(PAIR)
     expect(band.state).toEqual({ bounds: first.bounds, strips: first.strips, colours: PAIR })
   })
@@ -138,7 +161,7 @@ describe('OutlineBand', () => {
     const { band, surface, place } = setup()
     band.show({ x: 10, y: 50, width: 20, height: 10 }, PAIR)
     place({ clip: { x: 0, y: 0, width: 400, height: 300 }, view: { x: 0, y: 0, width: 400, height: 300 }, zoom: 1 })
-    expect(surface.draws.at(-1)?.strips[0].rect).toEqual({ x: 9, y: 49, width: 22, height: 4 })
+    expect(surface.draws.at(-1)?.strips[0].rect).toEqual({ x: 10, y: 50, width: 20, height: 10 })
     place(null)
     expect(surface.hides).toBe(1)
     expect(band.state).toBeNull()
@@ -265,7 +288,7 @@ describe('OutlineBand', () => {
   it('treats a zero or missing zoom as 100 %', () => {
     const { band, surface } = setup({ placement: { clip: { x: 0, y: 0, width: 100, height: 100 }, view: { x: 0, y: 0, width: 100, height: 100 }, zoom: 0 } })
     band.show({ x: 10, y: 10, width: 10, height: 10 }, PAIR)
-    expect(surface.draws[0].strips[0].rect).toEqual({ x: 9, y: 9, width: 12, height: 4 })
+    expect(surface.draws[0].strips[0].rect).toEqual({ x: 10, y: 10, width: 10, height: 10 })
   })
 
   it('works without a placement watcher', () => {

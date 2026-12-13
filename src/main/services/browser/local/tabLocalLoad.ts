@@ -36,6 +36,12 @@ export class TabLocalLoad {
     local.setPendingLoad(this.contentsId, url)
   }
 
+  /** The load of `url` Erfana armed never started (#499: a preset reload on a POST result): its arm and pending load go. */
+  abandon(url: string | null): void {
+    if (url !== null) this.local?.disarm?.(url)
+    this.end()
+  }
+
   /** No top-level load is pending in a served folder any more; with `url`, only when that load is the pending one. */
   end(url?: string): void {
     this.local?.endPendingLoad(this.contentsId, url)

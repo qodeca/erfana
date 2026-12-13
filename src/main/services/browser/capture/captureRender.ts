@@ -18,6 +18,7 @@
 import { captureFileNames } from '../../../../shared/browser/captureFiles'
 import {
   renderContextFile,
+  type CaptureDevice,
   type CaptureNote,
   type ConsoleEntry,
   type FailedRequest,
@@ -38,11 +39,20 @@ export const CROP_MARGIN_CSS_PX = 24
 export interface CaptureMoment {
   readonly time: Date
   readonly utcOffsetMinutes: number
-  /** The viewport image at the device pixel ratio, without the engine highlight. */
+  /** The viewport image at its image scale ({@link imageScale}), without the engine highlight. */
   readonly image: Bitmap
-  /** The top-level viewport in CSS px. */
+  /** What the image shows, in top-level layout-viewport CSS px: its size … */
   readonly viewport: { readonly width: number; readonly height: number }
+  /**
+   * … and where it starts – the visual viewport's pan under a pinch (`pick/pageGeometry.ts`); absent: 0, 0.
+   * Boxes and the pick point are layout-viewport CSS px; the image starts here.
+   */
+  readonly viewportOffset?: Point
   readonly widthPreset: WidthPresetRecord
+  /** What emulated the page's device (#499). */
+  readonly device: CaptureDevice
+  /** The page's own `devicePixelRatio`, read with the capture before any freeze (ADR 0008); `null` when not read. */
+  readonly pageDevicePixelRatio: number | null
   /** Click position, or the last mouse position, or the element's centre (CSS px, top-level viewport). */
   readonly pickPoint: Point
   readonly url: string
@@ -90,12 +100,19 @@ function failedRequests(logs: LogSnapshot): FailedRequest[] {
 
 const ZERO_BOX: Box = { x: 0, y: 0, width: 0, height: 0 }
 
+/** `box` (layout-viewport CSS px) relative to what the image shows. */
+function inImage(moment: CaptureMoment, box: Box): Box {
+  const offset = moment.viewportOffset ?? { x: 0, y: 0 }
+  return { x: box.x - offset.x, y: box.y - offset.y, width: box.width, height: box.height }
+}
+
 /** The notes of the capture facts besides the ones `contextFile.ts` derives. */
 export function captureNotes(moment: CaptureMoment, element: CaptureElement, box: Box): CaptureNote[] {
   const notes: CaptureNote[] = []
-  const visibility = visibilityNote(box, { x: 0, y: 0, ...moment.viewport })
+  const visibility = visibilityNote(inImage(moment, box), { x: 0, y: 0, ...moment.viewport })
   if (visibility !== null) notes.push(visibility)
   if (element.facts.closedShadow) notes.push('insideClosedShadowRoot')
+  if (element.facts.notRead === true) notes.push('factsNotRead')
   if (element.hints.sourceNotFound) notes.push('sourceNotFound')
   if (moment.logs.truncated) notes.push('logsTruncated')
   if (element.snapshotBox !== null && element.facts.boxInView !== null && boxChanged(element.snapshotBox, element.facts.boxInView)) {
@@ -123,30 +140,37 @@ function untrusted(moment: CaptureMoment, element: CaptureElement): UntrustedCon
   }
 }
 
-/** The device pixel ratio of the stored image. */
-export function devicePixelRatio(moment: CaptureMoment): number {
+/**
+ * Image px per layout-viewport CSS px of the stored image, measured from the image: the device-size image is
+ * the emulated pixel ratio × the pinch scale × the zoom (`PageDeviceMode.deviceScreenshot`), the view-size one
+ * the screen's scale × the zoom × the fit × the pinch. Never the page's `devicePixelRatio`, which the context
+ * file records apart.
+ */
+export function imageScale(moment: CaptureMoment): number {
   return moment.viewport.width > 0 ? moment.image.width / moment.viewport.width : 1
 }
 
 /** The screenshot: the stored image with the outline (and crosshair) drawn on a copy. */
 export function screenshotBitmap(moment: CaptureMoment, element: CaptureElement, outline: Rgb): Bitmap {
-  const dpr = devicePixelRatio(moment)
+  const dpr = imageScale(moment)
   const shot = copyBitmap(moment.image)
-  const box = element.snapshotBox ?? element.facts.boxInView
-  if (box !== null) {
+  const picked = element.snapshotBox ?? element.facts.boxInView
+  if (picked !== null) {
+    const box = inImage(moment, picked)
     const note = visibilityNote(box, { x: 0, y: 0, ...moment.viewport })
     if (note !== 'offScreen' && note !== 'zeroSize') drawOutline(shot, scaleBox(box, dpr), outline)
   }
   if (element.tag.toLowerCase() === 'canvas' || element.facts.closedShadow) {
-    drawCrosshair(shot, { x: moment.pickPoint.x * dpr, y: moment.pickPoint.y * dpr }, outline)
+    const point = inImage(moment, { ...moment.pickPoint, width: 0, height: 0 })
+    drawCrosshair(shot, { x: point.x * dpr, y: point.y * dpr }, outline)
   }
   return shot
 }
 
 /** The element crop; around the pick point when the element shows nowhere. */
 export function cropOf(moment: CaptureMoment, box: Box | null): Bitmap {
-  const dpr = devicePixelRatio(moment)
-  const around = box !== null && box.width > 0 && box.height > 0 ? box : { ...moment.pickPoint, width: 0, height: 0 }
+  const dpr = imageScale(moment)
+  const around = inImage(moment, box !== null && box.width > 0 && box.height > 0 ? box : { ...moment.pickPoint, width: 0, height: 0 })
   const css = cropBox(around, CROP_MARGIN_CSS_PX, moment.viewport) ?? { x: 0, y: 0, width: 1, height: 1 }
   return cropBitmap(moment.image, scaleBox(css, dpr)) ?? { data: new Uint8Array(4), width: 1, height: 1 }
 }
@@ -162,7 +186,9 @@ export function renderCapture(moment: CaptureMoment, element: CaptureElement, op
       utcOffsetMinutes: moment.utcOffsetMinutes,
       viewport: moment.viewport,
       widthPreset: moment.widthPreset,
-      devicePixelRatio: devicePixelRatio(moment),
+      device: moment.device,
+      devicePixelRatio: moment.pageDevicePixelRatio,
+      imageScale: imageScale(moment),
       elementBox: box,
       elementBoxInFrame: element.facts.boxInFrame,
       pickPoint: moment.pickPoint,

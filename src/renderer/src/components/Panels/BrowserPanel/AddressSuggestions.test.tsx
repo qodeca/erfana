@@ -66,6 +66,39 @@ describe('useAddressSuggestions (025-FR-063)', () => {
     expect(still.close).toHaveBeenCalledOnce()
     expect(result.current).toEqual([])
   })
+
+  it('keeps the list and its still image up while the answer for the next keystroke is on its way (UAT: the list blinked)', async () => {
+    gateway.suggest.mockResolvedValueOnce({ rows: [{ url: 'https://how.test/' }] })
+    let show: () => void = () => undefined
+    const still: StillSurface = { open: vi.fn(fn => (show = fn)), close: vi.fn() }
+    const { result, rerender } = renderHook(({ text }) => useAddressSuggestions({ text, still }), { initialProps: { text: 'how' as string | null } })
+    await flush()
+    act(() => show())
+    expect(result.current).toEqual([{ kind: 'history', url: 'https://how.test/' }, { kind: 'search', text: 'how' }])
+
+    let answer: (value: unknown) => void = () => undefined
+    gateway.suggest.mockReturnValueOnce(new Promise(resolve => (answer = resolve)))
+    rerender({ text: 'how t' })
+    // In flight: the earlier rows stay, the search row already quotes the new text, and the picture is kept.
+    expect(result.current).toEqual([{ kind: 'history', url: 'https://how.test/' }, { kind: 'search', text: 'how t' }])
+    expect(still.close).not.toHaveBeenCalled()
+    expect(still.open).toHaveBeenCalledOnce()
+
+    await act(async () => answer({ rows: [] }))
+    expect(result.current).toEqual([{ kind: 'search', text: 'how t' }])
+    expect(still.close).not.toHaveBeenCalled()
+  })
+
+  it('starts a new edit with no rows left from the last one', async () => {
+    gateway.suggest.mockResolvedValueOnce({ rows: [{ url: 'https://old.test/' }] })
+    const { result, rerender } = renderHook(({ text }) => useAddressSuggestions({ text }), { initialProps: { text: 'old' as string | null } })
+    await flush()
+    expect(result.current).toEqual([{ kind: 'history', url: 'https://old.test/' }, { kind: 'search', text: 'old' }])
+    rerender({ text: null })
+    gateway.suggest.mockReturnValueOnce(new Promise(() => undefined))
+    rerender({ text: 'new' })
+    expect(result.current).toEqual([])
+  })
 })
 
 describe('AddressSuggestions', () => {

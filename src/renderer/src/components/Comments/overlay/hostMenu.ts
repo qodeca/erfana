@@ -7,9 +7,11 @@
  *
  * Pure: the host passes what it knows about the target and the file, and
  * gets the items in order. A disabled item keeps its action name and carries
- * its reason line (Menu card `#reason`). Outside comment mode the host puts
- * the preview's own prompt items after these; in comment mode these are the
- * whole menu (R-13).
+ * its reason line (Menu card `#reason`). The host puts the preview's own
+ * prompt items after these, in and outside Select mode: #509 reverses R-13,
+ * so the Select menu is these items, a separator, then the prompts (D17).
+ * After a click on commented words in Select mode, "Open thread" comes first
+ * (M33).
  *
  * With a selection (M-12, M-14, M-16, M-19, M-21) the items are "Comment on
  * selection" and "Comment on the whole {kind}"; on the frontmatter only the
@@ -18,6 +20,7 @@
  * @module components/Comments/overlay/hostMenu
  */
 import { MD_SURFACE_COPY, SELECTION_COPY } from '../commentCopyWords'
+import { MARKDOWN_SELECT_WORDS, selectTargetLabel } from '../selectModeWords'
 import type { CommentWords, NounSource } from '../commentCopyWords'
 import type { CommentTargetPlace } from '../../../../../shared/ipc/comment-common-schema'
 import type { ContextMenuItem } from '../../ContextMenu/ContextMenu'
@@ -47,6 +50,17 @@ export interface HostMenuActions {
   readonly open: () => void
   /** Open it on the selected words. */
   readonly openWords?: () => void
+  /** Open the thread whose commented words were clicked (M33): its item comes first. */
+  readonly openThread?: () => void
+}
+
+/**
+ * The Select menu's header (#509): the target as the mode tab names it,
+ * "List item, line 14". Only a Select-mode menu about a target has one.
+ */
+export function hostMenuHeader(input: Pick<HostMenuInput, 'tag' | 'place' | 'words' | 'mode' | 'selection'>, line: number): string | undefined {
+  if (!input.mode || input.selection === true) return undefined
+  return input.tag === 'frontmatter' ? 'Frontmatter' : selectTargetLabel({ noun: input.words.noun(nounOf(input)), line })
 }
 
 /** The menu's accessible name: the capitalised kind noun (menu matrix "Menu label"). */
@@ -65,12 +79,20 @@ function nounOf(input: Pick<HostMenuInput, 'tag' | 'place'>): NounSource {
  *
  * @param input - {@link HostMenuInput}
  * @param actions - {@link HostMenuActions}
- * @returns Without a selection one item: "Comment on {kind}" outside comment
+ * @returns "Open thread" first when `actions.openThread` is given. Then,
+ *   without a selection one item: "Comment on {kind}" outside Select
  *   mode, "Add comment" in it, "Comment on file settings" on the frontmatter.
  *   With one, "Comment on selection" then "Comment on the whole {kind}". Each
  *   disabled with its reason when it cannot be used.
  */
 export function hostMenuItems(input: HostMenuInput, actions: HostMenuActions): ContextMenuItem[] {
+  const comment = commentItems(input, actions)
+  if (actions.openThread === undefined) return comment
+  return [{ label: MARKDOWN_SELECT_WORDS.openThread, action: actions.openThread, testId: TEST_IDS.COMMENT_MENU_OPEN_THREAD }, ...comment]
+}
+
+/** The comment items, less "Open thread". */
+function commentItems(input: HostMenuInput, actions: HostMenuActions): ContextMenuItem[] {
   const frontmatter = input.tag === 'frontmatter'
   const reason = input.refused ?? input.blocked
   const withReason = (item: ContextMenuItem): ContextMenuItem => (reason === null ? item : { ...item, disabled: true, reason })

@@ -420,6 +420,32 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         calls <code>focusPageSoon</code> (<code>usePreviewComments.ts</code>); see the
         <a href="../../../designs/comments/html-comments/window.html">Comment window</a> screen.</td>
     </tr>
+    <tr>
+      <td>Select mode outline – browser, HTML preview, Markdown preview (issue #507)</td>
+      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>; the two-tone ring only where the rows above allow it.</td>
+      <td>A 2px <code>--color-brand-violet-active</code> line just outside the element's border box, with a
+        <code>--color-brand-violet-muted</code> fill over it – one look in all three tabs (owner decision, 2026-12-12). It
+        marks the element Select mode will act on, not keyboard focus, so it takes the pressed violet rather than the focus
+        violet; in forced colours it takes <code>Highlight</code>. It clears 3:1 on white and black pages
+        (<span data-contrast="--color-brand-violet-active on --color-white" data-min="3" data-result="pass">3.33:1 · pass</span>,
+        <span data-contrast="--color-brand-violet-active on --color-brand-black" data-min="3" data-result="pass">5.54:1 · pass</span>) and falls below it on
+        mid-tone and violet pages – recorded as accepted debt on the
+        <a href="../patterns/picker/index.html#contrast">Element picker</a> card. The sites will carry
+        <code>deviates:</code> markers: <code>pickBand.ts</code> (browser, drawn by main), <code>overlayStyles.ts</code>
+        (HTML preview, inside the page) and <code>CommentOverlayLayer.css</code> (Markdown preview). <strong>Pending owner
+        sign-off:</strong> once Select mode ships, the browser picker row, the HTML overlay row and the Markdown paragraph in
+        <a href="#two-tone">the two-tone note</a> above no longer describe the app; they stay until the owner retires them. See the
+        <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#outline">Select mode screen</a>.</td>
+    </tr>
+    <tr>
+      <td>Select mode page frame – built-in browser (issue #507)</td>
+      <td>The page area's ring is the one standard ring.</td>
+      <td>While Select mode owns the keys, the page area's edge is a 2px <strong>dashed</strong>
+        <code>--color-brand-violet-active</code> frame (dotted while focus is outside the tab), in the same gutter and at the
+        same offset as the ring, replacing the lime pick frame. Dashed so it is never read as this card's solid page ring. The
+        site will carry a <code>deviates:</code> marker in <code>PickRow.css</code>. See the
+        <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#frame">Select mode screen</a>.</td>
+    </tr>
   </tbody>
 </table>
 </section>

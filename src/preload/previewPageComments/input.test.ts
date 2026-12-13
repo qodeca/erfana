@@ -119,21 +119,23 @@ describe('the guards', () => {
     expect(picks()).toEqual([])
   })
 
-  it('J-012 a left click in comment mode sends kind open (no menu), with the trusted screen point', () => {
+  it('J-012 #509 D17 a left click in Select mode asks for the Select menu (never the window), with the trusted screen point', () => {
     h.state({ mode: true })
     userMouse(byId('cta'), 'click', { x: 120, y: 110, screenX: 520.4, screenY: 310, button: 0 })
     expect(picks()).toEqual([
       {
-        kind: 'open',
+        kind: 'menu',
         via: 'pointer',
         token: token(2),
         tag: 'button',
         ws: 'preserve',
         box: { x: 100, y: 100, w: 80, h: 30 },
         screen: { x: 520, y: 310 },
+        promptFacts: expect.objectContaining({ domPath: expect.stringMatching(/button(?:[#.][^ ]*)?:nth-of-type\(\d+\)$/) }),
         view: expect.objectContaining({ w: window.innerWidth, h: window.innerHeight })
       }
     ])
+    expect(picks().some(pick => pick.kind === 'open')).toBe(false)
   })
 
   it('a right click in comment mode sends kind menu; middle clicks and keyboard-made clicks send nothing', () => {
@@ -142,6 +144,8 @@ describe('the guards', () => {
     userMouse(byId('em'), 'auxclick', { button: 1 })
     userMouse(byId('em'), 'click', { button: 0, detail: 0 })
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(4) })])
+    // #509 M4: the menu pick carries the element's prompt facts
+    expect(picks()[0]).toMatchObject({ promptFacts: { domPath: expect.stringMatching(/ > em(?:[#.][^ ]*)?:nth-of-type\(\d+\)$/), outerHtml: expect.stringContaining('<em') } })
   })
 
   it('picks the level the pointer holds (after Alt+↑) when the click lands inside it', () => {
@@ -150,7 +154,7 @@ describe('the guards', () => {
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userMove(52, 216)
     userMouse(byId('em'), 'click', { x: 52, y: 216, button: 0 })
-    expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'open', token: token(3) }))
+    expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', token: token(3) }))
   })
 
   it('SEC-03 page-made clicks, context menus and pin clicks send nothing and are not stopped', () => {
@@ -234,9 +238,10 @@ describe('pins and shields', () => {
     h.controller.renderNow()
     userMouse(h.host() as HTMLElement, 'contextmenu', { x: 10, y: 460, button: 2 })
     userMouse(h.host() as HTMLElement, 'click', { x: 10, y: 460, button: 0 })
+    // #509 D17: a left click and a right-click both ask for the Select menu.
     expect(picks().map(p => [p.kind, p.token])).toEqual([
       ['menu', token(9)],
-      ['open', token(9)]
+      ['menu', token(9)]
     ])
     // The shield is hovered as the iframe, labelled as an inline frame.
     userMove(10, 460, h.host() as HTMLElement)
@@ -258,8 +263,9 @@ describe('keys', () => {
     const outside = userKey({ key: 'Tab' })
     h.state({ mode: true })
     const plain = userKey({ key: 'a' })
-    const arrow = userKey({ key: 'ArrowDown', code: 'ArrowDown' })
-    expect([outside, plain, arrow].map(e => e.defaultPrevented)).toEqual([false, false, false])
+    const arrow = userKey({ key: 'ArrowLeft', code: 'ArrowLeft' })
+    const shiftArrow = userKey({ key: 'ArrowDown', code: 'ArrowDown', shiftKey: true })
+    expect([outside, plain, arrow, shiftArrow].map(e => e.defaultPrevented)).toEqual([false, false, false, false])
   })
 
   it('J-003 Esc leaves the mode: main hears exit, and the page gets its clicks back', () => {
@@ -342,6 +348,10 @@ describe('keys', () => {
     [{ key: 'Tab', shiftKey: true }, 'previous'],
     [{ key: 'ArrowUp', code: 'ArrowUp', altKey: true }, 'parent'],
     [{ key: 'ArrowDown', code: 'ArrowDown', altKey: true }, 'child'],
+    // #507: bare Up and Down are the level keys; Alt+Up and Alt+Down stay as aliases.
+    [{ key: 'ArrowUp', code: 'ArrowUp' }, 'parent'],
+    [{ key: 'ArrowDown', code: 'ArrowDown' }, 'child'],
+    [{ key: 'ArrowDown', code: 'ArrowDown', shiftKey: true }, null],
     [{ key: 'Enter' }, 'open'],
     [{ key: 'F10', shiftKey: true }, 'menu'],
     [{ key: 'ContextMenu' }, 'menu'],
@@ -492,7 +502,7 @@ describe('pick budgets (L4)', () => {
     for (let i = 0; i < 2 + CONTROL_PICKS_PER_SECOND + 2; i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userKey({ key: 'Escape', code: 'Escape' })
     expect(picks().map(p => p.kind)).toEqual([
-      ...Array<string>(PICKS_PER_SECOND).fill('open'),
+      ...Array<string>(PICKS_PER_SECOND).fill('menu'),
       ...Array<string>(CONTROL_PICKS_PER_SECOND).fill('parent'),
       'exit'
     ])
@@ -504,7 +514,7 @@ describe('document.open (M1)', () => {
     h.state({ mode: true })
     const [cursor] = document.adoptedStyleSheets
     // As `document.open()` leaves it: listeners erased (the spies below see
-    // them re-added), the crosshair sheet gone, a new root.
+    // them re-added), the cursor sheet gone, a new root.
     document.adoptedStyleSheets = []
     const added = vi.spyOn(window, 'addEventListener')
     const addedDoc = vi.spyOn(document, 'addEventListener')
@@ -525,7 +535,7 @@ describe('document.open (M1)', () => {
       expect(h.host()?.parentNode).toBe(newRoot)
       mount('<button id="written">Written</button>', { written: { left: 10, top: 10, width: 50, height: 20 } }, h.doubles)
       userMouse(byId('written'), 'click', { x: 20, y: 15, button: 0 })
-      expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'open', via: 'pointer' }))
+      expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', via: 'pointer' }))
       expect(picks().at(-1)).not.toHaveProperty('token')
     } finally {
       added.mockRestore()
@@ -584,5 +594,68 @@ describe('hover (J-009)', () => {
     hit.mockRestore()
     h.controller.renderNow()
     expect(h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-hidden')).toBe(true)
+  })
+})
+
+describe('#507 D16 M24 the second Cmd/Ctrl+E: a one-shot selectMenu on the state', () => {
+  it('507-2 in Select mode the frame with the pointer opens the Select menu of the hovered element, once', () => {
+    h.state({ mode: true })
+    userMove(120, 110) // the button
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(2), tag: 'button' })])
+    // One-shot: the next state from main has no selectMenu, so nothing more is picked.
+    h.state({ mode: true })
+    expect(picks()).toHaveLength(1)
+  })
+
+  it('with the pointer in no frame, the top frame opens it for the outlined element (or the keys\' start)', () => {
+    h.state({ mode: true })
+    userMove(120, 110)
+    h.controller.pointerLeft()
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'keyboard' })])
+  })
+
+  it('does nothing with the mode off, or in a child frame the pointer is not in', async () => {
+    h.state({ mode: false, selectMenu: true })
+    expect(picks()).toEqual([])
+    h.dispose()
+    h = createHarness({ isTop: false })
+    mount(PAGE, BOXES, h.doubles)
+    await microtasks()
+    h.controller.documentReady()
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([])
+    userMove(120, 110)
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(2) })])
+  })
+
+  it('the top frame leaves it to a child frame the pointer went into', async () => {
+    h.dispose()
+    h = createHarness()
+    mount(`<iframe id="frame" ${T}="${token(9)}"></iframe>`, { frame: { left: 0, top: 0, width: 300, height: 100 } }, h.doubles)
+    await microtasks()
+    h.controller.documentReady()
+    h.state({ mode: true })
+    userMove(10, 10) // over the <iframe>, then into it
+    h.controller.pointerLeft()
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([])
+  })
+})
+
+describe('#507 D23 M26 Esc in Select mode', () => {
+  it('leaves the mode even while the document reports a full-screen element: the preview can never be in page full screen, so nothing takes Esc first', () => {
+    h.state({ mode: true })
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => byId('main') })
+    try {
+      const esc = userKey({ key: 'Escape', code: 'Escape' })
+      expect(esc.defaultPrevented).toBe(true)
+      expect(h.controller.mode).toBe(false)
+      expect(picks()).toEqual([{ kind: 'exit', via: 'keyboard', view: expect.any(Object) }])
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fullscreenElement
+    }
   })
 })

@@ -10,6 +10,9 @@
  * `webContents` to `BrowserCdpSession.attach`.
  */
 
+/** The top target's session key (Electron's root session has no id). */
+export const TOP_TARGET = ''
+
 /** Electron's `debugger` `message` listener: CDP event method, params, flattened session id. */
 export type CdpMessageListener = (event: unknown, method: string, params: unknown, sessionId: string) => void
 

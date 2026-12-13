@@ -148,7 +148,15 @@ async function openTabWithAgent(app: Parameters<typeof PickFlow.open>[0], window
   const setup = await PickFlow.open(app, window)
   await new AgentTerminal(window, setup).start()
   const flow = await PickFlow.open(app, window)
-  await expect(flow.target).toHaveAccessibleName(`Terminal · ${ECHO_AGENT.name}, target terminal`, { timeout: PICK_WAIT_MS })
+  // Main reads the terminal as an agent (there is no target chooser to read, #509).
+  const driver = await flow.driver()
+  const id = await window.evaluate(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the preload bridge, untyped in e2e
+    const listed = await (window as any).api.terminal.list()
+    const ids: string[] = listed.success ? listed.terminals.map((t: { id: string }) => t.id) : []
+    return ids[ids.length - 1] ?? ''
+  })
+  await expect.poll(async () => (await driver.targetStatus(id)).process, { timeout: PICK_WAIT_MS }).toBe(ECHO_AGENT.name)
   return flow
 }
 

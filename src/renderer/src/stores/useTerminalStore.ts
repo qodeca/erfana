@@ -43,11 +43,12 @@ interface TerminalStore {
   /**
    * Type a prompt into the named terminal (active or not): control characters
    * except line breaks removed, one bracketed paste, then Enter once the paste
-   * has settled. Queued behind any other send to the same terminal, like
-   * `sendToTerminal` (#449). False when the id is empty, nothing is left to
-   * send, or a write fails.
+   * has settled – unless `options.submit` is false, when the paste is left in
+   * the prompt for the user to submit (an HTML preview prompt, plan D33).
+   * Queued behind any other send to the same terminal, like `sendToTerminal`
+   * (#449). False when the id is empty, nothing is left to send, or a write fails.
    */
-  sendToTerminalId: (terminalId: string, text: string) => Promise<boolean>
+  sendToTerminalId: (terminalId: string, text: string, options?: { submit?: boolean }) => Promise<boolean>
 
   // Scroll lock state (global - affects all terminals)
   scrollLocked: boolean
@@ -167,7 +168,7 @@ export function createTerminalStore(
     return enqueueSend(terminalId, () => sendNow(get, terminalId, textToWrite, autoExecute, 'sendToTerminal'))
   },
 
-  sendToTerminalId: (terminalId: string, text: string): Promise<boolean> => {
+  sendToTerminalId: (terminalId: string, text: string, { submit = true }: { submit?: boolean } = {}): Promise<boolean> => {
     if (!terminalId) {
       logger.warn('sendToTerminalId: No terminal id given')
       return Promise.resolve(false)
@@ -178,7 +179,7 @@ export function createTerminalStore(
     }
 
     const paste = toBracketedPaste(text)
-    return enqueueSend(terminalId, () => sendNow(get, terminalId, paste, true, 'sendToTerminalId'))
+    return enqueueSend(terminalId, () => sendNow(get, terminalId, paste, submit, 'sendToTerminalId'))
   },
 
   // Scroll lock state - ephemeral, resets on app restart

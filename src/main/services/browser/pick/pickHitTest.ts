@@ -38,11 +38,12 @@ import {
   type Point,
   type PointerReport
 } from './pickGeometry'
+import { layoutToDocument, PageViewportCache, viewDeltaToCss, viewToLayout } from './pageGeometry'
 import { stringField, TOP_SESSION, type PickNode, type PickReader } from './pickCdp'
 import { PickEmbedHost } from './pickEmbedHost'
 import type { PickFrames } from './pickFrames'
 
-/** What a hit test found: the node, and the pick point in the top-level viewport (CSS px). */
+/** What a hit test found: the node, and the pick point in the top-level layout viewport (CSS px). */
 export interface PickHit {
   readonly node: PickNode
   readonly viewPoint: Point
@@ -61,13 +62,17 @@ const FRAME_OWNER_TAGS = new Set(['IFRAME', 'FRAME'])
 
 export class PickHitTest {
   private readonly embedHost: PickEmbedHost
+  private readonly viewport: PageViewportCache
 
+  /** `viewport`: the pick's shared viewport cache (`pageGeometry.ts`); without one each test reads its own. */
   constructor(
     private readonly reader: PickReader,
     private readonly frames: PickFrames,
-    private readonly rule: HitRule = 'click'
+    private readonly rule: HitRule = 'click',
+    viewport?: PageViewportCache
   ) {
     this.embedHost = new PickEmbedHost(reader, frames)
+    this.viewport = viewport ?? new PageViewportCache(reader)
   }
 
   /**
@@ -80,17 +85,25 @@ export class PickHitTest {
 
   /**
    * The element under a pointer report from `before-mouse-event`, in view
-   * DIP; `origin` is the view's top-left on the screen and `zoom` the page's
-   * zoom factor (DIP per CSS px).
+   * DIP; `origin` is the view's top-left on the screen and `drawn` the view
+   * DIP per CSS px before the pinch (the zoom times the fit scale). The pinch
+   * scale and pan are read here (`pageGeometry.ts`).
    */
-  async atPointer(report: PointerReport, origin: Point, zoom: number): Promise<PickHit | null> {
+  async atPointer(report: PointerReport, origin: Point, drawn: number): Promise<PickHit | null> {
     const candidates = pointerCandidates(report, origin)
-    const toCss = (p: Point): Point => ({ x: p.x / zoom, y: p.y / zoom })
-    if (candidates.kind === 'view') return this.atViewPoint(toCss(candidates.point))
-    const local = toCss(candidates.local)
-    const frame = await this.frameAt(toCss(candidates.frameOrigin))
-    if (frame === null) return this.atViewPoint(toCss(candidates.fallback))
+    const top = await this.viewport.get(TOP_SESSION)
+    const toLayout = (p: Point): Point => viewToLayout(p, drawn, top)
+    if (candidates.kind === 'view') return this.atViewPoint(toLayout(candidates.point))
+    // Frame-local: relative to the frame's own viewport, so scaled but not panned.
+    const local = viewDeltaToCss(candidates.local, drawn, top)
+    const frame = await this.frameAt(toLayout(candidates.frameOrigin))
+    if (frame === null) return this.atViewPoint(toLayout(candidates.fallback))
     return this.descend(frame.sessionKey, local, applyAffine(frame.toView, local))
+  }
+
+  /** The element under `point`, in view DIP (a context-menu point); `drawn` as for {@link atPointer}. */
+  async atViewDip(point: Point, drawn: number): Promise<PickHit | null> {
+    return this.atViewPoint(viewToLayout(point, drawn, await this.viewport.get(TOP_SESSION)))
   }
 
   /** The deepest out-of-process frame whose bounding box in the view starts at `origin`, with its map. */
@@ -138,31 +151,20 @@ export class PickHitTest {
     return null
   }
 
-  /** The session's document scroll offset in CSS px (0, 0 when it cannot be read). */
-  private async scrollOffset(sessionKey: string): Promise<Point> {
-    try {
-      const metrics = await this.reader.call('Page.getLayoutMetrics', undefined, sessionKey)
-      const viewport = isRecord(metrics) && isRecord(metrics.cssLayoutViewport) ? metrics.cssLayoutViewport : {}
-      return { x: typeof viewport.pageX === 'number' ? viewport.pageX : 0, y: typeof viewport.pageY === 'number' ? viewport.pageY : 0 }
-    } catch {
-      return { x: 0, y: 0 }
-    }
-  }
-
   /**
    * One `getNodeForLocation` and, for a frame owner, the frame it holds.
-   * `point` is in the session's viewport; the command takes document
+   * `point` is in the session's layout viewport; the command takes document
    * coordinates, so the session's scroll offset is added first.
    */
   private async locate(sessionKey: string, point: Point): Promise<{ node: PickNode; contentFrameId: string | null } | null> {
-    const scroll = await this.scrollOffset(sessionKey)
+    const at = layoutToDocument(point, await this.viewport.get(sessionKey))
     let located: unknown
     try {
       located = await this.reader.call(
         'DOM.getNodeForLocation',
         {
-          x: Math.round(point.x + scroll.x),
-          y: Math.round(point.y + scroll.y),
+          x: Math.round(at.x),
+          y: Math.round(at.y),
           ignorePointerEventsNone: this.rule === 'topmost',
           includeUserAgentShadowDOM: false
         },

@@ -23,7 +23,6 @@
  */
 import { ErrorCode } from '../../../../shared/errors'
 import type { CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
-import { MARKDOWN_COMMENT_MAX_BYTES } from '../../../../shared/markdownComments/markdownLimits'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
 import {
   ANNOUNCE,
@@ -32,7 +31,6 @@ import {
   KIND_COPY,
   TOOL_COPY,
   deleteBlockText,
-  modeTooltip,
   notFoundText,
   saveFailureCopy,
   threadsTitle,
@@ -41,6 +39,9 @@ import {
 } from './commentCopy'
 import { elementLabel, plural, type LabelSource } from './commentFormat'
 import { markdownTargetNoun as mdNoun, type NounSource, type NounTarget } from './commentTargetNoun'
+import { MARKDOWN_SELECT_WORDS as SELECT, selectDrawerNone, selectModeTab } from './selectModeWords'
+import { HTML_SIZE_LIMIT, MARKDOWN_FILE_LIMIT_TEXT, MARKDOWN_LIMIT_WORDS, MARKDOWN_SIZE_LIMIT } from './commentLimitWords'
+export { MARKDOWN_FILE_LIMIT_TEXT } from './commentLimitWords'
 
 // The one Markdown noun function (C-03): every Markdown sentence below names its target through it.
 export { markdownKindNoun, markdownTargetNoun, type NounSource } from './commentTargetNoun'
@@ -49,16 +50,6 @@ export { markdownKindNoun, markdownTargetNoun, type NounSource } from './comment
 export function capitalise(text: string): string {
   return text === '' ? text : text[0].toUpperCase() + text.slice(1)
 }
-
-/** The HTML size limit as a reader reads it: `25 MB`. */
-const HTML_SIZE_LIMIT = `${Math.round(PREVIEW_LIMITS.COMMENT_FILE_MAX_BYTES / (1024 * 1024))} MB`
-/** The Markdown size limit as a reader reads it: `2 MB`. */
-const MARKDOWN_SIZE_LIMIT = `${Math.round(MARKDOWN_COMMENT_MAX_BYTES / (1024 * 1024))} MB`
-/** "Too complex" stands for the line and nesting limits; only the size is a number a reader can act on (P-F14). */
-const MARKDOWN_LIMIT_WORDS = `too big or too complex for comments. The size limit is ${MARKDOWN_SIZE_LIMIT}.`
-
-/** The Markdown limit sentence (024-NFR-008; the owner's plain wording, 2026-10-31: the limits stay in `markdownLimits.ts`). */
-export const MARKDOWN_FILE_LIMIT_TEXT = `This file is ${MARKDOWN_LIMIT_WORDS}`
 
 /** What a target is called in one preview: its tag (and place, C-03), and its line when the label carries one. */
 export interface WordsTarget extends LabelSource, NounTarget {
@@ -99,6 +90,10 @@ export interface CommentWords {
   readonly noTarget: { readonly label: string; readonly reason: string }
   readonly pinsOff: string
   readonly modeOn: string
+  readonly modeOff: string
+  /** C-19.1: the toggle's tooltip and the polite sentence while the mode cannot turn on; P-F21: the empty drawer's button. */
+  readonly modeUnavailable: (reason: string) => string
+  readonly turnOnMode: string
   /** Why no new comment can be written, one sentence per reason wherever it shows (C-19): main's reason, or `'read-only'`. */
   readonly reasonText: (reason: string, file: string) => string
   /** F-05: why nothing about the file can be read, as the toolbar's tooltip says it. */
@@ -113,8 +108,6 @@ export interface CommentWords {
 /** The HTML Preview's `{kind}` (024-FR-007, D-04), bare and with its article. */
 const HTML_NOUN = 'section'
 const HTML_CLICK_TARGET = 'a section'
-/** What a Markdown click in comment mode is taught to land on (C-16, A-08). */
-const MARKDOWN_CLICK_TARGET = 'a paragraph'
 
 /** S-02, one template in both previews; `where` is the preview's own cause (D-13). */
 const hiddenTargetText = (noun: string, where: string): string =>
@@ -149,7 +142,7 @@ interface ReasonWords {
 /**
  * Why no new comment can be written – the one table of reasons (C-19, menu
  * matrix § 3): the read-only banner, a disabled menu item's reason line and,
- * through `MD_SURFACE_COPY.modeUnavailable`, the comment-mode toggle's.
+ * through `CommentWords.modeUnavailable`, the Select-mode toggle's.
  *
  * @param reason - Main's refusal code; `'read-only'` for a file main gave no reason for, `'not-commentable'` for a part with no draft. A reason a later main adds reads as {@link REASON_COPY}.refused.
  * @param file - The file, as the reader knows it.
@@ -205,7 +198,10 @@ const MARKDOWN_REASON_WORDS: ReasonWords = {
 /**
  * The HTML Preview's words: the strings it showed before spec 024, except
  * where the differences table aligns both previews (A-01, A-02, A-05, A-06,
- * A-08, A-10, C-16, § 4) – there the shared sentence, "section" in any `{kind}` slot.
+ * A-08, A-10, C-16, § 4) – there the shared sentence, "section" in any `{kind}`
+ * slot – and the mode's sentences, which are Select mode's since #507 (plan
+ * S8c): the same on and off words, tooltip and unavailable sentence as the
+ * Markdown Preview (`selectModeWords.ts`).
  */
 export const HTML_WORDS: CommentWords = {
   preview: 'html',
@@ -217,7 +213,7 @@ export const HTML_WORDS: CommentWords = {
   context: (target, file) => `${file}, line ${target.line}`,
   menuLabel: () => COPY.menuLabel,
   showInPreview: COPY.showInPreview,
-  drawerNone: KIND_COPY.drawerNone(HTML_CLICK_TARGET),
+  drawerNone: selectDrawerNone(HTML_CLICK_TARGET),
   notFoundTag: DRAWER_COPY.notFound,
   notOnScreen: DRAWER_COPY.notOnScreen,
   notVisibleText: () => hiddenTargetText(HTML_NOUN, 'on another slide or tab'),
@@ -227,10 +223,13 @@ export const HTML_WORDS: CommentWords = {
   deleteBlockAction: COPY.deleteBlockAction,
   deleteBlockText,
   notFoundText,
-  modeTooltip,
+  modeTooltip: SELECT.modeTooltip,
   noTarget: { label: COPY.menuLabel, reason: reasonSentence('not-commentable', '', HTML_REASON_WORDS) },
   pinsOff: TOOL_COPY.pinsOff,
-  modeOn: KIND_COPY.modeOn(HTML_CLICK_TARGET),
+  modeOn: SELECT.modeOn,
+  modeOff: SELECT.modeOff,
+  modeUnavailable: SELECT.modeUnavailable,
+  turnOnMode: SELECT.turnOnMode,
   reasonText: (reason, file) => reasonSentence(reason, file, HTML_REASON_WORDS),
   unavailableText: unavailableTooltip,
   saveFailure: (code, file, _tag, reason) => sharedReasonCopy(reason) ?? saveFailureCopy(code, file)
@@ -239,7 +238,7 @@ export const HTML_WORDS: CommentWords = {
 /** Markdown sentences that differ from the shared ones (C-03, menu matrix § 3, state table W-01, W-08). */
 export const MARKDOWN_COPY = {
   showInPreview: COPY.showInPreview,
-  drawerNone: KIND_COPY.drawerNone(MARKDOWN_CLICK_TARGET),
+  drawerNone: SELECT.drawerNone, // #507: its comment mode is Select mode now (`selectModeWords.ts`)
   notFoundTag: DRAWER_COPY.notFound,
   notOnScreen: DRAWER_COPY.notOnScreen,
   notVisibleText: (target: NounSource): string => hiddenTargetText(mdNoun(target), 'inside a collapsed section'),
@@ -248,7 +247,7 @@ export const MARKDOWN_COPY = {
   deleteBlock: COPY.deleteBlock,
   deleteBlockAction: COPY.deleteBlockAction,
   pinsOff: TOOL_COPY.pinsOff,
-  modeOn: KIND_COPY.modeOn(MARKDOWN_CLICK_TARGET),
+  modeOn: SELECT.modeOn,
   pickerTop: ANNOUNCE.pickerTop,
   pickerNoChild: ANNOUNCE.pickerNoChild,
   frontmatter: "You can't comment on the settings at the top of this file.",
@@ -269,7 +268,7 @@ export const MARKDOWN_COPY = {
   moved: (noun: string): string =>
     `This ${noun} changed after you selected it. Select it again. Your text is safe.`,
   expired: (noun: string): string => `This window was open too long. Select the ${noun} again. Your text is safe.`,
-  modeTooltip: (on: boolean): string => modeTooltip(on, MARKDOWN_CLICK_TARGET)
+  modeTooltip: SELECT.modeTooltip
 } as const
 
 /** The Markdown Preview's words (C-03 kind nouns; differences table D-03, D-04, D-13). */
@@ -297,6 +296,9 @@ export const MARKDOWN_WORDS: CommentWords = {
   noTarget: { label: 'Preview', reason: MARKDOWN_COPY.noTarget },
   pinsOff: MARKDOWN_COPY.pinsOff,
   modeOn: MARKDOWN_COPY.modeOn,
+  modeOff: SELECT.modeOff,
+  modeUnavailable: SELECT.modeUnavailable,
+  turnOnMode: SELECT.turnOnMode,
   reasonText: (reason, file) => reasonSentence(reason, file, MARKDOWN_REASON_WORDS),
   unavailableText: markdownUnavailableText,
   saveFailure: markdownSaveFailureCopy
@@ -364,13 +366,10 @@ export const MD_SURFACE_COPY = {
   pausedConflictReason: (file: string): string => `${file} changed outside Erfana. Go to the editor and choose which version to keep.`,
   saveFile: (file: string): string => `Save ${file}`,
   goToEditor: 'Go to editor',
-  /** C-19.1: the toggle's tooltip and the polite sentence while no new comment can be written. */
-  modeUnavailable: (reason: string): string => `Comment mode is unavailable: ${reason.replace(/\.$/, '')}.`,
-  /** A-03: the comment-mode tab, before and while a target is outlined. */
-  modeTab: (target: { readonly noun: string; readonly line: number } | null): string =>
-    target === null
-      ? 'Comment mode · Esc to leave'
-      : `Comment mode · ${capitalise(target.noun)}, line ${target.line} · Esc to leave`,
+  /** C-19.1: the toggle's tooltip and the polite sentence while no new comment can be written (#507: Select mode's words). */
+  modeUnavailable: SELECT.modeUnavailable,
+  /** A-03, #507 D20: the Select-mode tab, which follows focus. */
+  modeTab: selectModeTab,
   /** C-10 / C-03: the picker's announcement. */
   showing: (noun: string, line: number): string => `Showing ${noun}, line ${line}.`,
   /** C-08.1: the preview scroller's name. */
@@ -478,14 +477,14 @@ export const MD_SPOKEN_COPY = {
   /** "Paragraph, line 42: “We ship the beta…”. 2 comments." */
   target: (noun: string, line: number, excerpt: string, comments: number): string =>
     `${capitalise(noun)}, line ${line}${excerpt === '' ? '' : `: “${excerpt}”`}.${comments > 0 ? ` ${plural(comments, 'comment', 'comments')}.` : ''}`,
-  /** Added to the first steps after the mode turns on. */
-  hint: ' Enter to comment, Shift+F10 for the menu.',
+  /** Added to the first steps after the HTML Preview's Select mode turns on (D17: Enter opens the menu). */
+  hint: SELECT.stepHint,
   /** A picker key in a preview with no target at all. */
   noTargets: 'Nothing here to comment on.',
   /** C-16: turning the mode on with words selected only turns the mode on. */
-  modeOnSelected: 'Comment mode on. Text is selected – press Enter or click Comment to comment on it.',
-  /** C-10: the keyboard entry, in one sentence. */
-  modeOnAt: (target: string): string => `Comment mode on. ${target}`
+  modeOnSelected: SELECT.onSelected,
+  /** C-10: the keyboard entry, in one sentence (the HTML Preview's Select mode). */
+  modeOnAt: SELECT.onAt
 } as const
 
 /** Characters of a target's text the picker speaks (C-10 "first 60 characters"). */

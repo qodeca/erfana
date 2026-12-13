@@ -60,7 +60,7 @@
   That was <strong>worse than declaring nothing</strong>. A screen reader switches to application mode on
   a <code>menu</code> and hands the arrow keys straight to the widget, so the user lost their normal
   browse-mode keys and got nothing in exchange – in a component with
-  <strong><span data-claim="context-menu-dependants" title="files that import a context menu component (a value import of ContextMenu, EditorContextMenu, TerminalContextMenu, PreviewContextMenu or TextareaContextMenu – not a type, helper or hook)">21</span></strong> dependants.
+  <strong><span data-claim="context-menu-dependants" title="files that import a context menu component (a value import of ContextMenu, EditorContextMenu, TerminalContextMenu, PreviewContextMenu or TextareaContextMenu – not a type, helper or hook)">22</span></strong> dependants.
   <br><br>
   <strong>After #90</strong>, <code>ContextMenu.tsx</code> keeps the whole contract below: a roving
   <code>tabindex</code>, arrows, <kbd>Home</kbd>, <kbd>End</kbd>, typeahead, focus moved in on open and handed
@@ -488,7 +488,7 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
       <td>Text fields (new file, rename, prompt, diagram chat)</td>
       <td>The opener carries <code>aria-haspopup</code> and <code>aria-expanded</code>.</td>
       <td><code>aria-haspopup="menu"</code> only. ARIA does not allow <code>aria-expanded</code> on a
-        <code>textbox</code>. See <code>PromptDialog.tsx</code>, <code>FileSystemDialog.tsx</code> and
+        <code>textbox</code>. See <code>PromptDialogBody.tsx</code>, <code>FileSystemDialog.tsx</code> and
         <code>ChatBubble.tsx</code>.</td>
     </tr>
     <tr>
@@ -507,6 +507,17 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
         width token exists for floating surfaces. Proposed: <code>--menu-min-width</code>, read by the context menu
         and by any future dropdown, so two menus side by side cannot drift to two widths. The card file carries a
         <code>deviates:</code> note until the token lands in <code>design-tokens.css</code>.</td>
+    </tr>
+    <tr>
+      <td>Built-in browser Select menu (opener is a page element in a native view)</td>
+      <td>The opener carries <code>aria-haspopup</code> and <code>aria-expanded</code>.</td>
+      <td>Neither. In Select mode the opener is the outlined element of the browsed page, inside a native view Erfana does
+        not own, and the menu opens from main-process key and pointer routing (left click, right-click, Ctrl+click, a
+        two-finger tap, <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd>, the <kbd>Menu</kbd> key, a second
+        <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
+        contract; its header and accessible name give the element's label; on close focus goes back to the page with the same
+        element outlined. Proposed with #509; see the
+        <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#menu">Select mode screen</a>.</td>
     </tr>
   </tbody>
 </table>

@@ -28,8 +28,13 @@
  * read the same fact. One cannot: Chrome's Windows `platformVersion` is the
  * registry's UniversalApiContract version, which the main process cannot
  * read without a child process; it is sent empty, as on Linux.
+ *
+ * At Phone and Tablet a tab presents a device's identity instead (#499):
+ * {@link presentedIdentity} is the only source of the three identities a tab
+ * may present, and the allow-list accepts exactly those.
  */
 import { platform as osPlatform, arch as osArch } from 'node:process'
+import { DEVICE_PROFILES, type DeviceIdentityId, type DeviceUserAgentMetadata } from '../../../../shared/browser/deviceProfiles'
 
 /** One `navigator.userAgentData` brand (CDP `Emulation.UserAgentBrandVersion`). */
 export interface UserAgentBrand {
@@ -188,6 +193,46 @@ export function currentBrowserUserAgentOverride(): BrowserUserAgentOverride {
     current = deepFreeze(built)
   }
   return current
+}
+
+/** The identities a tab may present: Chrome's desktop one (025-FR-024), or a device's (#499) – one per device, in either orientation. */
+export type IdentityId = 'desktop' | DeviceIdentityId
+
+/** Every identity id, desktop first. */
+export const IDENTITY_IDS: readonly IdentityId[] = Object.freeze(['desktop', 'phone', 'tablet'] as const)
+
+/**
+ * A device's identity as Chrome DevTools sends it: the profile's user agent
+ * and metadata with no brands, so Chromium fills in its own default list.
+ */
+export interface DeviceUserAgentOverride {
+  readonly userAgent: string
+  readonly userAgentMetadata: DeviceUserAgentMetadata
+}
+
+/** The parameters of a user-agent override a tab may send. */
+export type PresentedIdentity = BrowserUserAgentOverride | DeviceUserAgentOverride
+
+const deviceIdentities = new Map<DeviceIdentityId, DeviceUserAgentOverride>()
+
+/**
+ * The identity `id` stands for, deep-frozen and built once: the desktop one
+ * is {@link currentBrowserUserAgentOverride} itself.
+ *
+ * @throws Error for an id that is not one of {@link IDENTITY_IDS}
+ */
+export function presentedIdentity(id: IdentityId): PresentedIdentity {
+  // The id list first: a profile id such as 'phoneLandscape' is no identity of its own (025-NFR-001).
+  if (!IDENTITY_IDS.includes(id)) throw new Error(`unknown identity: ${String(id)}`)
+  if (id === 'desktop') return currentBrowserUserAgentOverride()
+  // A device identity is its portrait profile's user agent and metadata (the landscape profile copies them).
+  const profile = DEVICE_PROFILES[id]
+  let identity = deviceIdentities.get(id)
+  if (identity === undefined) {
+    identity = deepFreeze({ userAgent: profile.userAgent, userAgentMetadata: { ...profile.userAgentMetadata } })
+    deviceIdentities.set(id, identity)
+  }
+  return identity
 }
 
 function deepFreeze<T>(value: T): T {

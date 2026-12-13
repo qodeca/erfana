@@ -36,13 +36,14 @@ const input = {
 }
 const stillImage = { toBitmap: () => Buffer.alloc(16, 255), getSize: () => ({ width: 2, height: 2 }) }
 const tab = { id: TAB, contents: { isDestroyed: () => false, capturePage: vi.fn(async () => stillImage) } }
-const pick = { capture: { id: CAPTURE } as { id: string } | null, refine: vi.fn(), close: vi.fn(() => true) }
+const pick = { capture: { id: CAPTURE } as { id: string } | null, close: vi.fn(() => true) }
 const tabs = { tabOf: vi.fn((w: number, id: string) => (w === 3 && id === TAB ? tab : null)), inputFor: vi.fn(() => input as unknown) }
 const picks = {
   forTab: vi.fn(() => pick as unknown),
   writeCapture: vi.fn(async () => ({ paths: { context: 'a.md', screenshot: 'a.png', crop: 'a-crop.png' } })),
   discardCaptureFiles: vi.fn(async () => true),
-  targetStatus: vi.fn(() => ({ kind: 'agent' as const, process: null, fresh: true }))
+  targetStatus: vi.fn(() => ({ kind: 'agent' as const, process: null, fresh: true })),
+  targetStatusAtSend: vi.fn(async () => ({ kind: 'shell' as const, process: 'zsh', fresh: true }))
 }
 
 const event = (trusted = true) => ({ sender: { id: SENDER }, trusted })
@@ -96,12 +97,9 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(logger.error).toHaveBeenCalledWith('Browser tab request failed', expect.anything(), { channel: 'browser-tab:pickMode' })
   })
 
-  it('refine moves the held capture only, and refuses another capture id', () => {
-    expect(call('browser-tab:refine', event(), { tabId: TAB, captureId: CAPTURE, move: 'parent' })).toEqual({ ok: true })
-    expect(pick.refine).toHaveBeenCalledWith('parent')
-    expect(call('browser-tab:refine', event(), { tabId: TAB, captureId: 'b'.repeat(32), move: 'parent' })).toEqual({ ok: false })
-    pick.capture = null
-    expect(call('browser-tab:refine', event(), { tabId: TAB, captureId: CAPTURE, move: { ancestor: 1 } })).toEqual({ ok: false })
+  it('M25: registers no refine channel – a held capture is never refined (plan D34)', () => {
+    expect(BROWSER_TAB_PICK_CHANNELS).not.toContain('browser-tab:refine')
+    expect(handles.has('browser-tab:refine')).toBe(false)
   })
 
   it('closePick passes the reason, sent included', () => {
@@ -127,15 +125,29 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(await call('browser-tab:discardCaptureFiles', event(), { tabId: TAB, captureId: CAPTURE })).toEqual({ ok: false })
   })
 
-  it('targetStatus asks for the sender\'s terminal; a refusal or failure reads unknown and not fresh', () => {
-    expect(call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual({ kind: 'agent', process: null, fresh: true })
+  it('targetStatus asks for the sender\'s terminal; a refusal or failure reads unknown and not fresh', async () => {
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual({ kind: 'agent', process: null, fresh: true })
     expect(picks.targetStatus).toHaveBeenCalledWith(SENDER, 'terminal-1')
+    expect(picks.targetStatusAtSend).not.toHaveBeenCalled()
     const unknown = { kind: 'unknown', process: null, fresh: false }
-    expect(call('browser-tab:targetStatus', event(), { terminalId: 'bash' })).toEqual(unknown)
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'bash' })).toEqual(unknown)
     picks.targetStatus.mockImplementationOnce(() => {
       throw new Error('boom')
     })
-    expect(call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual(unknown)
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual(unknown)
+  })
+
+  it('QG-7 SEC-1: targetStatus with atSend makes the send-time read for the sender\'s terminal; a bad flag, an untrusted sender or a failure reads unknown', async () => {
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: true })).toEqual({ kind: 'shell', process: 'zsh', fresh: true })
+    expect(picks.targetStatusAtSend).toHaveBeenCalledExactlyOnceWith(SENDER, 'terminal-1')
+    expect(picks.targetStatus).not.toHaveBeenCalled()
+    const unknown = { kind: 'unknown', process: null, fresh: false }
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: false })).toEqual(unknown)
+    expect(await call('browser-tab:targetStatus', event(false), { terminalId: 'terminal-1', atSend: true })).toEqual(unknown)
+    expect(picks.targetStatusAtSend).toHaveBeenCalledTimes(1)
+    picks.targetStatusAtSend.mockRejectedValueOnce(new Error('boom'))
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: true })).toEqual(unknown)
+    expect(logger.error).toHaveBeenCalledWith('Browser tab request failed', expect.anything(), { channel: 'browser-tab:targetStatus' })
   })
 
   it('resolves the window from the sender by default, and refuses a sender with no window', () => {
@@ -146,15 +158,17 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(call('browser-tab:pickMode', event(), { tabId: TAB, on: true })).toEqual({ ok: true })
   })
 
-  it('pickSurface moves the held capture between the panel and the dialog, and refuses a stale capture', () => {
+  it('pickSurface moves the held capture from the Select menu to the dialog only, and refuses a stale capture', () => {
     expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: true })
     expect(input.dispatch).toHaveBeenLastCalledWith({ type: 'dialogOpen' })
-    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'menu' })).toEqual({ ok: true })
-    expect(input.dispatch).toHaveBeenLastCalledWith({ type: 'dialogBack' })
-    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: 'b'.repeat(32), surface: 'menu' })).toEqual({ ok: false })
-    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'sheet' })).toEqual({ ok: false })
-    tabs.inputFor.mockReturnValueOnce(null)
+    input.dispatch.mockClear()
+    // No way back to the menu (#509, ← Actions removed): `menu` is refused and dispatches nothing.
     expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'menu' })).toEqual({ ok: false })
+    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: 'b'.repeat(32), surface: 'dialog' })).toEqual({ ok: false })
+    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'sheet' })).toEqual({ ok: false })
+    expect(input.dispatch).not.toHaveBeenCalled()
+    tabs.inputFor.mockReturnValueOnce(null)
+    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: false })
   })
 
   it('still answers the page as a bitmap, and an error for a refused request or a failed capture', async () => {

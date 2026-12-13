@@ -11,7 +11,7 @@
  *   a tab's CDP session holds (T14); the pick state and the held capture.
  * - **Faults**: an empty or failed screenshot, a slow or throwing hint
  *   lookup, a failed capture write (025-AC-034, 025-AC-037, 025-AC-060).
- * - **Test colours** (025-AC-034): the live pick outline's ink and paper in
+ * - **Test colours** (025-AC-034): the live pick outline's line and fill in
  *   unique colours; what Erfana's band draws now (surface bounds, strips and
  *   their colours) – the positive control that the band is up in those
  *   colours – and the page as `capturePage` gives it, so a test shows the
@@ -20,6 +20,10 @@
  * - **Bench** (025-AC-049, 025-AC-050): the stage timings, and when each
  *   draw of Erfana's band placed its strips, on `process.hrtime` (the
  *   clock of Chromium's trace) – the hover bench's end mark.
+ * - **Send order** (plan D10, QG-4a F1): the page functions and the
+ *   `Debugger.pause` / `Debugger.resume` commands each tab's pick pipeline
+ *   sent, in order – the proof that no page function goes out while the page
+ *   is paused.
  *
  * Never touches a `webContents`' debugger (only `cdp/` may).
  */
@@ -28,6 +32,7 @@ import type { BrowserRuntime } from '../services/browser/browserAppSetup'
 import type { PickSummary } from '../services/browser/capture/BrowserCapture'
 import type { BrowserTabPick } from '../services/browser/pick/BrowserTabPick'
 import type { BandState } from '../services/browser/pick/pickBand'
+import { PAGE_FUNCTION_METHODS } from '../services/browser/pick/pickCdp'
 import type { BenchStage, FaultPair } from '../services/browser/pick/pickSupport'
 import type { Box } from '../services/browser/pick/pickGeometry'
 
@@ -52,6 +57,18 @@ export interface HookBandDraw {
 /** Band draws kept per recording; the oldest go first. */
 export const BAND_DRAW_RECORDS = 2_000
 
+/** One command in the send-order log, as {@link BrowserPickTestHook.sendOrder} gives it. */
+export interface HookSentCommand {
+  readonly method: string
+  readonly sessionKey: string
+}
+
+/** The commands the send-order log keeps: the page functions and the freeze's pause and resume. */
+export const SEND_ORDER_METHODS: ReadonlySet<string> = new Set([...PAGE_FUNCTION_METHODS, 'Debugger.pause', 'Debugger.resume'])
+
+/** Commands kept per send-order recording; the oldest go first. */
+export const SEND_ORDER_RECORDS = 2_000
+
 export interface HookPickState {
   readonly active: boolean
   readonly frozen: boolean
@@ -60,7 +77,8 @@ export interface HookPickState {
     readonly index: number
     readonly firstIndex: number
     readonly summary: PickSummary
-    readonly afterNavigation: boolean
+    /** How the page navigated under the held capture (plan D32), or null. */
+    readonly afterNavigation: 'reload' | 'elsewhere' | null
     readonly written: readonly string[]
     readonly pickPoint: { x: number; y: number }
   } | null
@@ -82,7 +100,7 @@ export interface BrowserPickTestHook {
   armWriteFailures(count: number): void
   resetFaults(): void
   /**
-   * Draw the live pick outline's ink and paper in test colours (0–255
+   * Draw the live pick outline's line and fill in test colours (0–255
    * channels, alpha 0–1), or in the product colours again with `null`;
    * `resetFaults` clears them too.
    */
@@ -106,6 +124,13 @@ export interface BrowserPickTestHook {
   recordBandDraws(): void
   /** The band draws of tab `tabId` recorded since {@link recordBandDraws}, oldest first. */
   bandDraws(tabId: string): HookBandDraw[]
+  /**
+   * Record, from now on, every {@link SEND_ORDER_METHODS} command each tab's
+   * pick pipeline sends, and forget the commands recorded before (plan D10).
+   */
+  recordSendOrder(): void
+  /** The commands tab `tabId` sent since {@link recordSendOrder}, in send order. */
+  sendOrder(tabId: string): HookSentCommand[]
 }
 
 /** Main's monotonic clock in µs: the clock Chromium's trace timestamps are on (`e2e/utils/chrome-trace.ts`). */
@@ -134,6 +159,7 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
   }
   const faults = () => requireRuntime(getRuntime).picks.faults
   const bandDraws: Array<HookBandDraw & { readonly tabId: string }> = []
+  const sent: Array<HookSentCommand & { readonly tabId: string }> = []
 
   return {
     highlight: (tabId) => {
@@ -194,6 +220,15 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
         if (bandDraws.length > BAND_DRAW_RECORDS) bandDraws.shift()
       }
     },
-    bandDraws: (tabId) => bandDraws.filter((d) => d.tabId === tabId).map(({ atUs, box, strips }) => ({ atUs, box: { ...box }, strips }))
+    bandDraws: (tabId) => bandDraws.filter((d) => d.tabId === tabId).map(({ atUs, box, strips }) => ({ atUs, box: { ...box }, strips })),
+    recordSendOrder: () => {
+      sent.length = 0
+      requireRuntime(getRuntime).picks.cdpSent = (tabId, method, sessionKey) => {
+        if (!SEND_ORDER_METHODS.has(method)) return
+        sent.push({ tabId, method, sessionKey })
+        if (sent.length > SEND_ORDER_RECORDS) sent.shift()
+      }
+    },
+    sendOrder: (tabId) => sent.filter((c) => c.tabId === tabId).map(({ method, sessionKey }) => ({ method, sessionKey }))
   }
 }

@@ -25,8 +25,8 @@ describe('commentLive', () => {
 
   it('C-10 (HTML) says the kind, the line and the open comments as the Markdown picker does, with the keys on the first steps only', () => {
     const element = { tag: 'h2', line: 4, role: 'heading level 2' as const, comments: 2 }
-    expect(pickerAnnouncement({ say: 'showing', element }, 0)).toBe('Heading level 2, line 4. 2 comments. Enter to comment, Shift+F10 for the menu.')
-    expect(pickerAnnouncement({ say: 'showing', element }, PICKER_HINT_STEPS - 1)).toMatch(/Shift\+F10 for the menu\.$/)
+    expect(pickerAnnouncement({ say: 'showing', element }, 0)).toBe('Heading level 2, line 4. 2 comments. Enter or Shift+F10 for actions.')
+    expect(pickerAnnouncement({ say: 'showing', element }, PICKER_HINT_STEPS - 1)).toMatch(/Shift\+F10 for actions\.$/)
     expect(pickerAnnouncement({ say: 'showing', element })).toBe('Heading level 2, line 4. 2 comments.')
     expect(pickerAnnouncement({ say: 'showing', element: { tag: 'p', line: 9, role: 'paragraph' } }, PICKER_HINT_STEPS)).toBe('Paragraph, line 9.')
     // A script-built element keeps the "added by a script" sentence.
@@ -39,7 +39,7 @@ describe('commentLive', () => {
     const element = { tag: 'p', line: 42, role: 'paragraph' as const, comments: 2, excerpt: 'We ship the beta on Friday…' }
     expect(pickerAnnouncement({ say: 'showing', element })).toBe('Paragraph, line 42: “We ship the beta on Friday…”. 2 comments.')
     expect(pickerAnnouncement({ say: 'showing', element }, 0)).toBe(
-      'Paragraph, line 42: “We ship the beta on Friday…”. 2 comments. Enter to comment, Shift+F10 for the menu.'
+      'Paragraph, line 42: “We ship the beta on Friday…”. 2 comments. Enter or Shift+F10 for actions.'
     )
     // No words (none sent, or an element with no text): the sentence without them.
     expect(pickerAnnouncement({ say: 'showing', element: { line: 7, role: 'image' } })).toBe('Image, line 7.')

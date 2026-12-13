@@ -4,11 +4,13 @@
 
 Written by Erfana. No text in this part comes from the page.
 
-- Schema version: 1
+- Schema version: 2
 - Captured at: 2026-11-02T22:05:09.000+01:00
 - Viewport: 1280 × 800 CSS px
 - Width preset: Full width
+- Device: desktop, no device emulation
 - Device pixel ratio: 2
+- Image scale: 2 image px per CSS px
 - Element box (top-level viewport, CSS px): x 100, y 200.5, width 176, height 32
 - Element box (own frame, CSS px): x 20, y 40.5, width 176, height 32
 - Pick point (top-level viewport, CSS px): x 188, y 216

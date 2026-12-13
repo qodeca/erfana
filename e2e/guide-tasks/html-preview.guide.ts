@@ -158,18 +158,20 @@ test('Guide: preview an HTML page', async ({
       .toContain('https://cdn.example.org')
   })
 
-  await test.step('Comment 1. Select Comment mode in the toolbar.', async () => {
+  await test.step('Comment 1. Select Select mode in the toolbar, or press Cmd+E / Ctrl+E.', async () => {
     await treeFile(window, 'index.html').click()
     await waitForLivePreview(app, 'index.html')
-    const modeButton = window.getByRole('button', { name: 'Comment mode', exact: true })
+    const modeButton = window.getByRole('button', { name: 'Select mode', exact: true })
     await modeButton.click()
     await expect(modeButton).toHaveAttribute('aria-pressed', 'true')
-    // Harness: comment mode reloads the page with its overlay; wait for it.
+    // Harness: Select mode reloads the page with its overlay; wait for it.
     await waitForOverlay(new HtmlPreviewPage(window, app), app, INDEX)
   })
 
-  await test.step('Comment 2. Select a section. The first time, enter your name in Before your first comment and select Continue.', async () => {
+  await test.step('Comment 2. Select or right-click a section, and choose Add comment in the Select menu. The first time, enter your name in Before your first comment and select Continue.', async () => {
     await clickElement(app, 'intro', 'left', INDEX)
+    // A click opens the Select menu (#509 D17); its Add comment opens the comment window.
+    await window.getByTestId('comment-menu-add').click()
     const prompt = window.getByRole('dialog', { name: 'Before your first comment' })
     await expect(prompt).toBeVisible({ timeout: BUDGET })
     await prompt.getByRole('textbox', { name: 'Name' }).fill('Newcomer')

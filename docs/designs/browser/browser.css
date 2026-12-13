@@ -175,6 +175,8 @@
 .erf-brw--w560 { --erf-brw-width: 560px; }
 .erf-brw--w640 { --erf-brw-width: 640px; }
 .erf-brw--w700 { --erf-brw-width: 700px; }
+/* The longest width label just above the fold (#499 addition): the container's content box is 701px. */
+.erf-brw--w701 { --erf-brw-width: calc(701px + var(--border-width) * 2); }
 .erf-brw--w720 { --erf-brw-width: 720px; }
 .erf-brw--w880 { --erf-brw-width: 880px; }
 
@@ -508,6 +510,11 @@
 
 /* Width preset and target: ghost menu buttons (button.css). */
 .erf-brw-width svg:not(.erf-button__caret) { inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm); }
+/* The scale, the "Width only" note (#497, #499) and the landscape presets' turned icon (#499 addition), as PickRow.css. */
+.erf-brw-width__scale { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.erf-brw-width__note { color: var(--color-text-secondary); }
+/* Unscoped, as in PickRow.css: the Page width menu items draw the same turned icon (WidthPresetIcon). */
+.erf-brw-width__icon--landscape { transform: rotate(-90deg); }
 .erf-brw-target { min-inline-size: 0; max-inline-size: 40ch; }
 .erf-brw-target__arrow { color: var(--color-text-tertiary); }
 /* The terminal name truncates first, keeping at least 8 characters – below
@@ -559,6 +566,19 @@
 .erf-brw-menu--start { inset-inline-start: 0; inset-inline-end: auto; }
 .erf-brw-menu .erf-menu-label { white-space: nowrap; }
 .erf-brw-menu .erf-menu-item--checked .erf-menu-icon { color: var(--color-text-emphasis); }
+.erf-brw-menu .erf-menu-icon svg { inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm); }
+/* Page width items: the icon slot keeps the preset's icon, so the current one is marked by the lime check in
+   its own column at the inline end (Toolbar overflow card, rules 6 and 7; ContextMenu `radioMark: 'check'`). */
+.erf-brw-menu-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+  margin-inline-start: var(--space-6);
+  color: var(--color-brand-lime);
+}
+.erf-brw-menu-check svg { inline-size: 100%; block-size: 100%; }
+.erf-menu-item[aria-disabled='true'] .erf-brw-menu-check { color: inherit; }
 
 /* ---------- 6 page area and its frame ---------- */
 
@@ -599,6 +619,9 @@
 .erf-brw-area--centred { justify-content: center; }
 .erf-brw-view--phone { flex: 0 0 390px; inline-size: 390px; }
 .erf-brw-view--tablet { flex: 0 0 768px; inline-size: 768px; }
+/* Phone landscape scaled to fit a side panel (#499 addition): the 844 × 390 box at the area's width. */
+.erf-brw-area--landscape { align-items: center; }
+.erf-brw-area--landscape .erf-brw-view--landscape { flex: 1 1 auto; align-self: center; block-size: auto; min-block-size: 0; overflow: hidden; aspect-ratio: 844 / 390; }
 
 /* Wider than the panel: the area scrolls sideways, with an Erfana scrollbar
    under the page (drawn, since the frame is a picture). */

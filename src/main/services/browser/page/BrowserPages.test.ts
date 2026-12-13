@@ -164,7 +164,7 @@ describe('BrowserPages zoom', () => {
     a.page.zoom('in')
     a.page.widthPreset('tablet')
     expect(a.tab.contents.zoom).toBe(1)
-    expect(a.tab.viewFrame.widthPreset).toBe('tablet')
+    expect(a.tab.deviceMode.chosen).toBe('tablet')
   })
 })
 

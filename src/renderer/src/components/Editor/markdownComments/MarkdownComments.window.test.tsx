@@ -21,7 +21,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { CHANGE_MARK_COPY, MARKDOWN_WORDS, SELECTION_COPY } from '../../Comments/commentCopyWords'
 import { COMMENT_CHANGED_HIGHLIGHT, COMMENT_HIGHLIGHT } from '../../Comments/overlay/commentHighlights'
 import { DRAFT_REFRESH_MS } from '../../Comments/overlay/hostWindow'
-import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = [
   '# Plan',
@@ -98,7 +98,8 @@ describe('Markdown Preview comments – the window and the content marks', () =>
 
   async function newCommentOn(user: ReturnType<typeof userEvent.setup>, target: HTMLElement, name: string | RegExp): Promise<HTMLElement> {
     await user.click(modeTool())
-    await user.click(target)
+    // #509 D17: the click opens the Select menu; its Add comment opens the window.
+    await addCommentOn(user, target)
     return screen.findByRole('dialog', { name })
   }
 
@@ -119,7 +120,9 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
-      await user.click(listItem(6))
+      // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon (drawn once boxes have a size).
+      boxesWith(() => null)
+      await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
       const dialog = await screen.findByRole('dialog', { name: 'Comment on list item' })
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
       await user.keyboard('{F6}')
@@ -136,7 +139,9 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
-    await user.click(listItem(6))
+    // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon (drawn once boxes have a size).
+    boxesWith(() => null)
+    await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
     await screen.findByRole('dialog', { name: 'Comment on list item' })
     const revealed = vi.spyOn(paragraph(), 'scrollIntoView')
     const next = screen.queryByTestId(TEST_IDS.COMMENT_STEP_NEXT) ?? screen.getByTestId(TEST_IDS.COMMENT_STEP_PREVIOUS)

@@ -9,7 +9,7 @@
  * stand-in provider, and a dockview group element.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runModeLeaveSuite } from '../../../../../shared/comments/__conformance__/overlay.suite'
 import { runPanelKeySuite } from '../../../../../shared/comments/__conformance__/pickerKeys.suite'
 import type { ModeLeavePlace, PanelKeyDriver } from '../../../../../shared/comments/__conformance__/overlayDriver'
@@ -160,7 +160,13 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     await modeOn()
     const block = document.querySelector<HTMLElement>('.markdown-preview-content p')
     if (block === null) throw new Error('no paragraph')
+    const portal = document.createElement('div')
+    portal.id = 'portal-root' // the Select menu
+    document.body.append(portal)
+    onTestFinished(() => portal.remove())
+    // #509 D17: the click opens the Select menu; its Add comment opens the window.
     fireEvent.click(block)
+    fireEvent.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
     await screen.findByTestId('comment-window')
     act(() => toggle().focus())
     fireEvent.keyDown(toggle(), { key: 'Escape', code: 'Escape' })

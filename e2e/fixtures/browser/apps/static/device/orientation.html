@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orientation</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("orientation")</script>
+<script>
+  // #499 addition: what a rotation in place shows the live page. Every orientationchange, screen.orientation
+  // change, resize and (orientation: landscape) change is logged with the values it saw; the token lives as
+  // long as this document, so a reload shows as a new one.
+  (function () {
+    var log = (window.__orientationLog = [])
+    window.__pageToken = String(Date.now()) + '-' + String(Math.random()).slice(2)
+    function entry(type) {
+      log.push({
+        type: type,
+        windowOrientation: typeof window.orientation === 'number' ? window.orientation : null,
+        screenOrientation: screen.orientation ? screen.orientation.type : null,
+        innerWidth: innerWidth,
+        innerHeight: innerHeight,
+        landscape: matchMedia('(orientation: landscape)').matches
+      })
+    }
+    addEventListener('orientationchange', function () { entry('orientationchange') })
+    if (screen.orientation) screen.orientation.addEventListener('change', function () { entry('screenOrientationChange') })
+    addEventListener('resize', function () { entry('resize') })
+    matchMedia('(orientation: landscape)').addEventListener('change', function () { entry('landscapeQuery') })
+  })()
+</script>
+<link rel="stylesheet" href="/device/probe.css">
+</head>
+<body>
+<h1>Orientation</h1>
+<p>#499 addition. Rotating the device in place: the page logs each orientation event in <code>window.__orientationLog</code> and keeps
+<code>window.__pageToken</code> and the text in the field below for as long as it is not reloaded.</p>
+<label for="field">Field</label>
+<input id="field" type="text" autocomplete="off">
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

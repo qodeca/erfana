@@ -6,13 +6,13 @@ import { boxInView, describeForLabel, parseChain, readChain } from './pickElemen
 import { PickFrames } from './pickFrames'
 import { samplePage } from './__test-helpers__/samplePage'
 
-function setup() {
+function setup(pan?: { offsetX: number; offsetY: number }) {
   let frames: PickFrames | undefined
   let reader: PickReader | undefined
   const page = samplePage({
     beforeFrames: (p) => {
       reader = new PickReader(p.cdp)
-      frames = new PickFrames(p.cdp, reader)
+      frames = pan === undefined ? new PickFrames(p.cdp, reader) : new PickFrames(p.cdp, reader, async () => pan)
     }
   })
   return { page, reader: reader!, frames: frames! }
@@ -45,6 +45,14 @@ describe('pickElement', () => {
     page.add({ id: 9, tag: 'div', parent: 2 })
     expect(await boxInView(reader, frames, top(9))).toBeNull()
     expect(await boxInView(reader, frames, { sessionKey: 'ghost', backendNodeId: 1, frameId: 'x' })).toBeNull()
+  })
+
+  it('adds the pinch pan back: under a pan the engine answers box models relative to the visual viewport (#499)', async () => {
+    // Measured (Electron 44.9.3): a double-tapped page panned to (2, 40) answered `DOM.getBoxModel` 2 and 40 CSS px
+    // left of and above `getBoundingClientRect`; pick mode's one space is the layout viewport, so the pan is added.
+    const { reader, frames } = setup({ offsetX: 2, offsetY: 40 })
+    expect(await boxInView(reader, frames, top(4))).toEqual({ x: 22, y: 60, width: 100, height: 30 })
+    expect(await boxInView(reader, frames, inner(102))).toEqual({ x: 412, y: 150, width: 50, height: 20 })
   })
 
   describe('parseChain', () => {

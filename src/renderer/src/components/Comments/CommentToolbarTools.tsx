@@ -8,7 +8,7 @@
  *
  * | Tool | Pattern | Accessible name |
  * |---|---|---|
- * | Comment mode | toggle, `aria-pressed` | "Comment mode" – never changes |
+ * | Select mode | toggle, `aria-pressed` | "Select mode" – never changes |
  * | Comments count | disclosure, `aria-expanded` + `aria-controls` | "7 comments, 4 changed, 1 damaged" |
  *
  * C-20, the quieter toolbar: "Show comment icons" left the row at every tier
@@ -28,12 +28,29 @@
  *
  * There is deliberately no "Send to agent" control (decision 9, R-011).
  *
+ * The mode toggle's icon, name, chords and tooltip come from the host
+ * (`modeTool`, #507 plan M3): both previews pass {@link selectModeTool}
+ * (the Markdown Preview since plan S8b, the HTML Preview since S8c), which
+ * is also the default. A tool with a
+ * `description` also points the toggle at a visually hidden text through
+ * `aria-describedby` – the reason it cannot be used, if any, and both chords
+ * – so keyboard focus reaches what the `title` tooltip only shows on hover
+ * (M13).
+ *
  * @module components/Comments/CommentToolbarTools
  */
-import { renderIcon } from '../../utils/iconRegistry'
+import { useId } from 'react'
+import { renderIcon, type IconName } from '../../utils/iconRegistry'
+import { SELECT_MODE_NAME } from '../../../../shared/selectMode/selectModeCopy'
 import type { CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
 import type { CommentCounts } from '../../stores/usePreviewCommentStore'
-import { COPY, TOOL_COPY, commentModeAriaShortcut } from './commentCopy'
+import {
+  COPY,
+  TOOL_COPY,
+  commentModeShortcutLabel,
+  selectModeAriaShortcuts,
+  selectModeShortcutLabel
+} from './commentCopy'
 import { COMMENT_LIST_COPY } from './commentCopyWords'
 import { useCommentWords } from './commentWords'
 import { TEST_IDS } from '../../constants/testids'
@@ -46,6 +63,35 @@ const UNREADABLE: ReadonlySet<CommentUnavailableReason> = new Set([
   'encoding',
   'prepare-failed'
 ])
+
+/** The mode toggle as one host draws it (#507 M3). */
+export interface ModeTool {
+  readonly icon: IconName
+  /** The accessible name; it never changes with the state. */
+  readonly name: string
+  /** `aria-keyshortcuts`: every chord, space-separated. */
+  readonly keyShortcuts: string
+  /** The ordinary tooltip (not blocked); `undefined` takes the preview's words (`modeTooltip`). */
+  readonly tooltip?: (on: boolean) => string
+  /** The chords sentence the toggle is described by (M13); none, no `aria-describedby`. */
+  readonly description?: string
+}
+
+/**
+ * The Select-mode toggle of a preview (#507 "Toggle", D22, M13): the
+ * `square-mouse-pointer` icon, "Select mode", Cmd/Ctrl+E and the older
+ * Cmd/Ctrl+Alt+M, which the previews keep for one more release.
+ *
+ * @returns The tool, for {@link CommentToolbarToolsProps.modeTool}.
+ */
+export function selectModeTool(): ModeTool {
+  return {
+    icon: 'square-mouse-pointer',
+    name: SELECT_MODE_NAME,
+    keyShortcuts: selectModeAriaShortcuts(),
+    description: `Shortcut: ${selectModeShortcutLabel()} or ${commentModeShortcutLabel()}.`
+  }
+}
 
 /** Props for {@link CommentToolbarTools}. */
 export interface CommentToolbarToolsProps {
@@ -92,6 +138,8 @@ export interface CommentToolbarToolsProps {
    * stays usable – existing comments remain readable.
    */
   readonly modeUnavailableText?: string | null
+  /** The host's mode toggle (M3); the Select-mode toggle by default. */
+  readonly modeTool?: ModeTool
 }
 
 /** Each tool's class, per row. */
@@ -133,9 +181,11 @@ export function CommentToolbarTools({
   modeRef,
   listRef,
   variant = 'band',
-  modeUnavailableText = null
+  modeUnavailableText = null,
+  modeTool = selectModeTool()
 }: CommentToolbarToolsProps): React.JSX.Element {
   const words = useCommentWords()
+  const describedId = `erf-mode-tool-${useId().replace(/[^\w-]/g, '')}`
   const classes = TOOL_CLASS[variant]
   const modeBlocked = !ready || unavailable !== null || modeUnavailableText !== null
   const modeTitle =
@@ -145,7 +195,10 @@ export function CommentToolbarTools({
         ? words.unavailableText(unavailable)
         : !ready
           ? TOOL_COPY.modeNotReady
-          : words.modeTooltip(mode)
+          : (modeTool.tooltip ?? words.modeTooltip)(mode)
+  // M13: the reason the toggle cannot be used (when it cannot) and both chords, for keyboard focus.
+  const description =
+    modeTool.description === undefined ? null : [modeBlocked ? modeTitle : '', modeTool.description].filter(Boolean).join(' ')
   const readBlocked = unavailable !== null && UNREADABLE.has(unavailable)
   const open = counts?.open ?? 0
   const damaged = counts?.attention ?? 0
@@ -157,9 +210,10 @@ export function CommentToolbarTools({
         ref={modeRef}
         type="button"
         className={classes.mode}
-        aria-label={TOOL_COPY.mode}
+        aria-label={modeTool.name}
         aria-pressed={mode}
-        aria-keyshortcuts={commentModeAriaShortcut()}
+        aria-keyshortcuts={modeTool.keyShortcuts}
+        aria-describedby={description === null ? undefined : describedId}
         aria-disabled={modeBlocked ? 'true' : undefined}
         title={modeTitle}
         data-testid={TEST_IDS.COMMENT_TOOL_MODE}
@@ -169,8 +223,13 @@ export function CommentToolbarTools({
           onToggleMode(event.detail === 0)
         }}
       >
-        {renderIcon('message-square-plus', { size: 16, 'aria-hidden': true })}
+        {renderIcon(modeTool.icon, { size: 16, 'aria-hidden': true })}
       </button>
+      {description !== null && (
+        <span id={describedId} className="erf-comment-sr" data-testid={TEST_IDS.COMMENT_TOOL_MODE_DESCRIPTION}>
+          {description}
+        </span>
+      )}
       <button
         ref={listRef}
         type="button"

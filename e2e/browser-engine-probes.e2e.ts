@@ -653,14 +653,15 @@ test.describe('spec 025 engine probes: the view on screen', () => {
     expect(delays).toHaveLength(5)
   })
 
-  test('ADR 0007 decision 8: insertCSS with cssOrigin user sets the crosshair in the top document only, not in frames', async ({
+  test('ADR 0007 decision 8: insertCSS with cssOrigin user sets the default cursor in the top document only, not in frames (#507)', async ({
     appWithTestProject,
     windowWithTestProject: _window,
     browserServers
   }) => {
     const view = await ProbeView.open(appWithTestProject, { withoutCdp: true })
     await view.load(browserServers.sites.static.url('/probes/frames.html'))
-    await view.hook('probeInsertCss', '* { cursor: crosshair !important }')
+    // The Select mode rule (`pickModeSwitch.ts` DEFAULT_CURSOR_CSS): the default arrow, links included.
+    await view.hook('probeInsertCss', '*, *::before, *::after { cursor: default !important }')
     const read = (id: string): string => `getComputedStyle(document.getElementById('${id}')).cursor`
     const cursors = {
       top: await view.eval<string>(read('top-target')),
@@ -668,7 +669,7 @@ test.describe('spec 025 engine probes: the view on screen', () => {
       crossSiteFrame: await view.frameEval<string>('other.test', read('target'))
     }
     note('cursors', cursors)
-    expect(cursors).toEqual({ top: 'crosshair', sameOriginFrame: 'auto', crossSiteFrame: 'auto' })
+    expect(cursors).toEqual({ top: 'default', sameOriginFrame: 'auto', crossSiteFrame: 'auto' })
   })
 })
 

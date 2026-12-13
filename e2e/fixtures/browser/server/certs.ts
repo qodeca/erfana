@@ -26,15 +26,48 @@ const ALL_FILES = ['ca', 'valid', 'expired', 'mismatch', 'selfsigned', 'selfsign
 
 const complete = (dir: string): boolean => ALL_FILES.every(f => fs.existsSync(path.join(dir, f)))
 
+/** The host names `generate.sh` puts on the valid certificate (its `VALID_HOSTS` list). */
+export function validHostsOf(script: string): string[] {
+  const list = /VALID_HOSTS=\(([^)]*)\)/.exec(script)?.[1] ?? ''
+  return list
+    .split(/\s+/)
+    .map(h => h.replace(/^'|'$/g, ''))
+    .filter(h => h !== '')
+}
+
 /**
- * Generate the certificate set once if it is missing. Safe when several
- * Playwright workers start together: each generates a whole set into its own
- * temporary folder and renames it into place in one step; a worker that loses
- * the race drops its set, so a certificate is never paired with another run's
- * key or CA.
+ * True when the set in `dir` is complete and its valid certificate names
+ * every host `generate.sh` lists now – a set made before a host was added
+ * (`m.app.test`, #499) is stale and made again.
+ */
+function current(dir: string): boolean {
+  if (!complete(dir)) return false
+  const san = new X509Certificate(fs.readFileSync(path.join(dir, 'valid.pem'))).subjectAltName ?? ''
+  const named = new Set(san.split(/,\s*/).flatMap(entry => (entry.startsWith('DNS:') ? [entry.slice('DNS:'.length)] : [])))
+  return validHostsOf(fs.readFileSync(path.join(CERTS_ROOT, 'generate.sh'), 'utf8')).every(h => named.has(h))
+}
+
+/** Moves a stale set aside (into an ignored `.gen-stale-*` folder) and drops it; another worker may have done so first. */
+function dropStale(): void {
+  const aside = path.join(CERTS_ROOT, `.gen-stale-${process.pid}-${randomBytes(4).toString('hex')}`)
+  try {
+    fs.renameSync(CERTS_DIR, aside)
+  } catch {
+    return
+  }
+  fs.rmSync(aside, { recursive: true, force: true })
+}
+
+/**
+ * Generate the certificate set once if it is missing or stale (a host added
+ * to `generate.sh` since it was made). Safe when several Playwright workers
+ * start together: each generates a whole set into its own temporary folder
+ * and renames it into place in one step; a worker that loses the race drops
+ * its set, so a certificate is never paired with another run's key or CA.
  */
 export function ensureCerts(): void {
-  if (complete(CERTS_DIR)) return
+  if (current(CERTS_DIR)) return
+  if (fs.existsSync(CERTS_DIR)) dropStale()
   const tmp = path.join(CERTS_ROOT, `.gen-${process.pid}-${randomBytes(4).toString('hex')}`)
   fs.mkdirSync(tmp)
   try {
@@ -47,7 +80,7 @@ export function ensureCerts(): void {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
-  if (!complete(CERTS_DIR)) throw new Error(`test certificates could not be generated in ${CERTS_DIR}`)
+  if (!current(CERTS_DIR)) throw new Error(`test certificates could not be generated in ${CERTS_DIR}`)
 }
 
 /** The certificate files `generate.sh` writes, each with a `<name>.key.pem`. */

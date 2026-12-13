@@ -145,6 +145,19 @@ describe('ContextMenu keyboard contract (#90)', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it.each(['Enter', ' '])('ignores the auto-repeat of a held %j: only a fresh press runs the focused item', (key) => {
+    const open = vi.fn()
+    const list = ITEMS.map((item) => (item.label === 'Open' ? { ...item, action: open } : item))
+    openFromButton(list)
+    press(key, { repeat: true })
+    press(key, { repeat: true })
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    expect(focusedLabel()).toBe('Open')
+    press(key)
+    expect(open).toHaveBeenCalledOnce()
+  })
+
   it('does nothing when Enter is pressed on a disabled item', () => {
     const paste = vi.fn()
     const list = ITEMS.map((item) => (item.label === 'Paste' ? { ...item, action: paste } : item))

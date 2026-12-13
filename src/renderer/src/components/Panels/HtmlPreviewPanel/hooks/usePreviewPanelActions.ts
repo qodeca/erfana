@@ -80,6 +80,12 @@ export interface UsePreviewPanelActionsOptions {
   panelRootRef?: React.RefObject<HTMLElement>
   /** Filled by the band with its host-list collapse (`PreviewChromeBand.collapseRef`). */
   bandCollapseRef?: React.MutableRefObject<(() => void) | null>
+  /**
+   * The reader asked for a reload (the failed banner's Reload): Select mode
+   * ends first, as on any page change the reader starts. A live reload after
+   * a save does not come through here, so it keeps the mode (QG-9 F7).
+   */
+  onReload?: () => void
 }
 
 /** Stands in for a missing `navigation`: no history to step, no banner changes. */
@@ -162,7 +168,8 @@ export function usePreviewPanelActions({
   chipRef,
   navigation = NO_NAVIGATION,
   panelRootRef,
-  bandCollapseRef
+  bandCollapseRef,
+  onReload
 }: UsePreviewPanelActionsOptions): PreviewPanelActions {
   /**
    * Approve one host, and RETURN the result.
@@ -270,8 +277,9 @@ export function usePreviewPanelActions({
   }, [containerApi, filePath])
 
   const reload = useCallback(() => {
+    onReload?.()
     void previewGateway.reload(panelId)
-  }, [panelId])
+  }, [panelId, onReload])
 
   return {
     approveHost,

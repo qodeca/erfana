@@ -72,8 +72,8 @@ export function EmptyTabPage({ localAddresses, onOpen }: EmptyTabPageProps): JSX
         />
       )}
       <p className="erf-brw-page__hint">
-        Load your app, then click <strong>Pick element</strong> ({browserShortcut('pick').label}) to
-        pick an element.
+        Load your app, then click <strong>Select mode</strong> ({browserShortcut('pick').label}) to
+        select an element.
       </p>
     </div>
   )

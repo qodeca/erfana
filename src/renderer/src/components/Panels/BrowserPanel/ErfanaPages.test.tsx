@@ -49,9 +49,10 @@ describe('EmptyTabPage', () => {
     const hint = screen.getByText(/Load your app, then click/)
     // A full sentence takes its full stop on screen (OD-9, CF-2).
     expect(hint).toHaveTextContent(
-      /^Load your app, then click Pick element \(Ctrl\+E\) to pick an element\.$/
+      /^Load your app, then click Select mode \(Ctrl\+E\) to select an element\.$/
     )
-    expect(hint.querySelector('strong')).toHaveTextContent('Pick element')
+    expect(hint.querySelector('strong')).toHaveTextContent('Select mode')
+    expect(hint).not.toHaveTextContent(/pick/i)
   })
 
   it('lists at most 8 recent addresses and the local servers, and opens a row', async () => {

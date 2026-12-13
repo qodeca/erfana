@@ -10,6 +10,16 @@
  * parameters are copied before the check and the copy is what gets sent, so
  * nothing can change between check and send.
  *
+ * The tab and popup kinds have separate tables (#499 plan § 2): the device
+ * emulation methods are in the tab table only, and a popup may present the
+ * desktop identity only. The device metrics are the four pinned profiles (two
+ * devices, each portrait and landscape) and the identities still three
+ * (desktop, phone, tablet). Device metrics, the page-scale reset, the safe-area
+ * override and the device-facts read go to the top target only, as in
+ * Chrome's `DeviceModeModel`; the check takes the target's session key. The
+ * device-size screenshot (`Page.captureScreenshot`, pinned to a PNG with no
+ * clip) is top-only too.
+ *
  * Beyond the § 5 table: `Runtime.disable`, `Log.disable` and `Network.disable`,
  * which the flood budget needs to turn a target's logs off (§ 5, S-14). The
  * live pick highlight is `Overlay.highlightQuad` with its fill pinned to none
@@ -20,14 +30,23 @@ import {
   AUTO_ATTACH_PARAMS,
   CDP_OBJECT_GROUPS,
   CDP_PAGE_FUNCTIONS,
+  DEVICE_FACTS_EVALUATE_PARAMS,
+  DEVICE_METRICS_BASE,
+  DEVICE_SCREENSHOT_PARAMS,
+  EMIT_OFF,
+  EMIT_ON,
   HANG_PROBE_EVALUATE_PARAMS,
   ISOLATED_WORLD_NAME,
+  MIN_FIT_SCALE,
   NETWORK_ENABLE_PARAMS,
   NO_FILL,
-  QUAD_LENGTH
+  QUAD_LENGTH,
+  SAFE_AREA_PARAMS,
+  TOUCH_OFF,
+  TOUCH_ON
 } from './cdpPinned'
-import { isRecord, type CdpParams } from './cdpTypes'
-import { currentBrowserUserAgentOverride } from '../site/browserUserAgent'
+import { isRecord, TOP_TARGET, type CdpParams } from './cdpTypes'
+import { IDENTITY_IDS, presentedIdentity } from '../site/browserUserAgent'
 
 export type CdpSessionKind = 'tab' | 'popup'
 
@@ -43,8 +62,18 @@ export class CdpRefusedError extends Error {
 }
 
 type Pred = (value: unknown) => boolean
+/** Which target a command goes to: the top one, or a child (frame, worker). */
+type TargetKind = 'top' | 'child'
 /** Returns null when the params pass, or the rule that refused them. */
-type ParamsCheck = (params: CdpParams) => string | null
+/** What a check may ask of the session it guards (#499 SEC-3). */
+export interface CdpCheckContext {
+  /** Whether `contextId` is one of Erfana's isolated worlds on the top target, for the document now shown. */
+  isErfanaWorld(contextId: number): boolean
+}
+
+type ParamsCheck = (params: CdpParams, target?: TargetKind, context?: CdpCheckContext) => string | null
+
+const TOP_ONLY_RULE = 'top target only'
 
 const str: Pred = v => typeof v === 'string'
 const nonEmptyStr: Pred = v => typeof v === 'string' && v.length > 0
@@ -89,8 +118,18 @@ function shape(required: Record<string, Pred>, optional: Record<string, Pred> = 
 const noParams = shape({})
 
 /** The params must equal `pinned` exactly. */
-function pinned(value: CdpParams): ParamsCheck {
+function pinned(value: unknown): ParamsCheck {
   return params => (jsonEqual(params, value) ? null : 'pinned parameters')
+}
+
+/** The params must equal one of `values` exactly. */
+function oneOfPinned(values: readonly unknown[]): ParamsCheck {
+  return params => (values.some(v => jsonEqual(params, v)) ? null : 'pinned parameters')
+}
+
+/** `check`, for the top target only; an unnamed target counts as a child. */
+function topOnly(check: ParamsCheck): ParamsCheck {
+  return (params, target) => (target === 'top' ? check(params, target) : TOP_ONLY_RULE)
 }
 
 const nodeRef = { nodeId: int, backendNodeId: int, objectId: nonEmptyStr }
@@ -136,12 +175,37 @@ const callFunctionOn: ParamsCheck = params => {
 /** `DOM.getDocument` depth 0 or 1 only – never -1 (ADR 0007 decision 3). */
 const shallowDepth: Pred = v => v === 0 || v === 1
 
-/** Exactly this process's browser identity (025-FR-024, `site/browserUserAgent.ts`): nothing else can be presented. */
-const userAgentOverride: ParamsCheck = params =>
-  jsonEqual(params, currentBrowserUserAgentOverride()) ? null : 'pinned parameters'
+/** A popup presents this process's desktop identity only (025-FR-024, `site/browserUserAgent.ts`). */
+const desktopIdentityOnly: ParamsCheck = pinned(presentedIdentity('desktop'))
 
-/** Rules shared by both kinds. */
-const SHARED_RULES: Readonly<Record<string, ParamsCheck>> = {
+/** A tab presents one of the three identities and nothing else (025-FR-024, #499). */
+const tabIdentity: ParamsCheck = oneOfPinned(IDENTITY_IDS.map(presentedIdentity))
+
+/**
+ * The hang probe (025-FR-056) on any target, or the device-facts read (#499)
+ * on the top target only: its pinned flags plus a required integer
+ * `contextId` that the session recorded as an Erfana isolated world for the
+ * document now shown (`cdpIsolatedWorlds.ts`) – never the page's own.
+ */
+const evaluate: ParamsCheck = (params, target, context) => {
+  if (jsonEqual(params, HANG_PROBE_EVALUATE_PARAMS)) return null
+  const { contextId, ...flags } = params
+  if (!jsonEqual(flags, DEVICE_FACTS_EVALUATE_PARAMS) || !int(contextId)) return 'pinned parameters'
+  if (target !== 'top') return TOP_ONLY_RULE
+  return context?.isErfanaWorld(contextId as number) === true ? null : 'not an Erfana isolated world'
+}
+
+const fitScale: Pred = v => typeof v === 'number' && Number.isFinite(v) && v >= MIN_FIT_SCALE && v <= 1
+
+/** A profile's metrics exactly, with a fit `scale` in [MIN_FIT_SCALE, 1] (#499 plan § 1.7, § 2). */
+const deviceMetrics: ParamsCheck = params => {
+  const { scale, ...base } = params
+  if (!fitScale(scale)) return 'parameter scale'
+  return Object.values(DEVICE_METRICS_BASE).some(b => jsonEqual(base, b)) ? null : 'pinned parameters'
+}
+
+/** Rules both kinds share, identity aside. */
+const BASE_RULES: Readonly<Record<string, ParamsCheck>> = {
   'Target.setAutoAttach': pinned(AUTO_ATTACH_PARAMS),
   'Runtime.enable': noParams,
   'Runtime.disable': noParams,
@@ -153,14 +217,30 @@ const SHARED_RULES: Readonly<Record<string, ParamsCheck>> = {
   'Log.disable': noParams,
   'Network.enable': pinned(NETWORK_ENABLE_PARAMS),
   'Network.disable': noParams,
-  'Network.setUserAgentOverride': userAgentOverride,
   'Page.enable': noParams,
-  'Page.handleJavaScriptDialog': shape({ accept: bool }, { promptText: str }),
-  'Emulation.setUserAgentOverride': userAgentOverride
+  'Page.handleJavaScriptDialog': shape({ accept: bool }, { promptText: str })
 }
 
-/** Tab-only rules: pick reads, highlight, focus emulation, freeze. */
-const TAB_ONLY_RULES: Readonly<Record<string, ParamsCheck>> = {
+/** The popup table: the base rules and the desktop identity – no device method. */
+const POPUP_RULES: Readonly<Record<string, ParamsCheck>> = {
+  ...BASE_RULES,
+  'Network.setUserAgentOverride': desktopIdentityOnly,
+  'Emulation.setUserAgentOverride': desktopIdentityOnly
+}
+
+/** The tab table: the base rules, three identities, the device-facts read, pick reads, highlight, focus emulation, freeze, device emulation. */
+const TAB_RULES: Readonly<Record<string, ParamsCheck>> = {
+  ...BASE_RULES,
+  'Runtime.evaluate': evaluate,
+  'Network.setUserAgentOverride': tabIdentity,
+  'Emulation.setUserAgentOverride': tabIdentity,
+  'Emulation.setDeviceMetricsOverride': topOnly(deviceMetrics),
+  'Emulation.clearDeviceMetricsOverride': topOnly(noParams),
+  'Emulation.resetPageScaleFactor': topOnly(noParams),
+  'Emulation.setSafeAreaInsetsOverride': topOnly(pinned(SAFE_AREA_PARAMS)),
+  'Page.captureScreenshot': topOnly(pinned(DEVICE_SCREENSHOT_PARAMS)),
+  'Emulation.setTouchEmulationEnabled': oneOfPinned([TOUCH_ON, TOUCH_OFF]),
+  'Emulation.setEmitTouchEventsForMouse': oneOfPinned([EMIT_ON, EMIT_OFF]),
   'Runtime.callFunctionOn': callFunctionOn,
   'Page.getFrameTree': noParams,
   'Page.getLayoutMetrics': noParams,
@@ -195,27 +275,9 @@ const TAB_ONLY_RULES: Readonly<Record<string, ParamsCheck>> = {
   'Debugger.disable': noParams
 }
 
-const POPUP_METHODS = [
-  'Target.setAutoAttach',
-  'Runtime.enable',
-  'Runtime.disable',
-  'Runtime.runIfWaitingForDebugger',
-  'Runtime.evaluate',
-  'Runtime.releaseObjectGroup',
-  'Runtime.discardConsoleEntries',
-  'Log.enable',
-  'Log.disable',
-  'Network.enable',
-  'Network.disable',
-  'Network.setUserAgentOverride',
-  'Page.enable',
-  'Page.handleJavaScriptDialog',
-  'Emulation.setUserAgentOverride'
-] as const
-
 const RULES: Readonly<Record<CdpSessionKind, ReadonlyMap<string, ParamsCheck>>> = Object.freeze({
-  tab: new Map(Object.entries({ ...SHARED_RULES, ...TAB_ONLY_RULES })),
-  popup: new Map(POPUP_METHODS.map(m => [m, SHARED_RULES[m]]))
+  tab: new Map(Object.entries(TAB_RULES)),
+  popup: new Map(Object.entries(POPUP_RULES))
 })
 
 /** The methods a session of `kind` may send, sorted (for the pinning tests). */
@@ -240,17 +302,25 @@ function plainCopy(method: string, params: unknown): CdpParams {
 }
 
 /**
- * The params to send for `method` on a session of `kind`: a checked plain
- * copy of `params`.
+ * The params to send for `method` to the target `sessionKey` (default: the
+ * top target) of a session of `kind`: a checked plain copy of `params`.
  *
- * @throws CdpRefusedError when the method is not allowed for `kind`, or the
- *   params do not match its rule
+ * `context` answers what only the session knows (its isolated worlds); without it a rule that needs it refuses.
+ *
+ * @throws CdpRefusedError when the method is not allowed for `kind`, when the
+ *   params do not match its rule, or when a top-only method names a child
  */
-export function checkCdpCommand(kind: CdpSessionKind, method: string, params?: unknown): CdpParams {
+export function checkCdpCommand(
+  kind: CdpSessionKind,
+  method: string,
+  params?: unknown,
+  sessionKey: string = TOP_TARGET,
+  context?: CdpCheckContext
+): CdpParams {
   const rule = RULES[kind].get(method)
   if (!rule) throw new CdpRefusedError(method, `not allowed for the ${kind} kind`)
   const copy = plainCopy(method, params)
-  const refusal = rule(copy)
+  const refusal = rule(copy, sessionKey === TOP_TARGET ? 'top' : 'child', context)
   if (refusal !== null) throw new CdpRefusedError(method, refusal)
   return copy
 }

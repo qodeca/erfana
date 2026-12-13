@@ -366,6 +366,37 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     expect(service.inputFor(service.list()[0]!)!.state().focus).toBe('out')
   })
 
+  it('a toolbar focus report drops a page focus still waiting for the page to show, in either direction', async () => {
+    const tabId = await open()
+    const tab = service.list()[0]!
+    const contents = views[0]!.contents
+    for (const focused of [true, false]) {
+      tab.focusPage()
+      service.toolbarFocus(a.host.id, tabId, focused)
+      tab.applyBounds({ x: 0, y: 40, width: 400, height: 300 }, focused ? 1 : 3, true)
+      tab.applyBounds({ x: 0, y: 40, width: 400, height: 300 }, focused ? 2 : 4, false)
+    }
+    expect(contents.focus).not.toHaveBeenCalled()
+    // Without a report in between, the waiting focus is given when the page is shown.
+    tab.focusPage()
+    tab.applyBounds({ x: 0, y: 40, width: 400, height: 300 }, 5, true)
+    expect(contents.focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('a pick menu opening drops a page focus still waiting for the page to show', async () => {
+    await open()
+    const tab = service.list()[0]!
+    const contents = views[0]!.contents
+    const input = service.inputFor(tab)!
+    contents.emit('did-navigate', {}, 'https://a.test/')
+    tab.focusPage()
+    input.dispatch({ type: 'contextMenuPick' })
+    input.dispatch({ type: 'captureReady' })
+    expect(input.state().surface).toBe('menu')
+    tab.applyBounds({ x: 0, y: 40, width: 400, height: 300 }, 1, true)
+    expect(contents.focus).not.toHaveBeenCalled()
+  })
+
   it('025-AC-062 passes where focus came from to the tab\'s input', async () => {
     const tabId = await open()
     const contents = views[0]!.contents

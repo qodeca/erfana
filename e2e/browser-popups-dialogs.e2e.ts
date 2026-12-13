@@ -353,7 +353,7 @@ test.describe('built-in browser page right-click menu (025-AC-074)', () => {
     await page.waitFor(`document.getElementById('img').complete`, 'the image loaded')
 
     // On macOS a right-click also selects the word under the pointer, which adds Copy; the rest is fixed.
-    // Pick this element shows on every page menu now that pick is wired (025-FR-025).
+    // Select this element shows on every page menu now that pick is wired (025-FR-025).
     const withoutCopy = (menu: Rec): unknown[] => (menu['items'] as unknown[]).filter((item) => item !== 'copy')
     const onLink = await menuAt(app, window, page, '#link')
     expect(onLink['tabId']).toBe(page.tabId)

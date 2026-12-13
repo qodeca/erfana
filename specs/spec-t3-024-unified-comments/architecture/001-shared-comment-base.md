@@ -40,6 +40,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **New** `markdownComments/{mdIndex,slots,renderCheck,mdAnchor,markdownKind}.ts` | – | `src/shared/markdownComments/` | M | Markdown has no tags or ids in the source, so placement and re-attach are new (design §5, §6) |
 | **New** `src/shared/markdown/previewPipeline.ts` | inside `MarkdownPreview.tsx` | plugin list, sanitize schema, frontmatter split | M | One pipeline for the preview and main's render check |
 | **Added since** `agentNotes`, `noteLines`, `anchorSel`, `selectionWords`, `spokenExcerpt`, `cutText`, `targetIndex`, `commentableExtensions`, `foreignComments` (9) | – | `src/shared/comments/` | S | – |
+| **Added since** `promptFacts` (#509) | – | `src/shared/comments/` | H | The DOM path's shape and the caps of the HTML preview's menu-pick prompt facts: one rule for the pick schema and the prompts' untrusted block (the preload repeats it, pinned by `contract.test.ts`) |
 | **Added since** `spliceMany` | – | `src/shared/comments/` | S | – |
 | **Added since** `markdownComments/{markdownLimits,mdCommentScan,mdHast,mdHints,mdLocate,mdRender,mdSlots,mdSource}.ts` (8) | – | `src/shared/markdownComments/` | M | Markdown's limits, comment tokenizer, rendered tree, target hint, locate, render check, slots and line coordinates: rules of the Markdown source, which has no tags or ids (design `markdown-format.md`; § 8 C3, C4, C7, C9, C11, C19) |
 | **Added since** `markdownComments/mdPlace.ts` (1) | – | `src/shared/markdownComments/` | M | A table row's, cell's and diagram's place in main's Markdown index – what the C-03 nouns "row 2", "header row", "row 2, column 3" and "diagram" are named from; HTML names every target "element" (D-04) |
@@ -87,6 +88,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **Added since** `src/renderer/src/components/Panels/HtmlPreviewPanel/comments/useRevealNote.ts` (1) | H | The HTML Preview's half: waits for the page's report, because the target opens in the page |
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostPanelKeys.ts` (1) | S (for renderer-hosted previews) | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/hostPointerOptions.ts` (1) | S (for renderer-hosted previews) | The host's options for `useHostPointerKeys`, moved out of `useCommentOverlayHost.ts` for its line limit (#445) |
+| **Added since** `src/renderer/src/components/Comments/overlay/useSelectPlace.ts` (1) | S (for renderer-hosted previews) | Where focus is while Select mode is on, so the mode tab follows it (#507 D20) |
 | **Added since** `src/renderer/src/components/Comments/commentWindowDismiss.ts` (1) | S | – |
 | **Added since** `src/renderer/src/components/Comments/commentModeEscape.ts` (1) | S | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/{iconLayout,commentTiming}.ts` (2) | S (for renderer-hosted previews) | Icon placement with the 3-per-row cap, ghost and damaged icons (C-05, C-17, S-01..S-08); the 024-NFR-001 `performance.mark` points |
@@ -101,8 +103,10 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | `useDrawerSheet` | stays | H | It hides the native view behind a full-width drawer (`usePreviewCoveredStore`) |
 | `services/preview/commentGateway.ts` and **new** `services/comments/fileCommentGateway.ts` | both implement one `CommentSource` interface | H / S | HTML is addressed per view, through page draft tokens. Text previews are addressed per file |
 | **Added since** `CommentWindowShell`, `CommentStepper`, `CommentWordsPicker`, `DamagedBlockView`, `ThreadStatus`, `CommentDrawerRow`, `CommentDrawerSort`, `useNarrowPanel`, `CommentRemovedNote`, `commentRemovedOutside`, `commentCarriedDrafts`, `commentDockPlacement`, `commentCopyWords`, `commentWindowCopy`, `commentWindowStates`, `commentWords`, `useThreadSession` (16) | `src/renderer/src/components/Comments/` | S | – |
+| **Added since** `selectModeWords`, `commentLimitWords` (2) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `previewCommentRequests`, `previewNewOnThread`, `usePreviewDraftKeepAlive` (3) | stay in `HtmlPreviewPanel/comments/` | H | A page draft token and the window it opens, and its keep-alive, exist only because the HTML page picks in another process |
 | **Added since** `usePreviewModeBlock` (1) | stays in `HtmlPreviewPanel/comments/` | H | M-07: main holds the HTML comment mode, so turning it off for a read-only page goes through main's mode request; the Markdown host keeps its mode in the renderer |
+| **Added since** `usePreviewSelectMode`, `htmlPreviewPromptItems` (2) | stay in `HtmlPreviewPanel/comments/` | H | #507/#509: the second Cmd/Ctrl+E reaches the native page only through main's `select-menu` command and the forwarded `select-mode` key, and the prompts send the DOM path and outer HTML only the page's preload can read; the Markdown host builds its Select menu in the renderer |
 | **Added since** `commentDrawerFilter`, `commentStepKeys` (2) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `commentTargetNoun` (1) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `commentBulk`, `useDrawerBulk`, `CommentDrawerBulk` (3) | `src/renderer/src/components/Comments/` | S | – |

@@ -18,6 +18,7 @@
 import { PROMPT_REGISTRY } from '../prompts/registry'
 import { promptRenderer } from '../prompts/renderer'
 import { pickBrowserCaptureVariables, withPromptFooter } from '../prompts/browserCaptureFooter'
+import { pickHtmlPreviewVariables } from '../prompts/htmlPreviewCapture'
 import { validateVariables } from '../prompts/validation'
 import { createDefaultManagers } from './panelManager.factory'
 import { showErrorToast } from './toastHelpers'
@@ -187,8 +188,8 @@ interface ExecutePromptOptions {
   /**
    * Send to this terminal instead of the active one. The send never waits for
    * a terminal and never opens one: an unknown or closed id fails. The text is
-   * stripped of control characters except line breaks, sent as one bracketed
-   * paste and submitted with Enter, whatever the template's `autoExecute`.
+   * stripped of control characters except line breaks and sent as one
+   * bracketed paste; whether Enter follows is `submit`'s call.
    */
   terminalId?: string
   /**
@@ -201,12 +202,20 @@ interface ExecutePromptOptions {
    * moving keyboard focus (025-FR-060).
    */
   reveal?: 'withoutFocus'
+  /**
+   * With `terminalId`: press Enter after the paste (default: true). The
+   * previews pass their template's `autoExecute`. An `html-preview` prompt,
+   * which carries page text, is never submitted by Erfana whatever this says
+   * or the template's `autoExecute` (D33, QG-7 SEC-2).
+   */
+  submit?: boolean
 }
 
 interface SendToTargetOptions {
   content: string
   autoExecute: boolean
   terminalId?: string
+  submit: boolean
   openPanel: boolean
   reveal?: 'withoutFocus'
   managers?: PanelManagers
@@ -222,6 +231,7 @@ async function sendToTargetTerminal({
   content,
   autoExecute,
   terminalId,
+  submit,
   openPanel,
   reveal,
   managers,
@@ -236,7 +246,7 @@ async function sendToTargetTerminal({
   let sent: boolean
   if (terminalId !== undefined) {
     sent = terminalManager.sendToTerminalId
-      ? await terminalManager.sendToTerminalId(terminalId, content)
+      ? await terminalManager.sendToTerminalId(terminalId, content, { submit })
       : false
   } else {
     sent = await terminalManager.sendToTerminal(content, autoExecute)
@@ -258,6 +268,19 @@ async function sendToTargetTerminal({
   }
 
   return { success: true, completionTs: Date.now() }
+}
+
+/** The prompt area whose prompts carry page text: pasted, never submitted with Enter. */
+const NEVER_SUBMITTED_AREA = 'html-preview'
+
+/** The variables a template is rendered with: the allow-listed ones for a capture template, else all of them. */
+function renderVariablesFor(
+  config: { browserCapture?: boolean; htmlPreviewCapture?: boolean },
+  variables: PromptVariables
+): PromptVariables {
+  if (config.browserCapture) return pickBrowserCaptureVariables(variables)
+  if (config.htmlPreviewCapture) return pickHtmlPreviewVariables(variables)
+  return variables
 }
 
 /**
@@ -318,10 +341,12 @@ export async function executePromptTemplate(
   // Render template with variables.
   // Compose the footer onto the template BEFORE rendering so the apply footer
   // can interpolate {{fileRef}}. A browser-capture template gets only its
-  // whitelisted variables, so no page-derived text can reach the prompt.
+  // whitelisted variables, so no page-derived text can reach the prompt. An
+  // HTML preview template gets the user's instruction and one pre-built fenced
+  // block, so page text is a value and never meets a template token.
   const renderedPrompt = promptRenderer.render(
     withPromptFooter(config.template, config),
-    config.browserCapture ? pickBrowserCaptureVariables(variables) : variables
+    renderVariablesFor(config, variables)
   )
 
   // Determine target panel (Copilot removed; default to terminal)
@@ -330,11 +355,16 @@ export async function executePromptTemplate(
   // Debug logging for issue #41
   logger.info(`executePromptTemplate: promptId=${promptId}, config.autoExecute=${config.autoExecute}, typeof=${typeof config.autoExecute}`)
 
+  // Page text goes in as a paste the user reads before pressing Enter (D33, QG-7 SEC-2).
+  const neverSubmit = config.area === NEVER_SUBMITTED_AREA
+  const autoExecute = !neverSubmit && (config.autoExecute || false)
+
   if (options?.terminalId !== undefined || options?.openPanel === false || options?.reveal !== undefined) {
     return await sendToTargetTerminal({
       content: renderedPrompt,
-      autoExecute: config.autoExecute || false,
+      autoExecute,
       terminalId: options.terminalId,
+      submit: !neverSubmit && (options.submit ?? true),
       openPanel: options.openPanel ?? true,
       reveal: options.reveal,
       managers: options.managers,
@@ -348,7 +378,7 @@ export async function executePromptTemplate(
     location: 'right',
     content: renderedPrompt,
     sendImmediately: config.sendDirectly || false,
-    autoExecute: config.autoExecute || false,
+    autoExecute,
     managers: options?.managers,
     terminalTimeout: options?.terminalTimeout,
     showToast

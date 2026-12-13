@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Busy main thread</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/fixture.js"></script>
+</head>
+<body>
+<h1 id="busy-title">Busy main thread</h1>
+<p>Plan #507 QG-4a: once armed, the next <code>pointermove</code> blocks the page's main thread for 5 s, so a
+Select-mode confirm and its send run while the page cannot answer. <code>window.__busy.arm()</code> arms it;
+<code>window.__busy.blocked</code> counts the blocks.</p>
+<button id="busy-target" type="button">Busy target</button>
+<script>
+  window.__busy = { armed: false, blocked: 0, arm() { this.armed = true; return 0 } }
+  document.addEventListener('pointermove', () => {
+    if (!window.__busy.armed) return
+    window.__busy.armed = false
+    window.__busy.blocked++
+    const until = performance.now() + 5000
+    while (performance.now() < until) {
+      // Busy: the page answers nothing for 5 s.
+    }
+  }, true)
+</script>
+</body>
+</html>

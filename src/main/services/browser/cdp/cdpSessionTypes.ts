@@ -53,6 +53,8 @@ export interface BrowserCdpSessionEvents {
 /** The hang-probe controls the tab drives. */
 export interface HangProbeControl {
   readonly isHung: boolean
+  /** Started and not suspended (frozen, a dialog, off-screen, detached). */
+  readonly isRunning: boolean
   setVisible(visible: boolean): void
   suspend(reason: Exclude<HangProbeSuspension, 'detached'>): void
   resume(reason: Exclude<HangProbeSuspension, 'detached'>): void

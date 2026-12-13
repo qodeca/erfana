@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Comment mode as a state machine (docs/designs/comments/html-preview-comments.md
+ * Select mode as a state machine (docs/designs/comments/html-preview-comments.md
  * §3 "Keyboard picker keys", §7.1; spec 024
  * specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md § 2).
  *
@@ -21,12 +21,12 @@
  * mode → Find) lives here: the menu and the window are not the overlay's.
  */
 
-/** Whether comment mode is on. */
+/** Whether Select mode is on. */
 export interface CommentModeState {
   readonly on: boolean
 }
 
-/** What can move comment mode. */
+/** What can move Select mode. */
 export type CommentModeEvent =
   /** The window says the mode is `on` (the preload: `commentState.mode`). */
   | { readonly type: 'set'; readonly on: boolean }
@@ -37,7 +37,7 @@ export type CommentModeEvent =
 export interface CommentModeStep extends CommentModeState {
   /** The mode flipped: switch the cursor, and clear the picker when it turned off. */
   readonly changed: boolean
-  /** Tell the window the user left comment mode. */
+  /** Tell the window the user left Select mode. */
   readonly requestExit: boolean
   /** The key was the overlay's: keep it from the page. */
   readonly consumed: boolean

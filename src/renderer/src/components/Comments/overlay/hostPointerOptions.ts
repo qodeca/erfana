@@ -6,7 +6,6 @@
  * `useCommentOverlayHost.ts` keeps room under the 500-line limit.
  */
 import { pointerOnLines } from '../../../../../shared/comments/overlayCore/selectionRules'
-import { ANNOUNCE } from '../commentCopy'
 import { commentMarkAt } from './commentHighlights'
 import { spokenTarget } from './hostParts'
 import {
@@ -28,7 +27,6 @@ export interface HostPointerParts extends Pick<
   | 'windowOpen'
   | 'onToggleMode'
   | 'onWindowEscape'
-  | 'onPick'
   | 'onMenu'
   | 'onSay'
 > {
@@ -36,7 +34,7 @@ export interface HostPointerParts extends Pick<
   readonly file: Parameters<typeof spokenTarget>[3]
   readonly markOwner: string
   readonly selection: Pick<SelectionComments, 'read' | 'readInView' | 'hideButton'>
-  /** Comment mode on or off. */
+  /** Select mode on or off. */
   readonly setMode: (on: boolean) => void
   /** The mode button, which takes focus when Esc leaves the mode. */
   readonly modeButton: () => HTMLButtonElement | null
@@ -51,7 +49,7 @@ export function hostPointerOptions(parts: HostPointerParts): HostPointerKeysOpti
     ...passed,
     onExit: () => {
       setMode(false)
-      parts.onSay(ANNOUNCE.modeOff)
+      parts.onSay(parts.adapter.words.modeOff)
       modeButton()?.focus()
     },
     speak: target => spokenTarget(target, parts.adapter, placements, file),

@@ -71,6 +71,26 @@ export interface PromptVariables {
 
   /** Browser capture: `@`-reference to the element crop, relative to the project root */
   cropRef?: string
+
+  /**
+   * HTML preview pick: the element's DOM path (`tag:nth-of-type(n)` steps with
+   * escaped id and classes). Page-derived: rendered only inside the untrusted block.
+   */
+  domPath?: string
+
+  /**
+   * HTML preview pick: the element's outer HTML, cut to 4,000 UTF-16 units.
+   * Page-derived and optional (a cross-origin frame or an empty element gives none):
+   * rendered only inside the untrusted block.
+   */
+  outerHtmlExcerpt?: string
+
+  /**
+   * HTML preview pick: the fenced untrusted block (file path, DOM path, excerpt),
+   * built by `executePromptTemplate` just before rendering. A value a caller
+   * passes here is replaced, never rendered.
+   */
+  htmlPreviewCapture?: string
 }
 
 /**
@@ -136,4 +156,7 @@ export interface PromptConfig {
 
   /** Whether this prompt sends a built-in browser capture (composes the browser-capture footer) */
   browserCapture?: boolean
+
+  /** Whether this prompt sends an HTML preview pick (its page text goes in one fenced untrusted block) */
+  htmlPreviewCapture?: boolean
 }

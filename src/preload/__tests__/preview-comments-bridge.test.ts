@@ -41,6 +41,13 @@ describeBridge('previewComments bridge', previewCommentsBridge, {
       channel: 'preview:commentCommand',
       wire: [{ panelId: 'preview-a', command: 'keep-draft', draftToken: 'a'.repeat(32) }]
     },
+    {
+      // #507 M24: the second Cmd/Ctrl+E in Select mode names the panel and the command only.
+      method: 'selectMenu',
+      args: ['preview-a'],
+      channel: 'preview:commentCommand',
+      wire: [{ panelId: 'preview-a', command: 'select-menu' }]
+    },
     { method: 'save', args: [save], channel: 'preview:commentSave', wire: [save] },
     { method: 'bulk', args: [bulk], channel: 'preview:commentBulk', wire: [bulk] },
     {

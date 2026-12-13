@@ -48,6 +48,12 @@ function createValidVariables(templateId: string): Partial<PromptVariables> {
         screenshotRef: '@.erfana/browser/captures/a.png',
         userInput: 'Do something'
       }
+    case 'html-preview-explain':
+      return { filePath: 'site/index.html', domPath: 'html:nth-of-type(1)' }
+    case 'html-preview-ask':
+    case 'html-preview-change':
+    case 'html-preview-prompt':
+      return { filePath: 'site/index.html', domPath: 'html:nth-of-type(1)', userInput: 'Do something' }
     default:
       return {}
   }
@@ -95,7 +101,8 @@ describe('validation.ts', () => {
         'diagramType',
         'contextRef',
         'screenshotRef',
-        'cropRef'
+        'cropRef',
+        'domPath'
       ]
 
       Object.values(PROMPT_REQUIREMENTS).forEach((requirements) => {
@@ -103,6 +110,27 @@ describe('validation.ts', () => {
           expect(validKeys).toContain(varName)
         })
       })
+    })
+  })
+
+  describe('html-preview requirements (#509, M35)', () => {
+    it.each(['html-preview-explain', 'html-preview-ask', 'html-preview-change', 'html-preview-prompt'])('%s requires filePath and domPath, not the excerpt', (id) => {
+      expect(getRequiredVariables(id)).toEqual(expect.arrayContaining(['filePath', 'domPath']))
+      expect(getRequiredVariables(id)).not.toContain('outerHtmlExcerpt')
+      expect(validateVariables(id, createValidVariables(id) as PromptVariables).valid).toBe(true)
+    })
+
+    it('needs an instruction for Ask, Change and Prompt but not for Explain', () => {
+      expect(getRequiredVariables('html-preview-explain')).toEqual(['filePath', 'domPath'])
+      for (const id of ['html-preview-ask', 'html-preview-change', 'html-preview-prompt']) {
+        expect(getRequiredVariables(id)).toEqual(['filePath', 'domPath', 'userInput'])
+      }
+    })
+
+    it('refuses a pick with no DOM path or file path', () => {
+      const result = validateVariables('html-preview-explain', { selectedText: '', fullDocument: '', filePath: ' ', domPath: '' })
+      expect(result.valid).toBe(false)
+      expect(result.missingVariables).toEqual(['filePath', 'domPath'])
     })
   })
 

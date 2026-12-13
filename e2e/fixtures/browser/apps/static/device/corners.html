@@ -1,0 +1,33 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corners</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fafafa; }
+  .box { position: fixed; width: 40px; height: 40px; }
+  #top-left { left: 0; top: 0; background: #c62828; }
+  #top-right { right: 0; top: 0; background: #2e7d32; }
+  #bottom-left { left: 0; bottom: 0; background: #1565c0; }
+  #bottom-right { right: 0; bottom: 0; background: #f9a825; }
+  #centre { left: calc(50% - 20px); top: calc(50% - 20px); background: #6a1b9a; }
+</style>
+</head>
+<body>
+<div class="box" id="top-left"></div>
+<div class="box" id="top-right"></div>
+<div class="box" id="bottom-left"></div>
+<div class="box" id="bottom-right"></div>
+<div class="box" id="centre"></div>
+<script>
+  // #499: taps at the four corners and the centre, at every fit scale (each box logs the taps it got).
+  window.__taps = {}
+  document.querySelectorAll('.box').forEach(function (box) {
+    box.addEventListener('click', function (e) { window.__taps[box.id] = (window.__taps[box.id] || 0) + 1 })
+  })
+</script>
+</body>
+</html>

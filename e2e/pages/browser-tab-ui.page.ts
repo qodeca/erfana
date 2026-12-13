@@ -135,9 +135,9 @@ export class BrowserPanelUi {
     if (clickGuardUntil >= now) await testHook(this.tabs.app, 'clock', 'advance', clickGuardUntil - now + 1)
   }
 
-  /** The chips at the end of the address bar. */
-  get chips(): Locator {
-    return this.root.getByTestId(BROWSER_TEST_IDS.CHIPS)
+  /** The status bar under the page (#508): it holds the zoom and pop-up blocked buttons the address chips used to. */
+  get statusBar(): Locator {
+    return this.root.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)
   }
 
   /** The find row and its field. */
@@ -297,7 +297,8 @@ export class BrowserTabUiPage {
         )
         .toBe(true)
     }
-    if (Math.abs((await panelWidth()) - width) > 1) {
+    // The same tolerance as the check below: a 1-px step (700 → 701) the window resize did not make is forced too.
+    if (Math.abs((await panelWidth()) - width) >= 0.5) {
       await panel.root.evaluate((el, w) => {
         const root = el as HTMLElement
         root.style.width = `${w}px`

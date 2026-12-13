@@ -515,9 +515,8 @@ Prefix `browser-tab:` (the older `browser:` domain above is "Open in default bro
 | `browser-tab:devTools` | Open DevTools for the tab, optionally inspecting a point |
 | `browser-tab:openExternal` | **Open in system browser** for the current address or a context-menu link; `http` and `https` only, re-checked on the `openExternalSafe` path (025-FR-057) |
 | `browser-tab:pickMode` | Turn pick mode on or off (025-FR-025) (`browserTab/pick-handlers.ts`) |
-| `browser-tab:refine` | Move the pick to the parent, a child or an ancestor of the held capture |
 | `browser-tab:closePick` | End the pick for a reason; `sent` ends pick mode, unfreezes the page and releases the capture (025-FR-032) |
-| `browser-tab:pickSurface` | The held capture moved between the prompt-actions panel and the instruction dialog |
+| `browser-tab:pickSurface` | The held capture moved from the Select menu to the prompt dialog (one way, #509) |
 | `browser-tab:still` | The page as a still image (raw BGRA, capped) for an Erfana surface over the page area (ADR 0011) |
 | `browser-tab:writeCapture` | Write the capture's context file and screenshot after the target-terminal guard (025-FR-033, 025-FR-061); `sendAnyway` answers a wrapper or unknown banner only |
 | `browser-tab:discardCaptureFiles` | Delete a capture's files that were written but not sent |

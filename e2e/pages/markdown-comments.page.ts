@@ -87,9 +87,18 @@ export class MarkdownCommentsPage {
     return this.page.getByTestId(TEST_IDS.COMMENT_WINDOW)
   }
 
-  /** The comment-mode menu (a portal). */
+  /** The comment menu on no target (a portal). */
   menu(): Locator {
     return this.page.getByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)
+  }
+
+  /**
+   * The Select menu (#509 D17, a portal): what a click, Enter, Shift+F10 or a
+   * second Cmd/Ctrl+E opens on a target in Select mode – the comment items, a
+   * separator, then the prompts; its header names the target.
+   */
+  selectMenu(): Locator {
+    return this.page.getByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
   }
 
   /** The floating Comment button over a selection (C-16). */
@@ -136,7 +145,6 @@ export class MarkdownCommentsPage {
     await expect(this.preview()).toHaveAttribute('tabindex', '0', { timeout: MD_COMMENT_BUDGET_MS })
   }
 
-  /** Comment mode on with the toolbar toggle. */
   /**
    * Select the first occurrence of `words` inside the target, as a drag
    * would leave it, and return the selection's last line box in page pixels.
@@ -167,6 +175,18 @@ export class MarkdownCommentsPage {
     return box
   }
 
+  /**
+   * In Select mode, click `block` and choose Add comment in the Select menu
+   * (#509 D17): the new-comment window opens.
+   */
+  async addCommentOn(block: Locator): Promise<void> {
+    await block.click()
+    await expect(this.selectMenu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await this.selectMenu().getByTestId(TEST_IDS.COMMENT_MENU_ADD).click()
+    await expect(this.window()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+  }
+
+  /** Select mode on with the toolbar toggle. */
   async modeOn(): Promise<void> {
     await expect(this.modeButton()).not.toHaveAttribute('aria-disabled', 'true', { timeout: MD_COMMENT_BUDGET_MS })
     if ((await this.modeButton().getAttribute('aria-pressed')) !== 'true') await this.modeButton().click()

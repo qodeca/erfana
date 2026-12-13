@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safe area</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("safe-area")</script>
+</head>
+<body>
+<h1>Safe area</h1>
+<p>#499. <code>viewport-fit=cover</code>: <code>safeArea</code> in <code>window.__probe</code> holds <code>env(safe-area-inset-*)</code>, with 7 px as the
+<code>env()</code> fallback, so an undefined inset shows.</p>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

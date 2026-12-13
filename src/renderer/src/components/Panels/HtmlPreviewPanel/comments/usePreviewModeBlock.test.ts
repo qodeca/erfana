@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { CommentFileView } from '../../../../../../shared/ipc/comment-common-schema'
-import { MD_SURFACE_COPY } from '../../../Comments/commentCopyWords'
+import { HTML_WORDS } from '../../../Comments/commentCopyWords'
 import { pageBlockReason } from './usePreviewModeBlock'
 
 const page = (over: Partial<CommentFileView>): CommentFileView => ({
@@ -24,9 +24,9 @@ const page = (over: Partial<CommentFileView>): CommentFileView => ({
 const FULL = 'index.html has 500 comments, which is the limit. Delete resolved comments to add more.'
 
 describe('pageBlockReason', () => {
-  it('024-AC-035 M-07 F-04 a writable page at 500 comments blocks comment mode with the "500 comments" sentence', () => {
+  it('024-AC-035 M-07 F-04 a writable page at 500 comments blocks Select mode with the "500 comments" sentence', () => {
     expect(pageBlockReason([page({ addRefusal: 'too-many-blocks' })])).toBe(FULL)
-    expect(MD_SURFACE_COPY.modeUnavailable(FULL)).toBe(`Comment mode is unavailable: ${FULL.replace(/\.$/, '')}.`)
+    expect(HTML_WORDS.modeUnavailable(FULL)).toBe(`Select mode is unavailable: ${FULL.replace(/\.$/, '')}.`)
   })
 
   it('024-AC-035 M-07 a writable page below the cap, or one not listed yet, does not block', () => {

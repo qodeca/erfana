@@ -264,8 +264,8 @@ replaces the independent review.
 
 - UI in scope means the renderer's screens, panels, dialogs and the preview, the words users read
   in them, the design system in `docs/design-system/`, and anything under `docs/designs/`.
-- A change with UI in scope has a design before code: in `docs/designs/<functionality>/`, or the
-  pull request says it is fix-sized.
+- A change with UI in scope has a design before code: in `docs/designs/<functionality>/` (or a dated
+  trial file, `docs/designs/README.md` § Trial: one dated file for spec and design), or the pull request says it is fix-sized.
 - The design verdict comes from someone other than the author. QA and design are separate gates.
 - How agents use the design system: § Design system in this project.
 
@@ -405,7 +405,8 @@ them. The design system is the rules for the whole app. `docs/designs/` holds th
 feature, and a design there cites cards – it never decides a system rule.
 
 - **Designing.** Before drawing, read the card for every part the change touches. Save the design in
-  `docs/designs/<functionality>/` and list the cards it builds on, with their status. A part the app
+  `docs/designs/<functionality>/` (or, when the owner asks for the trial, one dated file – see
+  `docs/designs/README.md`) and list the cards it builds on, with their status. A part the app
   needs and no card covers gets a new card marked `proposed`, in the same pull request.
 - **Building.** Use the tokens and the component CSS the cards name. A departure from a card is
   allowed only with a `/* deviates: … */` comment at the site and a row in that card's Exceptions; an
@@ -417,7 +418,8 @@ feature, and a design there cites cards – it never decides a system rule.
 - **Checks.** Design pages are HTML, CSS and images only – no JavaScript. `npm run design -- --check`
   and `npm run lint:css` run in the required `Lint` job; run both before pushing a design change, and
   after a code change to tokens, synced component CSS, icons or a `deviates` marker, regenerate with
-  `npm run design` and commit the result.
+  `npm run design` and commit the result. The `erfana:design` skill (from the erfana plugin, not this repository) has its own
+  `check-design.mjs`; it does not fit this project's page format; these two project checks are the ones that count.
 - **Review.** The design review checks that the change follows every card its design cites, and that
   each deviation is recorded. A screenshot of the changed screen is part of the evidence.
 

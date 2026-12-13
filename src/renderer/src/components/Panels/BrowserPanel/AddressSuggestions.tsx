@@ -7,7 +7,9 @@
  * - {@link useAddressSuggestions} asks main's history (`suggest`) for the
  *   typed text – a newer text wins over an older answer – and holds the
  *   page's still image while the list shows, because the list crosses into
- *   the page area (ADR 0011 decision 3).
+ *   the page area (ADR 0011 decision 3). While the answer for a keystroke is
+ *   on its way the last answer's rows stay, so the list and its picture never
+ *   drop between keystrokes (UAT: the list blinked on every key).
  * - {@link AddressSuggestions} draws the `listbox`; the field stays the
  *   focus (`aria-activedescendant`), so typing never stops. A row is chosen
  *   by click, or by Enter on the row the arrows reached.
@@ -36,8 +38,8 @@ export interface UseAddressSuggestionsOptions {
  * @returns The rows to draw; empty while nothing is typed or the list is waiting for its picture
  */
 export function useAddressSuggestions({ text, still }: UseAddressSuggestionsOptions): SuggestionOption[] {
-  /** Main's newest answer, and the text it answers. */
-  const [answer, setAnswer] = useState<{ text: string; rows: SuggestionOption[] } | null>(null)
+  /** Main's newest history matches for this edit; kept while a newer text's answer is on its way. */
+  const [matches, setMatches] = useState<readonly string[] | null>(null)
   /** The picture under the list is up (or none is needed). */
   const [ready, setReady] = useState(false)
 
@@ -47,18 +49,21 @@ export function useAddressSuggestions({ text, still }: UseAddressSuggestionsOpti
     browserTabGateway
       .suggest(text.trim())
       .then(found => {
-        if (current) setAnswer({ text, rows: suggestionOptions(text, found.rows.map(row => row.url)) })
+        if (current) setMatches(found.rows.map(row => row.url))
       })
       .catch((error: unknown) => {
         logger.warn('Browser address suggestions failed', { error: error instanceof Error ? error.message : String(error) })
-        if (current) setAnswer({ text, rows: suggestionOptions(text, []) })
+        if (current) setMatches([])
       })
     return () => {
       current = false
     }
   }, [text])
 
-  const rows = text !== null && answer?.text === text ? answer.rows : []
+  // The edit ended: its matches go, so the next edit never opens on them (adjusted during render, no effect).
+  if (text === null && matches !== null) setMatches(null)
+  // Rows are built from the current text, so the search row already quotes it while the history answer is pending.
+  const rows = text !== null && matches !== null ? suggestionOptions(text, matches) : []
   const wanted = rows.length > 0
   useEffect(() => {
     if (!wanted || still === undefined) return

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The native surface of the live pick outline (`pickBand.ts`; ADR 0007
- * decision 6, amended 2026-11-05): a borderless, transparent child window
- * of the page's window that holds {@link BAND_STRIP_COUNT} plain `View`s,
- * one per strip, each a solid colour. It has no `webContents`, so no
- * renderer process, no page and no script.
+ * The native surface of the Select mode outline (`pickBand.ts`; ADR 0007
+ * decision 6; issue #507): a borderless, transparent child window of the
+ * page's window that holds {@link BAND_STRIP_COUNT} plain `View`s, one per
+ * strip. The first view is created first, so it sits beneath the others: the
+ * fill, drawn in a translucent `#aarrggbb` colour (`View.setBackgroundColor`
+ * takes one), then the four line strips over it, opaque. It has no
+ * `webContents`, so no renderer process, no page and no script.
  *
  * - **No mouse input.** `setIgnoreMouseEvents(true)` is set before the
  *   window is first shown: Electron documents that "all mouse events
@@ -28,7 +30,7 @@
 import { BaseWindow, View } from 'electron'
 import type { Box } from './pickGeometry'
 import { BAND_STRIP_COUNT, type BandHostEvents, type BandStrip, type BandSurface } from './pickBand'
-import type { OutlinePair } from './pickOutlineColours'
+import type { OutlineColours } from './pickOutlineColours'
 
 /** The window's colour where no strip is: fully transparent (`#AARRGGBB`). */
 const TRANSPARENT = '#00000000'
@@ -74,6 +76,7 @@ export function openBandWindow(parent: BaseWindow, events: BandHostEvents): Band
     title: ''
   })
   window.setIgnoreMouseEvents(true)
+  // Created in strip order: the first view (the fill) is beneath the line strips added after it.
   const views: View[] = []
   for (let i = 0; i < BAND_STRIP_COUNT; i++) {
     const view = new View()
@@ -96,7 +99,7 @@ export function openBandWindow(parent: BaseWindow, events: BandHostEvents): Band
   }
 
   return {
-    draw(next: Box, strips: readonly BandStrip[], colours: OutlinePair): void {
+    draw(next: Box, strips: readonly BandStrip[], colours: OutlineColours): void {
       if (window.isDestroyed()) return
       if (bounds === null || !sameBox(bounds, next)) {
         window.setBounds(next)
@@ -104,8 +107,10 @@ export function openBandWindow(parent: BaseWindow, events: BandHostEvents): Band
       }
       views.forEach((view, i) => {
         const strip = strips[i]
-        if (strip === undefined) return view.setVisible(false)
-        view.setBackgroundColor(colours[strip.tone])
+        // No fill colour (forced colours): the fill's view stays hidden.
+        const colour = strip === undefined ? null : colours[strip.tone]
+        if (strip === undefined || colour === null) return view.setVisible(false)
+        view.setBackgroundColor(colour)
         view.setBounds(strip.rect)
         view.setVisible(true)
       })

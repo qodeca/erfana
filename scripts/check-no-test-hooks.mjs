@@ -5,8 +5,16 @@
 //
 // The hooks are compiled in only by `electron-vite build --mode e2e`; every
 // other build inlines `__ERFANA_TEST_HOOKS__` as `false` and the bundler drops
-// them. Every hook module carries SENTINEL (src/main/testHooks/index.ts), so
-// finding that string in a production build means the hooks shipped.
+// them. The hooks' entry module, src/main/testHooks/index.ts, exports SENTINEL
+// as a string constant (the only place it is code; it rides on the installed
+// hooks object, so the bundler keeps it). A hook module itself – for example
+// devToolsDriver.ts or browserDeviceHook.ts – does not carry it: each is
+// reachable only through index.ts, which the guard tests in
+// src/main/services/browser/cdp/cdpSendCommandGuard.test.ts enforce (no
+// production source imports testHooks/ except index.ts loading loadTestHooks,
+// and loadTestHooks reaches the hooks only by a dynamic import of ./index).
+// So any bundle that carries a hook carries index.ts and the sentinel: finding
+// it in a production build means the hooks shipped.
 //
 // Usage: node scripts/check-no-test-hooks.mjs [path ...]
 //   Each path is a build folder (default `out`, searched recursively, source

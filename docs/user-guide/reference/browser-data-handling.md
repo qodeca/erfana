@@ -10,6 +10,7 @@ This page says what the [built-in browser](built-in-browser.md) stores, who rece
 **On this page**
 
 - [Local files](#local-files)
+- [What a site sees](#what-a-site-sees)
 - [Where data goes](#where-data-goes)
 - [Risks](#risks)
 - [Checklist for client work](#checklist-for-client-work)
@@ -17,6 +18,15 @@ This page says what the [built-in browser](built-in-browser.md) stores, who rece
 ## Local files
 
 A `file://` page you open from the address bar or with **Open in browser tab** gets its folder's storage, such as local storage and IndexedDB, for this run of Erfana only; the storage is gone after a restart. A local page shown in a frame, or reached by a link from a local page, has no storage and runs no module scripts. A local app that needs them should run on a dev server, opened at its `http://localhost` address.
+
+## What a site sees
+
+What a site learns about the browser depends on the tab's page width preset:
+
+- **Full width:** Erfana's normal desktop browser identity – a desktop Chrome user agent (the name a browser gives sites) and the matching client hints (browser details a secure site can ask for). It does not name Erfana or Electron.
+- **Phone and Tablet presets, in portrait or landscape:** the identity of an iPhone 12 Pro or an iPad Mini. Sites get that device's user agent; on secure (`https://`) sites, client hints that say platform iOS and mobile; the device's screen size (turned in landscape) and pixel ratio; and touch support.
+
+Phone and Tablet do not make the tab a real iPhone or iPad. The page still runs in Chromium, Chrome's engine, not in Safari's, so a site that checks for Safari-only features can tell. Two kinds of background script keep the desktop identity at every preset: shared workers (their script request carries the opening tab's identity), and a service worker's own `navigator.userAgent` (its requests carry the identity last set by any tab of its site). The full list of what is and is not emulated is in [Page width presets](built-in-browser.md#page-width-presets).
 
 ## Where data goes
 

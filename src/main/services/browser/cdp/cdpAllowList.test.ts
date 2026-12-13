@@ -1,14 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
-import { allowedMethods, CdpRefusedError, checkCdpCommand, jsonEqual } from './cdpAllowList'
+import { allowedMethods, CdpRefusedError, checkCdpCommand, jsonEqual, type CdpCheckContext } from './cdpAllowList'
+import { PICK_FOCUSED } from './cdpPickFunctions'
 import {
   CDP_PAGE_FUNCTIONS,
+  DEVICE_FACTS_EVALUATE_PARAMS,
+  DEVICE_METRICS_BASE,
+  DEVICE_SCREENSHOT_PARAMS,
+  EMIT_OFF,
+  EMIT_ON,
   ISOLATED_WORLD_NAME,
+  MIN_FIT_SCALE,
   OUTER_HTML_CUT,
+  SAFE_AREA_PARAMS,
+  TOUCH_OFF,
+  TOUCH_ON,
+  deviceFactsEvaluateParams,
+  deviceMetricsParams,
   pickOutlineParams
 } from './cdpPinned'
-import { currentBrowserUserAgentOverride } from '../site/browserUserAgent'
+import { TOP_TARGET } from './cdpTypes'
+import { currentBrowserUserAgentOverride, presentedIdentity } from '../site/browserUserAgent'
 
 function refusal(fn: () => unknown): CdpRefusedError {
   try {
@@ -41,7 +54,13 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
       'Debugger.enable',
       'Debugger.pause',
       'Debugger.resume',
+      'Emulation.clearDeviceMetricsOverride',
+      'Emulation.resetPageScaleFactor',
+      'Emulation.setDeviceMetricsOverride',
+      'Emulation.setEmitTouchEventsForMouse',
       'Emulation.setFocusEmulationEnabled',
+      'Emulation.setSafeAreaInsetsOverride',
+      'Emulation.setTouchEmulationEnabled',
       'Emulation.setUserAgentOverride',
       'Log.disable',
       'Log.enable',
@@ -52,6 +71,7 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
       'Overlay.enable',
       'Overlay.hideHighlight',
       'Overlay.highlightQuad',
+      'Page.captureScreenshot',
       'Page.createIsolatedWorld',
       'Page.enable',
       'Page.getFrameTree',
@@ -163,6 +183,16 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
       ).toBeTruthy()
     })
 
+    it('accepts the keyboard start read (PICK_FOCUSED, plan D29) with the predicates unchanged, on a tab only', () => {
+      const focused = { functionDeclaration: PICK_FOCUSED.source, objectId: 'obj-doc', throwOnSideEffect: true, returnByValue: false, silent: true, objectGroup: 'erfana-pick', userGesture: false, awaitPromise: false }
+      expect(checkCdpCommand('tab', 'Runtime.callFunctionOn', focused)).toEqual(focused)
+      expect(refusal(() => checkCdpCommand('tab', 'Runtime.callFunctionOn', { ...focused, throwOnSideEffect: false })).rule).toBe('parameter throwOnSideEffect')
+      expect(() => checkCdpCommand('popup', 'Runtime.callFunctionOn', focused)).toThrow(CdpRefusedError)
+      // The reads around it go through the rules that were already there.
+      expect(checkCdpCommand('tab', 'DOM.getDocument', { depth: 0 })).toEqual({ depth: 0 })
+      expect(checkCdpCommand('tab', 'DOM.describeNode', { objectId: 'obj-focused' })).toEqual({ objectId: 'obj-focused' })
+    })
+
     it('every registered function is frozen and carries a side-effect flag', () => {
       expect(Object.isFrozen(CDP_PAGE_FUNCTIONS)).toBe(true)
       for (const fn of CDP_PAGE_FUNCTIONS) {
@@ -217,6 +247,11 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
   it('accepts only the outline-only highlight: no fill, one quad, an RGBA outline (Q2)', () => {
     const square = [10, 10, 110, 10, 110, 40, 10, 40]
     expect(checkCdpCommand('tab', 'Overlay.highlightQuad', pickOutlineParams(square))).toBeTruthy()
+    // #507: the fallback's outline is now the violet-active line; the unchanged predicates still accept it, with no fill.
+    expect(pickOutlineParams(square).outlineColor).toEqual({ r: 118, g: 128, b: 255, a: 1 })
+    expect(pickOutlineParams(square).color).toEqual({ r: 0, g: 0, b: 0, a: 0 })
+    // The Select fill is not allowed through the engine: a translucent violet `color` is refused.
+    expect(() => checkCdpCommand('tab', 'Overlay.highlightQuad', { ...pickOutlineParams(square), color: { r: 160, g: 168, b: 255, a: 0.2 } })).toThrow(CdpRefusedError)
     const forced = pickOutlineParams(square, { r: 0, g: 120, b: 215, a: 1 })
     expect(checkCdpCommand('tab', 'Overlay.highlightQuad', forced)).toBeTruthy()
     const outline = pickOutlineParams(square)
@@ -298,5 +333,273 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
     expect(jsonEqual([1], { 0: 1 })).toBe(false)
     expect(jsonEqual({ a: 1, b: 2 }, { a: 1, c: 2 })).toBe(false)
     expect(jsonEqual(1, '1')).toBe(false)
+  })
+})
+
+/** A child target's session key (a frame or a worker). */
+const CHILD = 'child-session-1'
+/** A session whose only recorded Erfana isolated world is context 7. */
+const ERFANA_WORLD_7: CdpCheckContext = { isErfanaWorld: (id) => id === 7 }
+
+describe('cdpAllowList – device emulation (#499, 025-NFR-001)', () => {
+  describe('device emulation params are pinned', () => {
+    it.each(['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'] as const)('accepts the %s metrics exactly, at scales 1, 0.5 and the floor', profile => {
+      for (const scale of [1, 0.5, MIN_FIT_SCALE]) {
+        const params = deviceMetricsParams(profile, scale)
+        expect(checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', params)).toEqual(params)
+      }
+    })
+
+    it.each([
+      ['a scale below the floor', { scale: 0.0499 }, 'parameter scale'],
+      ['a zero scale', { scale: 0 }, 'parameter scale'],
+      ['a scale above 1', { scale: 1.0001 }, 'parameter scale'],
+      ['a scale given as a string', { scale: '0.5' }, 'parameter scale'],
+      ['an extra key', { scale: 0.5, fitWindow: true }, 'pinned parameters'],
+      ['a changed width', { scale: 0.5, width: 391 }, 'pinned parameters'],
+      ['a changed pixel ratio', { scale: 0.5, deviceScaleFactor: 2 }, 'pinned parameters'],
+      ['mobile false', { scale: 0.5, mobile: false }, 'pinned parameters'],
+      ['dontSetVisibleSize false', { scale: 0.5, dontSetVisibleSize: false }, 'pinned parameters'],
+      ['a landscape orientation', { scale: 0.5, screenOrientation: { type: 'landscapePrimary', angle: 90 } }, 'pinned parameters'],
+      ["the tablet's width on the phone's metrics", { scale: 0.5, width: DEVICE_METRICS_BASE.tablet.width }, 'pinned parameters']
+    ])('refuses %s', (_name, change, rule) => {
+      const params = { ...DEVICE_METRICS_BASE.phone, ...change }
+      expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', params)).rule).toBe(rule)
+    })
+
+    it.each([
+      ['a landscape size with the portrait orientation', { screenOrientation: { type: 'portraitPrimary', angle: 0 } }, 'pinned parameters'],
+      ['the landscape orientation at angle 270', { screenOrientation: { type: 'landscapePrimary', angle: 270 } }, 'pinned parameters'],
+      ['landscapeSecondary', { screenOrientation: { type: 'landscapeSecondary', angle: 90 } }, 'pinned parameters'],
+      ['an unswapped screen', { screenWidth: 390, screenHeight: 844 }, 'pinned parameters'],
+      ["the tablet's landscape size on the phone's", { width: 1024, height: 768, screenWidth: 1024, screenHeight: 768 }, 'pinned parameters'],
+      ['a scale below the floor', { scale: 0.0499 }, 'parameter scale']
+    ])('refuses Phone landscape with %s', (_name, change, rule) => {
+      const params = { ...deviceMetricsParams('phoneLandscape', 0.5), ...change }
+      expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', params)).rule).toBe(rule)
+    })
+
+    it('refuses Tablet landscape at the phone pixel ratio, and a landscape base on a child target', () => {
+      const ratio3 = { ...deviceMetricsParams('tabletLandscape', 0.5), deviceScaleFactor: 3 }
+      expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', ratio3)).rule).toBe('pinned parameters')
+      for (const profile of ['phoneLandscape', 'tabletLandscape'] as const) {
+        expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', deviceMetricsParams(profile, 0.5), CHILD)).rule).toBe(
+          'top target only'
+        )
+      }
+    })
+
+    it('refuses a missing or non-finite scale', () => {
+      expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', DEVICE_METRICS_BASE.phone)).rule).toBe(
+        'parameter scale'
+      )
+      for (const scale of [Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(
+          refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', { ...DEVICE_METRICS_BASE.phone, scale })).rule
+        ).toBe('parameters are not plain JSON')
+      }
+    })
+
+    it('pins touch and mouse-as-touch to on or off, on any frame target', () => {
+      for (const params of [TOUCH_ON, TOUCH_OFF]) {
+        expect(checkCdpCommand('tab', 'Emulation.setTouchEmulationEnabled', params, CHILD)).toEqual(params)
+      }
+      for (const params of [EMIT_ON, EMIT_OFF]) {
+        expect(checkCdpCommand('tab', 'Emulation.setEmitTouchEventsForMouse', params, CHILD)).toEqual(params)
+      }
+      for (const params of [{ enabled: true, maxTouchPoints: 5 }, { enabled: true }, { enabled: false, maxTouchPoints: 1 }, {}]) {
+        expect(refusal(() => checkCdpCommand('tab', 'Emulation.setTouchEmulationEnabled', params)).rule).toBe('pinned parameters')
+      }
+      for (const params of [{ enabled: true, configuration: 'desktop' }, { enabled: true }, { enabled: 'yes' }]) {
+        expect(refusal(() => checkCdpCommand('tab', 'Emulation.setEmitTouchEventsForMouse', params)).rule).toBe('pinned parameters')
+      }
+    })
+
+    it('pins the safe-area override to no insets', () => {
+      expect(checkCdpCommand('tab', 'Emulation.setSafeAreaInsetsOverride', SAFE_AREA_PARAMS)).toEqual({ insets: {} })
+      for (const params of [{ insets: { top: 20 } }, {}, { insets: {}, extra: 1 }]) {
+        expect(refusal(() => checkCdpCommand('tab', 'Emulation.setSafeAreaInsetsOverride', params)).rule).toBe('pinned parameters')
+      }
+    })
+
+    it('takes no parameter on the metrics clear and the page-scale reset', () => {
+      for (const method of ['Emulation.clearDeviceMetricsOverride', 'Emulation.resetPageScaleFactor']) {
+        expect(checkCdpCommand('tab', method)).toEqual({})
+        expect(refusal(() => checkCdpCommand('tab', method, { scale: 1 })).rule).toBe('unexpected parameter scale')
+      }
+    })
+  })
+
+  describe('the device-facts read', () => {
+    it('accepts the pinned read in a recorded Erfana isolated world on the top target', () => {
+      expect(checkCdpCommand('tab', 'Runtime.evaluate', deviceFactsEvaluateParams(7), TOP_TARGET, ERFANA_WORLD_7)).toEqual({
+        ...DEVICE_FACTS_EVALUATE_PARAMS,
+        contextId: 7
+      })
+    })
+
+    it('SEC-3 refuses any other context: one the session did not record, or with no session context at all', () => {
+      expect(refusal(() => checkCdpCommand('tab', 'Runtime.evaluate', deviceFactsEvaluateParams(8), TOP_TARGET, ERFANA_WORLD_7)).rule).toBe(
+        'not an Erfana isolated world'
+      )
+      expect(refusal(() => checkCdpCommand('tab', 'Runtime.evaluate', deviceFactsEvaluateParams(7), TOP_TARGET)).rule).toBe(
+        'not an Erfana isolated world'
+      )
+    })
+
+    it.each([
+      ['without a context', { ...DEVICE_FACTS_EVALUATE_PARAMS }],
+      ['with a fractional context', { ...DEVICE_FACTS_EVALUATE_PARAMS, contextId: 1.5 }],
+      ['with a context given as a string', { ...DEVICE_FACTS_EVALUATE_PARAMS, contextId: '7' }],
+      ['awaiting a promise', { ...DEVICE_FACTS_EVALUATE_PARAMS, awaitPromise: true, contextId: 7 }],
+      ['with a changed expression', { ...DEVICE_FACTS_EVALUATE_PARAMS, expression: 'document.cookie', contextId: 7 }],
+      ['with the command-line API', { ...DEVICE_FACTS_EVALUATE_PARAMS, includeCommandLineAPI: true, contextId: 7 }],
+      ['as the hang probe with a context', { expression: '0', returnByValue: true, silent: true, contextId: 7 }]
+    ])('refuses it %s', (_name, params) => {
+      expect(refusal(() => checkCdpCommand('tab', 'Runtime.evaluate', params)).rule).toBe('pinned parameters')
+    })
+
+    it('is refused on a popup, which keeps the hang probe only', () => {
+      expect(refusal(() => checkCdpCommand('popup', 'Runtime.evaluate', deviceFactsEvaluateParams(7))).rule).toBe('pinned parameters')
+      expect(checkCdpCommand('popup', 'Runtime.evaluate', { expression: '0', returnByValue: true, silent: true })).toBeTruthy()
+    })
+  })
+
+  describe('UA override is one of 3 identities', () => {
+    it.each(['Emulation.setUserAgentOverride', 'Network.setUserAgentOverride'])('%s on a tab: desktop, phone or tablet, on any target', method => {
+      for (const id of ['desktop', 'phone', 'tablet'] as const) {
+        const identity = presentedIdentity(id)
+        expect(checkCdpCommand('tab', method, identity)).toEqual(identity)
+        expect(checkCdpCommand('tab', method, identity, CHILD)).toEqual(identity)
+      }
+    })
+
+    it('refuses a fourth identity and every mix of two', () => {
+      const phone = presentedIdentity('phone')
+      const desktop = currentBrowserUserAgentOverride()
+      for (const params of [
+        { ...phone, userAgent: phone.userAgent.replace('iPhone OS 18_5', 'iPhone OS 17_0') },
+        { ...desktop, userAgentMetadata: phone.userAgentMetadata },
+        { ...phone, userAgentMetadata: { ...phone.userAgentMetadata, model: 'iPad' } },
+        { ...phone, userAgentMetadata: { ...phone.userAgentMetadata, brands: [{ brand: 'Electron', version: '44' }] } },
+        { userAgent: phone.userAgent },
+        { userAgent: '' }
+      ]) {
+        expect(refusal(() => checkCdpCommand('tab', 'Emulation.setUserAgentOverride', params)).rule).toBe('pinned parameters')
+      }
+    })
+  })
+
+  describe('top-only methods refuse child targets', () => {
+    it.each([
+      ['Emulation.setDeviceMetricsOverride', deviceMetricsParams('phone', 0.5)],
+      ['Emulation.clearDeviceMetricsOverride', undefined],
+      ['Emulation.resetPageScaleFactor', undefined],
+      ['Emulation.setSafeAreaInsetsOverride', SAFE_AREA_PARAMS],
+      ['Runtime.evaluate', deviceFactsEvaluateParams(7)],
+      ['Page.captureScreenshot', DEVICE_SCREENSHOT_PARAMS]
+    ] as const)('%s', (method, params) => {
+      expect(checkCdpCommand('tab', method, params, TOP_TARGET, ERFANA_WORLD_7)).toBeTruthy()
+      expect(refusal(() => checkCdpCommand('tab', method, params, CHILD, ERFANA_WORLD_7)).rule).toBe('top target only')
+    })
+
+    it('#499 pins the device screenshot to a PNG with no clip, no beyond-viewport capture and no other format', () => {
+      for (const params of [
+        { format: 'jpeg' },
+        { format: 'png', clip: { x: 0, y: 0, width: 10, height: 10, scale: 1 } },
+        { format: 'png', captureBeyondViewport: true },
+        { format: 'png', fromSurface: false },
+        { format: 'png', quality: 50 },
+        {}
+      ]) {
+        expect(refusal(() => checkCdpCommand('tab', 'Page.captureScreenshot', params, TOP_TARGET)).rule).toBe('pinned parameters')
+      }
+      expect(refusal(() => checkCdpCommand('popup', 'Page.captureScreenshot', DEVICE_SCREENSHOT_PARAMS)).rule).toBe('not allowed for the popup kind')
+    })
+
+    it('still checks the params of a top-only method before its target', () => {
+      expect(refusal(() => checkCdpCommand('tab', 'Emulation.setDeviceMetricsOverride', deviceMetricsParams('phone', 0.01), TOP_TARGET)).rule).toBe(
+        'parameter scale'
+      )
+    })
+  })
+
+  describe('popups get no device commands', () => {
+    it.each([
+      'Emulation.setDeviceMetricsOverride',
+      'Emulation.clearDeviceMetricsOverride',
+      'Emulation.resetPageScaleFactor',
+      'Emulation.setTouchEmulationEnabled',
+      'Emulation.setEmitTouchEventsForMouse',
+      'Emulation.setSafeAreaInsetsOverride'
+    ])('refuses %s', method => {
+      expect(refusal(() => checkCdpCommand('popup', method, {})).rule).toBe('not allowed for the popup kind')
+    })
+
+    it.each(['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'] as const)('refuses the %s metrics from a popup', profile => {
+      expect(refusal(() => checkCdpCommand('popup', 'Emulation.setDeviceMetricsOverride', deviceMetricsParams(profile, 0.5))).rule).toBe(
+        'not allowed for the popup kind'
+      )
+    })
+
+    it.each(['Emulation.setUserAgentOverride', 'Network.setUserAgentOverride'])('%s on a popup: the desktop identity only', method => {
+      expect(checkCdpCommand('popup', method, presentedIdentity('desktop'))).toBeTruthy()
+      for (const id of ['phone', 'tablet'] as const) {
+        expect(refusal(() => checkCdpCommand('popup', method, presentedIdentity(id))).rule).toBe('pinned parameters')
+      }
+    })
+  })
+})
+
+describe('cdpPinned – the device values (#499)', () => {
+  it('builds each profile\'s metrics from the profile, frozen, with the floor at 0.05', () => {
+    expect(MIN_FIT_SCALE).toBe(0.05)
+    expect(DEVICE_METRICS_BASE.phone).toEqual({
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 3,
+      mobile: true,
+      screenWidth: 390,
+      screenHeight: 844,
+      positionX: 0,
+      positionY: 0,
+      dontSetVisibleSize: true,
+      screenOrientation: { type: 'portraitPrimary', angle: 0 }
+    })
+    expect(DEVICE_METRICS_BASE.tablet).toMatchObject({ width: 768, height: 1024, deviceScaleFactor: 2, screenWidth: 768, screenHeight: 1024 })
+    expect(DEVICE_METRICS_BASE.phoneLandscape).toEqual({
+      ...DEVICE_METRICS_BASE.phone,
+      width: 844,
+      height: 390,
+      screenWidth: 844,
+      screenHeight: 390,
+      screenOrientation: { type: 'landscapePrimary', angle: 90 }
+    })
+    expect(DEVICE_METRICS_BASE.tabletLandscape).toEqual({
+      ...DEVICE_METRICS_BASE.tablet,
+      width: 1024,
+      height: 768,
+      screenWidth: 1024,
+      screenHeight: 768,
+      screenOrientation: { type: 'landscapePrimary', angle: 90 }
+    })
+    expect(Object.keys(DEVICE_METRICS_BASE)).toEqual(['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'])
+    for (const base of Object.values(DEVICE_METRICS_BASE)) {
+      // Exactly the ten pinned keys; the allow-list adds the scale only.
+      expect(Object.keys(base).sort()).toEqual(
+        ['deviceScaleFactor', 'dontSetVisibleSize', 'height', 'mobile', 'positionX', 'positionY', 'screenHeight', 'screenOrientation', 'screenWidth', 'width'].sort()
+      )
+      expect(Object.isFrozen(base)).toBe(true)
+      expect(Object.isFrozen(base.screenOrientation)).toBe(true)
+    }
+    expect(deviceMetricsParams('tablet', 0.5)).toEqual({ ...DEVICE_METRICS_BASE.tablet, scale: 0.5 })
+  })
+
+  it('pins the touch, safe-area and facts values, frozen', () => {
+    expect([TOUCH_ON, TOUCH_OFF, EMIT_ON, EMIT_OFF, SAFE_AREA_PARAMS, DEVICE_FACTS_EVALUATE_PARAMS].every(Object.isFrozen)).toBe(true)
+    expect(TOUCH_ON).toEqual({ enabled: true, maxTouchPoints: 1 })
+    expect(EMIT_ON).toEqual({ enabled: true, configuration: 'mobile' })
+    expect(DEVICE_FACTS_EVALUATE_PARAMS).toMatchObject({ returnByValue: true, awaitPromise: false, silent: true })
+    expect(Object.isFrozen(deviceFactsEvaluateParams(3))).toBe(true)
   })
 })

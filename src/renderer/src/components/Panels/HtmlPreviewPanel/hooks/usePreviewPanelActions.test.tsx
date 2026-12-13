@@ -151,3 +151,29 @@ describe('usePreviewPanelActions – open as source after a same-tab move', () =
     })
   })
 })
+
+describe('usePreviewPanelActions – the failed banner\'s Reload (QG-9 F7)', () => {
+  it('ends Select mode first, then reloads the page', () => {
+    const order: string[] = []
+    const reload = vi.fn(async (_panelId: string) => void order.push('reload'))
+    ;(window as unknown as { api: unknown }).api = {
+      preview: { onForwardedShortcut: vi.fn(() => () => {}), reload }
+    }
+    const onReload = vi.fn(() => void order.push('endSelectMode'))
+    const { result } = renderHook(() =>
+      usePreviewPanelActions({
+        panelId: 'preview-1',
+        filePath: '/proj/page.html',
+        api: { close: vi.fn() },
+        containerApi: {} as DockviewApi,
+        searchProvider: { clearHighlights: vi.fn() },
+        chipRef: { current: null },
+        onReload
+      })
+    )
+    act(() => result.current.failedBanner.onAction())
+    expect(order).toEqual(['endSelectMode', 'reload'])
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(reload.mock.calls[0]?.[0]).toBe('preview-1')
+  })
+})

@@ -47,3 +47,38 @@ describe('ContextMenu.css: disabled beats danger', () => {
     }
   })
 })
+
+/**
+ * An item with a reason line is as wide as its widest line (UAT: the Page width
+ * menu was ~545px for ~340px of content). A wrapping flex row sizes itself as if
+ * the reason sat on the label's line, so the menu grew to label + reason; a grid
+ * takes the wider of the two. jsdom does not lay out, so the guard reads the rules.
+ */
+describe('ContextMenu.css: a reason line never widens the menu', () => {
+  const body = (selector: string): string => RULES[lastIndexOf(selector)]?.body ?? ''
+
+  it('lays a described item out as a grid of icon, label, shortcut and check columns', () => {
+    const item = body('.context-menu-item--described')
+    expect(declared(item, 'display')).toBe('grid')
+    expect(declared(item, 'grid-template-columns')).toBe('auto 1fr auto auto')
+    expect(declared(item, 'flex-wrap'), 'a wrapping flex row adds the reason to the first line').toBeNull()
+    expect(declared(body('.context-menu-item--described > .context-menu-icon'), 'grid-column')).toBe('1')
+    expect(declared(body('.context-menu-item--described > .context-menu-label'), 'grid-column')).toBe('2')
+    expect(declared(body('.context-menu-item--described > .context-menu-shortcut'), 'grid-column')).toBe('3')
+    expect(declared(body('.context-menu-item--described > .context-menu-check'), 'grid-column')).toBe('4')
+  })
+
+  it('puts the reason on its own row under the label, wrapping, with no flex basis', () => {
+    const reason = body('.context-menu-reason')
+    expect(declared(reason, 'grid-column')).toBe('2 / -1')
+    expect(declared(reason, 'grid-row')).toBe('2')
+    expect(declared(reason, 'white-space')).toBe('normal')
+    expect(declared(reason, 'flex')).toBeNull()
+  })
+
+  it('sets no width on the menu or an item that content would not', () => {
+    for (const selector of ['.context-menu', '.context-menu-item', '.context-menu-item--described', '.context-menu-reason']) {
+      expect(declared(body(selector), 'width'), selector).toBeNull()
+    }
+  })
+})

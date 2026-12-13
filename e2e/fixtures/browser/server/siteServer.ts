@@ -11,12 +11,20 @@
  * `{{origin <site> <http|https> [host]}}` with that site's origin, for example
  * `{{origin static http other.test}}` → `http://other.test:54321`. An unknown
  * site answers 500 naming the token, so a typo fails loudly.
+ *
+ * **Request log.** Each entry keeps only the headers a browser identity shows
+ * in (#499): `user-agent` and every `sec-ch-ua*` client hint – no cookie, no
+ * other header. A WebSocket handshake to `/__ws` is logged the same way
+ * (`websocket: true`), then answered and closed at once; any other upgrade is
+ * dropped.
  */
 
+import { createHash } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as https from 'node:https'
 import type { AddressInfo } from 'node:net'
+import type { Duplex } from 'node:stream'
 import * as path from 'node:path'
 import type { SecureContextOptions } from 'node:tls'
 
@@ -49,6 +57,20 @@ export interface RecordedRequest {
   readonly path: string
   /** `Date.now()` on arrival. */
   readonly at: number
+  /** The identity headers only: `user-agent` and `sec-ch-ua*`, lower-case names. */
+  readonly headers: Readonly<Record<string, string>>
+  /** True for a WebSocket handshake (`/__ws`). */
+  readonly websocket?: true
+}
+
+/** The headers {@link RecordedRequest.headers} keeps. */
+export function identityHeaders(headers: http.IncomingHttpHeaders): Record<string, string> {
+  const kept: Record<string, string> = {}
+  for (const [name, value] of Object.entries(headers)) {
+    if (typeof value !== 'string') continue
+    if (name === 'user-agent' || name.startsWith('sec-ch-ua')) kept[name] = value
+  }
+  return kept
 }
 
 /** Resolves `{{origin <site> <scheme> [host]}}`; undefined for an unknown site. */
@@ -162,13 +184,50 @@ export function createSiteListener(
       host: ctx.host,
       method: req.method ?? 'GET',
       path: req.url ?? '/',
-      at: Date.now()
+      at: Date.now(),
+      headers: identityHeaders(req.headers)
     })
     void route(ctx, options).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error)
       if (!res.headersSent) sendText(res, 500, message, 'text/plain; charset=utf-8')
       else res.destroy()
     })
+  }
+}
+
+/** The WebSocket handshake answer (RFC 6455 § 4.2.2). */
+const WEBSOCKET_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+/** A close frame with no status: FIN + opcode 8, zero length. */
+const WEBSOCKET_CLOSE_FRAME = Buffer.from([0x88, 0x00])
+
+/** The upgrade listener for one site: logs a `/__ws` handshake, accepts it and closes at once. */
+export function createUpgradeListener(
+  options: Pick<SiteOptions, 'name' | 'log'>,
+  scheme: Scheme
+): (req: http.IncomingMessage, socket: Duplex) => void {
+  return (req, socket) => {
+    const url = new URL(req.url ?? '/', `${scheme}://${req.headers.host ?? 'invalid.test'}`)
+    const key = req.headers['sec-websocket-key']
+    if (url.pathname !== '/__ws' || typeof key !== 'string' || req.headers.upgrade?.toLowerCase() !== 'websocket') {
+      socket.destroy()
+      return
+    }
+    options.log.push({
+      site: options.name,
+      scheme,
+      host: url.hostname.toLowerCase(),
+      method: req.method ?? 'GET',
+      path: req.url ?? '/',
+      at: Date.now(),
+      headers: identityHeaders(req.headers),
+      websocket: true
+    })
+    const accept = createHash('sha1').update(key + WEBSOCKET_GUID).digest('base64')
+    socket.write(
+      'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' + `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    )
+    // Closed from this side at once, so closing the server never waits on the browser.
+    socket.end(WEBSOCKET_CLOSE_FRAME, () => socket.destroy())
   }
 }
 
@@ -185,12 +244,17 @@ export interface ListeningServer {
   readonly port: number
 }
 
-/** Starts an HTTP server, or an HTTPS one when `tls` is given, on an OS-assigned loopback port. */
+/**
+ * Starts an HTTP server, or an HTTPS one when `tls` is given, on an
+ * OS-assigned loopback port; `upgrade` answers WebSocket handshakes.
+ */
 export async function listen(
   listener: (req: http.IncomingMessage, res: http.ServerResponse) => void,
-  tls?: SecureContextOptions
+  tls?: SecureContextOptions,
+  upgrade?: (req: http.IncomingMessage, socket: Duplex) => void
 ): Promise<ListeningServer> {
   const server = tls ? https.createServer(tls, listener) : http.createServer(listener)
+  if (upgrade) server.on('upgrade', upgrade)
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(0, '127.0.0.1', () => resolve())

@@ -1,4 +1,4 @@
-<!-- @card group="Patterns" name="Element picker" subtitle="Pointing at one element on a page Erfana does not own – outline, label, picked look, flash and mode frame" status="proposed" reviewed="never" answers="Highlight an element on a third-party page; Label a picked element; Show that pick mode is on" -->
+<!-- @card group="Patterns" name="Element picker" subtitle="Pointing at one element in Select mode – the violet outline and fill, the dashed page frame, the shared menu and dialog, and the keys – in the browser and both previews" status="proposed" reviewed="never" answers="Highlight an element on a third-party page; Label a picked element; Show that Select mode is on" -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 <!DOCTYPE html>
@@ -26,6 +26,9 @@
   .pk-anchor > .erf-picker-label.pk-below { inset-block-end: auto; inset-block-start: calc(100% + var(--border-width-thick)); }
   .pk-anchor > .erf-picker-label.pk-inside { inset-block-end: auto; inset-block-start: var(--border-width-thick); inset-inline-start: var(--border-width-thick); }
   .pk-block { display: block; }
+  .pk-anchor > .pk-sel { inset: 0; }
+  .pk-page--mid { background: var(--color-gray-500); }
+  .pk-forced .pk-sel--forced { outline-color: Highlight; background: none; }
   /* A stand-in for a pick-owned surface: the floating surface's look, placed beside the outline. */
   .pk-owned-stage { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
   .pk-owned-stage > .ds-foreign-page__heading { flex: 1 0 100%; }
@@ -65,12 +68,39 @@
 <h1>Element picker</h1>
 <p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
 <p class="ds-lede" id="decision">
-  Pointing at one element on a page Erfana does not own looks the same wherever it happens: a <strong>two-tone
-  outline</strong> on the element’s border box (a 2px accent ring with a 1px ink line on both sides), a
-  <strong>label</strong> on ink naming <code>tag#id.classes</code> then the size, a light fill for the element that was
-  <strong>picked</strong>, a <strong>static flash</strong> after a send, and a <strong>mode frame</strong> that says the
-  keys belong to the picker. The parts are in <a href="picker.css">picker.css</a>; where they go is the component’s job.
+  <strong>Select mode</strong> (#507) is one way to point at an element in the built-in browser, the Markdown preview and the HTML
+  preview, and it looks the same in all three: a <strong>2px <code>--color-brand-violet-active</code> line just outside the element’s
+  border box with a <code>--color-brand-violet-muted</code> fill</strong> over it (<code>.erf-select-outline</code>); in the browser a
+  <strong>2px dashed violet-active page frame</strong> (<code>.erf-select-frame</code>, dotted while focus is outside the tab); the
+  default arrow cursor; <strong>no flash after a send</strong>; and the shared <strong>Menu</strong> and prompt <strong>Dialog</strong> as the
+  surfaces that answer the pick. The parts are in <a href="picker.css">picker.css</a>; where they go is the component’s job. The
+  sections marked <em>history</em> below record the two-tone outline, the lime frame and the flash that Select mode replaces.
 </p>
+
+<h2 id="select">Select mode: outline, fill and frame</h2>
+<p class="ds-muted">One look in three tabs (owner decision, 2026-12-12). The line sits outside the border box (CSS <code>outline</code> at offset 0, or
+the browser’s band strips 2 DIP outside the box), so the element’s own edge stays visible; the fill covers the box, so the element is marked
+even where the line is weak. The line stays 2 screen pixels at any zoom: the browser band is in DIP, the HTML preview divides by its zoom
+factor, the Markdown preview has no page zoom. In forced colours the line is <code>Highlight</code> and the fill goes.</p>
+<div class="ds-frames">
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-select-outline pk-sel"></span></span></div></div>
+    <figcaption><strong>White page</strong> – the line carries the edge: <span data-contrast="--color-brand-violet-active on --color-white" data-min="3" data-result="pass">3.33:1 · pass</span>.</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page ds-foreign-page--dark"><p class="ds-foreign-page__heading">Release notes</p><span class="pk-anchor"><span class="pk-btn pk-btn--ink">Download</span><span class="erf-select-outline pk-sel"></span></span></div></div>
+    <figcaption><strong>Black page</strong> – <span data-contrast="--color-brand-violet-active on --color-brand-black" data-min="3" data-result="pass">5.54:1 · pass</span>.</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page ds-foreign-page--accent"><p class="ds-foreign-page__heading">Members</p><span class="pk-anchor"><span class="pk-btn pk-btn--ink">Join</span><span class="erf-select-outline pk-sel"></span></span></div></div>
+    <figcaption><strong>A page in the brand violet</strong> – the line nearly vanishes; the fill and the element’s own edge still mark it. Accepted loss (Contrast).</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page pk-page--mid"><p class="ds-foreign-page__heading">Programme</p><span class="pk-anchor"><span class="pk-btn">Register</span><span class="erf-select-outline pk-sel"></span></span></div></div>
+    <figcaption><strong>Mid-tone page</strong> – the line is below 3:1 here too. Accepted loss, recorded as debt (#507 plan M15).</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page erf-select-frame"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-select-outline pk-sel"></span></span></div></div>
+    <figcaption><strong>Browser, Select mode, page focused</strong> – <code>.erf-select-frame</code>: dashed, in the Focus card’s gutter and offset, so it never reads as the solid page ring and the page never resizes.</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page erf-select-frame erf-select-frame--away"><p class="ds-foreign-page__heading">Open day 2026</p><p class="ds-foreign-page__body">Keys go to the terminal; Select mode is still on.</p></div></div>
+    <figcaption><strong>Browser, focus outside the tab</strong> – dotted. The status bar says “Select mode · click the page to continue”.</figcaption></figure>
+  <figure class="ds-frame"><div class="pk-area pk-forced" aria-hidden="true"><div class="pk-page erf-select-frame"><span class="pk-anchor pk-block"><span class="pk-img"></span><span class="erf-select-outline pk-sel pk-sel--forced"></span></span></div></div>
+    <figcaption><strong>Forced colours</strong> – the line in <code>Highlight</code>, no fill; the frame keeps its dash in <code>Highlight</code>.</figcaption></figure>
+</div>
+<p class="ds-muted"><strong>Where the label goes.</strong> The element’s label (<code>tag#id.classes W × H</code>) is no longer drawn on the page in Select
+mode: the browser shows it in its status bar (Status bar card), the previews name the target in their mode label (“Select mode ·
+List item, line 14 · Esc to leave”). The <code>.erf-picker-label</code> part below stays for the comment overlay’s decided screen.</p>
 
 <div class="ds-note">
   <strong>Why a pattern card now.</strong> These rules live today in one decided feature screen, the HTML preview’s
@@ -84,7 +114,8 @@
   owner decision OD-2, 2026-11-01), and the Focus card's Exceptions now record it.
 </div>
 
-<h2 id="outline">Outline and label on any page colour</h2>
+<h2 id="outline">History: the two-tone outline and label</h2>
+<p class="ds-muted"><strong>History.</strong> Replaced for picking by Select mode (above). Kept because the HTML preview’s decided comment-overlay screen and the browser’s earlier screens still draw it.</p>
 <div class="ds-frames">
   <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-picker-outline"></span><span class="erf-picker-label"><span class="erf-picker-label__tag">button</span>.cta<span class="erf-picker-label__size">176 × 32</span></span></span></div></div>
     <figcaption><strong>Light page</strong> – on white the ink lines carry the edge; the label sits above the element’s top-left.</figcaption></figure>
@@ -104,7 +135,8 @@
     <figcaption><strong>Partly visible</strong> – the outline is clipped where the page’s viewport ends; the label sticks to the visible top-left.</figcaption></figure>
 </div>
 
-<h2 id="browser-outline">The browser’s outline: ink and paper</h2>
+<h2 id="browser-outline">History: the browser’s ink-and-paper outline</h2>
+<p class="ds-muted"><strong>History.</strong> Replaced by the Select mode outline (#507); the browser band now draws the violet-active line and fill.</p>
 <p class="ds-muted">Proposed with the owner’s decision of 2026-11-05 (ADR 0007 decision 6, amended). The built-in browser draws <code>.erf-picker-outline--paper</code>: the same shape, with the 2px line in <code>--color-white</code> instead of the accent – 1px ink, 2px paper, 1px ink. One tone always clears 3:1 against the page, because ink and paper are far more than 9:1 apart (Contrast below). Erfana draws it both live – on a click-through native surface over the page, never inside it and never in the page’s screenshot – and on the still image, so the two look identical. The HTML preview’s comment overlay keeps the accent ring of its decided screen.</p>
 <div class="ds-frames">
   <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-picker-outline erf-picker-outline--paper"></span></span></div></div>
@@ -117,7 +149,8 @@
     <figcaption><strong>Picked, on the still image</strong> – the same ink-and-paper outline with the light accent fill.</figcaption></figure>
 </div>
 
-<h2 id="states">Picked, sent, and the mode frame</h2>
+<h2 id="states">History: picked, sent, and the lime mode frame</h2>
+<p class="ds-muted"><strong>History.</strong> Select mode draws no flash after a send – nothing visible appears and the tab’s polite region says “Sent {action} to {terminal}” – and its page frame is the dashed violet <code>.erf-select-frame</code>, not lime. The held element on the still image wears the same <code>.erf-select-outline</code> as the hovered one.</p>
 <div class="ds-frames">
   <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page erf-picker-frame"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-picker-outline erf-picker-outline--selected"></span><span class="erf-picker-label"><span class="erf-picker-label__tag">button</span>.cta<span class="erf-picker-label__size">176 × 32</span></span></span></div></div>
     <figcaption><strong>Picked, on the still image</strong> – the same outline plus a light accent fill, so picked differs from hovered by a fill, not only colour. Drawn by Erfana over the still image, never inside the page.</figcaption></figure>
@@ -136,10 +169,15 @@
 </div>
 
 <h2 id="owned">A surface that answers the pick</h2>
-<p class="ds-muted">Proposed with the browser’s prompt-actions screen. A floating Erfana surface over the still image that answers the reviewer’s own pick – the prompt-actions panel, the instruction dialog – carries <code>.erf-picker-owned</code>: a 2px lime top edge, the pick frame’s colour, so the surface reads as part of pick mode and leaves with it. Its edge on the page is still the floating surface’s own border and shadow; lime does not clear 3:1 on a white page (see Contrast), so the lime is identity, never the boundary. It is not a security signal – a page can paint lime; what the reviewer trusts is the place: over the still image, never inside the page.</p>
+<p class="ds-muted">In Select mode the surfaces that answer the pick are the shared ones: the <a href="../../components/menu/index.html">Menu</a> card’s
+<code>ContextMenu</code> (header and accessible name = the element’s label), and the <a href="../dialog/index.html">Dialog</a> card’s prompt dialog for an
+action that needs an instruction – modal in the previews, in-panel and non-modal in the browser, with the shell guard and the “page reloaded” /
+“page changed” notes as a banner inside it. In the browser both draw over the still image, never inside the page. They carry no lime edge and no
+Select-specific chrome: the place is what the reviewer trusts, and the mode label (“Esc closes the menu”, “Esc or Cancel closes the dialog”) says
+whose they are. The <code>.erf-picker-owned</code> lime edge below is history, drawn only by the browser’s superseded prompt-actions screen.</p>
 <div class="ds-frames">
   <figure class="ds-frame"><div class="pk-area" aria-hidden="true"><div class="pk-page ds-foreign-page erf-picker-frame pk-owned-stage"><p class="ds-foreign-page__heading">Open day 2026</p><span class="pk-anchor"><span class="pk-btn">Show opening hours</span><span class="erf-picker-outline erf-picker-outline--selected"></span></span><span class="pk-owned erf-picker-owned">Explain · Ask… · Change… · Prompt…</span></div></div>
-    <figcaption><strong>Over a white page</strong> – the lime edge marks the surface as pick mode’s; the subtle border and the shadow carry its outline. The real panel is drawn on the browser’s <a href="../../../../designs/browser/prompt-actions.html">prompt-actions screen</a>.</figcaption></figure>
+    <figcaption><strong>History: the lime-edged panel</strong> – superseded by the Select menu (<a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#menu">Select mode screen</a>).</figcaption></figure>
 </div>
 
 <div class="ds-note">
@@ -154,6 +192,12 @@
 <table>
   <thead><tr><th>Part</th><th>Pair</th><th>Ratio</th></tr></thead>
   <tbody>
+    <tr><td>Select line on a white page</td><td><code>--color-brand-violet-active</code> on <code>--color-white</code></td><td data-contrast="--color-brand-violet-active on --color-white" data-min="3" data-result="pass">3.33:1 · pass</td></tr>
+    <tr><td>Select line on a black page</td><td><code>--color-brand-violet-active</code> on <code>--color-brand-black</code></td><td data-contrast="--color-brand-violet-active on --color-brand-black" data-min="3" data-result="pass">5.54:1 · pass</td></tr>
+    <tr><td>Select line on a violet page (accepted loss)</td><td><code>--color-brand-violet-active</code> on <code>--color-accent-primary</code></td><td data-contrast="--color-brand-violet-active on --color-accent-primary" data-min="3" data-result="fail">1.51:1 · fail</td></tr>
+    <tr><td>Select line on a mid-tone page (accepted loss)</td><td><code>--color-brand-violet-active</code> on <code>--color-gray-500</code></td><td data-contrast="--color-brand-violet-active on --color-gray-500" data-min="3" data-result="fail">1.10:1 · fail</td></tr>
+    <tr><td>Select line against its own fill on white (measured)</td><td><code>--color-brand-violet-active</code> on <code>--color-brand-violet-muted</code> over <code>--color-white</code></td><td data-contrast="--color-brand-violet-active on --color-brand-violet-muted over --color-white">2.88:1</td></tr>
+    <tr><td>Select frame against the gutter</td><td><code>--color-brand-violet-active</code> on <code>--color-bg-primary</code></td><td data-contrast="--color-brand-violet-active on --color-bg-primary" data-min="3" data-result="pass">5.54:1 · pass</td></tr>
     <tr><td>Accent ring on a white page</td><td><code>--color-accent-primary</code> on <code>--color-brand-white</code></td><td data-contrast="--color-accent-primary on --color-brand-white" data-min="3" data-result="fail">2.09:1 · fail</td></tr>
     <tr><td>Ink line on a white page</td><td><code>--color-brand-black</code> on <code>--color-brand-white</code></td><td data-contrast="--color-brand-black on --color-brand-white" data-min="3" data-result="pass">17.62:1 · pass</td></tr>
     <tr><td>Browser outline: paper on ink – the pair, and paper on a black page</td><td><code>--color-white</code> on <code>--color-brand-black</code></td><td data-contrast="--color-white on --color-brand-black" data-min="9" data-result="pass">18.48:1 · pass</td></tr>
@@ -167,9 +211,10 @@
     <tr><td>Page-focus ring</td><td><code>--color-border-focus</code> on <code>--color-bg-primary</code></td><td data-contrast="--color-border-focus on --color-bg-primary" data-min="3" data-result="pass">8.39:1 · pass</td></tr>
   </tbody>
 </table>
-<p class="ds-muted">The first row fails on purpose: it is why the outline is two-tone. One of the first three rows always passes on any page. The pick-owned edge row fails too, and that is why it is never the surface’s boundary.</p>
+<p class="ds-muted"><strong>Select mode:</strong> the line passes on white and black pages and fails on violet and mid-tone pages. That loss is accepted and recorded as debt (#507 plan M15): the fill still marks the element, and the element’s own edge stays visible inside the line. <strong>History rows:</strong> the first of them fails on purpose: it is why the old outline was two-tone. One of the first three rows always passes on any page. The pick-owned edge row fails too, and that is why it is never the surface’s boundary.</p>
 
-<h2 id="room">The mode banner and the answering surfaces in narrow room</h2>
+<h2 id="room">History: the pick banner and the answering surfaces in narrow room</h2>
+<p class="ds-muted"><strong>History.</strong> Select mode replaces the pick-row banner with a label in the browser’s status bar and over the previews’ content, worded by place (“Select mode · Esc to leave”, “Esc closes the menu”, “Esc or Cancel closes the dialog”, “Esc returns to the page”, “Select mode · click the page to continue”), with short forms when the full form does not fit the status bar – the table is in the <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html">Select mode design note</a>. The panel, its sheet and the target chooser are gone.</p>
 <p class="ds-muted">Proposed with the browser’s picking and prompt-actions screens (review round 1: H-09, M-01, M-03, M-36), so a screen does not decide them.</p>
 <ul>
   <li><strong>The banner is one line at any text spacing.</strong> Every part is nowrap and leaves whole – it never wraps or clamps. The first clause has priority over every optional control beside it: in pick mode the width preset goes icon-only, below the narrow tier it leaves the row, and the target name truncates but keeps at least 8 characters at 380px and wider (browser design rule, README § Tiers, A-30); below 380px it may go down to “…” – the full name stays in the accessible name and the target menu, and the process is never cut. Optional clauses leave in this order: “↑ ↓ parent and child”, the hover echo of the label, the ⌘E clause.</li>
@@ -182,21 +227,23 @@
 </ul>
 
 <h2 id="keyboard">The keyboard contract</h2>
-<p class="ds-muted">The two hosts differ today; the difference is shown, not hidden. Owner decision OD-14: the browser accepts <kbd>Alt+↑</kbd> / <kbd>Alt+↓</kbd> as aliases of <kbd>↑</kbd> / <kbd>↓</kbd>, so one refinement chord works in both pickers. The comment picker’s banner reads “Comment mode · Esc to leave” on its own in-page tab; the browser’s lives in the reserved pick row. The same owner decision makes it one banner pattern shared by both hosts – one true clause per routing state – with the browser’s lime outer frame kept.</p>
-<table class="ds-keys"><thead><tr><th>Key</th><th>Browser (spec 025, proposed)</th><th>Comment mode (shipped)</th></tr></thead><tbody>
-  <tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd></td><td>Pick mode on: the frame, the banner, the crosshair. Nothing outlined until the mouse is over the page. Focus stays on the page</td><td>Not used – comment mode starts from the preview toolbar</td></tr>
-  <tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> again, or <kbd>Enter</kbd></td><td>Picks what is outlined, at once. With nothing outlined: nothing is picked and the status slot says “Move the mouse over the page to choose an element” for about 4 s</td><td><kbd>Enter</kbd> picks the outlined element</td></tr>
-  <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Parent – across a shadow root to its host, a frame root to its <code>&lt;iframe&gt;</code> – and back toward the first-hovered element. At <code>html</code> or at the first-hovered element nothing changes and the status slot shows “Top of the page” / “Back at the element you started from” for about 2 s</td><td>Not bound</td></tr>
-  <tr><td><kbd>Alt+↑</kbd> / <kbd>Alt+↓</kbd></td><td>Same as <kbd>↑</kbd> / <kbd>↓</kbd> (aliases, owner decision OD-14)</td><td>Parent and child</td></tr>
-  <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Nothing in pick mode with page focus (025-FR-048)</td><td>Walk to the next and previous element</td></tr>
-  <tr><td>A click</td><td>Picks the element under the pointer – except the first click after focus returns from another panel, which only returns focus (owner decision OD-11)</td><td>Picks the element under the pointer</td></tr>
-  <tr><td><kbd>Esc</kbd></td><td>Pick mode off with page focus; from any toolbar control, focus returns to the page and pick mode stays</td><td>Leaves comment mode</td></tr>
+<p class="ds-muted">One table for all three tabs (#507). Differences between hosts are named in the cell.</p>
+<table class="ds-keys"><thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead><tbody>
+  <tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, mode off</td><td>Select mode on: frame (browser) or mode label (previews), default cursor, “Select mode on. …” announced once. Markdown preview: only with focus in the preview pane or a preview-only view. The previews also accept <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> for one release</td><td>Where it was (the page or content)</td></tr>
+  <tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, mode on</td><td>Opens the Select menu for the element under the pointer; with none, for the start target (the focused element, else the first content point)</td><td>The menu’s first item</td></tr>
+  <tr><td><kbd>↑</kbd> / <kbd>↓</kbd>, before the menu</td><td>Outline to the parent / back toward the first element; the first press with nothing outlined outlines the start target. The outlined element’s label is spoken; at the ends “Top of the page” / “Back at the element you started from”</td><td>Unchanged</td></tr>
+  <tr><td><kbd>⌥↑</kbd> / <kbd>⌥↓</kbd> (<kbd>Alt+↑</kbd> / <kbd>Alt+↓</kbd>), previews, before the menu</td><td>Aliases of <kbd>↑</kbd> / <kbd>↓</kbd> for one release, like <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>: the previews' old parent / child keys, kept while the new ones are learned</td><td>Unchanged</td></tr>
+  <tr><td><kbd>↑</kbd> / <kbd>↓</kbd>, menu open</td><td>Move between items (Menu card); the held element is never refined</td><td>The next item</td></tr>
+  <tr><td><kbd>Enter</kbd>, <kbd>Shift+F10</kbd>, <kbd>Menu</kbd></td><td>Opens the Select menu for the outlined element (or the start target)</td><td>The menu’s first item</td></tr>
+  <tr><td>Left click, right-click, <kbd>Ctrl</kbd>+click (macOS), two-finger tap</td><td>Opens the Select menu at the click point; the page never receives the press, release, click or context menu. Hover, move and wheel still reach it</td><td>The menu’s first item</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Closes an open menu or dialog first (same element outlined), then leaves Select mode (“Select mode off.”). In the browser toolbar it returns to the page – or, while the browser’s dialog is open, to the dialog (“Esc returns to the dialog”). Browser page full screen takes it first</td><td>The page or content; the dialog from the toolbar while it is open</td></tr>
+  <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Browser, page focused: nothing (025-FR-048). Previews: unchanged. Browser dialog: non-modal, so Tab out of it (past either end) goes to the toolbar; <kbd>F6</kbd> cycles toolbar → dialog → status bar, so it always comes back to the dialog</td><td>Browser dialog: the toolbar’s roving stop</td></tr>
 </tbody></table>
-<p class="ds-muted">No app test holds the browser’s picker yet (spec 025: 025-AC-025 to 025-AC-029, 025-AC-081). The comment overlay’s behaviour is held by the tests its decided screen names.</p>
+<p class="ds-muted">Held by tests planned in the #507–#509 slices: <code>browserKeys.test.ts</code>, <code>routingState.test.ts</code>, <code>MarkdownComments.v2.test.tsx</code>, <code>controller.test.ts</code>, <code>SelectMenu.test.tsx</code>, and the e2e <code>select-mode-{browser,markdown,html}.e2e.ts</code>.</p>
 
 <section id="exceptions">
 <h2>Exceptions</h2>
-<p class="ds-muted">None recorded. The overlay inside a third-party page is drawn from resolved literals, never <code>var()</code>; the comment overlay records that on its own screen. The browser’s live outline is not inside the page: main draws it on a native surface from <code>--color-brand-black</code> and <code>--color-white</code>, resolved from the tokens at build time (<code>pickOutlineColours.ts</code>, ADR 0007 amendment 2026-11-05). Where that surface cannot be placed (Wayland) the engine draws a one-colour accent outline instead, below 3:1 on a white page – recorded in the browser note’s Differences in the build.</p>
+<p class="ds-muted">None recorded. The overlay inside a third-party page is drawn from resolved literals, never <code>var()</code>; the comment overlay records that on its own screen. The browser’s live outline is not inside the page: main draws it on a native surface from tokens resolved at build time (<code>pickOutlineColours.ts</code>) – with Select mode, <code>--color-brand-violet-active</code> for the line and <code>--color-brand-violet-muted</code> for the fill view (ADR 0007 decision 6, to be amended). Where that surface cannot be placed (Wayland) the engine draws the violet line with <strong>no fill</strong> (the CDP allow-list keeps <code>noFill</code>) – recorded as a difference on the Select mode design note.</p>
 </section>
 </main>
 </body>

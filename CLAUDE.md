@@ -79,4 +79,4 @@ The full channel index is [docs/ipc-patterns.md](docs/ipc-patterns.md) § Curren
 ## Process
 How work moves: [SDLC.md](SDLC.md); what every agent runs: [AGENTS.md](AGENTS.md); review rules: [CODE_REVIEW.md](CODE_REVIEW.md).
 - Never stop a process by command-line pattern (`pkill -f`): it matches every peer agent on this machine. Stop only a PID you started.
-- Documents go under `docs/` by subject ([docs/README.md](docs/README.md) lists the folders). Designs go in `docs/designs/<functionality>/`, decision records in `docs/adrs/`, and the design system stays in `docs/design-system/`.
+- Documents go under `docs/` by subject ([docs/README.md](docs/README.md) lists the folders). Designs go in `docs/designs/<functionality>/` (or, in the owner's trial, one dated file – `docs/designs/README.md` § Trial: one dated file for spec and design), decision records in `docs/adrs/`, and the design system stays in `docs/design-system/`.

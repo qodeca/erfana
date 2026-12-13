@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser send, end to end (spec 025): pick an element, choose an
- * action in the prompt-actions panel or the dialog, and check what reaches
- * the terminal and the disk.
+ * Built-in browser send, end to end (spec 025; #509): select an element,
+ * choose an action in the Select menu or the prompt dialog, and check what
+ * reaches the terminal and the disk – and that nothing visible follows a
+ * send (plan D24).
  *
  * The terminal panel runs the stub agent (`fixtures/browser/stub-agent.cjs`),
  * which records every byte it receives, so the tests assert the exact bytes
@@ -13,7 +14,6 @@
  */
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
-import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserSendUi, CAPTURES_REL, maskCaptureRefs, PASTE_END, PASTE_START, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
 
@@ -22,26 +22,6 @@ const IS_POSIX = process.platform !== 'win32'
 const MOD = process.platform === 'darwin' ? 'meta' : 'control'
 
 /** The golden rendering of one template, with capture names masked; line breaks as typed (`\r`). */
-/** Attempts {@link pauseClockNow} makes before it gives up; each one fails only when the read went stale. */
-const PAUSE_ATTEMPTS = 20
-
-/**
- * Pause the page clock about now. Playwright pauses only at a future time, and
- * the clock runs in real time until then: on a busy machine the page's
- * `Date.now()` read is already past when the pause arrives ("Cannot
- * fast-forward to the past"), so the pause is asked again, from a fresh read,
- * until it lands.
- */
-async function pauseClockNow(window: Page): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await window.clock.pauseAt((await window.evaluate(() => Date.now())) + 1)
-      return
-    } catch (error) {
-      if (attempt >= PAUSE_ATTEMPTS || !String(error).includes('fast-forward to the past')) throw error
-    }
-  }
-}
 
 async function golden(id: string): Promise<string> {
   return (await fs.readFile(path.join(GOLDEN_DIR, `prompt-${id}.golden.txt`), 'utf8')).replace(/\r?\n/g, '\r').replace(/\r$/, '')
@@ -171,7 +151,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
         await send.pick.action('Explain').click()
         await expectNothingSent(send, agent, reason, 0)
         await expect(send.pick.actions).toBeVisible()
-        await expect(send.pick.actions.getByRole('navigation', { name: 'Element path' })).toContainText('span#save-label')
+        await expect(send.pick.chip).toContainText('span#save-label, ')
         // The folder is fixed: the retry sends the same capture, not a new one.
         await disarm()
         expect((await send.pickState()).capture?.id).toBe(explainCapture)
@@ -298,89 +278,38 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
 test.describe('025-AC-070 the send notice and the terminal reveal', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('the notice goes after 5 s on the test clock, and pauses under the pointer and keyboard focus for only the time left', async ({
+  test('plan D24: after a send nothing visible appears or comes later – no notice, no toast, no buttons; the polite region says it once', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
     testProject
   }) => {
-    // Three sends, each stepping the clock 20 ms at a time: 45–48 s alone in the macOS VM,
-    // past the 60 s default in every full VM run (2026-11-10); the notice was on screen.
-    test.setTimeout(120_000)
     const window = windowWithTestProject
     const send = await BrowserSendUi.open(appWithTestProject, window, testProject.path)
     const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
     await send.load(browserServers.sites.static.url('/elements.html'))
-    // The renderer's timers on Playwright's clock: they run in real time until paused.
-    await window.clock.install()
+    await send.recordToasts()
 
-    /** Pick, press Enter on Explain with the clock stopped, and step the clock only until Enter reached the agent. */
-    const sendExplain = async (): Promise<void> => {
-      await agent.reset()
-      await send.pickElement('#save-label', 'span#save-label ')
-      await send.parkPointer()
-      await expect(send.pick.action('Explain')).toBeFocused()
-      await pauseClockNow(window)
-      await window.keyboard.press('Enter')
-      // The paste and its Enter are renderer timers apart: Enter goes once the agent's echo of the paste has
-      // been quiet ENTER_MIN_QUIET_MS, never before ENTER_MIN_DELAY_MS (#449, terminalInputSettle.ts) – some
-      // 600 ms of renderer clock, more with no echo. Step it 20 ms at a time, then stop. No step runs after the
-      // send settled, so the notice's timer starts at the clock time it is read at below. The poll comes round
-      // at once: at expect.poll's default intervals (up to 1 s each) 15 s holds only ~18 steps, ~360 ms.
-      await expect
-        .poll(
-          async () => {
-            const done = (await agent.received()).endsWith(`${PASTE_END}\r`)
-            if (!done) await window.clock.runFor(20)
-            return done
-          },
-          { timeout: SEND_WAIT_MS, intervals: [0], message: 'Enter reached the agent after the paste settled' }
-        )
-        .toBe(true)
-      await expect(send.notice).toBeVisible()
-      await expect(send.notice).toContainText('Sent Explain to Terminal')
-    }
-    const resumeAfter = async (): Promise<void> => {
-      await window.clock.resume()
-    }
-
-    // Pointer and keyboard focus away: still there at 4.9 s, gone at 5 s.
-    await sendExplain()
-    await window.clock.runFor(4900)
-    await expect(send.notice).toBeVisible()
-    await window.clock.runFor(100)
-    await expect(send.notice).toHaveCount(0)
-    await resumeAfter()
-
-    // The pointer parked on Show terminal after 2 s: it stays well past 5 s, then goes 3 s after the pointer left.
-    await sendExplain()
-    await window.clock.runFor(2000)
-    await send.notice.getByRole('button', { name: 'Show terminal' }).hover()
-    await window.clock.runFor(10_000)
-    await expect(send.notice).toBeVisible()
+    await agent.reset()
+    await send.pickElement('#save-label', 'span#save-label ')
     await send.parkPointer()
-    await window.clock.runFor(2999)
-    await expect(send.notice).toBeVisible()
-    await window.clock.runFor(1)
-    await expect(send.notice).toHaveCount(0)
-    await resumeAfter()
-
-    // The same with keyboard focus on Open capture.
-    await sendExplain()
-    await window.clock.runFor(2000)
-    await send.notice.getByRole('button', { name: 'Open capture' }).focus()
+    await expect(send.pick.action('Explain')).toBeFocused()
+    await window.keyboard.press('Enter')
+    await agent.waitForSubmitted()
+    await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
+    // The renderer's timers on Playwright's clock: well past the old notice's 5 s, nothing turns up.
+    await window.clock.install()
     await window.clock.runFor(10_000)
-    await expect(send.notice).toBeVisible()
-    // Away to the address bar: a pick-row control would show its focus tooltip, which holds the notice too (R2-H5).
-    await send.panel.addressBar.focus()
-    await window.clock.runFor(2999)
-    await expect(send.notice).toBeVisible()
-    await window.clock.runFor(1)
-    await expect(send.notice).toHaveCount(0)
-    await resumeAfter()
+    await expect(send.pick.status).not.toContainText('Sent')
+    for (const name of ['Show terminal', 'Open capture']) await expect(send.panel.root.getByRole('button', { name, exact: true })).toHaveCount(0)
+    await expect(send.pick.actions).toHaveCount(0)
+    expect(await send.toastsBesidesProfileOffer()).toEqual([])
+    // Select mode stays on after the send.
+    await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true')
+    await window.clock.resume()
   })
 
-  test('a send with the terminal collapsed reveals it, keeps focus in the browser tab and flashes the outline; Show terminal and Open capture work', async ({
+  test('a send with the terminal collapsed reveals it, keeps focus in the browser tab and draws no outline flash (plan D24); More › Open last capture opens the context file', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -398,28 +327,22 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await send.parkPointer()
     await expect(send.pick.action('Explain')).toBeFocused()
     await windowWithTestProject.keyboard.press('Enter')
-    // The flash: the sent element's outline shows on the live page, then goes after 1 s of main's clock.
-    await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS, intervals: [25] }).toMatch(/^span#save-label /)
-    await send.advanceMainClock(1000)
-    await expect.poll(() => driver.highlight(), { timeout: SEND_WAIT_MS }).toBeNull()
-
     await agent.waitForSubmitted()
-    await expect(send.notice).toContainText('Sent Explain to Terminal')
+    await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
+    // No flash (plan D24: the post-send flash is gone): with the pointer parked off the page, the sent element is
+    // not outlined on the live page, now or after the old flash's 1 s of main's clock.
+    await expect(send.pick.actions).toHaveCount(0)
+    expect(await driver.highlight()).toBeNull()
+    await send.advanceMainClock(1000)
+    expect(await driver.highlight()).toBeNull()
     await expect(send.terminalInstance).toBeVisible()
     // Keyboard focus stays in the browser tab: the page has it, not the revealed terminal.
     await expect.poll(() => send.routingFocus(), { timeout: SEND_WAIT_MS }).toBe('page')
     await expect(send.terminalInstance.locator('textarea')).not.toBeFocused()
 
-    // Keep the notice up with the pointer on it, collapse the terminal, then Show terminal reveals it.
-    const show = send.notice.getByRole('button', { name: 'Show terminal' })
-    await show.hover()
-    await send.terminal.close()
-    await expect(send.terminalInstance).toBeHidden()
-    await show.click()
-    await expect(send.terminalInstance).toBeVisible()
-
+    // There is no send notice (plan D24): the last capture opens from More (M16).
     const contextPath = (await send.captureFiles()).find((name) => name.endsWith('.md'))!
-    await send.notice.getByRole('button', { name: 'Open capture' }).click()
+    await send.panel.chooseMore(/^Open last capture/)
     await expect(send.editorTab(contextPath)).toBeVisible({ timeout: SEND_WAIT_MS })
   })
 })

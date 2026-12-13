@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device probe</title>
+<script src="/device/probe.js"></script>
+<script>__deviceProbe.first("probe")</script>
+<link rel="stylesheet" href="/device/probe.css">
+</head>
+<body>
+<h1>Device probe</h1>
+<p>#499. The first script and the load read what the page reports about its device (<code>window.__probe</code>). Every request kind carries the page's
+<code>?run=</code>, so a test finds its own requests in the server log: this document, a stylesheet and an image, a <code>fetch</code>, a cross-site frame
+on <code>other.test</code>, a dedicated worker and its own request, and a WebSocket handshake. <code>window.__probe.kinds</code> is complete when every one answered.</p>
+<img id="pixel" alt="" width="4" height="4">
+<script>
+  (function () {
+    var run = location.search
+    var secure = location.protocol === 'https:'
+    var frameOrigin = secure ? '{{origin static https other.test}}' : '{{origin static http other.test}}'
+    var kinds = (window.__probe.kinds = { image: false, fetch: null, frame: null, worker: null, websocket: false })
+    document.getElementById('pixel').src = '/device/pixel.svg' + run
+    document.getElementById('pixel').onload = function () { kinds.image = true }
+    fetch('/__headers?kind=fetch&' + run.slice(1)).then(function (r) { return r.json() }).then(function (h) { kinds.fetch = h })
+    addEventListener('message', function (e) {
+      if (e.origin === frameOrigin && e.data && e.data.probe) kinds.frame = e.data.probe
+    })
+    var frame = document.createElement('iframe')
+    frame.id = 'frame'
+    frame.src = frameOrigin + '/device/probe-frame.html' + run
+    document.body.appendChild(frame)
+    var worker = new Worker('/device/device-worker.js' + run)
+    worker.onmessage = function (e) { kinds.worker = e.data }
+    worker.onerror = function (e) { kinds.worker = { error: String(e.message) } }
+    var ws = new WebSocket((secure ? 'wss://' : 'ws://') + location.host + '/__ws' + run)
+    ws.onclose = ws.onerror = function () { kinds.websocket = true }
+  })()
+</script>
+<pre id="first"></pre>
+<pre id="load"></pre>
+</body>
+</html>

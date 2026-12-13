@@ -25,7 +25,8 @@ describe('Prompt Frontmatter Schema', () => {
         inputLabel: 'Enter input',
         inputPlaceholder: 'Type here...',
         mutatesDocument: false,
-        browserCapture: false
+        browserCapture: false,
+        htmlPreviewCapture: false
       }
 
       const result = validateFrontmatter(data)
@@ -62,6 +63,7 @@ describe('Prompt Frontmatter Schema', () => {
       expect(result.enabled).toBe(true)
       expect(result.requiresInput).toBe(false)
       expect(result.mutatesDocument).toBe(false)
+      expect(result.htmlPreviewCapture).toBe(false)
     })
   })
 
@@ -82,6 +84,18 @@ describe('Prompt Frontmatter Schema', () => {
       const data = mockPromptFrontmatter({ area: 'global' })
       const result = validateFrontmatter(data)
       expect(result.area).toBe('global')
+    })
+
+    it('should accept valid area: html-preview (#509)', () => {
+      const data = mockPromptFrontmatter({ area: 'html-preview', htmlPreviewCapture: true })
+      const result = validateFrontmatter(data)
+      expect(result.area).toBe('html-preview')
+      expect(result.htmlPreviewCapture).toBe(true)
+    })
+
+    it('should reject a non-boolean htmlPreviewCapture', () => {
+      const result = safeParseFrontmatter({ area: 'html-preview', name: 'Test', icon: 'sparkles', htmlPreviewCapture: 'yes' })
+      expect(result.success).toBe(false)
     })
 
     it('should reject invalid area value', () => {
