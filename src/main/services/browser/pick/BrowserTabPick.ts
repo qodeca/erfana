@@ -17,7 +17,9 @@
  *   re-hit-test at the click, hide the highlight, take the screenshot (one
  *   retry when the first comes back empty), snapshot the chain, hold the
  *   capture and send the still image (`captured`); then read the facts and
- *   the hints, and – for a second-Ctrl/Cmd+E pick – freeze the page.
+ *   the hints, and – for a second-Ctrl/Cmd+E pick – freeze the page. A
+ *   capture the routing cancelled while it was being taken (focus left the
+ *   tab, pick mode ended) is dropped: it is never held and opens no menu.
  * - **Menu**: refinement and close (`pickMenu.ts`), and the page navigating
  *   underneath. The capture reads themselves are `pickCaptureReads.ts`.
  *
@@ -117,6 +119,8 @@ export class BrowserTabPick {
   /** The element **Pick this element** hit, for the confirm the reducer queues next (025-FR-057). */
   private menuTarget: { node: PickNode; viewPoint: Point } | null = null
   private held: BrowserCapture | null = null
+  /** Taken by every confirm, bumped by every `discardCapture`: a capture whose turn is gone was cancelled. */
+  private captureTurn = 0
   /** The element just sent: its outline flashes on the live page as pick mode ends (025-FR-060). */
   private sentNode: PickNode | null = null
   private navigating = false
@@ -209,6 +213,7 @@ export class BrowserTabPick {
         queueMicrotask(() => void this.startCapture(effect.freeze))
         return
       case 'discardCapture':
+        this.captureTurn++
         if (this.navigating && this.held !== null) this.held.afterNavigation = true
         else this.release()
         return
@@ -319,6 +324,7 @@ export class BrowserTabPick {
 
   /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. */
   async startCapture(freeze: boolean): Promise<void> {
+    const turn = ++this.captureTurn
     const startedAt = this.deps.clock.now()
     const click = this.clickPointer
     const fromMenu = this.menuTarget
@@ -353,7 +359,9 @@ export class BrowserTabPick {
         chain,
         { facts: (entry, index) => this.reads.facts(chain, entry, index), hints: (index) => this.reads.hints(chain, index) }
       )
-      if (!this.active && !this.deps.routing.state().capturing) return
+      // The routing must still be waiting for this very capture: its `captureReady` is ignored otherwise, and a
+      // capture held then would open a menu that main does not track – no freeze, no close (025-AC-063).
+      if (turn !== this.captureTurn || !this.deps.routing.state().capturing) return this.dropCancelled()
       this.held = capture
       const still = downscaleBitmap(image, STILL_MAX_EDGE_PX, STILL_MAX_EDGE_PX)
       this.emit({ kind: 'captured', captureId: capture.id, still: still.data, stillWidth: still.width, stillHeight: still.height, summary: capture.summary() })
@@ -361,11 +369,23 @@ export class BrowserTabPick {
       this.deps.bench?.record('confirmToMenu', this.deps.clock.now() - startedAt)
       void this.afterMenu(capture, freeze)
     } catch (error) {
+      // A cancelled capture's failure is no one's: its `captureFailed` would end a newer confirm's capture.
+      if (turn !== this.captureTurn) return this.dropCancelled()
       const reason = error instanceof CaptureFailure ? error.message : 'The capture could not be taken'
       logger.warn('Browser pick: capture failed', { error: error instanceof CaptureFailure ? 'capture' : String(error) })
       this.emit({ kind: 'captureFailed', reason })
       this.routing({ type: 'captureFailed' })
     }
+  }
+
+  /**
+   * A capture the routing cancelled while it was taken: nothing is held and no
+   * menu opens. The renderer, still showing "Capturing…", hears that the pick
+   * ended without a send – unless a newer confirm is running, whose own
+   * `captured` or `captureFailed` settles it.
+   */
+  private dropCancelled(): void {
+    if (!this.deps.routing.state().capturing) this.emit({ kind: 'ended', reason: 'user' })
   }
 
   /** Facts and hints after the menu shows; then the freeze of a second-Ctrl/Cmd+E pick (ADR 0008 decision 2). */
