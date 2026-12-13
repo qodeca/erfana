@@ -32,7 +32,11 @@ let states: TabCertificateState[]
 let ref: SecurityTabRef
 let security: SiteSecurity
 
-/** Waits for the stores' file reads (real I/O) and the promise chains after them. */
+/**
+ * Lets promise chains on an already-open store settle. It does not wait for a store's first
+ * open (real file I/O): under CI load that can take longer than any fixed number of turns,
+ * so wait on its observable result with `vi.waitFor` instead.
+ */
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve))
 }
@@ -89,7 +93,8 @@ describe('SiteSecurity', () => {
   it('a main-frame navigation start clears the warning page, and a commit sets the committed host', async () => {
     security.attachTab(ref, strip)
     certificateError(contents)
-    await flush()
+    // The warning follows the store's first open: wait for it, or the navigation below finds nothing to clear.
+    await vi.waitFor(() => expect(states.at(-1)?.warning).not.toBeFalsy())
     contents.emit('did-start-navigation', { url: 'https://x.test/', isMainFrame: false })
     contents.emit('did-start-navigation', { url: PAGE, isMainFrame: true, isSameDocument: true })
     expect(states.at(-1)?.warning).not.toBeNull()
@@ -176,8 +181,8 @@ describe('SiteSecurity', () => {
     const secondLink = security.attachTab({ projectRoot: root, contents: second as never }, strip)
     // A ref without the tab's optional methods still answers safely.
     const before = certificateError(second)
-    await flush()
-    expect(before).toEqual([false])
+    // The answer follows the store's first open (started by this test's first attach).
+    await vi.waitFor(() => expect(before).toEqual([false]))
     second.destroy()
     // After `destroyed` the handlers are closed: an error that still arrives is refused, nothing shows.
     const after = certificateError(second)
@@ -192,8 +197,10 @@ describe('SiteSecurity', () => {
     for (const s of [throwing, bare]) {
       const c = new FakeContents()
       s.attachTab({ projectRoot: root, contents: c as never }, strip)
+      const addsBefore = events.filter((e) => e.op === 'add').length
       c.emit('login', { preventDefault: vi.fn() }, { url: 'https://b.test/', firstAuthAttempt: true }, { isProxy: false, scheme: 'basic', host: 'b.test', port: 443, realm: 'R' }, () => undefined)
-      await flush()
+      // Each SiteSecurity opens its own store: wait for this tab's row, not a fixed number of turns.
+      await vi.waitFor(() => expect(events.filter((e) => e.op === 'add').length).toBeGreaterThan(addsBefore))
       const add = [...events].reverse().find((e) => e.op === 'add')
       expect(add?.op === 'add' && add.row.signIn?.remember).toBe('noKeyring')
       strip.withdrawAll()
