@@ -25,6 +25,7 @@ import * as path from 'path'
 import { sep } from 'path'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
+import { waitForAppShell } from './appShell'
 import { E2E_TEMP_DIR, buildAppEnv, closeAppAndWait, removeDirWithRetry, E2E_CHROMIUM_ARGS } from './isolation'
 import {
   initRepoWithCommit,
@@ -154,7 +155,7 @@ export const test = base.extend<GitProjectFixtures>({
 
     const window = await app.firstWindow()
     await window.waitForLoadState('domcontentloaded')
-    await byTestId(window, TEST_IDS.ACTIVITY_BAR).waitFor({ state: 'visible', timeout: 10000 })
+    await waitForAppShell(window)
 
     // Open the repo via IPC (main does not parse a project path from argv; same
     // pattern as windowWithTestProject in index.ts).

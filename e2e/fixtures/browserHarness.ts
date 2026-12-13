@@ -18,6 +18,7 @@ import * as path from 'node:path'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
+import { waitForAppShell } from './appShell'
 import { BrowserTabPage } from '../pages/browser-tab.page'
 import { BROWSER_CHROMIUM_ARGS, test as serveTest } from './browser/serve'
 import { E2E_CHROMIUM_ARGS, buildAppEnv, closeAppAndWait } from './isolation'
@@ -62,7 +63,7 @@ export async function launchBrowserApp(options: {
   try {
     const window = await app.firstWindow()
     await window.waitForLoadState('domcontentloaded')
-    await byTestId(window, TEST_IDS.ACTIVITY_BAR).waitFor({ state: 'visible', timeout: 10000 })
+    await waitForAppShell(window)
     await openProjectIn(window, options.projectPath)
     await movePointerOffWindow(app, options.needsOsFocus === true)
     if (options.needsOsFocus === true) await focusAppWindow(app)
