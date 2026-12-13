@@ -87,6 +87,8 @@ What `scripts/e2e-linux.sh` does:
 3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
 4. Writes the HTML report and the test results straight to `.local/e2e-linux/` (git-ignored, emptied at the start of every run); the repo-root `playwright-report/` and `test-results/` are not used.
 
+**Sharded runs.** `ERFANA_E2E_SHARD=i/n` runs one shard of the run: `run-suite.sh` adds Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter, which writes `.local/e2e-linux/blob-report/report-electron-i.zip`. Workers stay at 2 per shard and retries at 0. The CI job (`e2e-linux.yml`) runs the `electron` project as 4 shards on 4 runners at once (owner decision 57), then merges the blobs into one HTML report with `npx playwright merge-reports --reporter=html <blob folder>`. Without the variable the run is whole, as before. Reproduce one CI shard locally with `ERFANA_E2E_SHARD=2/4 npm run test:e2e:linux -- --project=electron`; `npx playwright test --project=electron --shard=2/4 --list` shows which tests a shard holds. With `fullyParallel: true` Playwright splits the `electron` project by test, not by file, and keeps a `mode: 'serial'` group in one shard.
+
 The first run takes a few minutes longer (image build, `npm ci`, native rebuild); later runs reuse the volumes. A full run takes about 8 minutes on an Apple Silicon Mac.
 
 #### Sizing the Docker machine
@@ -676,7 +678,7 @@ Some E2E tests require external API credentials:
 
 ### Erfana-specific environment variables
 
-These `ERFANA_E2E_*` variables change behaviour for tests. Most are read by the app, so they belong in the environment of the launched Electron process (`ERFANA_E2E_FORCE_CRASH`, `ERFANA_E2E_FAST_SHELL`, `ERFANA_E2E_BROWSER_SEAM`, and `ERFANA_E2E_TEST_HOOKS`, which `buildAppEnv()` sets for every fixture launch); `ERFANA_E2E_TRANSCRIPTION` and `ERFANA_E2E_BENCH` are Playwright project gates read by `playwright.config.ts`, and `ERFANA_E2E_LINUX_CONTAINER` is set by `scripts/e2e-linux.sh` and read only by tests:
+These `ERFANA_E2E_*` variables change behaviour for tests. Most are read by the app, so they belong in the environment of the launched Electron process (`ERFANA_E2E_FORCE_CRASH`, `ERFANA_E2E_FAST_SHELL`, `ERFANA_E2E_BROWSER_SEAM`, and `ERFANA_E2E_TEST_HOOKS`, which `buildAppEnv()` sets for every fixture launch); `ERFANA_E2E_TRANSCRIPTION` and `ERFANA_E2E_BENCH` are Playwright project gates read by `playwright.config.ts`, `ERFANA_E2E_SHARD` is read by the Linux run's scripts and `playwright.config.ts`, and `ERFANA_E2E_LINUX_CONTAINER` is set by `scripts/e2e-linux.sh` and read only by tests:
 
 | Variable | Effect |
 |----------|--------|
@@ -686,6 +688,7 @@ These `ERFANA_E2E_*` variables change behaviour for tests. Most are read by the 
 | `ERFANA_E2E_TRANSCRIPTION=1` | Enables the `transcription` Playwright project (real, paid OpenAI calls; also needs `OPENAI_API_KEY`). Without it the project matches nothing and the `capability-summary` reporter prints a `SKIPPED CAPABILITIES` line |
 | `ERFANA_E2E_TEST_HOOKS=1` | In an unpackaged build only, installs the e2e test hooks – `window.__erfanaTest` (terminal screen, editor value) and main's `globalThis.__erfanaE2eComments`, plus main's `globalThis.__erfanaTestHooks` in an e2e-mode build ([Main-process test hooks and the test clock](#main-process-test-hooks-and-the-test-clock)). Set by `buildAppEnv()` for every fixture launch |
 | `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project (`*.bench.ts`); without it the project matches nothing. `scripts/e2e-linux.sh` forwards it (and `ERFANA_BENCH_LABEL`) into the container: `ERFANA_E2E_BENCH=1 npm run test:e2e:linux -- --project=bench e2e/browser-pick-highlight.bench.ts` |
+| `ERFANA_E2E_SHARD=i/n` | Linux Docker run only: `scripts/e2e-linux.sh` checks the `i/n` form and forwards it, `e2e/docker/run-suite.sh` turns it into Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter for `playwright merge-reports`. `e2e-linux.yml` sets it to `1/4` … `4/4` ([Sharded runs](#headless-on-linux-in-docker)) |
 
 `ERFANA_TEST_BUILD=true` is a *build*-time variable, not a test-time one – see [Test build vs production build](#test-build-vs-production-build) above. Canonical table: [Testing overview § E2E environment variables](./README.md#e2eui-playwright-electron).
 
