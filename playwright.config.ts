@@ -18,17 +18,12 @@ if (process.env.ERFANA_E2E_TRANSCRIPTION !== '1') {
 export default defineConfig({
   testDir: './e2e',
   timeout: 60000,
-  // Retries policy:
-  //   Local (CI unset): 0 — a timing blip is a real signal, not a noise we
-  //     should silently smooth over during active development. If a test
-  //     flakes locally, fix the test (or quarantine it via the e2e.yml
-  //     `e2e-quarantine` lane); do not paper over with retries.
-  //   CI: 2 — CI runners have unpredictable load (Defender on Windows,
-  //     macOS hosted-runner GPU init), and a real bug that retries can
-  //     mask is much rarer than a runner-noise flake. The
-  //     `e2e-stable`-vs-`e2e-quarantine` job split is where genuinely
-  //     flaky tests are isolated, not the retry count.
-  retries: process.env.CI ? 2 : 0,
+  // Retries policy: 0 everywhere, CI included (operating model decision 10,
+  // docs/testing/ai-agent-operating-model.md M0). A test that passes only on a
+  // retry is a failure: retries hid the #493 freshness break as "flaky". A
+  // test that fails at random goes in the flake ledger
+  // (docs/testing/flake-ledger.md) and gets fixed; it is never retried green.
+  retries: 0,
   // Per-spec parallelism. Capped at 2 workers because most fixtures launch a
   // full Electron process plus a node-pty PTY plus chokidar watchers; on a
   // 10-core dev machine an unlimited cap saturates RAM and PTY handles, and
@@ -40,10 +35,8 @@ export default defineConfig({
   // to any that share state with a sibling worker.
   fullyParallel: true,
   workers: process.env.CI ? 2 : 2,
-  // `retain-on-failure` keeps a trace for every flaky retry that eventually
-  // passes, which (with retries: 1) doubles trace storage on every flake.
-  // `on-first-retry` only writes traces when the initial attempt failed and
-  // a retry runs — the artifact that's actually useful for debugging.
+  // Traces: `retain-on-failure`, because with no retries (above) a failure
+  // never gets a second run, so `on-first-retry` would never write a trace.
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
@@ -59,7 +52,7 @@ export default defineConfig({
   // rendered as canonical" path is closed.
   updateSnapshots: 'none',
   use: {
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
