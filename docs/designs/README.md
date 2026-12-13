@@ -6,7 +6,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 # Designs
 
 Every design lives in a folder named after the functionality it changes, never loose in this
-folder and never named after an issue number: `docs/designs/<functionality>/`. A new feature
+folder and never named after an issue number: `docs/designs/<functionality>/`. The one exception is the
+owner's trial of one dated file per change (§ Trial: one dated file for spec and design). A new feature
 starts a new folder with a `README.md` that uses the headings below; work on an existing
 functionality goes into that functionality's folder. The design system itself is in
 `docs/design-system/` (open `docs/design-system/index.html`) – reusable rules for the whole app,
@@ -36,7 +37,7 @@ Line 1 of every screen is the same marker the cards use:
 | --- | --- |
 | `decided` | Approved for build. The implementation must match it, or say why at the site. |
 | `proposed` | A design under discussion. Build nothing from it yet. |
-| `superseded` | Kept for history; the folder README names what replaced it. |
+| `superseded` | Kept for history; the folder README names what replaced it (a dated trial file names it in its own top note). |
 
 ### Static by rule
 
@@ -58,6 +59,7 @@ also `inert`.
 
 | Folder | Functionality |
 | --- | --- |
+| [`2026-12-13-select-mode-uat/`](2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html) | Select mode across the browser and both previews – the one-file UAT spec and design (trial, #530) |
 | [`browser/`](browser/README.md) | The built-in browser tab (spec 025): tab and toolbar, picking, prompt actions, site prompts, page states, menus and data |
 | [`clipboard/`](clipboard/README.md) | The central text-clipboard service, and Cut, Copy, Paste and Delete on every surface (#463) |
 | [`comments/`](comments/README.md) | Comments in the HTML and Markdown previews, including comments on selected text, with their screens |
@@ -73,6 +75,19 @@ also `inert`.
 | [`readme/`](readme/README.md) | The README and GitHub presentation redesign (#139) |
 | [`terminal-header/`](terminal-header/README.md) | The terminal panel header: which buttons stay in the row at the default width (#462) |
 | [`user-guide/`](user-guide/README.md) | The illustrated user guide with automated screenshots (#138) |
+
+## Trial: one dated file for spec and design
+
+Since 2026-12-13 the owner is testing a second way to work, used only when the owner asks for it.
+The change then gets one dated folder,
+`docs/designs/<yyyy-mm-dd>-<topic>/`, with one HTML file of the same name. That file holds the whole
+specification and design: the owner's words, the decisions, the rules, the screens and the audit. It has
+no folder README. Older designs, specs and ADRs are **not** updated to match, except for a one-line pointer to the
+dated file; where they disagree with the
+dated file, the dated file wins, and the file says so at the top. The first one is
+[`2026-12-13-select-mode-uat/`](2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html) (#530). The
+file is marked `decided` when the owner approves it for building. It follows every other rule on this page: `@card` marker, static by rule, cards cited, checks green. It has no folder README, so the note at its top names what it replaced, and a later
+file that supersedes it says so at its own top.
 
 ## Template for a feature folder's README
 

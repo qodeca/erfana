@@ -1233,7 +1233,7 @@ The QG-8 review of the #485 / #486 / #487 follow-ups (rounds 1 and 2) accepted t
 
 ### 74. Known limits and accepted trade-offs from Select mode (#507, #508, #509, 2026-12)
 
-The Select mode design review accepted these as tech debt; the design is the [Select mode design note](./designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html) and its [screen](./designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html).
+The Select mode design review accepted these as tech debt; the design is the [Select mode UAT file](./designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html).
 
 | Id | What is left | Why it was accepted | Revisit when |
 |---|---|---|---|
