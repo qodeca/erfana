@@ -17,21 +17,20 @@
  *   re-hit-test at the click, hide the highlight, take the screenshot (one
  *   retry when the first comes back empty), snapshot the chain, hold the
  *   capture and send the still image (`captured`); then read the facts and
- *   the hints, and – for a second-Ctrl/Cmd+E pick – freeze the page.
+ *   the hints, and – for a second-Ctrl/Cmd+E pick – freeze the page. A
+ *   capture the routing cancelled while it was being taken (focus left the
+ *   tab, pick mode ended) is dropped: it is never held and opens no menu.
  * - **Menu**: refinement and close (`pickMenu.ts`), and the page navigating
  *   underneath. The capture reads themselves are `pickCaptureReads.ts`.
  *
  * Every exit releases the capture (except after a navigation, when only an
  * open dialog may still send it) and unfreezes the page.
  */
-import { randomBytes } from 'node:crypto'
 import type { RoutingEffect, RoutingEvent } from '../../../../shared/browser/routingState'
-import type { CaptureDevice } from '../../../../shared/browser/contextFile'
-import type { WidthPresetRecord } from '../../../../shared/browser/widthPresets'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { ClosePickReason } from '../../../../shared/ipc/browser-tab-pick-schema'
 import { logger } from '../../LoggingService'
-import { BrowserCapture, type RefineMove } from '../capture/BrowserCapture'
+import type { BrowserCapture, RefineMove } from '../capture/BrowserCapture'
 import { downscaleBitmap } from '../capture/captureImage'
 import { PickReader, type PickCdp, type PickNode } from './pickCdp'
 import { CaptureFailure, PickCaptureReads } from './pickCaptureReads'
@@ -47,6 +46,7 @@ import { PickHover } from './pickHover'
 import { closeEvent, refineHeld } from './pickMenu'
 import { centre, flashThenHide } from './pickFlash'
 import { PickModeSwitch } from './pickModeSwitch'
+import { newCapture, readCaptureDevice } from './pickNewCapture'
 import { pagePainted } from './pickPainted'
 import type { BrowserTabPickDeps, Listener } from './browserTabPickDeps'
 
@@ -54,8 +54,6 @@ import type { BrowserTabPickDeps, Listener } from './browserTabPickDeps'
 export const STILL_MAX_EDGE_PX = 4096
 
 export type { BrowserTabPickDeps, PickContents, PickRouting } from './browserTabPickDeps'
-
-const captureId = (): string => randomBytes(16).toString('hex')
 
 export class BrowserTabPick {
   readonly reader: PickReader
@@ -77,6 +75,8 @@ export class BrowserTabPick {
   private held: BrowserCapture | null = null
   /** Aborts when the held capture is released: the device-size image lets the view back in (#499). */
   private menuClosed: AbortController | null = null
+  /** Taken by every confirm, bumped by every `discardCapture`: a capture whose turn is gone was cancelled. */
+  private captureTurn = 0
   /** The element just sent: its outline flashes on the live page as pick mode ends (025-FR-060). */
   private sentNode: PickNode | null = null
   private navigating = false
@@ -172,6 +172,7 @@ export class BrowserTabPick {
         queueMicrotask(() => void this.startCapture(effect.freeze))
         return
       case 'discardCapture':
+        this.captureTurn++
         if (this.navigating && this.held !== null) this.held.afterNavigation = true
         else this.release()
         return
@@ -297,6 +298,7 @@ export class BrowserTabPick {
 
   /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. */
   async startCapture(freeze: boolean): Promise<void> {
+    const turn = ++this.captureTurn
     const startedAt = this.deps.clock.now()
     const click = this.clickPointer
     const fromMenu = this.menuTarget
@@ -317,14 +319,10 @@ export class BrowserTabPick {
       const [viewport, chain, device] = await Promise.all([
         this.viewport.get().then((facts: PageViewport) => this.reads.viewport(view, zoom, facts)),
         readChain(this.reader, this.frames, target.node),
-        this.readCaptureDevice()
+        readCaptureDevice(this.deps.captureDevice, () => this.freeze.isFrozen)
       ])
-      const time = new Date(this.deps.clock.now())
-      const capture = new BrowserCapture(
-        captureId(),
+      const capture = newCapture(
         {
-          time,
-          utcOffsetMinutes: -time.getTimezoneOffset(),
           image,
           viewport: { width: viewport.width, height: viewport.height },
           viewportOffset: { x: viewport.x, y: viewport.y },
@@ -337,9 +335,12 @@ export class BrowserTabPick {
           logs
         },
         chain,
-        { facts: (entry, index) => this.reads.facts(chain, entry, index), hints: (index) => this.reads.hints(chain, index) }
+        this.reads,
+        this.deps.clock.now()
       )
-      if (!this.active && !this.deps.routing.state().capturing) return
+      // The routing must still be waiting for this very capture: its `captureReady` is ignored otherwise, and a
+      // capture held then would open a menu that main does not track – no freeze, no close (025-AC-063).
+      if (turn !== this.captureTurn || !this.deps.routing.state().capturing) return this.dropCancelled()
       this.held = capture
       const still = downscaleBitmap(image, STILL_MAX_EDGE_PX, STILL_MAX_EDGE_PX)
       this.emit({ kind: 'captured', captureId: capture.id, still: still.data, stillWidth: still.width, stillHeight: still.height, summary: capture.summary() })
@@ -352,11 +353,23 @@ export class BrowserTabPick {
       }
       void this.afterMenu(capture, freeze)
     } catch (error) {
+      // A cancelled capture's failure is no one's: its `captureFailed` would end a newer confirm's capture.
+      if (turn !== this.captureTurn) return this.dropCancelled()
       const reason = error instanceof CaptureFailure ? error.message : 'The capture could not be taken'
       logger.warn('Browser pick: capture failed', { error: error instanceof CaptureFailure ? 'capture' : String(error) })
       this.emit({ kind: 'captureFailed', reason })
       this.routing({ type: 'captureFailed' })
     }
+  }
+
+  /**
+   * A capture the routing cancelled while it was taken: nothing is held and no
+   * menu opens. The renderer, still showing "Capturing…", hears that the pick
+   * ended without a send – unless a newer confirm is running, whose own
+   * `captured` or `captureFailed` settles it.
+   */
+  private dropCancelled(): void {
+    if (!this.deps.routing.state().capturing) this.emit({ kind: 'ended', reason: 'user' })
   }
 
   /** Facts and hints after the menu shows; then the freeze of a second-Ctrl/Cmd+E pick (ADR 0008 decision 2). */
@@ -381,14 +394,6 @@ export class BrowserTabPick {
     capture.frozen = true
     this.emit({ kind: 'frozen', captureId: capture.id })
     this.routing({ type: 'frozen' })
-  }
-
-  /** The device facts of the capture; none read while frozen – a page function on a paused page hangs (ADR 0008). */
-  private async readCaptureDevice(): Promise<{ readonly device: CaptureDevice; readonly pageDevicePixelRatio: number | null; readonly record?: WidthPresetRecord }> {
-    const read = this.deps.captureDevice
-    if (read === undefined) return { device: { kind: 'desktop' }, pageDevicePixelRatio: null }
-    const facts = await read()
-    return this.freeze.isFrozen ? { device: facts.device, pageDevicePixelRatio: null } : facts
   }
 
   /** The node to capture: re-hit-tested at a click, else the highlighted (or refined) element. */

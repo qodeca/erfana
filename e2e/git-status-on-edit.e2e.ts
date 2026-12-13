@@ -119,6 +119,8 @@ test.describe('Git status badge auto-refresh on editor save', () => {
         env: {
           ...process.env,
           NODE_ENV: 'development',
+          // MonacoPage.waitForReady reads the editor's mount through the e2e test hook
+          ERFANA_E2E_TEST_HOOKS: '1',
           // Same fast-shell flag as directory-watcher.e2e.ts to avoid racing
           // a multi-second shell init when the test does not use the terminal.
           ERFANA_E2E_FAST_SHELL: '1'

@@ -196,7 +196,9 @@ test.describe('Context Menu – Explain prompt', () => {
       args: [path.join(__dirname, '..'), `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
       env: {
         ...process.env,
-        NODE_ENV: 'development'
+        NODE_ENV: 'development',
+        // MonacoPage.waitForReady reads the editor's mount through the e2e test hook
+        ERFANA_E2E_TEST_HOOKS: '1'
       }
     })
 

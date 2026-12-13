@@ -265,8 +265,11 @@ describe('R3-12 main-thread cost of the comment file jobs', () => {
       expect(await busyOf(`pick-${label}`, page, pickCall(page))).toBeLessThanOrEqual(budget)
     }, 180_000)
 
+    // The draft is made by the worker, as a pick makes it in the app: `draftFor` would parse the page on the
+    // test thread, and collecting that tree inside the measured write charged it a cost the app never pays
+    // (owner decision 54, 13 Dec 2026).
     it(`a write: main-thread busy ≤ ${BUDGET_MS.write} ms`, async () => {
-      expect(await busyOf(`write-${label}`, page, writeCall())).toBeLessThanOrEqual(BUDGET_MS.write)
+      expect(await busyOf(`write-${label}`, page, await workerDraftWriteCall(page))).toBeLessThanOrEqual(BUDGET_MS.write)
     }, 180_000)
   })
 

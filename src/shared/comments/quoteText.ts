@@ -85,7 +85,9 @@ function headText(text: string, from: number, to: number, max: number, meter: Wo
   while (i < stop && out.length < limit) {
     if (isQuoteWhitespace(text, i)) {
       gap = out.length > 0
+      // `out` is unchanged across a whitespace run, so skip all of it here.
       i += 1
+      while (i < stop && isQuoteWhitespace(text, i)) i += 1
       continue
     }
     if (gap) out += ' '
@@ -112,6 +114,7 @@ function tailText(text: string, from: number, to: number, max: number, meter: Wo
     if (isQuoteWhitespace(text, i)) {
       gap = out.length > 0
       i -= 1
+      while (i >= stop && isQuoteWhitespace(text, i)) i -= 1
       continue
     }
     if (gap) out = ` ${out}`

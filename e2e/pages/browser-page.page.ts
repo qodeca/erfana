@@ -137,6 +137,11 @@ export class BrowserPagePage {
     return browserHook(this.app, 'click', this.tabId, x, y)
   }
 
+  /** Move the pointer to page CSS px (`x`, `y`); a point outside the view is over nothing. */
+  move(x: number, y: number): Promise<void> {
+    return browserHook(this.app, 'move', this.tabId, x, y)
+  }
+
   /**
    * Wait until the page takes pointer input. Chromium drops input that reaches
    * a view before it is ready for hit testing (seen right after a load), so a

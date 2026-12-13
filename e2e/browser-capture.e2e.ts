@@ -78,13 +78,21 @@ async function createTerminal(pick: PickDriver): Promise<string> {
   return terminalId
 }
 
-/** Put the echo stand-in agent (`cat`; `node` on Windows) in front of the shell: a non-shell foreground, as an agent is. */
+/**
+ * Put the echo stand-in agent (`cat`; `node` on Windows) in front of the shell: a non-shell foreground, as an agent is.
+ * Waits for it by name: `stty -echo`, which runs first on macOS and Linux, reads as an agent too.
+ */
 async function runCat(pick: PickDriver, terminalId: string): Promise<void> {
   await pick.window.evaluate(
     ([id, command]) => (window as unknown as TerminalApi).api.terminal.write(id, `${command}\r`),
     [terminalId, ECHO_AGENT.command] as const
   )
-  await expect.poll(async () => (await pick.targetStatus(terminalId)).kind, { timeout: WAIT_MS }).toBe('agent')
+  await expect
+    .poll(async () => {
+      const { kind, process } = await pick.targetStatus(terminalId)
+      return { kind, process }
+    }, { timeout: WAIT_MS })
+    .toEqual({ kind: 'agent', process: ECHO_AGENT.name })
 }
 
 async function killTerminal(pick: PickDriver, terminalId: string): Promise<void> {

@@ -17,7 +17,7 @@ import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as net from 'node:net'
 import * as path from 'node:path'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 
@@ -67,6 +67,49 @@ async function centre(panel: BrowserPanelUi, selector: string): Promise<{ x: num
   return (await panel.page()).eval(
     `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
   )
+}
+
+/** The zoom chip at the end of the address bar. */
+const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.chips.getByRole('button', { name: /% zoom, reset to 100%$/ })
+
+/**
+ * Wait until main's tab state holds `percent`, then until the row shows it, and
+ * return where. Main's state first, so a lost key fails here and is not mistaken
+ * for a hidden chip. When the address needs the room, fold step 3 moves the zoom
+ * chip into More (navFold.logic.ts), and that can happen at any level: the chip's
+ * own width is what tips the fold. On Linux CI it hit at 125% (2026-11-08,
+ * data-fold="3") and at 110% (run 49044122365: no chip, the row without DevTools
+ * and Open in system browser). The fold is measured after the chip appears, so
+ * this waits for one of the two places to settle before it reads either.
+ *
+ * Each poll reads without waiting: a folded chip is `display: none`, so its role
+ * locator stops matching, and an auto-waiting read (`textContent`) that starts
+ * just before the fold blocks the whole poll until it times out without ever
+ * reading `data-fold` again (run 49061549621, 110%).
+ */
+async function expectZoomShown(window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip' | 'more'> {
+  await panel.waitForState({ zoomPercent: percent })
+  const chip = zoomChipOf(panel)
+  const nav = panel.root.locator('.erf-brw-nav').first()
+  let where = ''
+  await expect
+    .poll(
+      async () => {
+        const fold = ((await nav.getAttribute('data-fold')) ?? '').split(/\s+/)
+        if (fold.includes('3')) where = 'more'
+        else if ((await chip.allTextContents()).includes(`${percent}%`)) where = 'chip'
+        else where = ''
+        return where
+      },
+      { timeout: WAIT_MS, message: `${percent}% shows on the zoom chip or, folded, in More` }
+    )
+    .not.toBe('')
+  if (where === 'chip') return 'chip'
+  await panel.tool('More').click()
+  await expect(panel.menu('More').getByRole('menuitem', { name: new RegExp(`^Zoom: ${percent}% – reset`) })).toBeVisible({ timeout: WAIT_MS })
+  await window.keyboard.press('Escape')
+  await expect(panel.menu('More')).toHaveCount(0, { timeout: WAIT_MS })
+  return 'more'
 }
 
 /** Record what `shell.openExternal` is asked to open, instead of opening it. */
@@ -252,41 +295,13 @@ test.describe('built-in browser tab chrome', () => {
     await expect(panel.findRow).toHaveCount(0)
 
     await page.waitForInputReady()
-    const zoomChip = panel.chips.getByRole('button', { name: /% zoom, reset to 100%$/ })
     await page.key('=', [MOD])
-    await expect(zoomChip).toHaveText('110%', { timeout: WAIT_MS })
+    await expectZoomShown(windowWithTestProject, panel, 110)
     await page.key('=', [MOD])
-    // Main's tab state first, then where the row shows it. When the address needs the
-    // room, fold step 3 moves the zoom chip into More (navFold.logic.ts) – a full run
-    // hit that at 125% (2026-11-08: state 125, data-fold="3"), so More carries the level.
-    // The fold is measured after the chip grows, so wait for one of the two places to
-    // settle (a Linux run read data-fold too early and then missed the folded chip).
-    await panel.waitForState({ zoomPercent: 125 })
-    const nav = panel.root.locator('.erf-brw-nav').first()
-    let where = ''
-    await expect
-      .poll(
-        async () => {
-          const fold = ((await nav.getAttribute('data-fold')) ?? '').split(/\s+/)
-          if (fold.includes('3')) where = 'more'
-          else if ((await zoomChip.count()) > 0 && (await zoomChip.textContent()) === '125%') where = 'chip'
-          else where = ''
-          return where
-        },
-        { timeout: WAIT_MS }
-      )
-      .not.toBe('')
-    if (where === 'more') {
-      await panel.tool('More').click()
-      await expect(panel.menu('More').getByRole('menuitem', { name: /^Zoom: 125% – reset/ })).toBeVisible({ timeout: WAIT_MS })
-      await windowWithTestProject.keyboard.press('Escape')
-      await expect(panel.menu('More')).toHaveCount(0, { timeout: WAIT_MS })
-    } else {
-      await shot(windowWithTestProject, 'chip-zoom')
-    }
+    if ((await expectZoomShown(windowWithTestProject, panel, 125)) === 'chip') await shot(windowWithTestProject, 'chip-zoom')
     await page.key('0', [MOD])
     await panel.waitForState({ zoomPercent: 100 })
-    await expect(zoomChip).toHaveCount(0, { timeout: WAIT_MS })
+    await expect(zoomChipOf(panel)).toHaveCount(0, { timeout: WAIT_MS })
   })
 
   test('025-AC-023 More holds Clear browsing data and Forget; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({

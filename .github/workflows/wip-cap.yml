@@ -1,0 +1,40 @@
+name: WIP Cap
+
+# Operating model v4, M0, finding G7; decision 9: at most 3 open agent PRs,
+# drafts included. The oldest three pass; a newer one fails until an older
+# one merges or closes (re-run the check then). Advisory until the owner adds
+# `WIP cap` to the required checks. Logic and tests: scripts/wip-cap/.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: wip-cap-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  wip-cap:
+    name: WIP cap
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Run the base branch's copy of the check, so a PR cannot edit the
+          # check it is judged by.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/wip-cap
+      - name: Count open agent PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+            --json number,createdAt,body,labels,isDraft,title > "$RUNNER_TEMP/prs.json"
+          node scripts/wip-cap/wip-cap.mjs "$PR_NUMBER" < "$RUNNER_TEMP/prs.json"

@@ -306,6 +306,24 @@ export class HtmlPreviewPage {
   }
 
   /**
+   * Wait until the preview of `basename` has left its loading states – the
+   * placeholder's `aria-busy` is `false` once main has reported `ready` (or
+   * `failed` / `suspended`).
+   *
+   * Not the same moment as {@link waitForTitled}: `document.title` is set while
+   * the page is still parsing, and `ready` comes only after main's post-load
+   * pipeline has read the page and watched its files. Main takes the page's
+   * still frame at `ready`, and only while the view is drawn
+   * (`previewLiveVisibility.ts`), so a test that needs that frame must let the
+   * tab reach `ready` before switching away from it.
+   */
+  async waitForReady(basename: string): Promise<void> {
+    await expect(this.placeholder(basename)).toHaveAttribute('aria-busy', 'false', {
+      timeout: PREVIEW_BUDGET_MS
+    })
+  }
+
+  /**
    * UNTRUSTED click (`HTMLElement.click()`) by id in the preview titled
    * `docTitle` – drives the `will-navigate` fallback. `true` only when the page
    * and the element were found. See `clickInPreview` in the native module.

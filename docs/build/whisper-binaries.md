@@ -34,7 +34,7 @@ Requires an active [Apple Developer Program](https://developer.apple.com/program
 1. Enroll / confirm active.
 2. In "Certificates, Identifiers & Profiles" → create a **Developer ID Application** certificate. Download the .cer, add to Keychain Access, then export the combined cert + private key as a `.p12` file (with a strong password).
 3. Generate an App-Specific password at https://appleid.apple.com → Sign-In & Security → App-Specific Passwords → label it "Erfana notarytool CI".
-4. Add GitHub repository secrets (Settings → Secrets and variables → Actions → New repository secret). They cannot be environment secrets, because `release.yml` reads the same names from jobs with no environment; the `production-signing` environment only gates the jobs that read them:
+4. Add the secrets to the `production-signing` **environment**, not at repository level (Settings → Environments → `production-signing` → Environment secrets → Add secret). Every job that reads them – the `release.yml` build legs and `finalize`, and the `whisper-binaries.yml` jobs – names that environment, so a workflow pushed to any other branch cannot read them (operating model M0, finding G1):
    - `MAC_CERT_P12_BASE64` — base64 of the .p12 file: `base64 -w0 DeveloperID.p12` (macOS: `base64 -i DeveloperID.p12 | tr -d '\n'`)
    - `MAC_CERT_PASSWORD` — the .p12 export password
    - `APPLE_ID` — your Apple ID email
@@ -45,7 +45,7 @@ Requires an active [Apple Developer Program](https://developer.apple.com/program
 
 **Phase 4 ships unsigned** — no OV/EV cert yet. Phase 5 procures one. Until then, the Windows whisper.exe relies on SHA-256 pinning + `Zone.Identifier` MOTW-strip on the Erfana client side. The CI workflow does NOT have a signtool step (add when Phase 5 cert is ready).
 
-When Phase 5 cert arrives, add these as repository secrets:
+When Phase 5 cert arrives, add these as `production-signing` environment secrets:
 - `WINDOWS_CERT_PFX` — base64 of the PFX file
 - `WINDOWS_CERT_PASSWORD` — PFX password
 
@@ -76,7 +76,7 @@ minisign -G -p rotation.pub -s rotation.key
 ```
 
 Then:
-- Upload the base64 of `primary.key` as the repository secret `MINISIGN_SECRET_KEY_BASE64` (`base64 -i primary.key | tr -d '\n'`); the workflow decodes it with `base64 -d`, as `release.yml` does.
+- Upload the base64 of `primary.key` as the `production-signing` environment secret `MINISIGN_SECRET_KEY_BASE64` (`base64 -i primary.key | tr -d '\n'`); the workflow decodes it with `base64 -d`, as `release.yml` does.
 - Upload the passphrase as `MINISIGN_KEY_PASSWORD`.
 - These are the same two secrets `release.yml` signs `SHA256SUMS` with: the whisper manifest primary key is the release key (key ID `4AEBCE8499845646`, also in [`docs/release-pubkey.txt`](../release-pubkey.txt)), so rotating it affects both workflows.
 - Commit **both** public keys (`primary.pub` + `rotation.pub`) to the Erfana repo at `src/main/services/whisper-pubkeys.ts` (embedded as constants; consumed by `verifyManifest.ts`).
@@ -84,7 +84,7 @@ Then:
 
 ### 4. GitHub Environment: `production-signing`
 
-The `whisper-binaries.yml` workflow references it via `environment: production-signing` on the `build-macos`, `build-windows` and `publish-release` jobs. The signing / notarization / manifest secrets cannot be environment secrets – `release.yml` reads the same names from jobs with no environment – so the environment's job is the approval gate below, not scoping.
+The `whisper-binaries.yml` workflow references it via `environment: production-signing` on the `build-macos`, `build-windows` and `publish-release` jobs. The signing / notarization / manifest secrets live in this environment, and every job that reads them – here and in `release.yml` (the `build_mac.yml` and `build_win.yml` legs and `finalize`) – names it. The environment therefore does two jobs: it scopes the secrets, so a workflow on another branch cannot read them, and it carries the approval gate below.
 
 **Required-reviewer gate**: **live**. The environment carries a required-reviewer protection rule, set in repo settings rather than in the workflow; the verify call below names the reviewers. Every whisper build therefore waits for an explicit approval in the Actions UI before any job that reads a signing secret starts.
 
@@ -109,7 +109,7 @@ Tag protection is a repository ruleset in GitHub settings, not in this repo, so 
 - `erfana_revision` — integer, monotonic. Increment on rebuild (e.g. cert rotated; compiler pinned differently).
 - `skip_notarization` — debug only; the publish job refuses to create the release if this is true.
 
-The workflow reads the same secret names as `release.yml` (`MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD`). Before v0.22.0 it asked for names that did not exist in `production-signing`, so a dispatch could not sign; if a run fails at a signing step with an empty secret, compare the names in the workflow with the repository secrets (`gh secret list -R qodeca/erfana`) first.
+The workflow reads the same secret names as `release.yml` (`MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD`). Before v0.22.0 it asked for names that did not exist in `production-signing`, so a dispatch could not sign; if a run fails at a signing step with an empty secret, compare the names in the workflow with the environment secrets (`gh secret list -R qodeca/erfana --env production-signing`) first.
 
 Three of the workflow's four jobs — `build-macos`, `build-windows` and `publish-release` — declare `environment: production-signing`; only `validate-inputs` runs ungated. The approval prompt therefore appears within seconds of dispatch, as soon as input validation passes, and the run sits idle at the two build jobs until a reviewer approves. It does **not** build for ~25 minutes and then stop at publish. Approval is what lets the jobs that read the signing / notarization / manifest secrets start.
 
@@ -158,7 +158,7 @@ This checklist and ["Security pre-check before the PR merge"](#security-pre-chec
 
 1. Revoke in [Apple developer portal](https://developer.apple.com/account/resources/certificates/list).
 2. Generate new Developer ID Application cert, export as .p12.
-3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` repository secrets.
+3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` secrets in the `production-signing` environment.
 4. Trigger `whisper-binaries` workflow with `erfana_revision` bumped by 1 (e.g. `erfana2`).
 5. Update `src/main/services/whisper-assets.ts` in a hot-fix Erfana release pointing at the new `whisper-build-*` tag.
 6. **Time budget**: ~6 hours end-to-end (cert provisioning is slow).

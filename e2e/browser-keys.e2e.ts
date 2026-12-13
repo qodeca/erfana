@@ -41,6 +41,8 @@ interface WindowEvent {
   kind?: string
   on?: boolean
   note?: string
+  /** A `highlight` event's label; null when nothing is outlined. */
+  label?: string | null
 }
 
 /** The window-side recorder's globals. */
@@ -207,10 +209,18 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     appWithTestProject
   }) => {
     const page = await openEventsPage(browserTabs, browserServers.sites.static.url('/events.html'))
+    // Pick mode outlines what is under the pointer's last position as it starts (BrowserTabPick.start), and
+    // openEventsPage's click left the pointer on #text: Enter below would then capture it, not note "move the
+    // mouse" – whenever that hover lands first, as it does on a slow host. Off the page the hover hits nothing.
+    await page.move(-20, -20)
     await page.key('e', [MOD])
+    // Pick mode on, then the start's hover settled on nothing (pickHover `end`): nothing is highlighted for the keys below.
     await expect
       .poll(async () => (await windowEvents(browserTabs.window, page.tabId)).filter((e) => e.channel === 'pick'), { timeout: WAIT_MS })
-      .toEqual([{ channel: 'pick', tabId: page.tabId, kind: 'mode', on: true }])
+      .toEqual([
+        { channel: 'pick', tabId: page.tabId, kind: 'mode', on: true },
+        { channel: 'pick', tabId: page.tabId, kind: 'highlight', label: null }
+      ])
 
     for (const [key, modifiers] of [['a', []], ['s', [MOD]], ['n', [MOD, 'shift']], ['Up', []], ['Down', ['alt']]] as Array<[string, Modifier[]]>) {
       await page.key(key, modifiers)
