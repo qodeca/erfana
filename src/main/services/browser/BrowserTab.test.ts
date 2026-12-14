@@ -463,7 +463,7 @@ describe('applyBounds (025-FR-007)', () => {
       expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: false })
     })
 
-    it('logs nothing when the page takes focus', async () => {
+    it('logs no drop when the page takes focus, only which call moved it there (focusSourceLog)', async () => {
       const { logger } = await import('../LoggingService')
       vi.mocked(logger.info).mockClear()
       vi.mocked(logger.warn).mockClear()
@@ -472,7 +472,7 @@ describe('applyBounds (025-FR-007)', () => {
         contents.focused = true
       })
       tab.focusPage()
-      expect(logger.info).not.toHaveBeenCalled()
+      expect(vi.mocked(logger.info).mock.calls).toEqual([['Browser tab page focus moved', { tabId: 'browser-tab-1', source: 'request' }]])
       expect(logger.warn).not.toHaveBeenCalled()
     })
   })
@@ -660,23 +660,25 @@ describe('#499 device mode', () => {
     expect(contents.loadURL.mock.calls.map((c) => c[0])).not.toContain('https://a.test/')
   })
 
-  it('a preset change on a page reloads through the Reload path, bypassing the cache, armed with its outcome', () => {
+  it('a preset change on a page reloads through the Reload path, bypassing the cache, armed with its outcome', async () => {
     const armLeave = vi.fn()
     const { port, calls } = devicePort()
     const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
     contents.commit('https://a.test/')
     t.deviceMode.choose('phone')
-    expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+    // Touch and the identity go first; the reload once they answered (#499 plan § 1.8, 025-FR-012).
+    expect(calls).toEqual(['touch true', 'identity phone'])
+    await vi.waitFor(() => expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1))
     expect(t.state()).toMatchObject({ widthPreset: 'phone', pendingUrl: 'https://a.test/', presetReloading: true })
     expect(TabStateEventSchema.parse(t.state()).presetReloading).toBe(true)
     const [repeat, outcome] = armLeave.mock.calls.at(-1)!
     expect(typeof outcome.shown).toBe('function')
-    expect(calls).toEqual([])
+    expect(calls).toEqual(['touch true', 'identity phone'])
     // Leave repeats the same reload.
     repeat()
     expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(2)
     contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://a.test/' })
-    expect(calls[1]).toBe('metrics phone')
+    expect(calls.slice(2, 4)).toEqual(['reset', 'metrics phone'])
     // Its navigation started: no reload is in flight any more.
     expect(t.state()).not.toHaveProperty('presetReloading')
   })
@@ -691,6 +693,8 @@ describe('#499 device mode', () => {
       const t = make({ armLeave, local, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
       contents.commit('http://127.0.0.1:4000/a.html')
       t.deviceMode.choose('phone')
+      // The reload goes out once the touch sent before it answered.
+      await vi.advanceTimersByTimeAsync(0)
       expect(t.state()).toMatchObject({ pendingUrl: 'http://127.0.0.1:4000/a.html' })
       expect(local.arm).toHaveBeenCalledWith('http://127.0.0.1:4000/a.html')
       await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS)
@@ -717,6 +721,8 @@ describe('#499 device mode', () => {
       const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
       contents.commit('https://a.test/')
       t.deviceMode.choose('phone')
+      // The reload goes out once the touch sent before it answered.
+      await vi.advanceTimersByTimeAsync(0)
       // A POST page asks before it unloads; Leave repeats the reload, which never starts either.
       const [repeat, outcome] = armLeave.mock.calls.at(-1)! as unknown as [() => void, PresetReloadOutcome]
       outcome.shown()

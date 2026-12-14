@@ -13,6 +13,9 @@
  * - A rotation in place ({@link DeviceModeSends.rotate}, #499 addition) is
  *   counted as `apply`; a counted timeout's resend is the full `sendAll`, a
  *   superset of the rotation's sends.
+ * - Touch and the identity before a preset reload ({@link DeviceModeSends.touch},
+ *   {@link DeviceModeSends.identity}) are bounded but uncounted: the reload
+ *   waits for them, at most {@link DEVICE_COMMAND_TIMEOUT_MS}.
  * - {@link DeviceModeSends.settled} is the last apply, rotation or re-assert: a verify
  *   reads the facts only after it, so it never reads a cleared document.
  * - The e2e `timeout` fault makes every later send never settle.
@@ -23,6 +26,7 @@ import type { DeviceProfile } from '../../../../shared/browser/deviceProfiles'
 import { TimeoutError, withTimeout } from '../../../utils/withTimeout'
 import { logger } from '../../LoggingService'
 import type { DeviceEmulationPort } from '../cdp/cdpDeviceEmulation'
+import type { IdentityId } from '../site/browserUserAgent'
 import type { DeviceOperation, DeviceModeState, FallbackReason } from './deviceModeState'
 import { errorName } from './pageDeviceCapture'
 
@@ -148,6 +152,43 @@ export class DeviceModeSends {
     return this.remember(this.bounded('apply', generation, Promise.all(sends)))
   }
 
+  /**
+   * What a preset reload waits for (§ 1.8, 025-FR-012): touch at `touch` and the identity `identity`, each only
+   * when given ({@link DeviceModeSends.touch}, {@link DeviceModeSends.identity}). Settles once every one sent
+   * answered or timed out, never rejects; `null` when there is nothing to wait for.
+   *
+   * Sent at the reload's navigation start instead, both would reach the page's renderer over the DevTools
+   * channel, which is not ordered with the new document's commit: touch could land after the document read
+   * `ontouchstart`, and the identity after the parser's first subresource requests left with the old one.
+   */
+  beforeReload(touch: boolean | undefined, identity: IdentityId | undefined): Promise<void> | null {
+    const sent = [touch === undefined ? null : this.touch(touch), identity === undefined ? null : this.identity(identity)]
+    const waits = sent.filter((wait): wait is Promise<void> => wait !== null)
+    return waits.length === 0 ? null : Promise.all(waits).then(() => undefined)
+  }
+
+  /**
+   * Touch emulation on or off now (pick mode's suspension wins), before a preset reload (§ 1.8), bounded: settles
+   * once it answered or timed out ({@link DEVICE_COMMAND_TIMEOUT_MS}), and never rejects. `null` – nothing to wait
+   * for – without an attached port, or when the hang probe reports the page hung: the touch still goes out, but
+   * the reload must not wait on it.
+   */
+  touch(on: boolean): Promise<void> | null {
+    return this.boundedNow((port) => port.setTouch(on && !this.host.touchSuspended()), 'device touch', (error) =>
+      logger.debug('Browser tab device touch not sent', { on, error })
+    )
+  }
+
+  /**
+   * The identity `id` on every target now, before a preset reload (025-FR-012: "sets the new identity, then
+   * reloads"), or when a joined choice or Stay changes it; bounded as {@link DeviceModeSends.touch} and with its `null`.
+   */
+  identity(id: IdentityId): Promise<void> | null {
+    return this.boundedNow((port) => port.setIdentity(id), 'device identity', (error) =>
+      logger.debug('Browser tab device identity not sent', { id, error })
+    )
+  }
+
   /** `operation` again after a counted timeout; an `apply` – a rotation's too – sends every value. */
   resend(operation: DeviceOperation, generation: number): void {
     if (operation === 'apply') void this.sendAll(generation)
@@ -231,6 +272,20 @@ export class DeviceModeSends {
   dispose(): void {
     this.host.clock.clearTimeout(this.scaleTimer)
     this.scaleTimer = undefined
+  }
+
+  /**
+   * One send that a preset reload may wait for: bounded, logged through `notSent` (with the error's name) on failure,
+   * never rejects. `null` without an attached port, or when the hang probe reports the page hung (sent all the same).
+   */
+  private boundedNow(send: (port: DeviceEmulationPort) => Promise<void>, label: string, notSent: (error: string) => void): Promise<void> | null {
+    const port = this.host.port()
+    if (port === null || !port.attached) return null
+    const sent = withTimeout(this.faulted(send(port)), DEVICE_COMMAND_TIMEOUT_MS, label).then(
+      () => undefined,
+      (error: unknown) => notSent(errorName(error))
+    )
+    return port.probe.isHung ? null : sent
   }
 
   private remember(sent: Promise<void>): Promise<void> {

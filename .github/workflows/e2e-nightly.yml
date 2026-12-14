@@ -36,9 +36,14 @@ jobs:
           ref: develop
           persist-credentials: false
       - name: Run the timing and perf projects in Docker under xvfb
+        # --no-deps (owner decision 59): `timing` depends on `electron` in
+        # playwright.config.ts, so without it the night would rerun the whole
+        # functional suite, which already runs on every PR, in the merge queue
+        # and on every develop push (e2e-linux.yml). scripts/e2e-linux.sh and
+        # e2e/docker/run-suite.sh pass extra arguments through to Playwright.
         env:
           CI: '1'
-        run: bash scripts/e2e-linux.sh --project=timing --project=perf
+        run: bash scripts/e2e-linux.sh --project=timing --project=perf --no-deps
       - name: Upload report and test results
         if: always()
         # actions/upload-artifact v7.0.2

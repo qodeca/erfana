@@ -109,7 +109,9 @@ function fakePort() {
   }
 }
 
-function setup(options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: (mode: PageMode) => void; startsInsideReload?: boolean } = {}) {
+function setup(
+  options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: (mode: PageMode) => void; startsInsideReload?: boolean; platform?: NodeJS.Platform } = {}
+) {
   const fake = fakePort()
   const modes: PageMode[] = []
   let fit: PlacementFit | null = null
@@ -157,7 +159,9 @@ function setup(options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: 
     },
     hasDocument: () => hasDocument,
     erfanaPage: () => erfanaPage,
-    stateChanged
+    stateChanged,
+    // Pinned, so no rule depends on the host running the suite.
+    platform: options.platform ?? 'darwin'
   })
   mode.connectCdp(fake.port)
   mode.connectPage(page)
@@ -177,9 +181,13 @@ function setup(options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: 
   }
 }
 
-/** Choose `preset` and let the reload's navigation start apply it: values, then the placement and its scale. */
+/**
+ * Choose `preset` and let the reload's navigation start apply it: the reload goes out once a touch or identity
+ * change answered, then the values, the placement and its scale.
+ */
 async function applyByReload(h: ReturnType<typeof setup>, preset: WidthPresetId): Promise<void> {
   h.mode.choose(preset)
+  await vi.advanceTimersByTimeAsync(0)
   h.mode.navigationStarted()
   await vi.advanceTimersByTimeAsync(SCALE_THROTTLE_MS)
 }
@@ -222,20 +230,36 @@ describe('PageDeviceMode – preset change', () => {
     expect(h.modes).toEqual([{ device: DEVICE_PROFILES.tablet }])
   })
 
-  it('a choice reloads once and sends, places and zooms nothing until the navigation start', async () => {
+  it('a choice sends touch and the identity first, reloads once both answered, and sends the rest, places and zooms nothing until the navigation start', async () => {
     const h = setup()
+    h.fake.hold(true)
     h.mode.choose('phone')
-    expect(h.outcomes).toHaveLength(1)
     expect(h.page.endPick).toHaveBeenCalledTimes(1)
     expect(h.mode.chosen).toBe('phone')
     expect(h.mode.applied).toBe('full')
-    expect(h.fake.calls).toEqual([])
+    // Touch and the identity alone, before the reload, as Chrome's DevTools: a document reads `ontouchstart` once,
+    // when it is created, and its parser's first requests carry the identity its renderer had at the commit.
+    expect(h.fake.calls).toEqual(['touch true', 'identity phone'])
+    // The reload waits for both answers; the start timer counts from when the reload goes out.
+    await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS)
+    expect(h.outcomes).toHaveLength(0)
+    expect(h.abandoned).not.toHaveBeenCalled()
+    expect(h.mode.applied).toBe('full')
+    // Touch answered, the identity not yet: still no reload.
+    h.fake.release(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.outcomes).toHaveLength(0)
+    h.fake.hold(false)
+    h.fake.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.outcomes).toHaveLength(1)
+    expect(h.fake.calls).toEqual(['touch true', 'identity phone'])
     expect(h.modes).toEqual([])
     expect(h.page.resetZoom).not.toHaveBeenCalled()
     h.mode.navigationStarted()
     expect(h.page.resetZoom).toHaveBeenCalledTimes(1)
     // Chrome's order, at the scale of the placement still on screen; the view is placed once they answered.
-    expect(h.fake.calls).toEqual(['reset', 'metrics phone 1.000', 'identity phone', 'touch true', 'safeArea'])
+    expect(h.fake.calls.slice(2)).toEqual(['reset', 'metrics phone 1.000', 'identity phone', 'touch true', 'safeArea'])
     expect(h.modes).toEqual([])
     await vi.advanceTimersByTimeAsync(0)
     expect(h.modes).toEqual([{ device: PHONE }])
@@ -243,8 +267,100 @@ describe('PageDeviceMode – preset change', () => {
     // The placed scale follows, throttled; the snapshot names the scale in force.
     expect(h.mode.snapshot()).toMatchObject({ scale: 0.5, sentScale: 1 })
     await vi.advanceTimersByTimeAsync(SCALE_THROTTLE_MS)
-    expect(h.fake.calls.slice(5)).toEqual(['metrics phone 0.500'])
+    expect(h.fake.calls.slice(7)).toEqual(['metrics phone 0.500'])
     expect(h.mode.snapshot().sentScale).toBe(0.5)
+    expect(h.outcomes).toHaveLength(1)
+    expect(h.abandoned).not.toHaveBeenCalled()
+  })
+
+  it('a choice that keeps touch but changes the identity (Phone → Tablet) sends the identity alone and reloads once it answered', async () => {
+    const h = setup()
+    await applyByReload(h, 'phone')
+    h.fake.calls.length = 0
+    h.fake.hold(true)
+    h.mode.choose('tablet')
+    expect(h.fake.calls).toEqual(['identity tablet'])
+    expect(h.outcomes).toHaveLength(1)
+    h.fake.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.outcomes).toHaveLength(2)
+  })
+
+  it('a choice that changes neither touch nor the identity (width only, Phone → Tablet) reloads at once and sends nothing before the navigation start', async () => {
+    const h = setup()
+    await applyByReload(h, 'phone')
+    h.fake.detach()
+    expect(h.mode.mechanism).toBe('desktop-fit')
+    h.fake.calls.length = 0
+    h.mode.choose('tablet')
+    expect(h.outcomes).toHaveLength(2)
+    expect(h.fake.calls).toEqual([])
+  })
+
+  it('an identity that never answers holds the reload only for its time limit', async () => {
+    const h = setup()
+    await applyByReload(h, 'phone')
+    h.fake.calls.length = 0
+    h.fake.hang(true)
+    h.mode.choose('tablet')
+    await vi.advanceTimersByTimeAsync(DEVICE_COMMAND_TIMEOUT_MS - 1)
+    expect(h.outcomes).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(h.outcomes).toHaveLength(2)
+    expect(mockLogger.debug).toHaveBeenCalledWith('Browser tab device identity not sent', { id: 'tablet', error: 'TimeoutError' })
+  })
+
+  it('a touch that never answers holds the reload only for its time limit; a hung page does not hold it at all', async () => {
+    const h = setup()
+    h.fake.hang(true)
+    h.mode.choose('phone')
+    expect(h.fake.calls).toEqual(['touch true', 'identity phone'])
+    await vi.advanceTimersByTimeAsync(DEVICE_COMMAND_TIMEOUT_MS - 1)
+    expect(h.outcomes).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(h.outcomes).toHaveLength(1)
+    expect(mockLogger.debug).toHaveBeenCalledWith('Browser tab device touch not sent', expect.objectContaining({ on: true, error: 'TimeoutError' }))
+    const hung = setup()
+    hung.fake.hang(true)
+    hung.fake.probe.isHung = true
+    hung.mode.choose('phone')
+    expect(hung.fake.calls).toEqual(['touch true', 'identity phone'])
+    expect(hung.outcomes).toHaveLength(1)
+  })
+
+  it('a choice while touch is still out joins that reload: one reload, with the newest choice, its touch and its identity', async () => {
+    const h = setup()
+    h.fake.hold(true)
+    h.mode.choose('phone')
+    h.mode.choose('full')
+    // The join changed the chosen touch and identity back: they go at once, after the first.
+    expect(h.fake.calls).toEqual(['touch true', 'identity phone', 'touch false', 'identity desktop'])
+    h.fake.hold(false)
+    h.fake.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.outcomes).toHaveLength(1)
+    h.mode.navigationStarted()
+    expect(h.mode).toMatchObject({ applied: 'full', chosen: 'full', reloading: false })
+  })
+
+  it('Stay after a choice that changed touch and the identity sets the applied preset\'s touch and identity again', async () => {
+    const h = setup()
+    h.mode.choose('phone')
+    await vi.advanceTimersByTimeAsync(0)
+    const outcome = h.outcomes.at(-1)!
+    outcome.shown()
+    outcome.stay()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.mode).toMatchObject({ applied: 'full', chosen: 'full' })
+    expect(h.fake.calls).toEqual(['touch true', 'identity phone', 'touch false', 'identity desktop'])
+  })
+
+  it('no session: the reload goes out at once, with nothing sent', () => {
+    const h = setup()
+    ;(h.fake.port as { attached: boolean }).attached = false
+    h.mode.choose('phone')
+    expect(h.outcomes).toHaveLength(1)
+    expect(h.fake.calls).toEqual([])
   })
 
   it.each([
@@ -253,8 +369,9 @@ describe('PageDeviceMode – preset change', () => {
   ] as const)('%s by reload sends its own pinned base with the %s identity, read from the one profile', async (preset, identity) => {
     const h = setup()
     h.mode.choose(preset)
+    await vi.advanceTimersByTimeAsync(0)
     h.mode.navigationStarted()
-    expect(h.fake.calls).toEqual(['reset', `metrics ${preset} 1.000`, `identity ${identity}`, 'touch true', 'safeArea'])
+    expect(h.fake.calls).toEqual(['touch true', `identity ${identity}`, 'reset', `metrics ${preset} 1.000`, `identity ${identity}`, 'touch true', 'safeArea'])
     await vi.advanceTimersByTimeAsync(0)
     expect(h.modes).toEqual([{ device: DEVICE_PROFILES[preset] }])
   })
@@ -264,27 +381,47 @@ describe('PageDeviceMode – preset change', () => {
     await applyByReload(h, 'phone')
     h.fake.calls.length = 0
     await applyByReload(h, 'full')
-    expect(h.fake.calls).toEqual(['reset', 'clear', 'touch false', 'safeArea', 'identity desktop'])
+    // Touch and the desktop identity go before the reload; then every value, the desktop identity last.
+    expect(h.fake.calls).toEqual(['touch false', 'identity desktop', 'reset', 'clear', 'touch false', 'safeArea', 'identity desktop'])
     expect(h.modes.at(-1)).toBe('full')
     expect(h.mode.snapshot().sentScale).toBeNull()
   })
 
-  it('Stay through the outcome sends nothing and keeps the applied preset', async () => {
+  it('Full width is placed at the navigation start, before its values answered', async () => {
+    const h = setup()
+    await applyByReload(h, 'tablet')
+    h.mode.choose('full')
+    await vi.advanceTimersByTimeAsync(0)
+    h.fake.calls.length = 0
+    h.fake.hold(true)
+    h.mode.navigationStarted()
+    // Placed while every value is still out: a placement after them could land after the new document's first script.
+    expect(h.modes.at(-1)).toBe('full')
+    expect(h.fake.calls).toEqual(['reset', 'clear', 'touch false', 'safeArea', 'identity desktop'])
+    h.fake.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.modes.at(-1)).toBe('full')
+    expect(h.mode.drawnScale).toBe(1)
+  })
+
+  it('Stay through the outcome sends back only the identity sent before the reload and keeps the applied preset', async () => {
     const h = setup()
     await applyByReload(h, 'phone')
     h.fake.calls.length = 0
     h.mode.choose('tablet')
+    await vi.advanceTimersByTimeAsync(0)
     const outcome = h.outcomes.at(-1)!
     outcome.shown()
     await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS * 2)
     outcome.stay()
     expect(h.mode.chosen).toBe('phone')
-    expect(h.fake.calls).toEqual([])
+    expect(h.fake.calls).toEqual(['identity tablet', 'identity phone'])
   })
 
   it('prompt → did-stop-loading → Leave applies the new preset at the navigation start', async () => {
     const h = setup()
     h.mode.choose('tablet')
+    await vi.advanceTimersByTimeAsync(0)
     const outcome = h.outcomes.at(-1)!
     outcome.shown()
     // did-stop-loading reaches only the tab; the pending choice stays.
@@ -303,11 +440,12 @@ describe('PageDeviceMode – preset change', () => {
     expect(h.mode.applied).toBe('phone')
     expect(h.modes).toEqual([{ device: PHONE }])
     expect(h.page.resetZoom).toHaveBeenCalledTimes(1)
-    expect(h.fake.calls.slice(0, 5)).toEqual(['reset', 'metrics phone 1.000', 'identity phone', 'touch true', 'safeArea'])
+    expect(h.fake.calls.slice(0, 7)).toEqual(['touch true', 'identity phone', 'reset', 'metrics phone 1.000', 'identity phone', 'touch true', 'safeArea'])
     expect(h.fake.calls).toContain('facts')
     // A reload that started is not abandoned.
     const started = setup()
     started.mode.choose('phone')
+    await vi.advanceTimersByTimeAsync(0)
     started.mode.navigationStarted()
     await vi.advanceTimersByTimeAsync(RELOAD_START_TIMEOUT_MS)
     expect(started.abandoned).not.toHaveBeenCalled()
@@ -850,6 +988,51 @@ describe('PageDeviceMode device-size screenshot (#499 plan § 3)', () => {
     expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('view-size image'), expect.anything())
   })
 
+  it('on Linux the first timeout gives the device screenshot up for the tab: later captures keep the view-size image at once', async () => {
+    const h = setup({ platform: 'linux' })
+    await applyByReload(h, 'phone')
+    h.fake.hang(true)
+    const first = h.mode.deviceScreenshot()
+    await vi.advanceTimersByTimeAsync(DEVICE_SCREENSHOT_TIMEOUT_MS)
+    await expect(first).resolves.toBeNull()
+    expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('later captures of this tab keep the view-size image'))
+    // Paid once: the next capture neither asks nor waits, even once the page answers again.
+    h.fake.hang(false)
+    h.fake.calls.length = 0
+    let settled = false
+    const second = h.mode.deviceScreenshot().finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(settled).toBe(true)
+    await expect(second).resolves.toBeNull()
+    expect(h.fake.calls).not.toContain('screenshot')
+    expect(mockLogger.info.mock.calls.filter(([message]) => String(message).includes('later captures of this tab'))).toHaveLength(1)
+    // Per tab: another tab still takes its own device screenshot.
+    const other = setup({ platform: 'linux' })
+    await applyByReload(other, 'phone')
+    await expect(other.mode.deviceScreenshot()).resolves.toEqual(new Uint8Array([1, 2, 3]))
+  })
+
+  it('on Linux a screenshot that fails without timing out does not give it up', async () => {
+    const h = setup({ platform: 'linux' })
+    await applyByReload(h, 'phone')
+    const capture = h.fake.port.captureScreenshot
+    h.fake.port.captureScreenshot = () => Promise.reject(new Error('refused'))
+    await expect(h.mode.deviceScreenshot()).resolves.toBeNull()
+    h.fake.port.captureScreenshot = capture
+    await expect(h.mode.deviceScreenshot()).resolves.toEqual(new Uint8Array([1, 2, 3]))
+  })
+
+  it.each(['darwin', 'win32'] as const)('on %s a timeout gives nothing up: the next capture asks again', async (platform) => {
+    const h = setup({ platform })
+    await applyByReload(h, 'phone')
+    h.fake.hang(true)
+    const first = h.mode.deviceScreenshot()
+    await vi.advanceTimersByTimeAsync(DEVICE_SCREENSHOT_TIMEOUT_MS)
+    await expect(first).resolves.toBeNull()
+    h.fake.hang(false)
+    await expect(h.mode.deviceScreenshot()).resolves.toEqual(new Uint8Array([1, 2, 3]))
+  })
+
   it('the screenshotTimeout fault hangs the device screenshot only: the capture falls back at 3 s, other sends still answer', async () => {
     const h = setup()
     await applyByReload(h, 'phone')
@@ -1026,12 +1209,16 @@ describe('PageDeviceMode – rotation in place (#499 addition)', () => {
     expect(h.mode.reloading).toBe(false)
   })
 
-  it('a reload whose navigation starts inside the reload call applies at once: the next choice has no reload to join and starts its own', () => {
+  it('a reload whose navigation starts inside the reload call applies at once: the next choice has no reload to join and starts its own', async () => {
     const h = setup({ startsInsideReload: true })
+    // Each choice changes touch: its reload goes out once touch answered.
     h.mode.choose('tablet')
+    await vi.advanceTimersByTimeAsync(0)
     expect(h.mode).toMatchObject({ applied: 'tablet', chosen: 'tablet', reloading: false })
     h.mode.choose('full')
+    await vi.advanceTimersByTimeAsync(0)
     h.mode.choose('tablet')
+    await vi.advanceTimersByTimeAsync(0)
     // Each choice reloads; the last one wins (the e2e makes the join window with a leave prompt).
     expect(h.outcomes).toHaveLength(3)
     expect(h.mode).toMatchObject({ applied: 'tablet', chosen: 'tablet', reloading: false })

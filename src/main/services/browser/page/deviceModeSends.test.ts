@@ -143,3 +143,70 @@ describe('DeviceModeSends.rotate (#499 addition)', () => {
     expect(calls).toEqual(['reset', 'metrics phoneLandscape 0.4', 'identity phone', 'touch true', 'safeArea'])
   })
 })
+
+describe('DeviceModeSends.identity – before a preset reload (025-FR-012)', () => {
+  function rig(options: { attached?: boolean; hung?: boolean; answer?: 'resolve' | 'reject' | 'hang' } = {}) {
+    const calls: string[] = []
+    const port = {
+      attached: options.attached ?? true,
+      probe: { isRunning: true, isHung: options.hung ?? false },
+      setIdentity: (id: string) => {
+        calls.push(`identity ${id}`)
+        if (options.answer === 'hang') return new Promise<void>(() => undefined)
+        return options.answer === 'reject' ? Promise.reject(new Error('Target closed')) : Promise.resolve()
+      }
+    } as unknown as DeviceEmulationPort
+    const timedOut = vi.fn<DeviceSendsHost['timedOut']>()
+    const s = new DeviceModeSends({
+      clock: createManualClock(0),
+      port: () => port,
+      state: () => INITIAL_DEVICE_MODE_STATE,
+      profile: () => null,
+      isDevice: () => false,
+      dormant: () => false,
+      touchSuspended: () => false,
+      hasDocument: () => true,
+      timedOut,
+      answered: vi.fn(),
+      isDisposed: () => false
+    })
+    return { s, calls, timedOut }
+  }
+
+  it('sends the identity and settles once it answered', async () => {
+    const { s, calls } = rig()
+    const sent = s.identity('tablet')
+    expect(calls).toEqual(['identity tablet'])
+    expect(sent).not.toBeNull()
+    await expect(sent).resolves.toBeUndefined()
+  })
+
+  it('without an attached port sends nothing and gives nothing to wait for', () => {
+    const { s, calls } = rig({ attached: false })
+    expect(s.identity('phone')).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  it('on a hung page sends it all the same, but gives nothing to wait for', () => {
+    const { s, calls } = rig({ hung: true })
+    expect(s.identity('desktop')).toBeNull()
+    expect(calls).toEqual(['identity desktop'])
+  })
+
+  it('never rejects: a refused send settles, and one that never answers settles at the time limit without counting a timeout', async () => {
+    await expect(rig({ answer: 'reject' }).s.identity('phone')).resolves.toBeUndefined()
+    vi.useFakeTimers()
+    try {
+      const { s, timedOut } = rig({ answer: 'hang' })
+      const settled = vi.fn()
+      void s.identity('phone')!.then(settled)
+      await vi.advanceTimersByTimeAsync(DEVICE_COMMAND_TIMEOUT_MS - 1)
+      expect(settled).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(settled).toHaveBeenCalledTimes(1)
+      expect(timedOut).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

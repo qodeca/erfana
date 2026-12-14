@@ -156,7 +156,8 @@ test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', (
 
       // Save one new comment on the first list item (no comment on it: the fixture comments paragraphs and headings).
       await md.modeOn()
-      await md.content().locator('li').first().click()
+      // In Select mode a click opens the Select menu; its Add comment opens the window (#509 D17).
+      await md.addCommentOn(md.content().locator('li').first())
       await md.passIdentity(NAME)
       await page.getByTestId('comment-new-field').fill(`Timing note ${i}`)
       await clearMarks(page)

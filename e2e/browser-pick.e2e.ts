@@ -99,6 +99,10 @@ test.describe('built-in browser pick mode (main side)', () => {
     expect(captured.summary?.atStart).toBe(true)
 
     expect(await pick.hasRefine()).toBe(false)
+    // Every capture is refined once by itself after the menu shows – its reads done, the same element
+    // (`freezeAfterReads`, `readsDone`). Count only after that one, so a refinement seen below is the Up's.
+    const own = await pick.waitForEvent((e) => e.kind === 'refined' && e.captureId === captured.captureId)
+    expect(own.summary?.name).toBe('span#save-label')
     const before = (await pick.events()).length
     await pick.key('Up')
     // Sentinel: Esc's close is answered after the Up; by then no refinement came.

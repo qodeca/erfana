@@ -188,7 +188,8 @@ Never commit a real secret, even to history – rewrite it out and rotate the cr
 ## How a pull request moves
 
 - **What gates your pull request** is only the required GitHub checks: `Lint`, `Typecheck`,
-  `Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`.
+  `Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`, and on `develop`
+  also `E2E (Linux, xvfb)`.
 - **Labels**: a feature request carries `enhancement`; a bug report is marked by its `[Bug]: `
   title prefix. A maintainer applies the rest.
 - **Documents** go under `docs/`, by subject; [docs/README.md](docs/README.md) lists the folders.

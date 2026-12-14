@@ -121,11 +121,12 @@ test.describe('#509 Select mode at device sizes', () => {
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/#target/)
     const origin = await pageViewOrigin(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
-    await flow.key('Enter')
-    await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    // The element's box on the screen at Phone scale: the menu opens at its edge, not at the unscaled CSS box.
+    // The element's box on the screen at Phone scale: the menu opens at its edge, not at the unscaled CSS box. Read
+    // before the confirm: every confirm freezes the page (025-FR-028), and a page script on a paused page never settles.
     const topLeft = await cssToDip(appWithTestProject, page, { x: box.x, y: box.y })
     const bottomRight = await cssToDip(appWithTestProject, page, { x: box.x + box.width, y: box.y + box.height })
+    await flow.key('Enter')
+    await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     const menu = await flow.actions.boundingBox()
     expect(menu, 'the menu is drawn').not.toBeNull()
     const left = origin.x + topLeft.x - ANCHOR_TOLERANCE_PX

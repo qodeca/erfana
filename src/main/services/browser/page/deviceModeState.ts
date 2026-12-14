@@ -15,6 +15,17 @@
  * (a POST result) applies it in place when the start timer fires. A choice
  * made while a reload is in flight only replaces `pending`, so rapid
  * changes still cost one reload; choosing `applied` again clears `pending`.
+ * Touch and the identity are the values sent before the reload, when the
+ * choice changes them (`reload.touch`, `reload.identity`; a `touch` or
+ * `identity` effect when a joined choice or Stay changes them again), as
+ * Chrome's DevTools does (025-FR-012: "sets the new identity, then
+ * reloads"). Both reach the page's renderer on the DevTools channel, which
+ * is not ordered with the new document's commit: sent at the navigation
+ * start, touch could land after the new document and leave it with
+ * `maxTouchPoints` 1 but no `ontouchstart`, and the identity after its
+ * parser's first subresource requests, which then carry the old user agent
+ * and client hints (Linux e2e, 2026-12-14). The navigation request itself
+ * takes the identity in the browser process, so it was never affected.
  *
  * **Mechanism.** Full width is `none`; Phone and Tablet are `device`, or
  * `desktop-fit` (the width-only fallback, toolbar note "Width only") after
@@ -48,7 +59,9 @@
  * `rotationQueued` sends it on unfreeze – unless a DevTools re-assert is
  * queued too, which sends every value and clears both.
  */
-import { isRotation, presetChange, type WidthPresetId } from '../../../../shared/browser/widthPresets'
+import { DEVICE_PROFILES } from '../../../../shared/browser/deviceProfiles'
+import { isRotation, presetChange, widthPreset, type WidthPresetId } from '../../../../shared/browser/widthPresets'
+import type { IdentityId } from '../site/browserUserAgent'
 
 /** Why a Phone or Tablet tab shows width only (a fixed enum: logs carry nothing else). */
 export type FallbackReason = 'timeout' | 'verify' | 'detached' | 'noSession'
@@ -109,7 +122,13 @@ export type DeviceModeEvent =
 /**
  * What `PageDeviceMode` does, in order:
  * - `endPick`: end pick mode without sending;
- * - `reload`: the preset reload (`BrowserTab.reloadForPreset`), with `startTimer` armed for `token`;
+ * - `reload`: the preset reload (`BrowserTab.reloadForPreset`), with `startTimer` armed for `token`; when the
+ *   choice changes touch or the identity, touch emulation at `touch` and the identity `identity` are sent and
+ *   answered (bounded) before the reload goes out;
+ * - `touch`: touch emulation on or off now – a choice joined the reload in flight, or Stay dropped it, and
+ *   changed the chosen preset's touch;
+ * - `identity`: the identity `id` now – a choice joined the reload in flight, or Stay dropped it, and changed
+ *   the chosen preset's identity;
  * - `clearTimer`: the start timer goes;
  * - `abandonReload`: the reload never started (a POST result): its leave-page arm, pending address and local-load arm go;
  * - `place`: the frame takes the mode of `applied` and the mechanism;
@@ -129,7 +148,10 @@ export type DeviceModeEvent =
  */
 export type DeviceModeEffect =
   | { readonly type: 'endPick' }
-  | { readonly type: 'reload'; readonly token: number }
+  /** `touch` and `identity`: set before the reload goes out, each when the choice changes it (touch on under device mode only). */
+  | { readonly type: 'reload'; readonly token: number; readonly touch?: boolean; readonly identity?: IdentityId }
+  | { readonly type: 'touch'; readonly on: boolean }
+  | { readonly type: 'identity'; readonly id: IdentityId }
   | { readonly type: 'startTimer'; readonly token: number }
   | { readonly type: 'clearTimer' }
   | { readonly type: 'abandonReload' }
@@ -194,6 +216,34 @@ export function deviceNoteOf(state: DeviceModeState): 'widthOnly' | undefined {
 }
 
 const step = (state: DeviceModeState, ...effects: DeviceModeEffect[]): DeviceModeStep => ({ state, effects })
+
+/** The chosen preset's mechanism – for a pending choice, as `applyPending` will decide it (a retry ends there). */
+function mechanismOfChosen(state: DeviceModeState): DeviceMechanism {
+  return state.pending === null ? mechanismOf(state) : mechanismOf({ ...state, applied: state.pending, retrying: false })
+}
+
+/** Whether the page has touch for the chosen preset: under device mode only. */
+function touchOfChosen(state: DeviceModeState): boolean {
+  return mechanismOfChosen(state) === 'device'
+}
+
+/** The identity the page presents for the chosen preset: its device's under device mode, else the desktop one. */
+function identityOfChosen(state: DeviceModeState): IdentityId {
+  const device = widthPreset(chosenPreset(state)).device
+  return device !== null && mechanismOfChosen(state) === 'device' ? DEVICE_PROFILES[device].identity : 'desktop'
+}
+
+/** The `touch` effect when the chosen preset's touch differs between `before` and `after`; none otherwise. */
+function touchChange(before: DeviceModeState, after: DeviceModeState): DeviceModeEffect[] {
+  const on = touchOfChosen(after)
+  return on === touchOfChosen(before) ? [] : [{ type: 'touch', on }]
+}
+
+/** The `identity` effect when the chosen preset's identity differs between `before` and `after`; none otherwise. */
+function identityChange(before: DeviceModeState, after: DeviceModeState): DeviceModeEffect[] {
+  const id = identityOfChosen(after)
+  return id === identityOfChosen(before) ? [] : [{ type: 'identity', id }]
+}
 const bumped = (state: DeviceModeState, patch: Partial<DeviceModeState> = {}): DeviceModeState => ({
   ...state,
   ...patch,
@@ -209,10 +259,12 @@ export function reduceDeviceMode(state: DeviceModeState, event: DeviceModeEvent)
     case 'promptShown':
       if (state.reload?.token !== event.token) return step(state)
       return step({ ...state, reload: { ...state.reload, promptShown: true } }, { type: 'clearTimer' })
-    case 'stay':
-      // Nothing was sent, placed or zoomed for the pending choice, so nothing is undone.
+    case 'stay': {
+      // Nothing but touch and the identity was sent, placed or zoomed for the pending choice: only those are undone.
       if (state.reload?.token !== event.token) return step(state)
-      return step({ ...state, pending: null, reload: null }, { type: 'stateChanged' })
+      const next = { ...state, pending: null, reload: null }
+      return step(next, ...touchChange(state, next), ...identityChange(state, next), { type: 'stateChanged' })
+    }
     case 'reloadRepeated':
       // Leave repeated the reload: wait again for its navigation start.
       if (state.reload?.token !== event.token) return step(state)
@@ -256,15 +308,20 @@ function choose(state: DeviceModeState, preset: WidthPresetId, dormant: boolean)
       const next = bumped(state, { applied: preset, pending: null, reload: null, timeouts: {}, mismatches: 0, retrying: false })
       return step(next, { type: 'clearTimer' }, { type: 'place' }, ...zoom, { type: 'stateChanged' })
     }
-    case 'joinReload':
-      // One reload for rapid changes: the latest choice wins at its navigation start.
-      return step({ ...state, pending: preset === state.applied ? null : preset }, { type: 'endPick' }, { type: 'stateChanged' })
+    case 'joinReload': {
+      // One reload for rapid changes: the latest choice wins at its navigation start. Its touch and identity go
+      // now when they differ from the choice it replaces, so the new document is created with them.
+      const next = { ...state, pending: preset === state.applied ? null : preset }
+      return step(next, { type: 'endPick' }, ...touchChange(state, next), ...identityChange(state, next), { type: 'stateChanged' })
+    }
     case 'rotate':
       return rotate(state, preset)
     case 'reload': {
       const token = state.nextToken
       const next = { ...state, pending: preset, reload: { token, promptShown: false }, nextToken: token + 1 }
-      return step(next, { type: 'endPick' }, { type: 'stateChanged' }, { type: 'startTimer', token }, { type: 'reload', token })
+      const touch = touchChange(state, next).length === 0 ? {} : { touch: touchOfChosen(next) }
+      const identity = identityChange(state, next).length === 0 ? {} : { identity: identityOfChosen(next) }
+      return step(next, { type: 'endPick' }, { type: 'stateChanged' }, { type: 'startTimer', token }, { type: 'reload', token, ...touch, ...identity })
     }
   }
 }
@@ -295,9 +352,23 @@ function applyPending(state: DeviceModeState): DeviceModeStep {
   const applied = state.pending ?? state.applied
   const next = bumped(state, { applied, pending: null, reload: null, timeouts: {}, mismatches: 0, retrying: false })
   const leaving: DeviceModeEffect[] = mechanismOf(state) === 'desktop-fit' && mechanismOf(next) !== 'desktop-fit' ? [{ type: 'leaveWidthOnly' }] : []
-  const values: DeviceModeEffect[] =
-    mechanismOf(next) === 'desktop-fit' ? [{ type: 'place' }, { type: 'resetZoom' }] : [{ type: 'resetZoom' }, { type: 'sendAll', generation: next.generation, place: true }]
-  return step(next, { type: 'clearTimer' }, ...leaving, ...values, { type: 'stateChanged' })
+  return step(next, { type: 'clearTimer' }, ...leaving, ...appliedValues(next), { type: 'stateChanged' })
+}
+
+/**
+ * The placement, zoom and values of a preset just applied. Under device mode the view is placed once the values
+ * answered (see `sendAll`). At Full width it is placed at once, before the values: placed after them, the
+ * resize could reach the page after the new document's first script, which then read the old device box's
+ * width with the metrics already cleared (`innerWidth` 465 after Tablet, Linux e2e 2026-12-14). Placing first
+ * is safe there – the metrics still in force fix the old document's viewport until the clear, so the resize
+ * never lays it out at a desktop size; the stray page scale of the `sendAll` note comes only from a desktop
+ * document resized to a device box.
+ */
+function appliedValues(next: DeviceModeState): DeviceModeEffect[] {
+  const mechanism = mechanismOf(next)
+  if (mechanism === 'desktop-fit') return [{ type: 'place' }, { type: 'resetZoom' }]
+  if (mechanism === 'none') return [{ type: 'resetZoom' }, { type: 'place' }, { type: 'sendAll', generation: next.generation }]
+  return [{ type: 'resetZoom' }, { type: 'sendAll', generation: next.generation, place: true }]
 }
 
 function startTimerFired(state: DeviceModeState, token: number): DeviceModeStep {

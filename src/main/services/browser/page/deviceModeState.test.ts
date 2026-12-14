@@ -64,6 +64,15 @@ describe('deviceModeState – preset change', () => {
     expect(mechanismOf(state)).toBe('device')
   })
 
+  it('Full width is placed at once at the navigation start, before its values, so the new document never starts in the device box', () => {
+    const chosen = run(at('tablet'), choose('full')).state
+    const { state, effects } = run(chosen, navStart)
+    expect(types(effects)).toEqual(['clearTimer', 'resetZoom', 'place', 'sendAll', 'stateChanged'])
+    expect(effects.find((e) => e.type === 'sendAll')).not.toHaveProperty('place')
+    expect(state).toMatchObject({ applied: 'full', pending: null, reload: null })
+    expect(mechanismOf(state)).toBe('none')
+  })
+
   it('rapid changes coalesce: three quick changes give one reload, and the last choice wins', () => {
     const { state, effects } = run(INITIAL_DEVICE_MODE_STATE, choose('phone'), choose('tablet'), choose('phone'), choose('tablet'))
     expect(types(effects).filter((t) => t === 'reload')).toHaveLength(1)
@@ -81,12 +90,12 @@ describe('deviceModeState – preset change', () => {
     expect(started.reload).toBeNull()
   })
 
-  it('Stay drops the choice, sends nothing and leaves the applied preset', () => {
+  it('Stay drops the choice, sends back only the identity sent before the reload, and leaves the applied preset', () => {
     const phone = at('phone')
     const asked = run(phone, choose('tablet'))
     const token = (asked.effects.find((e) => e.type === 'reload') as { token: number }).token
     const { state, effects } = run(asked.state, { type: 'promptShown', token }, { type: 'stay', token })
-    expect(types(effects)).toEqual(['clearTimer', 'stateChanged'])
+    expect(effects).toEqual([{ type: 'clearTimer' }, { type: 'identity', id: 'phone' }, { type: 'stateChanged' }])
     expect(state).toMatchObject({ applied: 'phone', pending: null, reload: null })
     // A later timer or a stale Stay of that token does nothing.
     expect(run(state, { type: 'startTimer', token }, { type: 'stay', token }).effects).toEqual([])
@@ -112,6 +121,53 @@ describe('deviceModeState – preset change', () => {
     expect(state.pending).toBe('full')
   })
 
+  it('a choice that changes touch or the identity carries each on its reload, sent before the reload goes out; one that keeps it carries none', () => {
+    const reloadOf = (effects: readonly DeviceModeEffect[]) => effects.find((e) => e.type === 'reload')
+    expect(reloadOf(run(INITIAL_DEVICE_MODE_STATE, choose('phone')).effects)).toEqual({ type: 'reload', token: 1, touch: true, identity: 'phone' })
+    expect(reloadOf(run(INITIAL_DEVICE_MODE_STATE, choose('tabletLandscape')).effects)).toEqual({ type: 'reload', token: 1, touch: true, identity: 'tablet' })
+    expect(reloadOf(run(at('phone'), choose('full')).effects)).toMatchObject({ type: 'reload', touch: false, identity: 'desktop' })
+    const toTablet = reloadOf(run(at('phone'), choose('tablet')).effects)
+    expect(toTablet).toMatchObject({ type: 'reload', identity: 'tablet' })
+    expect(toTablet).not.toHaveProperty('touch')
+    expect(reloadOf(run(at('tablet'), choose('phoneLandscape')).effects)).toEqual({ type: 'reload', token: 2, identity: 'phone' })
+    // Without a session every Phone or Tablet tab is width only: no touch and the desktop identity, so nothing to send before the reload.
+    const noSession = run(INITIAL_DEVICE_MODE_STATE, { type: 'detached', reason: 'noSession' }).state
+    expect(reloadOf(run(noSession, choose('phone')).effects)).toEqual({ type: 'reload', token: 1 })
+    expect(types(run(noSession, choose('phone')).effects)).not.toContain('touch')
+  })
+
+  it('a width-only tab keeps the desktop identity for a pending choice: nothing to send before its reload', () => {
+    const widthOnly = run(at('phone'), { type: 'detached', reason: 'detached' }).state
+    expect(mechanismOf(widthOnly)).toBe('desktop-fit')
+    expect(run(widthOnly, choose('tablet')).effects.find((e) => e.type === 'reload')).toEqual({ type: 'reload', token: 2 })
+    expect(run(widthOnly, choose('full')).effects.find((e) => e.type === 'reload')).toEqual({ type: 'reload', token: 2 })
+  })
+
+  it('a joined choice or Stay that changes the chosen touch sends it at once; one that keeps it sends nothing', () => {
+    const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
+    const token = (asked.effects.find((e) => e.type === 'reload') as { token: number }).token
+    const toFull = run(asked.state, choose('full'))
+    expect(toFull.effects).toEqual([{ type: 'endPick' }, { type: 'touch', on: false }, { type: 'identity', id: 'desktop' }, { type: 'stateChanged' }])
+    expect(run(toFull.state, choose('tablet')).effects).toContainEqual({ type: 'touch', on: true })
+    expect(types(run(asked.state, choose('tablet')).effects)).not.toContain('touch')
+    // Stay undoes the pending choice's touch and identity; at Phone → Tablet there is no touch to undo.
+    const stayed = run(asked.state, { type: 'promptShown', token }, { type: 'stay', token })
+    expect(stayed.effects).toEqual([{ type: 'clearTimer' }, { type: 'touch', on: false }, { type: 'identity', id: 'desktop' }, { type: 'stateChanged' }])
+    const fromPhone = run(at('phone'), choose('tablet'))
+    const phoneToken = (fromPhone.effects.find((e) => e.type === 'reload') as { token: number }).token
+    expect(types(run(fromPhone.state, { type: 'stay', token: phoneToken }).effects)).not.toContain('touch')
+  })
+
+  it('a joined choice that changes the chosen identity sends it at once; one of the same device, turned, sends none', () => {
+    const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
+    expect(run(asked.state, choose('tablet')).effects).toEqual([{ type: 'endPick' }, { type: 'identity', id: 'tablet' }, { type: 'stateChanged' }])
+    // A landscape preset presents its portrait device's identity (025-NFR-001).
+    expect(types(run(asked.state, choose('phoneLandscape')).effects)).not.toContain('identity')
+    // Back to the applied preset: the identity in force again.
+    const fromPhone = run(at('phone'), choose('tablet'))
+    expect(run(fromPhone.state, choose('phone')).effects).toContainEqual({ type: 'identity', id: 'phone' })
+  })
+
   it('POST result: the start timer with no prompt applies in place, then verifies', () => {
     const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
     const token = (asked.effects.find((e) => e.type === 'reload') as { token: number }).token
@@ -121,7 +177,7 @@ describe('deviceModeState – preset change', () => {
     // Full width in place verifies nothing.
     const full = run(state, choose('full'))
     const fullToken = (full.effects.find((e) => e.type === 'reload') as { token: number }).token
-    expect(types(run(full.state, { type: 'startTimer', token: fullToken }).effects)).not.toContain('verify')
+    expect(types(run(full.state, { type: 'startTimer', token: fullToken }).effects)).toEqual(['abandonReload', 'clearTimer', 'resetZoom', 'place', 'sendAll', 'stateChanged'])
   })
 
   it('a reload back to the applied preset that never starts is abandoned, and the toolbar is told it is over', () => {
