@@ -654,4 +654,22 @@ describe('which call moved focus into the page (page/focusSourceLog.ts)', () => 
     expect(focusMoved).toHaveBeenCalledWith('mouse', { shown: true })
     expect(contents.focus).toHaveBeenCalledTimes(1)
   })
+
+  it('counts the page as shown when the tab cannot tell (no pageInWindow)', () => {
+    contents = new FakeInputContents()
+    input = make('darwin', { focusMoved })
+    loadAndFocus()
+    startPick()
+    expect(focusMoved).toHaveBeenCalledWith('routing', { shown: true })
+  })
+
+  it('names a page that is off screen as not shown', () => {
+    contents = new FakeInputContents()
+    input = make('darwin', { focusMoved, pageInWindow: () => false })
+    loadAndFocus()
+    focusMoved.mockClear()
+    input.dispatch({ type: 'hover', element: true })
+    startPick()
+    expect(focusMoved).toHaveBeenCalledWith('routing', { shown: false })
+  })
 })
