@@ -63,5 +63,6 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 57 | Faster Linux e2e runs (owner, 13 Dec 2026) | **Split on GitHub's free machines now.** The Linux e2e run is split into 4 shards that run at the same time (about 10 minutes instead of 35); own Linux runners stay planned for later, because the repo is public and a self-hosted runner would need strict lock-down |
 | 58 | Linux e2e becomes a required check (owner, 14 Dec 2026) | **Yes.** `E2E (Linux, xvfb)` is required on `develop`; it runs in the merge queue and reports on docs-only changes too. Claude applies the setting (owner: "Do it yourself") |
 | 59 | Nightly e2e scope (owner, 14 Dec 2026) | **Only the speed tests.** The nightly runs `timing` and `perf` with `--no-deps`; the functional `electron` tests run on every PR, in the queue and on every develop push |
+| 60 | Device-parity frame size at first script (owner, 14 Dec 2026) | **Create the frame earlier.** Chromium does not promise a cross-process frame knows its size at its first script, so the parity fixture loads the probe frame only after the frame has its size; the 300 × 150 check and every assertion stay unchanged |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.

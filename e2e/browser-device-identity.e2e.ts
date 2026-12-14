@@ -91,6 +91,9 @@ test.describe('#499 device identity', () => {
     await page.waitForInputReady()
     await page.clickSelector('#beforeunload')
     await page.waitFor(`document.getElementById('beforeunload').checked === true`, 'beforeunload armed')
+    // The identity goes out before the reload (025-FR-012), so the page held by the prompt already reports it:
+    // only a new document – one without this mark – is the reload.
+    await page.eval('window.__beforeLeave = true')
     const skip = await stripLength(window)
     let since = Date.now()
     await browserTabs.choosePreset(page.tabId, 'tablet')
@@ -103,7 +106,10 @@ test.describe('#499 device identity', () => {
     await advance(app, 500)
     await bridge(window, 'answerStrip', { tabId: page.tabId, requestId: row['requestId'], answer: 'leave' })
     const tabletUa = await presetUserAgent(app, 'tablet')
-    await page.waitFor(`navigator.userAgent === ${JSON.stringify(tabletUa)} && document.readyState === 'complete'`, 'reloaded at Tablet')
+    await page.waitFor(
+      `window.__beforeLeave !== true && navigator.userAgent === ${JSON.stringify(tabletUa)} && document.readyState === 'complete'`,
+      'reloaded at Tablet'
+    )
     expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'tablet', pending: null })
     const reloads = requestsTo(dialogsPath, since)
     expect(reloads, 'one reload for rapid changes').toHaveLength(1)
@@ -188,13 +194,19 @@ test.describe('#499 device identity', () => {
     expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'full', pending: null })
     expect(await page.eval<boolean>(`document.getElementById('beforeunload').checked`), 'the page stayed').toBe(true)
 
+    // The identity goes out before the reload (025-FR-012), so the page that stays open under the prompt already
+    // reports it: only a new document – one without this mark – is the reload.
+    await page.eval('window.__beforeLeave = true')
     skip = await stripLength(window)
     await browserTabs.choosePreset(page.tabId, 'phone')
     const again = await leaveRow(window, page.tabId, skip)
     await advance(app, 500)
     await bridge(window, 'answerStrip', { tabId: page.tabId, requestId: again['requestId'], answer: 'leave' })
     const phoneUa = await presetUserAgent(app, 'phone')
-    await page.waitFor(`navigator.userAgent === ${JSON.stringify(phoneUa)} && document.readyState === 'complete'`, 'reloaded at Phone')
+    await page.waitFor(
+      `window.__beforeLeave !== true && navigator.userAgent === ${JSON.stringify(phoneUa)} && document.readyState === 'complete'`,
+      'reloaded at Phone'
+    )
     expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'phone', pending: null, mechanism: 'device' })
   })
 
