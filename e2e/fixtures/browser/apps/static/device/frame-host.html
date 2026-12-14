@@ -7,18 +7,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Device probe frame host</title>
 <script>
-  // #499, owner decision 60: the first document of probe.html's cross-site frame. It tells its parent once the
-  // frame has a size, and only then does the parent load probe-frame.html into it (see probe.html for why).
+  // #499, owner decision 60: the first document of probe.html's cross-site frame. Once the frame has a size it
+  // replaces itself with probe-frame.html (same site, so same process: that document starts at the known size;
+  // see probe.html for why). The size is checked between task turns – never on `resize` or an animation frame,
+  // which run only while the frame renders, and a frame of an occluded window (xvfb) does not (Linux e2e
+  // 2026-12-14). `location.replace`, not a new `src`: a frame navigated after its parent loaded would add a
+  // session-history entry, and Back and Forward would then step through the frame instead of the pages.
   (function () {
-    var told = false
-    function tell() {
-      if (told || innerWidth === 0 || innerHeight === 0) return
-      told = true
-      removeEventListener('resize', tell)
-      parent.postMessage({ frameSized: true }, '*')
+    var next = '/device/probe-frame.html' + location.search
+    var turn = new MessageChannel()
+    function check() {
+      if (innerWidth > 0 && innerHeight > 0) location.replace(next)
+      else turn.port2.postMessage(0)
     }
-    addEventListener('resize', tell)
-    tell()
+    turn.port1.onmessage = check
+    check()
   })()
 </script>
 </head>
