@@ -19,7 +19,10 @@
  *   landscape, ±1) whatever the fit scale, and the context
  *   file names the device, the page's own pixel ratio and the image scale; when
  *   the device-size screenshot takes over 3 s (the `screenshotTimeout` fault)
- *   the send completes with the view-size image (025-AC-034).
+ *   the send completes with the view-size image (025-AC-034). On Linux (xvfb)
+ *   `Page.captureScreenshot` never answers under device mode – a documented
+ *   limit (owner decision 2026-12-13) – so there the capture asserts the
+ *   view-size image, its image scale, and the context file still naming the device.
  *
  * Input goes through main-side `sendInputEvent` (S-27): a tap is a press and a
  * release sent apart, as a hand makes them. Condition-based waits only.
@@ -40,6 +43,15 @@ import { cssToDip, dragDip, rectOf } from './pages/browser-device-input.page'
 
 const WAIT_MS = 15_000
 const IS_POSIX = process.platform !== 'win32'
+/** Linux keeps the view-size image under device mode: `Page.captureScreenshot` never answers there (documented limit). */
+const IS_LINUX = process.platform === 'linux'
+
+/** The `Viewport` fact's width: `390 × 844 CSS px` → 390. */
+function viewportWidthOf(facts: Readonly<Record<string, string>>): number {
+  const match = /^([0-9.]+) × [0-9.]+ CSS px$/.exec(facts['Viewport'] ?? '')
+  if (match === null) throw new Error(`no viewport in the context file: ${facts['Viewport'] ?? 'missing'}`)
+  return Number(match[1])
+}
 
 interface TouchLog {
   events: Array<{ type: string; pointerType: string; target: string }>
@@ -181,7 +193,8 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     const before = (await deviceState(app, page.tabId)).rotationsInPlace
     await applyPreset(browserTabs, page, 'phoneLandscape')
     await settleInPlace(app, page.tabId, 'phoneLandscape')
-    expect((await deviceState(app, page.tabId)).rotationsInPlace, 'turned in place').toBe(before + 1)
+    const turned = await deviceState(app, page.tabId)
+    expect(turned.rotationsInPlace, `turned in place: ${JSON.stringify(turned)}`).toBe(before + 1)
     await expect
       .poll(async () => {
         const state = await deviceState(app, page.tabId)
@@ -314,7 +327,10 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
       ['tablet', 1536, 'iPad Mini, portrait, 768 × 1024', 2],
       ['tabletLandscape', 2048, 'iPad Mini, landscape, 1024 × 768', 2]
     ] as const) {
-      test(`at ${preset} the screenshot is the device size × its pixel ratio (${width} px wide), and the context file names the device`, async ({
+      const what = IS_LINUX
+        ? `at ${preset} on Linux the capture keeps the view-size image (documented limit), and the context file names the device`
+        : `at ${preset} the screenshot is the device size × its pixel ratio (${width} px wide), and the context file names the device`
+      test(what, async ({
         appWithTestProject,
         windowWithTestProject,
         browserServers,
@@ -330,6 +346,14 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         await applyPreset(tabs, page, preset)
         // The page is drawn shrunk to fit the panel: the image is still at the device's size.
         await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).sentScale ?? 1, { timeout: WAIT_MS }).toBeLessThan(1)
+        // Linux: the view-size image is the drawn view at the screen's scale. Read before the pick, while the
+        // page view is placed (the menu's still takes it out).
+        const viewSize = IS_LINUX
+          ? {
+              view: (await testHook<{ view: { width: number } }>(appWithTestProject, 'page', 'placement', page.tabId)).view.width,
+              screenScale: await appWithTestProject.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
+            }
+          : null
 
         // Select mode first: touch goes off, so the page takes mouse moves again.
         await send.pick.pickButton.click()
@@ -342,12 +366,26 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         expect(parsed.facts['Width preset']).toBe(RECORD_NAME[preset])
         expect(parsed.facts['Device']).toBe(`${name}, pixel ratio ${ratio}, mobile user agent, touch`)
         expect(Number(parsed.facts['Device pixel ratio'])).toBe(ratio)
-        expect(imageScaleOf(parsed.facts)).toBeCloseTo(ratio, 1)
         const shot = await sharp(await fs.readFile(path.join(send.projectRoot, files.screenshotPath))).metadata()
-        expect(Math.abs((shot.width ?? 0) - width)).toBeLessThanOrEqual(1)
-        // The crop is at the same ratio: the element's 200 CSS px plus 24 a side.
         const crop = await sharp(await fs.readFile(path.join(send.projectRoot, files.cropPath))).metadata()
-        expect(Math.abs((crop.width ?? 0) - (200 + 24) * ratio)).toBeLessThanOrEqual(ratio + 1)
+        if (viewSize === null) {
+          expect(imageScaleOf(parsed.facts)).toBeCloseTo(ratio, 1)
+          expect(Math.abs((shot.width ?? 0) - width)).toBeLessThanOrEqual(1)
+          // The crop is at the same ratio: the element's 200 CSS px plus 24 a side.
+          expect(Math.abs((crop.width ?? 0) - (200 + 24) * ratio)).toBeLessThanOrEqual(ratio + 1)
+        } else {
+          // The view-size image: the drawn view's width at the screen's scale – never the device's size.
+          const viewWidth = viewSize.view * viewSize.screenScale
+          expect(Math.abs((shot.width ?? 0) - viewWidth), `view-size width (${shot.width} vs ${viewSize.view} × ${viewSize.screenScale})`).toBeLessThanOrEqual(2)
+          expect(shot.width).toBeLessThan(width - 1)
+          // Its image scale is measured from that image: image px per layout CSS px, below the device's ratio.
+          const viewport = viewportWidthOf(parsed.facts)
+          const scale = imageScaleOf(parsed.facts)
+          expect(Math.abs(scale - (shot.width ?? 0) / viewport), `image scale ${scale} (image ${shot.width} px, viewport ${viewport} CSS px)`).toBeLessThanOrEqual(0.01)
+          expect(scale).toBeLessThan(ratio)
+          // The crop is at that scale: the element's 200 CSS px plus 24 a side.
+          expect(Math.abs((crop.width ?? 0) - (200 + 24) * scale)).toBeLessThanOrEqual(scale + 1)
+        }
         // A send does not end Select mode (025-FR-032), so touch stays off (025-FR-025); turning the mode off
         // gives it back.
         await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true')

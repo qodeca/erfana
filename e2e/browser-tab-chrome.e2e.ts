@@ -69,14 +69,16 @@ async function centre(panel: BrowserPanelUi, selector: string): Promise<{ x: num
   )
 }
 
-/** The zoom chip at the end of the address bar. */
+/** The zoom button in the status bar (#508). */
 const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.statusBar.getByRole('button', { name: /% zoom, reset to 100%$/ })
 
-/** Main's tab state first, then the zoom button in the status bar (#508: no fold moves it into More any more). */
-async function expectZoomShown(_window: Page, panel: BrowserPanelUi, percent: number): Promise<'chip'> {
+/**
+ * Main's tab state first, so a lost key fails here and is not mistaken for a missing button; then the zoom button
+ * in the status bar (#508: no fold moves it into More any more).
+ */
+async function expectZoomShown(panel: BrowserPanelUi, percent: number): Promise<void> {
   await panel.waitForState({ zoomPercent: percent })
   await expect(zoomChipOf(panel)).toHaveText(`${percent}%`, { timeout: WAIT_MS })
-  return 'chip'
 }
 
 /** Record what `shell.openExternal` is asked to open, instead of opening it. */
@@ -262,13 +264,10 @@ test.describe('built-in browser tab chrome', () => {
     await expect(panel.findRow).toHaveCount(0)
 
     await page.waitForInputReady()
-    const zoomChip = zoomChipOf(panel)
     await page.key('=', [MOD])
-    await expectZoomShown(windowWithTestProject, panel, 110)
+    await expectZoomShown(panel, 110)
     await page.key('=', [MOD])
-    // Main's tab state first, then the status bar's zoom button (#508: no fold moves it into More any more).
-    await panel.waitForState({ zoomPercent: 125 })
-    await expect(zoomChip).toHaveText('125%', { timeout: WAIT_MS })
+    await expectZoomShown(panel, 125)
     await shot(windowWithTestProject, 'status-bar-zoom')
     await page.key('0', [MOD])
     await panel.waitForState({ zoomPercent: 100 })

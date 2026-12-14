@@ -43,8 +43,8 @@ test.describe('#478 C4: comments follow the document on disk', () => {
     await md.waitForComments()
 
     await md.modeOn()
-    await md.target('p', 3).click()
-    await expect(md.window()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    // In Select mode a click opens the Select menu; its Add comment opens the window (#509 D17).
+    await md.addCommentOn(md.target('p', 3))
     await md.saveNewComment(NOTE, FILE, NAME)
     await expect(md.icons()).toHaveCount(1, { timeout: MD_COMMENT_BUDGET_MS })
     await md.modeButton().click()

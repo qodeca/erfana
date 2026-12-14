@@ -446,7 +446,9 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
       await driver.hoverSelector('#save-label', 'span#save-label ')
       await driver.key('e', [MOD])
       await expect(send.pick.actions, how).toBeVisible({ timeout: SEND_WAIT_MS })
-      await expect(send.pick.actions.getByRole('navigation', { name: 'Element path' }), how).toContainText('span#save-label · ')
+      // The menu is this round's own capture of the hovered label. Read from main's held capture: the Select menu has
+      // no element path, and the UAT spec drops its header too (2026-12-13-select-mode-uat.html, "no menu header").
+      expect((await driver.state()).capture?.summary.name, how).toBe('span#save-label')
       await expect.poll(async () => (await driver.state()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
       if (how === 'Ctrl/Cmd+L') await send.windowKey('l', [MOD])
       else await send.panel.addressBar.click()
