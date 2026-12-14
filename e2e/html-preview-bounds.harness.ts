@@ -343,7 +343,8 @@ export const test = base.extend<{ bounds: BoundsHarness }>({
     await use(harness)
     testInfo.annotations.push({ type: 'drop-reasons', description: (await harness.drops.reasons()).join(', ') || 'none' })
     await harness.setHostZoomLevel(0)
-    await appWithTestProject.evaluate(({ BrowserWindow }, keep) => {
+    await appWithTestProject.evaluate(async ({ BrowserWindow }, keep) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       for (const w of BrowserWindow.getAllWindows()) if (w.id !== keep) w.destroy()
     }, hostId)
   }

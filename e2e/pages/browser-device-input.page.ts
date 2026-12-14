@@ -38,9 +38,9 @@ type MouseKind = 'mouseDown' | 'mouseUp' | 'mouseMove'
 /** One mouse event at view DIP `at` on tab `tabId`'s page. */
 export async function sendMouse(app: ElectronApplication, tabId: string, type: MouseKind, at: Point, button: 'left' | 'right' = 'left'): Promise<void> {
   await app.evaluate(
-    ({ webContents }, [id, point, kind, which]) => {
-      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-      const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+    async ({ webContents }, [id, point, kind, which]) => {
+      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+      const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
       const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
       if (contents === undefined) throw new Error(`No browser tab ${id}`)
       const base = { x: Math.round(point.x), y: Math.round(point.y) }
@@ -59,8 +59,8 @@ export async function sendMouse(app: ElectronApplication, tabId: string, type: M
 export async function dragDip(app: ElectronApplication, tabId: string, from: Point, to: Point, steps = 8): Promise<void> {
   await app.evaluate(
     async ({ webContents }, [id, a, b, n]) => {
-      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-      const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+      const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
       const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
       if (contents === undefined) throw new Error(`No browser tab ${id}`)
       const at = (k: number): { x: number; y: number } => ({ x: Math.round(a.x + ((b.x - a.x) * k) / n), y: Math.round(a.y + ((b.y - a.y) * k) / n) })
@@ -91,8 +91,8 @@ export async function tapDip(app: ElectronApplication, tabId: string, at: Point)
 export async function doubleTapDip(app: ElectronApplication, tabId: string, at: Point): Promise<void> {
   await app.evaluate(
     async ({ webContents }, [id, point]) => {
-      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-      const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+      const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
       const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
       if (contents === undefined) throw new Error(`No browser tab ${id}`)
       const base = { x: Math.round(point.x), y: Math.round(point.y), button: 'left' as const }
@@ -145,9 +145,9 @@ export interface WindowShot {
 
 /** `screencapture -l` of the window holding tab `tabId` – unlike `capturePage`, it includes the native page view. */
 export async function windowShot(app: ElectronApplication, tabId: string): Promise<WindowShot> {
-  const geometry = await app.evaluate(({ BrowserWindow }, id) => {
-    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; windowId: number }> } } }).__erfanaTestHooks
-    const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+  const geometry = await app.evaluate(async ({ BrowserWindow }, id) => {
+    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; windowId: number }>> } } }).__erfanaTestHooks
+    const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
     const win = entry === undefined ? null : BrowserWindow.fromId(entry.windowId)
     if (win === null) throw new Error(`No window for browser tab ${id}`)
     return { source: win.getMediaSourceId(), frame: win.getBounds(), content: win.getContentBounds() }

@@ -428,7 +428,8 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
       await waitForViewShown(app, target)
       const point = centreOf(await waitForBox(app, 'team-copy', target))
       expect(await mouseAt(app, point, 'none', target)).toBe(true)
-      const sentAt = await app.evaluate(({ webContents }, { x, y, needle }) => {
+      const sentAt = await app.evaluate(async ({ webContents }, { x, y, needle }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const wc = webContents.getAllWebContents().find(c => c.getURL().includes(needle))
         const at = Date.now()
         wc?.sendInputEvent({ type: 'mouseDown', x, y, button: 'right', clickCount: 1 })
@@ -471,6 +472,7 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
       ).toBe('armed')
       const box = await waitForBox(app, 'p-0', manyTarget)
       const moves = await app.evaluate(async ({ webContents }, { needle, x0, width, height }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const wc = webContents.getAllWebContents().find(c => c.getURL().includes(needle))
         if (!wc) return 0
         const count = 240

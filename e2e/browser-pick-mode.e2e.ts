@@ -637,7 +637,10 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
       await flow.pickKey()
       await flow.pickByShortcut('#menu-trigger', 'button#menu-trigger ')
       await expect(flow.statusChip).toHaveText('Page paused')
-      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+      await launched.app.evaluate(async ({ BrowserWindow }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        return BrowserWindow.getAllWindows()[0].close()
+      })
       await launched.close()
       launched = null
 

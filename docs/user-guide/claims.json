@@ -24372,7 +24372,7 @@
       "quote": "| `e2e/html-preview-bounds.e2e.ts:101` (`should keep the page on its placeholder",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-bounds.e2e.ts:101",
+      "source": "e2e/html-preview-bounds.e2e.ts:102",
       "match": "should keep the page on its placeholder when the window is maximized and restored"
     },
     {

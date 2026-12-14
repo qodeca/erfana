@@ -202,7 +202,8 @@ export class PickFlow {
   async setTabWidth(width: number): Promise<void> {
     if (Math.abs((await this.rowWidth()) - width) > 0.5) {
       const delta = Math.round((await this.rowWidth()) - width)
-      await this.app.evaluate(({ BrowserWindow }, d) => {
+      await this.app.evaluate(async ({ BrowserWindow }, d) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const win = BrowserWindow.getAllWindows()[0]
         win.setMinimumSize(200, 200)
         const [w, h] = win.getSize()
@@ -352,7 +353,8 @@ export class PickFlow {
   async input(events: PageInput[]): Promise<void> {
     const id = (await (await this.panel.hookTab())).webContentsId
     await this.app.evaluate(
-      ({ webContents }, [contentsId, list]) => {
+      async ({ webContents }, [contentsId, list]) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const contents = webContents.fromId(contentsId as number)
         if (contents === undefined || contents === null) throw new Error('The page is gone')
         for (const e of list as PageInput[]) contents.sendInputEvent(e as unknown as Parameters<typeof contents.sendInputEvent>[0])
@@ -827,7 +829,10 @@ export class NoKeyTrap {
   /** Whether the window's keyboard is trapped (a control: the trap is armed). */
   async expectArmed(): Promise<void> {
     await expect(this.window.keyboard.press('a')).rejects.toThrow(/no-key trap/)
-    await expect(this.app.evaluate(({ webContents }, id) => webContents.fromId(id)!.sendInputEvent({ type: 'keyDown', keyCode: 'a' }), this.contentsId)).rejects.toThrow(
+    await expect(this.app.evaluate(async ({ webContents }, id) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return webContents.fromId(id)!.sendInputEvent({ type: 'keyDown', keyCode: 'a' })
+    }, this.contentsId)).rejects.toThrow(
       /no-key trap/
     )
     // The control's own key is the one recorded: clear it.

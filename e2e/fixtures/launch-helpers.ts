@@ -43,7 +43,8 @@ export function buildVisualLaunchOptions(
 export async function forceCloseApp(app: ElectronApplication): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 100))
   try {
-    await app.evaluate(({ BrowserWindow }) => {
+    await app.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       for (const win of BrowserWindow.getAllWindows()) {
         win.destroy()
       }
@@ -70,7 +71,8 @@ export async function resizeBrowserWindow(
 ): Promise<void> {
   await app.firstWindow()
   const granted = await app.evaluate(
-    ({ BrowserWindow }, size) => {
+    async ({ BrowserWindow }, size) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const win = BrowserWindow.getAllWindows()[0]
       win.setContentSize(size.width, size.height)
       return win.getContentSize()

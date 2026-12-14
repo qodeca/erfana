@@ -543,6 +543,41 @@ await app.evaluate(async () => {
 })
 ```
 
+**Every hook call is async and runs off the inspector interrupt (#547).**
+`app.evaluate` reaches main through the Node inspector, which runs the callback
+as a V8 interrupt – in the middle of whatever JavaScript main was running,
+possibly inside Node's own timer loop. App code that sets or clears a timer
+there (moving `mainClock`, a click that starts an input guard) can clear the
+very timer Node is about to fire; Node then throws
+`timer._onTimeout is not a function` and main freezes behind Electron's error
+dialog. So the registry (`src/main/testHooks/index.ts`) installs each hook
+through `offInterrupt` (`src/main/testHooks/offInterrupt.ts`): every method
+returns a promise at once and runs the hook body after a `setImmediate`, on a
+clean turn of the event loop. That is the one place hooks are deferred – a
+hook module does not defer itself. Two consequences for tests:
+
+- Read every hook result with `await`, even from a hook that is synchronous in
+  its module (`(await hooks.browser.tabs()).find(…)`, not
+  `hooks.browser.tabs().find(…)`).
+- An `app.evaluate` callback that does not go through a hook but **itself**
+  calls an Electron API that synchronously runs app code in main –
+  `webContents.sendInputEvent` (`before-input-event`), `BrowserWindow`
+  `close()` / `destroy()` / `setSize()` / `setContentSize()` / `focus()`,
+  `app.quit()`, `new BrowserWindow(…)`, `loadURL`, a menu item's `click()` –
+  starts with the same step, before anything else:
+
+  ```typescript
+  await app.evaluate(async ({ BrowserWindow }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+    BrowserWindow.getAllWindows()[0]?.close()
+  })
+  ```
+
+  Reads (`getURL()`, `getBounds()`, `isFocused()`, `clipboard.readText()`),
+  replacing a function or handler (`dialog.showSaveDialog = …`,
+  `ipcMain.handle`), and anything after the callback's first `await` do not
+  need it: none of them runs app code inside the interrupted turn.
+
 `npm run check:no-test-hooks` proves a build is clean: it searches `out/` (or
 any folder or `app.asar` you name) for the sentinel string every hook module
 carries, `ERFANA_BROWSER_TEST_HOOK_SENTINEL`, and fails if it finds it. Run it

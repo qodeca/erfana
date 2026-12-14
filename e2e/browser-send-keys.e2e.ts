@@ -330,7 +330,8 @@ async function setPanelWidth(app: ElectronApplication, panel: Locator, width: nu
     if (box === null) throw new Error('The browser panel is not drawn')
     const delta = Math.round(box.width - width)
     if (delta !== 0) {
-      await app.evaluate(({ BrowserWindow }, d) => {
+      await app.evaluate(async ({ BrowserWindow }, d) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
         if (win === undefined) throw new Error('No visible window')
         const [w, h] = win.getContentSize()

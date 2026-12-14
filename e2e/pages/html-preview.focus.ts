@@ -48,7 +48,8 @@ const KEY_WINDOW_BUDGET_MS = 5_000
  * product bug that is really the host. Failing here names the real cause.
  */
 export async function bringAppToFront(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+  await app.evaluate(async ({ app: electronApp, BrowserWindow }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     electronApp.focus({ steal: true })
     BrowserWindow.getAllWindows()[0]?.focus()
   })
@@ -136,7 +137,8 @@ export async function pressKeyInPage(
   target: PreviewTarget
 ): Promise<boolean> {
   return app.evaluate(
-    ({ webContents }, { urlIncludes, key }) => {
+    async ({ webContents }, { urlIncludes, key }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const wc = webContents.getAllWebContents().find((c) => {
         try {
           const url = c.getURL()

@@ -577,7 +577,10 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const setWidth = (width: number): Promise<void> =>
-      appWithTestProject.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 800), width)
+      appWithTestProject.evaluate(async ({ BrowserWindow }, w) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        return BrowserWindow.getAllWindows()[0].setSize(w, 800)
+      }, width)
     const widthOf = async (selector: string): Promise<number> => (await page.locator(selector).first().boundingBox())?.width ?? 0
     await setWidth(1800)
     await md.listButton().click()
@@ -865,7 +868,10 @@ test.describe('Markdown Preview comments – reveal, marks and the drawer (plan 
   }
 
   const widen = (app: Parameters<Parameters<typeof test>[2]>[0]['appWithTestProject']): Promise<void> =>
-    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1800, 800))
+    app.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return BrowserWindow.getAllWindows()[0].setSize(1800, 800)
+    })
 
   test('I-6, K-22, P-F07 (Markdown) Show in preview opens the folded part, scrolls and flashes', async ({ windowWithTestProject, appWithTestProject, testProject }, testInfo) => {
     const page = windowWithTestProject

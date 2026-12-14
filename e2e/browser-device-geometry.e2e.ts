@@ -44,7 +44,8 @@ const placement = (app: ElectronApplication, tabId: string): Promise<Placement> 
 
 /** Grow Erfana's window so a page area of `height` fits (fit 1.0 needs the Phone's 844 px). */
 async function windowTallEnough(app: ElectronApplication, height: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, h) => {
+  await app.evaluate(async ({ BrowserWindow }, h) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const win = BrowserWindow.getAllWindows()[0]!
     const [width, current] = win.getContentSize()
     if (current! < h) win.setContentSize(Math.max(width!, 1240), h)
