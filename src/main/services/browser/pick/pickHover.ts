@@ -105,6 +105,21 @@ export class PickHover {
     })
   }
 
+  /**
+   * The hover where the pointer already is, as the last step of a start (F-02): `latest` is the newest pointer, or
+   * null when there is none or a hover may not outline. A move that arrives meanwhile is not hovered by its
+   * caller (the start is still running), so the replay goes on until the pointer it outlined is the latest one –
+   * otherwise that move was lost and the outline stayed where the pointer was before it, until the next move
+   * (seen in CI as a pick outlining `html` after one move onto `h1`).
+   */
+  async replayLatest(latest: () => PointerReport | null): Promise<void> {
+    let replayed: PointerReport | null = null
+    for (let next = latest(); next !== null && next !== replayed; next = latest()) {
+      replayed = next
+      await this.move(next)
+    }
+  }
+
   /** The element under `report`, or null. Never rejects. */
   async hit(report: PointerReport): Promise<{ node: PickNode; viewPoint: Point } | null> {
     return this.deps.hitTest.atPointer(report, this.deps.viewOrigin() ?? { x: 0, y: 0 }, this.deps.zoom() || 1).catch(() => null)

@@ -975,6 +975,54 @@ describe('BrowserTabPick', () => {
       expect(t.events.some((e) => e.kind === 'note')).toBe(false)
     })
 
+    /** Hold the next `DOM.getNodeForLocation` (a hit test) until the returned release is called. */
+    function holdNextHitTest(t: PickHarness): () => void {
+      const cdp = t.page.cdp
+      const send = cdp.send.bind(cdp)
+      let release: () => void = () => undefined
+      const held = new Promise<void>((resolve) => (release = resolve))
+      let holding = true
+      cdp.send = (method, params, sessionKey) => {
+        if (!holding || method !== 'DOM.getNodeForLocation') return send(method, params, sessionKey)
+        holding = false
+        return held.then(() => send(method, params, sessionKey))
+      }
+      return () => release()
+    }
+
+    it('F-02 a move that arrives while the start replays the earlier pointer is outlined, not dropped', async () => {
+      const t = pickHarness()
+      t.page.cdp.gatePickDomains = true
+      // The pointer rests on the body margin before Select mode (an e2e page's input probe leaves it there).
+      t.contents.mouse('mouseMove', 5, 5)
+      const releaseHit = holdNextHitTest(t)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      // The start's replay of (5, 5) is hit-testing; the user's move to the label lands now.
+      t.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      releaseHit()
+      await settle()
+      expect(t.pick.highlight.record?.label).toBe('span#label 40 × 20')
+      expect(t.events.filter((e) => e.kind === 'highlight').at(-1)).toEqual({ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' })
+    })
+
+    it('F-02 an Enter pressed while the start replays the earlier pointer confirms where the pointer went next', async () => {
+      const t = pickHarness()
+      t.page.cdp.gatePickDomains = true
+      t.contents.mouse('mouseMove', 5, 5)
+      const releaseHit = holdNextHitTest(t)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.contents.mouse('mouseMove', 35, 30)
+      t.routing.dispatch({ type: 'enter', now: t.clock.now() })
+      await settle()
+      expect(t.pick.capture).toBeNull()
+      releaseHit()
+      await settle()
+      expect(t.pick.capture?.entry.name.id).toBe('label')
+    })
+
     it('F-02 a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {
       const { t, release } = slowStart()
       t.page.focusedId = 4

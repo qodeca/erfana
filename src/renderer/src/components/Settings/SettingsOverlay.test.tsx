@@ -281,6 +281,21 @@ describe('SettingsOverlay', () => {
       expect(closeButton).toHaveFocus()
     })
 
+    it('keeps focus on a control inside Settings that took it before the open-time focus fired', () => {
+      render(<SettingsOverlay />)
+
+      // Focus moved into Settings before the 10 ms timer ran (a click, a Tab, or a test on a loaded runner).
+      const close = screen.getByRole('button', { name: 'Close settings' })
+      const control = screen.getAllByRole('button').find((button) => button !== close && !(button as HTMLButtonElement).disabled)!
+      control.focus()
+      act(() => {
+        vi.advanceTimersByTime(11)
+      })
+
+      expect(control).toHaveFocus()
+      expect(close).not.toHaveFocus()
+    })
+
     it('restores focus when closed', () => {
       // Create a button to have focus before opening overlay
       const testButton = document.createElement('button')

@@ -358,13 +358,13 @@ export function SettingsOverlay() {
     }
   }, [isOpen])
 
-  // Focus close button when overlay opens – unless a section was asked for,
-  // in which case that section moves focus to its own heading (#250).
+  // Focus close button on open – unless a section was asked for (it focuses its heading, #250) or focus already
+  // moved into Settings before this late timer ran – the next Enter would then press Close.
   useEffect(() => {
     if (!isOpen || focusSection) return undefined
 
     const timer = setTimeout(() => {
-      closeButtonRef.current?.focus()
+      if (!containerRef.current?.contains(document.activeElement)) closeButtonRef.current?.focus()
     }, FOCUS_DELAY_MS)
 
     return () => clearTimeout(timer)
