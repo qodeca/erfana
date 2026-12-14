@@ -17,7 +17,7 @@
 import type { CaptureDevice } from '../../../../shared/browser/contextFile'
 import { DEVICE_PROFILES, type DeviceProfile } from '../../../../shared/browser/deviceProfiles'
 import { deviceRecord, matchedPreset, pixelRatioShowsDevice, widthPreset, type WidthPresetId, type WidthPresetRecord } from '../../../../shared/browser/widthPresets'
-import { withTimeout } from '../../../utils/withTimeout'
+import { TimeoutError, withTimeout } from '../../../utils/withTimeout'
 import { logger } from '../../LoggingService'
 import type { DeviceEmulationPort, DeviceFacts } from '../cdp/cdpDeviceEmulation'
 import type { DeviceMechanism } from './deviceModeState'
@@ -112,16 +112,41 @@ function recordPage(ctx: DeviceCaptureContext): { zoomFactor: number; panelWidth
 /**
  * The page at its device size and pixel ratio, as PNG bytes, under device mode only – `null` otherwise, while
  * frozen or dormant, or when the capture failed or timed out ({@link DEVICE_SCREENSHOT_TIMEOUT_MS}), so the
- * caller keeps its view-size image. Never rejects.
+ * caller keeps its view-size image. `onTimeout` hears a timeout (not any other failure). Never rejects.
  */
-export async function takeDeviceScreenshot(ctx: DeviceCaptureContext): Promise<Uint8Array | null> {
+export async function takeDeviceScreenshot(ctx: DeviceCaptureContext, onTimeout?: () => void): Promise<Uint8Array | null> {
   const port = ctx.port
   if (port === null || !port.attached || ctx.mechanism !== 'device' || ctx.frozen || ctx.dormant) return null
   try {
     return await withTimeout(ctx.faulted(port.captureScreenshot()), DEVICE_SCREENSHOT_TIMEOUT_MS, 'device screenshot')
   } catch (error) {
     logger.warn('Browser tab device screenshot not taken; the capture keeps the view-size image', { error: errorName(error) })
+    if (error instanceof TimeoutError) onTimeout?.()
     return null
+  }
+}
+
+/**
+ * A tab's device-size screenshots. On Linux (xvfb) `Page.captureScreenshot` never answers under device mode, a
+ * documented limit (owner decision 2026-12-13): after the first timeout the tab's later captures keep the
+ * view-size image at once, so the {@link DEVICE_SCREENSHOT_TIMEOUT_MS} wait is paid once per tab.
+ */
+export class DeviceScreenshots {
+  private givenUp = false
+
+  /** `platform`: the host's (`process.platform`); only Linux gives the screenshot up. */
+  constructor(private readonly platform: NodeJS.Platform) {}
+
+  /** {@link takeDeviceScreenshot}, or `null` at once once given up. Never rejects. */
+  take(ctx: DeviceCaptureContext): Promise<Uint8Array | null> {
+    if (this.givenUp) return Promise.resolve(null)
+    return takeDeviceScreenshot(ctx, this.platform === 'linux' ? () => this.giveUp() : undefined)
+  }
+
+  private giveUp(): void {
+    if (this.givenUp) return
+    this.givenUp = true
+    logger.info('Browser tab device screenshot timed out; later captures of this tab keep the view-size image')
   }
 }
 

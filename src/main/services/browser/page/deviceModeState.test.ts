@@ -112,6 +112,33 @@ describe('deviceModeState – preset change', () => {
     expect(state.pending).toBe('full')
   })
 
+  it('a choice that changes touch carries it on its reload, sent before the reload goes out; one that keeps it carries none', () => {
+    const reloadOf = (effects: readonly DeviceModeEffect[]) => effects.find((e) => e.type === 'reload')
+    expect(reloadOf(run(INITIAL_DEVICE_MODE_STATE, choose('phone')).effects)).toEqual({ type: 'reload', token: 1, touch: true })
+    expect(reloadOf(run(at('phone'), choose('full')).effects)).toMatchObject({ type: 'reload', touch: false })
+    expect(reloadOf(run(at('phone'), choose('tablet')).effects)).not.toHaveProperty('touch')
+    expect(reloadOf(run(at('tablet'), choose('phoneLandscape')).effects)).not.toHaveProperty('touch')
+    // Without a session every Phone or Tablet tab is width only: no touch, so nothing to send before the reload.
+    const noSession = run(INITIAL_DEVICE_MODE_STATE, { type: 'detached', reason: 'noSession' }).state
+    expect(reloadOf(run(noSession, choose('phone')).effects)).not.toHaveProperty('touch')
+    expect(types(run(noSession, choose('phone')).effects)).not.toContain('touch')
+  })
+
+  it('a joined choice or Stay that changes the chosen touch sends it at once; one that keeps it sends nothing', () => {
+    const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
+    const token = (asked.effects.find((e) => e.type === 'reload') as { token: number }).token
+    const toFull = run(asked.state, choose('full'))
+    expect(toFull.effects).toEqual([{ type: 'endPick' }, { type: 'touch', on: false }, { type: 'stateChanged' }])
+    expect(run(toFull.state, choose('tablet')).effects).toContainEqual({ type: 'touch', on: true })
+    expect(types(run(asked.state, choose('tablet')).effects)).not.toContain('touch')
+    // Stay undoes the pending choice's touch; at Phone → Tablet there is none to undo.
+    const stayed = run(asked.state, { type: 'promptShown', token }, { type: 'stay', token })
+    expect(stayed.effects).toEqual([{ type: 'clearTimer' }, { type: 'touch', on: false }, { type: 'stateChanged' }])
+    const fromPhone = run(at('phone'), choose('tablet'))
+    const phoneToken = (fromPhone.effects.find((e) => e.type === 'reload') as { token: number }).token
+    expect(types(run(fromPhone.state, { type: 'stay', token: phoneToken }).effects)).not.toContain('touch')
+  })
+
   it('POST result: the start timer with no prompt applies in place, then verifies', () => {
     const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
     const token = (asked.effects.find((e) => e.type === 'reload') as { token: number }).token

@@ -24151,7 +24151,7 @@
       "quote": "| `e2e/html-preview-comments.e2e.ts:644` (E-004",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/html-preview-comments.e2e.ts:696",
+      "source": "e2e/html-preview-comments.e2e.ts:697",
       "match": "test('E-004 the whole cycle on a CRLF + BOM file",
       "note": "said :631"
     },
@@ -24314,7 +24314,7 @@
       "quote": "### `e2e/html-preview-same-tab.history.e2e.ts:254` – Save prompt not shown",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-same-tab.history.e2e.ts:254",
+      "source": "e2e/html-preview-same-tab.history.e2e.ts:253",
       "match": "test('should save the edits, then move, when the reader picks Save'"
     },
     {
@@ -24324,7 +24324,7 @@
       "quote": "(`overviewWithDirtyPricing`) now makes the edit last",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-same-tab.history.e2e.ts:189",
+      "source": "e2e/html-preview-same-tab.history.e2e.ts:188",
       "match": "async function overviewWithDirtyPricing(h: Nav)"
     },
     {

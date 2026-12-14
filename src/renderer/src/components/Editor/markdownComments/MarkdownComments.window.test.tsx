@@ -118,10 +118,12 @@ describe('Markdown Preview comments – the window and the content marks', () =>
 
     it("C-18 (Markdown) a thread's window follows the thread's block, and F6 moves between the window and the preview", async () => {
       const user = userEvent.setup()
+      // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon. Icons are placed
+      // from the boxes read at render, so the boxes get a size before the first render: set later, they show only if
+      // a redraw happens to come after them.
+      boxesWith(() => null)
       await ready()
       await user.click(modeTool())
-      // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon (drawn once boxes have a size).
-      boxesWith(() => null)
       await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
       const dialog = await screen.findByRole('dialog', { name: 'Comment on list item' })
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
@@ -137,10 +139,10 @@ describe('Markdown Preview comments – the window and the content marks', () =>
 
   it('C-13 (Markdown) stepping to the next comment brings its block into view', async () => {
     const user = userEvent.setup()
+    // #509 D17: the thread opens from its icon, placed from the boxes read at render (see C-18 above).
+    boxesWith(() => null)
     await ready()
     await user.click(modeTool())
-    // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon (drawn once boxes have a size).
-    boxesWith(() => null)
     await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
     await screen.findByRole('dialog', { name: 'Comment on list item' })
     const revealed = vi.spyOn(paragraph(), 'scrollIntoView')

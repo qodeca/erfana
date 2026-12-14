@@ -39,10 +39,10 @@ import { KeyboardHelper } from './pages/keyboard.helper'
 import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
+import { dismissAllToasts, toastsOf } from './pages/html-preview.browser'
 import {
   backButton,
   clickLink,
-  dismissAllToasts,
   linkModeToggle,
   livePages,
   moveAnnouncement,
@@ -50,7 +50,6 @@ import {
   pressNavKeyInPage,
   previewTabs,
   scrollState,
-  toastOf,
   turnSameTabOn,
   waitForLivePages,
   waitForPage
@@ -402,7 +401,7 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
 
     await backButton(h.preview, 'pricing.html').click()
 
-    const toast = toastOf(h.page, 'error')
+    const toast = toastsOf(h.page, 'error')
     await expect(toast).toContainText('Could not show index.html', { timeout: PREVIEW_BUDGET_MS })
     await expect(toast).toContainText(
       "index.html is no longer there, so it was removed from this tab's history. This tab stayed on pricing.html."

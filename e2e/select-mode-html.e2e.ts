@@ -88,17 +88,19 @@ async function startAgent(window: Page): Promise<TerminalPage> {
   await terminal.waitForPrompt()
   await terminal.sendCommand(ECHO_AGENT.command)
   const id = await lastTerminalId(window)
+  // By name, not by kind alone: `stty -echo`, which runs first on macOS and Linux, reads as an agent too, and the
+  // shell is in front for a moment between it and `cat` (ECHO_AGENT).
   await expect
     .poll(
       () =>
-        window.evaluate(
+        window.evaluate(async (tid) => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the preload bridge, untyped in e2e
-          async (tid) => ((await (window as any).api.browserTab.targetStatus(tid)) as { kind: string }).kind,
-          id
-        ),
-      { timeout: PREVIEW_BUDGET_MS, message: 'the terminal reads as an agent' }
+          const { kind, process } = (await (window as any).api.browserTab.targetStatus(tid)) as { kind: string; process: string | null }
+          return { kind, process }
+        }, id),
+      { timeout: PREVIEW_BUDGET_MS, message: 'the terminal reads as the echo agent' }
     )
-    .toBe('agent')
+    .toEqual({ kind: 'agent', process: ECHO_AGENT.name })
   return terminal
 }
 
