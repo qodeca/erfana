@@ -1,49 +1,130 @@
 name: E2E (Linux, xvfb)
 
-# Advisory, never required: runs the Playwright Electron suite headless on Linux
-# under xvfb, in the same Docker image as `npm run test:e2e:linux`
-# (scripts/e2e-linux.sh, e2e/docker/Dockerfile). Its name must not match a
-# required check (Lint, Typecheck, Unit tests, Build, Coverage,
+# Required on develop (owner decision 58): runs the Playwright Electron suite
+# headless on Linux under xvfb, in the same Docker image as
+# `npm run test:e2e:linux` (scripts/e2e-linux.sh, e2e/docker/Dockerfile).
+# Branch protection matches the `E2E (Linux, xvfb)` job at the bottom by name,
+# so that job name must not change, and no other job here may take the name
+# of another required check (Lint, Typecheck, Unit tests, Build, Coverage,
 # License compliance, Secret scan).
 #
-# Runs on pull requests and on every push to develop: the push runs are the
-# "10 green Linux e2e runs in a row on develop" count of the operating model's
-# M0 exit test (docs/testing/ai-agent-operating-model.md). Timing and perf
-# projects run nightly in e2e-nightly.yml, not here (owner decision 26).
+# Runs on pull requests, in the develop merge queue and on every push to
+# develop: the push runs are the "10 green Linux e2e runs in a row on develop"
+# count of the operating model's M0 exit test
+# (docs/testing/ai-agent-operating-model.md). Timing and perf projects run
+# nightly in e2e-nightly.yml, not here (owner decision 26).
 #
 # The suite runs in 4 shards on 4 runners at once (owner decision 57): one
 # unsharded run took 30–40 minutes. Each shard is its own VM, so the shards
-# share no ports, temp folders or the ProjectLockService lock file. The check
-# to read is the `E2E (Linux, xvfb)` job at the bottom, which passes only when
-# every shard passed – the same pattern as `Unit tests` in checks.yml.
+# share no ports, temp folders or the ProjectLockService lock file.
+#
+# Why the triggers look like this (a required check must always report):
+# - No paths filter. A required check skipped by a filter never reports, and a
+#   docs-only PR (or a queue entry) waiting on it would wait forever. Instead
+#   the `changes` job decides whether the change touches anything outside
+#   docs/** and *.md; when it does not, the shards are skipped and the
+#   `E2E (Linux, xvfb)` job still reports a pass.
+# - merge_group runs the check on the develop merge queue (#173,
+#   docs/ci.md § Merge queue), the same as checks.yml and secret-scan.yml.
+#   Without it every queued PR would wait for a check that never starts.
+#   push is limited to develop, so the queue's gh-readonly-queue/** branch
+#   never fires a second, push-triggered run here.
 on:
   pull_request:
     branches:
       - develop
       - main
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   push:
     branches:
       - develop
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Cancel an in-flight PR run when a new push lands. Runs on develop are never
-# cancelled: each one counts toward the green-run streak.
+# Only a pull_request run is ever cancelled, by a newer push to the same PR.
+# Every other run gets a group of its own (the run id), because GitHub also
+# drops a *pending* run when a newer one joins its group, even with
+# cancel-in-progress off: merge-queue runs must never be cancelled (the queue
+# reads a cancelled required check as failed_checks, #173), and develop runs
+# count toward the green-run streak.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides whether the shards run. Pull request: the files the PR changes on
+  # top of its base (the PR merge commit against its first parent). Merge
+  # group: the files between the queue's base commit and the merge group
+  # commit. Push and workflow_dispatch: always run. Any doubt (empty diff,
+  # a failed fetch) runs the suite.
+  changes:
+    name: E2E (Linux, xvfb, detect changes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      # actions/checkout v6.0.3. Depth 2 gives the PR merge commit's first
+      # parent; the merge group's base commit is fetched by the step below.
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Decide whether the change needs the e2e suite
+        id: decide
+        env:
+          # Resolved here, not spliced into the script body.
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+
+          decide() {
+            echo "run=$1" >> "$GITHUB_OUTPUT"
+            echo "E2E suite needed: $1 – $2" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          case "$EVENT_NAME" in
+            pull_request)
+              if ! base="$(git rev-parse --verify --quiet 'HEAD^1')"; then
+                echo "::warning::The PR merge commit has no first parent in this checkout"
+                decide true "the PR's base commit is missing, so the change is unknown"
+              fi ;;
+            merge_group)
+              if ! git fetch --no-tags --depth=1 origin "$MERGE_GROUP_BASE_SHA"; then
+                echo "::warning::Could not fetch the merge group base $MERGE_GROUP_BASE_SHA"
+                decide true "the merge group base could not be fetched, so the change is unknown"
+              fi
+              base="$MERGE_GROUP_BASE_SHA" ;;
+            *)
+              decide true "$EVENT_NAME always runs the suite" ;;
+          esac
+
+          # --no-renames lists a rename as a delete plus an add, so code moved
+          # into docs/ still counts as a code change. -z: no path quoting.
+          count=0
+          while IFS= read -r -d '' path; do
+            count=$((count + 1))
+            case "$path" in
+              docs/* | *.md) ;;
+              *) decide true "$path is outside docs/** and *.md" ;;
+            esac
+          done < <(git diff --no-renames --name-only -z "$base" HEAD)
+
+          if [ "$count" -eq 0 ]; then
+            decide true "no changed files found, so nothing proves the change is docs-only"
+          fi
+          decide false "all $count changed files are under docs/** or are *.md"
+
   e2e-linux-shard:
     name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       # Every shard runs to the end, so one red shard does not hide the others.
@@ -94,10 +175,11 @@ jobs:
   # One HTML report for the whole run, merged from the shards' blob reports
   # (traces, screenshots and app-log attachments included). Kept out of the
   # `E2E (Linux, xvfb)` result: a failed merge must not turn green tests red.
+  # Skipped with the shards on a docs-only change: there is nothing to merge.
   merge-reports:
     name: E2E (Linux, xvfb, merge reports)
     needs: e2e-linux-shard
-    if: always()
+    if: always() && needs.e2e-linux-shard.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -130,21 +212,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The required check. Always runs, so it always reports.
   e2e-linux:
     name: E2E (Linux, xvfb)
-    needs: e2e-linux-shard
+    needs: [changes, e2e-linux-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       # needs.<job>.result over a matrix is `success` only when every shard
-      # succeeded; failure, cancelled or skipped all fail this job.
-      - name: Every e2e shard passed
+      # succeeded. Skipped shards pass only when `changes` succeeded and said
+      # the change is docs-only; skipped for any other reason (for example
+      # `changes` failed), failed or cancelled all fail this job.
+      - name: Every e2e shard passed, or the change is docs-only
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SUITE_NEEDED: ${{ needs.changes.outputs.run }}
           SHARDS_RESULT: ${{ needs.e2e-linux-shard.result }}
         run: |
-          echo "E2E shards: $SHARDS_RESULT"
-          if [ "$SHARDS_RESULT" != "success" ]; then
-            echo "::error::One or more e2e shards did not pass ($SHARDS_RESULT)"
-            exit 1
+          echo "Change detection: $CHANGES_RESULT (suite needed: ${SUITE_NEEDED:-unknown}); e2e shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" = "success" ]; then
+            exit 0
           fi
+          if [ "$SHARDS_RESULT" = "skipped" ] && [ "$CHANGES_RESULT" = "success" ] && [ "$SUITE_NEEDED" = "false" ]; then
+            echo "Docs-only change: the e2e suite was not needed."
+            exit 0
+          fi
+          echo "::error::One or more e2e shards did not pass ($SHARDS_RESULT; change detection $CHANGES_RESULT)"
+          exit 1

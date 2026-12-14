@@ -10737,10 +10737,10 @@
       "id": "docs-README/04",
       "audience": "developer",
       "doc": "docs/README.md",
-      "quote": "with the advisory `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
+      "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:134",
+      "source": ".github/workflows/e2e-linux.yml:217",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11369,11 +11369,19 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "both skipped when only `docs/**` or `*.md` change",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:25",
-      "match": "- 'docs/**'",
-      "note": "paths-ignore filter was undocumented"
+      "note": "Removed 2026-12-14 – the paths-ignore filter was replaced by change detection so the check can be required (owner decision 58); see docs-ci/06b"
+    },
+    {
+      "id": "docs-ci/06b",
+      "audience": "developer",
+      "doc": "docs/ci.md",
+      "quote": "**no paths filter** – a docs-only change skips the shards but the check still reports",
+      "status": "verified",
+      "evidence": "source",
+      "source": ".github/workflows/e2e-linux.yml:114",
+      "match": "docs/* | *.md) ;;"
     },
     {
       "id": "docs-ci/07",
@@ -11392,7 +11400,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:90",
+      "source": ".github/workflows/e2e-linux.yml:171",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -13699,10 +13707,10 @@
       "id": "testing-README/16",
       "audience": "developer",
       "doc": "docs/testing/README.md",
-      "quote": "The one E2E run on CI is the advisory `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
+      "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:134",
+      "source": ".github/workflows/e2e-linux.yml:217",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -48091,12 +48099,12 @@
       "id": "docs-ci/t04",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "| E2E (Linux, xvfb) | `.github/workflows/e2e-linux.yml` | active (advisory, never required)",
+      "quote": "| E2E (Linux, xvfb) | `.github/workflows/e2e-linux.yml` | active (**required on `develop`**, owner decision 58",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/e2e-linux.yml:1",
       "match": "name: E2E (Linux, xvfb)",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): workflow active; not in the required contexts of main or develop",
+      "note": "Owner decision 58 (14 Dec 2026). The branch-protection setting is applied by hand after the workflow change merges; the ledger cannot re-read GitHub, so re-check with gh api (required_status_checks of develop) before trusting. Earlier state (2026-10-29): not in the required contexts of main or develop",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
     {
@@ -48469,7 +48477,7 @@
       "quote": "Protected (required status checks, `enforce_admins`, signed `v*.*.*` tags)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:6",
+      "source": ".github/workflows/e2e-linux.yml:8",
       "match": "required check (Lint, Typecheck, Unit tests, Build, Coverage,",
       "note": "GitHub-side state, read with gh api on 2026-10-29: main requires 7 checks in strict mode, enforce_admins true; the v*.*.* tag ruleset 17762300 is active. The ledger cannot re-read GitHub; source points at the workflow that defines the checks."
     },
@@ -48486,23 +48494,23 @@
       "id": "claude/t03",
       "audience": "developer",
       "doc": "CLAUDE.md",
-      "quote": "Protected with the same seven required checks in strict mode",
+      "quote": "Protected with the same seven required checks plus `E2E (Linux, xvfb)` in strict mode",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/checks.yml:13",
       "match": "every required job below must also run on the queue's",
-      "note": "GitHub-side state, read with gh api on 2026-10-29: develop requires the same 7 checks in strict mode, without enforce_admins; the checks also run on its merge queue. The ledger cannot re-read GitHub."
+      "note": "GitHub-side state, read with gh api on 2026-10-29: develop requires the same 7 checks in strict mode, without enforce_admins; the checks also run on its merge queue. E2E (Linux, xvfb) added by owner decision 58 (14 Dec 2026), applied GitHub-side after the workflow change merges. The ledger cannot re-read GitHub."
     },
     {
       "id": "claude/t04",
       "audience": "developer",
       "doc": "CLAUDE.md",
-      "quote": "`Windows checks` is advisory; `e2e` is intentionally excluded until stable",
+      "quote": "`develop` also requires `E2E (Linux, xvfb)` (owner decision 58). `Windows checks` is advisory.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:283",
-      "match": "from branch-protection required checks until proven stable, mirroring",
-      "note": "The Windows checks job comment records it is excluded from required checks, mirroring how e2e is kept out (next line)"
+      "source": ".github/workflows/e2e-linux.yml:3",
+      "match": "# Required on develop (owner decision 58)",
+      "note": "The e2e-linux.yml header records decision 58; Windows checks stays advisory (checks.yml Windows checks job comment). Branch protection is GitHub-side; re-check with gh api."
     },
     {
       "id": "claude/t05",
@@ -48530,12 +48538,12 @@
       "id": "contributing/t02",
       "audience": "developer",
       "doc": "CONTRIBUTING.md",
-      "quote": "`Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`.",
+      "quote": "`Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`, and on `develop`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:6",
+      "source": ".github/workflows/e2e-linux.yml:8",
       "match": "required check (Lint, Typecheck, Unit tests, Build, Coverage,",
-      "note": "e2e-linux.yml lists the required check names (License compliance, Secret scan continue on line 7)"
+      "note": "e2e-linux.yml lists the required check names (License compliance, Secret scan continue on the next line)"
     },
     {
       "id": "designs-comments-html-preview-comments/t101",
@@ -52487,10 +52495,10 @@
       "id": "docs-technical-debt/s09",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "run on CI only in the advisory `E2E (Linux, xvfb)` job on pull requests, which blocks nothing",
+      "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:70",
+      "source": ".github/workflows/e2e-linux.yml:151",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
