@@ -43,7 +43,6 @@ export const browserTabGateway: BrowserTabBridge = {
   onForwardedKey: (...args) => bridge().onForwardedKey(...args),
   onPick: (...args) => bridge().onPick(...args),
   pickMode: (...args) => bridge().pickMode(...args),
-  refine: (...args) => bridge().refine(...args),
   closePick: (...args) => bridge().closePick(...args),
   pickSurface: (...args) => bridge().pickSurface(...args),
   still: (...args) => bridge().still(...args),

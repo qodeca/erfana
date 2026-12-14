@@ -11,9 +11,10 @@ import { menuPoint, type MenuPointInput } from './commentMenuPoint'
 import { COMMENT_WORLD_ID } from './commentScripts'
 import { captureFreshStill, ringPainted, waitForPaint, RING_MIN_PIXELS, type FreshStillDeps } from './commentStillCapture'
 
-const ACCENT = [0xa0, 0xa8, 0xff] as const
+/** The Select mode line, --color-brand-violet-active (#507). */
+const ACCENT = [0x76, 0x80, 0xff] as const
 
-/** A width×height image; `paint(x, y)` says which pixels are the accent (BGRA). */
+/** A width×height image; `paint(x, y)` says which pixels are the line colour (BGRA). */
 function picture(width: number, height: number, paint: (x: number, y: number) => boolean, order: 'bgra' | 'rgba' = 'bgra'): PreviewNativeImage {
   const at = (rect: { x: number; y: number; width: number; height: number }): PreviewNativeImage => ({
     isEmpty: () => false,
@@ -53,6 +54,25 @@ describe('ringPainted', () => {
     expect(ringPainted(picture(100, 100, ring(10, 10, 50, 30)), GEOMETRY)).toBe(true)
     expect(ringPainted(picture(100, 100, ring(10, 10, 50, 30), 'rgba'), GEOMETRY)).toBe(true)
     expect(ringPainted(picture(100, 100, () => false), GEOMETRY)).toBe(false)
+  })
+
+  it('#507 finds the line just outside the box, where the preload draws it', () => {
+    expect(ringPainted(picture(100, 100, ring(8, 8, 52, 32)), GEOMETRY)).toBe(true)
+    // Further out than the line is never counted.
+    expect(ringPainted(picture(100, 100, ring(2, 2, 58, 38)), GEOMETRY)).toBe(false)
+  })
+
+  it('#507 finds the line just inside the capture\'s edge when the box runs past it', () => {
+    // The box covers the whole 100×100 view: the page clipped its outline to the viewport, line inside the edge.
+    const whole = { ...GEOMETRY, box: { x: -20, y: -20, w: 200, h: 200 } }
+    expect(ringPainted(picture(100, 100, ring(0, 0, 100, 100)), whole)).toBe(true)
+    expect(ringPainted(picture(100, 100, () => false), whole)).toBe(false)
+  })
+
+  it('#507 the band is two DIP of the capture at any page zoom (the line is 2px / zoom in CSS px)', () => {
+    // A 2× capture at page zoom 2: the line is 4 image px wide, just outside the box (10..50 → 40..200 at ×4).
+    const geometry = { ...GEOMETRY, pageZoom: 2 }
+    expect(ringPainted(picture(200, 200, ring(36, 36, 204, 124)), geometry)).toBe(true)
   })
 
   it('scales the box by the capture\'s pixel ratio and the page zoom, and adds the frame offset', () => {

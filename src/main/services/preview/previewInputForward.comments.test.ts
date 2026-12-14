@@ -28,9 +28,9 @@ const CTRL_ALT_M = keyDown({ key: 'm', code: 'KeyM', control: true, alt: true })
 const CMD_OPT_M = keyDown({ key: 'µ', code: 'KeyM', meta: true, alt: true })
 
 describe('M-052 the comment-mode toggle', () => {
-  it('is its own frozen row, and only the comment stepper pair (C-13) joined the forward list', () => {
+  it('is its own frozen row, and only the comment stepper pair (C-13) and the Select-mode key (#507) joined the forward list', () => {
     expect(Object.isFrozen(PREVIEW_COMMENT_TOGGLE)).toBe(true)
-    expect(PREVIEW_FORWARDED_SHORTCUTS.map(row => row.key)).toEqual(['f', 's', 'w', 'Escape', 'back', 'forward', 'comment-next', 'comment-previous'])
+    expect(PREVIEW_FORWARDED_SHORTCUTS.map(row => row.key)).toEqual(['f', 's', 'w', 'Escape', 'back', 'forward', 'comment-next', 'comment-previous', 'select-mode'])
   })
 
   it('M-052 matches the typed m with exactly Ctrl+Alt (Windows, Linux) or Cmd+Option (macOS)', () => {
@@ -249,5 +249,47 @@ describe('K-1 main records the menu key', () => {
     const mode = attached({ modeOn: () => true })
     mode.press(SHIFT_F10)
     expect(mode.pressed).not.toHaveBeenCalled()
+  })
+})
+
+describe('#507 D16 the Select-mode key with focus in the page', () => {
+  const CMD_E = keyDown({ key: 'e', code: 'KeyE', meta: true })
+  const CTRL_E = keyDown({ key: 'e', code: 'KeyE', control: true })
+
+  it('507-2 Cmd+E (macOS) and Ctrl+E (elsewhere) are forwarded as select-mode while comments are on, mode off or on', () => {
+    expect(matchForwardedShortcut(CMD_E, 'darwin', ON)).toBe('select-mode')
+    expect(matchForwardedShortcut(CMD_E, 'darwin', MODE_ON)).toBe('select-mode')
+    expect(matchForwardedShortcut(CTRL_E, 'win32', ON)).toBe('select-mode')
+    expect(matchForwardedShortcut(CTRL_E, 'linux', MODE_ON)).toBe('select-mode')
+    // A layout typing no ASCII on the E key (Cyrillic у) still is the key; the typed e on another key too.
+    expect(matchForwardedShortcut({ ...CTRL_E, key: 'у' }, 'linux', ON)).toBe('select-mode')
+    expect(matchForwardedShortcut({ ...CTRL_E, code: 'KeyW' }, 'win32', ON)).toBe('select-mode')
+  })
+
+  it('507-2 Cmd/Ctrl+Alt+M still toggles, as its own row, and is never forwarded as select-mode', () => {
+    expect(matchForwardedShortcut(CTRL_ALT_M, 'win32', ON)).toBe('comment-mode')
+    expect(matchForwardedShortcut(CMD_OPT_M, 'darwin', MODE_ON)).toBe('comment-mode')
+  })
+
+  it('stays with the page while comments are off or unwired, on the other platform\'s modifier, and with any other modifier', () => {
+    expect(matchForwardedShortcut(CMD_E, 'darwin', OFF)).toBeNull()
+    expect(matchForwardedShortcut(CMD_E, 'darwin')).toBeNull()
+    expect(matchForwardedShortcut(CTRL_E, 'darwin', ON)).toBeNull()
+    expect(matchForwardedShortcut(CMD_E, 'win32', ON)).toBeNull()
+    for (const extra of [{ shift: true }, { alt: true }, { meta: true }]) {
+      expect(matchForwardedShortcut({ ...CTRL_E, ...extra }, 'win32', ON)).toBeNull()
+    }
+    expect(matchForwardedShortcut(keyDown({ key: 'e', code: 'KeyE' }), 'win32', ON)).toBeNull()
+    expect(matchForwardedShortcut({ ...CTRL_E, type: 'keyUp' }, 'win32', ON)).toBeNull()
+  })
+
+  it('the forwarder hides the press from the page and reports select-mode', () => {
+    let listener: ((event: InputForwardEvent, input: ForwardableInput) => void) | undefined
+    const onShortcut = vi.fn()
+    attachInputForwarding({ on: (_e, l) => void (listener = l), removeListener: vi.fn() }, onShortcut, 'darwin', MODE_ON)
+    const event = { preventDefault: vi.fn() }
+    listener?.(event, CMD_E)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(onShortcut).toHaveBeenCalledExactlyOnceWith('select-mode')
   })
 })

@@ -126,7 +126,7 @@ test.describe('React hints in the context file', () => {
     }
   })
 
-  test('025-AC-037 a Ctrl/Cmd+E pick names the component and source and freezes the page after the hints; Up in the menu gives the parent no React lookup while frozen', async ({
+  test('025-AC-037 a Ctrl/Cmd+E pick names the component and source and freezes the page after the hints; Up in the menu never refines the frozen capture (plan D34)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -143,7 +143,7 @@ test.describe('React hints in the context file', () => {
       await driver.hoverSelector('.save-label', 'span.save-label')
       await driver.key('e', [MOD])
       await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
-      await expect(send.pick.chip).toHaveText(/^span\.save-label · /)
+      await expect(send.pick.chip).toHaveText(/^span\.save-label, /)
       // The hints were taken before the freeze: the page is frozen with the menu open.
       await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     }
@@ -157,16 +157,19 @@ test.describe('React hints in the context file', () => {
     ])
     expect(picked.notes).not.toContain('source not found')
 
-    // Again, then Up in the menu: the parent (the button, JSX at ItemRow.tsx:15) has no source attributes and
-    // the page is frozen, so its hints say "source not found" and name no React source.
-    await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(false)
-    await keyPick()
+    // Again – Select mode stayed on after the send (#509), so Ctrl/Cmd+E picks at once – then Up in the menu:
+    // it moves between the items and the frozen capture stays the label, with the hints taken before the freeze.
+    await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+    await driver.hoverSelector('.save-label', 'span.save-label')
+    await driver.key('e', [MOD])
+    await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
+    await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.action('Explain').focus()
     await windowWithTestProject.keyboard.press('ArrowUp')
-    await expect(send.pick.chip).toHaveText(/^button\.save-button · /)
+    await expect(send.pick.action('Prompt')).toBeFocused()
+    await expect(send.pick.chip).toHaveText(/^span\.save-label, /)
     expect((await send.pickState()).frozen).toBe(true)
-    const parent = parseContextFile((await send.explainAndRead(agent)).context)
-    expect(parent.notes).toContain('source not found')
-    expect(listItems(parent.sections['React']).join('\n')).not.toContain('ItemRow.tsx')
+    const again = parseContextFile((await send.explainAndRead(agent)).context)
+    expect(listItems(again.sections['React'])).toContain('Source: src/components/ItemRow.tsx:16')
   })
 })

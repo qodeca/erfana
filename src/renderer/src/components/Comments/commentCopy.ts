@@ -24,6 +24,7 @@ import type {
   CommentUnavailableReason
 } from '../../../../shared/ipc/preview-comment-schema'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
+import { ANNOUNCE_OFF, ANNOUNCE_ON, SELECT_MODE_NAME, disabledReason, toggleTooltip } from '../../../../shared/selectMode/selectModeCopy'
 import { isMacOS } from '../../utils/platform'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { plural } from './commentFormat'
@@ -49,6 +50,19 @@ export function commentModeShortcutLabel(): string {
 /** `aria-keyshortcuts` for the comment-mode toggle. */
 export function commentModeAriaShortcut(): string {
   return isMacOS() ? 'Meta+Alt+M' : 'Control+Alt+M'
+}
+
+/** The Select-mode shortcut as the Writing card prints it: ⌘E, Ctrl+E (#507, `shared/selectModeKey`). */
+export function selectModeShortcutLabel(): string {
+  return formatShortcut('E', { mod: true })
+}
+
+/**
+ * `aria-keyshortcuts` for a preview's Select-mode toggle: Cmd/Ctrl+E, then the
+ * older Cmd/Ctrl+Alt+M, which the previews keep for one more release (plan D16).
+ */
+export function selectModeAriaShortcuts(): string {
+  return isMacOS() ? 'Meta+E Meta+Alt+M' : 'Control+E Control+Alt+M'
 }
 
 /** The save shortcut as the Save button's tooltip prints it. */
@@ -266,9 +280,9 @@ export function savedAnnouncement(file: string): string {
 export const KIND_COPY = {
   newCommentTitle: (noun: string): string => `New comment on ${noun}`,
   drawerNone: (clickTarget: string): string =>
-    `No comments yet. Select some text and right-click, or turn on comment mode and click ${clickTarget}.`,
-  modeOn: (clickTarget: string): string =>
-    `Comment mode is on. Click ${clickTarget} or select text to comment. Press Tab to move between ${clickTarget.replace(/^an? /, '')}s. Press Esc to stop.`
+    `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`,
+  /** #507: the same on-sentence in all three tabs, whatever the click target. */
+  modeOn: (_clickTarget: string): string => ANNOUNCE_ON
 } as const
 
 /**
@@ -368,7 +382,7 @@ export const DRAWER_COPY = {
   damaged: 'Damaged',
   resolved: 'Resolved',
   notOnScreen: "This comment's target isn't on screen right now",
-  turnOnMode: 'Turn on comment mode' // P-F21: the empty drawer's button, with no hint beside it
+  turnOnMode: `Turn on ${SELECT_MODE_NAME}` // P-F21: the empty drawer's button, with no hint beside it
 } as const
 
 /** "Couldn't read comments from {file}." */
@@ -397,19 +411,19 @@ export function inFrameTag(file: string): string {
 
 /** The toolbar tools' accessible names and tooltips (§10.1, §10.10). */
 export const TOOL_COPY = {
-  mode: 'Comment mode',
-  modeNotReady: 'Comment mode – available once the page has loaded',
+  mode: SELECT_MODE_NAME,
+  modeNotReady: disabledReason('notLoaded'),
   pins: 'Show comment icons',
   pinsOn: 'Show comment icons – on',
   pinsOff: 'Comment icons are hidden'
 } as const
 
-/** The comment-mode toggle's tooltip in its two ordinary states (C-16, D-04): `clickTarget` is the `{kind}` with its article. */
-export function modeTooltip(on: boolean, clickTarget = 'a section'): string {
-  const key = commentModeShortcutLabel()
-  return on
-    ? `Comment mode is on (${key}). Click ${clickTarget} or select text. Press Esc to stop.`
-    : `Comment mode (${key}) – off`
+/**
+ * The Select-mode toggle's tooltip (#507 D6): the name and both chords, the
+ * same on or off – `aria-pressed` says which.
+ */
+export function modeTooltip(_on: boolean): string {
+  return toggleTooltip(selectModeShortcutLabel(), commentModeShortcutLabel())
 }
 
 /**
@@ -433,7 +447,7 @@ export function listButtonName(open: number, attention: number, resolved = 0): s
 
 /** §10.10 "Announce". */
 export const ANNOUNCE = {
-  modeOff: 'Comment mode off.',
+  modeOff: ANNOUNCE_OFF,
   // not in §10.10
   resolved: 'Comment resolved.',
   reopened: 'Comment reopened.',

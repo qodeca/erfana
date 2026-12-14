@@ -72,11 +72,19 @@ export type ReservedKey =
 /** The macOS Edit-menu roles main's router performs in the page (025-FR-047). */
 export type MacEditRole = 'copy' | 'paste' | 'cut' | 'selectAll' | 'undo' | 'redo'
 
-/** Keys pick mode handles with page focus (025-FR-048). */
-export type PickKeyAction = 'exitPick' | 'parent' | 'child' | 'confirm'
+/**
+ * Keys pick mode handles with page focus (025-FR-048). `menu` – Shift+F10 or
+ * the Menu key – opens the Select menu like `confirm` (#507 "Keys", plan D11).
+ */
+export type PickKeyAction = 'exitPick' | 'parent' | 'child' | 'confirm' | 'menu'
 
-/** Keys the prompt-actions menu handles (025-FR-049); the browser keys are separate. */
-export type MenuKeyAction = 'close' | 'parent' | 'child' | 'activate' | 'nextControl' | 'previousControl' | 'space'
+/**
+ * Keys the open Select menu handles (025-FR-049; the Menu card's keys): the
+ * browser keys are separate. Up and Down move between the menu's items –
+ * they never refine a held capture (plan D34) – and so do Home, End and a
+ * printable type-ahead key.
+ */
+export type MenuKeyAction = 'close' | 'move' | 'jump' | 'typeahead' | 'activate' | 'nextControl' | 'previousControl' | 'space'
 
 type ShiftRule = boolean | 'any'
 
@@ -248,7 +256,9 @@ const PICK_KEYS: readonly Binding<PickKeyAction>[] = [
   { action: 'parent', keys: ['ArrowUp'], mod: false, alt: true },
   { action: 'child', keys: ['ArrowDown'], mod: false },
   { action: 'child', keys: ['ArrowDown'], mod: false, alt: true },
-  { action: 'confirm', keys: ['Enter'], mod: false }
+  { action: 'confirm', keys: ['Enter'], mod: false },
+  { action: 'menu', keys: ['F10'], mod: false, shift: true },
+  { action: 'menu', keys: ['ContextMenu'], mod: false, shift: 'any' }
 ]
 
 /** The pick-mode key this press is, or `null` (025-FR-048; Alt / Option arrows act as arrows). */
@@ -256,18 +266,29 @@ export function matchPickKey(input: BrowserKeyInput, platform: string): PickKeyA
   return match(input, PICK_KEYS, platform)
 }
 
-/** The menu's own keys; Up, Down and their Alt aliases come from the pick table. */
+/** The menu's own keys (the Menu card: arrows, Home/End, Enter, Space, Esc, Tab); type-ahead is matched below. */
 const MENU_KEYS: readonly Binding<MenuKeyAction>[] = [
   { action: 'close', keys: ['Escape'], mod: false },
+  { action: 'move', keys: ['ArrowUp', 'ArrowDown'], mod: false },
+  { action: 'jump', keys: ['Home', 'End'], mod: false },
   { action: 'activate', keys: ['Enter'], mod: false },
   { action: 'nextControl', keys: ['Tab'], mod: false },
   { action: 'previousControl', keys: ['Tab'], mod: false, shift: true },
   { action: 'space', keys: [' '], mod: false }
 ]
 
-/** The menu key this press is, or `null` (025-FR-049). */
+/** A printable key with no Control, Meta or Alt: the menu's type-ahead (Shift may make a capital). */
+function isTypeAhead(input: BrowserKeyInput): boolean {
+  return input.key.length === 1 && /\S/.test(input.key) && !input.control && !input.meta && !input.alt
+}
+
+/**
+ * The menu key this press is, or `null` (025-FR-049). Every key the shared
+ * menu acts on must be named here: the routing drops a key this does not
+ * know while the menu is open (`routingState.routeOther`).
+ */
 export function matchMenuKey(input: BrowserKeyInput, platform: string): MenuKeyAction | null {
-  const arrow = matchPickKey(input, platform)
-  if (arrow === 'parent' || arrow === 'child') return arrow
-  return match(input, MENU_KEYS, platform)
+  const bound = match(input, MENU_KEYS, platform)
+  if (bound !== null) return bound
+  return isKeyPress(input) && !isImeComposing(input) && isTypeAhead(input) ? 'typeahead' : null
 }

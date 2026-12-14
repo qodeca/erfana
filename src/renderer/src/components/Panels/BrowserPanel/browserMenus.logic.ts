@@ -14,6 +14,25 @@ import { hostText } from '../../../../../shared/browser/originFormat'
 
 export type ContextAction = ContextActionRequest['action']
 
+/**
+ * Where a point of the page view – view px from its top-left, as main sends a menu's point – lies in the window.
+ * At a width preset narrower than the page area (Phone, Tablet) the page view sits centred in the area, as the
+ * still image does (plan D12), so the point moves right by half the room left beside it.
+ *
+ * @param point - The point in the page view
+ * @param area - The page area's window position and width
+ * @param pageWidth - The page view's width in the same px (the still image's); a wider one fills the area
+ * @returns The point in the window
+ */
+export function pageViewPointInWindow(
+  point: { readonly x: number; readonly y: number },
+  area: { readonly left: number; readonly top: number; readonly width: number },
+  pageWidth: number
+): { x: number; y: number } {
+  const inset = (area.width - Math.min(pageWidth, area.width)) / 2
+  return { x: area.left + inset + point.x, y: area.top + point.y }
+}
+
 /** The page menu's item names (spec-fixed, deck *Items*). */
 export const CONTEXT_ACTION_LABELS: Readonly<Record<ContextAction, string>> = {
   back: 'Back',
@@ -27,13 +46,13 @@ export const CONTEXT_ACTION_LABELS: Readonly<Record<ContextAction, string>> = {
   copyLinkAddress: 'Copy link address',
   copyImage: 'Copy image',
   openImageInNewTab: 'Open image in new tab',
-  pickThisElement: 'Pick this element',
+  pickThisElement: 'Select this element',
   inspect: 'Inspect'
 }
 
 /**
  * The hint beside a page-menu item (deck): ⌘[ ⌘] ⌘R ⌘C ⌘V ⌘A on macOS,
- * Alt+← Alt+→ Ctrl+R Ctrl+C Ctrl+V Ctrl+A elsewhere, Inspect F12. **Pick this
+ * Alt+← Alt+→ Ctrl+R Ctrl+C Ctrl+V Ctrl+A elsewhere, Inspect F12. **Select this
  * element has no hint** (M-35); link and image items have none.
  *
  * @param action - The item

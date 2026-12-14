@@ -65,6 +65,7 @@ export const previewCommentsGateway: PreviewCommentsBridge = {
   reveal: (...args) => commentsBridge().reveal(...args),
   newOnThread: (...args) => commentsBridge().newOnThread(...args),
   keepDraft: (...args) => commentsBridge().keepDraft(...args),
+  selectMenu: (...args) => commentsBridge().selectMenu(...args),
   save: (...args) => commentsBridge().save(...args),
   bulk: (...args) => commentsBridge().bulk(...args),
   setUnsavedSources: (...args) => commentsBridge().setUnsavedSources(...args),

@@ -6,7 +6,7 @@
  * whatever media the print engine reports.
  */
 import { describe, expect, it } from 'vitest'
-import { overlayCss } from './overlayStyles'
+import { DEFAULT_CURSOR_CSS, overlayCss } from './overlayStyles'
 import { DEFAULT_THEME, type OverlayTheme } from './state'
 
 const HIDE_RULE = '.erf-hpc-root { display: none !important; }'
@@ -29,7 +29,8 @@ describe('overlayCss', () => {
     const marked: OverlayTheme = { ...DEFAULT_THEME, ring: '3px', hairline: '7px', space1: '17px', space2: '27px', space4: '37px', leading: '1.777' }
     const css = overlayCss(marked)
     expect(css).toContain('line-height: 1.777;')
-    expect(css).toContain('outline: 7px solid')
+    expect(css).toContain('border: 7px solid')
+    expect(css).toContain('outline: calc(3px / 1) solid')
     expect(css).toContain('padding: 0 27px;')
     expect(css).toContain('padding: 17px 37px;')
     for (const typed of ['line-height: 1.4', ' 2px', ' 4px', ' 8px']) expect(css).not.toContain(typed)
@@ -75,5 +76,44 @@ describe('overlayCss', () => {
     expect(css).toMatch(/\.erf-hpc-mark--light[^{]*\{[^}]*border-bottom-color: #123456/)
     expect(css).toMatch(/\.erf-hpc-mark--active\.erf-hpc-mark--light \{[^}]*#123456/)
     expect(css).toMatch(/\.erf-hpc-mark--changed:not\(\.erf-hpc-mark--active\) \{[^}]*background: transparent[^}]*dashed/)
+  })
+})
+
+describe('the Select mode outline (#507)', () => {
+  const rule = (css: string, selector: string): string => {
+    const at = css.indexOf(`\n${selector} {`)
+    expect(at, selector).toBeGreaterThanOrEqual(0)
+    return css.slice(at, css.indexOf('}', at))
+  }
+
+  it('is a select line with the select fill, and no ink lines', () => {
+    const outline = rule(overlayCss(DEFAULT_THEME), '.erf-hpc-outline')
+    expect(outline).toContain(`outline: calc(${DEFAULT_THEME.ring} / 1) solid ${DEFAULT_THEME.select}; outline-offset: 0;`)
+    // An outline, not a border: the line is outside the element's box, which keeps the element's geometry.
+    expect(outline).not.toContain('border:')
+    expect(outline).toContain(`background: ${DEFAULT_THEME.selectFill};`)
+    expect(outline).not.toContain(DEFAULT_THEME.ink)
+    expect(outline).not.toContain('box-shadow')
+    // The picked element keeps the same look: no separate selected fill.
+    expect(overlayCss(DEFAULT_THEME)).not.toContain('.erf-hpc-outline--selected')
+  })
+
+  it('line width compensates the preview zoom: 2px / zoom CSS px is two screen pixels', () => {
+    expect(rule(overlayCss(DEFAULT_THEME, false, 1.44), '.erf-hpc-outline')).toContain('outline: calc(2px / 1.44) solid')
+    expect(rule(overlayCss(DEFAULT_THEME, false, 0.5), '.erf-hpc-outline')).toContain('outline: calc(2px / 0.5) solid')
+    expect(rule(overlayCss(DEFAULT_THEME), '.erf-hpc-outline')).toContain('outline: calc(2px / 1) solid')
+  })
+
+  it('forced colours use Highlight for the line and drop the fill (after the shared rule, so it wins)', () => {
+    const forced = overlayCss(DEFAULT_THEME).split('@media (forced-colors: active) {')[1].split('\n}')[0]
+    expect(forced).toContain('.erf-hpc-outline, .erf-hpc-flash, .erf-hpc-frame { border-color: Highlight;')
+    expect(forced).toContain('.erf-hpc-outline { outline-color: Highlight; background: transparent; }')
+  })
+
+  it('the page cursor rule is the default arrow, never the crosshair', () => {
+    expect(DEFAULT_CURSOR_CSS).toBe('*, *::before, *::after { cursor: default !important; }')
+    const css = overlayCss(DEFAULT_THEME)
+    expect(css).not.toContain('crosshair')
+    expect(rule(css, '.erf-hpc-shield')).toContain('cursor: default;')
   })
 })

@@ -168,6 +168,11 @@ export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
+/** The centre of `box`, or the origin without one. */
+export function centre(box: Box | null): Point {
+  return box === null ? { x: 0, y: 0 } : { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
 /** Whether two boxes differ by more than {@link BOX_CHANGE_TOLERANCE_PX} on any edge (S-34). */
 export function boxChanged(a: Box, b: Box): boolean {
   const t = BOX_CHANGE_TOLERANCE_PX

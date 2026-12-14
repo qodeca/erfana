@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
+import { createManualClock } from '../../../../shared/clock'
 import { ISOLATED_WORLD_NAME, PICK_OBJECT_GROUP } from '../cdp/cdpPinned'
 import { PICK_CHAIN, REACT_DEBUG_STACK } from '../cdp/cdpPickFunctions'
-import { numberField, PickReader, PickReadError, stringField } from './pickCdp'
+import { numberField, PAGE_FUNCTION_METHODS, PickReader, PickReadError, sameNode, stringField } from './pickCdp'
 import { FakePickCdp, frameTarget } from './__test-helpers__/fakePickCdp'
 
 const NODE = { sessionKey: '', backendNodeId: 7, frameId: 'top' }
@@ -15,6 +16,28 @@ describe('PickReader', () => {
       throw new Error('not allowed')
     }
     await expect(new PickReader(cdp).call('DOM.enable', {}, '')).rejects.toThrow('not allowed')
+  })
+
+  it('tells onSent of each command the session took, in send order; not of a refused or gated one (plan D10)', async () => {
+    const cdp = new FakePickCdp().handle('Runtime.callFunctionOn', () => ({ result: { value: 1 } }))
+    const reader = new PickReader(cdp)
+    // Unset: nothing to tell, the call still goes.
+    await reader.call('DOM.describeNode', {}, '')
+    const told: string[] = []
+    reader.onSent = (method, sessionKey) => void told.push(`${sessionKey}:${method}`)
+    await reader.call('Runtime.callFunctionOn', {}, 'S1')
+    await reader.call('Debugger.pause', undefined, '')
+    reader.gate.close()
+    await expect(reader.call('Runtime.evaluate', {}, '')).rejects.toThrow('gated')
+    reader.gate.open()
+    await reader.call('Debugger.resume', undefined, '')
+    const send = cdp.send.bind(cdp)
+    cdp.send = (method, params, sessionKey) => {
+      if (method === 'DOM.enable') throw new Error('not allowed')
+      return send(method, params, sessionKey)
+    }
+    await expect(reader.call('DOM.enable', {}, '')).rejects.toThrow('not allowed')
+    expect(told).toEqual(['S1:Runtime.callFunctionOn', ':Debugger.pause', ':Debugger.resume'])
   })
 
   it("resolves a node in Erfana's isolated world, created once per frame with the pinned name and no universal access", async () => {
@@ -148,5 +171,80 @@ describe('CDP answer fields', () => {
     expect(numberField(null, 'a')).toBe(0)
     expect(stringField({ a: 'x' }, 'a')).toBe('x')
     expect(stringField({ a: 1 }, 'a')).toBe('')
+  })
+})
+
+describe('PageCallGate (plan D10)', () => {
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+  }
+
+  it('a closed gate refuses every Runtime page function without sending; calls in flight are counted', async () => {
+    const cdp = new FakePickCdp()
+    let answer: (value: unknown) => void = () => undefined
+    cdp.handle('Runtime.callFunctionOn', () => new Promise((resolve) => (answer = resolve)))
+    const reader = new PickReader(cdp)
+    const inFlight = reader.call('Runtime.callFunctionOn', { objectId: 'o1' }, '')
+    expect(reader.gate.pending).toBe(1)
+    reader.gate.close()
+    const sentBefore = cdp.sent.length
+    for (const method of PAGE_FUNCTION_METHODS) {
+      const refused = reader.call(method, {}, '')
+      await expect(refused).rejects.toBeInstanceOf(PickReadError)
+      await expect(refused).rejects.toMatchObject({ fn: 'gated' })
+    }
+    expect(cdp.sent.length).toBe(sentBefore)
+    // Other commands still go: the freeze itself, the DOM reads.
+    await reader.call('Debugger.pause', undefined, '')
+    await reader.call('DOM.describeNode', { backendNodeId: 1 }, '')
+    expect(cdp.sent.slice(sentBefore).map((c) => c.method)).toEqual(['Debugger.pause', 'DOM.describeNode'])
+    expect(reader.gate.pending).toBe(1)
+    answer({ result: { value: 1 } })
+    await inFlight
+    await flush()
+    expect(reader.gate.pending).toBe(0)
+    reader.gate.open()
+    void reader.call('Runtime.callFunctionOn', {}, '')
+    expect(cdp.calls('Runtime.callFunctionOn')).toHaveLength(2)
+    expect(reader.gate.pending).toBe(1)
+  })
+
+  it('counts a refused or failed page function out again', async () => {
+    const cdp = new FakePickCdp().handle('Runtime.callFunctionOn', () => Promise.reject(new Error('gone')))
+    const reader = new PickReader(cdp)
+    await expect(reader.call('Runtime.callFunctionOn', {}, '')).rejects.toThrow('gone')
+    await flush()
+    expect(reader.gate.pending).toBe(0)
+  })
+
+  it('drained: true at once with nothing in flight, true when the last call answers in time, false at the limit', async () => {
+    const clock = createManualClock(0)
+    const cdp = new FakePickCdp()
+    const answers: Array<(value: unknown) => void> = []
+    cdp.handle('Runtime.callFunctionOn', () => new Promise((resolve) => answers.push(resolve)))
+    const reader = new PickReader(cdp)
+    await expect(reader.gate.drained(250, clock)).resolves.toBe(true)
+
+    void reader.call('Runtime.callFunctionOn', {}, '')
+    await flush()
+    const inTime = reader.gate.drained(250, clock)
+    clock.advance(249)
+    answers.shift()?.({})
+    await expect(inTime).resolves.toBe(true)
+
+    void reader.call('Runtime.callFunctionOn', {}, '')
+    await flush()
+    const stuck = reader.gate.drained(250, clock)
+    clock.advance(250)
+    await expect(stuck).resolves.toBe(false)
+    expect(reader.gate.pending).toBe(1)
+  })
+})
+
+describe('sameNode', () => {
+  it('compares the session and the backend id, not the frame', () => {
+    expect(sameNode(NODE, { ...NODE, frameId: 'other' })).toBe(true)
+    expect(sameNode(NODE, { ...NODE, backendNodeId: 8 })).toBe(false)
+    expect(sameNode(NODE, { ...NODE, sessionKey: 's2' })).toBe(false)
   })
 })

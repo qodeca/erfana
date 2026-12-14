@@ -8,7 +8,7 @@
  *   move with no button reaches no `mouseover` (a sentinel proves it, with
  *   Full width as the positive control); the wheel scrolls; typing is unchanged.
  * - **Drag**: a drag scrolls the page and selects no text.
- * - **Pick**: pick mode turns touch off as Chrome's element picker does, so a
+ * - **Pick**: Select mode turns touch off as Chrome's element picker does, so a
  *   move is hover; Esc gives touch back, with the golden's touch values.
  * - **Frames**: a cross-site frame (`other.test`, its own process) reports the
  *   golden's touch values and a pick inside it works (025-FR-029).
@@ -98,17 +98,25 @@ async function centre(page: BrowserPagePage, selector: string): Promise<{ x: num
 }
 
 /**
+ * How long one ready tap waits for its own `touchstart` before another is sent: longer than Chromium's
+ * double-tap window, so two ready taps are never one double tap.
+ */
+const TAP_SETTLE_MS = 1_000
+
+/**
  * Wait until the page takes touch input: Chromium drops input that reaches a view before it is ready for hit
  * testing (seen right after a load), and under touch a mouse move reaches nothing, so a tap on the page's own
- * text is sent until the page logs one – no timer decides. The log is cleared after.
+ * text is sent until the page logs one – no fixed wait decides, a tap only bounds how long it waits for itself. Each tap waits for its own `touchstart` before the
+ * next is sent: taps re-sent at the poll's pace (100 ms apart) were a double tap, which zoomed the page to 1.2,
+ * so every later point – mapped at the page's own scale – landed above its target (seen on Linux: a hover meant
+ * for `#sentinel` reached `#target`). The log is cleared after.
  */
 async function waitForTouchReady(app: ElectronApplication, page: BrowserPagePage): Promise<void> {
-  await expect
-    .poll(async () => {
-      await tap(app, page, { x: 5, y: 5 })
-      return (await touchLog(page)).events.some((e) => e.type === 'touchstart')
-    }, { timeout: WAIT_MS, message: 'page takes touch input' })
-    .toBe(true)
+  await expect(async () => {
+    await tap(app, page, { x: 5, y: 5 })
+    await expect.poll(async () => (await touchLog(page)).events.some((e) => e.type === 'touchstart'), { timeout: TAP_SETTLE_MS }).toBe(true)
+  }, 'page takes touch input').toPass({ timeout: WAIT_MS })
+  expect(await page.eval<number>('visualViewport.scale'), 'the ready taps did not zoom the page').toBe(1)
   await clearLog(page)
 }
 
@@ -201,7 +209,7 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     expect((await touchLog(page)).events.find((e) => e.type === 'click')?.target).toBe('target')
   })
 
-  test('pick mode turns touch off, as Chrome’s element picker does, and Esc gives it back', async ({ browserTabs, browserServers }) => {
+  test('Select mode turns touch off, as Chrome’s element picker does, and Esc gives it back', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const url = browserServers.sites.static.url('/device/touch-log.html')
     const driver = await openPicker(browserTabs, url)
@@ -302,7 +310,7 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         .toMatch(/^p /)
       await flow.key('Return')
       await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-      await expect(flow.chip).toHaveText(/^p · /)
+      await expect(flow.chip).toHaveText(/^p, /)
       await windowWithTestProject.keyboard.press('Escape')
       await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
     })
@@ -347,12 +355,12 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
             }
           : null
 
-        // Pick mode first: touch goes off, so the page takes mouse moves again.
+        // Select mode first: touch goes off, so the page takes mouse moves again.
         await send.pick.pickButton.click()
         await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
         await page.waitForInputReady()
         await send.pickAt('#target')
-        // Touch is off while the pick menu is open, and comes back after the send.
+        // Touch is off while the Select menu is open.
         const files = await send.explainAndRead(agent)
         const parsed = parseContextFile(files.context)
         expect(parsed.facts['Width preset']).toBe(RECORD_NAME[preset])
@@ -378,6 +386,12 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
           // The crop is at that scale: the element's 200 CSS px plus 24 a side.
           expect(Math.abs((crop.width ?? 0) - (200 + 24) * scale)).toBeLessThanOrEqual(scale + 1)
         }
+        // A send does not end Select mode (025-FR-032), so touch stays off (025-FR-025); turning the mode off
+        // gives it back.
+        await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true')
+        expect((await deviceState(appWithTestProject, page.tabId)).touchSuspended).toBe(true)
+        await send.pick.pickButton.click()
+        await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'false', { timeout: WAIT_MS })
         await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(false)
       })
     }

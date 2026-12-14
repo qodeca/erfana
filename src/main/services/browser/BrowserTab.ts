@@ -45,12 +45,14 @@ import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '..
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
+import { TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 import type { LeaveOutcome } from './dialogs/leavePage'
 import { mainClock } from '../../utils/mainClock'
 import { TabFirstDocument } from './page/tabFirstDocument'
 import { listenForLoadState } from './browserTabLoadState'
+import { FocusDropLog } from './page/focusDropLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
 import { TabLocalLoad } from './local/tabLocalLoad'
@@ -61,7 +63,7 @@ import type { TabCertificateState } from './site/browserCertificates'
 const ERR_ABORTED = -3
 
 /** The window a tab lives in: its content view holds the page view. */
-export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'getContentBounds' | 'contentView' | 'webContents'>
+export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents'>
 
 export type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 
@@ -135,6 +137,9 @@ export class BrowserTab {
   private closed = false
   /** The certificate warning page and the address bar's warning sign (025-FR-021, `site/browserCertificates.ts`). */
   private certificate: TabCertificateState = { warning: null, sign: null }
+  private readonly pageFocus: TabPageFocus
+  /** Where a focus request came to nothing, rate-capped (`page/focusDropLog.ts`). */
+  private readonly focusDrops: FocusDropLog
 
   constructor(deps: BrowserTabDeps) {
     this.deps = deps
@@ -144,14 +149,17 @@ export class BrowserTab {
     this.projectRoot = deps.projectRoot
     this.caseSensitive = deps.caseSensitive
     this.contents = deps.view.webContents
+    this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
+    const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,
       clip: deps.createClip?.() ?? null,
       onShown: (shown) => {
         this.cdp?.setVisible(shown)
-        if (!shown) this.keepKeyboardInWindow()
+        this.pageFocus.shownChanged(shown)
       },
       onPageMoved: () => this.deps.onPageMoved?.(),
       // The toolbar shows the scale while the page is fitted (#497, #499).
@@ -305,19 +313,14 @@ export class BrowserTab {
     return this.viewFrame.push({ bounds, clip }, seq, visible)
   }
 
-  /**
-   * A page taken out of its window while it held keyboard focus would keep it
-   * where nothing can be seen: the surface Erfana draws over its still image
-   * (ADR 0011) – the prompt-actions panel, a menu – takes the keys instead.
-   */
-  private keepKeyboardInWindow(): void {
-    const host = this.deps.host
-    if (!this.contents.isDestroyed() && this.contents.isFocused() && !host.isDestroyed()) host.webContents.focus()
+  /** Move keyboard focus into the page, now or – while it is out of its window – once it is shown again. */
+  focusPage(): void {
+    this.pageFocus.request()
   }
 
-  /** Move keyboard focus into the page; only a shown page can take it. */
-  focusPage(): void {
-    if (this.viewFrame.isAttached() && !this.contents.isDestroyed()) this.contents.focus()
+  /** Drop a page focus still waiting for the page to show: focus moved elsewhere first (`page/TabPageFocus.ts`). */
+  cancelPendingFocus(): void {
+    this.pageFocus.cancel()
   }
 
   /**
@@ -404,6 +407,7 @@ export class BrowserTab {
   close(): void {
     if (this.closed) return
     this.closed = true
+    this.pageFocus.cancel()
     this.deviceMode.dispose()
     this.withdrawDevToolsExpectation()
     this.cdp?.detach()
@@ -480,6 +484,7 @@ export class BrowserTab {
 
   private handleDestroyed(): void {
     this.closed = true
+    this.pageFocus.cancel()
     this.deviceMode.dispose()
     this.localLoad.end()
     this.withdrawDevToolsExpectation()

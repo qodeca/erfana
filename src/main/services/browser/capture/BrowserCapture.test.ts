@@ -14,6 +14,7 @@ function capture(reader: Partial<EntryReader> = {}) {
   const full: EntryReader = {
     facts: vi.fn(async () => facts()),
     hints: vi.fn(async () => hints()),
+    notRead: vi.fn(() => ({ ...facts({ outerHtml: '' }), notRead: true as const })),
     ...reader
   }
   return { cap: new BrowserCapture('cid', moment(), chain(entries), full), reader: full }
@@ -37,20 +38,17 @@ describe('BrowserCapture', () => {
     expect(cap.summary(true).changedAfterPick).toBe(true)
   })
 
-  it('adds the element\'s text and confirmed source to the summary once they are read, per element', async () => {
+  it('adds the element\'s text and confirmed source to the summary once they are read; another entry\'s reads leave it alone', async () => {
     const { cap } = capture({
-      facts: vi.fn(async (_e, index: number) => facts({ outerHtml: index === 3 ? '<span>Save <b>draft</b></span>' : '<div></div>' })),
-      hints: vi.fn(async (index: number) => hints(index === 3 ? { resolvedSource: { path: 'src/Save.tsx', line: 7 } } : {}))
+      facts: vi.fn(async (_e, index: number) => facts({ outerHtml: index === 3 ? '<span>Save <b>draft</b></span>' : '<div>Other</div>' })),
+      hints: vi.fn(async (index: number) => hints(index === 3 ? { resolvedSource: { path: 'src/Save.tsx', line: 7 } } : { resolvedSource: { path: 'src/Other.tsx', line: 1 } }))
     })
     expect(cap.summary()).not.toHaveProperty('text')
-    await Promise.all([cap.facts(), cap.hints()])
-    expect(cap.summary()).toMatchObject({ text: 'Save draft', source: 'src/Save.tsx:7' })
-    cap.move('parent')
-    expect(cap.summary()).not.toHaveProperty('text')
-    await Promise.all([cap.facts(), cap.hints()])
-    // An element with no text and an unconfirmed source carries neither.
+    await Promise.all([cap.facts(2), cap.hints(2)])
     expect(cap.summary()).not.toHaveProperty('text')
     expect(cap.summary()).not.toHaveProperty('source')
+    await Promise.all([cap.facts(), cap.hints()])
+    expect(cap.summary()).toMatchObject({ text: 'Save draft', source: 'src/Save.tsx:7' })
   })
 
   it('leaves the details out when the facts read fails', async () => {
@@ -65,41 +63,17 @@ describe('BrowserCapture', () => {
     expect(cap.summary()).not.toHaveProperty('source')
   })
 
-  it('moves Up to the root and Down back to the start, refusing past either end (025-FR-027)', () => {
+  it('a held capture is never refined (plan D34): it has no move, and stays on the element first picked', () => {
     const { cap } = capture()
-    expect(cap.move('child')).toEqual({ refused: 'backAtStart' })
-    for (const expected of [2, 1, 0]) {
-      expect('generation' in cap.move('parent')).toBe(true)
-      expect(cap.index).toBe(expected)
-    }
-    expect(cap.summary().atTop).toBe(true)
-    expect(cap.move('parent')).toEqual({ refused: 'topOfPage' })
-    cap.move('child')
-    expect(cap.index).toBe(1)
+    expect('move' in cap).toBe(false)
+    expect(cap.index).toBe(cap.firstIndex)
+    expect(cap.entry.name.id).toBe('save-label')
   })
 
-  it('jumps to an ancestor at or above the current element; anything else is refused', () => {
-    const { cap } = capture()
-    expect('generation' in cap.move({ ancestor: 1 })).toBe(true)
-    expect(cap.entry.name.id).toBe('outer')
-    expect(cap.move({ ancestor: 2 })).toEqual({ refused: 'topOfPage' })
-    expect(cap.move({ ancestor: -1 })).toEqual({ refused: 'topOfPage' })
-    expect(cap.move({ ancestor: 0.5 })).toEqual({ refused: 'topOfPage' })
-  })
-
-  it('tells the latest move from an earlier one', () => {
-    const { cap } = capture()
-    const first = cap.move('parent') as { generation: number }
-    const second = cap.move('parent') as { generation: number }
-    expect(cap.isLatest(first.generation)).toBe(false)
-    expect(cap.isLatest(second.generation)).toBe(true)
-  })
-
-  it('refuses every move once the element is gone, and says so in the summary', () => {
+  it('says in the summary when the element is gone', () => {
     const { cap } = capture()
     cap.markGone()
     expect(cap.gone).toBe(true)
-    expect(cap.move('parent')).toEqual({ refused: 'elementGone' })
     expect(cap.summary()).toMatchObject({ gone: true, atTop: true, atStart: true })
   })
 
@@ -130,12 +104,12 @@ describe('BrowserCapture', () => {
     expect(factsRead.mock.calls.map((c) => c[1])).toEqual([0, 1, 2, 3])
   })
 
-  it('gives the send the element picked now, with its snapshot box', async () => {
-    const { cap } = capture()
-    cap.move('parent')
+  it('gives the send the element picked, with its snapshot box', async () => {
+    const { cap, reader } = capture()
     const el = await cap.element()
-    expect(el.tag).toBe('button')
-    expect(el.snapshotBox).toEqual({ x: 10, y: 10, width: 20, height: 10 })
+    expect(el.tag).toBe('span')
+    expect(el.snapshotBox).toEqual({ x: 12, y: 13, width: 40.4, height: 18.6 })
+    expect(vi.mocked(reader.facts).mock.calls.map((c) => c[1])).toEqual([3])
     expect(el.facts.outerHtml).toBe('<button>Save</button>')
   })
 
@@ -149,5 +123,40 @@ describe('BrowserCapture', () => {
     await expect(cap.renderMoment()).resolves.toBe(cap.moment)
     cap.setDeviceImage(Promise.resolve({ data: new Uint8Array(0), width: 0, height: 0 }))
     await expect(cap.renderMoment()).resolves.toBe(cap.moment)
+    // A zero-height image is empty too, whatever its width.
+    cap.setDeviceImage(Promise.resolve({ data: new Uint8Array(0), width: 1170, height: 0 }))
+    await expect(cap.renderMoment()).resolves.toBe(cap.moment)
+  })
+
+  describe('cutReads (plan D10)', () => {
+    it('a facts read that never answers resolves to the not-read facts once the reads are cut', async () => {
+      const { cap, reader } = capture({ facts: vi.fn(() => new Promise<never>(() => undefined)) })
+      const pending = cap.facts()
+      let settled = false
+      void pending.then(() => (settled = true))
+      await Promise.resolve()
+      expect(settled).toBe(false)
+      cap.cutReads()
+      await expect(pending).resolves.toMatchObject({ notRead: true, outerHtml: '' })
+      expect(reader.notRead).toHaveBeenCalledWith(cap.chain.entries[3], 3)
+      // The send's element read completes too.
+      await expect(cap.element()).resolves.toMatchObject({ facts: { notRead: true } })
+    })
+
+    it('keeps facts read before the cut, and answers later reads with the not-read facts', async () => {
+      const { cap, reader } = capture()
+      const before = await cap.facts()
+      cap.cutReads()
+      expect(await cap.facts()).toBe(before)
+      const parent = await cap.facts(2)
+      expect(parent.notRead).toBe(true)
+      // No read goes to the page once cut.
+      expect(reader.facts).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('records how the page navigated under it: none until told (plan D32)', () => {
+    const { cap } = capture()
+    expect(cap.afterNavigation).toBeNull()
   })
 })

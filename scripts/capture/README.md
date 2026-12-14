@@ -181,7 +181,7 @@ It is one real session, recorded from the screen, with no cuts.
 | edit | Claude edits, the preview updates |
 | transcribe | Transcribe a voice memo |
 | html | Preview an HTML page |
-| comment | Comment mode: pin a note |
+| comment | Select mode: pin a note |
 | export | Export to PDF |
 | screenshot | Capture window for the agent |
 

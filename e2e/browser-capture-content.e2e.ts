@@ -12,7 +12,7 @@
  * Titles carry an AC id only where the whole criterion is proven here.
  * 025-AC-033: the golden file is an example of another page, so the match is
  * its structure (its headings, in its order) with every field checked by
- * value. 025-AC-034: the live pick outline's ink and paper get unique test
+ * value. 025-AC-034: the live pick outline's line and fill get unique test
  * colours from main's pick hook (`setHighlightColours`, test builds only) and
  * the pick label one from a style on Erfana's window. The live outline is
  * Erfana's band, a native surface over the page (ADR 0007 decision 6, amended
@@ -118,29 +118,30 @@ function countWhere(img: Image, matches: (p: Rgb) => boolean): number {
 }
 
 /**
- * The live pick outline's unique test colours (main's pick hook): magenta ink
- * and yellow paper; and the pick label's (a style on Erfana's window): cyan.
+ * The live pick outline's unique test colours (main's pick hook): a magenta
+ * line and an opaque yellow fill (#507); and the pick label's (a style on
+ * Erfana's window): cyan.
  * A pixel counts as one of them by the hue that dominates it, not by
  * closeness: what is painted reaches an image colour-managed (macOS converts
  * to the display profile) and, at a 2× scale, blended with the page along a
  * thin line, so its channels move by tens. Neither the fixture page nor the
  * drawn accent outline (#A0A8FF) has a pixel with any of these hues this
- * strong (its nearest, #ff7043, is 45 short of the paper's margin).
+ * strong (its nearest, #ff7043, is 45 short of the fill's margin).
  */
-const LIVE_INK_TEST: Rgb = { r: 255, g: 0, b: 255 }
-const LIVE_PAPER_TEST: Rgb = { r: 255, g: 255, b: 0 }
+const LIVE_LINE_TEST: Rgb = { r: 255, g: 0, b: 255 }
+const LIVE_FILL_TEST: Rgb = { r: 255, g: 255, b: 0 }
 const LABEL_TEST: Rgb = { r: 0, g: 255, b: 255 }
 const HUE_MARGIN = 100
-const isInkTest = (p: Rgb): boolean => Math.min(p.r, p.b) - p.g > HUE_MARGIN
-const isPaperTest = (p: Rgb): boolean => Math.min(p.r, p.g) - p.b > HUE_MARGIN
+const isLineTest = (p: Rgb): boolean => Math.min(p.r, p.b) - p.g > HUE_MARGIN
+const isFillTest = (p: Rgb): boolean => Math.min(p.r, p.g) - p.b > HUE_MARGIN
 const isLabelTest = (p: Rgb): boolean => Math.min(p.g, p.b) - p.r > HUE_MARGIN
 const hex = ({ r, g, b }: Rgb): string => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 
 /** The band main draws for the live outline (the pick hook's `band`). */
 interface BandRecord {
   bounds: { x: number; y: number; width: number; height: number }
-  strips: Array<{ tone: 'ink' | 'paper'; rect: { x: number; y: number; width: number; height: number } }>
-  colours: { ink: string; paper: string }
+  strips: Array<{ tone: 'line' | 'fill'; rect: { x: number; y: number; width: number; height: number } }>
+  colours: { line: string; fill: string | null }
 }
 
 /** Decode a PNG (a buffer) into an {@link Image}. */
@@ -346,16 +347,18 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
       }) => {
         const { send, agent } = await openSend(appWithTestProject, windowWithTestProject, testProject.path)
         await send.load(browserServers.sites.static.url('/elements.html'))
-        // The live outline's ink and paper and the label in colours of their own, so the image can be searched for them.
-        await send.fault('setHighlightColours', { ink: { ...LIVE_INK_TEST, a: 1 }, paper: { ...LIVE_PAPER_TEST, a: 1 } })
+        // The live outline's line and fill and the label in colours of their own, so the image can be searched for them.
+        await send.fault('setHighlightColours', { line: { ...LIVE_LINE_TEST, a: 1 }, fill: { ...LIVE_FILL_TEST, a: 1 } })
         await windowWithTestProject.addStyleTag({
-          content: `.erf-brw-banner-line__more--1 { background-color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; }`
+          content: `.erf-brw-statusbar__item--hover { background-color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; }`
         })
         let files: { context: string; screenshotPath: string; cropPath: string }
         try {
           await send.pick.pickButton.click()
           const driver = await send.driver()
           await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+          // The first turn-on's deny-rule offer: at scale 2 it has no clear place and hides the page while it shows.
+          await send.dismissProfileOffer()
           // In a small window (the Linux run's 1920 × 1080 virtual screen is 960 × 540 at 2×) the element starts
           // below the page's viewport: bring it in, so the pointer reaches it.
           await driver.page.eval(`document.getElementById('1abc').scrollIntoView({ block: 'center', inline: 'center' }); 0`)
@@ -369,18 +372,18 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
             .poll(async () => (band = (await send.fault('band', tabId)) as BandRecord | null) !== null, { timeout: SEND_WAIT_MS, message: 'live outline band drawn' })
             .toBe(true)
           const drawn = band as unknown as BandRecord
-          expect(drawn.colours).toEqual({ ink: hex(LIVE_INK_TEST), paper: hex(LIVE_PAPER_TEST) })
-          expect(new Set(drawn.strips.map((s) => s.tone))).toEqual(new Set(['ink', 'paper']))
-          // Its outer ink ring is the highlighted border box plus 1 DIP each side (zoom 100 %).
+          expect(drawn.colours).toEqual({ line: hex(LIVE_LINE_TEST), fill: `#ff${hex(LIVE_FILL_TEST).slice(1)}` })
+          expect(new Set(drawn.strips.map((s) => s.tone))).toEqual(new Set(['fill', 'line']))
+          // Its line is the highlighted border box plus 2 DIP each side (zoom 100 %); the fill is the box itself.
           const box = (await driver.highlight())!.box!
-          const inkTop = drawn.strips.find((s) => s.tone === 'ink')!
-          expect(inkTop.rect.width).toBe(Math.round(box.x + box.width) - Math.round(box.x) + 2)
+          const lineTop = drawn.strips.find((s) => s.tone === 'line')!
+          expect(lineTop.rect.width).toBe(Math.round(box.x + box.width) - Math.round(box.x) + 4)
           // The band is outside the page: while it is drawn, the page's own capture holds neither of its colours.
           const live = await decodePng(Buffer.from((await send.fault('pagePng', tabId)) as string, 'base64'))
-          expect(countWhere(live, isInkTest), 'band ink in the page capture').toBe(0)
-          expect(countWhere(live, isPaperTest), 'band paper in the page capture').toBe(0)
+          expect(countWhere(live, isLineTest), 'band line in the page capture').toBe(0)
+          expect(countWhere(live, isFillTest), 'band fill in the page capture').toBe(0)
           expect(await send.fault('band', tabId), 'band still drawn after the page capture').not.toBeNull()
-          const label = send.pick.status.locator('.erf-brw-banner-line__more--1')
+          const label = send.pick.statusItem('hover')
           await expect(label).toHaveText(/^div/)
           expect(countWhere(await decodePng(await label.screenshot()), isLabelTest), 'label drawn in its test colour').toBeGreaterThan(0)
           await driver.key('Return')
@@ -399,8 +402,8 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
         expect(Math.abs(shot.width - vw * dpr)).toBeLessThanOrEqual(1)
         expect(Math.abs(shot.height - vh * dpr)).toBeLessThanOrEqual(1)
         // Neither Erfana's live outline nor its label is in the image: only the drawn outline is.
-        expect(countWhere(shot, isInkTest), 'live outline ink pixels').toBe(0)
-        expect(countWhere(shot, isPaperTest), 'live outline paper pixels').toBe(0)
+        expect(countWhere(shot, isLineTest), 'live outline line pixels').toBe(0)
+        expect(countWhere(shot, isFillTest), 'live outline fill pixels').toBe(0)
         expect(countWhere(shot, isLabelTest), 'label pixels').toBe(0)
 
         // The outline: the two device pixels just outside the box, in the accent colour; inside it is the element's own.
@@ -465,14 +468,18 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
 
     // A canvas pick by the second Ctrl/Cmd+E with the mouse still: the crosshair is at the mouse.
     const driver = await send.driver()
-    // The send flashes the canvas outline until main's clock moves 1 s (025-FR-060). Left up, its canvas label
-    // would satisfy the hover wait below before the hover at the mouse lands, and the key would race it.
-    await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS }).toMatch(/^canvas#canvas /)
-    await send.advanceMainClock(1000)
-    await expect.poll(() => driver.highlight(), { timeout: SEND_WAIT_MS }).toBeNull()
-    await (await send.panel.page()).waitForInputReady()
-    await driver.key('e', [process.platform === 'darwin' ? 'meta' : 'control'])
+    // Select mode stays on after the send and nothing flashes (plan D24), so the next Ctrl/Cmd+E picks what is under
+    // the mouse. The pointer is still over the canvas: it moves off first, so the canvas label waited for below comes
+    // from the hover at the new point and the key cannot race it.
+    await expect(send.pick.actions).toHaveCount(0)
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+    await (await send.panel.page()).waitForInputReady()
+    await expect
+      .poll(async () => {
+        await driver.move(Math.round(canvasBox.x - 8), Math.round(canvasBox.y + 8))
+        return (await driver.highlight())?.label ?? ''
+      }, { timeout: SEND_WAIT_MS })
+      .not.toMatch(/^canvas#canvas /)
     const stillPoint = { x: canvasPoint.x - 30, y: canvasPoint.y + 10 }
     await driver.move(stillPoint.x, stillPoint.y)
     await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS }).toMatch(/^canvas#canvas /)

@@ -6,6 +6,13 @@
  * the pane's right edge, the target menu and the comment window – all in the
  * Markdown words (`CommentWordsContext`, C-03).
  *
+ * The target menu is `PreviewContextMenu` in and outside Select mode (#509
+ * D17): the comment items, a separator, then Explain, Ask…, Modify… and
+ * Visualize…. In Select mode it carries the target's header and no Copy
+ * selection unless it is about selected words; its prompts announce their
+ * send in the tab's polite region (D33). Only a Select-mode click off every
+ * block keeps the bare menu with its one disabled item (`targetlessMenu`).
+ *
  * Rendered by `EditorContentLayout` in the preview-only view only, as a
  * sibling of the preview's scroller: nothing here is inside the content an
  * export reads, a copy takes or Find walks (024-FR-024). Its hidden marker
@@ -73,6 +80,7 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
           outlined={host.outlined}
           placements={host.placements}
           file={host.file}
+          place={host.place}
           scrollTick={host.scrollTick}
           polite={host.polite}
           assertive={host.assertive}
@@ -91,7 +99,7 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
         </div>
       )}
       {menu !== null &&
-        (menu.mode || menu.target === null ? (
+        (menu.target === null ? (
           <ContextMenu
             x={menu.x}
             y={menu.y}
@@ -113,6 +121,8 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
             // Copy selection only when the menu is about a selection (M-11 vs M-12).
             hideCopy={menu.selectedText === undefined}
             ariaLabel={menu.label}
+            header={menu.header}
+            onAnnounce={host.say}
             onClose={host.closeMenu}
           />
         ))}

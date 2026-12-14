@@ -11,6 +11,7 @@ vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), w
 import { TabStateEventSchema } from '../../../shared/ipc/browser-tab-schema'
 import { BrowserTab, type BrowserTabDeps } from './BrowserTab'
 import { RELOAD_START_TIMEOUT_MS, type PresetReloadOutcome } from './page/PageDeviceMode'
+import { PENDING_FOCUS_LIMIT_MS } from './page/TabPageFocus'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { fakeHost, fakeView, type FakeContents, type FakeHost } from './__test-helpers__/fakeBrowserView'
 
@@ -370,12 +371,110 @@ describe('applyBounds (025-FR-007)', () => {
     expect(() => tab.applyBounds({ ...RECT, y: 60 }, 2, true)).not.toThrow()
   })
 
-  it('focuses the page only while it is shown', () => {
-    tab.focusPage()
-    expect(contents.focus).not.toHaveBeenCalled()
+  it('focuses a shown page at once', () => {
     tab.applyBounds(RECT, 1, true)
     tab.focusPage()
     expect(contents.focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a page focus asked for while the page is out of its window and gives it when the page is shown again, once', () => {
+    tab.applyBounds(RECT, 1, true)
+    // An Erfana surface's still image covers the page area: the view is out of its window.
+    tab.applyBounds(RECT, 2, false)
+    tab.focusPage()
+    expect(contents.focus).not.toHaveBeenCalled()
+    tab.applyBounds(RECT, 3, true)
+    expect(contents.focus).toHaveBeenCalledTimes(1)
+    // Fulfilled: the next hide and show give no focus of their own.
+    tab.applyBounds(RECT, 4, false)
+    tab.applyBounds(RECT, 5, true)
+    expect(contents.focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a waiting page focus when focus moves elsewhere first', () => {
+    tab.focusPage()
+    tab.cancelPendingFocus()
+    tab.applyBounds(RECT, 1, true)
+    expect(contents.focus).not.toHaveBeenCalled()
+  })
+
+  it('drops a waiting page focus when the user goes to the terminal with no toolbar report, so the page takes no focus when shown (F-01)', () => {
+    tab.applyBounds(RECT, 1, true)
+    tab.applyBounds(RECT, 2, false)
+    tab.focusPage()
+    host.windowEvents.emit('before-input-event', {}, { type: 'keyDown', key: 'l' })
+    tab.applyBounds(RECT, 3, true)
+    expect(contents.focus).not.toHaveBeenCalled()
+  })
+
+  it('a closing tab drops its waiting page focus and leaves no listener on the window', () => {
+    tab.focusPage()
+    expect(host.windowEvents.listenerCount('blur')).toBe(1)
+    tab.close()
+    expect(host.windowEvents.listenerCount('blur')).toBe(0)
+    expect(host.windowEvents.listenerCount('before-input-event')).toBe(0)
+    expect(host.windowEvents.listenerCount('before-mouse-event')).toBe(0)
+  })
+
+  it('a page focus given while shown ends an older waiting one', () => {
+    tab.focusPage()
+    tab.applyBounds(RECT, 1, true)
+    expect(contents.focus).toHaveBeenCalledTimes(1)
+    tab.focusPage()
+    tab.applyBounds(RECT, 2, false)
+    tab.applyBounds(RECT, 3, true)
+    expect(contents.focus).toHaveBeenCalledTimes(2)
+  })
+
+  describe('a focus request that comes to nothing leaves one line (ids and flags only)', () => {
+    const DROPPED = 'Browser tab page focus request dropped'
+
+    it('logs a request that waited for a detached view until its time limit at info', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      vi.useFakeTimers()
+      try {
+        tab.focusPage()
+        expect(logger.info).not.toHaveBeenCalledWith(DROPPED, expect.anything())
+        vi.advanceTimersByTime(PENDING_FOCUS_LIMIT_MS)
+        expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'detached' })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('logs a destroyed page at info, without focusing it', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      contents.destroyed = true
+      tab.focusPage()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'destroyed' })
+    })
+
+    it('warns when focus() ran and the page still does not hold focus, naming whether the window does', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.warn).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      host.windowFocused = false
+      tab.focusPage()
+      expect(contents.focus).toHaveBeenCalledTimes(1)
+      expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: false })
+    })
+
+    it('logs nothing when the page takes focus', async () => {
+      const { logger } = await import('../LoggingService')
+      vi.mocked(logger.info).mockClear()
+      vi.mocked(logger.warn).mockClear()
+      tab.applyBounds(RECT, 1, true)
+      contents.focus.mockImplementation(() => {
+        contents.focused = true
+      })
+      tab.focusPage()
+      expect(logger.info).not.toHaveBeenCalled()
+      expect(logger.warn).not.toHaveBeenCalled()
+    })
   })
 })
 

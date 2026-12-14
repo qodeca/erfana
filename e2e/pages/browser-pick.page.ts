@@ -4,7 +4,7 @@
  * Pick-and-send driver for one built-in browser tab (spec 025 commits 14–15).
  *
  * There is no pick UI before commit 19, so the driver calls what the renderer
- * will call – `window.api.browserTab.pickMode`, `refine`, `closePick`,
+ * will call – `window.api.browserTab.pickMode`, `closePick`,
  * `writeCapture`, `discardCaptureFiles`, `targetStatus` – and reads main
  * through the `pick` test hook (`src/main/testHooks/browserPickHook.ts`):
  * the highlight Erfana asked for (S-1), the pick state and the faults.
@@ -65,7 +65,7 @@ export interface HookPickState {
     index: number
     firstIndex: number
     summary: PickSummaryRecord
-    afterNavigation: boolean
+    afterNavigation: 'reload' | 'elsewhere' | null
     written: string[]
     pickPoint: { x: number; y: number }
   } | null
@@ -82,7 +82,6 @@ interface Recorder {
     browserTab: {
       onPick(cb: (e: PickEventRecord) => void): () => void
       pickMode(tabId: string, on: boolean): Promise<{ ok: boolean }>
-      refine(request: { tabId: string; captureId: string; move: unknown }): Promise<{ ok: boolean }>
       closePick(request: { tabId: string; captureId: string; reason: string }): Promise<{ ok: boolean }>
       writeCapture(request: { tabId: string; captureId: string; terminalId: string; sendAnyway?: true }): Promise<WriteCaptureAnswer>
       discardCaptureFiles(tabId: string, captureId: string): Promise<{ ok: boolean }>
@@ -142,11 +141,9 @@ export class PickDriver {
     return this.window.evaluate(([id, flag]) => (window as unknown as Recorder).api.browserTab.pickMode(id, flag), [this.tabId, on] as const)
   }
 
-  refine(captureId: string, move: unknown): Promise<{ ok: boolean }> {
-    return this.window.evaluate(
-      ([id, cid, m]) => (window as unknown as Recorder).api.browserTab.refine({ tabId: id, captureId: cid, move: m }),
-      [this.tabId, captureId, move] as const
-    )
+  /** Whether the preload bridge still offers a `refine` verb (it does not since #509, plan M25). */
+  hasRefine(): Promise<boolean> {
+    return this.window.evaluate(() => typeof (window as unknown as { api: { browserTab: Record<string, unknown> } }).api.browserTab.refine === 'function')
   }
 
   close(captureId: string, reason: string): Promise<{ ok: boolean }> {
@@ -229,17 +226,31 @@ export class PickDriver {
    * on every try: a layout shift between a read and the move (a late reflow,
    * a strip row) would otherwise leave the pointer on a neighbour – seen as
    * `div#:r1: 144 × 40` where `span#save-label` was meant. The label must
-   * still match; only the aim is retried.
+   * still match; only the aim is retried. An element of the top document that
+   * is not wholly in view is scrolled into it first: a point outside the view
+   * hits nothing, so the highlight would stay empty – seen when a strip row or
+   * narrower panels left the element below the fold.
    */
   async hoverSelector(selector: string, prefix: string, frame?: string): Promise<HookHighlight> {
     const wanted = new RegExp(`^${escapeRe(prefix)}`)
     let shown: HookHighlight | null = null
     await expect(async () => {
+      if (frame === undefined) await this.reveal(selector)
       const box = await this.rect(selector, frame)
       await this.move(Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2))
       await expect.poll(async () => (shown = await this.highlight())?.label ?? '', { timeout: HOVER_SETTLE_MS }).toMatch(wanted)
     }, `the highlight on ${selector} reads ${prefix}`).toPass({ timeout: PICK_WAIT_MS })
     return shown!
+  }
+
+  /** Scroll the top document's `selector` into view when any of it lies outside the viewport; nothing otherwise. */
+  async reveal(selector: string): Promise<void> {
+    await this.page.eval(
+      `(() => { const el = document.querySelector(${JSON.stringify(selector)}); const r = el.getBoundingClientRect();
+        const view = document.documentElement;
+        if (r.top < 0 || r.left < 0 || r.bottom > view.clientHeight || r.right > view.clientWidth) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        return 0 })()`
+    )
   }
 
   async waitForLabel(prefix: string): Promise<HookHighlight> {

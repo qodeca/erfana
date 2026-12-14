@@ -15,11 +15,14 @@
  * - **Open in system browser** (025-FR-057): `aria-disabled` with "Opening…"
  *   while the request runs; disabled with no page.
  * - **More** is always shown (OD-22) and is the row's last control.
- * - The address bar's chips (zoom, pop-up blocked, in use) sit at its end.
+ * - Icons only (#508): zoom and pop-up blocked are in the status bar.
+ * - The row sits in the tab's one `role="toolbar"` with the pick row: one
+ *   Tab stop, the arrow keys move between the controls (`useRovingToolbar`),
+ *   and the address field keeps its own ← and →.
  *
  * - **Fold steps 3–7** (design § States › Tiers): when the address field
  *   cannot show the scheme, the registrable domain and the port even with the
- *   path and every subdomain label gone, the zoom chip, Open in system
+ *   path and every subdomain label gone, Open in system
  *   browser and DevTools go into More, then Forward and Reload, then the
  *   field's margins shrink, the badge word goes to its icon, and Back goes
  *   last (`useNavFold`, `navFold.logic.ts`). A folded tool's keys keep
@@ -57,13 +60,13 @@ export interface NavigationRowProps {
   /** **Open in system browser**; resolves when main answered. */
   readonly onOpenInSystemBrowser: () => Promise<void>
   readonly moreActions: MoreMenuActions
-  /** The address bar's chips. */
-  readonly chips?: React.ReactNode
   /** The page's still image under More and under the address suggestions. */
   readonly moreStill?: StillSurface
   readonly suggestStill?: StillSurface
   /** A pick menu or dialog is open: More's Page width choices are disabled (#499). */
   readonly widthLocked?: boolean
+  /** The context file of this tab's last send, for More's Open last capture (#509). */
+  readonly lastCapture?: string | null
 }
 
 const TOOL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
@@ -228,9 +231,7 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
           onEdit={props.onAddressEdit}
           errorId={errorId}
           suggestStill={props.suggestStill}
-        >
-          {props.chips}
-        </AddressBar>
+        />
         <button
           type="button"
           className="erf-brw-tool"
@@ -261,6 +262,7 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
           live={live}
           devToolsOpen={devToolsOpen}
           widthLocked={props.widthLocked}
+          lastCapture={props.lastCapture ?? null}
           presetReloading={state?.presetReloading === true}
           dormant={state !== null && state.erfanaPage !== null}
           still={props.moreStill}

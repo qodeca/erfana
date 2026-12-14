@@ -41,6 +41,7 @@ import { threadsOfWords, type PinGroup } from './commentPins'
 import { captureFreshStill, waitForPaint, type FreshStillDeps, type PickFramePlace } from './commentStillCapture'
 import type { FrameOffset } from './commentScripts'
 import { samePathKey } from '../../comments/commentUnsavedSources'
+import { parseMarkKey } from '../../../../shared/comments/overlayCore/selectionRules'
 import type { ElementTokenEntry, ElementTokenTable } from './ElementTokenTable'
 import type { FrameFile } from './frameFileMap'
 
@@ -121,6 +122,22 @@ export function openThreadsOn(record: Pick<FrameRecord, 'pins'>, pick: CommentPi
   return undefined
 }
 
+/**
+ * The threads on the commented words a Select-mode click landed on (#509
+ * M33): a `menu` pick that names a mark of one of this frame's pins – the pin
+ * and the place of its words there (I-13). The menu then offers "Open thread"
+ * first. Anything else – no key, a key that is not a mark, a pin main did not
+ * send this frame, words it does not hold – names none: the menu still opens,
+ * without the item.
+ */
+export function markThreadsOf(record: Pick<FrameRecord, 'pins'>, pick: CommentPick): string[] {
+  if (pick.kind !== 'menu' || pick.key === undefined) return []
+  const mark = parseMarkKey(pick.key)
+  const pin = mark === null ? undefined : record.pins.get(mark.pin)
+  if (mark === null || pin === undefined || pin.words?.[mark.word] === undefined) return []
+  return threadsOfWords(pin, mark.word)
+}
+
 /** Build one view's opener. */
 export function createCommentDraftOpener(deps: DraftOpenerDeps): CommentDraftOpener {
   const { geometry } = deps
@@ -195,8 +212,26 @@ export function createCommentDraftOpener(deps: DraftOpenerDeps): CommentDraftOpe
       ...minted(built),
       // C-19: a menu with no draft names why, so its items stay, disabled, with their reason line.
       ...(built.ok ? {} : { reason: built.reason }),
-      ...wordsOf(built, pick)
+      ...wordsOf(built, pick),
+      ...promptFactsOf(pick),
+      ...openThreadsOf(record, file, pick)
     })
+  }
+
+  /** M33: a Select-mode click on commented words names their threads, by key, for "Open thread". */
+  function openThreadsOf(record: FrameRecord, file: FrameFile, pick: CommentPick): Pick<ElementDraftOpened, 'openThreadKeys'> {
+    const threadIds = markThreadsOf(record, pick)
+    if (threadIds.length === 0) return {}
+    return { openThreadKeys: threadIds.map(threadId => deps.keys.keyFor(deps.binding, { kind: 'thread', realPath: file.realPath, threadId })) }
+  }
+
+  /**
+   * A menu pick's prompt facts, passed through unchanged for the HTML preview's
+   * prompts (#509, M4). Page text: never logged, never worded into the menu's
+   * header or an announcement.
+   */
+  function promptFactsOf(pick: CommentPick): Pick<ElementDraftOpened, 'promptFacts'> {
+    return pick.kind === 'menu' && pick.promptFacts !== undefined ? { promptFacts: pick.promptFacts } : {}
   }
 
   /** A built draft's token, element key and target for the event; nothing for none. */

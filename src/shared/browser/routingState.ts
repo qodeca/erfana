@@ -14,8 +14,9 @@
  * While keyboard focus is in the tab exactly one of five states applies –
  * browse, pick, menu, dialog, toolbar ({@link routingMode}); with focus
  * elsewhere the tab is `out` and receives no key. {@link routeKey} decides
- * where one key press goes in each state, and {@link pickBanner} gives the
- * banner of 025-FR-065.
+ * where one key press goes in each state. The status bar's mode label
+ * (025-FR-065) is not worded here: the renderer derives the place
+ * (`pickPlace`) and `selectModeCopy.ts` words it (plan D20).
  */
 import {
   isImeComposing,
@@ -33,26 +34,25 @@ import {
   type PickKeyAction,
   type ReservedKey
 } from './browserKeys'
+import { KEY_MOVE_END_TEXT } from '../selectMode/selectModeCopy'
 
 /** Page clicks are ignored this long after a row above the page appears or goes (025-FR-047). */
 export const CLICK_GUARD_MS = 500
 
 /** Fixed status-slot notes, with how long each shows (025-FR-025 to 025-FR-027, 025-FR-048). */
 export const STATUS_NOTES = Object.freeze({
-  loadAPage: { text: 'Load a page to pick an element', ms: 4000 },
-  moveTheMouse: { text: 'Move the mouse over the page to pick an element', ms: 4000 },
+  loadAPage: { text: 'Load a page to use Select mode', ms: 4000 },
+  /** Only when no keyboard start target exists either (plan D29). */
+  moveTheMouse: { text: 'Nothing to select here yet – move the mouse over the page', ms: 4000 },
   pageMoved: { text: 'The page moved – click again', ms: 2000 },
-  topOfPage: { text: 'Top of the page', ms: 2000 },
-  backAtStart: { text: 'Back at the element you started from', ms: 2000 },
-  elementGone: { text: 'That element is gone – pick again', ms: 2000 }
+  topOfPage: { text: KEY_MOVE_END_TEXT.topOfPage, ms: 2000 },
+  backAtStart: { text: KEY_MOVE_END_TEXT.backAtStart, ms: 2000 },
+  elementGone: { text: 'That element is gone – select again', ms: 2000 }
 } as const)
 export type StatusNote = keyof typeof STATUS_NOTES
 
 /** The notice when the page itself navigates while the menu is open (025-FR-053). */
-export const PAGE_CHANGED_NOTICE = 'The page changed – pick the element again'
-
-/** The chip while the page is frozen (025-FR-065). */
-export const PAUSED_CHIP = 'Page paused'
+export const PAGE_CHANGED_NOTICE = 'The page changed – select the element again'
 
 export type FocusPlace = 'out' | 'page' | 'toolbar'
 export type PickSurface = 'none' | 'menu' | 'dialog'
@@ -102,7 +102,7 @@ export type RoutingEvent =
   | { readonly type: 'focusPage'; readonly from: 'outside' | 'tab' }
   | { readonly type: 'focusToolbar' }
   | { readonly type: 'focusOut' }
-  /** The **Pick element** button. */
+  /** The **Select mode** toggle. */
   | { readonly type: 'pickButton' }
   /** Ctrl/Cmd+E with page focus: starts pick mode, or picks at once (025-FR-028). */
   | { readonly type: 'pickShortcut'; readonly now: number }
@@ -113,7 +113,7 @@ export type RoutingEvent =
   | { readonly type: 'enter'; readonly now: number }
   /** A primary click on the page area; `doubleClickMs` is the OS double-click interval. */
   | { readonly type: 'pageClick'; readonly now: number; readonly doubleClickMs: number }
-  /** **Pick this element** from a pointer right-click: picks at once (025-FR-057). */
+  /** **Select this element** from a pointer right-click: selects at once (025-FR-057). */
   | { readonly type: 'contextMenuPick' }
   | { readonly type: 'captureReady' }
   | { readonly type: 'captureFailed' }
@@ -121,7 +121,6 @@ export type RoutingEvent =
   | { readonly type: 'frozen' }
   | { readonly type: 'menuClose'; readonly reason: 'esc' | 'toolbarClick' | 'focusAddress' | 'f6' | 'shiftF6' }
   | { readonly type: 'dialogOpen' }
-  | { readonly type: 'dialogBack' }
   | { readonly type: 'dialogClose' }
   | { readonly type: 'sent' }
   /** The page committed a new document by itself (script, link, redirect). */
@@ -134,7 +133,14 @@ export type RoutingEvent =
 export type FocusTarget = 'page' | 'address' | 'pickButton' | 'previousZoneLast'
 
 export type RoutingEffect =
-  | { readonly type: 'startCapture'; readonly freeze: boolean }
+  /** Confirm: take the capture; main freezes the page after its reads (plan D10). */
+  | { readonly type: 'startCapture' }
+  /**
+   * A key confirm with nothing outlined: main outlines the keyboard start
+   * target (the focused element, else the first one in view) and confirms it,
+   * or shows the `moveTheMouse` note when there is none (plan D29).
+   */
+  | { readonly type: 'seedThenConfirm' }
   | { readonly type: 'discardCapture' }
   | { readonly type: 'unfreeze' }
   | { readonly type: 'pickMode'; readonly on: boolean }
@@ -180,12 +186,16 @@ function startPick(s: RoutingState): RoutingResult {
   return result(state, { type: 'pickMode', on: true }, { type: 'focus', target: 'page' })
 }
 
-/** Confirm the highlighted element by Enter or the second Ctrl/Cmd+E (S-29: the click guard applies). */
-function confirmByKey(s: RoutingState, now: number, freeze: boolean): RoutingResult {
+/**
+ * Confirm the highlighted element by Enter, Shift+F10, the Menu key or the
+ * second Ctrl/Cmd+E (S-29: the click guard applies). With nothing outlined,
+ * main seeds the keyboard start target and confirms it (plan D29).
+ */
+function confirmByKey(s: RoutingState, now: number): RoutingResult {
   if (s.capturing) return result(s)
   if (now < s.clickGuardUntil) return result(s, { type: 'note', note: 'pageMoved' })
-  if (!s.highlighted) return result(s, { type: 'note', note: 'moveTheMouse' })
-  return result({ ...s, capturing: true }, { type: 'startCapture', freeze })
+  if (!s.highlighted) return result(s, { type: 'seedThenConfirm' })
+  return result({ ...s, capturing: true }, { type: 'startCapture' })
 }
 
 function pageClick(s: RoutingState, now: number, doubleClickMs: number): RoutingResult {
@@ -207,7 +217,7 @@ function pageClick(s: RoutingState, now: number, doubleClickMs: number): Routing
   if (s.firstClickOnlyFocuses) return result({ ...focused, firstClickOnlyFocuses: false })
   if (now < s.clickGuardUntil) return result(focused, { type: 'note', note: 'pageMoved' })
   if (now < s.ignoreClicksUntil || s.capturing) return result(focused)
-  return result({ ...focused, capturing: true, ignoreClicksUntil: now + doubleClickMs }, { type: 'startCapture', freeze: false })
+  return result({ ...focused, capturing: true, ignoreClicksUntil: now + doubleClickMs }, { type: 'startCapture' })
 }
 
 function closeMenu(s: RoutingState, reason: Extract<RoutingEvent, { type: 'menuClose' }>['reason']): RoutingResult {
@@ -261,13 +271,13 @@ export function reduceRouting(s: RoutingState, e: RoutingEvent): RoutingResult {
       return s.pick ? endPick(s) : startPick(s)
     case 'pickShortcut':
       if (routingMode(s) === 'browse') return startPick(s)
-      return routingMode(s) === 'pick' ? confirmByKey(s, e.now, true) : result(s)
+      return routingMode(s) === 'pick' ? confirmByKey(s, e.now) : result(s)
     case 'pickEsc':
       return routingMode(s) === 'pick' ? endPick(s) : result(s)
     case 'hover':
       return result({ ...s, highlighted: s.pick && e.element })
     case 'enter':
-      return routingMode(s) === 'pick' ? confirmByKey(s, e.now, false) : result(s)
+      return routingMode(s) === 'pick' ? confirmByKey(s, e.now) : result(s)
     case 'pageClick':
       return pageClick(s, e.now, e.doubleClickMs)
     case 'contextMenuPick':
@@ -275,7 +285,7 @@ export function reduceRouting(s: RoutingState, e: RoutingEvent): RoutingResult {
       return result(
         { ...s, pick: true, focus: 'page', capturing: true, outReason: 'none' },
         ...(s.pick ? [] : [{ type: 'pickMode', on: true } as const]),
-        { type: 'startCapture', freeze: false }
+        { type: 'startCapture' }
       )
     case 'captureReady':
       return s.capturing ? result({ ...s, capturing: false, surface: 'menu' }) : result(s)
@@ -287,18 +297,15 @@ export function reduceRouting(s: RoutingState, e: RoutingEvent): RoutingResult {
       return closeMenu(s, e.reason)
     case 'dialogOpen':
       return s.surface === 'menu' ? result({ ...s, surface: 'dialog' }) : result(s)
-    case 'dialogBack':
-      return s.surface === 'dialog' && !s.dialogAfterReload ? result({ ...s, surface: 'menu' }) : result(s)
     case 'dialogClose': {
       if (s.surface !== 'dialog') return result(s)
       const effects: RoutingEffect[] = []
       return { state: { ...closeSurface(s, effects), focus: s.focus === 'out' ? 'out' : 'page' }, effects }
     }
     case 'sent': {
-      const effects: RoutingEffect[] = []
-      if (s.frozen) effects.push({ type: 'unfreeze' })
-      if (s.pick) effects.push({ type: 'pickMode', on: false })
-      const state = { ...s, pick: false, surface: 'none' as const, frozen: false, highlighted: false, dialogAfterReload: false }
+      // Select mode stays on after a send (#509, plan D24); only the page resumes.
+      const effects: RoutingEffect[] = s.frozen ? [{ type: 'unfreeze' }] : []
+      const state = { ...s, surface: 'none' as const, frozen: false, highlighted: false, dialogAfterReload: false }
       return { state, effects }
     }
     case 'pageNavigated':
@@ -407,34 +414,3 @@ export function routeKey(
   return routeOther(input, mode, platform)
 }
 
-/** The separator between banner clauses. */
-export const BANNER_CLAUSE_SEPARATOR = ' · '
-
-/**
- * The pick banner's clauses, most important first (025-FR-065): the UI drops
- * clauses from the end when they do not fit; the first never drops. `null`
- * when pick mode is off. `pickShortcut` is the platform's label for
- * Ctrl/Cmd+E (`formatShortcut('E', { mod: true })` in the renderer).
- */
-export function pickBanner(s: RoutingState, pickShortcut: string): readonly string[] | null {
-  if (!s.pick) return null
-  switch (routingMode(s)) {
-    case 'out':
-      if (s.outReason === 'menuClosedOnLeave') return ['Picking – the panel closed when you left; pick again']
-      if (s.outReason === 'dialogKept') return ['Picking – click to return to the dialog']
-      return ['Picking – click the page to continue']
-    case 'dialog':
-      return ['Picking – Esc or Cancel closes the dialog']
-    case 'menu':
-      return ['Picking – Esc or click outside closes the panel']
-    case 'toolbar':
-      return ['Picking – Esc returns to the page']
-    default:
-      return ['Picking – click an element', 'Esc to stop', `${pickShortcut} picks under the mouse`]
-  }
-}
-
-/** The "Page paused" chip while the page is frozen, else `null` (025-FR-065). */
-export function pausedChip(s: RoutingState): typeof PAUSED_CHIP | null {
-  return s.frozen ? PAUSED_CHIP : null
-}

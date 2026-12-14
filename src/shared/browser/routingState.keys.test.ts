@@ -68,15 +68,22 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
   })
 
   it('025-AC-063 menu: its keys go to the menu; Ctrl/Cmd+E, find and zoom do nothing; navigation keys act', () => {
-    for (const input of [key('Tab', 'Tab'), key('Tab', 'Tab', { shift: true }), key(' ', 'Space'), key('ArrowUp', 'ArrowUp', { alt: true })]) {
+    for (const input of [key('Tab', 'Tab'), key('Tab', 'Tab', { shift: true }), key(' ', 'Space')]) {
       expect(routeKey(menu, input, win)).toEqual({ to: 'focused' })
     }
-    for (const input of [key('a', 'KeyA'), ctrl('e'), ctrl('f'), key('-', 'Minus', { control: true })]) {
+    for (const input of [ctrl('e'), ctrl('f'), key('-', 'Minus', { control: true }), key('ArrowUp', 'ArrowUp', { alt: true })]) {
       expect(routeKey(menu, input, win)).toEqual({ to: 'drop' })
     }
     expect(routeKey(menu, ctrl('l'), win)).toEqual(browser('focusAddress'))
     expect(routeKey(menu, ctrl('w'), win)).toEqual(browser('closeTab'))
     expect(routeKey(menu, key('F6', 'F6', { shift: true }), win)).toMatchObject({ to: 'erfana' })
+  })
+
+  it('plan D34: in menu mode Up/Down, Home/End and a letter route to the focused menu, never to the page', () => {
+    for (const input of [key('ArrowUp', 'ArrowUp'), key('ArrowDown', 'ArrowDown'), key('Home', 'Home'), key('End', 'End'), key('a', 'KeyA'), key('E', 'KeyE', { shift: true })]) {
+      expect(routeKey(menu, input, win)).toEqual({ to: 'focused' })
+      expect(routeKey(menu, input, mac)).toEqual({ to: 'focused' })
+    }
   })
 
   it('025-AC-064 dialog: every key but the reserved ones goes to the dialog; F6 moves nothing', () => {

@@ -25,6 +25,7 @@
 import { randomBytes } from 'node:crypto'
 import type { Clock } from '../../../../shared/clock'
 import { fenceToken } from '../../../../shared/browser/captureFiles'
+import { PAGE_CHANGED_NOTICE } from '../../../../shared/browser/routingState'
 import { widthPreset as presetOf } from '../../../../shared/browser/widthPresets'
 import type { PickEvent, TargetStatusResponse, WriteCaptureResponse } from '../../../../shared/ipc/browser-tab-schema'
 import { logger } from '../../LoggingService'
@@ -72,6 +73,8 @@ export interface BrowserPicksDeps {
    * draws the outline.
    */
   readonly openBand?: ((hostId: number, events: BandHostEvents) => BandSurface | null) | null
+  /** The system highlight colour while forced colours are on, else null (`pickAppSetup.forcedHighlight`); absent: never forced. */
+  readonly forcedHighlight?: () => string | null
 }
 
 /** The tab's routing as the pick pipeline attaches to it (`BrowserTabInput`). */
@@ -81,6 +84,14 @@ export type WriteCaptureInput = {
   readonly captureId: string
   readonly terminalId: string
   readonly sendAnyway?: true
+}
+
+/**
+ * Whether the held capture's page went to another address (plan D32). A function, not an inline
+ * test, because the field changes under an await and TypeScript would keep a narrowed reading.
+ */
+function wentElsewhere(capture: { readonly afterNavigation: string | null }): boolean {
+  return capture.afterNavigation === 'elsewhere'
 }
 
 export class BrowserPicks {
@@ -93,6 +104,12 @@ export class BrowserPicks {
    * bench's end mark.
    */
   bandDrawn: ((tabId: string, box: Box, state: BandState) => void) | null = null
+  /**
+   * Told of every CDP command a tab's pick pipeline sent, in send order
+   * (`PickReader.onSent`). Null in production; only the pick test hook sets
+   * it, for the send-order log of the busy-page proof (plan D10).
+   */
+  cdpSent: ((tabId: string, method: string, sessionKey: string) => void) | null = null
   readonly store: CaptureStore
   private readonly byTab = new Map<string, { tab: BrowserTab; pick: BrowserTabPick }>()
   private readonly gitIgnore = createGitignoreEvaluator()
@@ -135,12 +152,14 @@ export class BrowserPicks {
       // One hardened `git check-ignore` for every tab (S-13); it fails open on a project without git.
       isGitIgnored: (root, rel) => this.gitIgnore.isIgnored(root, rel),
       band: this.bandFor(tab, host, () => read.latest()),
+      forcedHighlight: this.deps.forcedHighlight,
       clock: this.deps.clock,
       events,
       faults: this.faults,
       bench: this.bench
     })
     read.latest = () => pick.viewport.latest()
+    pick.reader.onSent = (method, sessionKey) => this.cdpSent?.(tab.id, method, sessionKey)
     return pick
   }
 
@@ -235,16 +254,29 @@ export class BrowserPicks {
     return targetStatusResponse(targetStatus(terminals, ownerWebContentsId, terminalId))
   }
 
+  /**
+   * The status of `terminalId` as a send reads it: a stale Windows snapshot is refreshed first
+   * (`browser-tab:targetStatus` with `atSend`, the previews' send – QG-7 SEC-1).
+   */
+  async targetStatusAtSend(ownerWebContentsId: number, terminalId: string): Promise<TargetStatusResponse> {
+    const terminals = this.deps.terminals?.() ?? null
+    if (terminals === null) return { kind: 'unknown', process: null, fresh: false }
+    return targetStatusResponse(await targetStatusAtSend(terminals, ownerWebContentsId, terminalId))
+  }
+
   /** `browser-tab:writeCapture`: guard, then write the held capture's files (design § 6.2). Never rejects. */
   async writeCapture(tab: BrowserTab, pick: BrowserTabPick, ownerWebContentsId: number, input: WriteCaptureInput): Promise<WriteCaptureResponse> {
     const capture = pick.capture
-    if (capture === null || capture.id !== input.captureId) return { error: 'The capture is no longer held – pick the element again' }
+    if (capture === null || capture.id !== input.captureId) return { error: 'The capture is no longer held – select the element again' }
+    // The page went to another address under the dialog: the capture shows a page that is gone (plan D32).
+    if (wentElsewhere(capture)) return { error: PAGE_CHANGED_NOTICE }
     const terminals = this.deps.terminals?.() ?? null
     const verdict = terminals === null ? ({ kind: 'noTerminal' } as const) : await targetStatusAtSend(terminals, ownerWebContentsId, input.terminalId)
+    // The read may wait for a Windows process snapshot: the capture may have gone, or the page moved on, meanwhile.
+    if (pick.capture !== capture) return { error: 'The capture is no longer held – select the element again' }
+    if (wentElsewhere(capture)) return { error: PAGE_CHANGED_NOTICE }
     const guard = guardOf(verdict, input.sendAnyway === true)
     if (guard !== null) return { guard }
-    // The read may wait for a Windows process snapshot; the capture may have gone meanwhile.
-    if (pick.capture !== capture) return { error: 'The capture is no longer held – pick the element again' }
     if (capture.writing !== null) return (await capture.writing) as WriteCaptureResponse
     const startedAt = this.deps.clock.now()
     const writing = this.write(tab, pick, input.captureId)
@@ -272,7 +304,7 @@ export class BrowserPicks {
 
   private async write(tab: BrowserTab, pick: BrowserTabPick, captureId: string): Promise<WriteCaptureResponse> {
     const capture = pick.capture
-    if (capture === null) return { error: 'The capture is no longer held – pick the element again' }
+    if (capture === null) return { error: 'The capture is no longer held – select the element again' }
     let names: string[] = []
     try {
       const element = await withTimeout(this.deps.clock, capture.element(), SEND_READ_TIMEOUT_MS)

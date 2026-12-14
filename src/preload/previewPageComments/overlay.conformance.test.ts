@@ -209,9 +209,11 @@ function driverOn(h: Harness): SelectionDriver {
     host: 'HTML Preview (page preload)',
     floatingLabel: true,
     labels: HTML_LABELS,
-    // A-03: the decided tab, the same words as the Markdown Preview's before a target is outlined.
-    modeIndicatorIdle: 'Comment mode · Esc to leave',
+    // A-03, #507 D20: the same words as the Markdown Preview's before a target is outlined.
+    modeIndicatorIdle: 'Select mode · Esc to leave',
     rightClickOutsideMode: 'page',
+    // #509 D17 (plan S8c): a click, like Enter, asks for the Select menu; the window opens from "Add comment".
+    selectPick: 'menu',
     kinds: { container: 'section', first: 'section', inner: 'section', second: 'section', long: 'section' },
     notOwned: {
       menu: 'the element menu is main’s native menu; the page is hidden behind a still frame while it is open and gets no key',

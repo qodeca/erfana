@@ -112,6 +112,7 @@ export function captureNotes(moment: CaptureMoment, element: CaptureElement, box
   const visibility = visibilityNote(inImage(moment, box), { x: 0, y: 0, ...moment.viewport })
   if (visibility !== null) notes.push(visibility)
   if (element.facts.closedShadow) notes.push('insideClosedShadowRoot')
+  if (element.facts.notRead === true) notes.push('factsNotRead')
   if (element.hints.sourceNotFound) notes.push('sourceNotFound')
   if (moment.logs.truncated) notes.push('logsTruncated')
   if (element.snapshotBox !== null && element.facts.boxInView !== null && boxChanged(element.snapshotBox, element.facts.boxInView)) {

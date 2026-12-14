@@ -45,7 +45,7 @@ describe('useBrowserPickStore', () => {
 
   it('holds the capture, marks a refinement as changed, freezes only the held capture', () => {
     store().apply(captured)
-    expect(tab().capture).toEqual({ captureId: CAPTURE, summary: SUMMARY, changedAt: null, afterNavigation: false })
+    expect(tab().capture).toEqual({ captureId: CAPTURE, summary: SUMMARY, changedAt: null, afterNavigation: null, pickPoint: null })
     store().apply({ tabId: TAB, kind: 'refined', captureId: CAPTURE, summary: { ...SUMMARY, name: 'main' } }, 1234)
     expect(tab().capture).toMatchObject({ summary: { name: 'main' }, changedAt: 1234 })
     const before = tab()
@@ -66,10 +66,45 @@ describe('useBrowserPickStore', () => {
     expect(tab().capture?.changedAt).toBe(900)
   })
 
-  it('ends a capture, but keeps a page change\'s capture for the dialog (025-FR-053)', () => {
+  it('plan D12: keeps a pointer confirm\'s point, and none for a key confirm', () => {
+    store().apply({ ...captured, pickPoint: { x: 30, y: 40 } })
+    expect(tab().capture?.pickPoint).toEqual({ x: 30, y: 40 })
     store().apply(captured)
+    expect(tab().capture?.pickPoint).toBeNull()
+  })
+
+  it('plan D30: a key outline is kept apart from the hover label and counted, so the same label said twice is said again', () => {
+    store().apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
+    expect(tab()).toMatchObject({ label: 'div.card 320 × 200', keyLabel: 'div.card 320 × 200', keySeq: 1 })
+    store().apply({ tabId: TAB, kind: 'highlight', label: 'a.link 4 × 4' })
+    expect(tab()).toMatchObject({ label: 'a.link 4 × 4', keyLabel: 'div.card 320 × 200', keySeq: 1 })
+    store().apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
+    expect(tab().keySeq).toBe(2)
+  })
+
+  it('plan D9: keeps one typed instruction per tab until it is replaced or the tab goes', () => {
+    store().setDraft(TAB, 'why?')
+    expect(tab().draft).toBe('why?')
+    store().apply(captured)
+    store().apply({ tabId: TAB, kind: 'ended', reason: 'user' })
+    expect(tab().draft).toBe('why?')
+    store().setDraft(TAB, '')
+    expect(tab().draft).toBe('')
+    store().setDraft(TAB, 'kept')
+    store().forget(TAB)
+    expect(tab().draft).toBe('')
+  })
+
+  it('ends a capture, but keeps a page change\'s capture for the dialog with main\'s kind of navigation (025-FR-053, plan D32)', () => {
+    store().apply(captured)
+    store().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged', navigation: 'reload' })
+    expect(tab().capture).toMatchObject({ captureId: CAPTURE, afterNavigation: 'reload' })
+    store().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged', navigation: 'elsewhere' })
+    expect(tab().capture).toMatchObject({ captureId: CAPTURE, afterNavigation: 'elsewhere' })
+    store().apply(captured)
+    // Without main's word the safe reading is "elsewhere": Send answers "select again".
     store().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' })
-    expect(tab().capture).toMatchObject({ captureId: CAPTURE, afterNavigation: true })
+    expect(tab().capture).toMatchObject({ captureId: CAPTURE, afterNavigation: 'elsewhere' })
     store().apply({ tabId: TAB, kind: 'ended', reason: 'user' })
     expect(tab().capture).toBeNull()
     store().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged' })

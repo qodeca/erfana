@@ -47,6 +47,7 @@ function service(overrides: Partial<CommentServiceApi> = {}): CommentServiceApi 
     reveal: vi.fn(() => ({ ok: true as const })),
     newOnThread: vi.fn(async () => ({ ok: true as const })),
     keepDraft: vi.fn(() => ({ ok: true as const })),
+    selectMenu: vi.fn(() => ({ ok: true as const })),
     save: vi.fn(async () => ({ ok: true as const, threadKey: 't1' })),
     bulk: vi.fn(async () => ({ ok: true as const, files: [{ fileKey: 'k'.repeat(32), ok: true as const, done: 1 }] })),
     e2eState: vi.fn(),
@@ -207,6 +208,26 @@ describe('preview comment handlers', () => {
     register({ svc: foreign })
     expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'keep-draft', draftToken: DRAFT })).toEqual(KEY_INVALID)
     expect(foreign.keepDraft).not.toHaveBeenCalled()
+  })
+
+  it('#507 M24 select-menu reaches the sender\'s own panel only, and the strict variant refuses any extra key', async () => {
+    const { svc } = register()
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'select-menu' })).toEqual({ ok: true })
+    expect(svc.selectMenu).toHaveBeenCalledExactlyOnceWith()
+    for (const bad of [
+      { panelId: PANEL, command: 'select-menu', threadKey: 't1' },
+      { panelId: PANEL, command: 'select-menu', draftToken: DRAFT },
+      { panelId: PANEL, command: 'select-menu', point: { x: 1, y: 2 } },
+      { command: 'select-menu' }
+    ]) {
+      expect(await invoke(PreviewCommentChannels.COMMAND, bad), JSON.stringify(bad)).toEqual(KEY_INVALID)
+    }
+    expect(svc.selectMenu).toHaveBeenCalledTimes(1)
+    dispose?.()
+    const foreign = service({ windowId: 2 })
+    register({ svc: foreign })
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'select-menu' })).toEqual(KEY_INVALID)
+    expect(foreign.selectMenu).not.toHaveBeenCalled()
   })
 
   it('a window\'s unsaved files are forgotten when it closes, and watched once', async () => {

@@ -227,7 +227,7 @@ describe('frames in the controller (J-017)', () => {
     h.state({ mode: true, childFrames })
     expect(shields()).toBe(1)
     userMouse(h.host() as HTMLElement, 'click', { x: 10, y: 310, button: 0 })
-    expect(h.sent('preview-page:commentPick')).toEqual([expect.objectContaining({ kind: 'open', token: token(2) })])
+    expect(h.sent('preview-page:commentPick')).toEqual([expect.objectContaining({ kind: 'menu', token: token(2) })])
     h.state({ mode: false, childFrames })
     expect(shields()).toBe(0)
     expect(hellos()).toBe(0)

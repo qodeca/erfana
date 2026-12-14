@@ -6,7 +6,7 @@
  *
  * - {@link PickFaults}: failures a test hook can force – an empty or failed
  *   screenshot, a slow or throwing hint lookup, a failed file write – and
- *   unique test colours for the live pick outline's ink and paper, so a
+ *   unique test colours for the live pick outline's line and fill, so a
  *   screenshot test can tell a leaked live outline from anything the page or
  *   the still image draws (025-AC-034). Inert unless a hook arms them;
  *   production code only asks.
@@ -47,10 +47,10 @@ export interface FaultRgba {
   readonly a: number
 }
 
-/** Test colours for the live outline's two tones. */
+/** Test colours for the live outline's line and fill. */
 export interface FaultPair {
-  readonly ink: FaultRgba
-  readonly paper: FaultRgba
+  readonly line: FaultRgba
+  readonly fill: FaultRgba
 }
 
 export class PickFaults {
@@ -83,12 +83,12 @@ export class PickFaults {
   }
 
   /**
-   * The live pick outline is drawn in `pair` (unique test colours for its ink
-   * and paper; the engine's one-colour fallback takes the ink), or in the
-   * product colours again with `null`.
+   * The live pick outline is drawn in `pair` (unique test colours for its line
+   * and fill; the engine's fallback takes the line), or in the product
+   * colours again with `null`.
    */
   setHighlightColours(pair: FaultPair | null): void {
-    this.highlightOutline = pair === null ? null : Object.freeze({ ink: Object.freeze({ ...pair.ink }), paper: Object.freeze({ ...pair.paper }) })
+    this.highlightOutline = pair === null ? null : Object.freeze({ line: Object.freeze({ ...pair.line }), fill: Object.freeze({ ...pair.fill }) })
   }
 
   /** The live outline's test colours, or `null` for the product colours. */

@@ -12,7 +12,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CommentUnavailableReasonSchema } from '../../../../shared/ipc/preview-comment-schema'
 import { TOOL_COPY, unavailableTooltip } from './commentCopy'
-import { CommentToolbarTools, type CommentToolbarToolsProps } from './CommentToolbarTools'
+import { CommentToolbarTools, selectModeTool, type CommentToolbarToolsProps } from './CommentToolbarTools'
+import { HTML_WORDS, MARKDOWN_WORDS } from './commentCopyWords'
+import { CommentWordsContext } from './commentWords'
 
 function setup(patch: Partial<CommentToolbarToolsProps> = {}) {
   const props: CommentToolbarToolsProps = {
@@ -34,17 +36,18 @@ const listButton = () => screen.getByTestId('preview-band-comments')
 
 describe('CommentToolbarTools', () => {
   describe('R-010 toggles', () => {
-    it('mode is a pressed toggle with its shortcut', async () => {
+    it('mode is a pressed toggle with its shortcut (#507: Select mode, both chords)', async () => {
       const user = userEvent.setup()
       const { props, rerender } = setup()
-      expect(modeButton()).toHaveAccessibleName(TOOL_COPY.mode)
+      expect(modeButton()).toHaveAccessibleName('Select mode')
       expect(modeButton()).toHaveAttribute('aria-pressed', 'false')
-      expect(modeButton().getAttribute('aria-keyshortcuts')).toMatch(/\+Alt\+M$/)
+      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
       await user.click(modeButton())
       expect(props.onToggleMode).toHaveBeenCalledWith(false)
       rerender(<CommentToolbarTools {...props} mode />)
       expect(modeButton()).toHaveAttribute('aria-pressed', 'true')
-      expect(modeButton().title).toContain('Comment mode is on')
+      // The pressed state is aria-pressed; the tooltip names the mode and both chords, on or off (D6).
+      expect(modeButton()).toHaveAttribute('title', 'Select mode (Ctrl+E or Ctrl+Alt+M)')
     })
 
     it('tells a keyboard activation apart from a click', () => {
@@ -172,6 +175,98 @@ describe('CommentToolbarTools', () => {
     })
   })
 
+  describe('#507 M3 per-host toggle: both previews are Select mode (Markdown since S8b, HTML since S8c)', () => {
+    it('S8c: the HTML host (the band, HTML words) draws the Select-mode toggle with its description', () => {
+      setup({ modeTool: selectModeTool() })
+      expect(modeButton()).toHaveAccessibleName('Select mode')
+      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
+      expect(modeButton()).toHaveAttribute('title', 'Select mode (Ctrl+E or Ctrl+Alt+M)')
+      expect(modeButton()).toHaveAccessibleDescription('Shortcut: Ctrl+E or Ctrl+Alt+M.')
+      expect(modeButton().querySelector('svg.lucide-square-mouse-pointer')).not.toBeNull()
+      expect(modeButton().querySelector('svg.lucide-message-square-plus')).toBeNull()
+      expect(modeButton()).not.toHaveAccessibleName(/comment mode/i)
+    })
+
+    it('without a host tool, the toggle is the Select-mode toggle too: no host can draw the old comment-mode one', () => {
+      setup()
+      expect(modeButton()).toHaveAccessibleName('Select mode')
+      expect(modeButton()).toHaveAccessibleDescription('Shortcut: Ctrl+E or Ctrl+Alt+M.')
+      expect(modeButton().querySelector('svg.lucide-square-mouse-pointer')).not.toBeNull()
+    })
+
+    it('S8c M13: the HTML host\'s blocked toggle is described by its HTML reason first, then both chords', () => {
+      const reason = HTML_WORDS.modeUnavailable('page.html is read-only.')
+      setup({ modeTool: selectModeTool(), modeUnavailableText: reason })
+      expect(reason).toBe('Select mode is unavailable: page.html is read-only.')
+      expect(modeButton()).toHaveAttribute('aria-disabled', 'true')
+      expect(modeButton()).toHaveAccessibleDescription(`${reason} Shortcut: Ctrl+E or Ctrl+Alt+M.`)
+    })
+
+    it('the Select-mode tool: square-mouse-pointer, "Select mode", both chords, the Select-mode tooltip', async () => {
+      const user = userEvent.setup()
+      const onToggleMode = vi.fn()
+      render(
+        <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
+          <CommentToolbarTools
+            mode={false}
+            drawerOpen={false}
+            drawerId="drawer-1"
+            counts={null}
+            ready
+            unavailable={null}
+            variant="toolbar"
+            onToggleMode={onToggleMode}
+            onToggleDrawer={vi.fn()}
+            modeTool={selectModeTool()}
+          />
+        </CommentWordsContext.Provider>
+      )
+      expect(modeButton()).toHaveAccessibleName('Select mode')
+      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
+      expect(modeButton()).toHaveAttribute('title', 'Select mode (Ctrl+E or Ctrl+Alt+M)')
+      expect(modeButton()).toHaveAttribute('aria-pressed', 'false')
+      expect(modeButton().querySelector('svg.lucide-square-mouse-pointer')).not.toBeNull()
+      await user.click(modeButton())
+      expect(onToggleMode).toHaveBeenCalledWith(false)
+    })
+
+    it('M13: both chords are reachable through aria-describedby, with no reason while the toggle can be used', () => {
+      setup({ modeTool: selectModeTool() })
+      expect(modeButton()).toHaveAccessibleDescription('Shortcut: Ctrl+E or Ctrl+Alt+M.')
+      const described = document.getElementById(modeButton().getAttribute('aria-describedby') ?? '')
+      expect(described).toHaveClass('erf-comment-sr')
+    })
+
+    it('M13: a blocked toggle is described by its reason first, then both chords', () => {
+      const reason = MARKDOWN_WORDS.modeUnavailable('notes.md is read-only.')
+      setup({ modeTool: selectModeTool(), modeUnavailableText: reason })
+      expect(modeButton()).toHaveAttribute('aria-disabled', 'true')
+      expect(modeButton()).toHaveAttribute('title', reason)
+      expect(modeButton()).toHaveAccessibleDescription(`${reason} Shortcut: Ctrl+E or Ctrl+Alt+M.`)
+    })
+
+    it('M3: a host tool without a description draws no hidden text and no aria-describedby; its own tooltip wins', () => {
+      const tooltip = vi.fn((on: boolean) => (on ? 'Pick is on' : 'Pick is off'))
+      const { container } = setup({ mode: true, modeTool: { icon: 'square-mouse-pointer', name: 'Pick', keyShortcuts: 'Control+P', tooltip } })
+      expect(modeButton()).toHaveAccessibleName('Pick')
+      expect(modeButton()).not.toHaveAttribute('aria-describedby')
+      expect(modeButton()).toHaveAttribute('title', 'Pick is on')
+      expect(tooltip).toHaveBeenCalledWith(true)
+      expect(container.querySelector('.erf-comment-sr')).toBeNull()
+    })
+  })
+
+  describe('P-F17 saving', () => {
+    it('while a saved comment\'s icon is on its way the count is busy and says so in words', () => {
+      const { rerender, props } = setup({ counts: { open: 2, resolved: 0, attention: 0 }, saving: true })
+      expect(listButton()).toHaveAttribute('aria-busy', 'true')
+      expect(within(listButton()).getByText('Saving…')).toBeInTheDocument()
+      rerender(<CommentToolbarTools {...props} saving={false} />)
+      expect(listButton()).not.toHaveAttribute('aria-busy')
+      expect(within(listButton()).queryByText('Saving…')).toBeNull()
+    })
+  })
+
   describe('narrow toolbar tiers (PreviewNavControls.css)', () => {
     const css = readFileSync(resolve(__dirname, '../Panels/HtmlPreviewPanel/components/PreviewNavControls.css'), 'utf8')
     const blocks = [...css.matchAll(/@container \(width < (\d+)px\) \{([\s\S]*?)\n\}/g)].map(m => ({
@@ -189,7 +284,7 @@ describe('CommentToolbarTools', () => {
       expect(find?.width).toBeLessThanOrEqual(400)
     })
 
-    it('Comment mode and the list stay in every tier', () => {
+    it('Select mode and the list stay in every tier', () => {
       setup()
       for (const name of [modeButton(), listButton()].map(b => b.getAttribute('aria-label'))) {
         for (const block of blocks) expect(block.body).not.toContain(`aria-label='${name}'`)

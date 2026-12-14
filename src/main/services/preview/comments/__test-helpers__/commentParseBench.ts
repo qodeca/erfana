@@ -18,7 +18,7 @@ import { performance } from 'node:perf_hooks'
 import { Worker } from 'node:worker_threads'
 import { encodeText, serializeBlock, type CommentAnchor } from '../../../../../shared/htmlComments'
 import { BUTTON_ANCHOR, fixedId, makeComment } from '../../../../../shared/comments/__fixtures__/commentTestData'
-import { CommentParseClient, WORKER_HEAP_MB } from '../../../comments/CommentParseWorkerAdapter'
+import { CommentParseClient, WORKER_RESOURCE_LIMITS } from '../../../comments/CommentParseWorkerAdapter'
 import { HtmlCommentParseClient } from '../htmlCommentParseClient'
 import { COMMENT_PARSE_WORKER_ROLE } from '../../../comments/commentParseProtocol'
 
@@ -75,11 +75,12 @@ export async function startBenchWorker(prefix: string): Promise<BenchWorker> {
     logLevel: 'warning'
   })
   const parse = new CommentParseClient({
-    // The app's own heap ceiling, so a 25 MB run proves it holds (§19 Rev 4).
+    // The app's own heap limits: a 25 MB run proves the ceiling holds (§19 Rev 4), and the
+    // nursery size is part of the main-thread cost measured here (F-002).
     createWorker: () =>
       new Worker(workerFile, {
         workerData: { role: COMMENT_PARSE_WORKER_ROLE },
-        resourceLimits: { maxOldGenerationSizeMb: WORKER_HEAP_MB }
+        resourceLimits: { ...WORKER_RESOURCE_LIMITS }
       })
   })
   return {

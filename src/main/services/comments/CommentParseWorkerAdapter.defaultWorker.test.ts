@@ -11,7 +11,7 @@
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeText } from '../../../shared/htmlComments'
-import { CommentParseClient } from './CommentParseWorkerAdapter'
+import { CommentParseClient, WORKER_RESOURCE_LIMITS } from './CommentParseWorkerAdapter'
 import { HtmlCommentParseClient } from '../preview/comments/htmlCommentParseClient'
 import { COMMENT_PARSE_WORKER_ROLE } from './commentParseProtocol'
 
@@ -70,7 +70,7 @@ describe('CommentParseClient – the production worker', () => {
     expect(state.started).toEqual([])
   })
 
-  it('starts the bundle beside the main bundle, in its role, with a heap cap', async () => {
+  it('starts the bundle beside the main bundle, in its role, with a heap cap and a sized nursery', async () => {
     state.bundlePresent = true
     const parse = new CommentParseClient()
     const client = new HtmlCommentParseClient(parse)
@@ -81,7 +81,7 @@ describe('CommentParseClient – the production worker', () => {
         path: join(__dirname, WORKER_FILE),
         options: {
           workerData: { role: COMMENT_PARSE_WORKER_ROLE },
-          resourceLimits: { maxOldGenerationSizeMb: expect.any(Number) }
+          resourceLimits: { ...WORKER_RESOURCE_LIMITS }
         }
       }
     ])

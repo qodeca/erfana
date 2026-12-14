@@ -8,6 +8,7 @@ import {
   TOOLTIP_MIN_WIDTH_PX,
   ToolbarTooltipBubble,
   placeTooltip,
+  tooltipOnly,
   tooltipProps,
   useToolbarTooltip
 } from './ToolbarTooltip'
@@ -15,12 +16,20 @@ import {
 const routed = vi.fn()
 
 /** Two toolbar rows in a panel root whose own Esc handler stands in for `useBrowserKeys`' routing. */
-function Harness({ enabled = true, pickTip = 'Pick element (⌘E)\nMenus stay open while picking – click to pick' }: { enabled?: boolean; pickTip?: string }): JSX.Element {
+function Harness({
+  enabled = true,
+  escRoutes = false,
+  pickTip = 'Pick element (⌘E)\nMenus stay open while picking – click to pick'
+}: {
+  enabled?: boolean
+  escRoutes?: boolean
+  pickTip?: string
+}): JSX.Element {
   const root = useRef<HTMLDivElement>(null)
   const nav = useRef<HTMLDivElement>(null)
   const band = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => [nav, band], [])
-  const tooltip = useToolbarTooltip({ rows, band, scope: root, enabled })
+  const tooltip = useToolbarTooltip({ rows, band, scope: root, enabled, escRoutes })
   return (
     <div
       ref={root}
@@ -74,6 +83,18 @@ describe('useToolbarTooltip (025-AC-065, design R2-H5, R4-M3)', () => {
     expect(routed).not.toHaveBeenCalled()
     fireEvent.keyDown(button('Reload'), { key: 'Escape' })
     expect(routed).toHaveBeenCalledOnce()
+    expect(tip()).toBeNull()
+  })
+
+  it('QG-4b M12: in Select mode one Esc hides a focus tooltip and routes in the same press', () => {
+    render(<Harness escRoutes />)
+    focus(button('Reload'))
+    expect(tip()).toHaveTextContent('Reload (⌘R)')
+    fireEvent.keyDown(button('Reload'), { key: 'Escape' })
+    expect(tip()).toBeNull()
+    expect(routed).toHaveBeenCalledOnce()
+    // It stays hidden while the control keeps focus, as after a consumed Esc.
+    focus(button('Reload'))
     expect(tip()).toBeNull()
   })
 
@@ -204,52 +225,93 @@ describe('placeTooltip', () => {
   function rect(left: number, width: number): DOMRect {
     return { left, right: left + width, width, top: 0, bottom: 28, height: 28, x: left, y: 0, toJSON: () => ({}) } as DOMRect
   }
-  function Band({ banner = true }: { banner?: boolean }): JSX.Element {
+  function Band({ stale = false }: { stale?: boolean }): JSX.Element {
     return (
       <div data-testid="band" style={{ paddingRight: '12px' }}>
-        <button type="button" className="erf-brw-pickbtn" aria-label="Pick element" />
-        {banner && <span className="erf-brw-banner-line__first">Picking – click an element</span>}
-        <button type="button" aria-label="Target" />
+        <button type="button" className="erf-brw-pickbtn" aria-label="Select mode" />
+        {/* A leftover of the old status slot must not move the bubble any more (#508). */}
+        {stale && <span className="erf-brw-notice">Sent</span>}
+        <button type="button" aria-label="Width" />
       </div>
     )
   }
 
-  it('starts after the banner first clause and ends before a focused pick-row control', () => {
+  it('starts after the Select mode toggle and ends before a focused pick-row control', () => {
     render(<Band />)
     const band = screen.getByTestId('band')
     band.getBoundingClientRect = () => rect(100, 600)
-    ;(band.querySelector('.erf-brw-banner-line__first') as HTMLElement).getBoundingClientRect = () => rect(140, 200)
-    const target = button('Target')
-    target.getBoundingClientRect = () => rect(600, 80)
-    expect(placeTooltip(band, target)).toEqual({ left: 244, width: 252 })
+    button('Select mode').getBoundingClientRect = () => rect(112, 28)
+    const width = button('Width')
+    width.getBoundingClientRect = () => rect(600, 80)
+    expect(placeTooltip(band, width)).toEqual({ left: 44, width: 452 })
+  })
+
+  it('#508 no longer looks for the send notice or the banner: only the toggle anchors the bubble', () => {
+    render(<Band stale />)
+    const band = screen.getByTestId('band')
+    band.getBoundingClientRect = () => rect(0, 600)
+    button('Select mode').getBoundingClientRect = () => rect(12, 28)
+    ;(band.querySelector('.erf-brw-notice') as HTMLElement).getBoundingClientRect = () => rect(40, 300)
+    const outside = document.createElement('button')
+    expect(placeTooltip(band, outside)).toEqual({ left: 44, width: 544 })
   })
 
   it('runs to the band end, inside its padding, for a navigation-row control', () => {
     render(<Band />)
     const band = screen.getByTestId('band')
     band.getBoundingClientRect = () => rect(0, 600)
-    ;(band.querySelector('.erf-brw-banner-line__first') as HTMLElement).getBoundingClientRect = () => rect(40, 200)
+    button('Select mode').getBoundingClientRect = () => rect(12, 28)
     const outside = document.createElement('button')
-    expect(placeTooltip(band, outside)).toEqual({ left: 244, width: 344 })
+    expect(placeTooltip(band, outside)).toEqual({ left: 44, width: 544 })
   })
 
-  it('starts after Pick element without a banner, and after the control itself when it sits before the start', () => {
-    render(<Band banner={false} />)
+  it('starts after the control itself when it sits before the start (the toggle)', () => {
+    render(<Band />)
     const band = screen.getByTestId('band')
     band.getBoundingClientRect = () => rect(0, 600)
-    const pick = button('Pick element')
-    pick.getBoundingClientRect = () => rect(12, 100)
-    expect(placeTooltip(band, pick)).toEqual({ left: 116, width: 472 })
+    const toggle = button('Select mode')
+    toggle.getBoundingClientRect = () => rect(12, 100)
+    expect(placeTooltip(band, toggle)).toEqual({ left: 116, width: 472 })
+  })
+
+  it('end-aligns before the trigger in the status bar: it grows from the trigger towards the start', () => {
+    render(
+      <div data-testid="bar" style={{ paddingRight: '12px' }}>
+        <span>Select · Esc</span>
+        <button type="button" aria-label="Pop-up blocked – go to the pop-up row" />
+      </div>
+    )
+    const bar = screen.getByTestId('bar')
+    bar.getBoundingClientRect = () => rect(0, 400)
+    const popup = button('Pop-up blocked – go to the pop-up row')
+    popup.getBoundingClientRect = () => rect(360, 24)
+    expect(placeTooltip(bar, popup, 'end')).toEqual({ left: 4, width: 352, right: 44 })
   })
 
   it('does not show without room, and is unconstrained when the band is not laid out', () => {
     render(<Band />)
     const band = screen.getByTestId('band')
-    expect(placeTooltip(band, button('Target'))).toEqual({ left: 0, width: null })
+    expect(placeTooltip(band, button('Width'))).toEqual({ left: 0, width: null })
     band.getBoundingClientRect = () => rect(0, 300)
-    ;(band.querySelector('.erf-brw-banner-line__first') as HTMLElement).getBoundingClientRect = () => rect(0, 230)
-    const target = button('Target')
-    target.getBoundingClientRect = () => rect(230 + TOOLTIP_MIN_WIDTH_PX - 1, 40)
-    expect(placeTooltip(band, target)).toBeNull()
+    button('Select mode').getBoundingClientRect = () => rect(0, 28)
+    const width = button('Width')
+    width.getBoundingClientRect = () => rect(32 + TOOLTIP_MIN_WIDTH_PX - 1, 40)
+    expect(placeTooltip(band, width)).toBeNull()
+  })
+})
+
+describe('ToolbarTooltipBubble and tooltipOnly', () => {
+  it('draws an end-aligned bubble from its right edge, as wide as its words up to the room', () => {
+    render(<ToolbarTooltipBubble view={{ lines: ['Pop-up blocked – go to the pop-up row'], placement: { left: 4, width: 352, right: 44 } }} />)
+    const bubble = screen.getByRole('tooltip')
+    expect(bubble.style.right).toBe('44px')
+    expect(bubble.style.maxWidth).toBe('352px')
+    expect(bubble.style.left).toBe('')
+  })
+
+  it('gives a control a tooltip that adds no description when the tooltip repeats its name', () => {
+    expect(tooltipOnly('Pop-up blocked – go to the pop-up row')).toEqual({ 'data-tip': 'Pop-up blocked – go to the pop-up row' })
+    render(<button type="button" aria-label="Pop-up blocked – go to the pop-up row" {...tooltipOnly('Pop-up blocked – go to the pop-up row')} />)
+    expect(screen.getByRole('button')).not.toHaveAccessibleDescription()
   })
 })

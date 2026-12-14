@@ -11,14 +11,21 @@
  * so a 4 s note is measured from when it showed to when it went – no sleep.
  * Condition-based waits only.
  */
+import type { Page } from '@playwright/test'
 import { test, expect, launchBrowserApp, type LaunchedBrowserApp } from './fixtures/browserHarness'
 import { testHook } from './pages/browser-page.page'
+import { PROFILE_OFFER_TITLE } from './pages/browser-send.page'
+import { toastWithText } from './utils/toast'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 import { TerminalPage } from './pages/terminal.page'
 import { MOD, PickFlow, PICK_KEY_LABEL, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
+import { browserSelectLabel, toggleTooltip } from '../src/shared/selectMode/selectModeCopy'
+import { STATUS_NOTES } from '../src/shared/browser/routingState'
 
-const FIRST = 'Picking – click an element'
-const BANNER = `${FIRST} · Esc to stop · ${PICK_KEY_LABEL} picks under the mouse`
+// The status bar's Select label (#508, browserSelectLabel): one item, no clauses to fold.
+const FIRST = browserSelectLabel('page')
+const BANNER = FIRST
 
 /** A note shows for `ms`; the renderer's timer runs on real time, so allow its scheduling slack. */
 function expectNoteDuration(actual: number, ms: number): void {
@@ -49,10 +56,13 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
 
     // A click on the button's label picks it; the button's click handler (the click would bubble to it) never runs.
     await flow.pickByClick('#save-label', 'span#save-label ')
-    expect(await flow.eval<number>(`window.__fixture.count('click')`)).toBe(0)
     await windowWithTestProject.keyboard.press('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
+    // Read once the menu closed: every confirm freezes the page under it (ADR 0008, amended 2026-12-13), and a
+    // click it had received would be run then, so the count still shows it.
+    await flow.waitForFrozen(false)
+    expect(await flow.eval<number>(`window.__fixture.count('click')`)).toBe(0)
 
     // Esc with page focus ends pick mode.
     await flow.key('Escape')
@@ -86,14 +96,50 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.waitForActive(false)
   })
 
-  test('before the mouse reaches the page, Up, Enter and Ctrl/Cmd+E pick nothing and the status slot asks for the mouse for 4 s', async ({
+  test('before the mouse reaches the page, Up outlines the keyboard start target and Enter opens the menu for it, and the page receives none of the keys (plan D29)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    // The mouse never moves over this page.
+    // The mouse never moves over this page. Nothing in it has focus, so the start target is the element at the
+    // page's first content point, or at its centre when that is the body.
     await flow.load(browserServers.sites.static.url('/events.html'), { pointer: false })
+    await flow.eval('window.__fixture.clear(); 0')
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    await flow.expectStatus(BANNER)
+    expect(await flow.highlightLabel()).toBeNull()
+
+    await flow.key('Up')
+    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).not.toBe('')
+    const outlined = ((await flow.highlightLabel()) ?? '').split(' ')[0]
+    expect(outlined, 'a start target, not the page itself').not.toMatch(/^(html|body)$/)
+    await flow.key('Return')
+    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await expect(flow.chip).toHaveText(new RegExp(`^${outlined.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
+    expect((await flow.state()).capture).not.toBeNull()
+    await windowWithTestProject.keyboard.press('Escape')
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await flow.waitForFrozen(false)
+    await flow.pickButton.click()
+    await flow.waitForActive(false)
+    await flow.key('x')
+    await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
+    // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
+    const logged = (await flow.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type))
+    expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
+  })
+
+  test('before the mouse reaches a page with nothing to select, Up, Enter and Ctrl/Cmd+E pick nothing and the status slot asks for the mouse for 4 s', async ({
+    appWithTestProject,
+    windowWithTestProject,
+    browserServers
+  }) => {
+    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    // The mouse never moves over this page, and it has no start target (plan D29): nothing focused, and only the
+    // body at its first content point and at its centre.
+    await flow.load(browserServers.sites.static.url('/blank.html'), { pointer: false })
     await flow.eval('window.__fixture.clear(); 0')
     await flow.recordStatus()
     await flow.pickButton.click()
@@ -104,7 +150,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.key('Up')
     await flow.key('Return')
     await flow.pickKey()
-    const moveNote = `${FIRST} · Move the mouse over the page to pick an element`
+    const moveNote = `${FIRST} · ${STATUS_NOTES.moveTheMouse.text}`
     await flow.expectStatus(moveNote)
     // A sentinel the page does receive once pick mode is off proves the three keys were not delivered.
     expectNoteDuration(await flow.shownFor(moveNote, from), 4000)
@@ -136,8 +182,8 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
       expect((await flow.state()).active, where).toBe(false)
       // aria-disabled, not disabled: the press still lands and explains itself.
       await flow.pickButton.click({ force: true })
-      await flow.expectStatus('Load a page to pick an element')
-      expectNoteDuration(await flow.shownFor('Load a page to pick an element', from), 4000)
+      await flow.expectStatus(STATUS_NOTES.loadAPage.text)
+      expectNoteDuration(await flow.shownFor(STATUS_NOTES.loadAPage.text, from), 4000)
       await expect(flow.pickButton, where).toHaveAttribute('aria-pressed', 'false')
       expect((await flow.state()).active, where).toBe(false)
     }
@@ -215,14 +261,13 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await windowWithTestProject.keyboard.press('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
-    // A right click: Erfana's page menu may open; the page's contextmenu never fires.
+    // A right click confirms like a left one in Select mode (plan D11): the Select menu opens – once its capture is
+    // taken, so it is waited for, not looked for – and the page's contextmenu never fires.
     await flow.passClickWindows()
     await flow.click(cx, cy, 'right')
-    const pageMenu = windowWithTestProject.getByRole('menu')
-    if (await pageMenu.count()) {
-      await windowWithTestProject.keyboard.press('Escape')
-      await expect(pageMenu).toHaveCount(0, { timeout: WAIT_MS })
-    }
+    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await windowWithTestProject.keyboard.press('Escape')
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     // A drag from the drag source to the drop target.
     await flow.passClickWindows()
     const source = await flow.rect('#drag-source')
@@ -234,12 +279,13 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
       { type: 'mouseMove', x: Math.round(drop.x + 10), y: Math.round(drop.y + 10), button: 'left' },
       { type: 'mouseUp', x: Math.round(drop.x + 10), y: Math.round(drop.y + 10), button: 'left', clickCount: 1 }
     ])
-    if (await flow.actions.isVisible()) {
-      await windowWithTestProject.keyboard.press('Escape')
-      await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    }
+    // Its press confirms the drag source: the menu opens, and the release and the moves never reach the page.
+    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await windowWithTestProject.keyboard.press('Escape')
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
-    // The wheel scrolls the page.
+    // The wheel scrolls the page – a live one: every menu froze it (ADR 0008), and it runs again once the menu went.
+    await flow.waitForFrozen(false)
     await flow.input([{ type: 'mouseWheel', x: Math.round(cx), y: Math.round(cy), deltaX: 0, deltaY: -240 }])
     await (await flow.panel.page()).waitFor('window.scrollY > 0', 'the wheel scrolled the page')
 
@@ -285,7 +331,9 @@ test.describe('025-AC-026 the outline and its label', () => {
           { timeout: WAIT_MS, message: `${selector}: outline box matches the element` }
         )
         .toBeLessThanOrEqual(1)
-      await flow.expectStatus(`${FIRST} · ${shown.label}`)
+      // The hover label is its own status-bar item after the Select label (#508), not a clause of it.
+      await flow.expectStatus(FIRST)
+      await expect(flow.statusItem('hover')).toHaveText(shown.label, { timeout: WAIT_MS })
       return shown.label
     }
 
@@ -312,28 +360,25 @@ test.describe('025-AC-026 the outline and its label', () => {
     expect([...longText].length).toBeLessThanOrEqual(40)
     expect('div.alpha-component-wrapper.beta-layout-container.gamma-visual-style'.startsWith(longText.replace(/…$/, ''))).toBe(true)
 
-    // One check of the live outline (S-1) on div#outer. Since ADR 0007's 2026-11-05 amendment the outline is
-    // Erfana's band – a click-through child window over the page, drawn in ink and paper – not paint in the page,
-    // so the page's own capture never holds it. It is read natively (`outlineBand()`): one shown band window whose
-    // strip views ring the element's box on the screen – ink 4 DIP wide from 1 DIP outside the border box, paper
-    // 2 DIP wide inside its edge, which leaves ink-paper-ink – in the outline tokens' colours. No fill: no strip
-    // reaches inside the ring, and the page's pixels inside the element are its own background. The tab is at
-    // zoom 100 %, so CSS px = DIP.
+    // One check of the live outline (S-1, #507) on div#outer. The outline is Erfana's band – a click-through child
+    // window over the page – not paint in the page, so the page's own capture never holds it. It is read natively
+    // (`outlineBand()`): one shown band window whose strip views are one fill view over the element's border box,
+    // beneath four 2 DIP line strips just outside it, in the Select tokens' colours (line --color-brand-violet-active,
+    // fill --color-brand-violet-muted as #aarrggbb). No line strip reaches inside the box, and the page's pixels
+    // inside the element are its own background. The tab is at zoom 100 %, so CSS px = DIP.
     const outer = await flow.rect('#outer')
     await hoverAt('#outer', 'div#outer ', { dx: 4, dy: 4 })
     const tokens = await windowWithTestProject.evaluate(() => {
       const css = getComputedStyle(document.documentElement)
-      return { ink: css.getPropertyValue('--color-brand-black').trim().toLowerCase(), paper: css.getPropertyValue('--color-white').trim().toLowerCase() }
+      return { line: css.getPropertyValue('--color-brand-violet-active').trim().toLowerCase(), fill: css.getPropertyValue('--color-brand-violet-muted').trim().toLowerCase() }
     })
-    expect(tokens.ink, 'the ink token is a hex colour').toMatch(/^#[0-9a-f]{6}$/)
-    expect(tokens.paper, 'the paper token is a hex colour').toMatch(/^#[0-9a-f]{6}$/)
-    expect(tokens.ink).not.toBe(tokens.paper)
+    expect(tokens.line, 'the line token is #7680ff').toBe('#7680ff')
+    expect(tokens.fill.replace(/\s+/g, ''), 'the fill token is the muted violet').toBe('rgba(160,168,255,0.2)')
     // The element's border box on the screen, rounded to whole DIP as native views take it (the page view does not move here).
     const { view } = await flow.outlineBand()
     const left = view.x + Math.round(outer.x)
     const top = view.y + Math.round(outer.y)
     const element = { x: left, y: top, width: view.x + Math.round(outer.x + outer.width) - left, height: view.y + Math.round(outer.y + outer.height) - top }
-    const interior = { x: element.x + 3, y: element.y + 3, width: element.width - 6, height: element.height - 6 }
     type Rect = { x: number; y: number; width: number; height: number }
     const bboxOf = (rects: Rect[]): Rect | null => {
       if (rects.length === 0) return null
@@ -361,21 +406,24 @@ test.describe('025-AC-026 the outline and its label', () => {
             bandWindowsShown: shown.length,
             nativeIsWhatMainDrew: band.hook !== null && JSON.stringify(views.map((v) => v.rect)) === JSON.stringify(band.hook.strips.map((s) => s.rect)),
             colours: band.hook?.colours ?? null,
-            ink: ring(placed.filter((s) => s.tone === 'ink').map((s) => s.rect)),
-            paper: ring(placed.filter((s) => s.tone === 'paper').map((s) => s.rect)),
-            stripInsideRing: placed.some((s) => overlaps(s.rect, interior)),
+            // The fill is the first view, so it sits beneath the line strips.
+            firstIsFill: placed[0]?.tone === 'fill',
+            fill: ring(placed.filter((s) => s.tone === 'fill').map((s) => s.rect)),
+            line: ring(placed.filter((s) => s.tone === 'line').map((s) => s.rect)),
+            lineInsideBox: placed.some((s) => s.tone === 'line' && overlaps(s.rect, element)),
             insideIsBackground: near(inside, [236, 239, 241], 3)
           }
         },
-        { timeout: WAIT_MS, message: 'outline band shown at the element in ink and paper, no fill' }
+        { timeout: WAIT_MS, message: 'outline band shown at the element: a 2 DIP violet line outside it and the muted fill over it' }
       )
       .toEqual({
         bandWindowsShown: 1,
         nativeIsWhatMainDrew: true,
-        colours: tokens,
-        ink: { box: { x: element.x - 1, y: element.y - 1, width: element.width + 2, height: element.height + 2 }, strips: 4, widths: [4] },
-        paper: { box: element, strips: 4, widths: [2] },
-        stripInsideRing: false,
+        colours: { line: tokens.line, fill: '#33a0a8ff' },
+        firstIsFill: true,
+        fill: { box: element, strips: 1, widths: [Math.min(element.width, element.height)] },
+        line: { box: { x: element.x - 2, y: element.y - 2, width: element.width + 4, height: element.height + 4 }, strips: 4, widths: [2] },
+        lineInsideBox: false,
         insideIsBackground: true
       })
 
@@ -384,48 +432,69 @@ test.describe('025-AC-026 the outline and its label', () => {
   })
 })
 
-/** The status slot's first clause: clipped, wrapped, or past the slot's edge (the slot hides its overflow). */
+/** The status bar's Select label: clipped, wrapped, or past the bar's edge (the bar hides its overflow; #508). */
 async function firstClauseFit(flow: PickFlow): Promise<{ clipped: boolean; lines: number; insideSlot: boolean }> {
-  return flow.status.locator('.erf-brw-banner-line__first').evaluate((el) => ({
+  return flow.statusItem('select').evaluate((el) => ({
     clipped: el.scrollWidth > el.clientWidth + 0.5,
     lines: el.getClientRects().length,
-    insideSlot: el.getBoundingClientRect().right <= (el.closest('[data-testid="browser-pick-status"]') as HTMLElement).getBoundingClientRect().right + 0.5
+    insideSlot: el.getBoundingClientRect().right <= (el.closest('[data-testid="browser-status-bar"]') as HTMLElement).getBoundingClientRect().right + 0.5
   }))
 }
 
-// At a 360px tab the target yields its room below 380px (PickRow.css), so the first clause shows whole there too (the test below).
+/**
+ * Turn Select mode on and off once and close every toast – Project Opened, and the agent deny-rule offer that the
+ * first turn-on in a project shows (plan D24, M28) – before the tab is narrowed. In the narrowed window a toast
+ * finds no room beside the page, so Erfana takes the page off screen while it shows (`toastPlacement.ts`,
+ * fail-safe) and the page's keyboard focus goes with it: the Select label would then name where focus went, not
+ * the place under test.
+ */
+async function closeFirstTurnOnToasts(flow: PickFlow, window: Page): Promise<void> {
+  await flow.pickButton.click()
+  await flow.waitForActive(true)
+  await expect(toastWithText(window, PROFILE_OFFER_TITLE)).toBeVisible({ timeout: WAIT_MS })
+  const dismiss = window.getByTestId(TEST_IDS.TOAST_BTN_DISMISS)
+  await expect(async () => {
+    if ((await dismiss.count()) > 0) await dismiss.first().click()
+    await expect(dismiss).toHaveCount(0, { timeout: 1_000 })
+  }).toPass({ timeout: WAIT_MS })
+  await flow.pickButton.click()
+  await flow.waitForActive(false)
+}
+
+// The status bar measures its fit and drops or shortens whole items (#508), so the Select label shows whole at every width.
 test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
-  test('025-AC-081 pick mode shows the frame, a crosshair over the top document only and the banner; at 400px the shortcut clause folds and at 360px "Esc to stop" too; the tooltip names both uses', async ({
+  test('025-AC-081 Select mode shows the frame, the default cursor over the top document only and the Select label, whole at 400px and 360px; the tooltip names the shortcut', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/frames.html'), { pointer: false })
+    await closeFirstTurnOnToasts(flow, windowWithTestProject)
     // The tooltip's text: drawn by the band tooltip on focus and hover (025-AC-065), never a native title.
     await expect(flow.pickButton).not.toHaveAttribute('title')
-    await expect(flow.pickButton).toHaveAttribute(
-      'data-tip',
-      `Pick element (${PICK_KEY_LABEL}) – press ${PICK_KEY_LABEL} again to pick what is under the mouse\nMenus stay open while picking – click to pick`
-    )
+    await expect(flow.pickButton).toHaveAttribute('data-tip', toggleTooltip(PICK_KEY_LABEL))
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await expect(flow.frame).toHaveClass(/(^| )erf-brw-frame--pick( |$)/)
     await flow.expectStatus(BANNER)
-    await (await flow.panel.page()).waitFor(`getComputedStyle(document.body).cursor === 'crosshair'`, 'crosshair over the top document')
+    // The cursor is the default arrow over the top document in Select mode (design: Select mode, Flows – a pointer
+    // over a page that may set its own cursors), never the page's own.
+    await (await flow.panel.page()).waitFor(`getComputedStyle(document.body).cursor === 'default'`, 'default cursor over the top document')
     // Inside a frame the page's own cursor stays (S-11).
-    expect(await flow.eval<string>(`getComputedStyle(document.getElementById('same-origin').contentDocument.body).cursor`)).not.toBe('crosshair')
+    expect(await flow.eval<string>(`getComputedStyle(document.getElementById('same-origin').contentDocument.body).cursor`)).not.toBe('default')
 
-    await flow.setTabWidth(400)
-    await flow.expectStatus(`${FIRST} · Esc to stop`)
-    expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
-    await flow.setTabWidth(360)
-    await flow.expectStatus(FIRST)
+    for (const width of [400, 360]) {
+      await flow.setTabWidth(width)
+      await flow.expectStatus(FIRST)
+      expect(await firstClauseFit(flow), `at ${width} px`).toEqual({ clipped: false, lines: 1, insideSlot: true })
+    }
   })
 
   test('025-AC-081 at a 360px tab the first clause shows whole, neither clipped nor wrapped', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/elements.html'), { pointer: false })
+    await closeFirstTurnOnToasts(flow, windowWithTestProject)
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.setTabWidth(360)
@@ -433,15 +502,14 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
   })
 
-  // The longest first clauses (ui review round 2): under 560px of row the label of Pick element and the tag
-  // give their room (PickRow.css), so each shows whole at a 400px and a 480px tab.
+  // The longest Select labels (ui review round 2; #508 status bar): each shows whole at a 400px and a 480px tab.
   const LONG_CLAUSES = {
-    panel: 'Picking – Esc or click outside closes the panel',
-    dialog: 'Picking – Esc or Cancel closes the dialog',
-    outPanelClosed: 'Picking – the panel closed when you left; pick again'
+    menu: browserSelectLabel('menu'),
+    dialog: browserSelectLabel('dialog'),
+    outMenuClosed: browserSelectLabel('out')
   } as const
   for (const width of [400, 480] as const) {
-    for (const place of ['panel', 'dialog', 'outPanelClosed'] as const) {
+    for (const place of ['menu', 'dialog', 'outMenuClosed'] as const) {
       test(`025-AC-081 at a ${width}px tab the ${place} first clause shows whole, neither clipped nor wrapped`, async ({
         appWithTestProject,
         windowWithTestProject,
@@ -450,8 +518,9 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
         const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
         const terminal = new TerminalPage(windowWithTestProject)
         // Opened before the width is set: the terminal panel takes its room from the editor area.
-        if (place === 'outPanelClosed') await terminal.open()
+        if (place === 'outMenuClosed') await terminal.open()
         await flow.load(browserServers.sites.static.url('/elements.html'))
+        await closeFirstTurnOnToasts(flow, windowWithTestProject)
         await flow.setTabWidth(width)
         await flow.pickButton.click()
         await flow.pickByClick('#save-label', 'span#save-label ')
@@ -459,14 +528,14 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
           await flow.action('Ask').click()
           await expect(flow.dialog).toBeVisible()
         }
-        if (place === 'outPanelClosed') {
+        if (place === 'outMenuClosed') {
           await terminal.focus()
           await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
         }
-        await expect(flow.status.locator('.erf-brw-banner-line__first')).toHaveText(LONG_CLAUSES[place], { timeout: WAIT_MS })
+        await expect(flow.statusItem('select')).toHaveText(LONG_CLAUSES[place], { timeout: WAIT_MS })
         expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
-        // The label is hidden from sight only: the button keeps its name.
-        await expect(flow.pickButton).toHaveAccessibleName('Pick element')
+        // The toggle is an icon: its name carries its words (#508).
+        await expect(flow.pickButton).toHaveAccessibleName('Select mode')
       })
     }
   }
@@ -485,22 +554,22 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
         case 'address bar':
           await flow.focusErfana()
           await flow.panel.addressBar.click()
-          await flow.expectStatus('Picking – Esc returns to the page')
+          await flow.expectStatus(browserSelectLabel('toolbar'))
           break
         case 'menu':
           await flow.pickByClick('#save-label', 'span#save-label ')
-          await flow.expectStatus('Picking – Esc or click outside closes the panel')
+          await flow.expectStatus(browserSelectLabel('menu'))
           break
         case 'dialog':
           await flow.pickByClick('#save-label', 'span#save-label ')
           await flow.action('Ask').click()
           await expect(flow.dialog).toBeVisible()
-          await flow.expectStatus('Picking – Esc or Cancel closes the dialog')
+          await flow.expectStatus(browserSelectLabel('dialog'))
           break
         case 'terminal':
           await flow.focusErfana()
           await terminal.focus()
-          await flow.expectStatus('Picking – click the page to continue')
+          await flow.expectStatus(browserSelectLabel('out'))
           break
       }
     })
@@ -524,7 +593,7 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await flow.expectStatus(new RegExp(`^${FIRST}`))
   })
 
-  test('025-AC-081 focus leaving with the menu open says the panel closed; with the dialog open it says to click back to the dialog', async ({
+  test('025-AC-081 focus leaving with the menu or the dialog open says to click the page to continue', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -537,7 +606,8 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await flow.pickByClick('#save-label', 'span#save-label ')
     await terminal.focus()
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    await flow.expectStatus('Picking – the panel closed when you left; pick again')
+    // The out place names no key; the menu-closed case reads the same words (selectPlaceOf).
+    await flow.expectStatus(browserSelectLabel('out'))
 
     // Back to the page (that click only focuses), pick again, open a dialog, leave.
     const box = await flow.rect('#save-label')
@@ -549,7 +619,7 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await expect(flow.dialog).toBeVisible()
     await terminal.focus()
     await expect(flow.dialog).toBeVisible()
-    await flow.expectStatus('Picking – click to return to the dialog')
+    await flow.expectStatus(browserSelectLabel('out'))
   })
 
   test('025-AC-081 closing the window with the menu open over a paused page leaves no frame, banner or freeze once the project reopens', async ({

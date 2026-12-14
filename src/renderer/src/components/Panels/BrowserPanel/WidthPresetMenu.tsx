@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The width preset in the pick row (spec 025, 025-FR-012; design § Anatomy
- * zone 3, § Tiers "Width preset", deck *Width presets*): a menu button named
- * "Page width: {preset}" with the preset's icon (`WidthPresetIcon`: lucide
- * `monitor`, `smartphone`, `tablet`; turned a quarter-turn counter-clockwise
- * for the landscape presets) and – with room – its label, opening the same five
+ * The width preset in the pick row (spec 025, 025-FR-012; #508; design
+ * § Anatomy zone 3, deck *Width presets*): an icon-only menu button showing
+ * the preset's icon (`WidthPresetIcon`: lucide `monitor`, `smartphone`,
+ * `tablet`; turned a quarter-turn counter-clockwise for the landscape
+ * presets), named with the full value – "Page width: Phone landscape, 844px,
+ * 72%", with ", width only" when device mode could not start – and opening the same five
  * radio choices More holds under *Page width*, a separator between Full width
  * and each device. Each choice leads with the same icon; the current one is
  * marked by the lime check at the inline end (Toolbar overflow card, rules 6
@@ -14,20 +15,15 @@
  * under way, applies to the next page). Like every menu that crosses into the
  * page area it opens over the page's still image (ADR 0011).
  *
- * The tooltip's first line names the preset, so the icon-only button still
- * says which one is on.
- *
- * Folding is CSS (`PickRow.css`): the label goes below 700px and while pick
- * mode is on or the send notice shows; the button leaves the row while
- * picking below 520px and while the send notice shows below 800px – the choice
- * then stays in More (*Page width*), which always carries it.
+ * The tooltip's first line is the name, so the icon-only button still says
+ * which preset is on. The button shows no text (#508): the preset, the scale
+ * and "Width only" are drawn in the status bar (`BrowserStatusBar`).
  *
  * **Fit** (#497, #499): while the page is drawn scaled down to fit the page
- * area, the button shows the scale ("72%") at every width, its name and
- * tooltip saying "scaled to 72%".
+ * area, the name and tooltip carry the scale ("72%").
  *
- * **Width only** (#499): when device mode could not start, the button shows
- * the note "Width only" and its tooltip says why.
+ * **Width only** (#499): when device mode could not start, the name ends
+ * ", width only" and the tooltip says why.
  *
  * **Disabled** (#499) while a pick menu or dialog is open: `aria-disabled`, so
  * the keyboard still reaches it (Toolbar card); it opens nothing, and its
@@ -92,25 +88,43 @@ export function widthMenuItems(preset: WidthPresetId, onChoose: (id: WidthPreset
   return entries
 }
 
-/** The toolbar note while device mode could not start (#499). */
+/** The status bar's note while device mode could not start (#499). */
 export const WIDTH_ONLY_NOTE = 'Width only'
 /** Why the note shows, in the tooltip and the button's name. */
 export const WIDTH_ONLY_REASON = 'Device mode could not start – the page is shown at the preset width only'
 /** Why the button does nothing while a pick menu or dialog is open (#499). */
 export const PICK_SURFACE_REASON = 'Close the menu to change the page width'
 
-function buttonName(label: string, scaled: number | null, note: 'widthOnly' | undefined, disabled: boolean): string {
-  const parts = [`Page width: ${label}`]
-  if (scaled !== null) parts.push(`scaled to ${scaled}%`)
-  if (note === 'widthOnly') parts.push(WIDTH_ONLY_NOTE.toLowerCase())
-  const name = parts.join(', ')
-  // aria-disabled alone does not say why; the reason is part of the name (the tooltip is not announced).
-  return disabled ? `${name}. ${PICK_SURFACE_REASON}` : name
+/**
+ * The preset as the status bar and the button's name word it: "Phone
+ * landscape, 844px"; "Full width" for the panel's width.
+ *
+ * @param preset - The preset
+ * @returns Its words
+ */
+export function presetText(preset: WidthPresetId): string {
+  const { recordName, width } = widthPreset(preset)
+  return width === null ? recordName : `${recordName}, ${width}px`
 }
 
-function buttonTooltip(label: string, scaled: number | null, note: 'widthOnly' | undefined, disabled: boolean): string {
-  const lines = [`Page width: ${label}`]
-  if (scaled !== null) lines.push(`Scaled to ${scaled}% to fit the panel`)
+/**
+ * The button's accessible name (#508): "Page width: Phone landscape, 844px, 72%", with ", width only" when device
+ * mode could not start.
+ *
+ * @param preset - The preset
+ * @param scaled - The shrink-to-fit scale in percent, or `null`
+ * @param note - `widthOnly` when device mode could not start
+ * @returns The name, without the disabled reason
+ */
+export function widthButtonName(preset: WidthPresetId, scaled: number | null, note: 'widthOnly' | undefined): string {
+  const parts = [`Page width: ${presetText(preset)}`]
+  if (scaled !== null) parts.push(`${scaled}%`)
+  if (note === 'widthOnly') parts.push(WIDTH_ONLY_NOTE.toLowerCase())
+  return parts.join(', ')
+}
+
+function buttonTooltip(name: string, note: 'widthOnly' | undefined, disabled: boolean): string {
+  const lines = [name]
   if (note === 'widthOnly') lines.push(WIDTH_ONLY_REASON)
   if (disabled) lines.push(PICK_SURFACE_REASON)
   return lines.join('\n')
@@ -125,8 +139,8 @@ function buttonTooltip(label: string, scaled: number | null, note: 'widthOnly' |
 export function WidthPresetMenu({ preset, onChoose, fitScale, deviceNote, still, disabled = false, reloading = false, dormant = false }: WidthPresetMenuProps): JSX.Element {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const label = widthPreset(preset).label
   const scaled = fitPercent(fitScale)
+  const name = widthButtonName(preset, scaled, deviceNote)
   const show = (): void => {
     const rect = buttonRef.current?.getBoundingClientRect()
     // ContextMenu opens 8px right of and below its anchor; anchor it on the button's bottom-left.
@@ -147,8 +161,9 @@ export function WidthPresetMenu({ preset, onChoose, fitScale, deviceNote, still,
         ref={buttonRef}
         type="button"
         className="erf-brw-width"
-        aria-label={buttonName(label, scaled, deviceNote, disabled)}
-        {...tooltipProps(buttonTooltip(label, scaled, deviceNote, disabled))}
+        // aria-disabled alone does not say why; the reason is part of the name (the tooltip is not announced).
+        aria-label={disabled ? `${name}. ${PICK_SURFACE_REASON}` : name}
+        {...tooltipProps(buttonTooltip(name, deviceNote, disabled))}
         aria-haspopup="menu"
         aria-disabled={disabled || undefined}
         aria-expanded={at !== null}
@@ -161,17 +176,6 @@ export function WidthPresetMenu({ preset, onChoose, fitScale, deviceNote, still,
         }}
       >
         <WidthPresetIcon preset={preset} />
-        <span className="erf-brw-width__label">{label}</span>
-        {scaled !== null && (
-          <span className="erf-brw-width__scale" aria-hidden="true">
-            {scaled}%
-          </span>
-        )}
-        {deviceNote === 'widthOnly' && (
-          <span className="erf-brw-width__note" aria-hidden="true">
-            {WIDTH_ONLY_NOTE}
-          </span>
-        )}
       </button>
       {at !== null && !disabled && <ContextMenu x={at.x} y={at.y} items={widthMenuItems(preset, onChoose, { reloading, dormant })} ariaLabel="Page width" onClose={close} />}
     </>

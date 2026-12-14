@@ -30,20 +30,17 @@ import { previewGateway } from '../../../../services/previewGateway'
 import { copyPageSelection } from '../copyPageSelection'
 import { textClipboard } from '../../../../services/textClipboard'
 import { useGlobalSettingsStore } from '../../../../stores/useGlobalSettingsStore'
-import {
-  usePanelCommentState,
-  usePreviewCommentStore
-} from '../../../../stores/usePreviewCommentStore'
+import { usePanelCommentState, usePreviewCommentStore } from '../../../../stores/usePreviewCommentStore'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
 import { isMacOS } from '../../../../utils/platform'
 import { commentModeKeyFromDomEvent, matchCommentModeKey } from '../../../../../../shared/commentModeKey'
 import { commentStepFromDomEvent } from '../../../../../../shared/commentStepKey'
 import { openFileInPanel } from '../../../../utils/openFileInPanel'
 import { getBasename } from '../../../../utils/fileUtils'
-import { ANNOUNCE, COPY, DRAWER_COPY, writtenAnnouncement } from '../../../Comments/commentCopy'
+import { COPY, DRAWER_COPY, writtenAnnouncement } from '../../../Comments/commentCopy'
 import type { Box } from '../../../Comments/commentPlacement'
 import type { CommentDrawerProps } from '../../../Comments/CommentDrawer'
-import type { CommentToolbarToolsProps } from '../../../Comments/CommentToolbarTools'
+import { selectModeTool, type CommentToolbarToolsProps } from '../../../Comments/CommentToolbarTools'
 import { carriedDrafts } from '../../../Comments/commentCarriedDrafts'
 import { newCommentOnPin } from '../../../Comments/commentWindowHeading'
 import type { CommentWindowRequest, ElementDraft } from '../../../Comments/commentWindowTypes'
@@ -56,12 +53,13 @@ import { useLiveText } from '../../../Comments/commentLive'
 import { takeFindEscape, takeModeEscape } from '../../../Comments/commentModeEscape'
 import { COMMENT_LIST_COPY, HTML_WORDS, MD_SPOKEN_COPY } from '../../../Comments/commentCopyWords'
 import { useRemovedOutside } from '../../../Comments/commentRemovedOutside'
-import { centreOf, closeReturnsToPage, newCommentRequest, pinWindowRequest, rowWindowRequest, withWords, type RowTarget } from './previewCommentRequests'
+import { centreOf, closeReturnsToPage, newCommentRequest, openThreadsRequest, pinWindowRequest, rowWindowRequest, withWords, type RowTarget } from './previewCommentRequests'
 import { newOnThreadAction } from './previewNewOnThread'
 import { usePageCommentStepKeys } from './usePageCommentStepKeys'
 import { pickerAnnouncement } from './commentLive'
 import { usePreviewDraftKeepAlive } from './usePreviewDraftKeepAlive'
 import { usePreviewModeBlock } from './usePreviewModeBlock'
+import { usePreviewSelectMode } from './usePreviewSelectMode'
 import type { PreviewKeyEventLike } from '../hooks/usePreviewGroupKeys'
 
 /** Options for {@link usePreviewComments}. */
@@ -71,6 +69,8 @@ export interface UsePreviewCommentsOptions {
   readonly filePath: string
   /** The page has loaded (`loadState === 'ready'`). */
   readonly ready: boolean
+  /** The page failed to load, or its process went away (`loadState === 'failed'`): Select mode ends (#507 D23). */
+  readonly failed?: boolean
   /** The page area: the window is kept inside it. */
   readonly pageAreaRef: React.RefObject<HTMLElement | null>
   /** The panel root: its width decides the drawer's full-width mode. */
@@ -94,6 +94,9 @@ export interface PreviewComments {
   readonly onRootKeyDown: (event: PreviewKeyEventLike) => void
   /** Esc in the Find bar, which stops its keys: the mode comes first (`commentModeEscape.ts`). */
   readonly onRootKeyDownCapture: (event: React.KeyboardEvent) => void
+  /** Drawn over the still image while the Select menu or a prompt's dialog is open (#507 D20), else `null`. */
+  readonly stillLabel: string | null
+  /** End Select mode, silently: the reader reloaded the page (QG-9 F7). */ readonly endSelectMode: () => void
 }
 
 /** Native focus back into the page, a frame after the overlay that held it is gone. */
@@ -117,15 +120,7 @@ function focusPageSoon(panelId: string): void {
  * {comments.enabled && <CommentToolbarTools {...comments.toolbar} />}
  * ```
  */
-export function usePreviewComments({
-  panelId,
-  filePath,
-  ready,
-  pageAreaRef,
-  panelRootRef,
-  containerApi,
-  visible = true
-}: UsePreviewCommentsOptions): PreviewComments {
+export function usePreviewComments({ panelId, filePath, ready, failed = false, pageAreaRef, panelRootRef, containerApi, visible = true }: UsePreviewCommentsOptions): PreviewComments {
   const settings = useGlobalSettingsStore(s => s.settings)
   const saveCommentIdentity = useSaveCommentIdentity()
   // Read defensively: a partial settings object may lack `htmlPreview`.
@@ -188,8 +183,7 @@ export function usePreviewComments({
     const offChanged = commentGateway.onCommentsChanged(payload => {
       if (payload.panelId !== panelId) return
       store.getState().applyChanged(payload)
-      if (latestRef.current.drawerOpen || latestRef.current.list.status !== 'idle')
-        void refreshList()
+      if (latestRef.current.drawerOpen || latestRef.current.list.status !== 'idle') void refreshList()
     })
     const offAnchors = commentGateway.onAnchorStatus(payload => {
       if (payload.panelId !== panelId) return
@@ -219,7 +213,7 @@ export function usePreviewComments({
       pickerSteps.current = 0
       keyEntry.current = payload.on && payload.reason === 'shortcut'
       store.getState().patch(panelId, { mode: payload.on })
-      announce(payload.on ? HTML_WORDS.modeOn : ANNOUNCE.modeOff)
+      announce(payload.on ? HTML_WORDS.modeOn : HTML_WORDS.modeOff)
       // K-8: main handed native focus back with this event (`commentEmit.ts`).
       if (payload.reason === 'escape') modeButtonRef.current?.focus()
     })
@@ -231,8 +225,8 @@ export function usePreviewComments({
     }
   }, [enabled, panelId, store, refreshList, announce, latestRef, listAfter])
 
-  // A move to another page: the menu and the window were about the old one
-  // (any typed draft stays in memory). The mode and the toggle stay (R-023).
+  // A move to another page: the menu and the window were about the old one (any typed draft stays in
+  // memory). Select mode ends there too (#507 D23, `usePreviewSelectMode`); the icons toggle stays (R-023).
   const [shownPath, setShownPath] = useState(filePath)
   if (shownPath !== filePath) {
     setShownPath(filePath)
@@ -273,7 +267,7 @@ export function usePreviewComments({
       const on = !latestRef.current.mode
       if (on && refuse()) return
       void setMode(on, latestRef.current.showIcons).then(now => {
-        announce(now ? HTML_WORDS.modeOn : ANNOUNCE.modeOff)
+        announce(now ? HTML_WORDS.modeOn : HTML_WORDS.modeOff)
         // Keyboard activation moves focus into the page with the picker started (§10.1).
         keyEntry.current = now && byKeyboard
         if (now && byKeyboard) void previewGateway.focusPage(panelId).catch(() => {})
@@ -281,6 +275,7 @@ export function usePreviewComments({
     },
     [setMode, announce, panelId, latestRef, refuse]
   )
+  const selectMode = usePreviewSelectMode({ panelId, live: enabled && ready, mode: state.mode, busy: menu !== null || request !== null, menuOpen: menu !== null, visible, filePath, failed, turnOn: () => toggleMode(true), turnOff: () => void setMode(false, latestRef.current.showIcons) })
 
   const setDrawerOpen = useCallback(
     (open: boolean) => {
@@ -355,6 +350,7 @@ export function usePreviewComments({
   const onRootKeyDown = useCallback(
     (event: PreviewKeyEventLike) => {
       if (!enabled || !ready || menu !== null || request !== null) return
+      if (selectMode.onKey(event)) return
       const step = commentStepFromDomEvent(event)
       if (step !== null) return event.preventDefault(), stepFromChrome(step)
       // I-1: focus in the chrome, where the page's own Esc cannot be reached.
@@ -365,7 +361,7 @@ export function usePreviewComments({
       // I-17: as from the page or the toggle by keyboard, the shortcut takes the keyboard into the page.
       toggleMode(true)
     },
-    [enabled, ready, menu, request, toggleMode, latestRef, stepFromChrome]
+    [enabled, ready, menu, request, toggleMode, latestRef, stepFromChrome, selectMode]
   )
 
   // C-06, P-F22: how many open comments changed or are not found, from the list main last sent.
@@ -380,6 +376,7 @@ export function usePreviewComments({
     ready,
     unavailable: state.unavailable,
     modeUnavailableText: modeBlocked, // M-07
+    modeTool: selectModeTool(), // #507 M3
     onToggleMode: toggleMode,
     onToggleDrawer: () => setDrawerOpen(!latestRef.current.drawerOpen),
     modeRef: modeButtonRef,
@@ -432,6 +429,9 @@ export function usePreviewComments({
         if (!chosen) focusPageSoon(panelId)
       },
       onCopySelection: () => void copyPageSelection(panelId),
+      // Select mode (#509 S8c): the prompts, the label over the still, focus back after a prompt, "Open thread" (M33).
+      onPromptSent: announce, onPromptDialog: selectMode.onPromptDialog, onReturnToPage: () => focusPageSoon(panelId),
+      onOpenThreads: (draft: ElementDraft) => setRequest(current => openThreadsRequest(panelId, draft, listAfter(), latestRef.current.mode) ?? current),
       mode: state.mode,
       unavailable: state.unavailable,
       onAddComment: (draft: ElementDraft, scope = 'whole') => {
@@ -489,10 +489,12 @@ export function usePreviewComments({
       latestRef,
       ownDelete,
       keepDraft,
-      drawerId
+      drawerId,
+      selectMode.onPromptDialog,
+      listAfter
     ]
   )
 
   const pageFile = state.list.files.find(file => !file.frame)?.filePath ?? filePath
-  return { enabled, toolbar, drawer, layer, pageFile, onRootKeyDown, onRootKeyDownCapture }
+  return { enabled, toolbar, drawer, layer, pageFile, onRootKeyDown, onRootKeyDownCapture, stillLabel: selectMode.stillLabel, endSelectMode: selectMode.endMode }
 }

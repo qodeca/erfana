@@ -17,10 +17,11 @@ declare const __ERFANA_TEST_HOOKS__: boolean
 declare const __ERFANA_ACCENT_PRIMARY__: string
 
 /**
- * The live pick outline's two tones as `#rrggbb` (ADR 0007 decision 6,
- * amended 2026-11-05): `--color-brand-black` (ink) and `--color-white`
- * (paper), resolved and inlined like `__ERFANA_ACCENT_PRIMARY__`. Read them
- * only in `src/main/services/browser/pick/pickOutlineColours.ts`.
+ * The Select mode outline's colours (issue #507; ADR 0007 decision 6):
+ * `--color-brand-violet-active` as `#rrggbb` (the line) and
+ * `--color-brand-violet-muted` as `#aarrggbb` (the translucent fill),
+ * resolved and inlined like `__ERFANA_ACCENT_PRIMARY__`. Read them only in
+ * `src/main/services/browser/pick/pickOutlineColours.ts`.
  */
-declare const __ERFANA_OUTLINE_INK__: string
-declare const __ERFANA_OUTLINE_PAPER__: string
+declare const __ERFANA_OUTLINE_LINE__: string
+declare const __ERFANA_OUTLINE_FILL__: string

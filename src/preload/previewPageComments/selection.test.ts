@@ -130,21 +130,23 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'open', token: token(2), sel: WORDS })])
   })
 
-  it('024-AC-004 (c) a click with no selection still picks the element, with no words', () => {
+  it('024-AC-004 (c) #509 D17 a click with no selection asks for the Select menu of the element, with no words', () => {
     h.state({ mode: true })
     userMouse(byId('other'), 'mousedown', { x: 10, y: 205 })
     userMouse(byId('other'), 'click', { x: 11, y: 205 })
-    expect(picks()).toEqual([expect.objectContaining({ kind: 'open', token: token(3) })])
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(3) })])
     expect(picks()[0]).not.toHaveProperty('sel')
   })
 
-  it('C-16 (HTML) Enter, and the menu, act on the words while the Comment button shows', () => {
+  it('C-16 (HTML) #509 D17 Enter, like the menu keys, opens the Select menu on the words while the Comment button shows', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    // The drag ends in a click that only shows the Comment button: nothing is picked yet.
+    expect(picks()).toEqual([])
     userKey({ key: 'Enter', code: 'Enter' })
-    expect(picks().at(-1)).toMatchObject({ kind: 'open', via: 'keyboard', sel: WORDS })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS })
   })
 
   it('K-11 a keyboard menu on the words opens at the selection’s last line (menu matrix § 4)', () => {
@@ -206,22 +208,30 @@ describe('C-12, C-17 and C-11 (HTML) marks and pins', () => {
     expect(overlay('.erf-hpc-mark')).toHaveLength(0)
   })
 
-  it('C-17 (HTML) in comment mode a click on a mark opens its thread; outside it the page keeps the click', () => {
+  it('C-17 (HTML) #509 M33 in Select mode a click on a mark asks for the Select menu naming its words; outside it the page keeps the click', () => {
     h.state({ mode: true, showIcons: true, icons: [withWords] })
     userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
-    expect(picks()).toEqual([expect.objectContaining({ kind: 'icon', key: 'p1-w0' })])
+    // The menu's first item is "Open thread" (main names the thread); the thread never opens directly.
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
+    expect(picks().some(pick => pick.kind === 'icon')).toBe(false)
     expect(overlay('.erf-hpc-marks--clickable')).toHaveLength(1)
     h.state({ mode: false, showIcons: true, icons: [withWords] })
     expect(overlay('.erf-hpc-marks--clickable')).toHaveLength(0)
     expect(h.controller.overlayHit({ x: LINE.left + 10, y: LINE.top + 10 })).toBeNull()
   })
 
-  it('I-13 (HTML) a click on a mark names the place of its words, so main opens that one thread', () => {
+  it('I-13 (HTML) #509 M33 a click on a mark names the place of its words, so the menu offers that one thread', () => {
     const second = { exact: 'by Friday', prefix: 'ten customers ', suffix: '.' }
     h.state({ mode: true, showIcons: true, icons: [{ ...withWords, count: 2, words: [WORDS, second] }] })
     userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
-    expect(picks()).toEqual([expect.objectContaining({ kind: 'icon', key: 'p1-w0' })])
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', key: 'p1-w0' })])
     expect(picks()[0]).not.toHaveProperty('sel')
+  })
+
+  it('#509 D17 M33 a right-click on a mark opens the same Select menu as a left click', () => {
+    h.state({ mode: true, showIcons: true, icons: [withWords] })
+    userMouse(h.host()!, 'contextmenu', { x: LINE.left + 10, y: LINE.top + 10, button: 2 })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
   })
 
   it('I-13 (HTML) in comment mode the pointer on a mark raises the words and puts the pin in its hover look; off it, neither', () => {

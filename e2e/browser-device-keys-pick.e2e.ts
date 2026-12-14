@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * #499 keys, the click guard and pick mode at Phone (plan § 6 rows; 025-AC-014,
+ * #499 keys, the click guard and Select mode at Phone (plan § 6 rows; 025-AC-014,
  * 025-AC-061, 025-AC-028 under device mode):
  *
  * - Ctrl/Cmd+R, Ctrl/Cmd+L and F12 from page focus are forwarded and never reach the page.
@@ -12,7 +12,7 @@
  * - Ctrl/Cmd+R keeps the device values (the first-script and load readings equal the golden).
  * - While the pick panel or dialog is open, More's Page width choices are disabled as the
  *   pick row's width button is (025-FR-012).
- * - The right-click menu opens at plain Phone and **Pick this element** works (025-FR-057).
+ * - The right-click menu opens at plain Phone and **Select this element** works (025-FR-057).
  * - A `width=500` page lays out at 500, a page wider than the device is zoomed out to fit,
  *   and Ctrl/Cmd+Plus zooms: each send still records Phone (025-AC-012, 025-AC-033).
  * - After Phone → Full width the page, its frame and its worker show the desktop identity,
@@ -90,7 +90,7 @@ async function expectTouch(app: ElectronApplication, page: BrowserPagePage, sele
 
 test.use({ needsOsFocus: true })
 
-test.describe('#499 keys and pick mode at Phone', () => {
+test.describe('#499 keys and Select mode at Phone', () => {
   test('Ctrl/Cmd+R, Ctrl/Cmd+L and F12 from page focus at Phone are forwarded and never reach the page', async ({ browserTabs, browserServers }) => {
     const page = await browserTabs.open()
     const url = browserServers.sites.static.url('/events.html')
@@ -174,7 +174,7 @@ test.describe('#499 keys and pick mode at Phone', () => {
     const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
     await tabs.installRecorder()
     await applyPreset(tabs, page, 'phone')
-    // Under touch emulation a mouse move hovers nothing: pick mode turns it off, so the menu opens by hover.
+    // Under touch emulation a mouse move hovers nothing: Select mode turns it off, so the menu opens by hover.
     await flow.pickKey()
     await flow.waitForActive(true)
     const moveOver = async (selector: string): Promise<void> => {
@@ -197,13 +197,13 @@ test.describe('#499 keys and pick mode at Phone', () => {
     await flow.pickKey()
     await flow.waitForFrozen(true)
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    await expect(flow.chip).toHaveText(/^a#item-reports · /)
+    await expect(flow.chip).toHaveText(/^a#item-reports, /)
     // Cancel the frozen pick: the page runs again and a tap is a touch.
-    // The actions panel holds focus in Erfana's window: Esc there closes it, a second Esc ends pick mode.
+    // The Select menu holds focus in Erfana's window: Esc there closes it, a second Esc from the page ends Select mode.
     await windowWithTestProject.keyboard.press('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
     await flow.waitForFrozen(false)
-    // Pick mode stays on for the next pick: Esc from the page ends it.
+    // Select mode stays on for the next pick: Esc from the page ends it.
     await expect
       .poll(async () => {
         if ((await flow.state()).active) await flow.key('Escape')
@@ -216,7 +216,7 @@ test.describe('#499 keys and pick mode at Phone', () => {
     await expectGoldenTouch(page, 'phone', 'after the frozen pick was cancelled')
   })
 
-  test('at Phone a tap is a touch again after a send', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+  test('at Phone a tap is a touch again once Select mode ends after a send', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
     test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await new AgentTerminal(windowWithTestProject, flow).start()
@@ -238,14 +238,18 @@ test.describe('#499 keys and pick mode at Phone', () => {
     await flow.key('Enter')
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     await flow.action('Explain').click()
-    await expect(flow.status).toContainText('Sent Explain to Terminal', { timeout: PICK_WAIT_MS })
-    await flow.waitForActive(false)
+    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
+    // Select mode stays on after a send (plan D24); the page resumes. Touch stays off while Select mode is on, so a
+    // mouse move still hovers for the next pick (#499); it returns as Select mode ends.
+    await flow.waitForFrozen(false)
+    await flow.waitForActive(true)
+    await endPick(flow)
     await expectTouch(appWithTestProject, page, '#target', 'after a send')
     await expectGoldenTouch(page, 'phone', 'after a send')
   })
 })
 
-/** End pick mode with Esc, however many presses it takes: the open panel holds focus in Erfana's window, so Esc there closes it first. */
+/** End Select mode with Esc, however many presses it takes: the open Select menu holds focus in Erfana's window, so Esc there closes it first. */
 async function endPick(flow: PickFlow): Promise<void> {
   await expect
     .poll(async () => {
@@ -304,12 +308,23 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       chosen: 'phone',
       pending: null
     })
-    // With the dialog open the rows above the page are inert (025-FR-050): More cannot open at all.
+    // With the dialog open the toolbar stays reachable – the dialog is non-modal (025-FR-050, design UX-02) – and More's
+    // width choices are disabled as with the menu.
     if ((await flow.actions.count()) === 0) await confirmPick(flow, page, '#target', /#target/)
     await flow.action('Ask').click()
     await expect(flow.dialog).toBeVisible({ timeout: WAIT_MS })
-    expect(await moreButton.evaluate((el) => el.closest('[inert]') !== null), 'More sits in an inert row').toBe(true)
+    expect(await moreButton.evaluate((el) => el.closest('[inert]') === null), 'More is not in an inert row').toBe(true)
     if ((await widthButton.count()) > 0) await expect(widthButton).toHaveAttribute('aria-disabled', 'true')
+    await moreButton.focus()
+    await moreButton.press('ArrowDown')
+    await expect(moreMenu).toBeVisible({ timeout: WAIT_MS })
+    await expect(flow.dialog).toBeVisible()
+    for (const name of [/^Full width/, /^Phone width/, /^Phone landscape/, /^Tablet width/, /^Tablet landscape/]) {
+      await expect(moreMenu.getByRole('menuitemradio', { name })).toHaveAttribute('aria-disabled', 'true')
+    }
+    await moreButton.press('Escape')
+    await expect(moreMenu).toHaveCount(0, { timeout: WAIT_MS })
+    await expect(flow.dialog).toBeVisible()
     await flow.dialogCancel.click()
     await endPick(flow)
     await expect(widthButton).not.toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
@@ -323,7 +338,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
     await moreButton.click()
   })
 
-  test('at plain Phone the right-click menu opens and Pick this element works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+  test('at plain Phone the right-click menu opens and Select this element works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
     const { flow, page } = await phoneTab(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/device/touch-log.html'))
     const box = await rectOf(page, '#target')
     const pageMenu = flow.panel.menu('Page actions')
@@ -335,9 +350,9 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       }
       await expect(pageMenu).toBeVisible({ timeout: 2000 })
     }).toPass({ timeout: WAIT_MS })
-    await pageMenu.getByRole('menuitem', { name: 'Pick this element' }).click()
+    await pageMenu.getByRole('menuitem', { name: 'Select this element' }).click()
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^div#target · /)
+    await expect(flow.chip).toHaveText(/^div#target, /)
     await endPick(flow)
     await expectGoldenTouch(page, 'phone', 'after the pick from the page menu')
   })

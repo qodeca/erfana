@@ -37,13 +37,19 @@ const TITLE = new RegExp(String.raw`\b(?:it|test)(?:\.(?!skip|todo|fixme)\w+)*\(
 /** The tracer's own unit test: its sample titles (`it('C-07 …')` inside strings) are fixtures, not coverage. */
 export const SELF_TESTS = ['scripts/check-spec-trace.test.mjs']
 
-/** Test files tracked by git (unit and e2e), the tracer's own tests left out. */
+/**
+ * Test files tracked by git (unit and e2e), the tracer's own tests left out.
+ * A tracked file deleted in the working tree (not yet staged) is skipped: the
+ * trace reads the working tree, and that file's titles no longer cover anything.
+ */
 export function testFiles() {
   const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'e2e', 'scripts'], {
     cwd: ROOT,
     encoding: 'utf8'
   })
-  return out.split('\n').filter(f => /\.(test|e2e|spec)\.(m?[jt]sx?)$/.test(f) && !SELF_TESTS.includes(f))
+  return out
+    .split('\n')
+    .filter(f => /\.(test|e2e|spec)\.(m?[jt]sx?)$/.test(f) && !SELF_TESTS.includes(f) && existsSync(path.join(ROOT, f)))
 }
 
 /** ID → [{ file, title }] from test titles. */

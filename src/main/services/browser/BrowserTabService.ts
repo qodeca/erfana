@@ -263,9 +263,13 @@ export class BrowserTabService {
     if (tab !== null) this.inputFor(tab)?.reportFocusOrigin(from)
   }
 
-  /** Whether `tabId`'s toolbar has keyboard focus; points the window's browser keys at it. */
+  /**
+   * Whether `tabId`'s toolbar has keyboard focus; points the window's browser keys at it. Either report is focus
+   * moving after any page focus still waiting for the page to show (`BrowserTab.focusPage`), which it drops.
+   */
   toolbarFocus(windowId: number, tabId: string, focused: boolean): void {
     const tab = this.tabOf(windowId, tabId)
+    tab?.cancelPendingFocus()
     const input = tab === null ? null : this.inputFor(tab)
     if (input === null) return
     input.reportToolbarFocus(focused)

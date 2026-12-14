@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
 import {
+  centre,
   applyAffine,
   boxChanged,
   composeAffine,
@@ -142,5 +143,12 @@ describe('pickGeometry', () => {
     expect(scaleBox({ x: 1, y: 2, width: 3, height: 4 }, 2)).toEqual({ x: 2, y: 4, width: 6, height: 8 })
     expect(cropBox({ x: 10, y: 100, width: 50, height: 20 }, 24, { width: 800, height: 600 })).toEqual({ x: 0, y: 76, width: 84, height: 68 })
     expect(cropBox({ x: 900, y: 100, width: 50, height: 20 }, 24, { width: 800, height: 600 })).toBeNull()
+  })
+})
+
+describe('centre', () => {
+  it('is the middle of a box, or the origin without one', () => {
+    expect(centre({ x: 10, y: 20, width: 30, height: 40 })).toEqual({ x: 25, y: 40 })
+    expect(centre(null)).toEqual({ x: 0, y: 0 })
   })
 })

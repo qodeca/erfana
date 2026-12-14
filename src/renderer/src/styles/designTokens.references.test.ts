@@ -175,7 +175,7 @@ function scanScript(source: Source): ScriptTokens {
  */
 const KNOWN_TOKEN_READERS = [
   'src/renderer/src/components/Dialog/CameraDialog.tsx',
-  'src/renderer/src/components/Dialog/PromptDialog.tsx',
+  'src/renderer/src/components/Dialog/PromptDialogBody.tsx',
   'src/renderer/src/components/Editor/MarkdownEditorPanel/components/EditorErrorBoundary.tsx',
   'src/renderer/src/providers/search/MonacoSearchProvider.ts',
   'src/renderer/src/utils/gitStatus.logic.ts',

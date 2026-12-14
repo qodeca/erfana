@@ -20,8 +20,11 @@ import type { PageWords } from './words'
 export interface OverlayActions {
   /** A pin or mark: open its threads. A stack pin names every pin merged into it (C-17); a mark's key names its words (I-13). */
   icon(key: string, element: Element, event: MouseEvent, members?: PinPlacement['members']): void
-  /** Pick `element`, with the Comment button's words if any. */
-  element(kind: 'open' | 'menu', element: Element, event: MouseEvent, words?: PageWords): void
+  /**
+   * Pick `element`, with the Comment button's words if any; `markKey` names
+   * the commented words a Select-mode click landed on (#509 M33).
+   */
+  element(kind: 'open' | 'menu', element: Element, event: MouseEvent, words?: PageWords, markKey?: string): void
 }
 
 /** What the pointer lights up across pins and marks (C-17 linked hover, I-13). */
@@ -75,17 +78,21 @@ export function linkedHover(hit: OverlayHit | null, marks: readonly MarkPlacemen
   return { pin: null, marks: new Set(marks.filter(mark => keys.has(mark.key))) }
 }
 
-/** One trusted primary click, or context menu, on what `hit` is. */
+/**
+ * One trusted primary click, or context menu, on what `hit` is. Marks and
+ * shields take clicks only in Select mode, where a left click and a right-click
+ * both open the Select menu (#509 D17): on commented words it names their mark,
+ * so the menu offers "Open thread" first (M33). A pin opens its threads.
+ */
 export function routeOverlayEvent(hit: OverlayHit, event: MouseEvent, act: OverlayActions): void {
   const primaryClick = event.type === 'click' && event.button === 0 && event.detail > 0
+  const menuClick = primaryClick || event.type === 'contextmenu'
   if (hit.kind === 'pin' && primaryClick) act.icon(hit.pin.key, hit.pin.element, event, hit.pin.members)
-  if (hit.kind === 'mark' && primaryClick) act.icon(hit.mark.markKey, hit.mark.element, event)
+  if (hit.kind === 'mark' && menuClick) act.element('menu', hit.mark.element, event, undefined, hit.mark.markKey)
   // The Comment button opens the window on its words (C-16).
   if (hit.kind === 'button' && primaryClick) act.element('open', hit.words.target, event, hit.words)
-  if (hit.kind !== 'shield') return
-  // A shield exists only in comment mode (`shieldsOf`).
-  if (primaryClick) act.element('open', hit.iframe, event)
-  if (event.type === 'contextmenu') act.element('menu', hit.iframe, event)
+  // A shield exists only in Select mode (`shieldsOf`).
+  if (hit.kind === 'shield' && menuClick) act.element('menu', hit.iframe, event)
 }
 
 /** The page element an overlay hit stands for. */

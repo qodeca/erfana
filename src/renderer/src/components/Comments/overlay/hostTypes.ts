@@ -16,6 +16,7 @@ import type {
   ThreadPlacement
 } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
+import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
 import type { ContextMenuItem } from '../../ContextMenu/ContextMenu'
 import type { CommentDrawerProps } from '../CommentDrawer'
 import type { ModeEscapeKey } from '../commentModeEscape'
@@ -79,6 +80,8 @@ export interface HostMenu {
   readonly target: HTMLElement | null
   /** The selected text, when the menu is about a selection (the prompt items and Copy selection read it). */
   readonly selectedText?: string
+  /** A Select-mode menu about a target: the target as the mode tab names it, drawn above the items (#509). */
+  readonly header?: string
 }
 
 /** Everything the preview draws for comments. */
@@ -98,6 +101,10 @@ export interface CommentOverlayHost {
   readonly window: CommentWindowProps | null
   readonly polite: string
   readonly assertive: string
+  /** Says a sentence in the tab's polite region (`comment-announce`): a prompt's "Sent {action} to {terminal}" (D33). */
+  readonly say: (text: string) => void
+  /** Where focus is while Select mode is on: the mode tab's words follow it (D20). */
+  readonly place: SelectModePlace
   /** C-13: where a step key landed, or that it had nowhere to go. */
   readonly stepSaid: string
   /** The target under the pointer or picked by key in comment mode. */

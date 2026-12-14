@@ -469,8 +469,22 @@ the app test that holds the shipping component to each row; a row without one is
 
 <section id="exceptions">
 <h2>Exceptions</h2>
-<p class="ds-muted">None recorded. A shipping dialog that departs from this card carries a
+<p class="ds-muted">A shipping dialog that departs from this card carries a
 <code>deviates:</code> marker at the site and gets a row here, naming the file.</p>
+<table>
+  <thead><tr><th>Where</th><th>The card</th><th>The dialog, and why</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Built-in browser, Select mode prompt dialog</td>
+      <td>One modal shell on <code>BaseDialog</code>: scrim, portal, focus trap, <code>aria-modal</code>, an overlay-stack entry.</td>
+      <td>Non-modal and in the panel, over the page's still image: <code>role="dialog"</code> with no <code>aria-modal</code>,
+        no trap, no portal or scrim, no overlay-stack entry. The terminal stays reachable while it is open, so an Esc typed
+        there never closes it; Tab past either end goes to the tab's toolbar, and F6 brings focus back (#509, plan D9).
+        It shares the body (<code>PromptDialogBody</code>), the header classes and the buttons with the modal prompt dialog.
+        See <code>SelectPromptDialog.tsx</code>.</td>
+    </tr>
+  </tbody>
+</table>
 </section>
 </main>
 </body>

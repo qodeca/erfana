@@ -83,7 +83,7 @@ interface FakeWindow {
   bounds: unknown
 }
 
-const PAIR = { ink: '#161312', paper: '#ffffff' }
+const PAIR = { line: '#7680ff', fill: '#33a0a8ff' }
 
 function open() {
   const parent = new EventEmitter()
@@ -133,18 +133,37 @@ describe('openBandWindow', () => {
     expect(window.children.every((v) => !v.visible)).toBe(true)
   })
 
+  it('#507 the fill view sits beneath the lines and takes the ARGB fill', () => {
+    const { surface, window } = open()
+    const strips = bandStrips({ x: 10, y: 10, width: 20, height: 20 }, { width: 100, height: 100 })
+    surface.draw({ x: 0, y: 0, width: 100, height: 100 }, strips, PAIR)
+    // The first child view added is drawn beneath the ones added after it.
+    expect(strips[0].tone).toBe('fill')
+    expect(window.children[0].colour).toBe('#33a0a8ff')
+    expect(window.children[0].bounds).toEqual({ x: 10, y: 10, width: 20, height: 20 })
+    expect(window.children.slice(1).map((v) => v.colour)).toEqual(Array(4).fill('#7680ff'))
+  })
+
+  it('#507 with no fill colour (forced colours) the fill view stays hidden and the lines draw', () => {
+    const { surface, window } = open()
+    const strips = bandStrips({ x: 10, y: 10, width: 20, height: 20 }, { width: 100, height: 100 })
+    surface.draw({ x: 0, y: 0, width: 100, height: 100 }, strips, { line: '#0078d7', fill: null })
+    expect(window.children.map((v) => v.visible)).toEqual([false, true, true, true, true])
+    expect(window.children.slice(1).map((v) => v.colour)).toEqual(Array(4).fill('#0078d7'))
+  })
+
   it('draws each strip in its tone, hides unused slots, moves only when the bounds change, and shows without focus', () => {
     const { surface, window } = open()
     const strips = bandStrips({ x: 10, y: 10, width: 20, height: 20 }, { width: 100, height: 100 })
     surface.draw({ x: 5, y: 6, width: 100, height: 100 }, strips, PAIR)
     expect(window.bounds).toEqual({ x: 5, y: 6, width: 100, height: 100 })
-    expect(window.children.map((v) => v.colour)).toEqual([...Array(4).fill(PAIR.ink), ...Array(4).fill(PAIR.paper)])
+    expect(window.children.map((v) => v.colour)).toEqual([PAIR.fill, ...Array(4).fill(PAIR.line)])
     expect(window.children.map((v) => v.bounds)).toEqual(strips.map((s) => s.rect))
     expect(window.visible).toBe(true)
     surface.draw({ x: 5, y: 6, width: 100, height: 100 }, strips.slice(0, 2), PAIR)
     expect(window.calls.filter((c) => c === 'setBounds')).toHaveLength(1)
     expect(window.calls.filter((c) => c === 'showInactive')).toHaveLength(1)
-    expect(window.children.map((v) => v.visible)).toEqual([true, true, false, false, false, false, false, false])
+    expect(window.children.map((v) => v.visible)).toEqual([true, true, false, false, false])
     surface.draw({ x: 7, y: 6, width: 100, height: 100 }, strips, PAIR)
     expect(window.calls.filter((c) => c === 'setBounds')).toHaveLength(2)
     surface.hide()

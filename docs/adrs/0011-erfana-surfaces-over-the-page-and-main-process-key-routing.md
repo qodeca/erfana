@@ -1,6 +1,6 @@
 # ADR 0011: Erfana surfaces around and over the page view, and key routing in the main process
 
-- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 7 amended 2026-11-03 for the engine-probe results of commit 8 (native page dialogs in v1, owner decision Q6); decision 6 amended 2026-11-26 for Phone and Tablet device mode (#499)
+- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 7 amended 2026-11-03 for the engine-probe results of commit 8 (native page dialogs in v1, owner decision Q6); decision 6 amended 2026-11-26 for Phone and Tablet device mode (#499); **decisions 1, 5 and 10 amended 2026-12-13** (owner, #507/#508): zones are toolbar, page area and status bar – see [Amended 2026-12-13](#amended-2026-12-13-by-507508-zones-are-toolbar-page-area-and-status-bar)
 - **Date**: 2026-11-03
 - **Deciders**: Marcin Obel (owner), Claude Code
 - **Related**: [spec 025](../../specs/spec-t4-025-built-in-browser/requirements/02-requirements.md) 025-FR-011, 025-FR-012, 025-FR-014, 025-FR-019, 025-FR-030, 025-FR-031, 025-FR-047 to 025-FR-054, 025-FR-057, 025-FR-058, 025-FR-065 · [design note](../designs/browser/README.md) § Anatomy, § Key-routing states made visible · [Layering card](../design-system/system/foundations/layering.html) · [ADR 0007](./0007-pick-overlay-engine-drawn-through-cdp.md) · [ADR 0008](./0008-freeze-with-debugger-pause-after-capture.md) · [solution design](../../specs/spec-t4-025-built-in-browser/architecture/001-solution-design.md) § 4, § 7
@@ -37,6 +37,20 @@ While the page has focus, keys go to the page's process; 025-FR-047 to 025-FR-05
 14. **Reserved keys** (tab switching, focus-panel shortcuts, F6) are forwarded to the renderer as named actions. A probe in commit 8 checks whether Tab from the page's last focusable element leaves the view; F6 is the documented route either way (tooltip and user guide).
 15. **Esc in full screen or pointer lock** exits it and is consumed.
 16. **Mouse.** `before-mouse-event` applies the 500 ms click guard after a row shift (press and its release dropped; in pick mode the note "The page moved – click again"). The **first-click rule** applies only when keyboard focus came from **outside the browser tab** (the renderer reports where focus came from), never from the tab's own toolbar; a click it drops shows the same note. The popup blocker's activation tracker counts only presses the page actually received.
+
+## Amended 2026-12-13 by #507/#508: zones are toolbar, page area and status bar
+
+**Found.** The browser toolbar carried text and statuses (the pick label, banner, chips, the preset name and the scale), which made it busy and unlike the app's other icon-only toolbars. #508 moves them to a status bar and #507 and #509 replace the pick panel with the shared Select menu and dialog.
+
+**Decision 1 (zones) now reads.** **Toolbar** – Erfana DOM only: the navigation row and the pick row, which now hold icon buttons and the address field and form one `role="toolbar"` with a roving tabindex (one Tab stop) – then the find row and the strip rows, unchanged. **Page area** – the native view inside its frame, which is now a 2px dashed violet line while Select mode is on (dotted while focus is outside the tab), so it differs from the solid Focus card ring. **Status bar** – a new Erfana DOM zone at the bottom, `.erf-status-bar` at `--header-height` (the Status bar card), always shown and empty at full height when there is nothing to show, so the page never jumps. The page area is that much shorter, and the Phone and Tablet fit scale of decision 6 uses the shorter area. Over the page area, still only a still image.
+
+**Decision 5 (the pick row is always reserved)** stands for the pick row, which keeps the Select mode toggle and the width button. The "1 site request waiting" text of decision 4 is now an item of the status bar. The status bar holds the Select mode label, notes and errors, the hover label, "Capturing…" and "Page paused", the held-requests count, the width preset, the scale, "Width only", the zoom and "Pop-up blocked" (spec 025-FR-065); it measures its own width and drops items in a fixed order rather than at fixed breakpoints.
+
+**Keys.** The status bar's two buttons (zoom, pop-up blocked) sit in one `role="toolbar"` named "Browser status", one Tab stop while it holds a button and none otherwise. **F6** reaches it: the cycle is now toolbar, strip, find row, page, then the status bar while it holds a button, and wraps (`data-brw-zone="status"`, `useBrowserKeys.ts`). Tab from inside the page does not reach it, because the page's native view owns Tab while it has focus (recorded in technical debt). A focused item that goes away sends focus to the address field.
+
+**Decision 10 (focus rules) for the dialog.** The browser's prompt dialog is the shared dialog body hosted **in the panel and not modal**, as the earlier instruction dialog was drawn: the tab's other zones are no longer `inert` while it is open. Tab past its last control moves to the toolbar, F6 takes the dialog into the cycle in the page's place, and Esc with focus on a toolbar button returns to the dialog. It draws over the still image, registers no overlay-stack entry and no occluder. The menu is the shared `ContextMenu`; while it is open a click on the page or the toolbar closes it.
+
+**Esc and tooltips.** In Select mode one Esc with a focus-shown toolbar tooltip hides the tooltip and acts in the same press; outside Select mode the first Esc only hides it (025-FR-051).
 
 ## Consequences
 

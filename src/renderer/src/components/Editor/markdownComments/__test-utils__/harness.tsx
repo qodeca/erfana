@@ -8,6 +8,9 @@
  */
 import { useState } from 'react'
 import { vi, type Mock } from 'vitest'
+import { screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { TEST_IDS } from '../../../../constants/testids'
 import type { CommentFileView, CommentThreadView } from '../../../../../../shared/ipc/comment-common-schema'
 import type { ThreadPlacement } from '../../../../../../shared/ipc/file-comment-schema'
 import type { CommentIdentitySettings } from '../../../../../../shared/ipc/global-settings-schema'
@@ -16,12 +19,25 @@ import { usePreviewCommentStore, commentDrafts } from '../../../../stores/usePre
 import { useProjectStore } from '../../../../stores/useProjectStore'
 import { globalSettings } from '../../../../test-utils/globalSettings'
 import { DialogProvider } from '../../../Dialog'
+import { DialogManager } from '../../../Dialog/DialogManager'
 import { ToastProvider } from '../../../Toast/ToastContext'
 import { MarkdownPreview } from '../../MarkdownPreview'
 import type { ViewMode } from '../../MarkdownEditorPanel/types'
 import { useMarkdownComments, type UseMarkdownCommentsOptions } from '../useMarkdownComments'
 import { SearchBar } from '../../../Search'
 import type { SearchProvider } from '../../../../providers/search'
+
+/**
+ * Select mode's way to a new comment (#509 D17): a click on the block opens
+ * the Select menu, and its "Add comment" item opens the window.
+ *
+ * @param user - The test's user.
+ * @param block - The block to comment on; Select mode must be on.
+ */
+export async function addCommentOn(user: UserEvent, block: HTMLElement): Promise<void> {
+  await user.click(block)
+  await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
+}
 
 export const PANEL_ID = 'editor-notes'
 export const FILE_PATH = '/project/notes.md'
@@ -144,6 +160,8 @@ export interface HarnessProps {
   readonly panelApi?: UseMarkdownCommentsOptions['panelApi']
   /** Mount the real Find bar, as the preview pane does (it opens from the search store). */
   readonly withFind?: boolean
+  /** dockview's active panel is this one (the mode shortcuts' gate; leaving it ends Select mode, #507 D23). */
+  readonly isActivePanel?: boolean
 }
 
 /** Enough provider for the Find bar to open and close: these tests never search. */
@@ -157,7 +175,7 @@ const NO_SEARCH = {
 } as unknown as SearchProvider
 
 /** The panel, reduced: tools, band, and the pane with the preview and the overlay. */
-export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, onFileWritten, isVisible = true, panelApi, withFind = false }: HarnessProps): React.JSX.Element {
+export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, onFileWritten, isVisible = true, panelApi, withFind = false, isActivePanel = true }: HarnessProps): React.JSX.Element {
   const [editorRef] = useState(() => ({ current: null }))
   const comments = useMarkdownComments({
     panelId: PANEL_ID,
@@ -166,7 +184,7 @@ export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, 
     viewMode,
     setViewMode: onViewMode,
     editorRef,
-    isActivePanel: true,
+    isActivePanel,
     isVisible,
     ...(panelApi === undefined ? {} : { panelApi }),
     ...(onFileWritten === undefined ? {} : { onFileWritten })
@@ -187,6 +205,8 @@ export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, 
         </div>
       )}
       </div>
+      {/* The prompt dialogs a Select-menu item opens (#509 F9). */}
+      <DialogManager />
       </DialogProvider>
     </ToastProvider>
   )

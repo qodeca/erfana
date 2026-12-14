@@ -109,7 +109,7 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(targetNounOf(adapter, row)).toBe('row 2')
     expect(spokenTarget(row, adapter, [], null)).toBe('Row 2, line 6: “Piotr Load test Fri”.')
     expect(MD_SURFACE_COPY.iconName(1, targetNounOf(adapter, row), 6)).toBe('1 comment on row 2, line 6. Open.')
-    expect(MD_SURFACE_COPY.modeTab({ noun: targetNounOf(adapter, row), line: 6 })).toBe('Comment mode · Row 2, line 6 · Esc to leave')
+    expect(MD_SURFACE_COPY.modeTab({ noun: targetNounOf(adapter, row), line: 6 })).toBe('Select mode · Row 2, line 6 · Esc to leave')
   })
 
   it('024-AC-008 C-03 W-07 "Comment on the whole {parent}" names the row holding a cell by its place', () => {

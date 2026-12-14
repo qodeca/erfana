@@ -237,9 +237,10 @@ describe('pick mode keys', () => {
     contents.press(keyDown('ArrowUp'))
     contents.press(keyDown('ArrowDown', ['alt']))
     expect(refine.mock.calls).toEqual([['parent'], ['child']])
-    // Enter with nothing highlighted: the note, and no capture.
+    // Enter with nothing highlighted: main seeds the keyboard start target, and no capture yet (plan D29).
     contents.press(keyDown('Enter'))
-    expect(events.pick).toHaveBeenLastCalledWith({ tabId: TAB, kind: 'note', note: 'moveTheMouse' })
+    expect(onEffect).toHaveBeenLastCalledWith({ type: 'seedThenConfirm' })
+    expect(onEffect).not.toHaveBeenCalledWith({ type: 'startCapture' })
     expect(contents.press(keyDown('Escape')).down).toBe(true)
     expect(input.state().pick).toBe(false)
     expect(events.pick).toHaveBeenLastCalledWith({ tabId: TAB, kind: 'mode', on: false })
@@ -263,13 +264,13 @@ describe('pick mode keys', () => {
     expect(onEffect).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'notice' }))
   })
 
-  it('confirms with the second Cmd+E only when something is highlighted (the capture goes to the pick pipeline)', () => {
+  it('the second Cmd+E seeds the start target with nothing highlighted, and confirms the highlighted element (the capture goes to the pick pipeline)', () => {
     startPick()
     contents.press(keyDown('e', ['meta']))
-    expect(events.pick).toHaveBeenLastCalledWith({ tabId: TAB, kind: 'note', note: 'moveTheMouse' })
+    expect(onEffect).toHaveBeenLastCalledWith({ type: 'seedThenConfirm' })
     input.dispatch({ type: 'hover', element: true })
     contents.press(keyDown('e', ['meta']))
-    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture', freeze: true })
+    expect(onEffect).toHaveBeenLastCalledWith({ type: 'startCapture' })
   })
 })
 
@@ -286,9 +287,8 @@ describe('menu and dialog open and close (S-28)', () => {
     input.dispatch({ type: 'captureReady' })
     expect(onSurface.mock.calls).toEqual([[true]])
     input.dispatch({ type: 'dialogOpen' })
-    input.dispatch({ type: 'dialogBack' })
     expect(onSurface.mock.calls).toEqual([[true]])
-    input.dispatch({ type: 'menuClose', reason: 'esc' })
+    input.dispatch({ type: 'dialogClose' })
     expect(onSurface.mock.calls).toEqual([[true], [false]])
   })
 })
@@ -322,7 +322,7 @@ describe('focus and the first-click rule', () => {
     contents.emit('focus')
 
     expect(contents.click()).toEqual({ down: true, up: true })
-    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture', freeze: false })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
   })
 
   it('025-AC-062 with keyboard focus returning from outside, the first click only focuses', () => {
@@ -335,7 +335,7 @@ describe('focus and the first-click rule', () => {
     contents.click()
     expect(onEffect).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'startCapture' }))
     contents.click()
-    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture', freeze: false })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
   })
 
   it('applies no first-click rule when focus came from the tab\'s own toolbar', () => {
@@ -345,7 +345,7 @@ describe('focus and the first-click rule', () => {
     contents.emit('blur')
     expect(input.state().focus).toBe('toolbar')
     contents.click()
-    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture', freeze: false })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
   })
 
   it('takes the renderer\'s word that focus came from the toolbar', () => {
@@ -393,7 +393,7 @@ describe('focus and the first-click rule', () => {
     input.dispatch({ type: 'captureReady' })
     expect(input.state()).toMatchObject({ focus: 'page', surface: 'menu' })
     // The still image covers the page: the view leaves the window and its keyboard goes to Erfana's own window
-    // (`BrowserTab.keepKeyboardInWindow`) before the renderer's toolbar report arrives.
+    // (`page/TabPageFocus.ts`) before the renderer's toolbar report arrives.
     inWindow = false
     contents.focused = false
     contents.emit('blur')
@@ -427,6 +427,38 @@ describe('focus and the first-click rule', () => {
     contents.emit('blur')
     expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
     expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('a focused page taken out of its window with no pick surface open asks for focus back once shown; still in its window, or under a pick panel, it does not', () => {
+    let inWindow = true
+    const refocusWhenShown = vi.fn()
+    input = make('darwin', { pageInWindow: () => inWindow, refocusWhenShown })
+    loadAndFocus()
+    // Still in its window: the page's own blur, focus leaving the tab.
+    contents.focused = false
+    contents.emit('blur')
+    expect(refocusWhenShown).not.toHaveBeenCalled()
+    // A toast with no room beside the page, or a dialog, takes the focused page out of its window.
+    contents.focused = true
+    contents.emit('focus')
+    inWindow = false
+    contents.focused = false
+    contents.emit('blur')
+    expect(refocusWhenShown).toHaveBeenCalledTimes(1)
+    expect(input.state().focus).toBe('out')
+    // Under an open pick panel the panel's own close decides where focus goes.
+    inWindow = true
+    contents.focused = true
+    contents.emit('focus')
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    inWindow = false
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    expect(refocusWhenShown).toHaveBeenCalledTimes(1)
   })
 
   it('routes the blur of a document that committed with no focus hand-over (macOS), and of a page with no main frame', () => {

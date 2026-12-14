@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The built-in browser's pick-and-send channels (spec 025, solution design
- * § 8, commits 14–15): `browser-tab:pickMode` (the **Pick element** button),
- * `refine` (Up, Down, **Parent element**, **Child element**, a name in the
- * ancestor path), `closePick` (the menu or dialog closed, or a send
+ * § 8, commits 14–15): `browser-tab:pickMode` (the Select mode toggle),
+ * `closePick` (the menu or dialog closed, or a send
  * succeeded), `writeCapture` (the shell guard, then the capture files),
  * `discardCaptureFiles` (the terminal write failed after the files were
- * written) and `targetStatus` (the toolbar's target). Commit 19 adds
- * `pickSurface` (the held capture moved between the panel and the dialog)
+ * written) and `targetStatus` (the target terminal's foreground; with
+ * `atSend`, the read a preview send makes right before it writes). Commit 19 adds
+ * `pickSurface` (the held capture moved from the Select menu to the dialog)
  * and `still` (the page as a still image for a surface over the page area,
  * ADR 0011). Pick events go back as `browser-tab:pick`, to the owning window
  * only.
@@ -24,7 +24,6 @@ import {
   ClosePickRequestSchema,
   DiscardCaptureFilesRequestSchema,
   PickModeRequestSchema,
-  RefineRequestSchema,
   TargetStatusRequestSchema,
   WriteCaptureRequestSchema,
   type TargetStatusResponse,
@@ -49,7 +48,7 @@ import { createTabGate, guarded, resolveWindowId as defaultResolveWindowId, type
 
 export interface BrowserTabPickHandlerDeps {
   readonly tabs: Pick<BrowserTabService, 'tabOf' | 'inputFor'>
-  readonly picks: Pick<BrowserPicks, 'forTab' | 'writeCapture' | 'discardCaptureFiles' | 'targetStatus'>
+  readonly picks: Pick<BrowserPicks, 'forTab' | 'writeCapture' | 'discardCaptureFiles' | 'targetStatus' | 'targetStatusAtSend'>
   readonly isTrustedSender?: (event: IpcMainInvokeEvent) => boolean
   /** The sender's window id; defaults to `BrowserWindow.fromWebContents`. */
   readonly resolveWindowId?: (event: IpcMainInvokeEvent) => number | null
@@ -60,7 +59,6 @@ const C = BROWSER_TAB_CHANNELS
 /** Every channel this module registers, for tests and the unregister function. */
 export const BROWSER_TAB_PICK_CHANNELS = [
   C.pickMode,
-  C.refine,
   C.closePick,
   C.pickSurface,
   C.still,
@@ -104,15 +102,6 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
     })
   })
 
-  registerHandle(C.refine, (event, arg: unknown): PickActionResponse => {
-    const accepted = acceptPick(C.refine, event, RefineRequestSchema, arg)
-    if (accepted === null || accepted.pick.capture?.id !== accepted.data.captureId) return NO
-    return guarded(C.refine, NO, () => {
-      accepted.pick.refine(accepted.data.move)
-      return { ok: true }
-    })
-  })
-
   registerHandle(C.closePick, (event, arg: unknown): PickActionResponse => {
     const accepted = acceptPick(C.closePick, event, ClosePickRequestSchema, arg)
     if (accepted === null) return NO
@@ -125,7 +114,8 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
     return guarded(C.pickSurface, NO, () => {
       const input = deps.tabs.inputFor(accepted.tab)
       if (input === null) return NO
-      input.dispatch({ type: accepted.data.surface === 'dialog' ? 'dialogOpen' : 'dialogBack' })
+      // The schema admits only `dialog`: the Select menu has no way back from the dialog (#509).
+      input.dispatch({ type: 'dialogOpen' })
       return { ok: true }
     })
   })
@@ -163,11 +153,19 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
     }
   })
 
-  registerHandle(C.targetStatus, (event, arg: unknown): TargetStatusResponse => {
+  registerHandle(C.targetStatus, async (event, arg: unknown): Promise<TargetStatusResponse> => {
     const fallback: TargetStatusResponse = { kind: 'unknown', process: null, fresh: false }
     const accepted = accept(C.targetStatus, event, TargetStatusRequestSchema, arg)
     if (accepted === null) return fallback
-    return guarded(C.targetStatus, fallback, () => deps.picks.targetStatus(event.sender.id, accepted.data.terminalId))
+    const { terminalId, atSend } = accepted.data
+    if (atSend !== true) return guarded(C.targetStatus, fallback, () => deps.picks.targetStatus(event.sender.id, terminalId))
+    // A preview send re-reads the foreground right before it writes (QG-7 SEC-1).
+    try {
+      return await deps.picks.targetStatusAtSend(event.sender.id, terminalId)
+    } catch (error) {
+      logger.error('Browser tab request failed', redactedLogError(error), { channel: C.targetStatus })
+      return fallback
+    }
   })
 
   return () => {

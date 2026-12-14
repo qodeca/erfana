@@ -27,7 +27,7 @@ vi.mock('../../../services/browser/browserViewBounds', () => ({
 vi.mock('../../../services/preview/OverlayGuardService', () => ({
   getOverlayGuard: () => ({ visiblePanelId: () => guard.visible })
 }))
-vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn() } }))
+vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
 
 import { useBrowserPageFocus } from './useBrowserPageFocus'
 import { logger } from '../../../utils/logger'
@@ -49,6 +49,63 @@ describe('useBrowserPageFocus', () => {
     )
     await act(async () => result.current())
     expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+  })
+
+  it('sends a request for the editor tab on screen at once while its page is covered: main keeps it until the page shows', async () => {
+    // The guard shows no page: the Select menu's still image covers it, or the menu is closing.
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+    // Not kept here as well: main's show gives the focus, not a second request.
+    await act(async () => applied.listener?.(TAB, true))
+    expect(calls).toHaveLength(2)
+  })
+
+  it('does not send the request when focus moved on to another element before it went out (a click outside the menu on the terminal)', async () => {
+    const terminal = document.createElement('textarea')
+    document.body.appendChild(terminal)
+    gateway.focusOrigin.mockImplementationOnce(async (tabId: string, from: string) => {
+      calls.push(`origin:${tabId}:${from}`)
+      terminal.focus()
+    })
+    const onFocused = vi.fn()
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true, onFocused })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`])
+    expect(onFocused).not.toHaveBeenCalled()
+    expect(logger.warn).not.toHaveBeenCalled()
+    terminal.remove()
+  })
+
+  it('sends the request when the element focused at the request went and focus fell to the body (the menu closed)', async () => {
+    const item = document.createElement('button')
+    document.body.appendChild(item)
+    item.focus()
+    gateway.focusOrigin.mockImplementationOnce(async (tabId: string, from: string) => {
+      calls.push(`origin:${tabId}:${from}`)
+      item.remove()
+    })
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: true })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+  })
+
+  it('does not send a request for an editor tab that is not on screen, nor for a covered Erfana page', async () => {
+    const hidden = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null, onScreen: false })
+    )
+    await act(async () => hidden.result.current())
+    const erfana = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: 'loadError', onScreen: true })
+    )
+    await act(async () => erfana.result.current())
+    expect(calls).toEqual([])
   })
 
   it('waits for main to report the page shown, when asked to', async () => {
@@ -110,6 +167,62 @@ describe('useBrowserPageFocus', () => {
     expect(onFocused).toHaveBeenCalledTimes(1)
     await act(async () => applied.listener?.(TAB, true))
     expect(onFocused).toHaveBeenCalledTimes(2)
+  })
+
+  describe('a dropped request leaves one line (ids and flags only)', () => {
+    const DROPPED = 'Browser tab page focus request dropped'
+
+    it('logs a plain request for a page that is not shown, naming whether the panel was', () => {
+      const { result } = renderHook(() =>
+        useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null })
+      )
+      act(() => result.current())
+      expect(logger.info).toHaveBeenCalledTimes(1)
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: TAB, reason: 'not-shown', panelShown: false, erfanaPage: null })
+    })
+
+    it('logs a plain request while an Erfana page holds the shown panel', () => {
+      guard.visible = PANEL
+      const { result } = renderHook(() =>
+        useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: 'loadError' })
+      )
+      act(() => result.current())
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: TAB, reason: 'not-shown', panelShown: true, erfanaPage: 'loadError' })
+    })
+
+    it('does not log a waiting request, a sent one, or a request without a tab', async () => {
+      const none = renderHook(() =>
+        useBrowserPageFocus({ panelId: PANEL, tabId: null, erfanaPage: null })
+      )
+      act(() => none.result.current())
+      const { result, rerender } = renderHook(
+        (props: { page: string | null }) =>
+          useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: props.page }),
+        { initialProps: { page: 'empty' as string | null } }
+      )
+      act(() => result.current(true))
+      guard.visible = PANEL
+      rerender({ page: null })
+      await act(async () => result.current())
+      expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+      expect(logger.info).not.toHaveBeenCalled()
+    })
+
+    it('logs a waiting request an Erfana page took over, once, and nothing when none was waiting', () => {
+      const { result, rerender } = renderHook(
+        (props: { page: string | null }) =>
+          useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: props.page }),
+        { initialProps: { page: 'empty' as string | null } }
+      )
+      rerender({ page: 'certificate' })
+      expect(logger.info).not.toHaveBeenCalled()
+      rerender({ page: 'empty' })
+      act(() => result.current(true))
+      rerender({ page: 'loadError' })
+      rerender({ page: 'certificate' })
+      expect(logger.info).toHaveBeenCalledTimes(1)
+      expect(logger.info).toHaveBeenCalledWith(DROPPED, { tabId: TAB, reason: 'erfana-page', erfanaPage: 'loadError' })
+    })
   })
 
   it('does not call onFocused when main refused the focus', async () => {

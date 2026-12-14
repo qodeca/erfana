@@ -11,7 +11,7 @@
  * | Edit | **Copy**, **Paste**, **Select all** | Copy with a text selection; Paste in an editable field; Select all always |
  * | Link | **Open link in new tab**, **Open link in system browser**, **Copy link address** | On a link; the first only for an `http`/`https` link (the `contextMenuLink` source) |
  * | Image | **Copy image**, **Open image in new tab** | On an image; the second only for an `http`/`https` image |
- * | Pick | **Pick this element** | Browser tabs with pick wired (never in a popup) |
+ * | Pick | **Select this element** | Browser tabs with pick wired (never in a popup) |
  * | DevTools | **Inspect** | Always |
  *
  * Pure: the caller passes the parameters it read.
@@ -33,7 +33,7 @@ export interface MenuParams {
 export interface MenuContext {
   readonly canGoBack: boolean
   readonly canGoForward: boolean
-  /** Whether **Pick this element** is offered (a browser tab with pick wired). */
+  /** Whether **Select this element** is offered (a browser tab with pick wired). */
   readonly canPick: boolean
 }
 

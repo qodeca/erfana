@@ -13,7 +13,7 @@
  *   {@link ANCHOR_CHECK_MIN_MS}. Only while something is shown or comment mode
  *   is on – a page with no pins pays nothing. Its `version` counts the page's
  *   DOM changes, so pin elements are re-resolved only after one.
- * - {@link CursorSheet}: the crosshair cursor in comment mode, through a
+ * - {@link CursorSheet}: the default arrow cursor in Select mode (#507), through a
  *   constructable sheet on the document (a page CSP cannot block it). The
  *   sheet is in `document.adoptedStyleSheets`, where the page can read,
  *   edit or drop it – accepted: it is cosmetic, and the overlay never relies
@@ -23,7 +23,7 @@
  *   user input.
  */
 import { ANCHOR_CHECK_MIN_MS, RENDER_FALLBACK_MS, RESTORE_BUDGET_MS } from './constants'
-import { CROSSHAIR_CSS } from './overlayStyles'
+import { DEFAULT_CURSOR_CSS } from './overlayStyles'
 
 /** Coalesces render requests to one per animation frame. */
 export class RenderScheduler {
@@ -166,7 +166,7 @@ export class PageWatch {
   }
 }
 
-/** The crosshair cursor over the whole page in comment mode. */
+/** The default arrow cursor over the whole page in Select mode, links included (#507). */
 export class CursorSheet {
   private sheet: CSSStyleSheet | null = null
 
@@ -179,7 +179,7 @@ export class CursorSheet {
     if (View === null) return
     if (on && this.sheet === null) {
       const sheet = new View.CSSStyleSheet()
-      sheet.replaceSync(CROSSHAIR_CSS)
+      sheet.replaceSync(DEFAULT_CURSOR_CSS)
       this.sheet = sheet
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
     } else if (!on && this.sheet !== null) {

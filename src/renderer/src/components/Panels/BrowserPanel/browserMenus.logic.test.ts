@@ -1,10 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
-import { canZoom, contextActionShortcut, drawnPercent, findCount, fitPercent, linkHeader, pageMenuEntries, widthPresetItems } from './browserMenus.logic'
+import {
+  canZoom,
+  CONTEXT_ACTION_LABELS,
+  contextActionShortcut,
+  drawnPercent,
+  findCount,
+  fitPercent,
+  linkHeader,
+  pageMenuEntries,
+  pageViewPointInWindow,
+  widthPresetItems
+} from './browserMenus.logic'
 import { presetChange, WIDTH_PRESET_IDS, type WidthPresetId } from '../../../../../shared/browser/widthPresets'
 
 describe('browserMenus.logic', () => {
+  it('pageViewPointInWindow: a page view narrower than the area is centred in it; one as wide or wider fills it (plan D12)', () => {
+    const area = { left: 100, top: 50, width: 600 }
+    expect(pageViewPointInWindow({ x: 40, y: 30 }, area, 390)).toEqual({ x: 100 + 105 + 40, y: 80 })
+    expect(pageViewPointInWindow({ x: 40, y: 30 }, area, 599)).toEqual({ x: 140.5, y: 80 })
+    expect(pageViewPointInWindow({ x: 40, y: 30 }, area, 600)).toEqual({ x: 140, y: 80 })
+    expect(pageViewPointInWindow({ x: 40, y: 30 }, area, 1024)).toEqual({ x: 140, y: 80 })
+    expect(pageViewPointInWindow({ x: 0, y: 0 }, area, 0)).toEqual({ x: 400, y: 50 })
+  })
+
   it('#497 fitPercent: whole percent within 1–99 while scaled, null at scale 1 or without one', () => {
     expect(fitPercent(0.7234)).toBe(72)
     expect(fitPercent(0.999)).toBe(99)
@@ -20,7 +40,12 @@ describe('browserMenus.logic', () => {
     expect(drawnPercent({ zoomPercent: 125, fitScale: 0.5 })).toBe(62.5)
   })
 
-  it('hints the page menu keys per platform; Pick this element has none', () => {
+  it('names the page menu pick item in Select mode words (#507)', () => {
+    expect(CONTEXT_ACTION_LABELS.pickThisElement).toBe('Select this element')
+    expect(Object.values(CONTEXT_ACTION_LABELS).some((label) => /\bpick\b/i.test(label))).toBe(false)
+  })
+
+  it('hints the page menu keys per platform; Select this element has none', () => {
     expect(contextActionShortcut('back', true)).toBe('⌘[')
     expect(contextActionShortcut('back', false)).toBe('Alt+←')
     expect(contextActionShortcut('forward', false)).toBe('Alt+→')

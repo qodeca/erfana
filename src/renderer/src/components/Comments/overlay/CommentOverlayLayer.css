@@ -6,8 +6,9 @@
  * its icons do – so the preview under it scrolls, selects and clicks as before.
  *
  * Tokens only; `border-radius: 0` (root CLAUDE.md § Design system). The
- * outline is the Focus card's one ring (differences table D-06), drawn as a
- * box so the content itself is never restyled.
+ * outline is the Select mode outline (issue #507) – a violet-active line with
+ * a muted fill, the same look as the browser and the HTML preview – drawn as
+ * a box so the content itself is never restyled.
  */
 
 .erf-comment-host {
@@ -18,11 +19,14 @@
   z-index: var(--z-dropdown);
 }
 
-/* Comment mode: the preview reads as a picking surface. An outline drawn
+/* Select mode: the preview reads as a picking surface. An outline drawn
    inward, not a box shadow: forced colours drop shadows, and the frame must
-   stay (the HTML frame is a border, D-67). */
+   stay (the HTML frame is a border, D-67). The violet-active line of the
+   Select outline, with no fill: the content under it is never tinted (#507). */
+/* deviates: docs/design-system/system/foundations/focus.html – the Select mode frame takes the
+   violet-active line of the Select outline, not the focus ring's colour (issue #507). */
 .erf-comment-host--mode {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline: var(--border-width-thick) solid var(--color-brand-violet-active);
   outline-offset: calc(var(--border-width-thick) * -1);
 }
 
@@ -36,7 +40,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  background-color: var(--color-border-focus);
+  background-color: var(--color-brand-violet-active);
   color: var(--color-bg-primary);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -66,10 +70,15 @@
   border-radius: 0;
 }
 
+/* The Select mode outline (#507): a 2px violet-active line just outside the target's box, with the muted
+   violet fill on this overlay box only – never on the mode frame or the content. */
+/* deviates: docs/design-system/system/foundations/focus.html – the Select mode outline is a violet-active
+   line with a muted fill, not the focus ring: it marks the element Select mode acts on (issue #507). */
 .erf-comment-host__outline {
   position: absolute;
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
+  outline: var(--border-width-thick) solid var(--color-brand-violet-active);
+  outline-offset: 0;
+  background-color: var(--color-brand-violet-muted);
   border-radius: 0;
 }
 
@@ -180,10 +189,10 @@
   outline-offset: var(--space-1);
 }
 
-/* Comment mode: the preview reads as a picking surface (I-19), as the HTML page does. */
+/* Select mode: the default arrow over the preview content, links included (#507), as the HTML page does. */
 .erf-comment-host-pane--mode > .markdown-preview,
 .erf-comment-host-pane--mode > .markdown-preview * {
-  cursor: crosshair;
+  cursor: default;
 }
 
 /* C-17: the pointer on marked words – a hand over the pane (its title names the author). */
@@ -310,6 +319,16 @@
 }
 
 @media (forced-colors: active) {
+  /* The Select outline takes Highlight and drops its fill, as in the browser and the HTML preview (#507). */
+  .erf-comment-host__outline {
+    outline-color: Highlight;
+    background-color: transparent;
+  }
+
+  .erf-comment-host--mode {
+    outline-color: Highlight;
+  }
+
   ::highlight(erf-comment),
   ::highlight(erf-comment-active) {
     background-color: Mark;

@@ -19,7 +19,7 @@ import { ErrorCode } from '../../../../../shared/errors'
 import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', ''].join('\n')
 
@@ -46,7 +46,7 @@ function dockClean(): () => void {
 async function saveNewComment(): Promise<void> {
   const user = userEvent.setup()
   await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
-  await user.click(paragraph())
+  await addCommentOn(user, paragraph())
   await user.type(await screen.findByTestId('comment-new-field'), 'Tighten this')
   await user.click(screen.getByTestId('comment-save'))
 }

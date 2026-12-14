@@ -43,6 +43,7 @@ const CHROME_CSS: Record<string, string> = {
 }
 const THEME_TS = read('src/main/services/preview/comments/commentOverlayTheme.ts')
 const OVERLAY_TS = read('src/preload/previewPageComments/overlayStyles.ts')
+const STATE_TS = read('src/preload/previewPageComments/state.ts')
 
 const withoutComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -161,13 +162,41 @@ describe('R-012 comments tokens', () => {
       'space1',
       'space2',
       'space4',
-      'leading'
+      'leading',
+      'select',
+      'selectFill'
     ])('%s equals its token', field => {
       const entry = entries.find(e => e.field === field)
       expect(entry, `${field} has no "// --token" note`).toBeDefined()
       if (!entry) return
       const normalise = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase()
       expect(normalise(entry.value)).toBe(normalise(resolveToken(entry.token)))
+    })
+  })
+
+  describe('M20 the Select mode outline colours equal the tokens in both copies (#507)', () => {
+    /** `field: 'value', // --token` entries of one theme literal. */
+    const entriesOf = (source: string) =>
+      [...source.matchAll(/^\s*(\w+):\s*(['"])(.*?)\2,?\s*\/\/\s*(--[\w-]+)/gm)].map(m => ({ field: m[1], value: m[3], token: m[4] }))
+    const normalise = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase()
+
+    it.each([
+      ['commentOverlayTheme.ts', THEME_TS],
+      ['preload state.ts', STATE_TS]
+    ])('%s: select is --color-brand-violet-active and selectFill is --color-brand-violet-muted', (_name, source) => {
+      const entries = entriesOf(source)
+      const select = entries.find(e => e.field === 'select')
+      const fill = entries.find(e => e.field === 'selectFill')
+      expect(select?.token).toBe('--color-brand-violet-active')
+      expect(fill?.token).toBe('--color-brand-violet-muted')
+      expect(normalise(select?.value ?? '')).toBe(normalise(resolveToken('--color-brand-violet-active')))
+      expect(normalise(fill?.value ?? '')).toBe(normalise(resolveToken('--color-brand-violet-muted')))
+    })
+
+    it('main and the preload default carry the same Select colours', () => {
+      const pick = (source: string) => entriesOf(source).filter(e => e.field === 'select' || e.field === 'selectFill').map(e => [e.field, normalise(e.value)])
+      expect(pick(STATE_TS)).toEqual(pick(THEME_TS))
+      expect(pick(THEME_TS)).toHaveLength(2)
     })
   })
 
@@ -179,7 +208,6 @@ describe('R-012 comments tokens', () => {
      */
     const EXCEPTIONS: Record<string, string> = {
       '1px': 'the visually-hidden live-region box (1 x 1, not a stroke)',
-      '12%': 'selected-element fill mix',
       '24%': 'flash fill mix',
       '35%': 'comment mark fill mix (C-12: --color-comment-mark is the accent at 35%)',
       '50%': 'centring and the visually-hidden clip',

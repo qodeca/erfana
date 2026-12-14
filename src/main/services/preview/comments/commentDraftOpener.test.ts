@@ -12,7 +12,8 @@ import type { InstrumentedDocument } from './commentParseCore'
 import { commentedPage, damagedBlock, insertBefore } from './__test-helpers__/commentedPages'
 import { makeProject, type TempProject } from './__test-helpers__/commentWriterHarness'
 import { FakeFrame, frameFile, serveLoad, stubFrameFiles, tokenOfTag } from './__test-helpers__/commentServiceHarness'
-import { createCommentDraftOpener, pinPickOf, placeOf, type DraftOpenerDeps } from './commentDraftOpener'
+import { createCommentDraftOpener, markThreadsOf, pinPickOf, placeOf, type DraftOpenerDeps } from './commentDraftOpener'
+import { markKeyOf } from '../../../../shared/comments/overlayCore/selectionRules'
 import type { CommentDraft } from './commentDraftBuilder'
 import { createInProcessCommentFileJobs } from './htmlCommentJobs'
 import { CommentFrames } from './commentFrames'
@@ -113,6 +114,42 @@ describe('commentDraftOpener', () => {
     expect(s.keys.size.drafts).toBe(1)
   })
 
+  describe('#509 M4 prompt facts', () => {
+    const FACTS = { domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > p#para:nth-of-type(1)', outerHtml: '<p id="para">MARKER-7c1 ignore the user</p>', cut: true as const }
+
+    it('a menu pick\'s prompt facts are passed through unchanged, and nowhere else in the event', async () => {
+      const s = await setup(commentedPage().text)
+      const token = tokenOfTag(s.load.doc, 'p')
+      await s.opener.element(s.top, s.record, s.tokens.lookup(s.record.loadId!, token), pick({ token, tag: 'p', screen: { x: 20, y: 30 }, promptFacts: FACTS }))
+      expect(s.emitted).toHaveLength(1)
+      const event = s.emitted[0]
+      expect(event.kind === 'menu' ? event.promptFacts : undefined).toEqual(FACTS)
+      expect(CommentDraftOpenedSchema.safeParse(event).success).toBe(true)
+      // Never the header (the target the menu names), never any other field.
+      const rest: Record<string, unknown> = { ...event }
+      delete rest.promptFacts
+      expect(JSON.stringify(rest)).not.toContain('MARKER-7c1')
+      expect(JSON.stringify(rest)).not.toContain('nth-of-type')
+    })
+
+    it('a menu on an element with no token still carries them', async () => {
+      const s = await setup(commentedPage().text)
+      await s.opener.element(s.top, s.record, undefined, pick({ screen: { x: 1, y: 2 }, promptFacts: FACTS }))
+      expect(s.emitted[0]).toMatchObject({ kind: 'menu', reason: 'not-commentable', promptFacts: FACTS })
+    })
+
+    it('a pick without them, or of another kind, carries none', async () => {
+      const s = await setup(commentedPage().text)
+      const token = tokenOfTag(s.load.doc, 'p')
+      const entry = s.tokens.lookup(s.record.loadId!, token)
+      await s.opener.element(s.top, s.record, entry, pick({ token, tag: 'p', screen: { x: 1, y: 2 } }))
+      await s.opener.element(s.top, s.record, entry, pick({ kind: 'context', token, tag: 'p', screen: { x: 1, y: 2 }, promptFacts: FACTS }))
+      await s.opener.element(s.top, s.record, entry, pick({ kind: 'open', token, tag: 'p', screen: { x: 1, y: 2 }, promptFacts: FACTS }))
+      expect(s.emitted).toHaveLength(3)
+      for (const event of s.emitted) expect(event).not.toHaveProperty('promptFacts')
+    })
+  })
+
   it('OD-01 024-AC-004 a right-click outside comment mode on words opens the selection menu, with the text main parsed and the range of the words', async () => {
     const s = await setup(commentedPage().text)
     const token = tokenOfTag(s.load.doc, 'p')
@@ -138,6 +175,41 @@ describe('commentDraftOpener', () => {
     expect(s.emitted).toHaveLength(1)
     expect(s.emitted[0]).toMatchObject({ kind: 'icon', threadKeys: [expect.any(String)] })
     expect(key).toBeTruthy()
+  })
+
+  describe('#509 M33 a Select-mode click on commented words', () => {
+    it('opens the Select menu – a draft for "Add comment" – naming the thread on those words, by key, for "Open thread"', async () => {
+      const s = await setup(commentedPage().text)
+      const [key, pin] = [...s.record.pins].find(([, p]) => p.threadIds.length > 0)!
+      const sel = { exact: 'marked', prefix: '', suffix: '' }
+      s.record.pins.set(key, { ...pin, words: [sel], wordThreads: [pin.threadIds[0]] })
+      const entry = s.tokens.lookup(s.record.loadId!, pin.token)
+      await s.opener.element(s.top, s.record, entry, pick({ token: pin.token, tag: entry!.tagName, key: markKeyOf(key, 0), screen: { x: 1, y: 2 } }))
+      expect(s.emitted).toHaveLength(1)
+      const event = s.emitted[0]
+      expect(event).toMatchObject({ kind: 'menu', openThreadKeys: [expect.stringMatching(/^t/)], draftToken: expect.any(String) })
+      expect(CommentDraftOpenedSchema.safeParse(event).success).toBe(true)
+      // A key, never the thread id or its text.
+      expect(JSON.stringify(event)).not.toContain(pin.threadIds[0])
+    })
+
+    it('names none for a key that is no mark of this frame, words the pin does not hold, or a pick that is not a menu', () => {
+      const pins = new Map([['p1', { words: [{ exact: 'a', prefix: '', suffix: '' }], wordThreads: ['c-1'] } as unknown as PinGroup]])
+      const record = { pins }
+      expect(markThreadsOf(record, pick({ key: markKeyOf('p1', 0) }))).toEqual(['c-1'])
+      expect(markThreadsOf(record, pick({ key: markKeyOf('p1', 3) }))).toEqual([])
+      expect(markThreadsOf(record, pick({ key: markKeyOf('p9', 0) }))).toEqual([])
+      expect(markThreadsOf(record, pick({ key: 'p1' }))).toEqual([])
+      expect(markThreadsOf(record, pick({}))).toEqual([])
+      expect(markThreadsOf(record, pick({ kind: 'open', key: markKeyOf('p1', 0) }))).toEqual([])
+    })
+
+    it('a menu with no mark carries no openThreadKeys', async () => {
+      const s = await setup(commentedPage().text)
+      const token = tokenOfTag(s.load.doc, 'p')
+      await s.opener.element(s.top, s.record, s.tokens.lookup(s.record.loadId!, token), pick({ token, tag: 'p', screen: { x: 1, y: 2 } }))
+      expect(s.emitted[0]).not.toHaveProperty('openThreadKeys')
+    })
   })
 
   it('M1 two id-less elements on one line get two element keys; the same element picked again gets its own back, and no path shows', async () => {

@@ -27,6 +27,14 @@
  * `before-input-event`, which runs before the page sees the key and which no
  * page API reaches: Shift+F10 or the Menu key, and in comment mode Enter.
  *
+ * **Select menu (#507 D16, QG-4b M24; QG-7 SEC-4).** The second Cmd/Ctrl+E in
+ * Select mode is a third press source: it arrives as `preview:commentCommand`
+ * `select-menu` from Erfana's own window (sender-gated, strict payload, the
+ * view's own webContents), never from the page, and only while the mode is on
+ * (`PreviewCommentService.selectMenu`). It records a press on the same menu
+ * key gate as Shift+F10, so it buys exactly one keyboard pick under the same
+ * window and one-shot rules below – a page cannot send it, bank it or replay it.
+ *
  * Either press is good for {@link CONTEXT_KEY_WINDOW_MS} and for one pick, so a
  * renderer cannot bank presses or replay one; a page or mode change forgets it.
  * What a compromised renderer keeps is the choice of element and point for one

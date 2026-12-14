@@ -85,7 +85,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     await pick.waitForEvent((e) => e.kind === 'note' && e.note === 'topOfPage', before)
   })
 
-  test('Enter confirms; Up in the menu moves the pick; Esc closes the menu and a second Esc leaves pick mode (main side of 025-AC-025, 025-AC-027)', async ({
+  test('Enter confirms; Up never refines a held capture and the bridge has no refine (plan D34, M25); Esc closes the menu and a second Esc leaves pick mode (main side of 025-AC-025, 025-AC-027)', async ({
     browserTabs,
     browserServers
   }) => {
@@ -98,15 +98,21 @@ test.describe('built-in browser pick mode (main side)', () => {
     expect(captured.summary?.ancestors.slice(-3)).toEqual(['div#outer', 'button#save-button', 'span#save-label'])
     expect(captured.summary?.atStart).toBe(true)
 
+    expect(await pick.hasRefine()).toBe(false)
     const before = (await pick.events()).length
-    expect((await pick.refine(captured.captureId!, 'parent')).ok).toBe(true)
-    const refined = await pick.waitForEvent((e) => e.kind === 'refined', before)
-    expect(refined.summary?.name).toBe('button#save-button')
-    await pick.refine(captured.captureId!, { ancestor: (refined.summary?.ancestors.length ?? 2) - 2 })
-    await expect.poll(async () => (await pick.state()).capture?.summary.name, { timeout: WAIT_MS }).toBe('div#outer')
+    await pick.key('Up')
+    // Sentinel: Esc's close is answered after the Up; by then no refinement came.
+    expect((await pick.close(captured.captureId!, 'esc')).ok).toBe(true)
+    expect((await pick.events()).slice(before).filter((e) => e.kind === 'refined')).toEqual([])
+    await expect.poll(async () => (await pick.state()).capture, { timeout: WAIT_MS }).toBeNull()
+    await pick.mode(true)
+    await pick.hoverSelector('#save-label', 'span#save-label ')
+    await pick.key('Return')
+    const again = await pick.waitForEvent((e) => e.kind === 'captured', before)
+    expect(again.summary?.name).toBe('span#save-label')
 
     // Esc closes the menu; pick mode stays on.
-    expect((await pick.close(captured.captureId!, 'esc')).ok).toBe(true)
+    expect((await pick.close(again.captureId!, 'esc')).ok).toBe(true)
     await expect.poll(async () => (await pick.state()).capture, { timeout: WAIT_MS }).toBeNull()
     expect((await pick.state()).active).toBe(true)
     await pick.key('Escape')

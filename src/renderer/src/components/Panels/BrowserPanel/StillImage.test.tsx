@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StillImage, bgraToRgba } from './StillImage'
@@ -67,5 +69,32 @@ describe('StillImage', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     render(<StillImage image={image} outline={null} zoomPercent={100} />)
     expect(screen.getByTestId(BROWSER_TEST_IDS.STILL).querySelector('.erf-brw-still__outline')).toBeNull()
+  })
+})
+
+describe('the still outline (#507)', () => {
+  const css = readFileSync(resolve(__dirname, 'PickRow.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (selector: string, from = 0): string => {
+    const at = css.indexOf(`${selector} {`, from)
+    expect(at, selector).toBeGreaterThanOrEqual(0)
+    return css.slice(at, css.indexOf('}', at))
+  }
+
+  it('is the live band’s look: a 2px violet-active line just outside the box and the muted violet fill over it', () => {
+    const outline = rule('.erf-brw-still__outline')
+    expect(outline).toContain('outline: var(--border-width-thick) solid var(--color-brand-violet-active);')
+    expect(outline).toContain('outline-offset: 0;')
+    expect(outline).toContain('background-color: var(--color-brand-violet-muted);')
+    // No two-tone ink and paper left.
+    expect(css).not.toMatch(/\.erf-brw-still__outline[^{]*\{[^}]*(--color-white|--color-brand-black)/)
+    expect(css).not.toContain('.erf-brw-still__outline::after')
+  })
+
+  it('in forced colours takes Highlight and drops the fill', () => {
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)', css.indexOf('.erf-brw-still__outline')))
+    const outline = rule('.erf-brw-still__outline', css.indexOf('@media (forced-colors: active)', css.indexOf('.erf-brw-still__outline')))
+    expect(forced.length).toBeGreaterThan(0)
+    expect(outline).toContain('outline-color: Highlight;')
+    expect(outline).toContain('background-color: transparent;')
   })
 })

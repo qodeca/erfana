@@ -135,8 +135,16 @@ export function registerPreviewCommentHandlers(deps: PreviewCommentHandlerDeps):
     run: (request, window) => {
       const service = registry.get(request.panelId, window.id)
       if (service === undefined) return KEY_INVALID
-      if (request.command === 'reveal') return service.reveal(request.threadKey)
-      return request.command === 'new-on-thread' ? service.newOnThread(request.threadKey) : service.keepDraft(request.draftToken)
+      switch (request.command) {
+        case 'reveal':
+          return service.reveal(request.threadKey)
+        case 'new-on-thread':
+          return service.newOnThread(request.threadKey)
+        case 'keep-draft':
+          return service.keepDraft(request.draftToken)
+        case 'select-menu':
+          return service.selectMenu()
+      }
     }
   })
 

@@ -16,7 +16,7 @@ import { commentDrafts } from '../../../stores/usePreviewCommentStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
 import { carriedDrafts } from '../../Comments/commentCarriedDrafts'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'We ship the beta.', '', '- Run the load test.', '- two', '', 'Closing words.', ''].join('\n')
 const ON_ITEM: ThreadPlacement = { threadKey: 't1', line: 6, tag: 'li' }
@@ -117,15 +117,19 @@ describe('Markdown Preview comments – the thread window', () => {
       expect(api.openDraft.mock.calls[0][0]).toMatchObject({ target: { lineStart: 6, tag: 'li' } })
     })
 
-    it('I-4 a pick on a commented block offers it too, with no mouse', async () => {
+    it('I-4 #509 D17: a Select-mode click on a commented block opens the Select menu, whose Add comment is the new thread, with no mouse', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
       await user.click(listItem(6))
-      const button = await screen.findByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT)
-      button.focus()
+      const add = await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD)
+      // The menu, not the threads: the window opens only from Add comment.
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
+      expect(api.openDraft).not.toHaveBeenCalled()
+      add.focus()
       await user.keyboard('{Enter}')
       expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
+      expect(api.openDraft.mock.calls[0][0]).toMatchObject({ target: { lineStart: 6, tag: 'li' } })
     })
 
     it('C-22 a thread opened from a drawer row offers it too, on the thread\'s target (owner decision, 2026-11-01)', async () => {
@@ -159,17 +163,17 @@ describe('Markdown Preview comments – the thread window', () => {
   })
 
   describe('I-23 text carried by Pick again stays in view until it is kept', () => {
-    it('I-23 in comment mode, a pick on a commented block opens a new comment with the text', async () => {
+    it('I-23 in Select mode, Add comment on a commented block opens a new comment with the text', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
       carriedDrafts.put(PANEL_ID, 'Make it bigger')
-      await user.click(listItem(6))
+      await addCommentOn(user, listItem(6))
       expect(await screen.findByTestId(TEST_IDS.COMMENT_CARRIED)).toBeVisible()
       expect(screen.getByTestId<HTMLTextAreaElement>('comment-new-field').value).toBe('Make it bigger')
     })
 
-    it('I-23 in comment mode, its icon does the same: every way onto the target keeps the promise', async () => {
+    it('I-23 in Select mode, its icon does the same: every way onto the target keeps the promise', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
@@ -197,12 +201,12 @@ describe('Markdown Preview comments – the thread window', () => {
       expect(await screen.findByTestId(TEST_IDS.COMMENT_CARRIED)).toBeVisible()
     })
 
-    it('I-23 a pick on a block with no comment is unchanged: it opens a new comment with the text', async () => {
+    it('I-23 Add comment on a block with no comment is unchanged: it opens a new comment with the text', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
       carriedDrafts.put(PANEL_ID, 'Make it bigger')
-      await user.click(closing())
+      await addCommentOn(user, closing())
       expect(await screen.findByTestId(TEST_IDS.COMMENT_CARRIED)).toBeVisible()
     })
   })

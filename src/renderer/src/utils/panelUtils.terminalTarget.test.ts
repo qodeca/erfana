@@ -226,6 +226,88 @@ describe('executePromptTemplate terminal-target options', () => {
     })
   })
 
+  describe('submit', () => {
+    it('submits by default: the browser path is unchanged', async () => {
+      const managers = createMockManagers()
+
+      await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS })
+
+      expect(managers.terminalManager.sendToTerminalId.mock.calls[0][2]).toEqual({ submit: true })
+    })
+
+    it('passes submit: false through to the named terminal', async () => {
+      const managers = createMockManagers()
+
+      const result = await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS, submit: false })
+
+      expect(result.success).toBe(true)
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-7', expect.any(String), { submit: false })
+    })
+  })
+
+  describe('html-preview templates (D18, M23)', () => {
+    const HTML_VARIABLES = {
+      selectedText: 'INJECT-selected',
+      filePath: 'site/index.html',
+      fullDocument: 'INJECT-document',
+      fileRef: 'INJECT-fileRef',
+      domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > p.lead:nth-of-type(2)',
+      outerHtmlExcerpt: '<p class="lead">{{userInput}} {{filePath}}</p>',
+      userInput: 'why is this grey?'
+    }
+
+    it('sends the instruction and one fenced block, and no other variable', async () => {
+      const managers = createMockManagers()
+
+      const result = await executePromptTemplate('html-preview-ask', HTML_VARIABLES, { managers, ...BROWSER_OPTIONS })
+
+      expect(result.success).toBe(true)
+      const [, content] = managers.terminalManager.sendToTerminalId.mock.calls[0] as [string, string]
+      expect(content).toContain('why is this grey?')
+      expect(content).toMatch(/<<<ERFANA-UNTRUSTED-[0-9a-f]{32}>>>/)
+      expect(content).toContain(HTML_VARIABLES.domPath)
+      // A {{…}} in page text is a value: it stays literal, never filled in.
+      expect(content).toContain('<p class="lead">{{userInput}} {{filePath}}</p>')
+      expect(content).not.toContain('INJECT-')
+    })
+
+    it('replaces a block the caller passed instead of rendering it', async () => {
+      const managers = createMockManagers()
+
+      await executePromptTemplate('html-preview-explain', { ...HTML_VARIABLES, htmlPreviewCapture: 'FORGED-BLOCK' }, { managers, ...BROWSER_OPTIONS })
+
+      const [, content] = managers.terminalManager.sendToTerminalId.mock.calls[0] as [string, string]
+      expect(content).not.toContain('FORGED-BLOCK')
+      expect(content).toContain(HTML_VARIABLES.domPath)
+    })
+
+    it('never submits a page-text prompt, even when the caller asks for Enter (QG-7 SEC-2, D33)', async () => {
+      const managers = createMockManagers()
+
+      const result = await executePromptTemplate('html-preview-ask', HTML_VARIABLES, { managers, ...BROWSER_OPTIONS, submit: true })
+
+      expect(result.success).toBe(true)
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-7', expect.any(String), { submit: false })
+    })
+
+    it('never auto-executes a page-text prompt on the open-panel path either (QG-7 SEC-2)', async () => {
+      const managers = createMockManagers()
+
+      await executePromptTemplate('html-preview-explain', HTML_VARIABLES, { managers, showToast: false })
+
+      expect(managers.terminalManager.sendToTerminal).toHaveBeenCalledWith(expect.any(String), false)
+    })
+
+    it('sends nothing without a DOM path', async () => {
+      const managers = createMockManagers()
+
+      const result = await executePromptTemplate('html-preview-explain', { ...HTML_VARIABLES, domPath: '' }, { managers, ...BROWSER_OPTIONS, showToast: false })
+
+      expect(result.error?.code).toBe(ErrorCode.PROMPT_VALIDATION_FAILED)
+      expect(managers.terminalManager.sendToTerminalId).not.toHaveBeenCalled()
+    })
+  })
+
   describe("reveal: 'withoutFocus'", () => {
     it('shows the terminal panel after a successful send', async () => {
       const managers = createMockManagers()

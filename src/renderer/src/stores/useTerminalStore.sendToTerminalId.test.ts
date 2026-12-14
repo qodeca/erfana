@@ -226,6 +226,37 @@ describe('useTerminalStore.sendToTerminalId', () => {
     expect(await send('t1', 'hello')).toBe(false)
   })
 
+  describe('submit: false (D33)', () => {
+    it('pastes without Enter', async () => {
+      const promise = useTerminalStore.getState().sendToTerminalId('t1', 'line one\nline two', { submit: false })
+      await vi.advanceTimersByTimeAsync(ENTER_NO_OUTPUT_DELAY_MS + ENTER_POLL_MS)
+      expect(await promise).toBe(true)
+      expect(writes()).toEqual([['t1', `${PASTE_START}line one\rline two${PASTE_END}`]])
+    })
+
+    it('still strips control characters and sends one bracketed paste', async () => {
+      const promise = useTerminalStore.getState().sendToTerminalId('t1', `a\x1bb${PASTE_END}c\x9b`, { submit: false })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(await promise).toBe(true)
+      expect(writes()).toEqual([['t1', `${PASTE_START}ab[201~c${PASTE_END}`]])
+    })
+
+    it('lets the next send to the same terminal go at once, with no Enter between', async () => {
+      const first = useTerminalStore.getState().sendToTerminalId('t1', 'one', { submit: false })
+      const second = useTerminalStore.getState().sendToTerminalId('t1', 'two')
+      await vi.advanceTimersByTimeAsync(ENTER_NO_OUTPUT_DELAY_MS + ENTER_POLL_MS)
+      await expect(Promise.all([first, second])).resolves.toEqual([true, true])
+      expect(writes().map(([, data]) => data)).toEqual([`${PASTE_START}one${PASTE_END}`, `${PASTE_START}two${PASTE_END}`, '\r'])
+    })
+
+    it('submit: true behaves as the default', async () => {
+      const promise = useTerminalStore.getState().sendToTerminalId('t1', 'hello', { submit: true })
+      await vi.advanceTimersByTimeAsync(ENTER_NO_OUTPUT_DELAY_MS + ENTER_POLL_MS)
+      expect(await promise).toBe(true)
+      expect(mockWrite).toHaveBeenLastCalledWith('t1', '\r')
+    })
+  })
+
   it('leaves sendToTerminal unchanged: single-line text is still not bracketed', async () => {
     const promise = useTerminalStore.getState().sendToTerminal('echo hi', false)
     await vi.advanceTimersByTimeAsync(0)

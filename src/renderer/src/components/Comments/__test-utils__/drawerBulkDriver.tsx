@@ -197,6 +197,7 @@ export function drawerBulkDriver(words: CommentWords, guard: { current: CommentD
         for (const listener of fake.settled) listener(event)
       })
     },
+    turnOnModeLabel: words.turnOnMode,
     turnOnMode: () => screen.queryByTestId(TEST_IDS.COMMENT_DRAWER_TURN_ON_MODE)?.textContent ?? null,
     turnOnModeByKeys: () => press(TEST_IDS.COMMENT_DRAWER_TURN_ON_MODE),
     modeTurnedOn: () => turnedOn,

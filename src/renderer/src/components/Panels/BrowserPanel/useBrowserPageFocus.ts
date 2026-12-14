@@ -8,12 +8,17 @@
  * page – `focusOrigin(tabId, 'toolbar')`, then `focusPage` – so the first-click
  * rule applies only to focus from outside the tab.
  *
- * Only a shown page can take focus (main ignores `focusPage` for a detached
- * view). A request made while the page is not shown yet – Enter in the
- * address bar of an empty tab, whose view the guard shows only once the
- * load leaves the empty page – waits for main's report that the page is
- * shown, and is dropped if an Erfana page (a load error) takes the area
- * instead or the panel unmounts.
+ * Only a shown page can take focus. A request for the live page of the
+ * editor tab on screen goes to main at once even while an Erfana surface's
+ * still image covers it (the Select menu or prompt dialog closing, a send):
+ * main keeps it until the page is shown again and drops it if focus moves
+ * elsewhere first (`BrowserTab.focusPage`). A request made while the page is
+ * not shown yet for another reason – Enter in the address bar of an empty
+ * tab, whose view the guard shows only once the load leaves the empty page –
+ * waits here for main's report that the page is shown, and is dropped if an
+ * Erfana page (a load error) takes the area instead or the panel unmounts.
+ * A request dropped here (not shown and not waiting, or an Erfana page took
+ * the area) logs one line saying which.
  *
  * Main moving keyboard focus into the page view does not blur Erfana's own
  * document, so whatever toolbar control asked keeps DOM focus. `onFocused`
@@ -32,14 +37,31 @@ export interface UseBrowserPageFocusOptions {
   readonly tabId: string | null
   /** The Erfana page in the page area (`state.erfanaPage`); any but `empty` drops a waiting request. */
   readonly erfanaPage: string | null
+  /** The editor tab is the one on screen (its page may still be covered by an Erfana surface's still image). */
+  readonly onScreen?: boolean
   /** Runs once main has focused the page on this hook's request. */
   readonly onFocused?: () => void
 }
 
-/** Asks main to focus the page; resolves `true` once it did, `false` (logged) when it failed. */
-async function focusFromToolbar(tabId: string): Promise<boolean> {
+/**
+ * Whether keyboard focus moved to another element of Erfana's document since `atRequest` had it – a click outside
+ * the Select menu that landed on the terminal, say. Focus that fell to the body (the focused menu item or dialog
+ * went) has gone nowhere.
+ */
+function focusMovedOn(atRequest: Element | null): boolean {
+  const now = document.activeElement
+  return now !== null && now !== atRequest && now !== document.body
+}
+
+/**
+ * Asks main to focus the page; resolves `true` once it did, `false` when it failed (logged) or focus moved on to
+ * another element before the request went out – the report of that move reached main first, so main could not
+ * drop the request for it.
+ */
+async function focusFromToolbar(tabId: string, atRequest: Element | null): Promise<boolean> {
   try {
     await browserTabGateway.focusOrigin(tabId, 'toolbar')
+    if (focusMovedOn(atRequest)) return false
     await browserTabGateway.focusPage(tabId)
     return true
   } catch (error) {
@@ -48,6 +70,18 @@ async function focusFromToolbar(tabId: string): Promise<boolean> {
     })
     return false
   }
+}
+
+/** Why the panel let a focus request go without asking main, as logged. */
+type FocusDropReason = 'not-shown' | 'erfana-page'
+
+/**
+ * One line for a focus request the panel dropped. Ids, flags and the Erfana
+ * page's kind only – never the page's address or content. Main rate-caps
+ * renderer log records per window (`logging-handlers.ts`).
+ */
+function logFocusDrop(tabId: string | null, reason: FocusDropReason, context: Readonly<Record<string, string | boolean | null>>): void {
+  logger.info('Browser tab page focus request dropped', { tabId, reason, ...context })
 }
 
 /**
@@ -65,14 +99,17 @@ async function focusFromToolbar(tabId: string): Promise<boolean> {
 export function useBrowserPageFocus(
   options: UseBrowserPageFocusOptions
 ): (waitForShow?: boolean) => void {
-  const { panelId, tabId, erfanaPage } = options
+  const { panelId, tabId, erfanaPage, onScreen = false } = options
   const waitingRef = useRef(false)
   const onFocusedRef = useRef(options.onFocused)
+  // For the drop log only: the effect below must not re-run when the tab changes.
+  const tabIdRef = useRef(tabId)
   useEffect(() => {
     onFocusedRef.current = options.onFocused
+    tabIdRef.current = tabId
   })
   const request = useCallback((tab: string) => {
-    void focusFromToolbar(tab).then(focused => {
+    void focusFromToolbar(tab, document.activeElement).then(focused => {
       if (focused) onFocusedRef.current?.()
     })
   }, [])
@@ -88,19 +125,23 @@ export function useBrowserPageFocus(
 
   // An Erfana page took the area that a waiting request was for.
   useEffect(() => {
-    if (erfanaPage !== null && erfanaPage !== 'empty') waitingRef.current = false
+    if (erfanaPage === null || erfanaPage === 'empty' || !waitingRef.current) return
+    waitingRef.current = false
+    logFocusDrop(tabIdRef.current, 'erfana-page', { erfanaPage })
   }, [erfanaPage])
 
   return useCallback(
     (waitForShow = false) => {
       if (tabId === null) return
-      if (getOverlayGuard().visiblePanelId() === panelId && erfanaPage === null) {
+      const shown = onScreen || getOverlayGuard().visiblePanelId() === panelId
+      if (shown && erfanaPage === null) {
         waitingRef.current = false
         request(tabId)
         return
       }
       waitingRef.current = waitForShow
+      if (!waitForShow) logFocusDrop(tabId, 'not-shown', { panelShown: getOverlayGuard().visiblePanelId() === panelId, erfanaPage })
     },
-    [panelId, tabId, erfanaPage, request]
+    [panelId, tabId, erfanaPage, onScreen, request]
   )
 }

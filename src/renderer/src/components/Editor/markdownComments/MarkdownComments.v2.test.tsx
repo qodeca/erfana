@@ -16,10 +16,12 @@ import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-sch
 import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { COMMENT_LIST_COPY, MARKDOWN_COPY, MD_SPOKEN_COPY, SELECTION_COPY } from '../../Comments/commentCopyWords'
+import { COMMENT_LIST_COPY, MARKDOWN_COPY, MD_SPOKEN_COPY, MD_SURFACE_COPY, SELECTION_COPY } from '../../Comments/commentCopyWords'
+import { ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
 import { COMMENT_ACTIVE_HIGHLIGHT, COMMENT_HIGHLIGHT } from '../../Comments/overlay/commentHighlights'
 import { SELECTION_BUTTON_DELAY_MS } from '../../Comments/overlay/useSelectionComments'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 
 const DOC = [
   '---',
@@ -126,21 +128,24 @@ describe('Markdown Preview comments – comments-v2', () => {
     await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST)).toHaveAccessibleName('2 comments'))
   }
 
-  describe('C-22 (Markdown) a commented target opens its threads', () => {
-    it('C-22 (Markdown) clicking a commented list item in comment mode opens its threads, not a blank new comment', async () => {
+  describe('C-22 #509 D17 (Markdown) in Select mode a target, commented or not, opens the Select menu', () => {
+    it('C-22 (Markdown) clicking a commented list item in Select mode opens the Select menu – not its threads, not a blank new comment', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
       await user.click(listItem(9))
-      expect(await screen.findByRole('dialog', { name: 'Comment on list item' })).toBeVisible()
+      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      expect(menu).toHaveAccessibleDescription('List item, line 9')
+      expect(within(menu).getByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeVisible()
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
       expect(api.openDraft).not.toHaveBeenCalled()
     })
 
-    it('C-22 (Markdown) a target with no open thread still opens a new comment, and Add comment in the menu is always a new thread', async () => {
+    it('C-22 (Markdown) Add comment in the menu is always a new thread, on a target with or without one', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
-      await user.click(listItem(8))
+      await addCommentOn(user, listItem(8))
       expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
       fireEvent.contextMenu(listItem(9), { clientX: 10, clientY: 10 })
@@ -148,7 +153,7 @@ describe('Markdown Preview comments – comments-v2', () => {
       expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
     })
 
-    it('C-22 (Markdown) Enter on a commented target picked by keyboard opens its threads', async () => {
+    it('C-22 (Markdown) Enter on a commented target picked by keyboard opens the Select menu (D17)', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
@@ -160,7 +165,9 @@ describe('Markdown Preview comments – comments-v2', () => {
       await user.keyboard('{Tab}{Tab}{Alt>}{ArrowDown}{/Alt}{Tab}')
       expect(listItem(9)).toHaveFocus()
       await user.keyboard('{Enter}')
-      expect(await screen.findByRole('dialog', { name: 'Comment on list item' })).toBeVisible()
+      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      expect(menu).toHaveAccessibleDescription('List item, line 9')
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
     })
   })
 
@@ -196,13 +203,22 @@ describe('Markdown Preview comments – comments-v2', () => {
       }
     })
 
-    it('C-17 (Markdown) in comment mode a click on the words opens that thread only', async () => {
+    it('C-17 M33 (Markdown) in Select mode a click on the words opens the Select menu with Open thread first, which opens that thread only', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
       caretAt(paragraph(), paragraph().textContent!.indexOf('ten'))
       plainClick(paragraph())
+      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      const items = within(menu).getAllByRole('menuitem')
+      expect(items[0]).toHaveTextContent(MARKDOWN_SELECT_WORDS.openThread)
+      expect(items[0]).toHaveAttribute('data-testid', TEST_IDS.COMMENT_MENU_OPEN_THREAD)
+      expect(items[1]).toHaveTextContent(MD_SURFACE_COPY.addComment)
+      // Never the thread directly.
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
+      await user.click(items[0])
       expect(await screen.findByRole('dialog', { name: 'Comment on paragraph' })).toBeVisible()
+      expect(api.openDraft).not.toHaveBeenCalled()
     })
 
     describe('S-03 (Markdown) a Changed comment opened from its words', () => {
@@ -226,12 +242,13 @@ describe('Markdown Preview comments – comments-v2', () => {
         expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW_TITLE)).toHaveFocus()
       })
 
-      it('S-03 (Markdown) in comment mode Resolve and next leads, as the state table says', async () => {
+      it('S-03 (Markdown) in Select mode, from Open thread, Resolve and next leads, as the state table says', async () => {
         const user = userEvent.setup()
         await readyChanged()
         await user.click(modeTool())
         caretAt(paragraph(), paragraph().textContent!.indexOf('customers'))
         plainClick(paragraph())
+        await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_OPEN_THREAD))
         await screen.findByRole('dialog', { name: 'Comment on paragraph' })
         await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_RESOLVE_NEXT)).toHaveFocus())
       })
@@ -281,13 +298,13 @@ describe('Markdown Preview comments – comments-v2', () => {
       const user = userEvent.setup()
       await ready()
       await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
-      await waitFor(() =>
-        expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.modeOnAt(MD_SPOKEN_COPY.target('H1 heading', 4, 'Plan', 0)) + MD_SPOKEN_COPY.hint)
-      )
+      // QG-8 UX-03: one sentence – the shared "on" words, then the first target; no second sentence in the same frame.
+      await waitFor(() => expect(polite().textContent).toBe(MARKDOWN_SELECT_WORDS.onAt(MD_SPOKEN_COPY.target('H1 heading', 4, 'Plan', 0))))
+      expect(polite().textContent?.startsWith(MARKDOWN_SELECT_WORDS.modeOn)).toBe(true)
       await user.keyboard('{Tab}')
       await waitFor(() =>
         expect(polite()).toHaveTextContent(
-          MD_SPOKEN_COPY.target('paragraph', 6, 'We ship the beta to ten customers by Friday.', 1) + MD_SPOKEN_COPY.hint
+          MD_SPOKEN_COPY.target('paragraph', 6, 'We ship the beta to ten customers by Friday.', 1) + MARKDOWN_SELECT_WORDS.stepHint
         )
       )
       // The list, into it, then its second item: past the third step the keys are no longer added.
@@ -380,7 +397,7 @@ describe('Markdown Preview comments – comments-v2', () => {
       await waitFor(() => expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.modeOnSelected))
     })
 
-    it('C-16 (Markdown) from the keyboard, Enter then comments on the selected words', async () => {
+    it('C-16 (Markdown) from the keyboard, Enter opens the Select menu about the selected words, and Comment on selection takes them', async () => {
       await ready()
       selectWords(paragraph(), 'beta')
       // Raw key events: user-event moves the document selection with focus, which a browser does not do
@@ -391,11 +408,14 @@ describe('Markdown Preview comments – comments-v2', () => {
       // jsdom drops the selection when a block takes focus; a browser keeps it. Put it back as a browser has it.
       selectWords(paragraph(), 'beta')
       fireEvent.keyDown(paragraph(), { key: 'Enter' })
+      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      expect(menu).toHaveAccessibleName(SELECTION_COPY.menuLabel)
+      fireEvent.click(within(menu).getByTestId(TEST_IDS.COMMENT_MENU_SELECTION))
       expect(await screen.findByRole('dialog', { name: 'New comment on paragraph' })).toBeVisible()
       expect(screen.getByTestId(TEST_IDS.COMMENT_WORDS)).toHaveTextContent('beta')
     })
 
-    it('C-16 (Markdown) the visible Comment button after a drag, parallel menu items, and mode copy that teaches selection', async () => {
+    it('C-16 (Markdown) the visible Comment button after a drag, parallel menu items, and Select-mode copy', async () => {
       const user = userEvent.setup()
       await ready()
       selectWords(paragraph(), 'beta')
@@ -409,7 +429,9 @@ describe('Markdown Preview comments – comments-v2', () => {
       window.getSelection()?.removeAllRanges()
       fireEvent.click(modeTool(), { detail: 1 })
       await waitFor(() => expect(polite()).toHaveTextContent(MARKDOWN_COPY.modeOn))
-      expect(modeTool().title).toContain('Click a paragraph or select text')
+      // #507 D6: the tooltip names Select mode and both chords; the on-sentence teaches click, right-click and Enter.
+      expect(MARKDOWN_COPY.modeOn).toBe(ANNOUNCE_ON)
+      expect(modeTool().title).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
       // The empty drawer teaches both gestures too.
       api.list.mockResolvedValue({ ok: true, file: fileView([]), placements: [] })
       await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST))
@@ -425,7 +447,11 @@ describe('Markdown Preview comments – comments-v2', () => {
       await waitFor(() => expect(api.list).toHaveBeenCalled())
       await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
       await waitFor(() => expect(content().querySelector('h1')).toHaveFocus())
+      // #509 D17: Enter opens the Select menu; its Add comment, by keys, the window.
       await user.keyboard('{Tab}{Enter}')
+      const add = await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD)
+      act(() => add.focus())
+      await user.keyboard('{Enter}')
       await screen.findByRole('dialog', { name: 'New comment on paragraph' })
       const toggle = screen.getByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE)
       act(() => toggle.focus())

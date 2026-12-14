@@ -72,6 +72,10 @@ const paragraph = (line: number): HTMLElement => document.querySelector<HTMLElem
 
 beforeEach(() => {
   Element.prototype.scrollIntoView ??= vi.fn()
+  // The Select menu (#509 D17) portals into #portal-root.
+  const portal = document.createElement('div')
+  portal.id = 'portal-root'
+  document.body.appendChild(portal)
   usePreviewCommentStore.getState().reset()
   commentDrafts.reset()
   useProjectStore.setState({ dirtyPanelIds: new Set<string>(), dockviewApi: null })
@@ -85,6 +89,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  document.getElementById('portal-root')?.remove()
   vi.restoreAllMocks()
 })
 
@@ -117,13 +122,15 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     expect(paragraph(1)).not.toHaveAttribute('aria-details')
   })
 
-  it('024-AC-002 in comment mode a click on a paragraph opens the window, and the save sends the .txt pick', async () => {
+  it('024-AC-002 in Select mode a click on a paragraph opens the menu, its Add comment the window, and the save sends the .txt pick', async () => {
     const user = userEvent.setup()
     const source = mockSource()
     renderPreview(source)
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
     expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toHaveAttribute('aria-pressed', 'true')
     await user.click(paragraph(3))
+    // #509 D17: the renderer host's click opens the Select menu; the window opens from Add comment.
+    await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
     const dialog = await screen.findByRole('dialog', { name: 'New comment on paragraph' })
     expect(within(dialog).getByText('notes.txt, line 3')).toBeVisible()
     await user.type(screen.getByTestId('comment-new-field'), 'Which Friday?')

@@ -23,7 +23,7 @@ import { COMMENT_HIGHLIGHT, COMMENT_HIGHLIGHT_PRIORITY } from '../../Comments/ov
 import { SELECTION_BUTTON_DELAY_MS } from '../../Comments/overlay/useSelectionComments'
 import * as COPY_MODULE from '../../Comments/commentCopy'
 import * as WORDS_MODULE from '../../Comments/commentCopyWords'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { addCommentOn, FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
 
 const LONG = `Long ${'words to review '.repeat(16)}end.`
 const DOC = [
@@ -136,7 +136,8 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
     await waitFor(() => expect(paragraph()).toHaveFocus())
     await user.keyboard('{Tab}{Shift>}{F10}{/Shift}')
-    const menu = await screen.findByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)
+    // #509 D17: the Select menu is the preview's menu – comment items, then the prompts.
+    const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
     expect(menu).not.toHaveAccessibleName(SELECTION_COPY.menuLabel)
     expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_SELECTION)).toBeNull()
   })
@@ -175,7 +176,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
-  it('024-AC-005 (b) M-14: in comment mode a drag selects words in a list item instead of picking; the menu offers the comment items only', async () => {
+  it('024-AC-005 (b) M-14: in Select mode a drag selects words in a list item instead of opening the menu; the menu offers the comment items first, then the prompts', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -185,20 +186,25 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     fireEvent.mouseUp(item, { button: 0, clientX: 80, clientY: 10 })
     fireEvent.click(item, { button: 0, clientX: 80, clientY: 10 })
     expect(screen.queryByTestId('comment-window')).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
 
     fireEvent.contextMenu(item, { clientX: 10, clientY: 10 })
-    const menu = await screen.findByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)
-    expect(itemsOf(menu)).toEqual([SELECTION_COPY.commentOnSelection, SELECTION_COPY.commentOnWhole('list item')])
+    // #509 D17 reverses R-13: the prompts follow the comment items in Select mode too.
+    const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+    const items = itemsOf(menu)
+    expect(items.slice(0, 2)).toEqual([SELECTION_COPY.commentOnSelection, SELECTION_COPY.commentOnWhole('list item')])
+    expect(items.slice(2, 6)).toEqual(['Explain', 'Modify', 'Ask', 'Visualize'])
+    expect(items.at(-1)).toBe('Copy selection')
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION))
     const saved = await saveTyped(user, 'Which staging?')
     expect(saved).toMatchObject({ target: { lineStart: 8, tag: 'li' }, sel: { exact: 'load test' } })
   })
 
-  it('024-AC-005 (c): a click on a heading in comment mode picks it, with no words', async () => {
+  it('024-AC-005 (c): Add comment from a heading\'s Select menu comments on it, with no words', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
-    await user.click(block('h1'))
+    await addCommentOn(user, block('h1'))
     const saved = await saveTyped(user, 'Rename')
     expect(saved).toMatchObject({ target: { tag: 'h1' } })
     expect(saved).not.toHaveProperty('sel')
@@ -221,7 +227,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
-    await user.click(paragraph())
+    await addCommentOn(user, paragraph())
     await screen.findByRole('dialog', { name: 'New comment on paragraph' })
     const toggle = screen.getByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -259,8 +265,10 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     await user.click(modeTool())
     select(frontmatter, 0, 5)
     fireEvent.contextMenu(frontmatter, { clientX: 10, clientY: 10 })
-    const inMode = await screen.findByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)
-    expect(itemsOf(inMode)).toEqual([SELECTION_COPY.commentOnSelection])
+    const inMode = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+    expect(itemsOf(inMode)[0]).toBe(SELECTION_COPY.commentOnSelection)
+    expect(itemsOf(inMode)).not.toContain(SELECTION_COPY.commentOnWhole('frontmatter'))
+    expect(itemsOf(inMode).at(-1)).toBe('Copy selection')
     expect(within(inMode).getByTestId(TEST_IDS.COMMENT_MENU_SELECTION)).toHaveAttribute('aria-disabled', 'true')
     expect(api.openDraft).not.toHaveBeenCalled()
     expect(api.save).not.toHaveBeenCalled()

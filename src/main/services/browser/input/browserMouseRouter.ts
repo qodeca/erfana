@@ -12,11 +12,13 @@
  * - **Browsing** (pick mode off, no menu or dialog): the press reaches the
  *   page unless the click guard drops it – a row above the page appeared or
  *   went in the last 500 ms while the pointer was over the page.
- * - **Pick mode, menu, dialog**: no press, release or context-menu event
+ * - **Select mode, menu, dialog**: no press, release or context-menu event
  *   reaches the page (pick blocking). The reducer turns the press into a
  *   confirm, a dropped click with its note, or the first-click rule: when
  *   keyboard focus came from outside the tab, the first click only gives the
- *   page focus.
+ *   page focus. In Select mode with no menu or dialog a right press (a
+ *   two-finger tap, a macOS Ctrl+click) confirms like a left one – one confirm
+ *   route (#509, plan D11); a middle press is only dropped.
  * - A dropped press gives the page focus itself (the press that would have
  *   done it never arrives), and the release of a dropped press is dropped.
  *
@@ -95,10 +97,15 @@ export class BrowserMouseRouter {
     return s.pick || s.surface !== 'none'
   }
 
+  /** Whether a press of `button` is a page click for the reducer: a left press always, a right press in Select mode with no surface. */
+  private confirms(s: RoutingState, button: string): boolean {
+    return button === 'left' || (button === 'right' && s.pick && s.surface === 'none')
+  }
+
   private press(event: PreventableEvent, button: string): void {
     const before = this.deps.state()
     this.pointerOver = true
-    if (button !== 'left') {
+    if (!this.confirms(before, button)) {
       if (this.blocksPage(before)) this.drop(event, button)
       return
     }

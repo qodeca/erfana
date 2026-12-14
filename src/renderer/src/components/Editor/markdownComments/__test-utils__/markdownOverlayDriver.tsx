@@ -22,6 +22,9 @@
  *   selected state is the picked block holding focus (D-06: the Focus card's
  *   ring on the picked target).
  * - **No floating label** (D-05): the mode tab names the outlined block.
+ * - **Select mode** (#509 D17): a click or Enter asks for the Select menu;
+ *   the comment window opens from its "Add comment" item, so `open('window')`
+ *   and `cancelPick` go through the menu.
  */
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
@@ -52,13 +55,13 @@ const SELECTORS: Readonly<Record<OverlayTargetId, string>> = {
   long: ':scope > blockquote > p[data-line-start="5"]'
 }
 
-/** What the mode tab says while each target is outlined (A-03, Markdown words). */
+/** What the mode tab says while each target is outlined (A-03, Markdown words; #507 D20 Select mode). */
 const MARKDOWN_LABELS: Readonly<Record<OverlayTargetId, string>> = {
-  container: 'Comment mode · Block quote, line 1 · Esc to leave',
-  first: 'Comment mode · Block quote, line 1 · Esc to leave',
-  inner: 'Comment mode · Paragraph, line 1 · Esc to leave',
-  second: 'Comment mode · Paragraph, line 3 · Esc to leave',
-  long: 'Comment mode · Paragraph, line 5 · Esc to leave'
+  container: 'Select mode · Block quote, line 1 · Esc to leave',
+  first: 'Select mode · Block quote, line 1 · Esc to leave',
+  inner: 'Select mode · Paragraph, line 1 · Esc to leave',
+  second: 'Select mode · Paragraph, line 3 · Esc to leave',
+  long: 'Select mode · Paragraph, line 5 · Esc to leave'
 }
 
 /** The kind word of each target (D-04). */
@@ -280,8 +283,9 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     host: 'Markdown Preview (renderer overlay host)',
     floatingLabel: false,
     labels: MARKDOWN_LABELS,
-    modeIndicatorIdle: 'Comment mode · Esc to leave',
+    modeIndicatorIdle: 'Select mode · Esc to leave',
     rightClickOutsideMode: 'menu',
+    selectPick: 'menu',
     kinds: MARKDOWN_KINDS,
     notOwned: {
       floatingLabel:
@@ -360,9 +364,10 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
       if (button === null) return null
       return { top: Number.parseFloat(button.style.top), below: button.className.includes('--below') }
     },
+    // Enter opens the Select menu (#509 D17): it carries the words when it is about them.
     async lastPickHadWords() {
-      await waitFor(() => expect(commentWindow()).not.toBeNull())
-      return commentWindow()?.textContent?.includes(SELECTED_WORDS) === true
+      await waitFor(() => expect(menu()).not.toBeNull())
+      return byTestId(TEST_IDS.COMMENT_MENU_SELECTION) !== null
     },
     async menuAboutWords() {
       await waitFor(() => expect(menu()).not.toBeNull())
@@ -411,15 +416,17 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
       const last = pickRecorder.said.at(-1) ?? ''
       return /at this level|Top level|Nothing inside/.test(last) ? last : null
     },
+    // A pick opens the Select menu (#509 D17); Esc in it closes it with nothing written.
     async cancelPick() {
-      await waitFor(() => expect(commentWindow()).not.toBeNull())
+      await waitFor(() => expect(menu() ?? commentWindow()).not.toBeNull())
+      const layer = menu() ?? commentWindow()
       act(() => {
-        commentWindow()?.querySelector<HTMLElement>('textarea')?.focus()
+        if (layer === commentWindow()) layer?.querySelector<HTMLElement>('textarea')?.focus()
       })
-      const active = document.activeElement ?? scroller()
+      const active = document.activeElement !== null && layer?.contains(document.activeElement) === true ? document.activeElement : (layer ?? scroller())
       key('keyDown', active)
       key('keyUp', active)
-      await waitFor(() => expect(commentWindow()).toBeNull())
+      await waitFor(() => expect(menu() ?? commentWindow()).toBeNull())
     },
     pickByKeys() {
       begin('keyboard')
@@ -436,9 +443,13 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     picks,
     pickedTarget: () => picks().filter(p => p.kind !== 'exit').at(-1)?.target ?? null,
     outlinedTarget,
+    // The pick holds focus – or, while the Select menu a click opened is up (#509 D17), holds the pick's
+    // `tabindex`, so the menu hands focus back to it on close.
     outlineSelected() {
       const outlined = outlinedTarget()
-      return outlined !== null && document.activeElement === elements.get(outlined)
+      const el = outlined === null ? undefined : elements.get(outlined)
+      if (el === undefined) return false
+      return document.activeElement === el || (menu() !== null && el.getAttribute('tabindex') === '-1')
     },
     labelText(target) {
       move({ target })
@@ -455,7 +466,10 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
         rightClick(target)
         await waitFor(() => expect(menu()).not.toBeNull())
       } else if (layer === 'window') {
+        // Select mode: the click opens the menu, its "Add comment" the window (#509 D17).
         clicks(target, 1)
+        await waitFor(() => expect(byTestId(TEST_IDS.COMMENT_MENU_ADD)).not.toBeNull())
+        fireEvent.click(byTestId(TEST_IDS.COMMENT_MENU_ADD) as HTMLElement)
         await waitFor(() => expect(commentWindow()).not.toBeNull())
       } else throw new Error(`the Markdown host does not own ${layer}`)
     },

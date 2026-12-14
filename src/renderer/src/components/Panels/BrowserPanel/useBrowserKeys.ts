@@ -13,14 +13,20 @@
  *   app-window router consumes the browser keys instead of Erfana's menu
  *   (Ctrl/Cmd+R must reload the page, not Erfana).
  * - **F6, Shift+F6 and Esc in the toolbar** (reserved keys reach the
- *   renderer unchanged): F6 and Shift+F6 move forward and back through the
- *   navigation row, the pick row, the strip, the find row and the page
- *   (025-FR-047, commit 19); from the page main forwards them, and Shift+F6
- *   lands on the last control of the find row, else the strip, else the
- *   pick row. With the prompt-actions panel open they close it first, like a
- *   toolbar click (025-FR-049); with the dialog open they move nothing
- *   (025-FR-050). Esc on a navigation-row or pick-row button returns focus
- *   to the page. The address bar handles its own Esc.
+ *   renderer unchanged): F6 and Shift+F6 move forward and back round the
+ *   zones – the toolbar (the navigation and pick rows, one `role="toolbar"`,
+ *   #508), the strip, the find row, the page and the status bar while it
+ *   holds a button (025-FR-047, #508 D14) – and wrap. F6 into the toolbar
+ *   lands on the address bar; into the status bar, on its current button.
+ *   From the page main forwards them: F6 goes to the status bar, else the
+ *   address bar; Shift+F6 to the last control of the find row, else the
+ *   strip, else the toolbar. With the Select menu open they close it first,
+ *   like a toolbar click (025-FR-049). With the in-panel dialog open it
+ *   takes the page's place in the cycle, so F6 always comes back to it
+ *   (design UX-02).
+ * - **Esc on a toolbar button** returns focus to the page – or, while the
+ *   dialog is open, to the dialog (UX-02). The address bar handles its own
+ *   Esc.
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { DockviewApi, DockviewPanelApi } from 'dockview'
@@ -51,29 +57,55 @@ export interface UseBrowserKeysOptions {
   readonly focusLastTool: () => void
   /** Move focus into the page area: the live page, or an Erfana page's content. */
   readonly focusPageArea: () => void
-  /** The pick surface open over the page (commit 19). */
-  readonly pickSurface?: 'none' | 'panel' | 'dialog'
-  /** Close the prompt-actions panel without sending, as a toolbar click does. */
-  readonly closePanel?: () => void
+  /** The pick surface open over the page (#509: the Select menu or the prompt dialog). */
+  readonly pickSurface?: 'none' | 'menu' | 'dialog'
+  /** Close the Select menu without sending, as a toolbar click does. */
+  readonly closeMenu?: () => void
+  /** Move focus into the open prompt dialog (design UX-02). */
+  readonly focusDialog?: () => void
 }
 
-/** The F6 zones after the navigation row, in order (025-FR-047); the page comes after the last. */
-const ZONE_SELECTORS = ['[data-brw-zone="pick"]', '[data-testid="browser-strip"]', '[data-testid="browser-find-row"]'] as const
+/** The tab's one toolbar: the navigation row and the pick row (#508). */
+const TOOLBAR_ZONE = '[data-brw-zone="toolbar"]'
+/** The status bar's button cluster, a zone after the page while it holds a button (#508, D14). */
+const STATUS_ZONE = '[data-brw-zone="status"]'
+/** The F6 zones before the page, in order (025-FR-047). */
+const ZONE_SELECTORS = [TOOLBAR_ZONE, '[data-testid="browser-strip"]', '[data-testid="browser-find-row"]'] as const
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
 
-/** The zones of `root` that hold a control now, in F6 order: the navigation row first. */
-function liveZones(root: HTMLElement, nav: HTMLElement | null): HTMLElement[] {
-  return [nav, ...ZONE_SELECTORS.map(selector => root.querySelector<HTMLElement>(selector))].filter(
-    (zone): zone is HTMLElement => zone !== null && zone.querySelector(FOCUSABLE) !== null
-  )
+/** One stop of the F6 cycle: a zone, or the page (the dialog while it is open). */
+type ZoneStop = HTMLElement | 'page'
+
+function holdsControl(zone: HTMLElement | null): zone is HTMLElement {
+  return zone !== null && zone.querySelector(FOCUSABLE) !== null
 }
 
-/** Focus the first or the last control of `zone`; the navigation row starts at the address bar. */
-function focusZone(zone: HTMLElement, end: 'first' | 'last', focusAddress: () => void, nav: HTMLElement | null): void {
-  if (end === 'first' && zone === nav) {
-    focusAddress()
-    return
-  }
+/** The zones before the page that hold a control now, in F6 order: the toolbar first. */
+function liveZones(root: HTMLElement): HTMLElement[] {
+  return ZONE_SELECTORS.map(selector => root.querySelector<HTMLElement>(selector)).filter(holdsControl)
+}
+
+/** The status bar's cluster while it holds a button, else `null`. */
+function liveStatus(root: HTMLElement): HTMLElement | null {
+  const status = root.querySelector<HTMLElement>(STATUS_ZONE)
+  return holdsControl(status) ? status : null
+}
+
+/** The F6 cycle: the zones before the page, the page, then the status bar while it holds a button. */
+function zoneStops(root: HTMLElement): ZoneStop[] {
+  const status = liveStatus(root)
+  return [...liveZones(root), 'page', ...(status === null ? [] : [status])]
+}
+
+/** Focus the status bar's current button: the one its roving tabindex holds, else its first. */
+function focusStatus(zone: HTMLElement): void {
+  ;(zone.querySelector<HTMLElement>('[tabindex="0"]') ?? zone.querySelector<HTMLElement>(FOCUSABLE))?.focus()
+}
+
+/** Focus the first or the last control of `zone`; the toolbar starts at the address bar, the status bar at its current button. */
+function focusZone(zone: HTMLElement, end: 'first' | 'last', focusAddress: () => void): void {
+  if (zone.matches(STATUS_ZONE)) return focusStatus(zone)
+  if (end === 'first' && zone.matches(TOOLBAR_ZONE)) return focusAddress()
   const controls = [...zone.querySelectorAll<HTMLElement>(FOCUSABLE)]
   ;(end === 'first' ? controls[0] : controls[controls.length - 1])?.focus()
 }
@@ -120,17 +152,19 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
         })
       switch (action) {
         case 'focusAddress':
-          // With the prompt-actions menu open, Ctrl/Cmd+L closes it without sending first (025-FR-049).
-          if (latest.current.pickSurface === 'panel') latest.current.closePanel?.()
+          // With the Select menu open, Ctrl/Cmd+L closes it without sending first (025-FR-049).
+          if (latest.current.pickSurface === 'menu') latest.current.closeMenu?.()
           return focusAddress()
-        case 'focusNextZone':
-          return focusAddress()
+        case 'focusNextZone': {
+          // F6 from the page: the status bar while it holds a button, else round to the address bar (#508, D14).
+          const status = rootRef.current === null ? null : liveStatus(rootRef.current)
+          return status === null ? focusAddress() : focusStatus(status)
+        }
         case 'focusPreviousZone': {
-          const nav = latest.current.navRef.current
-          const zones = rootRef.current === null ? [] : liveZones(rootRef.current, nav)
+          const zones = rootRef.current === null ? [] : liveZones(rootRef.current)
           const last = zones[zones.length - 1]
-          // The navigation row's last visible control is More (always shown, OD-22).
-          return last === undefined || last === nav ? focusLastTool() : focusZone(last, 'last', focusAddress, nav)
+          // With no zone laid out yet, More – the navigation row's last control, always shown (OD-22).
+          return last === undefined ? focusLastTool() : focusZone(last, 'last', focusAddress)
         }
         case 'reload':
           return void browserTabGateway.history(tab, 'reload').catch(fail)
@@ -195,47 +229,43 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
     (event: React.FocusEvent<HTMLElement>) => {
       const next = event.relatedTarget
       if (next instanceof Node && rootRef.current?.contains(next)) return
-      // A menu this tab opened (the panel's target menu) draws in the portal: focus there has not left the
-      // tab, and main must not close the open pick panel as if it had (025-FR-030).
+      // A menu this tab opened (the Select menu, More) draws in the portal: focus there has not left the
+      // tab, and main must not close the open Select menu as if it had (025-FR-030).
       if (next instanceof Element && next.closest('#portal-root') !== null) return
       report(null, false)
     },
     [rootRef, report]
   )
 
-  /** F6 (or Shift+F6) from `target`: the next (or previous) zone, the page after the last. */
+  /** F6 (or Shift+F6) from `target`: the next (or previous) stop of the cycle, wrapping. */
   const moveZone = useCallback(
     (target: Node | null, back: boolean): void => {
-      const { pickSurface = 'none', closePanel, focusAddress, focusPageArea } = latest.current
+      const { pickSurface = 'none', closeMenu, focusAddress, focusPageArea } = latest.current
       const root = rootRef.current
-      if (root === null || pickSurface === 'dialog') return
-      const nav = navRef.current
-      const zones = liveZones(root, nav)
-      if (pickSurface === 'panel') {
-        // Closes like a toolbar click: F6 to Pick element, Shift+F6 to the strip's last control, else More (025-FR-049).
-        closePanel?.()
-        const pickZone = root.querySelector<HTMLElement>('[data-brw-zone="pick"]')
+      if (root === null) return
+      if (pickSurface === 'menu') {
+        // Closes like a toolbar click: F6 to the Select mode toggle, Shift+F6 to the strip's last control, else More (025-FR-049).
+        closeMenu?.()
         const strip = root.querySelector<HTMLElement>('[data-testid="browser-strip"]')
-        const into = back ? (strip !== null && strip.querySelector(FOCUSABLE) !== null ? strip : navRef.current) : pickZone
-        if (into === nav && back) latest.current.focusLastTool()
-        else if (into !== null) focusZone(into, back ? 'last' : 'first', focusAddress, nav)
+        if (!back) root.querySelector<HTMLElement>('[data-brw-zone="pick"]')?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+        else if (holdsControl(strip)) focusZone(strip, 'last', focusAddress)
+        else latest.current.focusLastTool()
         return
       }
-      const at = target === null ? -1 : zones.findIndex(zone => zone.contains(target))
-      if (at === -1 && back) {
-        // From the page area: the last zone's last control, as main's forwarded Shift+F6 does.
-        act('focusPreviousZone')
+      const stops = zoneStops(root)
+      const at = target === null ? -1 : stops.findIndex(stop => stop !== 'page' && stop.contains(target))
+      if (at === -1) {
+        // Anywhere outside the zones – the page area, an Erfana page, the dialog – is the page's stop:
+        // F6 from there goes where main's forwarded F6 from the page goes.
+        act(back ? 'focusPreviousZone' : 'focusNextZone')
         return
       }
-      const next = at === -1 ? 0 : at + (back ? -1 : 1)
-      const zone = zones[next]
-      if (at !== -1 && zone === undefined) {
-        focusPageArea()
-        return
-      }
-      if (zone !== undefined) focusZone(zone, back ? 'last' : 'first', focusAddress, nav)
+      const next = stops[(at + (back ? -1 : 1) + stops.length) % stops.length]
+      if (next !== 'page') focusZone(next, back ? 'last' : 'first', focusAddress)
+      else if (pickSurface === 'dialog') latest.current.focusDialog?.()
+      else focusPageArea()
     },
-    [latest, rootRef, navRef, act]
+    [latest, rootRef, act]
   )
 
   const onKeyDown = useCallback(
@@ -254,10 +284,13 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
         act(event.shiftKey ? 'previousEditorTab' : 'nextEditorTab')
         return
       }
-      const inPick = target instanceof Element && target.closest('[data-brw-zone="pick"]') !== null
-      if (event.key === 'Escape' && (inNav || inPick) && target instanceof HTMLButtonElement) {
+      // The status bar's buttons too: its label says Esc returns there as well (QG-8 UX-02).
+      const inToolbar = target instanceof Element && target.closest(`${TOOLBAR_ZONE}, ${STATUS_ZONE}`) !== null
+      if (event.key === 'Escape' && (inNav || inToolbar) && target instanceof HTMLButtonElement) {
         event.preventDefault()
-        latest.current.focusPageArea()
+        // With the dialog open, Esc in the toolbar returns to the dialog, not to the page (design UX-02).
+        if (latest.current.pickSurface === 'dialog') latest.current.focusDialog?.()
+        else latest.current.focusPageArea()
       }
     },
     [navRef, latest, moveZone, act]

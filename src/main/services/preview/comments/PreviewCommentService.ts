@@ -2,29 +2,24 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * HTML Preview comments for one live preview view – the façade
- * (docs/designs/comments/html-preview-comments.md §4.1, §4.2 "PreviewCommentService",
- * §7, §8).
+ * (docs/designs/comments/html-preview-comments.md §4.1, §4.2 "PreviewCommentService", §7, §8).
  *
- * Built by `previewLiveComments.ts` beside the view's other collaborators,
- * and disposed with them. It owns the view's comment mode, its "show comment
- * icons" toggle (per tab, not persisted) and the print hide, and wires:
- * - the page's three signals and the frame events (`commentServiceEvents.ts`),
- *   checked in `commentPickHandler.ts`, kept in `commentFrames.ts`;
+ * Built by `previewLiveComments.ts` beside the view's other collaborators, and disposed with them. It owns
+ * the view's Select mode (comment mode before #507), its "show comment icons" toggle (per tab, not persisted)
+ * and the print hide, and wires:
+ * - the page's three signals and the frame events (`commentServiceEvents.ts`), checked in
+ *   `commentPickHandler.ts`, kept in `commentFrames.ts`;
  * - the states sent back to every frame (`commentFrameBroadcaster.ts`);
- * - drafts, keys and the one write path (`commentDraftOpener.ts`,
- *   `commentSaveFlow.ts`, `CommentWriter.ts`), and the reload and restore
- *   after a write (`commentReloadCoordinator.ts`);
- * - what the renderer is told (`commentPanelStatus.ts`), only ever the window
- *   that owns the view.
+ * - drafts, keys and the one write path (`commentDraftOpener.ts`, `commentSaveFlow.ts`,
+ *   `CommentWriter.ts`), and the reload and restore after a write (`commentReloadCoordinator.ts`);
+ * - what the renderer is told (`commentPanelStatus.ts`), only ever the window that owns the view.
  *
- * Comment mode on over a page served without tokens – one loaded before the
- * feature was turned on (every page is instrumented while it is on, OD-01) –
- * reloads the view once, keeping the reader's place, so its elements can be
- * picked.
+ * The mode on over a page served without tokens – one loaded before the feature was turned on (every page
+ * is instrumented while it is on, OD-01) – reloads the view once, keeping the reader's place, so its
+ * elements can be picked.
  *
- * Nothing the page sends writes. Main's messages to the page carry no path, no
- * comment text and no author; the HTML main serves is the file itself, so the
- * page's own scripts can read the comment blocks stored in it.
+ * Nothing the page sends writes. Main's messages to the page carry no path, no comment text and no author;
+ * the HTML main serves is the file itself, so the page's own scripts can read the comment blocks stored in it.
  */
 import { webFrameMain } from 'electron'
 import type { CommentBulkRequest, CommentBulkResult } from '../../../../shared/ipc/comment-common-schema'
@@ -46,7 +41,7 @@ import { createPickerSpeaker, type PickerStepEvent } from './commentPickerSpeake
 import type { PickerStep } from './commentPickerStep'
 import { createCommentDraftOpener, type CommentDraftOpener, type DraftOpenerGeometry } from './commentDraftOpener'
 import { buildCommentList } from '../../comments/commentListBuilder'
-import { accentRgb } from './commentOverlayTheme'
+import { selectRgb } from './commentOverlayTheme'
 import { createCommentPanelStatus, type CommentPanelStatus } from './commentPanelStatus'
 import { createCommentReloadCoordinator, type CommentReloadCoordinator } from './commentReloadCoordinator'
 import type { LateSettle } from '../../comments/commentSaveFlow'
@@ -131,20 +126,12 @@ export class PreviewCommentService implements CommentServiceApi {
     const mainFrame = (): CommentFrameLike | undefined => deps.contents.mainFrame as CommentFrameLike | undefined
     const files = createFrameFileMap({ token: deps.token, realRoot: deps.realRoot, projectPath: deps.projectPath, platform: deps.platform })
     this.frames = new CommentFrames({ tokens, files, mainFrame })
-    this.status = createCommentPanelStatus({
-      panelId: deps.panelId,
-      frames: this.frames,
-      keys: this.keys,
-      binding: this.binding,
-      serving: deps.serving,
-      mainFrame,
-      enabled: () => this.enabled(),
-      platform: deps.platform
-    })
+    this.status = createCommentPanelStatus({ panelId: deps.panelId, frames: this.frames, keys: this.keys, binding: this.binding, serving: deps.serving, mainFrame, enabled: () => this.enabled(), platform: deps.platform })
     this.broadcaster = createCommentFrameBroadcaster({
       panelId: deps.panelId,
       frames: this.frames,
-      mode: () => ({ mode: this.mode, showIcons: this.showIcons, hidden: this.hidden })
+      mode: () => ({ mode: this.mode, showIcons: this.showIcons, hidden: this.hidden }),
+      zoom: () => Math.pow(1.2, deps.contents.getZoomLevel())
     })
     this.coordinator = createCommentReloadCoordinator({
       contents: deps.contents,
@@ -199,7 +186,7 @@ export class PreviewCommentService implements CommentServiceApi {
     this.detach.push(registerCommentE2eSource({ panel: () => this.e2eState() }))
   }
 
-  /** Turn comment mode on or off with the tab's pins toggle (`preview:commentSetMode`). */
+  /** Turn Select mode on or off with the tab's pins toggle (`preview:commentSetMode`). */
   async setMode(on: boolean, showIcons: boolean): Promise<CommentSetModeResult> {
     this.showIcons = showIcons
     this.applyMode(on && this.enabled())
@@ -207,7 +194,7 @@ export class PreviewCommentService implements CommentServiceApi {
     return { ok: true, on: this.mode, showIcons: this.showIcons }
   }
 
-  /** Whether comment mode is on: Esc then stays with the page, whose preload leaves the mode. */
+  /** Whether Select mode is on: Esc then stays with the page, whose preload leaves the mode. */
   isModeOn(): boolean {
     return this.mode
   }
@@ -217,7 +204,7 @@ export class PreviewCommentService implements CommentServiceApi {
     return this.enabled()
   }
 
-  /** A real Shift+F10 or Menu key, or Enter in comment mode, reached the page: one keyboard pick may follow (L-1). */
+  /** A real Shift+F10 or Menu key, or Enter in Select mode, reached the page: one keyboard pick may follow (L-1). */
   menuKeyPressed(): void {
     this.menuKey.press(this.deps.now())
   }
@@ -267,6 +254,19 @@ export class PreviewCommentService implements CommentServiceApi {
     return touched.ok ? { ok: true } : { ok: false, code: touched.code }
   }
 
+  /**
+   * The second Cmd/Ctrl+E in Select mode (`select-menu`; #507 D16, QG-4b M24): a one-shot `selectMenu` to
+   * every live frame of THIS view only. The request comes from Erfana's own sender-gated window and stands
+   * for the reader's key press, so it buys that one keyboard pick (L-1), as Shift+F10 does. Mode off: nothing.
+   */
+  selectMenu(): CommentAck {
+    if (!this.enabled()) return COMMENTS_OFF
+    if (!this.mode) return { ok: true }
+    this.menuKey.press(this.deps.now())
+    this.broadcaster.sendAll({ selectMenu: true })
+    return { ok: true }
+  }
+
   /** One write (`preview:commentSave`). */
   save(request: CommentSaveRequest): Promise<CommentSaveResult> {
     return this.enabled() ? this.keys.withWords(request, this.saveFlow) : Promise.resolve(COMMENTS_OFF)
@@ -297,6 +297,11 @@ export class PreviewCommentService implements CommentServiceApi {
       this.hidden = false
       this.broadcaster.broadcast()
     }
+  }
+
+  /** The page's own zoom changed (`PreviewLiveView.setZoomLevel`): every frame gets its new factor, for the outline's line (#507). */
+  zoomChanged(): void {
+    this.broadcaster.broadcastSoon()
   }
 
   /** The view is starting a reload (the wiring's `reloadPage`). */
@@ -355,7 +360,8 @@ export class PreviewCommentService implements CommentServiceApi {
         pageZoom: () => Math.pow(1.2, deps.contents.getZoomLevel()),
         cursor: deps.shared.cursor ?? (() => ({ x: 0, y: 0 }))
       },
-      accent: accentRgb(),
+      // The ring check looks for the Select mode line the preload draws (#507).
+      accent: selectRgb(),
       currentPage: deps.currentPage,
       emit: payload => deps.shared.emit.draftOpened(deps.windowId, payload),
       jobs: this.jobs,

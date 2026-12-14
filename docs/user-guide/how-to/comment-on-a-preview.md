@@ -11,17 +11,19 @@ Leave a comment on part of an HTML page or a Markdown document, then ask an agen
 
 ## Comment on a part of the document
 
-1. Select **Comment mode** in the preview toolbar, or press <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>.
-2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any section of an HTML page. You can also press <kbd>Tab</kbd> to move the outline and <kbd>Enter</kbd> to choose.
-3. The first time, enter your name in **Before your first comment** and select **Continue**.
+1. Select **Select mode** in the preview toolbar, or press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>. (<kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> still works for one more release.)
+2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any section of an HTML page. You can also press <kbd>Tab</kbd> to move the outline and <kbd>Enter</kbd> to choose. The **Select menu** opens.
+3. Choose **Add comment**. The first time, enter your name in **Before your first comment** and select **Continue**.
 4. Type the comment and select **Save**. A comment icon marks the part you commented on.
 
-Outside comment mode, right-click the part and choose the comment item, such as **Comment on paragraph**. The item names what you right-clicked.
+The same menu holds prompt actions, such as **Explain** and **Ask…**, which send the part to the agent in the terminal you used last. In Select mode, selecting words that already have a comment opens the menu too, with **Open thread** first.
+
+Outside Select mode, right-click the part and choose the comment item, such as **Comment on paragraph**. The item names what you right-clicked.
 
 ## Comment on selected words
 
 1. Select some words in the preview.
-2. Select **Comment** next to the selection, or right-click it and choose **Comment on selection**. In the HTML preview, outside comment mode, **Comment** moves or stays away if the page has a button in that spot, and a page that blocks selecting shows none; the right-click menu still works there.
+2. Select **Comment** next to the selection, or right-click it and choose **Comment on selection**. In the HTML preview, outside Select mode, **Comment** moves or stays away if the page has a button in that spot, and a page that blocks selecting shows none; the right-click menu still works there.
 3. Type the comment and select **Save**. The words are underlined in the preview.
 
 To comment on fewer words, select them in **Comment on specific words** in the comment window. To comment on the whole part instead, choose **Comment on the whole paragraph** (the item names the part). If the selected words are not in the file as written – for example, a script on the page added them – Erfana saves the comment on the whole part and says so.

@@ -213,13 +213,13 @@ describe('keyboard picker (J-010)', () => {
     expect(spoken()).toMatch(/^showing /)
   })
 
-  it('J-010 Enter opens, Shift+F10 and the Menu key open the menu – keyboard picks at the element + 4 px', () => {
+  it('J-010 #509 D17 Enter, Shift+F10 and the Menu key all open the Select menu – keyboard picks at the element + 4 px', () => {
     userMove(10, 60)
     userKey({ key: 'Enter' })
     userKey({ key: 'F10', shiftKey: true })
     userKey({ key: 'ContextMenu' })
     expect(picks()).toEqual([
-      expect.objectContaining({ kind: 'open', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } }),
+      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } }),
       expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } }),
       expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } })
     ])

@@ -68,6 +68,7 @@ import { PreviewPausedBand } from './comments/PreviewPausedBand'
 import { CommentToolbarTools } from '../../Comments/CommentToolbarTools'
 import { CommentDrawer } from '../../Comments/CommentDrawer'
 import { PreviewCommentsLayer } from './comments/PreviewCommentsLayer'
+import { TEST_IDS } from '../../../constants/testids'
 
 /** Parameters passed to {@link HtmlPreviewPanel} via dockview. */
 export interface HtmlPreviewPanelParams {
@@ -274,6 +275,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     panelId,
     filePath,
     ready: loadState === 'ready',
+    failed: loadState === 'failed',
     pageAreaRef,
     panelRootRef,
     containerApi,
@@ -332,7 +334,8 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     chipRef: bandChipRef,
     navigation,
     panelRootRef,
-    bandCollapseRef
+    bandCollapseRef,
+    onReload: comments.endSelectMode
   })
 
   usePreviewEvents(panelId, {
@@ -473,6 +476,12 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
             {/* A flow sibling of the placeholder, never over it: the native
                 page shrinks beside the drawer instead of covering it. */}
             {comments.drawer && <CommentDrawer {...comments.drawer} />}
+            {/* Select mode's place while the page is a still (#507 D20): the still may show an old mode tab. */}
+            {comments.stillLabel !== null && (
+              <div className="html-preview-still-label" data-testid={TEST_IDS.COMMENT_STILL_LABEL}>
+                {comments.stillLabel}
+              </div>
+            )}
           </div>
           {comments.enabled && <PreviewCommentsLayer {...comments.layer} />}
         </div>

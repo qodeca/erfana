@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
 import { allowedMethods, CdpRefusedError, checkCdpCommand, jsonEqual, type CdpCheckContext } from './cdpAllowList'
+import { PICK_FOCUSED } from './cdpPickFunctions'
 import {
   CDP_PAGE_FUNCTIONS,
   DEVICE_FACTS_EVALUATE_PARAMS,
@@ -182,6 +183,16 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
       ).toBeTruthy()
     })
 
+    it('accepts the keyboard start read (PICK_FOCUSED, plan D29) with the predicates unchanged, on a tab only', () => {
+      const focused = { functionDeclaration: PICK_FOCUSED.source, objectId: 'obj-doc', throwOnSideEffect: true, returnByValue: false, silent: true, objectGroup: 'erfana-pick', userGesture: false, awaitPromise: false }
+      expect(checkCdpCommand('tab', 'Runtime.callFunctionOn', focused)).toEqual(focused)
+      expect(refusal(() => checkCdpCommand('tab', 'Runtime.callFunctionOn', { ...focused, throwOnSideEffect: false })).rule).toBe('parameter throwOnSideEffect')
+      expect(() => checkCdpCommand('popup', 'Runtime.callFunctionOn', focused)).toThrow(CdpRefusedError)
+      // The reads around it go through the rules that were already there.
+      expect(checkCdpCommand('tab', 'DOM.getDocument', { depth: 0 })).toEqual({ depth: 0 })
+      expect(checkCdpCommand('tab', 'DOM.describeNode', { objectId: 'obj-focused' })).toEqual({ objectId: 'obj-focused' })
+    })
+
     it('every registered function is frozen and carries a side-effect flag', () => {
       expect(Object.isFrozen(CDP_PAGE_FUNCTIONS)).toBe(true)
       for (const fn of CDP_PAGE_FUNCTIONS) {
@@ -236,6 +247,11 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
   it('accepts only the outline-only highlight: no fill, one quad, an RGBA outline (Q2)', () => {
     const square = [10, 10, 110, 10, 110, 40, 10, 40]
     expect(checkCdpCommand('tab', 'Overlay.highlightQuad', pickOutlineParams(square))).toBeTruthy()
+    // #507: the fallback's outline is now the violet-active line; the unchanged predicates still accept it, with no fill.
+    expect(pickOutlineParams(square).outlineColor).toEqual({ r: 118, g: 128, b: 255, a: 1 })
+    expect(pickOutlineParams(square).color).toEqual({ r: 0, g: 0, b: 0, a: 0 })
+    // The Select fill is not allowed through the engine: a translucent violet `color` is refused.
+    expect(() => checkCdpCommand('tab', 'Overlay.highlightQuad', { ...pickOutlineParams(square), color: { r: 160, g: 168, b: 255, a: 0.2 } })).toThrow(CdpRefusedError)
     const forced = pickOutlineParams(square, { r: 0, g: 120, b: 215, a: 1 })
     expect(checkCdpCommand('tab', 'Overlay.highlightQuad', forced)).toBeTruthy()
     const outline = pickOutlineParams(square)

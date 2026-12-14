@@ -44,7 +44,8 @@ describe('PREVIEW_FORWARDED_SHORTCUTS', () => {
       { key: 'back', accel: false, nav: true },
       { key: 'forward', accel: false, nav: true },
       { key: 'comment-next', accel: false, comment: true },
-      { key: 'comment-previous', accel: false, comment: true }
+      { key: 'comment-previous', accel: false, comment: true },
+      { key: 'select-mode', accel: true, select: true }
     ])
   })
 

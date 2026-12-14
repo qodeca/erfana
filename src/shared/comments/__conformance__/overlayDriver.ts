@@ -139,6 +139,13 @@ export interface OverlayDriver {
    * Markdown Preview's own menu, comment items first, and the page never sees it.
    */
   readonly rightClickOutsideMode: 'page' | 'menu'
+  /**
+   * What a click or Enter on a target asks for while the mode is on (#509
+   * D17, plan S8b/S8c): `menu` – the Select menu, where the host has switched
+   * to Select mode (the Markdown Preview); `open` – the comment window, where
+   * it still has comment mode (the HTML Preview until S8c).
+   */
+  readonly selectPick: 'open' | 'menu'
   /** The word each target's end sentence uses (D-04: "section" in HTML, the kind noun in Markdown). */
   readonly kinds: Readonly<Record<OverlayTargetId, string>>
   /** Why each part the host does not own is not here; read by the suite when it skips. */

@@ -98,16 +98,42 @@ test.use({
   }
 })
 
-/** Open `relPath` and wait until its own document carries `title`. */
+/** A page expression: whether the page's viewport has a size yet, as `'true'` / `'false'`. */
+const VIEWPORT_LAID_OUT_EXPR = 'String(innerWidth > 0 && innerHeight > 0)'
+
+/**
+ * Open `relPath`, wait until its own document carries `title`, and until the
+ * page is on screen at a size: the view runs its page before it is given
+ * bounds (`viewBounds`), and a trusted click on a 0 × 0 page lands on
+ * `<html>`, whose pick carries no token.
+ */
 async function openTitled(preview: HtmlPreviewPage, relPath: string, title: string): Promise<void> {
   await preview.open(relPath)
+  const target = HtmlPreviewPage.target(relPath)
   await preview.withReadError(
     expect
-      .poll(async () => (await preview.snapshot(HtmlPreviewPage.target(relPath)))?.docTitle, {
+      .poll(async () => (await preview.snapshot(target))?.docTitle, {
         timeout: PREVIEW_BUDGET_MS,
         message: `${relPath} never showed its ${title} title`
       })
       .toBe(title)
+  )
+  await expect
+    .poll(
+      async () => {
+        const view = await preview.viewBounds()
+        return view !== null && view.visible && view.width > 0 && view.height > 0
+      },
+      { timeout: PREVIEW_BUDGET_MS, message: `${relPath}: the preview view was never shown at a size` }
+    )
+    .toBe(true)
+  await preview.withReadError(
+    expect
+      .poll(() => preview.eval(VIEWPORT_LAID_OUT_EXPR, target), {
+        timeout: PREVIEW_BUDGET_MS,
+        message: `${relPath}: the page never laid out at the view's size`
+      })
+      .toBe('true')
   )
 }
 
@@ -140,7 +166,8 @@ async function tokensByPick(
   for (const [blockId, elementId] of COMMENTED.targets) {
     const pick = await pickAt(app, elementId, target)
     expect(fromFrame(pick), `the pick for #${elementId} came from another frame`).toBe(true)
-    expect(pick.payload).toMatchObject({ kind: 'open', via: 'pointer' })
+    // A Select-mode click is a menu pick (#509 D17).
+    expect(pick.payload).toMatchObject({ kind: 'menu', via: 'pointer' })
     picked.set(blockId, pick.payload.token)
   }
   return picked

@@ -63,6 +63,8 @@ export interface DrawerBulkDriver {
   /** Main says how the pending file ended (L-2): landed, or refused. */
   settleLate(ending: 'landed' | 'refused'): Promise<void>
   /** The empty drawer's button: its name, or `null`. */
+  /** The empty drawer's button words in this preview: "Turn on Select mode" (Markdown, #507) or "Turn on comment mode" (HTML until S8c). */
+  readonly turnOnModeLabel: string
   turnOnMode(): string | null
   turnOnModeByKeys(): Promise<void>
   /** Times the host turned the mode on. */
@@ -204,7 +206,8 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
 
     it(`P-F21 (${name}) BLK-11 the empty drawer's button turns comment mode on, by keys, and keeps focus in the drawer`, async () => {
       await d.open({ files: [[]], identity: 'ready', canTurnOnMode: true })
-      expect(d.turnOnMode()).toBe('Turn on comment mode')
+      expect(d.turnOnMode()).toBe(d.turnOnModeLabel)
+      expect(d.turnOnModeLabel).toMatch(/^Turn on (Select|comment) mode$/)
       await d.turnOnModeByKeys()
       expect(d.modeTurnedOn()).toBe(1)
       expect(d.focused()).toBe('close')
