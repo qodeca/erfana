@@ -53,6 +53,7 @@ import { mainClock } from '../../utils/mainClock'
 import { TabFirstDocument } from './page/tabFirstDocument'
 import { listenForLoadState } from './browserTabLoadState'
 import { FocusDropLog } from './page/focusDropLog'
+import { FocusSourceLog } from './page/focusSourceLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
 import { TabLocalLoad } from './local/tabLocalLoad'
@@ -152,7 +153,8 @@ export class BrowserTab {
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
     const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop })
+    const focusSources = new FocusSourceLog(this.id)
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop, onFocus: (source) => focusSources.report(source) })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,

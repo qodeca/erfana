@@ -624,3 +624,34 @@ describe('dispose', () => {
     expect(contents.focus).not.toHaveBeenCalled()
   })
 })
+
+describe('which call moved focus into the page (page/focusSourceLog.ts)', () => {
+  let focusMoved: Mock<NonNullable<BrowserTabInputDeps['focusMoved']>>
+  beforeEach(() => {
+    focusMoved = vi.fn()
+    // A fresh page: the router made in the outer beforeEach must not also listen to it.
+    contents = new FakeInputContents()
+    input = make('darwin', { focusMoved, pageInWindow: () => true })
+  })
+
+  it('names the routing when its focus effect focuses the page (Select mode turned on from the page)', () => {
+    loadAndFocus()
+    startPick()
+    expect(input.state().pick).toBe(true)
+    expect(focusMoved).toHaveBeenCalledWith('routing', { shown: true })
+    expect(focusMoved.mock.invocationCallOrder[0]).toBeLessThan(contents.focus.mock.invocationCallOrder[0])
+  })
+
+  it('names the mouse router when a dropped first click gives the page focus', () => {
+    loadAndFocus()
+    input.dispatch({ type: 'hover', element: true })
+    startPick()
+    contents.focused = false
+    contents.emit('blur')
+    focusMoved.mockClear()
+    contents.focus.mockClear()
+    contents.click()
+    expect(focusMoved).toHaveBeenCalledWith('mouse', { shown: true })
+    expect(contents.focus).toHaveBeenCalledTimes(1)
+  })
+})

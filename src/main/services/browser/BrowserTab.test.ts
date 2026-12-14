@@ -463,7 +463,7 @@ describe('applyBounds (025-FR-007)', () => {
       expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: false })
     })
 
-    it('logs nothing when the page takes focus', async () => {
+    it('logs no drop when the page takes focus, only which call moved it there (focusSourceLog)', async () => {
       const { logger } = await import('../LoggingService')
       vi.mocked(logger.info).mockClear()
       vi.mocked(logger.warn).mockClear()
@@ -472,7 +472,7 @@ describe('applyBounds (025-FR-007)', () => {
         contents.focused = true
       })
       tab.focusPage()
-      expect(logger.info).not.toHaveBeenCalled()
+      expect(vi.mocked(logger.info).mock.calls).toEqual([['Browser tab page focus moved', { tabId: 'browser-tab-1', source: 'request' }]])
       expect(logger.warn).not.toHaveBeenCalled()
     })
   })
