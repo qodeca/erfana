@@ -202,7 +202,8 @@ export async function pressNavKeyInPage(
 ): Promise<boolean> {
   const row = previewNavKeyFor(action, process.platform)
   return app.evaluate(
-    ({ webContents }, { urlIncludes, keyCode, modifier }) => {
+    async ({ webContents }, { urlIncludes, keyCode, modifier }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const wc = webContents.getAllWebContents().find((c) => {
         try {
           const url = c.getURL()
@@ -241,7 +242,8 @@ export async function zoomInPreview(app: ElectronApplication, target: PreviewTar
   // needs this app's window to be the OS key window: fail here, naming it.
   await bringAppToFront(app)
   await app.evaluate(
-    ({ BrowserWindow, Menu, webContents }, urlIncludes) => {
+    async ({ BrowserWindow, Menu, webContents }, urlIncludes) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const wc = webContents.getAllWebContents().find((c) => {
         try {
           const url = c.getURL()

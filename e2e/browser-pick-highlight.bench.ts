@@ -164,11 +164,11 @@ async function recordBandDraws(app: ElectronApplication): Promise<void> {
 }
 
 async function bandDraws(app: ElectronApplication, tabId: string): Promise<BandDraw[]> {
-  return app.evaluate((_e, id) => (globalThis as any).__erfanaTestHooks.pick.bandDraws(id) as BandDraw[], tabId)
+  return app.evaluate((_e, id) => (globalThis as any).__erfanaTestHooks.pick.bandDraws(id) as Promise<BandDraw[]>, tabId)
 }
 
 async function lastBandDraw(app: ElectronApplication, tabId: string): Promise<BandDraw | null> {
-  return app.evaluate((_e, id) => ((globalThis as any).__erfanaTestHooks.pick.bandDraws(id) as BandDraw[]).at(-1) ?? null, tabId)
+  return app.evaluate(async (_e, id) => ((await (globalThis as any).__erfanaTestHooks.pick.bandDraws(id)) as BandDraw[]).at(-1) ?? null, tabId)
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -254,11 +254,12 @@ test('025-NFR-004 bench: pick highlight latency on the React app', async ({ appW
   const moves: MoveRecord[] = []
   for (let move = 0; move < WARM_UP_MOVES + MEASURED_MOVES; move++) {
     const target = targets[move % targets.length]
-    const [sentFrom, sentTo] = await app.evaluate((_e, [id, x, y]) => {
+    const [sentFrom, sentTo] = await app.evaluate(async (_e, [id, x, y]) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the hooks live on main's globalThis, untyped there
       const hooks = (globalThis as any).__erfanaTestHooks
       const from = Number(process.hrtime.bigint() / 1000n)
-      hooks.browser.move(id, x, y)
+      // The hook runs a macrotask later (#547); the window still brackets the move.
+      await hooks.browser.move(id, x, y)
       return [from, Number(process.hrtime.bigint() / 1000n)]
     }, [tabId, target.x, target.y] as const)
     // Main drew Erfana's band at this element (not the engine's fallback outline).

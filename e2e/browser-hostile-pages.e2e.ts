@@ -392,6 +392,7 @@ test.describe('built-in browser hostile pages: sessions', () => {
     // Erfana's own session: the same origin in a hidden window there sees none of it; it then writes its own.
     await installBoundedExec(app)
     const inDefault = await app.evaluate(async ({ BrowserWindow, session }, [probeUrl, camera, capMs]) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const { __erfanaE2eExec: exec } = globalThis as unknown as BoundedExecGlobal
       const run = <T>(code: string): Promise<T> => exec<T>(probe.webContents, code, capMs as number, 'default-session probe')
       const probe = new BrowserWindow({ show: false, webPreferences: { session: session.defaultSession, sandbox: true, contextIsolation: true } })

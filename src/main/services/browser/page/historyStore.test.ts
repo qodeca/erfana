@@ -77,11 +77,19 @@ describe('BrowserHistoryStore', () => {
   })
 
   it('025-AC-078 holds the last 100 after 101 loads', async () => {
+    // Loads 0–99 come from an earlier session's file, most recent first: each
+    // record is a durable write (exclusive create, fsync, rename), and 101 of
+    // them ran past 5 s on a busy Windows runner. Load 100 is recorded here.
+    const earlier = Array.from({ length: MAX_HISTORY_ENTRIES }, (_, i) => ({ url: `http://app.test/${MAX_HISTORY_ENTRIES - 1 - i}` }))
+    writeFileSync(file, JSON.stringify({ version: 1, entries: earlier }))
     const store = await BrowserHistoryStore.open(root, home, testSigner(null))
-    for (let i = 0; i <= MAX_HISTORY_ENTRIES; i += 1) await store.record(`http://app.test/${i}`)
+    expect(store.list()).toHaveLength(MAX_HISTORY_ENTRIES)
+    await store.record(`http://app.test/${MAX_HISTORY_ENTRIES}`)
     expect(store.list()).toHaveLength(MAX_HISTORY_ENTRIES)
     expect(store.list()[0]).toBe(`http://app.test/${MAX_HISTORY_ENTRIES}`)
+    expect(store.list()[MAX_HISTORY_ENTRIES - 1]).toBe('http://app.test/1')
     expect(store.list()).not.toContain('http://app.test/0')
+    expect((await BrowserHistoryStore.open(root, home, testSigner(null))).list()).toEqual(store.list())
   })
 
   it('never writes a user name or password, and ignores addresses it does not keep', async () => {

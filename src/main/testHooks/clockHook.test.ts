@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The clock test hook (spec 025 solution design § 12, T1): it moves main's
- * clock, fires what fell due, and waits for every follower.
+ * clock, fires what fell due, and waits for every follower. That the move
+ * runs off the inspector interrupt is the registry's job, tested in
+ * `index.test.ts` (#547).
  */
 import { describe, expect, it, vi } from 'vitest'
-import { createManualClock, realClock, type Clock } from '../../shared/clock'
+import { createManualClock, type Clock } from '../../shared/clock'
 import { createClockTestHook, installClockTestHook } from './clockHook'
 
 describe('createClockTestHook', () => {
@@ -49,22 +51,6 @@ describe('createClockTestHook', () => {
     expect(settled).toBe(true)
   })
 
-  it('moves nothing in the caller’s turn: the move waits for the next macrotask (an inspector interrupt, #542)', async () => {
-    const clock = createManualClock()
-    const fired = vi.fn()
-    clock.setTimeout(fired, 100)
-    const hook = createClockTestHook(clock)
-
-    const advancing = hook.advance(100)
-    // Still the caller's turn, and the microtasks after it: no timer fired, time did not move.
-    await Promise.resolve()
-    expect(fired).not.toHaveBeenCalled()
-    expect(hook.advancedMs()).toBe(0)
-    await advancing
-    expect(fired).toHaveBeenCalledTimes(1)
-    expect(hook.advancedMs()).toBe(100)
-  })
-
   it('rejects, without telling followers, when the move is refused', async () => {
     const follower = vi.fn(async () => {})
     const hook = createClockTestHook(createManualClock(), [follower])
@@ -88,24 +74,6 @@ describe('installClockTestHook', () => {
     expect(fired).toHaveBeenCalledTimes(1)
     expect(installed?.now()).toBe(10_500)
     expect(hook.advancedMs()).toBe(500)
-  })
-
-  it('leaves the armed base timer alone until the next macrotask, so an interrupt cannot clear a firing timer (#542)', async () => {
-    const clearTimeout = vi.fn(realClock.clearTimeout)
-    const base: Clock = { ...realClock, clearTimeout }
-    let installed: Clock | undefined
-    const hook = installClockTestHook(base, clock => {
-      installed = clock
-    })
-    const fired = vi.fn()
-    installed?.setTimeout(fired, 60_000)
-    clearTimeout.mockClear()
-
-    const advancing = hook.advance(60_000)
-    expect(clearTimeout).not.toHaveBeenCalled()
-    await advancing
-    expect(clearTimeout).toHaveBeenCalled()
-    expect(fired).toHaveBeenCalledTimes(1)
   })
 
   it('passes on a refused install', () => {

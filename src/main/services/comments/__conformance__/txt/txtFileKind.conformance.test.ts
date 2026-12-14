@@ -66,7 +66,6 @@ async function txtDriver(): Promise<FileKindDriver> {
   return {
     kind: '.txt',
     agentNoteFirstLine: TXT_AGENT_NOTE[0],
-    cases: TXT_CASES,
     write: async (name, text) => {
       await project.write(name, text)
     },
@@ -139,6 +138,6 @@ describe('024-AC-002 the .txt test preview plugs into the shared base (main half
   })
 
   describe('024-AC-002 the shared file-kind suite passes against the .txt kind', () => {
-    runFileKindSuite('.txt (FileCommentService, CommentWriter, in-process jobs)', txtDriver)
+    runFileKindSuite('.txt (FileCommentService, CommentWriter, in-process jobs)', TXT_CASES, txtDriver)
   })
 })

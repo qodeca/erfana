@@ -123,9 +123,9 @@ const FAR_BUTTON_SCRIPT = `(() => {
 async function tapInView(app: ElectronApplication, page: Pick<BrowserPagePage, 'tabId'>, at: { x: number; y: number }): Promise<void> {
   const send = (type: 'mouseDown' | 'mouseUp'): Promise<void> =>
     app.evaluate(
-      ({ webContents }, [id, point, kind]) => {
-        const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-        const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+      async ({ webContents }, [id, point, kind]) => {
+        const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+        const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
         const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
         if (contents === undefined) throw new Error(`No browser tab ${id}`)
         contents.sendInputEvent({ type: kind as 'mouseDown', x: Math.round(point.x), y: Math.round(point.y), button: 'left', clickCount: 1 })
@@ -138,9 +138,9 @@ async function tapInView(app: ElectronApplication, page: Pick<BrowserPagePage, '
 
 /** The pointer leaves the page view (`mouseLeave`), so a placement change is not a move under it (025-FR-047). */
 async function pointerLeaves(app: ElectronApplication, page: Pick<BrowserPagePage, 'tabId'>): Promise<void> {
-  await app.evaluate(({ webContents }, id) => {
-    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-    const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+  await app.evaluate(async ({ webContents }, id) => {
+    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+    const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
     const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
     if (contents === undefined) throw new Error(`No browser tab ${id}`)
     contents.sendInputEvent({ type: 'mouseLeave', x: -1, y: -1 })
@@ -153,9 +153,9 @@ async function pointerLeaves(app: ElectronApplication, page: Pick<BrowserPagePag
  * page view. macOS only.
  */
 async function windowPixel(app: ElectronApplication, tabId: string, at: { x: number; y: number }): Promise<{ r: number; g: number; b: number }> {
-  const geometry = await app.evaluate(({ BrowserWindow }, id) => {
-    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; windowId: number }> } } }).__erfanaTestHooks
-    const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+  const geometry = await app.evaluate(async ({ BrowserWindow }, id) => {
+    const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; windowId: number }>> } } }).__erfanaTestHooks
+    const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
     const win = entry === undefined ? null : BrowserWindow.fromId(entry.windowId)
     if (win === null) throw new Error(`No window for browser tab ${id}`)
     return { source: win.getMediaSourceId(), frame: win.getBounds(), content: win.getContentBounds() }

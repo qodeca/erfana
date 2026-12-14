@@ -419,7 +419,10 @@ test.describe('the capture is taken at the pick', () => {
     // from outside the page: main loads the next document into the tab's view.
     await flow.waitForFrozen(true)
     const { webContentsId } = await flow.panel.hookTab()
-    await appWithTestProject.evaluate(({ webContents }, [id, url]) => void webContents.fromId(id)!.loadURL(url).catch(() => undefined), [webContentsId, next] as const)
+    await appWithTestProject.evaluate(async ({ webContents }, [id, url]) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return void webContents.fromId(id)!.loadURL(url).catch(() => undefined)
+    }, [webContentsId, next] as const)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await expect(flow.status).toContainText('The page changed – select the element again', { timeout: WAIT_MS })
     expect((await flow.state()).capture).toBeNull()

@@ -69,7 +69,8 @@ test.describe('HTML preview – native view bounds (#124 part 1)', () => {
 
     test('should size the page with its own window zoom when another window exists', async ({ bounds }) => {
       await bounds.open()
-      await bounds.app.evaluate(({ BrowserWindow }) => {
+      await bounds.app.evaluate(async ({ BrowserWindow }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         new BrowserWindow({ show: false, width: 320, height: 240 })
       })
       await bounds.setHostZoomLevel(1)

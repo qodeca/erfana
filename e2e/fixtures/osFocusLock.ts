@@ -317,7 +317,8 @@ const KEY_WINDOW_BUDGET_MS = 5_000
  * as a product bug.
  */
 export async function focusAppWindow(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+  await app.evaluate(async ({ app: electronApp, BrowserWindow }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     electronApp.focus({ steal: true })
     BrowserWindow.getAllWindows()[0]?.focus()
   })

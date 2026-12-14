@@ -343,7 +343,8 @@ test.describe('025-AC-030 the Select menu', () => {
     await flow.input([{ type: 'keyDown', keyCode: 'Return' }])
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.action('Explain')).toBeFocused()
-    await appWithTestProject.evaluate(({ BrowserWindow }) => {
+    await appWithTestProject.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const contents = BrowserWindow.getAllWindows()[0].webContents
       for (let i = 0; i < 5; i++) contents.sendInputEvent({ type: 'keyDown', keyCode: 'Return', modifiers: ['isautorepeat'] })
       contents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })

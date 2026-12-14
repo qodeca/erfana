@@ -74,7 +74,8 @@ test.describe('Claims: user docs (batch 0)', () => {
     // own key events bypass `before-input-event`).
     const press = (keyCode: string, withCommand = false): Promise<void> =>
       app.evaluate(
-        (_electron, { keyCode, withCommand }) => {
+        async (_electron, { keyCode, withCommand }) => {
+          await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
           const { wc } = (globalThis as unknown as { __claimProbe: Probe }).__claimProbe
           const modifiers: Array<'meta' | 'control'> = withCommand
             ? [process.platform === 'darwin' ? 'meta' : 'control']

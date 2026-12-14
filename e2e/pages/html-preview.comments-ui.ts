@@ -445,7 +445,8 @@ export async function mouseAt(
   button: 'left' | 'right' | 'none',
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents, BrowserWindow }, { x, y, which, urlIncludes }) => {
+  return app.evaluate(async ({ webContents, BrowserWindow }, { x, y, which, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -494,7 +495,8 @@ export async function dragInPage(
   to: { x: number; y: number },
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents }, { a, b, urlIncludes }) => {
+  return app.evaluate(async ({ webContents }, { a, b, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -615,7 +617,8 @@ export async function pressInPage(
   modifiers: Array<'shift' | 'control' | 'alt' | 'meta'> = [],
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents }, { key, mods, urlIncludes }) => {
+  return app.evaluate(async ({ webContents }, { key, mods, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -717,7 +720,8 @@ export const PIN_GONE_COVERAGE = 0.08
 
 /** The pointer leaves the view: no hover outline, label or hover colour while pixels are read. */
 export async function pointerOut(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
-  await app.evaluate(({ webContents }, urlIncludes) => {
+  await app.evaluate(async ({ webContents }, urlIncludes) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
