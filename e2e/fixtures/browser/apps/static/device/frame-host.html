@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device probe frame host</title>
+<script>
+  // #499, owner decision 60: the first document of probe.html's cross-site frame. It tells its parent once the
+  // frame has a size, and only then does the parent load probe-frame.html into it (see probe.html for why).
+  (function () {
+    var told = false
+    function tell() {
+      if (told || innerWidth === 0 || innerHeight === 0) return
+      told = true
+      removeEventListener('resize', tell)
+      parent.postMessage({ frameSized: true }, '*')
+    }
+    addEventListener('resize', tell)
+    tell()
+  })()
+</script>
+</head>
+<body></body>
+</html>

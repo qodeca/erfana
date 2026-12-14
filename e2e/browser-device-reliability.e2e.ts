@@ -23,7 +23,7 @@
 import type { ElectronApplication } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { requestsSince, testHook, type BrowserPagePage, type DeviceProbeReading } from './pages/browser-page.page'
-import { applyPreset, deviceState, expectGoldenReading, presetUserAgent, readGolden } from './pages/browser-device.page'
+import { applyPreset, deviceState, expectGoldenReading, presetUserAgent, readGolden, settleInPlace } from './pages/browser-device.page'
 import { cssToDip, rectOf, tapDip } from './pages/browser-device-input.page'
 
 const WAIT_MS = 15_000
@@ -57,9 +57,11 @@ test.describe('#499 device reliability', () => {
     await page.waitFor(`document.getElementById('posted') !== null && document.readyState === 'complete'`, 'the POST result')
     const since = Date.now()
     await browserTabs.choosePreset(page.tabId, 'phone')
-    await expect.poll(async () => (await deviceState(app, page.tabId)).applied, { timeout: WAIT_MS }).toBe('phone')
+    // The in-place apply's values answered and its verify matched. The identity is no signal for that: it goes
+    // out before the reload (025-FR-012), so the page reports it before the start timer applies the rest.
+    await settleInPlace(app, page.tabId, 'phone')
     const phoneUa = await presetUserAgent(app, 'phone')
-    await page.waitFor(`navigator.userAgent === ${JSON.stringify(phoneUa)}`, 'the device identity in place')
+    expect(await page.eval<string>('navigator.userAgent'), 'the device identity in place').toBe(phoneUa)
     const values = await now(page)
     expect({ screenWidth: values.screenWidth, devicePixelRatio: values.devicePixelRatio, innerWidth: values.innerWidth, maxTouchPoints: values.maxTouchPoints }).toEqual({
       screenWidth: 390,

@@ -25,12 +25,25 @@ on <code>other.test</code>, a dedicated worker and its own request, and a WebSoc
     document.getElementById('pixel').src = '/device/pixel.svg' + run
     document.getElementById('pixel').onload = function () { kinds.image = true }
     fetch('/__headers?kind=fetch&' + run.slice(1)).then(function (r) { return r.json() }).then(function (h) { kinds.fetch = h })
+    // The cross-site frame starts on frame-host.html and gets probe-frame.html only once it has a size (owner
+    // decision 60). Chromium does not promise that a cross-process frame knows its size by its first script: it
+    // learns it from the parent's layout over IPC, around the swap to a remote frame after the frame commits
+    // (https://codereview.chromium.org/132383005/); only a same-process frame lays its parent out when it reads
+    // innerWidth (https://codereview.chromium.org/19272007). Loaded straight away, probe-frame.html's first script
+    // read 0 × 0 on slow Linux runners. Same site and process, the second document starts at the known size.
+    // A brand-new target still gets its identity before it runs: frame-host.html's frame target, and the worker.
+    var frameLoaded = false
     addEventListener('message', function (e) {
-      if (e.origin === frameOrigin && e.data && e.data.probe) kinds.frame = e.data.probe
+      if (e.origin !== frameOrigin || !e.data) return
+      if (e.data.probe) kinds.frame = e.data.probe
+      if (e.data.frameSized && !frameLoaded) {
+        frameLoaded = true
+        frame.src = frameOrigin + '/device/probe-frame.html' + run
+      }
     })
     var frame = document.createElement('iframe')
     frame.id = 'frame'
-    frame.src = frameOrigin + '/device/probe-frame.html' + run
+    frame.src = frameOrigin + '/device/frame-host.html' + run
     document.body.appendChild(frame)
     var worker = new Worker('/device/device-worker.js' + run)
     worker.onmessage = function (e) { kinds.worker = e.data }
