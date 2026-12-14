@@ -695,6 +695,12 @@ On branch `feature/m0-make-red-mean-something` (*measured*: read in its worktree
 - Unit tests run in 4 shards behind one `Unit tests` job, so branch protection is unchanged.
 - `docs/testing/flake-ledger.md` records flaky tests.
 
+On branch `feature/m0-safety-claim-card` (*measured*: unit tests and a read-only run against the open PRs, 14 Dec 2026; not yet run in CI):
+
+- `contract/protected-paths.yml` holds the A2 list as path patterns, plus the loosening rules; the items that cannot be seen by path are listed in its header for `owner-approval`.
+- The `Safety-system claim` check lets only the oldest ready PR against `develop` or `graph` that changes a protected path pass; drafts do not hold the claim. Advisory until you add it to the required checks. The lead lease is not built yet: it needs the supervisor.
+- The `Safety-system card` posts one plain-words comment on each safety-system PR – tightens or loosens, the files, "Try to break it" and the reason – and edits it on every push. No approval box (decision 46).
+
 ### Milestones
 
 | Milestone | Contents | Exit test | Check first (decision 35) |

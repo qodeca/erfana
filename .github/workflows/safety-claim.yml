@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Safety-System Claim
+
+# Operating model v4, M0, finding G10 (Claims items 6 and 7): only one open PR
+# against develop or graph may change the protected-path list
+# (contract/protected-paths.yml) at a time. The oldest ready one passes; a
+# newer one fails, naming the holder, until the holder merges or closes
+# (re-run the check then). Drafts do not hold the claim. Advisory until the
+# owner adds `Safety-system claim` to the required checks.
+# Logic and tests: scripts/safety/.
+on:
+  pull_request:
+    branches: [develop, graph]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: safety-claim-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  safety-claim:
+    name: Safety-system claim
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Run the base branch's copy of the check and of the protected-path
+          # list, so a PR can change neither the check nor the list it is
+          # judged by.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/safety
+            contract
+      - name: Check the safety-system claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Until the check is merged, the base branch has no copy to run.
+          if [ ! -f scripts/safety/safety-claim.mjs ]; then
+            echo "::notice::The base branch has no scripts/safety/ yet; the claim is not checked."
+            exit 0
+          fi
+          node scripts/safety/safety-claim.mjs "$PR_NUMBER"
