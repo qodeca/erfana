@@ -172,13 +172,12 @@ test.describe('Claims: developer docs (dev-1)', () => {
         await gh(['api', `repos/${repo}/branches/${branch}/protection/required_status_checks`, '--jq', '.contexts'])
       ) as string[]
     const seven = ['Build', 'Coverage', 'License compliance', 'Lint', 'Secret scan', 'Typecheck', 'Unit tests']
-    for (const branch of ['main', 'develop']) {
-      const contexts = await required(branch)
-      // "Secret Scan … active (**required check**)" and "`lint` (Lint)" as a required check
-      expect([...contexts].sort(), `${branch} required checks`).toEqual(seven)
-      // "E2E (Linux, xvfb) … (advisory, never required)"
-      expect(contexts).not.toContain('E2E (Linux, xvfb)')
-    }
+    // "Secret Scan … active (**required check**)" and "`lint` (Lint)" as a required check
+    expect([...(await required('main'))].sort(), 'main required checks').toEqual(seven)
+    // "E2E (Linux, xvfb)" … required on develop (owner decision 58)
+    expect([...(await required('develop'))].sort(), 'develop required checks').toEqual(
+      [...seven, 'E2E (Linux, xvfb)'].sort()
+    )
 
     const workflows = JSON.parse(
       await gh(['workflow', 'list', '--all', '-R', repo, '--json', 'name,state'])
