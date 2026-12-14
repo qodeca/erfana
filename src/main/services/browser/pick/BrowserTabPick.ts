@@ -266,7 +266,7 @@ export class BrowserTabPick {
     if (this.active || this.disposed || !this.deps.cdp.attached) return this.modeSwitch.ready()
     this.active = true
     this.reads.clearStyleSheets()
-    await this.modeSwitch.on(() => this.active, () => (this.lastPointer === null ? Promise.resolve() : this.hovering.move(this.lastPointer))) // F-02: a seed waits for it
+    await this.modeSwitch.on(() => this.active, () => this.hovering.replayLatest(() => (this.active && this.held === null ? this.lastPointer : null))) // F-02: a seed waits for it
   }
 
   private async stop(): Promise<void> {
