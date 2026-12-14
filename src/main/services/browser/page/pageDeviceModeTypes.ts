@@ -42,6 +42,11 @@ export interface PageDeviceModeDeps {
   /** Whether the tab shows the empty tab or the certificate page. */
   readonly erfanaPage: () => boolean
   readonly stateChanged: () => void
+  /**
+   * The host platform (`process.platform` when omitted). On Linux the device-size screenshot is given up for
+   * the tab after its first timeout (#499, owner decision 2026-12-13).
+   */
+  readonly platform?: NodeJS.Platform
 }
 
 /** The page features' side (`BrowserTabPage`): pick end, the site's zoom reset, and its load-error and crashed pages. */

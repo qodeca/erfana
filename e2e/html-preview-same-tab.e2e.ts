@@ -29,9 +29,9 @@ import { test as base, expect, OS_FOCUS_TAG } from './fixtures/index'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { SearchBarPage } from './pages/search-bar.page'
 import { resetHostZoom } from './pages/html-preview.frames'
+import { dismissAllToasts } from './pages/html-preview.browser'
 import {
   clickLink,
-  dismissAllToasts,
   linkModeToggle,
   moveAnnouncement,
   previewTabs,
