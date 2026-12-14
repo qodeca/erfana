@@ -172,7 +172,7 @@ export async function dismissAllToasts(page: Page): Promise<void> {
   await expect(async () => {
     // A toast can time out on its own (3 s, toastDwell.ts) between the count and
     // the click; an unbounded click would then wait out the whole budget for a
-    // button that is gone. Bound it and re-check, as html-preview.navigation.ts does.
+    // button that is gone. Bound it and re-check.
     if ((await dismiss.count()) > 0) await dismiss.first().click({ timeout: 1_000 }).catch(() => undefined)
     await expect(dismiss).toHaveCount(0, { timeout: 1_000 })
   }).toPass({ timeout: PREVIEW_BUDGET_MS })

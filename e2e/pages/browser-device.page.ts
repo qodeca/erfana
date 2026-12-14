@@ -63,6 +63,11 @@ export async function presetUserAgent(app: ElectronApplication, preset: Preset):
 /**
  * Choose `preset` and wait until it applied and the page in the tab, loaded
  * again (or applied in place), reports its user agent and finished loading.
+ * Under device mode, unless DevTools or pick mode owns touch, the page then
+ * has one touch point and touch events: `ontouchstart` is fixed when a
+ * document is created, so a touch emulation that landed after the new
+ * document shows as one touch point without touch events (#499 plan § 1.8).
+ * Full width is not checked here: a host's own touch screen shows through.
  */
 export async function applyPreset(tabs: BrowserTabPage, page: BrowserPagePage, preset: Preset): Promise<void> {
   const ua = await presetUserAgent(tabs.app, preset)
@@ -74,6 +79,10 @@ export async function applyPreset(tabs: BrowserTabPage, page: BrowserPagePage, p
     }, { timeout: WAIT_MS, message: `${preset} applied` })
     .toBe(true)
   await page.waitFor(`navigator.userAgent === ${JSON.stringify(ua)} && document.readyState === 'complete'`, `the page at ${preset}`)
+  const state = await deviceState(tabs.app, page.tabId)
+  if (state.mechanism !== 'device' || state.devToolsOpen || state.touchSuspended) return
+  const shown = await page.eval<{ maxTouchPoints: number; ontouchstart: boolean }>("({ maxTouchPoints: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window })")
+  expect(shown, `the page at ${preset}: touch points and touch events`).toEqual({ maxTouchPoints: 1, ontouchstart: true })
 }
 
 /**

@@ -15,6 +15,12 @@
  * (a POST result) applies it in place when the start timer fires. A choice
  * made while a reload is in flight only replaces `pending`, so rapid
  * changes still cost one reload; choosing `applied` again clears `pending`.
+ * Touch is the one value sent before the reload, when the choice changes it
+ * (`reload.touch`; a `touch` effect when a joined choice or Stay changes
+ * it again), as Chrome's DevTools does: a document reads `ontouchstart`
+ * once, when it is created, so touch sent at the navigation start could land
+ * after the new document and leave it with `maxTouchPoints` 1 but no
+ * `ontouchstart`.
  *
  * **Mechanism.** Full width is `none`; Phone and Tablet are `device`, or
  * `desktop-fit` (the width-only fallback, toolbar note "Width only") after
@@ -109,7 +115,10 @@ export type DeviceModeEvent =
 /**
  * What `PageDeviceMode` does, in order:
  * - `endPick`: end pick mode without sending;
- * - `reload`: the preset reload (`BrowserTab.reloadForPreset`), with `startTimer` armed for `token`;
+ * - `reload`: the preset reload (`BrowserTab.reloadForPreset`), with `startTimer` armed for `token`; when the
+ *   choice changes touch, touch emulation at `touch` is sent and answered (bounded) before the reload goes out;
+ * - `touch`: touch emulation on or off now – a choice joined the reload in flight, or Stay dropped it, and
+ *   changed the chosen preset's touch;
  * - `clearTimer`: the start timer goes;
  * - `abandonReload`: the reload never started (a POST result): its leave-page arm, pending address and local-load arm go;
  * - `place`: the frame takes the mode of `applied` and the mechanism;
@@ -129,7 +138,9 @@ export type DeviceModeEvent =
  */
 export type DeviceModeEffect =
   | { readonly type: 'endPick' }
-  | { readonly type: 'reload'; readonly token: number }
+  /** `touch`: set before the reload goes out, when the choice changes it (on under device mode only). */
+  | { readonly type: 'reload'; readonly token: number; readonly touch?: boolean }
+  | { readonly type: 'touch'; readonly on: boolean }
   | { readonly type: 'startTimer'; readonly token: number }
   | { readonly type: 'clearTimer' }
   | { readonly type: 'abandonReload' }
@@ -194,6 +205,21 @@ export function deviceNoteOf(state: DeviceModeState): 'widthOnly' | undefined {
 }
 
 const step = (state: DeviceModeState, ...effects: DeviceModeEffect[]): DeviceModeStep => ({ state, effects })
+
+/**
+ * Whether the page has touch for the chosen preset: under device mode only – for a pending choice, as
+ * `applyPending` will decide its mechanism (a retry ends there).
+ */
+function touchOfChosen(state: DeviceModeState): boolean {
+  if (state.pending === null) return mechanismOf(state) === 'device'
+  return mechanismOf({ ...state, applied: state.pending, retrying: false }) === 'device'
+}
+
+/** The `touch` effect when the chosen preset's touch differs between `before` and `after`; none otherwise. */
+function touchChange(before: DeviceModeState, after: DeviceModeState): DeviceModeEffect[] {
+  const on = touchOfChosen(after)
+  return on === touchOfChosen(before) ? [] : [{ type: 'touch', on }]
+}
 const bumped = (state: DeviceModeState, patch: Partial<DeviceModeState> = {}): DeviceModeState => ({
   ...state,
   ...patch,
@@ -209,10 +235,12 @@ export function reduceDeviceMode(state: DeviceModeState, event: DeviceModeEvent)
     case 'promptShown':
       if (state.reload?.token !== event.token) return step(state)
       return step({ ...state, reload: { ...state.reload, promptShown: true } }, { type: 'clearTimer' })
-    case 'stay':
-      // Nothing was sent, placed or zoomed for the pending choice, so nothing is undone.
+    case 'stay': {
+      // Nothing but touch was sent, placed or zoomed for the pending choice: only its touch is undone.
       if (state.reload?.token !== event.token) return step(state)
-      return step({ ...state, pending: null, reload: null }, { type: 'stateChanged' })
+      const next = { ...state, pending: null, reload: null }
+      return step(next, ...touchChange(state, next), { type: 'stateChanged' })
+    }
     case 'reloadRepeated':
       // Leave repeated the reload: wait again for its navigation start.
       if (state.reload?.token !== event.token) return step(state)
@@ -256,15 +284,20 @@ function choose(state: DeviceModeState, preset: WidthPresetId, dormant: boolean)
       const next = bumped(state, { applied: preset, pending: null, reload: null, timeouts: {}, mismatches: 0, retrying: false })
       return step(next, { type: 'clearTimer' }, { type: 'place' }, ...zoom, { type: 'stateChanged' })
     }
-    case 'joinReload':
-      // One reload for rapid changes: the latest choice wins at its navigation start.
-      return step({ ...state, pending: preset === state.applied ? null : preset }, { type: 'endPick' }, { type: 'stateChanged' })
+    case 'joinReload': {
+      // One reload for rapid changes: the latest choice wins at its navigation start. Its touch goes now when it
+      // differs from the choice it replaces, so the new document is created with it.
+      const next = { ...state, pending: preset === state.applied ? null : preset }
+      return step(next, { type: 'endPick' }, ...touchChange(state, next), { type: 'stateChanged' })
+    }
     case 'rotate':
       return rotate(state, preset)
     case 'reload': {
       const token = state.nextToken
       const next = { ...state, pending: preset, reload: { token, promptShown: false }, nextToken: token + 1 }
-      return step(next, { type: 'endPick' }, { type: 'stateChanged' }, { type: 'startTimer', token }, { type: 'reload', token })
+      const touch = touchChange(state, next)
+      const reload: DeviceModeEffect = touch.length === 0 ? { type: 'reload', token } : { type: 'reload', token, touch: touchOfChosen(next) }
+      return step(next, { type: 'endPick' }, { type: 'stateChanged' }, { type: 'startTimer', token }, reload)
     }
   }
 }

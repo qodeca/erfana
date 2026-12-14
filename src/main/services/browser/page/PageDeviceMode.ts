@@ -27,6 +27,10 @@
  *   identical metrics sent again are a no-op (probe P4).
  * - **Dormant** while the tab shows one of Erfana's own pages: a choice is
  *   applied at once and sent at the next navigation start.
+ * - **Touch before the preset reload** (§ 1.8): a choice that changes touch
+ *   sends it, bounded, and reloads once it answered, as Chrome's DevTools does.
+ * - **Linux device screenshots**: given up per tab after the first timeout
+ *   (`DeviceScreenshots`, owner decision 2026-12-13).
  * - **First document** (probe P1): on an empty tab the first page's parser
  *   preloads carry the session's user agent even when the identity went
  *   first, so `BrowserTab` commits `about:blank`, awaits
@@ -40,7 +44,7 @@ import { logger } from '../../LoggingService'
 import type { DeviceEmulationPort, DeviceFacts } from '../cdp/cdpDeviceEmulation'
 import { disableWidthFit, enableWidthFit } from './pageFitEmulation'
 import type { DeviceModeFault, DeviceModeSnapshot, DevicePageLink, PageDeviceModeDeps } from './pageDeviceModeTypes'
-import { errorName, factsMatch, readCaptureDevice, takeDeviceScreenshot, type CaptureDeviceFacts, type DeviceCaptureContext } from './pageDeviceCapture'
+import { DeviceScreenshots, errorName, factsMatch, readCaptureDevice, type CaptureDeviceFacts, type DeviceCaptureContext } from './pageDeviceCapture'
 import { DEVICE_COMMAND_TIMEOUT_MS, DeviceModeSends } from './deviceModeSends'
 
 export { DEVICE_SCREENSHOT_TIMEOUT_MS } from './pageDeviceCapture'
@@ -51,6 +55,12 @@ import type { DeviceMechanism, DeviceModeEffect, DeviceModeEvent, DeviceModeStat
 export { DEVICE_COMMAND_TIMEOUT_MS, SCALE_THROTTLE_MS } from './deviceModeSends'
 /** How long a preset reload may take to start before the preset applies in place (a POST result). */
 export const RELOAD_START_TIMEOUT_MS = 1000
+
+/** The e2e `screenshotTimeout` fault: `work` handled, and a promise that never settles in its place. */
+function neverSettles<T>(work: Promise<T>): Promise<T> {
+  work.catch(() => undefined)
+  return new Promise<T>(() => undefined)
+}
 
 export type { DeviceModeContents, DeviceModeFault, DeviceModeSnapshot, DevicePageLink, PageDeviceModeDeps, PresetReloadOutcome } from './pageDeviceModeTypes'
 
@@ -86,10 +96,13 @@ export class PageDeviceMode {
   private reassertedAt: number | null = null
   /** The e2e `screenshotTimeout` fault: the device-size screenshot never settles. */
   private screenshotHangs = false
+  /** The tab's device-size screenshots (on Linux given up after the first timeout). */
+  private readonly screenshots: DeviceScreenshots
   /** The last verify that answered, of any generation (the e2e settle point). */
   private lastVerify: DeviceModeSnapshot['lastVerify'] = null
 
   constructor(private readonly deps: PageDeviceModeDeps) {
+    this.screenshots = new DeviceScreenshots(deps.platform ?? process.platform)
     this.sends = new DeviceModeSends({
       clock: deps.clock,
       port: () => this.port,
@@ -229,14 +242,7 @@ export class PageDeviceMode {
   /** The page at its device size as PNG bytes, or `null` (`pageDeviceCapture.ts`); the caller holds the view out. Never rejects. */
   deviceScreenshot(): Promise<Uint8Array | null> {
     const ctx = this.captureContext()
-    if (!this.screenshotHangs) return takeDeviceScreenshot(ctx)
-    return takeDeviceScreenshot({
-      ...ctx,
-      faulted: <T,>(work: Promise<T>): Promise<T> => {
-        work.catch(() => undefined)
-        return new Promise<T>(() => undefined)
-      }
-    })
+    return this.screenshots.take(this.screenshotHangs ? { ...ctx, faulted: neverSettles } : ctx)
   }
 
   private captureContext(panelWidth = 0): DeviceCaptureContext {
@@ -350,14 +356,11 @@ export class PageDeviceMode {
         void this.setTouchSuspended(false)
         return this.page?.endPick()
       case 'reload':
-        return this.reload(effect.token)
+        return this.reload(effect.token, effect.touch)
+      case 'touch':
+        return void this.sends.touch(effect.on)
       case 'startTimer':
-        this.deps.clock.clearTimeout(this.startTimer)
-        this.startTimer = this.deps.clock.setTimeout(() => {
-          this.startTimer = undefined
-          this.dispatch({ type: 'startTimer', token: effect.token })
-        }, RELOAD_START_TIMEOUT_MS)
-        return
+        return this.armStartTimer(effect.token)
       case 'clearTimer':
         this.deps.clock.clearTimeout(this.startTimer)
         this.startTimer = undefined
@@ -403,7 +406,28 @@ export class PageDeviceMode {
     }
   }
 
-  private reload(token: number): void {
+  private armStartTimer(token: number): void {
+    this.deps.clock.clearTimeout(this.startTimer)
+    this.startTimer = this.deps.clock.setTimeout(() => {
+      this.startTimer = undefined
+      this.dispatch({ type: 'startTimer', token })
+    }, RELOAD_START_TIMEOUT_MS)
+  }
+
+  /** The reload once a touch change answered (§ 1.8): `ontouchstart` is fixed at document creation. Its timer starts with it. */
+  private reload(token: number, touch: boolean | undefined): void {
+    const answered = touch === undefined ? null : this.sends.touch(touch)
+    if (answered === null) return this.startReload(token)
+    this.deps.clock.clearTimeout(this.startTimer)
+    this.startTimer = undefined
+    void answered.then(() => {
+      // A Stay, an in-place apply or a closed tab meanwhile: no reload.
+      if (!this.disposed && this.state.reload?.token === token) this.startReload(token, true)
+    })
+  }
+
+  private startReload(token: number, armTimer = false): void {
+    if (armTimer) this.armStartTimer(token)
     this.abandonReload = this.deps.reloadForPreset({
       shown: () => this.dispatch({ type: 'promptShown', token }),
       stay: () => this.dispatch({ type: 'stay', token }),

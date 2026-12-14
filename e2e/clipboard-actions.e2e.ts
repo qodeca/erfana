@@ -8,9 +8,12 @@
  * - Paste is offered on a FILE row and lands in that file's folder.
  * - A Settings text field, which has no menu of its own, gets the app-level
  *   Cut / Copy / Paste / Delete menu, and its Delete removes the selection.
- * - The HTML preview's right-click menu (#463, part 3) ends with Copy
- *   selection: on selected words it copies them – main runs the page's own
- *   Copy command – and without a selection it is shown, disabled.
+ * - The HTML preview's right-click menu outside Select mode (#463, part 3)
+ *   ends with Copy selection: on selected words it copies them – main runs
+ *   the page's own Copy command – and without a selection it is shown,
+ *   disabled. In Select mode the menu is the Select menu, which holds only
+ *   the comment and prompt actions (Select mode UAT spec, "Rules for the whole
+ *   app" § Menus; `PreviewCommentsLayer.tsx`).
  *
  * Condition-based waits only: POM waits, `expect.poll` and auto-waiting.
  */
@@ -33,6 +36,7 @@ import {
   waitForBox,
   waitForViewShown
 } from './pages/html-preview.comments-ui'
+import { waitForCommentPanel } from './pages/html-preview.comments'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 
 const SEED = {
@@ -235,9 +239,12 @@ test.describe('HTML preview – Copy selection in the right-click menu (#463)', 
     const chrome = new CommentChrome(page, preview, 'copy.html')
     await writeSystemClipboard(app, CLIPBOARD_SENTINEL)
 
-    // Select mode instruments a page with no comments yet, so a right-click opens Erfana's menu.
-    const panelId = await openCommentPage(preview, app, HTML_PAGE, HTML_TITLE)
-    await chrome.modeOn(app, panelId, HTML_TARGET)
+    // Outside Select mode: there a right-click opens the Select menu, which has no Copy selection (Select mode UAT
+    // spec § Menus: "In Select mode a left or a right click opens the Select menu"). With comments on, main instruments
+    // every page (OD-01), so once it says hello as commentable a right-click opens Erfana's menu.
+    await openCommentPage(preview, app, HTML_PAGE, HTML_TITLE)
+    await waitForCommentPanel(app)
+    await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false')
     await waitForViewShown(app, HTML_TARGET)
 
     // No selection: the item is there, greyed out, with its hint.

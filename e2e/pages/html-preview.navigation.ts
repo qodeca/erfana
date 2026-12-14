@@ -68,26 +68,6 @@ export function previewTabs(page: Page): Locator {
   return page.locator('.html-preview-tab')
 }
 
-/** One toast of a kind (`error`, `info`, …). */
-export function toastOf(page: Page, type: 'error' | 'info' | 'success' | 'warning'): Locator {
-  return page.getByTestId(`toast-${type}`)
-}
-
-/**
- * Dismiss every toast on screen. A toast counts as an overlay and hides the
- * native view while it shows. (Toasts carry `toast-<type>` test ids, so this
- * waits on their dismiss buttons.)
- */
-export async function dismissAllToasts(page: Page): Promise<void> {
-  const dismiss = page.getByTestId('toast-btn-dismiss')
-  await expect(async () => {
-    // A toast can time out on its own mid-click; an unbounded click would then
-    // wait out the whole budget for a button that is gone. Bound it and re-check.
-    if ((await dismiss.count()) > 0) await dismiss.first().click({ timeout: 1000 }).catch(() => undefined)
-    await expect(dismiss).toHaveCount(0, { timeout: 1000 })
-  }).toPass({ timeout: PREVIEW_BUDGET_MS })
-}
-
 /** Turn the tab's same-tab mode on, and wait for the toggle to say so. */
 export async function turnSameTabOn(preview: HtmlPreviewPage, basename: string): Promise<void> {
   const toggle = linkModeToggle(preview, basename)
