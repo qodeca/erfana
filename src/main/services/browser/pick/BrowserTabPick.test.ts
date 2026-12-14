@@ -975,6 +975,50 @@ describe('BrowserTabPick', () => {
       expect(t.events.some((e) => e.kind === 'note')).toBe(false)
     })
 
+    /** Stop a runaway seed/enter loop from inside – it never yields, so the test would hang rather than fail. */
+    function countEnters(t: PickHarness): () => number {
+      const dispatch = t.routing.dispatch.bind(t.routing)
+      let enters = 0
+      t.routing.dispatch = (event) => {
+        if (event.type === 'enter' && ++enters > 5) throw new Error('Enter was dispatched again and again')
+        return dispatch(event)
+      }
+      return () => enters
+    }
+
+    it('Enter after a send with no move seeds the start target (plan D29): no seed asked again and again', async () => {
+      h.page.focusedId = 4
+      const id = await confirmed(h)
+      expect(h.pick.close(id, 'sent')).toBe(true)
+      await settle()
+      // The send leaves nothing outlined, for the routing and for the hover alike.
+      expect(h.state().highlighted).toBe(false)
+      const enters = countEnters(h)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(enters()).toBeLessThanOrEqual(2)
+      const captures = h.events.filter((e) => e.kind === 'captured')
+      expect(captures).toHaveLength(2)
+      expect(captures[1]).toMatchObject({ summary: { name: 'button#save' } })
+      expect(h.state().surface).toBe('menu')
+    })
+
+    it('Enter after a send and a move back over the same element confirms it once', async () => {
+      const id = await confirmed(h)
+      h.pick.close(id, 'sent')
+      await settle()
+      h.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(h.state().highlighted).toBe(true)
+      const enters = countEnters(h)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(enters()).toBe(1)
+      const captures = h.events.filter((e) => e.kind === 'captured')
+      expect(captures).toHaveLength(2)
+      expect(captures[1]).toMatchObject({ summary: { name: 'span#label' } })
+    })
+
     it('F-02 a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {
       const { t, release } = slowStart()
       t.page.focusedId = 4
