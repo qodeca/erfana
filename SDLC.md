@@ -258,7 +258,7 @@ replaces the independent review.
   head and post the evidence, saying plainly that it is a self-check.
 - A change with no visible effect says so, with the reason, in the pull request.
 - Electron-specific changes run `npm run test:e2e` locally before they merge, with the result in the
-  pull request (CI runs e2e only in the advisory `E2E (Linux, xvfb)` job).
+  pull request (CI runs e2e only on Linux, in the `E2E (Linux, xvfb)` job, required on `develop`).
 
 ## The design gate
 
@@ -378,7 +378,7 @@ Releasing the hotfix is the owner's go.
 | Stack | Electron 44, TypeScript strict, React and Zustand, Monaco, dockview, node-pty, Vitest, Playwright-Electron, electron-builder; GPL-3.0-only with REUSE/SPDX headers and a CLA |
 | Tracker | GitHub issues and pull requests, `qodeca/erfana` (public). Before filing, editing or closing an issue: `docs/claude-code/github-issues-protocol.md` |
 | Specs | `specs/registry.json` (tiers T1–T4); read a feature's overview, requirements and acceptance files before implementing it |
-| Required checks | `Lint`, `Typecheck`, `Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`. `Windows checks` and `E2E (Linux, xvfb)` are advisory |
+| Required checks | `Lint`, `Typecheck`, `Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`; on `develop` also `E2E (Linux, xvfb)` (owner decision 58). `Windows checks` is advisory |
 
 ### Branches
 

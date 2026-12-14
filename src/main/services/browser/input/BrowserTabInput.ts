@@ -128,6 +128,8 @@ export interface BrowserTabInputDeps {
    * elsewhere first: an Erfana overlay or a tab switch took the focused page out of its window.
    */
   readonly refocusWhenShown?: () => void
+  /** Called just before the routing's `focus` effect or the mouse router moves focus into the page (`page/focusSourceLog.ts`). */
+  readonly focusMoved?: (source: 'routing' | 'mouse', context: { readonly shown: boolean }) => void
 }
 
 /** The tab's pick pipeline, attached after the routers exist (`pick/BrowserPicks.ts`). */
@@ -173,9 +175,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       dispatch: (event) => this.dispatch(event),
       now: () => deps.clock.now(),
       doubleClickMs: deps.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS,
-      focusPage: () => {
-        if (!deps.contents.isDestroyed()) deps.contents.focus()
-      }
+      focusPage: () => this.focusPageNow('mouse')
     })
     // Erfana's File, View and Window shortcuts must not fire from a page (025-FR-047).
     deps.contents.setIgnoreMenuShortcuts(true)
@@ -373,6 +373,13 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       })
   }
 
+  /** Move keyboard focus into the page, saying which call did (`page/focusSourceLog.ts`). */
+  private focusPageNow(source: 'routing' | 'mouse'): void {
+    if (this.deps.contents.isDestroyed()) return
+    this.deps.focusMoved?.(source, { shown: this.deps.pageInWindow?.() ?? true })
+    this.deps.contents.focus()
+  }
+
   private perform(effect: RoutingEffect): void {
     const { tabId, events } = this.deps
     switch (effect.type) {
@@ -384,10 +391,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
         events.pick({ tabId, kind: 'note', note: effect.note })
         return
       case 'focus':
-        if (effect.target === 'page' && !this.deps.contents.isDestroyed()) {
-          this.deps.contents.focus()
-          return
-        }
+        if (effect.target === 'page' && !this.deps.contents.isDestroyed()) return this.focusPageNow('routing')
         this.deps.onEffect?.(effect)
         return
       case 'dropClick':

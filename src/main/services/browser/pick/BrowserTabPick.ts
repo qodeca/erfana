@@ -266,7 +266,7 @@ export class BrowserTabPick {
     if (this.active || this.disposed || !this.deps.cdp.attached) return this.modeSwitch.ready()
     this.active = true
     this.reads.clearStyleSheets()
-    await this.modeSwitch.on(() => this.active, () => (this.lastPointer === null ? Promise.resolve() : this.hovering.move(this.lastPointer))) // F-02: a seed waits for it
+    await this.modeSwitch.on(() => this.active, () => this.hovering.replayLatest(() => (this.active && this.held === null ? this.lastPointer : null))) // F-02: a seed waits for it
   }
 
   private async stop(): Promise<void> {
@@ -459,8 +459,8 @@ export class BrowserTabPick {
     const held = this.held
     if (held === null || held.id !== id) return false
     const event = closeEvent(reason, this.deps.routing.state().surface)
-    // Read before the release (QG-4b M5): the element to outline again when Select mode stays on.
-    const again = reason === 'sent' || held.afterNavigation !== null ? null : held.entry.node
+    const again = reason === 'sent' || held.afterNavigation !== null ? null : held.entry.node // read before the release (QG-4b M5)
+    if (reason === 'sent') this.hovering.forget() // a send outlines nothing (the routing clears `highlighted`): the next Enter seeds (plan D29)
     this.routing(event)
     // A capture the reducer no longer tracks (after a navigation, or a `sent`) is released here.
     if (this.held?.id === id && (reason === 'sent' || held.afterNavigation !== null || this.deps.routing.state().surface === 'none')) {

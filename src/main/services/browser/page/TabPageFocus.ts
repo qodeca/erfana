@@ -29,6 +29,7 @@
 import type { Clock, TimerHandle } from '../../../../shared/clock'
 import type { TabHost } from '../BrowserTab'
 import type { FocusDropReason } from './focusDropLog'
+import type { FocusSource } from './focusSourceLog'
 
 /**
  * How long a request waits for its page to show before it is dropped. A covering surface closes and the page
@@ -65,6 +66,8 @@ export interface TabPageFocusDeps {
    * user went elsewhere is expected and is not reported.
    */
   readonly onDrop?: (level: 'info' | 'warn', reason: FocusDropReason, context?: Readonly<Record<string, boolean>>) => void
+  /** Called just before this module moves focus into the page (`page/focusSourceLog.ts`): now, or as it is shown. */
+  readonly onFocus?: (source: Extract<FocusSource, 'request' | 'shown'>) => void
 }
 
 /** The fields of Electron's `before-input-event` and `before-mouse-event` inputs read here. */
@@ -103,6 +106,7 @@ export class TabPageFocus {
       return
     }
     this.cancel()
+    this.deps.onFocus?.('request')
     contents.focus()
     if (contents.isFocused()) return
     onDrop?.('warn', 'not-taken', { windowFocused: !host.isDestroyed() && host.isFocused() })
@@ -122,7 +126,9 @@ export class TabPageFocus {
     this.cancel()
     if (contents.isDestroyed()) return
     if (shown) {
-      if (waiting) contents.focus()
+      if (!waiting) return
+      this.deps.onFocus?.('shown')
+      contents.focus()
       return
     }
     if (contents.isFocused() && !host.isDestroyed()) host.webContents.focus()
