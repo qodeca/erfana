@@ -193,6 +193,24 @@ describe('the guard itself', () => {
     }
   })
 
+  it('names the right line for a broken link, a missing anchor and a broken CSS url, and passes a good anchor', () => {
+    // Pages are first checked without line numbers; a page with a problem is checked again with them.
+    const dir = mkdtempSync(path.join(tmpdir(), 'ds-links-'))
+    try {
+      mkdirSync(path.join(dir, 'docs/designs'), { recursive: true })
+      writeFileSync(path.join(dir, 'docs/designs/a.html'), '<p id="a">x</p>\n\n<a href="missing.html">m</a>\n<a href="z.html#nope">n</a>\n<a href="z.html#yes">y</a>\n')
+      writeFileSync(path.join(dir, 'docs/designs/z.html'), '<p id="yes">z</p>\n')
+      writeFileSync(path.join(dir, 'docs/designs/c.css'), 'a {}\nb { background: url(gone.png) }\n')
+      expect(brokenLinks(dir, ['docs/designs']).sort()).toEqual([
+        'docs/designs/a.html:3 broken link "missing.html"',
+        'docs/designs/a.html:4 link "z.html#nope" names an anchor the target does not have',
+        'docs/designs/c.css:2 broken link "gone.png"'
+      ])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('finds relative references in markup and CSS', () => {
     const refs = referencesOf('x.html', '<link href="a.css"><img src="b.png"><div style="background: url(c.svg)"></div>').map(r => r.ref)
     expect(refs).toEqual(['a.css', 'b.png', 'c.svg'])
