@@ -8,11 +8,11 @@
  * watcher holds, which must never make a folder look in use.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { logger } from '../LoggingService'
+import { startProcessInFolder } from './__test-helpers__/processInFolder'
 import {
   PROBE_NAME_PREFIX,
   ProbeRestoreError,
@@ -265,16 +265,9 @@ describe('probeEntryAccess on a real tree', () => {
   it.runIf(process.platform === 'win32')(
     'a folder that is a running process’s working folder probes as in use, and stays where it was',
     async () => {
-      const child: ChildProcess = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], {
-        cwd: path.join(base, 'docs', 'deep'),
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-        stdio: 'ignore'
-      })
+      // Waits for the child's own report, not the 'spawn' event: the folder is held only once the child has started
+      const child = await startProcessInFolder(path.join(base, 'docs', 'deep'))
       closers.push(() => child.kill())
-      await new Promise<void>((resolve, reject) => {
-        child.once('spawn', () => resolve())
-        child.once('error', reject)
-      })
 
       await expect(probeEntryAccess(path.join(base, 'docs'))).resolves.toBe('in-use')
       expectUntouched()

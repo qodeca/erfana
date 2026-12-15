@@ -19,7 +19,6 @@
  * module scope.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -91,6 +90,7 @@ import { fileWatcherService } from '../services/FileWatcherService'
 import type { WatchEvent } from '../../shared/freshness/freshnessTypes'
 import { logger } from '../services/LoggingService'
 import { openTestProject } from './__test-helpers__/openTestProject'
+import { startProcessInFolder } from '../services/file/__test-helpers__/processInFolder'
 import { DeleteEntryResultSchema, IN_USE, TRASH_UNAVAILABLE } from '../../shared/ipc/file-schema'
 
 const event = { sender: { id: 1 } }
@@ -274,15 +274,7 @@ describe('file:deleteFile / file:deleteFolder', () => {
       'Windows: a folder with a process’s working folder inside is refused whole, not half-deleted',
       async () => {
         writeFileSync(path.join(root, 'docs', 'b.md'), 'b')
-        const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], {
-          cwd: path.join(root, 'docs', 'deep'),
-          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-          stdio: 'ignore'
-        })
-        await new Promise<void>((resolve, reject) => {
-          child.once('spawn', () => resolve())
-          child.once('error', reject)
-        })
+        const child = await startProcessInFolder(path.join(root, 'docs', 'deep'))
         try {
           await expect(
             invoke('file:deleteFolder', { filePath: path.join(root, 'docs'), permanent: true })
