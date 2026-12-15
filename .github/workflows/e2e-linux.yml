@@ -14,7 +14,7 @@ name: E2E (Linux, xvfb)
 # (docs/testing/ai-agent-operating-model.md). Timing and perf projects run
 # nightly in e2e-nightly.yml, not here (owner decision 26).
 #
-# The suite runs in 4 shards on 4 runners at once (owner decision 57): one
+# The suite runs in 6 shards on 6 runners at once (owner decisions 57, 61): one
 # unsharded run took 30–40 minutes. Each shard is its own VM, so the shards
 # share no ports, temp folders or the ProjectLockService lock file.
 #
@@ -122,7 +122,7 @@ jobs:
           decide false "all $count changed files are under docs/** or are *.md"
 
   e2e-linux-shard:
-    name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/4)
+    name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/6)
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -130,24 +130,26 @@ jobs:
       # Every shard runs to the end, so one red shard does not hide the others.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     # 30, down from 60 for the unsharded run: image build, npm ci and the
-    # e2e build take the same time in every shard, and a quarter of the tests
-    # is about 10 minutes.
+    # e2e build take about 3 minutes in every shard, and a sixth of the
+    # tests about 7–8 minutes. The tests are dealt out to the shards in turn
+    # (e2e/reporters/balanced-shards.ts), not in Playwright's equal-count
+    # slices, which put all the slow browser tests in the last shards.
     timeout-minutes: 30
     steps:
       # actions/checkout v6.0.3
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           persist-credentials: false
-      - name: Run shard ${{ matrix.shard }}/4 of the Electron suite in Docker under xvfb
+      - name: Run shard ${{ matrix.shard }}/6 of the Electron suite in Docker under xvfb
         # Retries are 0 everywhere (playwright.config.ts, decision 10): a test
         # that passes only on a second try counts as a failure.
         # ERFANA_E2E_SHARD becomes Playwright's --shard and also writes a blob
         # report to .local/e2e-linux/blob-report/ for the merge job.
         env:
           CI: '1'
-          ERFANA_E2E_SHARD: ${{ matrix.shard }}/4
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}/6
         run: bash scripts/e2e-linux.sh --project=electron
       - name: Upload report and test results
         if: always()
