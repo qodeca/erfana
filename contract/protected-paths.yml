@@ -53,6 +53,7 @@ protected:
     paths:
       - 'scripts/safety/**'
       - 'scripts/wip-cap/**'
+      - 'scripts/agents/**'
 
   proof:
     label: Proof scripts and fixtures
