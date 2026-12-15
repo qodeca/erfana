@@ -63,7 +63,7 @@ export class BrowserTabPick {
   /** The top document's scroll, pan and pinch, shared by the hit test, the outline and the capture (`pageGeometry.ts`). */
   readonly viewport: PageViewportCache
   private readonly hovering: PickHover
-  private readonly freeze: PickFreeze
+  readonly freeze: PickFreeze
   private readonly reads: PickCaptureReads
   private readonly modeSwitch: PickModeSwitch
   private readonly offs: Array<() => void> = []
