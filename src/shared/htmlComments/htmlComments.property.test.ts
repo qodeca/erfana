@@ -22,7 +22,14 @@ import {
   fcParams,
   layoutArb
 } from '../comments/__fixtures__/arbitraries'
-import { ADA, LINE_SEP, ch, fixedId, makeComment } from '../comments/__fixtures__/commentTestData'
+import {
+  ADA,
+  LINE_SEP,
+  byteDifference,
+  ch,
+  fixedId,
+  makeComment
+} from '../comments/__fixtures__/commentTestData'
 import { encodeText, utf8Length } from '../comments/encoding'
 import {
   AGENT_NOTE_LINES,
@@ -280,7 +287,7 @@ function checkInsertion(doc: CommentDocument, plan: SplicePlan, targetStart: num
   // P-003: bytes outside the inserted range are identical.
   const oldBytes = encodeText(doc.text)
   const newBytes = spliceBytes(oldBytes, doc.text, plan)
-  expect(newBytes).toEqual(encodeText(newText))
+  expect(byteDifference(newBytes, encodeText(newText))).toBeUndefined()
   expect(verifySpliceBytes(oldBytes, newBytes, doc.text, plan)).toBe(true)
   // P-005: the old blocks, shifted by exactly the inserted length, plus the new one.
   const delta = plan.insert.length
@@ -324,9 +331,12 @@ describe('document properties', () => {
             })
             if (!removal.ok) throw new Error(`planDelete: ${removal.reason}`)
             expect(applySplice(added.text, removal.plan)).toBe(text)
-            expect(spliceBytes(encodeText(added.text), added.text, removal.plan)).toEqual(
-              encodeText(text)
-            )
+            expect(
+              byteDifference(
+                spliceBytes(encodeText(added.text), added.text, removal.plan),
+                encodeText(text)
+              )
+            ).toBeUndefined()
             expect(verifyCommentSplice(added, text, removal.plan)).toMatchObject({ ok: true })
           }
         }),
