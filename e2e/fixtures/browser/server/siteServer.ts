@@ -206,6 +206,12 @@ export function createUpgradeListener(
   scheme: Scheme
 ): (req: http.IncomingMessage, socket: Duplex) => void {
   return (req, socket) => {
+    // Node removes the HTTP server's own 'error' listener from an upgraded socket, so without this one a
+    // browser that left before the answer (a navigation away from the probe page) makes the answer's
+    // write fail with EPIPE or ECONNRESET as an uncaught error, which fails whichever test is running.
+    // A peer that is already gone is the expected case here: the handshake is logged and nothing waits
+    // on the answer, so the socket is only finished off.
+    socket.on('error', () => socket.destroy())
     const url = new URL(req.url ?? '/', `${scheme}://${req.headers.host ?? 'invalid.test'}`)
     const key = req.headers['sec-websocket-key']
     if (url.pathname !== '/__ws' || typeof key !== 'string' || req.headers.upgrade?.toLowerCase() !== 'websocket') {
