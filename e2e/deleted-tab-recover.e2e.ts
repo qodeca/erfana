@@ -164,6 +164,7 @@ test.describe('Editor tab typed in while its file is gone', () => {
 
     // Typed while gone; autosave holds while the tab is deleted
     await monaco.appendContent('\nTYPED-WHILE-GONE\n')
+    await expect.poll(async () => monaco.getContent()).toContain('TYPED-WHILE-GONE')
     await expect(tabs.dirtyDot('typed.md')).toBeVisible()
 
     // The switch completes: folder and file are back, with the other text
@@ -173,9 +174,16 @@ test.describe('Editor tab typed in while its file is gone', () => {
     await expect(panel.conflictNotification()).toBeVisible({ timeout: RECOVER_BUDGET_MS })
     await expect(deletedMarker).toHaveCount(0)
     await expect(page.getByTestId(DELETED_NOTICE)).toHaveCount(0)
-    // Nothing was overwritten in either direction
-    expect(await monaco.visibleText()).toContain('TYPED-WHILE-GONE')
-    expect(await monaco.visibleText()).not.toContain('From the other branch.')
+    // Nothing was overwritten in either direction. The buffer is read from the
+    // model – what a save would write – because Monaco paints its lines on a
+    // later animation frame: on Linux CI the rendered lines still showed the
+    // text from before the typing 175 ms after it, with the model already
+    // holding it (flake ledger). A stale view could also hide a real overwrite.
+    const buffer = await monaco.getContent()
+    expect(buffer).toContain('TYPED-WHILE-GONE')
+    expect(buffer).not.toContain('From the other branch.')
+    // …and the user sees the typed text once Monaco has painted
+    await expect.poll(async () => monaco.visibleText()).toContain('TYPED-WHILE-GONE')
     expect(await readFile(typed, 'utf-8')).toBe(BRANCH_TEXT)
     await expect(tabs.dirtyDot('typed.md')).toBeVisible()
   })
