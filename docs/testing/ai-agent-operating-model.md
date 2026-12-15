@@ -663,7 +663,7 @@ On branch `feature/m0-gaps` (*measured*: unit tests and a read-only run against 
 - The WIP cap reads the PR's own commits, not only its description. Before this, local Claude Code sessions wrote no `Claude-Session:` line anywhere, so the cap counted none of the open agent PRs (#551, #552, #554).
 - The `Agent Label` workflow puts the `agent` label on a PR whose description or commits carry the line; the WIP cap counts that label on every other PR. It only adds the label, never removes it.
 - Every non-bot PR from the owner account counts as agent work, for both the WIP cap and the `agent` label (decision 67). The account list is `AGENT_ACCOUNTS` in `scripts/wip-cap/agent-work.mjs`; Dependabot and other people's PRs count only through a session line or the label.
-- `scripts/wip-cap/session-trailer.mjs` is a git `prepare-commit-msg` hook that adds `Claude-Session: <id>` to commits made inside a local Claude Code session. Installed once per clone (`node scripts/wip-cap/session-trailer.mjs install`); not installed, and decision 67 rules out installing it (it would put session IDs in public history).
+- No session-line commit hook: decision 67 counts every non-bot PR from the owner account instead, so no session IDs enter public history.
 - Check-first results for F13, G59, G79, G100 and G102: [m0-check-first.md](m0-check-first.md). G72 needs a scratch repository and is not run.
 
 On branch `feature/m0-make-red-mean-something` (*measured*: read in its worktree, 12 Dec 2026):
