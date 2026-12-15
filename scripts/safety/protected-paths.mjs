@@ -58,25 +58,25 @@ export function parseScalar(raw, n) {
   throw new Error(`line ${n}: unsupported value ${JSON.stringify(s)} – quote it in single quotes`)
 }
 
-function parseBlock(lines, start, indent) {
+function parseBlock(lines, start, indent, scalar) {
   return lines[start].text.startsWith('- ') || lines[start].text === '-'
-    ? parseList(lines, start, indent)
-    : parseMapping(lines, start, indent)
+    ? parseList(lines, start, indent, scalar)
+    : parseMapping(lines, start, indent, scalar)
 }
 
-function parseList(lines, start, indent) {
+function parseList(lines, start, indent, scalar) {
   const items = []
   let i = start
   while (i < lines.length && lines[i].indent === indent && lines[i].text.startsWith('-')) {
     const item = lines[i].text.slice(1).trim()
     if (item === '' || KEY.test(item)) throw new Error(`line ${lines[i].n}: list items must be plain values`)
-    items.push(parseScalar(item, lines[i].n))
+    items.push(scalar(item, lines[i].n))
     i++
   }
   return [items, i]
 }
 
-function parseMapping(lines, start, indent) {
+function parseMapping(lines, start, indent, scalar) {
   const map = {}
   let i = start
   while (i < lines.length && lines[i].indent === indent) {
@@ -87,23 +87,27 @@ function parseMapping(lines, start, indent) {
     if (Object.hasOwn(map, key)) throw new Error(`line ${n}: duplicate key "${key}"`)
     i++
     if (value !== undefined && value !== '') {
-      map[key] = parseScalar(value, n)
+      map[key] = scalar(value, n)
       continue
     }
     const next = lines[i]
     const nested = next && (next.indent > indent || (next.indent === indent && next.text.startsWith('-')))
     if (!nested) throw new Error(`line ${n}: "${key}:" has no value`)
-    ;[map[key], i] = parseBlock(lines, i, next.indent)
+    ;[map[key], i] = parseBlock(lines, i, next.indent, scalar)
   }
   return [map, i]
 }
 
-/** Parse the contract's YAML subset; throws with a line number on anything outside it. */
-export function parseContractYaml(text) {
+/**
+ * Parse the contract's YAML subset; throws with a line number on anything
+ * outside it. `scalar` parses each value; a file that needs more value types
+ * (contract/expected-settings.yml needs booleans) passes a wider one.
+ */
+export function parseContractYaml(text, { scalar = parseScalar } = {}) {
   const lines = contentLines(text)
   if (lines.length === 0) throw new Error('the file is empty')
   if (lines[0].indent !== 0) throw new Error(`line ${lines[0].n}: the top level must not be indented`)
-  const [value, end] = parseBlock(lines, 0, 0)
+  const [value, end] = parseBlock(lines, 0, 0, scalar)
   if (end < lines.length) throw new Error(`line ${lines[end].n}: unexpected indentation`)
   return value
 }
