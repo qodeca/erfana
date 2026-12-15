@@ -307,8 +307,23 @@ export class PickFlow {
     await expect.poll(async () => (await this.state()).active, { timeout: PICK_WAIT_MS }).toBe(active)
   }
 
+  /**
+   * Main's `frozen`: it turns true as the freeze starts, before the page's pause has answered, so the page may
+   * still run a few ms of script after it does; {@link waitForPaused} waits for the pause itself.
+   */
   async waitForFrozen(frozen: boolean): Promise<void> {
     await expect.poll(async () => (await this.state()).frozen, { timeout: PICK_WAIT_MS }).toBe(frozen)
+  }
+
+  /**
+   * Wait until the page is paused and return the wall-clock time (`Date.now()`) then: from this moment no page
+   * script runs until the page resumes. Main emits `frozen` – which the status bar shows as "Page paused" – only
+   * once every frame's `Debugger.pause` has answered (`BrowserTabPick.afterMenu`).
+   */
+  async waitForPaused(): Promise<number> {
+    await this.waitForFrozen(true)
+    await expect(this.statusChip).toHaveText('Page paused', { timeout: PICK_WAIT_MS })
+    return Date.now()
   }
 
   async isPageFocused(): Promise<boolean> {
