@@ -3,10 +3,11 @@
 /**
  * The one `window.__erfanaTest` object every e2e test hook installs into.
  *
- * Each hook module (terminal, editor) provides its own readers through
- * {@link provideTestHook}. The object always carries the FULL surface, with
- * "nothing registered" defaults, so a test that reads one hook never finds the
- * object half-built because another hook happened to install first.
+ * Each hook module (terminal, editor) provides its own readers – and the
+ * editor its one cursor writer – through {@link provideTestHook}. The object
+ * always carries the FULL surface, with "nothing registered" defaults, so a
+ * test that reads one hook never finds the object half-built because another
+ * hook happened to install first.
  *
  * The switch comes from the preload (`window.api.testHooks.enabled`, read
  * through `services/testHooksGateway`), never from a global the page could
@@ -30,11 +31,12 @@ const surface: ErfanaTestHooks = {
   terminalText: () => null,
   terminalCursor: () => null,
   editorValue: () => null,
-  editorView: () => null
+  editorView: () => null,
+  editorSetCursor: () => null
 }
 
 /**
- * Put one reader on `window.__erfanaTest` (and the object on `window`). The
+ * Put one hook on `window.__erfanaTest` (and the object on `window`). The
  * caller checks {@link hooksEnabled} first; this does not.
  */
 export function provideTestHook<K extends keyof ErfanaTestHooks>(name: K, reader: ErfanaTestHooks[K]): void {

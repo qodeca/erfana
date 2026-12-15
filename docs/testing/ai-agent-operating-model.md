@@ -5,15 +5,8 @@
 ## 1. Bottom line
 
 - **There is one GitHub identity, and the agents use it** [D43]. Agents work as your account `marcinobel`, an org admin, from your own Windows machine. So **anything your GitHub login can do, an agent on that machine can do.** A GitHub rule that your account can switch off or skip is not a control against agents. v3 leaned on a separate agent account in many places; v4 replaces each one.
-- **Three things remain that an agent cannot fake:**
-
-  | What | Why an agent cannot use it |
-  |---|---|
-  | A GitHub App for the gate, `erfana-gate` [G2] | Its private key lives only in a GitHub environment that only `develop` and `graph` can open. It is never on your machine. Every required gate check must come from this App |
-  | Your approval signature | You approve a safety-system change by signing it with a key that needs your touch or fingerprint each time. An agent cannot press it for you |
-  | A limited key for the agents (your decision A) | A restricted access key on your own account, with no admin rights, used by agents instead of your full login |
-
-- **The limited key decides how strong everything else is.** Without it, the agents hold your admin login, so they could change the rules themselves. Every GitHub-side control in this plan then only reduces accidents; it does not stop an agent set on getting round it. Recommended: take the limited key ([section 19](#19-open-decisions), decision A).
+- **One thing remains that an agent cannot fake: the gate App, `erfana-gate`** [G2]. Its private key lives only in a GitHub environment that only `develop` and `graph` can open. It is never on your machine. Every required gate check must come from this App. The first v4 draft also had your approval signature and a limited key for the agents; both are dropped (decisions 44 and 46).
+- **There is no limited key** (decision 44). The agents hold your admin login, so they could change the rules themselves. Every GitHub-side control in this plan is a deterrent plus detection: it reduces accidents and shows what happened; it does not stop an agent set on getting round it.
 - **Local guardrails are deterrents, not controls.** Claude Code rules and hooks on your machine block risky commands, such as changing rulesets or secrets, or pushing to `develop`. They catch mistakes. A determined agent on the same machine can get round them.
 - **Nothing merges on an agent's word.** The merge decision is a required check posted by the gate App from a trusted job that runs only `develop` code [F2, F69, G2].
 - **The second panel found two critical holes; both are fixed in M0:**
@@ -23,30 +16,28 @@
   | The release-signing secrets are readable by any workflow pushed to any branch [G1] | They move into a locked `production-signing` environment that only release tags can open – your runbook step in M0 |
   | A branch workflow could post a fake "success" for a gate check, because v3 accepted any check from "GitHub Actions" [G2] | Gate checks must come from the `erfana-gate` App, whose key branch workflows cannot reach |
 
-- **You still do no code reviews, but you approve every safety-system change** (decision 30). GitHub does not let you review your own pull requests, so you now approve with a signature instead of a GitHub review [D43]. Each change comes with a plain-words card; changes that add a check also come with a "try to break it" test [G88, G89].
+- **You do no code reviews, and you are near the loop, not in it** (decisions 46, 47 and 52). There is no signing of any kind. Claude merges every PR, safety-system ones included, through the merge queue once every required check passes – never with `--admin`. Each safety-system change still comes with a plain-words card; changes that add a check also come with a "try to break it" test [G88, G89].
 - **No calendar** (decision 41). A milestone ends when its exit test passes. Features restart when M4's exit test passes (decision 31). The clean-month target in decision 17 has no deadline (decision 38).
 - **M0 has started.** Part of it is built on branch `feature/m0-make-red-mean-something`, not merged yet (section 14).
-- **Seven decisions are yours** – [section 19](#19-open-decisions). A to C shape M0, so they come first.
+- **All seven open decisions are answered** (decisions 44–51, [section 19](#19-open-decisions)).
 
 ## 2. Your next actions [G95]
 
-1. Answer open decisions A, B and C in section 19 (limited key, workflow edits, approval key). M0's runbook depends on them.
-2. Do the M0 steps in [section 18](#18-owner-action-runbook), in order. Steps marked **(verify)** are ones we are not sure of; an agent confirms them with you first.
-3. Answer decisions D to G when convenient; work that depends on them waits, other work continues.
-4. When the agent's draft list of about 20 core flows arrives, edit it in plain words – about 30–60 minutes [G92, decision 12].
-5. Approve safety-system PRs as they arrive (decision 36), using "How to approve" in [section 10](#10-risk-tiers-and-your-approvals).
+1. Do the M0 steps in [section 18](#18-owner-action-runbook) that only you can do: those that need a secret value or a Windows administrator prompt. Claude does the rest with your login (decision 52). Steps marked **(verify)** are ones we are not sure of; an agent confirms them with you first.
+2. When the agent's draft list of about 20 core flows arrives, edit it in plain words – about 30–60 minutes [G92, decision 12].
+3. Read the plain-words card of a safety-system PR when you want to; Claude merges it once every required check passes (decision 52). See [section 10](#10-risk-tiers-and-your-approvals).
 
 ## 3. What changed from v3
 
 | Area | v3 | v4 | Why |
 |---|---|---|---|
-| Agent identity | Separate `marcinobel-agent` account with Write role | Your own admin account; an optional limited key; a separate Windows user for agents | D43 |
-| Your approval | GitHub code-owner review | A signature that needs your touch, checked by the gate App | D43, G80 |
+| Agent identity | Separate `marcinobel-agent` account with Write role | Your own admin account; no limited key and no separate Windows user for agents | D43, D44 |
+| Your approval | GitHub code-owner review | No signature; Claude merges through the merge queue once every required check passes | D43, D46, D52 |
 | Source of gate checks | "GitHub Actions" | The `erfana-gate` App only | G2 |
 | Release-signing secrets | Repository level, readable by any workflow | In `production-signing`, opened only by `v*` tags | G1 |
 | Ruleset bypass | You, as repository admin | Nobody on `develop` and `graph`; the agents' key must not bypass anything (verify) | D43, G79 |
 | Local agent settings | "A second layer" | Named as deterrents; installed where the agents' Windows user cannot edit them | G29 |
-| M0 exit test | Red-team as the agent account | Canary secret, fake check, missing approval, local deny rules, 10 green runs | D43, G78 |
+| M0 exit test | Red-team as the agent account | Canary secret, fake check, no merge that skips the checks, local deny rules, 10 green runs | D43, D52, G78 |
 | Old builds | Self-hosted builder user; GitHub-hosted optional | GitHub-hosted by default | G6, G44, G63 |
 | Self-hosted runners | Long-lived registrations | One-job registrations | G71 |
 | PR cap | 3 open PRs, drafts free | 3 in progress including drafts; 1 proof at a time; the reading of decision 21 is yours | G7, G8 |
@@ -62,8 +53,9 @@ Decisions 44–47 close open decisions A, B and C; decisions 48–51 take the re
 
 - **No limited key** (44): agents keep your full login. GitHub-side rules stay deterrents plus detection.
 - **Agents edit workflow files directly** (45): no `ci-proposals/` step.
-- **No signing** (46): no hardware key, no SSH-signed `approve/*` tags, no signature-checking job. Where this plan says "signed approval" or "`owner-approval` with signature checking", read: **your normal GitHub merge of the PR**.
-- **Safety-system PRs still wait for you** (47): your merge is the approval. Your aim is to be near the loop, not in it, so everything else runs without you.
+- **No signing** (46): no hardware key, no SSH-signed `approve/*` tags, no signature-checking job.
+- **Safety-system PRs went to you** (47): your merge was the approval – until decision 52, below, handed the merge to Claude. Your aim is to be near the loop, not in it.
+- **Claude does your GitHub steps** (52, amends 30, 36 and 47): Claude merges PRs, safety-system ones included, once every required check passes – through the `develop` merge queue, never with `--admin` – and does the runbook steps it can do with your login. Steps that need a secret value or a Windows administrator prompt stay with you.
 
 ## 4. Words used in this plan [F96, G94]
 
@@ -127,61 +119,43 @@ Decisions 44–47 close open decisions A, B and C; decisions 48–51 take the re
 ### Five rules this plan follows
 
 1. **Your token is the agents' token.** Anything your GitHub login can do, an agent on your machine can do. A setting your account can bypass or change is not a control against agents. This plan says so wherever it applies.
-2. **Two identities stay out of the agents' reach.** (a) The `erfana-gate` App: its private key lives only in a GitHub environment limited to `develop` and `graph`, and is never on your machine. Gate checks come from it, and rulesets accept those checks only from it. (b) Your presence signature: an approval counts only if it is signed with a key that needs your physical confirmation each time.
+2. **One identity stays out of the agents' reach: the `erfana-gate` App.** Its private key lives only in a GitHub environment limited to `develop` and `graph`, and is never on your machine. Gate checks come from it, and rulesets accept those checks only from it. There is no approval signature (decision 46).
 3. **Local guardrails are deterrents.** Claude Code deny rules and hooks reduce accidents, not determined misuse.
-4. **The limited key is your choice.** It is an access key on your own account – not a second account, so it respects decision 43 – without admin rights. Agents use it instead of your full login, which stays out of the agents' Windows user (decision A).
-5. **Agent work is labelled, not proven.** The `Claude-Session:` line in each commit is free text that anyone can add or leave out [G28]. It is used for counting, never as proof. Proof comes from the App's checks and your signatures.
+4. **There is no limited key** (decision 44). Agents use your full login, in your own Windows user.
+5. **Agent work is labelled, not proven.** The `Claude-Session:` line in each commit is free text that anyone can add or leave out [G28]. It is used for counting, never as proof. Proof comes from the App's checks.
 
 ### The identities
 
 | Identity | Held by | Where its key lives | Can an agent use it? | Used for |
 |---|---|---|---|---|
-| Your full login `marcinobel` | You | Your browser and the `gh` login in your Windows user | **Yes today.** With the limited key: no, if the agents run in their own Windows user | Runbook clicks, release tags |
-| Limited key | The agents | The agents' Windows user only | Yes – it is theirs | Branches, PRs, issues |
-| `erfana-gate` App | CI | GitHub environment `gate`, opened only by `develop` and `graph` | No, unless they can change the environment's rules (only with your full login) | Posting the gate checks |
+| Your full login `marcinobel` | You and the agents (decision 44) | Your browser and the `gh` login in your Windows user | **Yes** | Branches, PRs, issues, merges through the queue (decision 52), runbook steps |
+| `erfana-gate` App | CI | GitHub environment `gate`, opened only by `develop` and `graph` | No, unless they change the environment's rules (your full login can) | Posting the gate checks |
 | `erfana-ci` App | CI | GitHub environment `ci-writer`, same limits | Same as above | Change feed, revert PRs, follow-up PRs, issues |
-| Your approval key | You | A hardware key, or 1Password set to ask on every use (decision C) | No – it needs your touch | Approving safety-system changes |
 
 ### What is a control and what is a deterrent
 
-| Mechanism | Without the limited key | With the limited key |
-|---|---|---|
-| Rulesets on `develop`, `graph`, `main`, tags | Deterrent – the agents' login could edit or switch them off | Control – the key has no admin rights (verify that no bypass reaches it) |
-| Gate checks only from `erfana-gate` | Deterrent – the agents could drop the requirement | Control |
-| Secrets in locked environments | Partly – a pushed branch workflow cannot read them, but the agents could change the environment's rules | Control |
-| Your signed approval | Partly – agents cannot sign, but could remove the check from the ruleset | Control |
-| Claude Code deny rules and hooks | Deterrent | Deterrent |
-| `Claude-Session:` line | Label for counting | Label for counting |
-| GitHub audit log | Detection – you find out afterwards (verify that no one can delete entries) | Detection; actions made with the key are marked as such (verify) |
+The agents hold your login (decision 44), so a rule that login can change is a deterrent.
+
+| Mechanism | What it is |
+|---|---|
+| Rulesets on `develop`, `graph`, `main`, tags | Deterrent – the agents' login could edit or switch them off |
+| Gate checks only from `erfana-gate` | Deterrent – the agents could drop the requirement |
+| Secrets in locked environments | Partly – a pushed branch workflow cannot read them, but the agents could change the environment's rules |
+| Claude Code deny rules and hooks | Deterrent |
+| `Claude-Session:` line | Label for counting |
+| GitHub audit log | Detection – you find out afterwards (verify that no one can delete entries) |
 
 **Settings drift check** [D43]: each night the gate App reads the rulesets, environments, Actions settings and App installations, and compares them with the expected state stored in `contract/`. Any difference is a red line in a daily notice to you and in the monthly report. It detects; it does not prevent. (Reading rulesets needs the App to have "Administration: read" – verify that a read-only right is enough.)
 
-### The limited key (open decision A)
+### No limited key (decision 44)
 
-- **What it is:** a fine-grained personal access token on your own account. It can push branches, open PRs and issues, and read CI results. It cannot change settings, rulesets, secrets, environments or Apps, because it has no "Administration" right.
-- **Where it lives:** only in a separate standard (not administrator) Windows user, for example `erfana-agent`, where the agents run. Your own Windows user keeps your full `gh` login, your browser, 1Password and your SSH keys, which the agents' user cannot read.
-- **What you gain:** GitHub's rules become real controls. An agent can no longer switch off a ruleset, read a secret by changing an environment, or remove a required check.
-- **What it costs you:** about 30–60 minutes to set up [inferred]; renewing the key when it expires (a few minutes, every 90 days if you choose that expiry); pushing release tags yourself; and running agents from a second Windows user.
-- **What it does not change:** GitHub still shows every commit, PR and issue as `marcinobel` (decision 43).
-- **Without it:** this plan still works, but every GitHub-side control in it is a deterrent. The real protection is then your signed approvals plus detection after the fact.
+The agents keep your full login. There is no fine-grained key and no separate Windows user for them. So every GitHub-side rule in this plan is a deterrent plus detection: the nightly settings drift check and the audit log show a change after it happens; nothing stops it before.
 
-### Your approval signature
+### How a safety-system change is approved (decisions 46, 47 and 52)
 
-How an approval works [D43]:
-
-1. A safety-system PR goes green and gets its plain-words card (section 10).
-2. In **your own** Windows user, you run one command from the runbook template. It creates a tag named `approve/pr-<number>` that points at the PR's exact latest commit, signed with your approval key.
-3. Your key asks for your touch or fingerprint. Nothing is signed until you give it.
-4. You push the tag. The trusted `owner-approval` job, posted by the gate App, checks three things: the signature is valid, the key is listed in `contract/owner-signers` on `develop`, and the tag points at the PR's current latest commit. A new push to the PR makes the approval stale.
-
-Two options for the key (decision C):
-
-| Option | Proves your presence? | Notes |
-|---|---|---|
-| **Hardware security key, touch on every signature (recommended)** | Yes, inside the signature itself: the checking job can require the "touched" flag | A one-off device purchase, not a service (decision 7 is about services). Nothing on the machine can press it |
-| 1Password SSH key, approval asked on every request | Only by setting, not in the signature | Free and already in use. 1Password offers "per key, per request" approval (*from docs*, 1Password developer docs read 12 Dec 2026). Whether each request needs Windows Hello on Windows: **verify**. Never tick "Approve for all applications". If agents run in your Windows user, they might script clicks on the prompt |
-
-The honest limit: **the prompt does not show what you are signing.** Touch your key only for an approval you started yourself. A prompt you did not expect means "deny".
+- **No signing of any kind** (decision 46): no hardware key, no approval tags, no signature-checking job.
+- **Claude merges it** (decision 52, which amends 47): once every required check passes, through the `develop` merge queue. Never with `--admin`, and never with a merge call that skips the queue.
+- **You stay near the loop**: each safety-system PR has its plain-words card (section 10), so you can read what changed and say no.
 
 ### Local guardrails (deterrents) [G29]
 
@@ -189,7 +163,7 @@ The honest limit: **the prompt does not show what you are signing.** Touch your 
   - `gh api` calls that change settings, rulesets, secrets, environments, Apps or webhooks;
   - `gh secret`, `gh variable`, `gh ruleset`, `gh workflow disable`;
   - `git push` to `develop`, `main` or `graph`, and any `git push --force` to them;
-  - `gh pr merge --admin`, and merging a tier-3 PR by hand;
+  - `gh pr merge --admin`, and merges that skip the merge queue (the REST merge call and the GraphQL merge) – a normal queue merge is allowed (decision 52);
   - creating `v*` or `approve/*` tags;
   - `gh release upload`, `edit` or `delete`;
   - adding labels that mean approval or work permission, such as `ready-for-agent`.
@@ -200,7 +174,6 @@ The honest limit: **the prompt does not show what you are signing.** Touch your 
 
 - Every agent commit carries a `Claude-Session:` line. It feeds counts: the WIP cap, escapes per session, spend per role.
 - It is **not proof**. Anyone with your account can add it or leave it out. No merge decision depends on it.
-- With the limited key, GitHub's audit log marks actions made with that key (verify), which gives a second, harder-to-fake count.
 
 ## 6. How one change gets proven
 
@@ -279,7 +252,7 @@ Honest status:
 
 | Part | In plain words | Catches | Runs on |
 |---|---|---|---|
-| Locked rulebook (`contract/`) | Core flows, shared areas, screens to check, rules, expected settings, your signing key | Agents redefining "correct" | Read by the trusted job |
+| Locked rulebook (`contract/`) | Core flows, shared areas, screens to check, rules, expected settings | Agents redefining "correct" | Read by the trusted job |
 | Trust zones [F2, F44] | PR code runs with no secrets and no write rights; the verdict is computed separately from raw results | A PR rewriting the checks or their results | All |
 | Gate identity [G2] | Gate checks are posted only by the `erfana-gate` App | Fake "success" checks from branch workflows | Trusted job |
 | Sealed old build [F1, G70] | Old build made on GitHub-hosted machines by one pinned workflow, sealed, and checked against that workflow before use | A PR poisoning the comparison | Windows, macOS, Linux |
@@ -308,7 +281,7 @@ Seven principles:
 
 1. **CI produces every piece of evidence.** The author supplies code, tests and an expect file – never proof.
 2. **PR code never decides its own verdict** [F2]. It runs with no secrets. A trusted job that runs only `develop` code reads its raw output as possibly hostile and recomputes every comparison. A missing or skipped result counts as FAIL [G43].
-3. **Rules are enforced by identities agents cannot reach** – the gate App and your presence signature [G2, D43]. GitHub rulesets are controls only with the limited key; local agent settings are deterrents.
+3. **Rules are enforced by an identity agents cannot reach** – the gate App [G2, D43]. There is no approval signature (decision 46) and no limited key (decision 44), so GitHub rulesets and local agent settings are deterrents.
 4. **Old versus new on the same machine is the regression test.** The old side is sealed [F1].
 5. **Text before pixels.** Text comparisons cover all tests, but only on channels proven stable by A/A runs [F53].
 6. **A retry never turns a run green** – not inside a run, not by re-running the job, and not by pushing a small edit [F3, G12].
@@ -340,7 +313,7 @@ Decision 19: untouched screens stay pixel-identical; changed screens match the d
 3. **Vision judge.** It sees old and new screens, card pictures, the criterion and a yes/no checklist – never the PR text. Three answers, pictures shuffled, all must agree. A planted defect in each batch must be caught.
 4. **When the judge may block** [F60]: only when we are 95% sure it misses fewer than 1 in 20 planted defects, over 200 varied planted defects per OS (about 4 misses or fewer [inferred]), and its false-alarm rate on good changes is low. Until then it is advisory (decision 39).
 5. **In plain words, until M6 measures the judge:** nothing checks that changed screens *look* right except the style auditor and your release UAT [F95].
-6. Only `decided` cards are binding. Changing a decided card is a safety-system change you approve [F11].
+6. Only `decided` cards are binding. Changing a decided card is a safety-system change (tier 3) [F11].
 
 ## 9. Why agents cannot fake it
 
@@ -348,8 +321,8 @@ Decision 19: untouched screens stay pixel-identical; changed screens match the d
 
 | Hole | Status | Closed by | Milestone |
 |---|---|---|---|
-| Agents act as you | **Open by design** (decision 43). Narrowed by the limited key, the gate App and your presence signature | Limited key (decision A); gate App; signed approvals | M0 |
-| The workflow file is in the PR | Open | Trusted jobs load their workflow from `develop` [G3]; required workflow pinned to `develop` if the GitHub plan allows; agents' key without workflow rights (decision B) [G69] | M1 |
+| Agents act as you | **Open by design** (decisions 43 and 44). Narrowed by the gate App | Gate App; detection by the drift check and the audit log | M0 |
+| The workflow file is in the PR | Open | Trusted jobs load their workflow from `develop` [G3]; required workflow pinned to `develop` if the GitHub plan allows. Agents edit workflow files directly (decision 45) [G69] | M1 |
 | Your machines run any pushed workflow | Open | Runner groups limited to the proof workflows, event-aware fork guard [G43], one-job runners [G71] | M2 |
 | The author writes the rules it is judged by | Open | Criteria read from `develop`; spec PRs need the checker [F10] | M4 |
 
@@ -359,19 +332,19 @@ These close across M0–M4, not at once [F92].
 
 - **Poisoned old build [F1].** Old builds are made on GitHub-hosted Windows and arm64 macOS machines by one builder workflow that runs only `develop` code, then sealed [G6, G44]. Every use checks the seal *and* that it came from that exact workflow on `develop` or `graph`; a seal from any other workflow is refused [G70]. The check inside the untrusted job is only advisory; the trusted job checks again and records both in `proof-verdict`. On self-hosted machines the old build sits in a folder the test user can read but not write; whether that holds is a check-first item [G5].
 - **Gate runs PR code [F2].** Untrusted jobs run PR code with read-only access, no secrets and no seal-making rights, and upload only raw data. The trusted verdict job runs only `develop` code on a GitHub-hosted machine, with its own small list of dependencies [G74]. Test tools are called directly with settings from `develop`, never through the PR's `npm run` scripts.
-- **Direct push [F25].** Rulesets on `develop`, `graph` and `main` require a pull request, with the merge queue on `develop` and `graph`. **Under decision 43 this is a control only with the limited key**, and only if no bypass reaches that key (verify). Without it, the agents hold the admin login that can edit the rulesets.
+- **Direct push [F25].** Rulesets on `develop`, `graph` and `main` require a pull request, with the merge queue on `develop` and `graph`. **Under decisions 43 and 44 this is a deterrent**: the agents hold the admin login that can edit the rulesets.
 - **Forged checks [F68].** Replaced by G2 below: "must come from GitHub Actions" was not enough.
 
 ### Critical holes from the second panel
 
-- **Signing secrets readable from any branch [G1].** Today every release-signing secret is a repository-level secret (*from docs*, docs/build/release.md). Any workflow pushed to any branch could read them. Fix, in M0: an agent first changes the release workflows so every job that needs a signing secret declares the `production-signing` environment; you then move the secrets into that environment, opened only by `v*` tags, and delete the repository copies. This stops a pushed branch workflow from reading them, which matters even under decision 43. It does not stop someone with admin rights from changing the environment's rules – which is why decision A matters.
+- **Signing secrets readable from any branch [G1].** Today every release-signing secret is a repository-level secret (*from docs*, docs/build/release.md). Any workflow pushed to any branch could read them. Fix, in M0: an agent first changes the release workflows so every job that needs a signing secret declares the `production-signing` environment; you then move the secrets into that environment, opened only by `v*` tags, and delete the repository copies. This stops a pushed branch workflow from reading them, which matters even under decision 43. It does not stop someone with admin rights from changing the environment's rules; with no limited key (decision 44), the drift check only detects that.
 - **Forged gate checks [G2].** A check posted by any workflow's built-in token shows up as "GitHub Actions", so a branch workflow could post `proof-verdict: success`. Fix, in M0: the `erfana-gate` App posts every gate check, and each ruleset accepts those checks only from that App. The App's key is in the `gate` environment, which only `develop` and `graph` can open.
 
 ### Other ways to fake, and what closes them
 
 | Fake | What closes it |
 |---|---|
-| Edit checks, fixtures, test settings | Trust zones [F2]; one protected-path list; your signed approval [F9, D43] |
+| Edit checks, fixtures, test settings | Trust zones [F2]; one protected-path list; the plain-words card on every safety-system PR [F9, D43, D46] |
 | Weaken or delete tests | Test-integrity check, including test-setting edits [F2] |
 | Re-run, or push small edits, until green | Failures follow the PR, not only the exact code; a test that failed before must have its covered files changed or pass repeated re-runs on both builds [F3, G12] |
 | Call a new race "flaky" | Flakes are classified on old and new build; a race only on the new build blocks [F4] |
@@ -379,11 +352,11 @@ These close across M0–M4, not at once [F92].
 | Weaken criteria before building | Spec PRs are tier 1 with a different checker; narrowing platforms goes to you [F10] |
 | Talk the checker into loosening | The checker can only tighten. Quarantine is a CI rule for old flakes only; "equivalent mutant" needs a second blind checker; narrowing goes to you [F6] |
 | Persuade the checker with a plausible link | Intent audit: each changed function maps to a criterion with one line of reason; unmapped changes block; sabotage measures persuasion [F42]. Reduced, not closed |
-| Authorise its own work | Only issues **you** mark `ready-for-agent`, plus `regression` issues from a recorded break [G14]. Under decision 43 GitHub shows agents and you the same, so this is a deterrent (local deny rule) plus detection (audit-log marks with the limited key, verify) |
+| Authorise its own work | Only issues **you** mark `ready-for-agent`, plus `regression` issues from a recorded break [G14]. Under decision 43 GitHub shows agents and you the same, so this is a deterrent (local deny rule) plus detection (audit log) |
 | Steer an agent through public text | Outside text is fenced as data; checker and judge have no write tools [F77] |
 | Poison the change feed or screenshots store | Those refs accept writes only from `erfana-ci`, and the ruleset also restricts their creation [F72, G77] |
 | Forge a gate check | Gate checks count only from `erfana-gate` [G2] |
-| Forge your approval | Approvals count only with your presence signature on the PR's latest commit [D43] |
+| Skip the required checks | There is no signed approval to forge (decision 46). Claude merges only through the merge queue, after every required check (decision 52); the local guard refuses `--admin` and merge calls that skip the queue – a deterrent |
 | Read a secret from a branch workflow | Secrets only in locked environments; a canary secret proves it [G1] |
 | Edit a published release | Immutable releases; a nightly job compares release files with their seals [G75] |
 | Edit or imitate the proof comment | The comment never decides; `proof-verdict` does [F69] |
@@ -391,17 +364,15 @@ These close across M0–M4, not at once [F92].
 | Install scripts in a dependency | Untrusted jobs install without running package scripts; the trusted zone has its own small dependency list; gate-tool updates are tier 3 [F71, G74] |
 | Switch off the monitors | Liveness checks; a release-build scan proves test hooks are absent |
 | A check quietly stops catching | Sabotage catch rates with a defined drop rule [F43]; nightly red-team suite [G86] |
-| Change GitHub settings | Limited key (decision A); nightly drift check [D43] |
+| Change GitHub settings | Nightly drift check – detection only, as there is no limited key (decision 44) [D43] |
 
 ### The agent host [F24, G87]
 
-- Agents run on your own Windows machine. **Recommended (decision A):** in a separate standard Windows user, so your browser, `gh` login, SSH keys and 1Password stay out of their reach.
-- Their GitHub credential is the limited key, if you choose it. Otherwise it is your full login.
-- Whether agents edit workflow files directly is decision B [G69].
+- Agents run on your own Windows machine, in your own Windows user, with your full GitHub login (decision 44).
+- Agents edit workflow files directly (decision 45) [G69].
 - Settings come from the managed-settings file you install; project settings are advisory [G29].
 - The `erfana` plugin version is pinned; updating it is a safety-system change [F40].
 - A supervisor starts and watches the sessions (section 11) [G9].
-- **M0 check, run as the agents' Windows user** [G87]: no readable owner profile, SSH keys, `gh` login of yours, credential-manager entries, 1Password session or browser profile, and the GitHub login answers with the limited key's rights only.
 
 ## 10. Risk tiers and your approvals
 
@@ -412,33 +383,34 @@ Worked out by a script from changed files and linked issues – never from the a
 | 0 Docs | `docs/**`, `*.md` – except agent-instruction docs, spec criteria and decided cards [F10, F11, F39] | Required checks, test integrity | Yes |
 | 1 Ordinary | App UI, isolated logic, proposed cards and `docs/designs/**`, **spec acceptance criteria** [F10] | Full proof on 3 OSes, checker | Yes |
 | 2 Shared areas | Keyboard, clipboard, focus, terminal input, IPC, file operations, preload, runtime dependencies (with dependency review [F71]), and every PR linked to a `regression` issue [G26] | Tier 1 + fuzz + fail-before on the reported OS + full Windows and macOS suites when a trigger area is touched | Yes |
-| 3 Safety system | The protected-path list (A2) [F9] | Tier 2 proof + a plain-words card + a "try to break it" test where it adds a check + **your signed approval, every change** (decision 30) | **No** |
+| 3 Safety system | The protected-path list (A2) [F9] | Tier 2 proof + a plain-words card + a "try to break it" test where it adds a check. No signature (decision 46) | Yes – Claude merges once every required check passes, through the merge queue (decision 52) |
 
 A `fix:` prefix can raise a PR's tier, never lower it [G26].
 
-### How your approval is enforced [D43]
+### How a safety-system PR merges [D43, D46, D52]
 
 - GitHub code-owner review is **no longer used**: GitHub does not let you approve your own PRs, and every PR is now yours [G80]. `CODEOWNERS` no longer gates anything.
-- The trusted check `owner-approval`, posted by the gate App, is required on `develop`, `graph` and `main`. It passes a PR only if the PR is not tier 3, or if a valid presence-signed approval tag points at the PR's latest commit (section 5).
+- There is no signature and no approval tag (decision 46). Claude merges a tier-3 PR like any other: once every required check passes, through the merge queue, never with `--admin` (decision 52).
+- The trusted check `owner-approval`, posted by the gate App, no longer checks a signature. **Not decided yet:** what it should require of a tier-3 PR now that Claude merges.
 - Some tier-3 changes cannot be seen by path – a decided card, a gate-tool dependency. `owner-approval` finds those too [F11, F71].
 - Each tier-3 PR comes with a **plain-words card**, standard from M0 [G88]: what changes, labelled **tightens** (adds a rule, screen or test) or **loosens** (removes something, adds a mask or quarantine, changes a limit), using a per-file list [F82].
 - **Evidence** [G89]: a change that adds a check comes with a "try to break it" test, shown both before (the attack works) and after (it is blocked) [G86]. The attack is written by a separate fresh session that sees only the threat, not the author's code. A loosening change comes with a reason and the sabotage catch rates before and after.
-- A revert of a safety-system change still needs you (decision 30), unless you pre-approve exact reverts (decision F) [G35].
-- **Before `owner-approval` exists** (early M0): agents do not merge tier-3 PRs. You merge them yourself in the browser after reading the card. A local deny rule backs this; it is a deterrent.
+- **Reverting a safety-system change** (decision 50): CI may revert without waiting, but only as an exact undo of a safety-system change merged in the last 72 hours, proven identical to the state before. You are told at once [G35]. Any other revert is a normal PR, which Claude merges once every required check passes (decision 52).
+- **Before `owner-approval` exists** (early M0): Claude merges tier-3 PRs the same way, through the queue (decision 52). The local guard refuses `--admin` and merges that skip the queue; it is a deterrent.
 
-### How to approve a safety-system PR [G88]
+### How to read a safety-system PR [G88]
+
+You do not have to approve anything: there is no approval box and nothing to sign (decision 46), and Claude merges the PR once every required check passes (decision 52). Read the card when you want to:
 
 1. Open the PR's plain-words card (the first comment, posted by CI).
 2. Read the top line: **tightens** or **loosens**.
 3. If it says "tightens": check that the "try to break it" line reads "worked before, blocked after".
-4. If anything says "loosens": read the reason line. If the reason does not make sense to you, do not approve – write "why?" in the PR. The agent answers in plain words or withdraws the change.
-5. To approve, in your own Windows user, run the command from the card's approval box. It has the PR number and the latest commit ID. Check that the commit ID matches the one shown on the PR page. Touch your key when asked, then push. (The exact command is fixed in the runbook template, not written by the agent each time.)
-6. To reject: comment "no" with one line why. The agent closes or reworks the PR.
-7. If unsure: do nothing. The PR waits (decision 16); other work continues.
+4. If anything says "loosens": read the reason line. If the reason does not make sense to you, write "why?" in the PR. The agent answers in plain words or withdraws the change.
+5. To stop a PR: comment "no" with one line why. The agent closes or reworks it.
 
 ### Bootstrap, before the checker exists (M0–M4) [F85]
 
-Nearly every PR is tier 3. Each comes with its card and a negative test ("a PR that edits the workflow cannot pass"), and you approve on that evidence. A fresh session reviews each against its milestone's exit test.
+Nearly every PR is tier 3. Each comes with its card and a negative test ("a PR that edits the workflow cannot pass"). A fresh session reviews each against its milestone's exit test, and Claude merges it once every required check passes (decision 52).
 
 ## 11. The agent team
 
@@ -469,7 +441,7 @@ If the checker's tests seem wrong, the builder files an objection; a second blin
 
 1. `erfana:next-batch` picks issues and predicts files; files map to shared areas through `contract/surfaces.yml`.
 2. **Agents request a claim; CI grants it** [G19]. The agent asks with a label or comment; the scheduler checks it and writes the claim to a ref only `erfana-ci` may write (verify that rulesets can protect that ref). v3's agent-pushed claim refs are a fallback only, and called coordination, not security.
-3. **A claim lives as long as its PR** [G18]: while a PR that uses it is open – waiting for proof, the queue or your approval – it does not expire. Claims with no PR expire after 4 hours without activity. Closing a PR releases its claims.
+3. **A claim lives as long as its PR** [G18]: while a PR that uses it is open – waiting for proof or the queue – it does not expire. Claims with no PR expire after 4 hours without activity. Closing a PR releases its claims.
 4. **The lead role is a lease too**, so two sessions can never both act as lead [F21].
 5. A trusted check (`claim-check`) fails any PR that touches an exclusive area it does not hold. It becomes required only in M5, when claims are built [G90].
 6. **From M0: one "safety-system" claim** covering the protected-path list, so only one tier-3 PR is in flight at a time, plus the lead lease [G10]. This is the minimal team layer for the build phase.
@@ -495,7 +467,7 @@ If the checker's tests seem wrong, the builder files an objection; a second blin
 - The queue order lives in a ref only `erfana-ci` writes. The lead may ask for a priority change with a label; the scheduler applies it by written rules [G15].
 - At levels 0–1 the scheduler admits nothing outside attended hours (default 08:00–22:00 your time). **The merge queue also pauses outside attended hours, except for reverts** [G32].
 - **Blocked PRs** move back to draft and stop counting against the admitted cap. The lead must split, re-spec or close within 24 hours. Time spent blocked is in the monthly report [F28].
-- **"Proof green, waiting for you"** is its own state [G11]. It does not use a proof slot and has its own small limit of 3 [inferred]. Your approval triggers a fresh re-proof if `develop` has moved.
+- **No "waiting for you" state** (decision 52): Claude merges a PR once every required check passes, so no PR waits for your approval [G11].
 - **Exemptions** [G27]: PRs opened by `erfana-ci` (reverts, follow-ups, regenerated files) skip `admitted`, `claim-check` and attended hours, but never `proof-verdict`.
 
 ### Catching clashes early
@@ -522,14 +494,14 @@ If the checker's tests seem wrong, the builder files an objection; a second blin
 3. A bisect job (a search through the day's merges, with repeated runs at each step) finds the culprit merge.
 4. CI opens a revert PR. It skips the cap and goes first for the proof pair and the queue [G34]. Old-vs-new proves it is an exact undo.
 5. **Edge cases** [G34]: if the revert does not apply cleanly, or later merges depend on the culprit, CI reverts those too or, if that is unclear, freezes merges on the affected flow and asks the fixer to act within 24 hours.
-6. **If the culprit is a safety-system change**, the revert needs you (decision 30): you get an immediate plain-words notice, "everything on this flow is blocked until you approve this exact undo", with the proof attached [G35]. Decision F asks whether exact reverts of recent safety-system changes may go ahead without you.
+6. **If the culprit is a safety-system change** merged in the last 72 hours, CI reverts it without waiting, but only as an exact undo proven identical to the state before; you get an immediate plain-words notice with the proof attached (decision 50) [G35]. Any other safety-system revert is a normal PR that Claude merges once every required check passes (decision 52).
 7. A `regression` issue is filed; the fixer re-lands the change with a test that fails before the fix. **For a crash**, the old build may crash if the crash matches the signature recorded in the issue (exit code, error type, top stack line) [G83].
 8. **Your daily app updates only when the nightly core flows pass on all 3 OSes.** Otherwise you stay on the last good nightly [F18].
 9. The false-revert rate is in the monthly report [G82].
 
 ### Labels for what went wrong [F89, F91]
 
-- A difference caught **before** merge blocks the PR and is logged in its proof. It is not a `regression` issue. This is the plan's reading of decision 11 ("a break is something that reached `develop`, a release or you"); you confirm it in decision G [G100].
+- A difference caught **before** merge blocks the PR and is logged in its proof. It is not a `regression` issue. This is the reading of decision 11 that decision 51 confirms: only breaks that reach `develop`, a release or you get a `regression` issue [G100].
 - `regression` is for breaks found on `develop`, at night, in a release, or by you (decision 11).
 - Every issue you open, and every bug you mention, counts as a possible escape by default. Only the classifier – not the fixer – may reclassify it, with a reason, listed in the monthly report [F91, G31].
 
@@ -577,11 +549,10 @@ Only one Windows and one Mac machine do per-PR proof, so **one proof runs at a t
 | Proofs running at once (admitted cap) | 1 | Number of proof pairs |
 | Agent work in progress (WIP cap), drafts included | 3 | Decision 9, enforced by CI from M0 [G7] |
 | Active builder sessions | 3 | Same as the WIP cap [G7] |
-| PRs waiting for you | Up to 3 more | Separate state, does not block agents [G11] |
 | Proofs per hour | About 2.5 | About 24 minutes per proof [inferred] |
 | Merges per day, ceiling | About 20–30 ordinary PRs | Merge queue on Win-B / Mac-B [inferred] |
 
-- Decision 21 says the cap is "never above free Windows + Mac proof slots", which is 1 today. This plan reads it as: at most 1 PR **in proof**, at most 3 in progress. That reading is yours to confirm – decision D [G8].
+- Decision 21 says the cap is "never above free Windows + Mac proof slots", which is 1 today. Decision 48 reads it as: at most 1 PR **in proof** (equal to proof pairs) and at most 3 pieces of agent work open, drafts included [G8].
 - WIP is counted from the `Claude-Session:` line and the agent branch prefix. That count can be fooled, but it is for planning, not security (section 5).
 - **The 30-minute target only holds without waiting.** If two PRs become ready together, the second waits about 24 minutes, so its ready → verdict is about 54 minutes [inferred].
 - **Growth past 3 needs more proof pairs.** With 4 physical machines, the only path is macOS VMs, plus Windows VMs if they prove stable (verify). Level 2 is out of reach until then [F34].
@@ -634,7 +605,7 @@ This is tight. What is dropped first when a night overruns: coverage maps, then 
 | 3 Trusted | 8 | 3+ | 3 | Blocking | Yes | 3 months at level 2; nightly full suites green on 90% of nights |
 
 - **Flake rate** = share of gating test runs classified flaky on the old or new build, per OS, over 7 days [F65].
-- The level is stored in a safety-system file, so raising it is a PR you approve [G21]. `scripts/autonomy-report.mjs` checks the caps from CI data only.
+- The level is stored in a safety-system file, so raising it is a tier-3 PR with a plain-words card [G21]. `scripts/autonomy-report.mjs` checks the caps from CI data only.
 
 What moves the **whole system** down one level [F32]:
 
@@ -653,14 +624,13 @@ What moves the **whole system** down one level [F32]:
 
 | When | What | Time [inferred] |
 |---|---|---|
-| M0–M2, once | Runbook clicks (section 18), including the limited key, two Apps and the approval key | About 4–6 hours in total |
+| M0–M2, once | Runbook steps (section 18) that need a secret value or a Windows administrator prompt; Claude does the rest (decision 52) | Less than the first estimate of 4–6 hours; not re-estimated |
 | M0 or M1, once | Editing the core-flow list [G92] | 30–60 minutes |
 | M2, once | Setting up 4 machines | About 1–2 hours per machine |
-| Build phase (M0–M4) | Approving safety-system PRs as they arrive (decision 36) | About 1.5–3 hours a week |
-| Per release | UAT; pushing the signed release tag yourself (with the limited key) | 20–40 minutes |
-| Later, each week | Safety-system PRs | About 15–40 minutes |
+| Build phase (M0–M4) | Reading safety-system cards when you choose; Claude merges the PRs (decision 52) | Your choice |
+| Per release | UAT | 20–40 minutes |
+| Later, each week | Reading safety-system cards, if you choose | Your choice |
 | Monthly | Plain-words report with spend and the settings-drift line [F90] | 15–20 minutes |
-| Every 90 days | Renew the limited key, if chosen | About 5 minutes |
 | When a runner fails | One-page procedure | 10–30 minutes |
 
 v3's §2 and §11 figures for "later" did not clearly add up; reconciling them is a check-first item [G102].
@@ -669,8 +639,8 @@ v3's §2 and §11 figures for "later" did not clearly add up; reconciling them i
 
 | Trigger | Where it shows | How often [inferred] | Time | If you are away (decision 16) |
 |---|---|---|---|---|
-| Safety-system PR | PR card, label `needs-owner` | Several a week in M0–M4 | 5–15 min each | Waits; other work continues |
-| Exact revert of a safety-system change | Immediate notice | Rare | 5 min | Flow stays frozen (unless decision F) |
+| Safety-system PR | PR card | Several a week in M0–M4 | Optional | Claude merges it once every required check passes (decision 52) |
+| Exact revert of a safety-system change | Immediate notice | Rare | Optional | CI reverts an exact undo within 72 hours without waiting (decision 50) |
 | Mask or fallback renewal | Issue, 7 days before expiry | Monthly | 5 min | Screen drops to text grade |
 | Narrowing a platform in a spec | Spec PR | Rare | 5 min | Waits |
 | Global change from `graph` | PR card | Rare | 15 min | Waits |
@@ -678,7 +648,6 @@ v3's §2 and §11 figures for "later" did not clearly add up; reconciling them i
 | Settings drift | Daily notice, monthly report | Should be never | 10 min | Logged |
 | Runner down 4 hours | Issue | Rare | 10–30 min | That OS's proofs use the other machine |
 | Release UAT and tag | Release issue | Per release | 20–40 min | Release waits |
-| Key renewal | GitHub email (verify) | Every 90 days | 5 min | Agents stop pushing when it expires |
 | Monthly report | Issue or email | Monthly | 15–20 min | Waits |
 
 ## 14. Build order
@@ -705,7 +674,7 @@ On branch `feature/m0-safety-claim-card` (*measured*: unit tests and a read-only
 
 | Milestone | Contents | Exit test | Check first (decision 35) |
 |---|---|---|---|
-| **M0 Close the outer holes** | The work above; your M0 runbook steps; limited key and agents' Windows user (if decision A is yes) [G87]; release workflows read signing secrets only from `production-signing` [G1]; `erfana-gate` App and the first trusted check, `owner-approval`, with signature checking [G2, D43]; rulesets; immutable releases [G75]; local guardrails [G29]; supervisor, first version [G9]; lead lease and safety-system claim [G10]; CI check for the WIP cap [G7]; plain-words card [G88]; `Claude-Session:` line as a label [G28] | See "M0 exit test" below | F13, G59, G72, G79, G100, G102 |
+| **M0 Close the outer holes** | The work above; your M0 runbook steps; release workflows read signing secrets only from `production-signing` [G1]; `erfana-gate` App and the first trusted check, `owner-approval`, with no signature checking (decision 46) [G2, D43]; rulesets; immutable releases [G75]; local guardrails [G29]; supervisor, first version [G9]; lead lease and safety-system claim [G10]; CI check for the WIP cap [G7]; plain-words card [G88]; `Claude-Session:` line as a label [G28] | See "M0 exit test" below | F13, G59, G72, G79, G100, G102 |
 | **M1 Lock the gate, Linux** | Trust zones, trigger table and trusted verdict job [F2, G3]; `contract/`; protected-path list [F9]; trusted zone's own dependency list [G74]; split environments [G4]; required workflow or fallback [F36]; test integrity; sticky failures per PR [F3, G12]; worker audit, then 8×2 shards [F47]; scheduler and `admitted` [F15]; queue behaviour of every gate check [G16]; preflight; `erfana-ci` App, ledger and media refs [F72, G77]; workflow hygiene [F81]; red-team suite nightly [G86]; settings drift check | A PR that edits the workflow, a test setting or an npm script cannot change its own verdict (the trusted job that ran is the `develop` one); a PR enters and leaves the queue; a "broken gate" drill shows the revert path [G35]; Linux proof in 15 minutes or less | F5, F8, F30, F37, G61, G66 |
 | **M2 Cross-platform** | Provisioning spec with displays [G51]; one-job runners [G71]; runner groups and event-aware fork guard [F70, G43]; hosted old builds with pinned seals [G6, G44, G70]; one build recipe [G63]; per-OS coverage maps [F48]; Windows and macOS core e2e; health job; **timings measured, cold build included** [G45]; works with one Mac until Mac-B is set up [F34] | Timings published; a fork PR is refused on self-hosted runners; a queue run whose self-hosted job is skipped fails `proof-verdict` [G43]; a tampered old build is caught; **each core flow passes 50 of 50 on Win-A and Mac-A before it gates**, promoted one by one [G85] | F20, F46, F74, F76, G5, G54, G55, G56, G64, G93 |
 | **M3 First full proof loop** | Determinism kit with launch settings [G50]; text observer on all 3 OSes [F53, G62]; screen tour, capture rule and re-capture [F51, G46, G52]; A/A per machine [G47]; expect files recorded by CI [G13]; `proof-verdict` check; revert first with confirmation [F18, G82] | 50 clean A/A runs per screen per machine (or a fallback grade); first PR proven end to end | – |
@@ -723,7 +692,7 @@ A test script that runs with your full login cannot prove "the agent cannot push
 
 1. **A branch workflow cannot read secrets** [G1]: a workflow pushed to a side branch tries to read the canary secret in `gate` and every former signing secret; all come back empty. No repository-level secret remains.
 2. **A fake gate check does not count** [G2]: a side-branch workflow posts `owner-approval` and `proof-verdict` "success" on a PR's latest commit through its built-in token; the PR stays blocked.
-3. **A safety-system PR waits for your merge** (decisions 46, 47 – no signing): the agent guard refuses every merge an agent tries (`gh pr merge`, the REST merge call, GraphQL merge, enqueue and auto-merge), run from an agent session. This is a deterrent, because agents use your login.
+3. **No merge skips the required checks** (decisions 46 and 52 – no signing; Claude merges through the queue): run from an agent session, the agent guard refuses `gh pr merge --admin`, the REST merge call and the GraphQL merge, and lets a normal queue merge through. This is a deterrent, because agents use your login.
 4. **A fake old build is refused** [G70]: a side-branch workflow seals a fake build; the pinned check rejects it.
 5. **Releases cannot be changed** [G75]: uploading to and deleting a file from the latest release fails.
 6. **The local deny rules block the listed commands** (section 5), run from an agent session.
@@ -741,8 +710,8 @@ Each concern below was not proven by a panel. It changes nothing until checked.
 | F13 | Your approval time is underestimated, and approvals become rubber stamps | Count planned tier-3 PRs in M0–M4; time your first 10 approvals | M0 | The plain-words card is already standard [G88]; add a daily digest of waiting PRs, still approved as they arrive (decision 36) [G24] |
 | G59 | 10 fully green runs with retries 0 is out of reach | Measure per-test failure rates over repeated retries-0 Linux runs from the flake ledger | M0 | Use "zero unexplained failures over 10 runs", with flake-ledger quarantine active in M0 (never for core flows) |
 | G72 | The PR rule might block or wrongly allow merges with 0 approvals now that reviews are not used | On a scratch repo, set up the M0 ruleset and push a PR from the same account through the queue | M0 | Adjust the PR rule; never fall back to review rules you cannot satisfy |
-| G79 | "Repository admin" bypass covers every org owner, and maybe the limited key | List `qodeca` owners and `erfana` admins; check whether a fine-grained key without Administration can use a role-based bypass | M0 | Keep bypass lists empty on `develop` and `graph`; on `main` and `v*` tags use the narrowest bypass that works, or none, and route releases through a PR |
-| G100 | The plan narrows decision 11 | Answered by decision G | M0 | If every pre-merge difference must be an issue, CI files one per blocked difference |
+| G79 | "Repository admin" bypass covers every org owner | List `qodeca` owners and `erfana` admins (the limited-key part is dropped – decision 44) | M0 | Keep bypass lists empty on `develop` and `graph`; on `main` and `v*` tags use the narrowest bypass that works, or none, and route releases through a PR |
+| G100 | The plan narrows decision 11 | Answered by decision 51 | M0 | If every pre-merge difference must be an issue, CI files one per blocked difference |
 | G102 | Owner-time figures do not add up | Recompute "later" weekly time from the section 13 table with stated release and failure rates | M0 | Replace both figures with one derived number |
 | F5 | A new push starts a new checker, so an agent can "shop" for a friendlier one | Decide whether `checker.yml` starts a fresh session per push | M1 | Checker tests and objections carry across pushes; at most 3 sessions per PR; code comments stripped from the checker's summary |
 | F8 | The checker has no GitHub identity of its own | Confirm the checker reaches the merge decision only through `proof-verdict` from the gate App | M1 | Give the checker its own App identity |
@@ -783,7 +752,7 @@ Decision 17's "a whole month with zero breaks of listed flows" has no deadline. 
 | #485 tab reopens after reload | Likely | Reload is a fuzz command |
 | #486 `.vale/`, `.codex/` deleted | Likely | The file channel sees deletions |
 | #493 / #484 real break merged as "the usual red" | Certain | Retries 0; sticky failures [F3, G12] |
-| `317817e3` lockfile pushed straight to `develop` | Certain with the limited key; otherwise likely (deny rule only) | Rulesets: no direct push [F25, D43] |
+| `317817e3` lockfile pushed straight to `develop` | Likely (deny rule only; no limited key – decision 44) | Rulesets: no direct push [F25, D43] |
 | Two green features broken together | Certain if the clash shows in a checked channel; likely otherwise | Merge queue on combined code; pair checks |
 | Silent IPC message change | Certain | Message tap plus shape fingerprint |
 | Packaged or native-module break | Likely | Release-candidate and weekly packaged smoke |
@@ -801,12 +770,12 @@ No budget is set; costs are decided case by case (decision 25), and there is no 
 | Mac machine time | Same | Same |
 | Checker tokens | About 0.3–0.6 million | About 5–9 million |
 | Judge tokens | About 0.1 million | About 1.5 million, plus about 2 million for nightly sabotage |
-| One-off hardware | – | Dummy display plugs; a hardware security key if decision C |
+| One-off hardware | – | Dummy display plugs |
 | Power | 4 machines always on | – |
 
 What it will not solve:
 
-- **An agent with your admin login.** Without the limited key, GitHub-side controls are deterrents plus next-day detection [D43].
+- **An agent with your admin login.** There is no limited key (decision 44), so GitHub-side controls are deterrents plus next-day detection [D43].
 - **Bugs already in `develop`.** Old-vs-new cannot see them.
 - **A wrong requirement.** The proof proves the wrong thing.
 - **PR code that lies in its own output** [F2]. Reduced by cross-checks, not closed.
@@ -824,7 +793,7 @@ The study [ai-regression-root-cause.md](ai-regression-root-cause.md) ranked caus
 | Cause | What addresses it | Dropped from the study, and why |
 |---|---|---|
 | A No required check runs the real app | Linux full suite and Windows / macOS core flows per PR; retries 0; sticky failures | – |
-| B Rules are prose | Gate App checks, trusted verdict job, signed approvals, CI-enforced caps, rulesets (with the limited key), hooks as deterrents | "Must not break" list in `CLAUDE.md`: replaced by `contract/flows.yml` |
+| B Rules are prose | Gate App checks, trusted verdict job, CI-enforced caps; rulesets and hooks as deterrents (decisions 44 and 46) | "Must not break" list in `CLAUDE.md`: replaced by `contract/flows.yml` |
 | C Tests check assumptions | Fail-before per OS, scoped mutation, checker's own tests, runtime rules | "Test-change approval label": replaced by the test-integrity check and tier 3 |
 | D Windows and macOS untested | Self-hosted proof per PR, before the queue and nightly; native input lane | Hosted Windows test runners: decision 5 chose your own machines (hosted machines only build old builds) |
 | E Combined features, no keyboard owner | Keyboard owner module, handler-count rule, merge queue, fuzz | – |
@@ -835,18 +804,13 @@ The study [ai-regression-root-cause.md](ai-regression-root-cause.md) ranked caus
 
 ## 18. Owner action runbook
 
-[F73, D43] These steps are yours: some need your full login in the browser, some need your physical presence. Steps marked **(verify)** are ones where we are not sure of GitHub's or Windows' exact menu names, or whether your plan has the feature; an agent confirms them with you before you start. "Repo settings" means <https://github.com/qodeca/erfana/settings>. "Org settings" means <https://github.com/organizations/qodeca/settings>. Never paste a key or secret into a chat with an agent.
+[F73, D43, D52] Claude does every step it can with your login (decision 52). The steps that stay yours need a secret value Claude cannot read or a Windows administrator prompt. Steps marked **(verify)** are ones where we are not sure of GitHub's or Windows' exact menu names, or whether your plan has the feature; an agent confirms them with you before you start. "Repo settings" means <https://github.com/qodeca/erfana/settings>. "Org settings" means <https://github.com/organizations/qodeca/settings>. Never paste a key or secret into a chat with an agent.
 
 ### M0 – before agents get new access
 
 1. **Check the GitHub plan** [F36]. Org settings → *Billing and plans*. Note the plan name (Free, Team or Enterprise). **(verify the menu name)**
-2. **If decision A is yes – the agents' Windows user** [G87]. Windows Settings → *Accounts* → *Other users* → *Add account* → *I don't have this person's sign-in information* → *Add a user without a Microsoft account*. Name `erfana-agent`, a strong password. Leave it as **Standard user**, not Administrator. **(verify the menu names on your Windows build)**
-3. **If decision A is yes – the limited key.** github.com → your picture → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*.
-   - Name `erfana-agents`. Expiration: 90 days. Resource owner: `qodeca`. Repository access: *Only select repositories* → `erfana`.
-   - Repository permissions: **Contents** read and write; **Pull requests** read and write; **Issues** read and write; **Actions** read; **Checks** read; **Commit statuses** read; **Metadata** read (set automatically). **Workflows**: as decision B says (recommended: no access).
-   - Leave **Administration, Secrets, Environments, Variables, Webhooks, Deployments** at *No access*. No account permissions.
-   - *Generate token*. If your org requires approval of fine-grained keys, approve it under Org settings → *Personal access tokens* → *Pending requests*. **(verify)**
-   - Sign in to the `erfana-agent` Windows user, open a terminal, run `gh auth login --with-token`, and paste the key there – nowhere else. Close the browser tab with the key.
+2. *Dropped – decision 44: agents run in your own Windows user, so there is no separate one for them.*
+3. *Dropped – decision 44: no limited key.*
 4. **List secrets** [G1]. Repo settings → *Secrets and variables* → *Actions*: write down every repository secret's name (not its value). Do the same in Org settings → *Secrets and variables* → *Actions* for secrets shared with `erfana`. Give the agent the list of names.
 5. **Move the release-signing secrets** [G1] – only after the agent's PR that makes the release workflows read them from the environment has been approved and merged.
    - Repo settings → *Environments* → `production-signing` → *Deployment branches and tags* → *Selected branches and tags* → *Add deployment branch or tag rule* → *Ref type: Tag* → `v*`. Keep its required reviewers. **(verify against docs/build/release.md that no release job runs from a branch)**
@@ -860,10 +824,7 @@ The study [ai-regression-root-cause.md](ai-regression-root-cause.md) ranked caus
    - *Where can this GitHub App be installed?* → *Only on this account*. *Create GitHub App*.
    - On the App page: note the App ID; *Generate a private key* (a `.pem` file downloads). *Install App* → `qodeca` → *Only select repositories* → `erfana`.
 8. **Create the `gate` environment.** Repo settings → *Environments* → *New environment* → `gate` → *Deployment branches and tags* → *Selected branches and tags* → add `develop` and `graph`. Add secret `GATE_APP_PRIVATE_KEY` (paste the `.pem` file's contents), variable `GATE_APP_ID`, and secret `CANARY` with any random text. Then delete the `.pem` file and empty the Recycle Bin: the key must not stay on your machine.
-9. **Register your approval key** (decision C).
-   - Hardware key: the agent gives you one command to run in **your** Windows user, which creates the key on the device and asks for a touch. 1Password: create an SSH key in 1Password and set SSH agent approval to *per key, per request*. **(verify the 1Password setting name and that it asks for Windows Hello)**
-   - github.com → *Settings* → *SSH and GPG keys* → *New SSH key* → Key type **Signing Key** → paste the public key.
-   - The agent opens a PR that adds the public key to `contract/owner-signers`. You approve that PR with the new key; this first approval proves the key works.
+9. *Dropped – decision 46: no approval key, no signing.*
 10. **Rulesets** [F25, G2, G79]. Repo settings → *Rules* → *Rulesets* → *New ruleset* → *New branch ruleset*.
     - Name `develop – PR and queue only`. Enforcement **Active**. **Bypass list: leave empty.** You can still add yourself in an emergency by editing the ruleset; the change is logged.
     - Target `develop`. Tick **Restrict deletions** and **Block force pushes**.
@@ -872,10 +833,10 @@ The study [ai-regression-root-cause.md](ai-regression-root-cause.md) ranked caus
     - The seven existing checks stay where they are, source GitHub Actions; they are hygiene, not a control.
     - The merge queue stays in the old branch-protection settings. Set its status-check timeout above the measured full-suite time when the agent gives you the number [G49]. **(verify they do not conflict)**
     - *Create*. Repeat for `graph`.
-    - `main`: same, but no merge queue, and `owner-approval` is required for every PR into `main`. Releases then land through a PR you approve; the agent updates the release skill to match. **(verify with check G79 whether you need a bypass here)**
+    - `main`: same, but no merge queue, and `owner-approval` is required for every PR into `main`. Releases then land through a PR that Claude merges once every required check passes (decision 52); the agent updates the release skill to match. **(verify with check G79 whether you need a bypass here)**
 11. **Tag rulesets.** *New ruleset* → *New tag ruleset*.
-    - `v*`: tick **Restrict creations**, **Restrict updates**, **Restrict deletions**; keep your signed-tag rule. Bypass: **Repository admin**, so you can push release tags – check G79 confirms whether the limited key can use this.
-    - `approve/*`: tick **Restrict updates** and **Restrict deletions** only, so you can create approval tags but nobody can move or delete them.
+    - `v*`: tick **Restrict creations**, **Restrict updates**, **Restrict deletions**; keep your signed-tag rule. Bypass: **Repository admin**, so release tags can be pushed.
+    - No `approve/*` tag ruleset: there are no approval tags (decision 46).
 12. **Fork PRs** [F70]. Repo settings → *Actions* → *General* → *Approval for running fork pull request workflows from contributors* → **Require approval for all external contributors**. **(verify the label)**
 13. **Default CI permissions** [F81]. Same page → *Workflow permissions* → **Read repository contents and packages permissions**; untick **Allow GitHub Actions to create and approve pull requests**.
 14. **Install the local guardrails** [G29]. The agent gives you the managed-settings file. Open a terminal **as administrator** in your own Windows user and copy it to `C:\Program Files\ClaudeCode\managed-settings.json`. **(verify the path)**
@@ -909,13 +870,10 @@ The study [ai-regression-root-cause.md](ai-regression-root-cause.md) ranked caus
 
 ### Ongoing
 
-- Approve every safety-system PR as it arrives (decision 36), as in section 10.
-- With the limited key: push release tags yourself, signed, from your own Windows user.
-- Renew the limited key before it expires: same page as M0 step 3 → the key → *Regenerate token*; then repeat the `gh auth login --with-token` step in the agents' Windows user.
+- Read safety-system cards when you want to; Claude merges the PRs once every required check passes (decision 52), as in section 10.
 - Renew or drop expiring masks and fallbacks when asked [F88].
 - When a runner is down for 4 hours: follow the one-page procedure in its issue.
 - **If a runner machine is lost or stolen** [G37, G71]: Org settings → *Actions* → *Runners* → the runner → *Remove*. Tell the agent.
-- **If your approval key is lost**: remove it under github.com → *Settings* → *SSH and GPG keys*; register a new one as in M0 step 9. Safety-system PRs wait until then.
 
 ## 19. Open decisions
 
@@ -979,7 +937,7 @@ Triggers and sources [G3]:
 
 One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-approval` and the safety-system claim. `CODEOWNERS` no longer gates [D43].
 
-- `.github/**`, `ci-proposals/**` (new, decision B), `contract/**` including `contract/owner-signers` and the expected-settings file, `scripts/proof/**`, `e2e/proof/**`, `e2e/fixtures/**`, `e2e/screenshots/**`
+- `.github/**`, `contract/**` including the expected-settings file, `scripts/proof/**`, `e2e/proof/**`, `e2e/fixtures/**`, `e2e/screenshots/**`
 - `playwright*.config.ts`, `vitest*.config.*`, `stryker*.config.*`, `.gitleaksignore`
 - `src/shared/testing/**`, the IPC tap in `src/main/ipc/registry.ts`
 - `.claude/**`, every `**/CLAUDE.md`, `AGENTS.md`, `SDLC.md`, `CODE_REVIEW.md`, `docs/claude-code/**`, `docs/testing/ai-agent-operating-model*.md`, skill files, hooks, the managed-settings file
@@ -991,7 +949,7 @@ One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-ap
 
 | # | Component | Change |
 |---|---|---|
-| K0 | `contract/` | Adds `owner-signers` (allowed signers with the "touch required" option for hardware keys) and the expected GitHub settings for the drift check [D43] |
+| K0 | `contract/` | Adds the expected GitHub settings for the drift check [D43]. No `owner-signers` file: there is no signing (decision 46) |
 | K1 | Gate | Checks posted through `erfana-gate` [G2]; trigger table (A1) [G3]; required workflow if the plan allows, else fallback: a trusted check that verifies `job_workflow_ref` of each reporting run [F36] |
 | K2 | Test integrity | Also flags `testIgnore`, `grep`, project and config edits [F2]; expect entries compared with differences seen in any earlier CI run for the same issue [G13] |
 | K4 | Old-build cache | GitHub-hosted builder zone, sealed, verified with the pinned signer workflow; on self-hosted machines a builder-owned read-only folder [G5, G6, G70] |
@@ -1010,7 +968,7 @@ One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-ap
 | K24 | Revert bot | Confirmation re-runs before bisect; repeated runs at each bisect step; revert stacks; `erfana-ci` opens the revert PR [F18, G34, G82] |
 | K25 | Settings drift check (new) | Nightly T job reads rulesets, environments, Actions settings and App installations with a read-only App token and compares them with `contract/` [D43] |
 | K26 | Supervisor (new) | Runs in the agents' Windows user; roles, session counts, wake-ups, restarts, claim hand-over, token limits [G9] |
-| K27 | Approval checker (new) | `owner-approval`: fetches `approve/pr-<N>` tags, runs `ssh-keygen -Y verify` against `contract/owner-signers` on `develop`, requires the tag to point at the PR's head commit [D43] |
+| K27 | Approval checker (new) | `owner-approval`, with no signature check (decision 46). What it requires of a tier-3 PR, now that Claude merges (decision 52), is not decided yet [D43] |
 
 ### A4. Team layer (changes from v3 only)
 
@@ -1020,14 +978,14 @@ One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-ap
 | Lead | `refs/claims/role-lead`, same rules; writes assignments only – queue order belongs to the scheduler [F21, G15] |
 | Feed | `SessionStart` hook plus a hook before push and PR commands, injecting ledger deltas as quoted data; `.proof/` in `.gitignore`; CI preflight is the real check on changed files and their surfaces [F22, G17] |
 | Caps | WIP: open agent PRs including drafts plus active builder sessions ≤ level cap, counted by `Claude-Session:` line and branch prefix; admitted: proofs at once ≤ proof pairs; "waiting for owner" counted separately [G7, G11] |
-| Issues | Only issues labelled `ready-for-agent` by you, plus `regression` issues from a recorded break; label adds by agents are blocked locally and flagged from the audit log where it marks the limited key (verify) [F77, G14] |
+| Issues | Only issues labelled `ready-for-agent` by you, plus `regression` issues from a recorded break; label adds by agents are blocked locally and flagged from the audit log [F77, G14] |
 | Exemptions | `erfana-ci` PRs skip `admitted`, `claim-check` and attended hours; the `Claude-Session:` line is report-only [G27, G28] |
 
 ### A5. Expect file and flake policy (changes from v3 only)
 
 - CI records the expect file at the first `ready-for-proof` request, keyed by issue across branches, and flags later additions [G13].
 - Entries may name a region (selector or structure-snapshot box) [G68].
-- A pre-merge mismatch blocks and is logged in the proof; it is not a `regression` issue (decision G) [F89].
+- A pre-merge mismatch blocks and is logged in the proof; it is not a `regression` issue (decision 51) [F89].
 - Starting limits: declared screens ≤ 3 / 6 / 10 for S / M / L issues; timing check "new no slower than old by more than 15%, median of 5" – both reset from data in M4 [F103].
 - **Five unknowns are measured before they gate** [F102]: Windows and macOS durations, pixel stability, text-channel stability [F53], judge miss rate, impact-selector misses. Per-OS core-flow stability is a sixth, measured in M2 [G85]. Checker precision is published but does not gate.
 
@@ -1040,10 +998,8 @@ One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-ap
 
 ### A7. Identity mechanics [D43]
 
-- **Approval tag:** `git tag -s approve/pr-<N> <head-SHA> -m "approve PR <N>"`, then `git push origin approve/pr-<N>`, run in your own Windows user with `gpg.format=ssh` and your approval key. A newer push to the PR makes the tag stale; you sign a new one (`approve/pr-<N>-2`).
-- **Verification:** `ssh-keygen -Y verify -f contract/owner-signers -I marcinobel -n git`; for hardware keys the allowed-signers entry carries the option that requires user verification, so a signature made without your touch or PIN is refused.
-- **1Password on Windows:** the SSH agent listens on a named pipe; whether another Windows user can connect to it must be checked (verify). If it can, a request from the agents' user would raise a prompt on your desktop – deny anything you did not start.
-- **Why rulesets are not enough alone:** a ruleset is only as strong as the weakest identity that can edit it. Under decision 43 that is your login; the limited key moves the agents off it.
+- **No approval tags or signature checks** (decision 46): there is no `approve/*` tag, no `contract/owner-signers` file and no `ssh-keygen` check.
+- **Why rulesets are not enough alone:** a ruleset is only as strong as the weakest identity that can edit it. Under decisions 43 and 44 that is your login, which the agents use, so rulesets are deterrents.
 
 ## Appendix B: review history
 

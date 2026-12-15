@@ -12,6 +12,7 @@
  */
 
 import { getBasename } from '../../utils/fileUtils'
+import { isHiddenInClosedDetails } from './scrollMapVisibility'
 
 /**
  * Document statistics calculated from content
@@ -130,12 +131,11 @@ export function calculateStats(content: string | null | undefined): DocumentStat
 /**
  * Processes a DOM element with line attributes into scroll data.
  *
- * Extracts line start/end attributes and calculates offsets relative
- * to the container.
- *
+ * Offsets are relative to the container. An element hidden in a closed `<details>`
+ * is never measured: that read forces a full layout (`scrollMapVisibility.ts`).
  * @param element - DOM element with data-line-start attribute
  * @param config - Container configuration for offset calculation
- * @returns Scroll data or null if element has invalid attributes
+ * @returns Scroll data, or null for invalid attributes or a hidden element
  *
  * @example
  * ```ts
@@ -157,7 +157,7 @@ export function processElementForScrollMap(
   const startLine = parseInt(startAttr, 10)
   const endLine = endAttr ? parseInt(endAttr, 10) : startLine
 
-  if (isNaN(startLine)) return null
+  if (isNaN(startLine) || isHiddenInClosedDetails(element)) return null
 
   const rect = (element as HTMLElement).getBoundingClientRect()
   const topOffset = rect.top - config.containerRect.top + config.containerScrollTop

@@ -224,4 +224,38 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
     expect(api.openDraft).not.toHaveBeenCalled()
   })
+
+  describe('K-8 Esc in the preview leaves Select mode for the toggle', () => {
+    // Reloads from disk: an edit below the list, then a save's new block above it, which moves the list down.
+    const EDITED = `${DOC}\nClosing paragraph.\n`
+    const SAVED = EDITED.replace('- one', '<!-- erfana:comment v1\nid: x\n-->\n\n- one')
+    const itemOne = (): HTMLElement => [...content().querySelectorAll<HTMLElement>('li')].find(li => li.textContent === 'one')!
+
+    it('even when a reload runs its effects between the scroller listeners that hear the Esc', async () => {
+      const user = userEvent.setup()
+      const view = render(<Harness content={DOC} />)
+      await waitFor(() => expect(api.list).toHaveBeenCalled())
+      await user.keyboard('{Control>}e{/Control}')
+      await waitFor(() => expect(content().querySelector('h1')).toHaveFocus())
+      await user.keyboard('{Tab}{Tab}{Alt>}{ArrowDown}{/Alt}')
+      expect(itemOne()).toHaveFocus()
+
+      // A scroller listener ahead of the picker's – the selection button's own Esc (`useSelectionComments`) – is
+      // where Chromium runs React's pending work for a real key, between two listeners of one dispatch (CI run
+      // 49381905518). Here that work is the save's reload; the reload before it puts this listener ahead.
+      let reloadOnKey = false
+      scroller().addEventListener('keydown', () => {
+        if (reloadOnKey) view.rerender(<Harness content={SAVED} />)
+      })
+      view.rerender(<Harness content={EDITED} />)
+      expect(itemOne()).toHaveFocus()
+
+      reloadOnKey = true
+      itemOne().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+
+      await waitFor(() => expect(itemOne()).toHaveAttribute('data-line-start', '9'))
+      expect(storedMode()).toBe(false)
+      expect(modeTool()).toHaveFocus()
+    })
+  })
 })

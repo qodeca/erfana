@@ -14,6 +14,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 
+# A stalled mirror is dropped after 20 s without data and the download retried, not
+# waited out: apt's default timeout is 120 s, and a CI build once spent over 6 minutes
+# on stalls from security.ubuntu.com. A slow but moving download is not cut off.
+# Pipelining stays on: turning it off fixes broken proxies, not stalls, and costs a
+# round trip per package.
+RUN printf '%s\n' \
+      'Acquire::Retries "5";' \
+      'Acquire::http::Timeout "20";' \
+      'Acquire::https::Timeout "20";' \
+      > /etc/apt/apt.conf.d/80-erfana-retries
+
 # Electron/Chromium runtime libraries, xvfb, real shells (terminal tests need a
 # prompt), git, Python 3.12 + toolchain for node-pty, and a few fonts.
 # openbox is a minimal window manager: without one no window gets keyboard focus
