@@ -81,7 +81,12 @@ const test = base.extend<{ nav: Nav }>({
   }
 })
 
-test.use({ testProjectFiles: designSet() })
+// Fresh renderer storage: the side panels' widths persist in `localStorage`,
+// which is worker-scoped, so a test that squeezed the editor (e.g.
+// html-preview-bounds) left it near its 400 px minimum for the next test in
+// the worker – under the band's 446 px breakpoint, where Export to PDF is
+// hidden (PreviewNavControls.css).
+test.use({ testProjectFiles: designSet(), resetRendererStorage: true })
 
 const target = HtmlPreviewPage.target
 

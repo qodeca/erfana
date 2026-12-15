@@ -195,11 +195,13 @@ type TestFixtures = {
   extraLaunchArgs: string[]
   /**
    * Delete the renderer's persisted `localStorage` / `sessionStorage` before
-   * `app`, `appWithProject` and `appWithTestProject` launch. Default `false`.
-   *
-   * Opt in from a spec whose subject IS persisted renderer state — clearing it
-   * from inside the page is too late, see {@link resetRendererStorageDirs}:
-   * `test.use({ resetRendererStorage: true })`.
+   * `app`, `appWithProject` and `appWithTestProject` launch. Default `true`:
+   * the storage folder lives as long as the worker, so without the wipe a test
+   * inherits the previous test's panel widths and other saved layout (two
+   * specs failed that way – flake ledger). A spec that checks state saved by an
+   * earlier launch in the same worker opts out with
+   * `test.use({ resetRendererStorage: false })`; clearing it from inside the page
+   * is too late, see {@link resetRendererStorageDirs}.
    */
   resetRendererStorage: boolean
   /**
@@ -305,7 +307,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   extraLaunchArgs: [[], { option: true }],
 
   // Option: pre-launch wipe of persisted renderer storage (override with test.use())
-  resetRendererStorage: [false, { option: true }],
+  resetRendererStorage: [true, { option: true }],
 
   // Option: the test needs OS keyboard focus (override with test.use())
   needsOsFocus: [false, { option: true }],
