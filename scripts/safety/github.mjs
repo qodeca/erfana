@@ -35,7 +35,7 @@ export function createGitHub(repo, run = runGh) {
     openPulls() {
       return list(
         `repos/${repo}/pulls?state=open&per_page=100`,
-        '{number, createdAt: .created_at, isDraft: .draft, baseRefName: .base.ref}',
+        '{number, createdAt: .created_at, isDraft: .draft, baseRefName: .base.ref, author: .user.login}',
       )
     },
     /** One PR: { number, body, headSha, isDraft, baseRefName }. */

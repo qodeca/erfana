@@ -66,6 +66,16 @@ describe('evaluateClaim', () => {
     expect(evaluateClaim(prs, 51).verdict).toBe('pass')
   })
 
+  it('a Dependabot PR never holds the claim and passes; the oldest agent PR holds it (decision 63)', () => {
+    const prs = [pr(70, 1, { author: 'dependabot[bot]' }), pr(71, 2), pr(72, 3)]
+    const r = evaluateClaim(prs, 71)
+    expect(r.verdict).toBe('pass')
+    expect(r.holder).toBe(71)
+    expect(r.queue).toEqual([71, 72])
+    expect(evaluateClaim(prs, 70).verdict).toBe('pass')
+    expect(evaluateClaim(prs, 72).verdict).toBe('fail')
+  })
+
   it('does not let a draft hold the claim, and passes the draft with a notice', () => {
     const prs = [pr(60, 1, { isDraft: true }), pr(61, 2), pr(62, 3)]
     expect(evaluateClaim(prs, 61)).toMatchObject({ verdict: 'pass', holder: 61, queue: [61, 62] })
