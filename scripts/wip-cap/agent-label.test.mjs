@@ -30,7 +30,7 @@ function fakeGh({ body = '', labels = [], commits = [], user = null, repoLabels 
 }
 
 describe('label description', () => {
-  it('fits GitHub's 100-character limit for label descriptions', () => {
+  it('fits the 100-character limit GitHub sets for label descriptions', () => {
     expect(LABEL_DESCRIPTION.length).toBeLessThanOrEqual(100)
   })
 })
