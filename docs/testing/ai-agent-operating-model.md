@@ -677,8 +677,15 @@ On branch `feature/m0-make-red-mean-something` (*measured*: read in its worktree
 On branch `feature/m0-safety-claim-card` (*measured*: unit tests and a read-only run against the open PRs, 14 Dec 2026; not yet run in CI):
 
 - `contract/protected-paths.yml` holds the A2 list as path patterns, plus the loosening rules; the items that cannot be seen by path are listed in its header for `owner-approval`.
-- The `Safety-system claim` check lets only the oldest ready PR against `develop` or `graph` that changes a protected path pass; drafts do not hold the claim. Advisory until you add it to the required checks. The lead lease is not built yet: it needs the supervisor.
+- The `Safety-system claim` check lets only the oldest ready PR against `develop` or `graph` that changes a protected path pass; drafts do not hold the claim. Advisory until you add it to the required checks. The lead lease is built on `feature/m0-supervisor` (below).
 - The `Safety-system card` posts one plain-words comment on each safety-system PR – tightens or loosens, the files, "Try to break it" and the reason – and edits it on every push. No approval box (decision 46).
+
+On branch `feature/m0-supervisor` (*measured*: unit tests with fake processes and a fake clock, 15 Dec 2026; no real Claude session started yet) [G9, G10]:
+
+- The supervisor, first version (`scripts/agents/supervisor.mjs`): one lead plus builders up to the level's WIP cap; restarts after a crash, a full context or a rate limit from the session's saved state; records the managed-settings fingerprint at every session start; stops only the PIDs it started. How-to: [agent-supervisor.md](agent-supervisor.md).
+- The lead lease (`scripts/agents/lead-lease.mjs`): a local file that expires 10 minutes after its last renewal, renewed by the supervisor while the lead runs, passed to a restarted lead and released when the slot gives up. It replaces A4's `refs/claims/role-lead` until `erfana-ci` exists (M5).
+- The safety-system claim stays the CI check above; the supervisor carries a session's tier-3 PR across restarts, lists an orphaned one for the lead, and warns when two sessions claim it.
+- Not built: wake-ups from CI and the change feed (timer only), token limits per session and per day – both full-version items (M5).
 
 ### Milestones
 

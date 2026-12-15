@@ -1,0 +1,43 @@
+{
+  "level": 0,
+  "stateDir": ".local/agents",
+  "tickSeconds": 30,
+  "leaseMinutes": 10,
+  "session": {
+    "command": "claude",
+    "freshArgs": ["-p", "{prompt}", "--session-id", "{sessionId}"],
+    "resumeArgs": ["-p", "{prompt}", "--resume", "{sessionId}"],
+    "resumePrompt": "Continue your work. Your saved state is in {stateFile}; update it before you stop.",
+    "handoffPrompt": "An earlier session in this slot stopped. Read its saved state in {stateFile} first and carry on from its note and PR."
+  },
+  "sessions": [
+    {
+      "id": "lead",
+      "role": "lead",
+      "cwd": ".",
+      "prompt": "You are the lead (operating model v4, section 11). Before every lead action run: node scripts/agents/lead-lease.mjs check. If it fails, stop acting as lead. Keep your saved state in {stateFile}."
+    },
+    {
+      "id": "builder-1",
+      "role": "builder",
+      "cwd": ".local/worktrees/builder-1",
+      "prompt": "You are builder {slot} (operating model v4, section 11). Keep your saved state in {stateFile}: status, pr, safetySystem, note."
+    }
+  ],
+  "restart": {
+    "maxCrashes": 5,
+    "windowMinutes": 60,
+    "backoffSeconds": [10, 60, 300],
+    "rateLimitWaitMinutes": 30,
+    "idleMinutes": 15
+  },
+  "detect": {
+    "rateLimited": ["usage limit reached", "rate limit"],
+    "contextFull": ["prompt is too long", "context window"]
+  },
+  "fingerprintFiles": [
+    "C:/Program Files/ClaudeCode/managed-settings.json",
+    "C:/Program Files/ClaudeCode/managed-settings.d/erfana-agent-guard.json",
+    "C:/Program Files/ClaudeCode/agent-guard/guard.mjs"
+  ]
+}

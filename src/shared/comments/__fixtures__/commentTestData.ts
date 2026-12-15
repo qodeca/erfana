@@ -219,3 +219,28 @@ export const uEsc = (code: number): string =>
 export function pageWith(block: string): string {
   return `<!doctype html><main><p>Pricing</p>\n${block}<button class="cta">Buy now</button></main>`
 }
+
+/** Bytes shown on each side of the first difference in {@link byteDifference}. */
+const BYTE_DIFF_CONTEXT = 8
+
+/**
+ * Where `actual` and `expected` first differ, described for a failure
+ * message, or `undefined` when they hold the same bytes. Assert it with
+ * `toBeUndefined()` instead of `toEqual` on the arrays: vitest compares a
+ * typed array element by element through its generic deep equality (several
+ * microseconds a byte), which took about 10 of P-003's 12–15 s and pushed it
+ * past its 20 s budget in loaded runs. This loop is as strict – same length,
+ * same byte at every offset – and costs microseconds a document.
+ */
+export function byteDifference(actual: Uint8Array, expected: Uint8Array): string | undefined {
+  const shorter = Math.min(actual.length, expected.length)
+  let at = 0
+  while (at < shorter && actual[at] === expected[at]) at += 1
+  if (at === actual.length && at === expected.length) return undefined
+  const window = (bytes: Uint8Array): string =>
+    [...bytes.subarray(Math.max(0, at - BYTE_DIFF_CONTEXT), at + BYTE_DIFF_CONTEXT)].join(' ')
+  return (
+    `lengths ${actual.length} and ${expected.length}, first difference at byte ${at}: ` +
+    `actual [${window(actual)}], expected [${window(expected)}]`
+  )
+}

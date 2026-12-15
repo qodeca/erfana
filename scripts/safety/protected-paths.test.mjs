@@ -33,7 +33,7 @@ describe('A2 groups', () => {
   it.each([
     ['ci', ['.github/workflows/checks.yml', '.github/CODEOWNERS', '.github/actions/setup-node-with-retry/action.yml']],
     ['contract', ['contract/protected-paths.yml', 'contract/expected-settings.json', 'contract/autonomy-level.yml']],
-    ['gates', ['scripts/safety/safety-claim.mjs', 'scripts/wip-cap/wip-cap.mjs']],
+    ['gates', ['scripts/safety/safety-claim.mjs', 'scripts/wip-cap/wip-cap.mjs', 'scripts/redteam/redteam.mjs', 'scripts/redteam/workflows/redteam-secrets.yml']],
     ['proof', ['scripts/proof/run.mjs', 'e2e/proof/a/b.ts', 'e2e/fixtures/x.md', 'e2e/screenshots/linux/a.png']],
     ['test-config', ['playwright.config.ts', 'vitest.config.ts', 'vitest.main.config.ts', 'stryker.config.mjs', 'stryker.conf.config.json',
       'vitest.main.projects.ts', 'vitest.workers.ts', 'scripts/test-cov.mjs', 'scripts/lib/test-cov-projects.mjs']],

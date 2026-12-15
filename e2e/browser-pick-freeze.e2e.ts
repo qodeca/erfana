@@ -235,7 +235,7 @@ test.describe('the capture is taken at the pick', () => {
     await expect(flow.dialog).toBeVisible()
     // Every confirm freezes the page under the menu and the dialog (ADR 0008, amended 2026-12-13): the log, the advance
     // and the removal sent now wait in the page and run only once it resumes, after the send.
-    expect((await flow.state()).frozen).toBe(true)
+    await flow.waitForFrozen(true)
     const after = flow.sendWhileFrozen(`console.warn('logged after the pick'); window.__fixture.advance(); window.__fixture.remove()`)
     const before = await contextFiles(testProject.path)
     await flow.dialogField.fill('make it state two forever')
@@ -380,7 +380,7 @@ test.describe('the capture is taken at the pick', () => {
       await flow.dialogField.fill(`kept across the reload (${finish})`)
       // Frozen under the dialog (ADR 0008, amended 2026-12-13), the page runs no script of its own: the reload comes
       // from the toolbar, which the non-modal dialog leaves reachable (UX-02).
-      expect((await flow.state()).frozen).toBe(true)
+      await flow.waitForFrozen(true)
       await flow.panel.tool('Reload').click()
       await expect(flow.dialog).toContainText('The page reloaded – the capture shows the page as you selected it', { timeout: WAIT_MS })
       await expect(flow.dialogField).toHaveValue(`kept across the reload (${finish})`)

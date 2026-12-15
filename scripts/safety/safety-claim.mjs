@@ -14,6 +14,10 @@
  * passes with a notice. When it is marked ready it is ranked by its creation
  * time like any other PR, so it can take the claim from a newer holder.
  *
+ * Dependabot PRs do not hold the claim either (owner decision 63): an update
+ * PR can sit open for weeks and would block every agent safety PR behind it.
+ * A Dependabot PR passes with a notice and is reviewed on its own.
+ *
  *   node scripts/safety/safety-claim.mjs <pr-number>
  *
  * Needs GITHUB_REPOSITORY and a `gh` login (GH_TOKEN in CI). Read-only: it
@@ -26,6 +30,8 @@ import { classifyPath, loadContract } from './protected-paths.mjs'
 
 /** Branches whose PRs share one claim (Claims item 7, decision 33). */
 export const CLAIM_BRANCHES = ['develop', 'graph']
+/** Bots whose PRs never hold the claim (owner decision 63). */
+export const NON_CLAIMING_AUTHORS = ['dependabot[bot]']
 /** GitHub lists at most this many files of a PR; a PR at the limit may hide a protected file. */
 export const MAX_PR_FILES = 3000
 
@@ -44,13 +50,13 @@ const byAge = (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.n
 
 /**
  * Decide the claim for PR `number`.
- * @param prs open PRs: { number, createdAt, isDraft, baseRefName, protected }
+ * @param prs open PRs: { number, createdAt, isDraft, baseRefName, protected, author? }
  * @returns {{ verdict: 'pass'|'fail'|'skip', reason: string, holder: number|null, queue: number[] }}
  *   `queue` is every PR that wants the claim, oldest first; `holder` is its head.
  */
 export function evaluateClaim(prs, number) {
   const queue = prs
-    .filter((p) => CLAIM_BRANCHES.includes(p.baseRefName) && !p.isDraft && p.protected)
+    .filter((p) => CLAIM_BRANCHES.includes(p.baseRefName) && !p.isDraft && p.protected && !isNonClaiming(p))
     .sort(byAge)
     .map((p) => p.number)
   const holder = queue[0] ?? null
@@ -64,12 +70,20 @@ export function evaluateClaim(prs, number) {
   if (self.isDraft) {
     return result('pass', `#${number} is a draft; drafts do not hold the claim. When it is marked ready it is ranked by its creation time.`)
   }
+  if (isNonClaiming(self)) {
+    return result('pass', `#${number} is a Dependabot PR; it does not hold the claim (owner decision 63) and is reviewed on its own.`)
+  }
   if (holder === number) return result('pass', `#${number} holds the safety-system claim.`)
   return result(
     'fail',
     `#${holder} holds the safety-system claim, so only it may change the safety system now. ` +
       `#${number} waits until #${holder} merges or closes, then re-run this check (or push, or edit the PR description).`,
   )
+}
+
+/** True for a PR whose author never holds the claim. */
+function isNonClaiming(pr) {
+  return NON_CLAIMING_AUTHORS.includes(pr.author)
 }
 
 /** Fetch the open PRs with their `protected` flag. Files are fetched only for PRs that can matter. */

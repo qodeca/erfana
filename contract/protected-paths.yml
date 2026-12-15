@@ -53,6 +53,10 @@ protected:
     paths:
       - 'scripts/safety/**'
       - 'scripts/wip-cap/**'
+      # The M0 exit test and nightly red-team suite (G78, G86), with the
+      # side-branch workflow templates it pushes.
+      - 'scripts/redteam/**'
+      - 'scripts/agents/**'
 
   proof:
     label: Proof scripts and fixtures
