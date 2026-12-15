@@ -61,7 +61,7 @@ import * as fs from 'fs'
 import * as fsp from 'fs/promises'
 import * as path from 'path'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
-import { test, expect, OS_FOCUS_TAG } from './fixtures/index'
+import { test, expect, CLIPBOARD_TAG, OS_FOCUS_TAG } from './fixtures/index'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { byTestId } from './utils/locators'
 import { runGit } from './utils/git-helpers'
@@ -1555,7 +1555,7 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
     expect(await fsp.readFile(file, 'utf-8')).toContain('status: open')
   })
 
-  test('P-F20 (HTML) Copy text reaches the clipboard, and the window\'s text can be selected', async ({
+  test('P-F20 (HTML) Copy text reaches the clipboard, and the window\'s text can be selected', { tag: CLIPBOARD_TAG }, async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

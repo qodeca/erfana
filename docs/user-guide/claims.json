@@ -13843,7 +13843,7 @@
       "quote": "1384x861 on Windows, 1400x868 on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:575",
+      "source": "e2e/fixtures/index.ts:614",
       "match": "process.platform === 'darwin' ? { width: 1400, height: 868 } : { width: 1384, height: 861 }"
     },
     {
@@ -14308,7 +14308,7 @@
       "quote": "const projectPath = path.join(tmpParent, 'visual-project')   // deterministic leaf",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:669",
+      "source": "e2e/fixtures/index.ts:708",
       "match": "const projectPath = path.join(tmpParent, 'visual-project')"
     },
     {
@@ -14857,7 +14857,7 @@
       "quote": "| `extraLaunchArgs` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:289",
+      "source": "e2e/fixtures/index.ts:305",
       "match": "extraLaunchArgs: [[], { option: true }],"
     },
     {
@@ -14867,7 +14867,7 @@
       "quote": "| `resetRendererStorage` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:292",
+      "source": "e2e/fixtures/index.ts:308",
       "match": "resetRendererStorage: [false, { option: true }],"
     },
     {
@@ -20907,7 +20907,7 @@
       "quote": "appWithTestProject` now depends on `testProject` (`e2e/fixtures/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:434",
+      "source": "e2e/fixtures/index.ts:472",
       "match": "testProject: _testProject,",
       "note": "Added: the EBUSY teardown cause behind #134 was fixed in 94c5f723; the section only described the old behaviour"
     },
@@ -21441,7 +21441,7 @@
       "quote": "each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:653",
+      "source": "e2e/fixtures/index.ts:692",
       "match": "await window.waitForLoadState('domcontentloaded')"
     },
     {
@@ -54007,7 +54007,7 @@
       "quote": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:265",
+      "source": "e2e/fixtures/index.ts:281",
       "match": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "note": "Snippet used a non-existent e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54018,7 +54018,7 @@
       "quote": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:667",
+      "source": "e2e/fixtures/index.ts:706",
       "match": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "note": "Snippet used e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },

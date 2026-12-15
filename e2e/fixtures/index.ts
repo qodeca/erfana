@@ -61,6 +61,7 @@ import {
   OS_FOCUS_LOCK_FIXTURE_TIMEOUT_MS,
   OS_FOCUS_TAG
 } from './osFocusLock'
+import { acquireClipboardLock, CLIPBOARD_TAG } from './clipboardLock'
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..')
 const DEFAULT_TEST_PROJECT = process.env.ERFANA_TEST_PROJECT || PROJECT_ROOT
@@ -213,6 +214,21 @@ type TestFixtures = {
    */
   needsOsFocus: boolean
   /**
+   * The test writes or reads the system clipboard. Default `false`.
+   *
+   * `true` takes the machine-wide clipboard lease, so no other clipboard test
+   * – in any file, on any worker – runs while this one does. Set per file or
+   * describe: `test.use({ needsClipboard: true })`; for one test, tag it
+   * `{ tag: CLIPBOARD_TAG }` instead. See e2e/fixtures/clipboardLock.ts.
+   */
+  needsClipboard: boolean
+  /**
+   * Auto fixture: holds the clipboard lease for the whole test when
+   * `needsClipboard` or the `@clipboard` tag asks for it (`true` says it does).
+   * Taken before the OS-focus lock, so the two are always acquired in one order.
+   */
+  clipboardLock: boolean
+  /**
    * Auto fixture: holds the OS-focus lock for the whole test – shared, or
    * exclusive with `needsOsFocus` or the `@os-focus` tag (`exclusive` says
    * which). Every launch fixture depends on it, so the lock is taken before
@@ -297,8 +313,30 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Auto, test-scoped: the OS-focus lock (osFocusLock.ts). Auto so a spec that
   // launches its own app (`electron.launch` in the test) is covered too; its
   // own timeout so waiting for the other worker's test does not eat this one's.
+  // Option: the test uses the system clipboard (override with test.use())
+  needsClipboard: [false, { option: true }],
+
+  // Auto, test-scoped: the clipboard lease (clipboardLock.ts). Auto for the
+  // same reason as the OS-focus lock below, with its own timeout likewise.
+  clipboardLock: [
+    async ({ needsClipboard }, use, testInfo) => {
+      if (!needsClipboard && !testInfo.tags.includes(CLIPBOARD_TAG)) {
+        await use(false)
+        return
+      }
+      const lease = await acquireClipboardLock()
+      try {
+        await use(true)
+      } finally {
+        lease.release()
+      }
+    },
+    { auto: true, timeout: OS_FOCUS_LOCK_FIXTURE_TIMEOUT_MS }
+  ],
+
+  // Depends on `clipboardLock` only for the order: clipboard first, then focus.
   osFocusLock: [
-    async ({ needsOsFocus }, use, testInfo) => {
+    async ({ needsOsFocus, clipboardLock: _clipboard }, use, testInfo) => {
       const exclusive = needsOsFocus || testInfo.tags.includes(OS_FOCUS_TAG)
       const lease = await acquireOsFocusLock(exclusive ? 'exclusive' : 'shared')
       try {
@@ -524,6 +562,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
 export { expect }
 export { OS_FOCUS_TAG } from './osFocusLock'
+export { CLIPBOARD_TAG } from './clipboardLock'
 
 export function getTestProjectPath(): string {
   return DEFAULT_TEST_PROJECT

@@ -30,8 +30,10 @@ function countIn(text: string, token: string): number {
 }
 
 test.describe('Terminal keyboard paste (#463)', () => {
-  // One worker, in order: the tests share one system clipboard
+  // One worker, in order: the tests share one system clipboard – and the
+  // machine-wide lease keeps other files' clipboard tests out meanwhile
   test.describe.configure({ mode: 'default' })
+  test.use({ needsClipboard: true })
 
   for (const key of PASTE_KEYS[process.platform] ?? []) {
     test(`${key} pastes the clipboard exactly once`, async ({ windowWithTestProject: page, appWithTestProject: app }) => {
