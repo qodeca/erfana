@@ -14,6 +14,7 @@ import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as https from 'node:https'
 import * as path from 'node:path'
+import { Duplex } from 'node:stream'
 import type { TLSSocket } from 'node:tls'
 
 import {
@@ -26,6 +27,7 @@ import {
   expect,
   type BrowserFixtureServers
 } from './fixtures/browser/serve'
+import { createUpgradeListener, type RecordedRequest } from './fixtures/browser/server/siteServer'
 
 interface FetchOptions {
   method?: string
@@ -258,6 +260,30 @@ test.describe('browser fixture servers', () => {
     expect(traversal.status).toBe(404)
     expect(traversal.body).not.toContain('startBrowserFixtureServers')
     expect(browserServers.requests.some((r) => r.path === '/__status/500' && r.site === 'static')).toBe(true)
+  })
+
+  test('a WebSocket handshake whose browser already left is logged, and the failed answer ends the socket quietly', async () => {
+    // The page navigated away before the answer: Linux fails the write with EPIPE, Windows with ECONNRESET.
+    const peerGone = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })
+    const socket = new Duplex({
+      read() {},
+      write(_chunk, _encoding, callback) {
+        callback(peerGone)
+      }
+    })
+    const closed = new Promise<void>((resolve) => socket.once('close', () => resolve()))
+    const log: RecordedRequest[] = []
+    const req = {
+      url: '/__ws?run=gone',
+      method: 'GET',
+      headers: { host: 'static.test', upgrade: 'websocket', 'sec-websocket-key': Buffer.from('the sample nonce').toString('base64') }
+    } as unknown as http.IncomingMessage
+    // Without the listener's own 'error' handler the failed write is an uncaught error that fails this test.
+    createUpgradeListener({ name: 'static', log }, 'http')(req, socket)
+    await closed
+    expect(socket.destroyed).toBe(true)
+    expect(socket.errored).toBe(peerGone)
+    expect(log).toEqual([expect.objectContaining({ site: 'static', path: '/__ws?run=gone', websocket: true })])
   })
 
   test('the React inspector page points its source attributes at each opening tag', () => {
