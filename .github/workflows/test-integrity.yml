@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Test Integrity
+
+# Operating model v4, M1, test integrity (section 7; appendix A3 K2; finding
+# F2): fails a PR that removes more tests or assertions than it adds, adds
+# skip / only / expected-failure markers, raises a retry count, or changes a
+# test-runner settings file or an npm test script. Reads the PR's diff through
+# the API and never runs its code. Advisory until the owner adds
+# `Test integrity` to the required checks. Logic and tests: scripts/proof/.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: test-integrity-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-integrity:
+    name: Test integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Run the base branch's copy of the check and of the protected-path
+          # list, so a PR can change neither the check nor what counts as a
+          # test setting.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/proof
+            scripts/safety
+            contract
+      - name: Compare the PR's tests with the base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Until the check is merged, the base branch has no copy to run.
+          if [ ! -f scripts/proof/test-integrity.mjs ]; then
+            echo "::notice::The base branch has no scripts/proof/test-integrity.mjs yet; test integrity is not checked."
+            exit 0
+          fi
+          node scripts/proof/test-integrity.mjs "$PR_NUMBER"
