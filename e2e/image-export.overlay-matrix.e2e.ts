@@ -23,7 +23,8 @@
  * one worker.
  *
  * Conventions: condition-based waits only, no test-only production hook, and
- * the clipboard — one global OS resource — runs serial.
+ * the clipboard — one global OS resource — runs serial and under the
+ * machine-wide clipboard lease.
  *
  * @see e2e/image-export.matrix.e2e.ts (the same grid on the panel toolbar)
  * @see temp/design-73.md § 12 Test plan
@@ -169,9 +170,14 @@ test.describe('image export – overlay PDF per format', () => {
 // Tests — copy to clipboard from the overlay, every format
 // =============================================================================
 
-// The clipboard is one global OS resource. Serial mode keeps every row on one
-// worker and in order, so no row can read an image another one wrote.
+// The clipboard is one global OS resource, shared by every worker. Serial mode
+// keeps these rows on one worker and in order; the clipboard lease
+// (`needsClipboard`, e2e/fixtures/clipboardLock.ts) keeps every OTHER file's
+// clipboard test – the panel and overlay matrices run on different workers –
+// from clearing or overwriting the board between an export and its read-back.
 test.describe.serial('image export – overlay clipboard per format', () => {
+  test.use({ needsClipboard: true })
+
   for (const [key, fixture] of FORMAT_ROWS) {
     test(`should put a non-empty image of the source's own size on the clipboard from the overlay when the source is a .${key}`, async ({
       appWithTestProject,
@@ -195,7 +201,10 @@ test.describe.serial('image export – overlay clipboard per format', () => {
       )
 
       const clip = await readClipboardImage(appWithTestProject)
-      expect(clip.empty, `.${key} put nothing on the clipboard from the overlay`).toBe(false)
+      expect(
+        clip.empty,
+        `.${key} put nothing on the clipboard from the overlay (board offered ${JSON.stringify(clip.types)})`
+      ).toBe(false)
       expect({ width: clip.width, height: clip.height }).toEqual(fixture.expected)
     })
   }

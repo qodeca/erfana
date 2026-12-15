@@ -163,6 +163,11 @@ export interface ClipboardImageReport {
   height: number
   /** Top-left pixel as BGRA, or `[]` when the clipboard holds no image. */
   topLeft: number[]
+  /**
+   * The MIME types each clipboard item offered, so an empty read names what
+   * WAS on the board (nothing at all, or something that was not an image).
+   */
+  types: string[][]
 }
 
 /**
@@ -192,7 +197,8 @@ export async function readClipboardImage(
       empty: image.isEmpty(),
       width: size.width,
       height: size.height,
-      topLeft: image.isEmpty() ? [] : Array.from(image.toBitmap().subarray(0, 4))
+      topLeft: image.isEmpty() ? [] : Array.from(image.toBitmap().subarray(0, 4)),
+      types: items.map((item) => [...item.types])
     }
   })
 }

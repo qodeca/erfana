@@ -15,6 +15,7 @@
  */
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
+import { CLIPBOARD_TAG } from './fixtures/index'
 import type { BrowserTabPage } from './pages/browser-tab.page'
 import type { BrowserPagePage } from './pages/browser-page.page'
 
@@ -371,7 +372,7 @@ test.describe('built-in browser page right-click menu (025-AC-074)', () => {
     expect(onSelection['items']).toEqual(['reload', 'copy', 'selectAll', 'pickThisElement', 'inspect'])
   })
 
-  test('025-AC-074 Open link in new tab, in system browser, Copy link address, Select all and Inspect do what they name', async ({
+  test('025-AC-074 Open link in new tab, in system browser, Copy link address, Select all and Inspect do what they name', { tag: CLIPBOARD_TAG }, async ({
     browserTabs,
     browserServers
   }) => {

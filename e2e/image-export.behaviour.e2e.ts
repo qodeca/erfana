@@ -124,6 +124,10 @@ test.describe('image export – source of truth', () => {
 // =============================================================================
 
 test.describe('image export – full-screen overlay', () => {
+  // Its copy step writes the system clipboard, which a clipboard test on the
+  // other worker may be reading back (e2e/fixtures/clipboardLock.ts).
+  test.use({ needsClipboard: true })
+
   test('should run all three export actions from the full-screen overlay', async ({
     appWithTestProject,
     windowWithTestProject,
