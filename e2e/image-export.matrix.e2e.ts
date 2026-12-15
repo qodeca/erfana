@@ -38,7 +38,9 @@
  * - **No test-only production hook.** The native save dialog is stubbed at the
  *   Electron level with `stubDialog`.
  * - **The clipboard is one global OS resource**, so its half runs serial, as
- *   the clipboard cases in `image-export.e2e.ts` already do.
+ *   the clipboard cases in `image-export.e2e.ts` already do, and under the
+ *   machine-wide clipboard lease (`needsClipboard`), which serial alone is
+ *   not: it orders one file, not the other workers.
  *
  * @see temp/design-73.md § 12 Test plan
  * @see docs/testing/e2e-testing.md
@@ -113,9 +115,14 @@ test.describe('image export – PDF page geometry per format', () => {
 // Tests — copy to clipboard, every format
 // =============================================================================
 
-// The clipboard is one global OS resource. Serial mode keeps every row on one
-// worker and in order, so no row can read an image another one wrote.
+// The clipboard is one global OS resource, shared by every worker. Serial mode
+// keeps these rows on one worker and in order; the clipboard lease
+// (`needsClipboard`, e2e/fixtures/clipboardLock.ts) keeps every OTHER file's
+// clipboard test – the panel and overlay matrices run on different workers –
+// from clearing or overwriting the board between an export and its read-back.
 test.describe.serial('image export – clipboard per format', () => {
+  test.use({ needsClipboard: true })
+
   for (const [key, fixture] of FORMAT_ROWS) {
     test(`should put a non-empty image of the source's own size on the clipboard when the source is a .${key}`, async ({
       appWithTestProject,
@@ -135,7 +142,7 @@ test.describe.serial('image export – clipboard per format', () => {
       ).toBeVisible({ timeout: EXPORT_BUDGET_MS })
 
       const clip = await readClipboardImage(appWithTestProject)
-      expect(clip.empty, `.${key} put nothing on the clipboard`).toBe(false)
+      expect(clip.empty, `.${key} put nothing on the clipboard (board offered ${JSON.stringify(clip.types)})`).toBe(false)
       expect({ width: clip.width, height: clip.height }).toEqual(fixture.expected)
     })
   }

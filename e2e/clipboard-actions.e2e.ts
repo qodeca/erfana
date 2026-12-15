@@ -45,7 +45,9 @@ const SEED = {
   'docs/guide.md': '# Guide\n\nNested document.\n'
 }
 
-test.use({ testProjectFiles: SEED })
+// Most rows write or read the system clipboard: hold the machine-wide lease
+// (e2e/fixtures/clipboardLock.ts) so no other worker's clipboard test overlaps.
+test.use({ testProjectFiles: SEED, needsClipboard: true })
 
 async function exists(path: string): Promise<boolean> {
   try {

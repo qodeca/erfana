@@ -113,6 +113,52 @@ describe('browserStill', () => {
     expect(await next).toBe(true)
   })
 
+  it('shares a picture still on its way up: a holder that arrives in its two frames takes no new picture', async () => {
+    // The Select menu shows as the pick's capture arrives, before its picture covers the page: More opened then
+    // took a capture that the cover two frames later left unanswered on Linux, so More never opened.
+    const frame = deferred<void>()
+    const pending = deferred<StillResponse>()
+    const { still, deps, log } = setup({ capture: vi.fn(() => pending.promise), nextFrame: vi.fn(() => frame.promise) })
+    const pick = still.showPick(TAB, 'pick', BITMAP)
+    const more = still.hold(TAB, 'more')
+    expect(deps.capture).not.toHaveBeenCalled()
+    frame.resolve()
+    expect(await pick).toBe(true)
+    expect(await more).toBe(true)
+    expect(deps.capture).not.toHaveBeenCalled()
+    expect(log.filter(entry => entry.startsWith('image:'))).toEqual(['image:pick'])
+    still.release(TAB, 'pick')
+    expect(deps.setCover).not.toHaveBeenCalledWith(PANEL, false)
+    still.release(TAB, 'more')
+    expect(deps.setCover).toHaveBeenLastCalledWith(PANEL, false)
+  })
+
+  it('takes its own picture when the one on its way up never covers (its holder let go in the two frames)', async () => {
+    const frame = deferred<void>()
+    const { still, deps } = setup({ nextFrame: vi.fn(() => frame.promise) })
+    const pick = still.showPick(TAB, 'pick', BITMAP)
+    const more = still.hold(TAB, 'more')
+    still.release(TAB, 'pick')
+    frame.resolve()
+    expect(await pick).toBe(false)
+    expect(await more).toBe(true)
+    expect(deps.capture).toHaveBeenCalledTimes(1)
+    expect(deps.setImage).toHaveBeenLastCalledWith(TAB, BITMAP, 'page')
+    expect(deps.setCover).toHaveBeenLastCalledWith(PANEL, true)
+  })
+
+  it('answers false without a picture when the holder lets go while one is on its way up', async () => {
+    const frame = deferred<void>()
+    const { still, deps } = setup({ nextFrame: vi.fn(() => frame.promise) })
+    void still.showPick(TAB, 'pick', BITMAP)
+    const more = still.hold(TAB, 'more')
+    still.release(TAB, 'more')
+    still.release(TAB, 'pick')
+    frame.resolve()
+    expect(await more).toBe(false)
+    expect(deps.capture).not.toHaveBeenCalled()
+  })
+
   it('answers false and takes nothing for an Erfana page or an unknown tab', async () => {
     const erfana = setup({ panelOf: () => ({ panelId: PANEL, live: false }) })
     expect(await erfana.still.hold(TAB, 'more')).toBe(false)
