@@ -5,22 +5,23 @@
  *
  * At most CAP agent pull requests may be open at once, drafts included. The
  * oldest CAP open agent PRs pass; every newer one fails until an older one
- * merges or closes. A PR is agent work (agent-work.mjs) when its description
- * or one of its commits carries a Claude Code session link or a
- * `Claude-Session:` line, or it has the `agent` label (applied by the Agent
- * Label workflow, agent-label.mjs). That count can be fooled – it is for
+ * merges or closes. A PR is agent work (agent-work.mjs) when a non-bot
+ * account in AGENT_ACCOUNTS opened it (decision 67), its description or one of
+ * its commits carries a Claude Code session link or a `Claude-Session:` line,
+ * or it has the `agent` label (applied by the Agent Label workflow,
+ * agent-label.mjs). That count can be fooled – it is for
  * planning, not security (plan section 5) – so the check fails loud rather
  * than hides.
  *
  *   node scripts/wip-cap/wip-cap.mjs <this-pr-number> [this-pr-commits.json] < prs.json
  *
  * prs.json is the output of
- *   gh pr list --state open --limit 200 --json number,createdAt,body,labels,isDraft,title
+ *   gh pr list --state open --limit 200 --json number,createdAt,body,labels,isDraft,title,author
  * this-pr-commits.json, optional, is a JSON array of this PR's commit messages
  * (`gh api --paginate repos/<repo>/pulls/<n>/commits --jq '.[].commit.message | @json'`
  * wrapped as an array). Listing every PR's commits in one query is too large
  * for GitHub's GraphQL limit, so only this PR's are read; other PRs count
- * through their description or the `agent` label their own run left.
+ * through their author, their description or the `agent` label their own run left.
  * Exit 0 = within the cap (or not agent work); exit 1 = over the cap.
  *
  * The other half of decision 48 – at most 1 PR in proof – is the scheduler's
@@ -37,7 +38,7 @@ export const CAP = 3
 /** Return { agent, rank, open, over } for one PR among the open PRs. */
 export function evaluate(prs, number, cap = CAP) {
   const agentPrs = prs
-    .filter(isAgentPr)
+    .filter((p) => isAgentPr(p))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number)
   const idx = agentPrs.findIndex((p) => p.number === number)
   if (idx < 0) return { agent: false, rank: 0, open: agentPrs.map((p) => p.number), over: false }
@@ -59,7 +60,7 @@ async function main() {
   if (commitsFile) prs = withOwnCommits(prs, number, JSON.parse(readFileSync(commitsFile, 'utf8')))
   const r = evaluate(prs, number)
   if (!r.agent) {
-    console.log(`#${number} is not agent work (no session line or \`agent\` label); the WIP cap does not apply.`)
+    console.log(`#${number} is not agent work (not from an agent account, no session line, no \`agent\` label); the WIP cap does not apply.`)
     return
   }
   console.log(`Open agent PRs, oldest first (drafts included): ${r.open.map((n) => '#' + n).join(', ')}`)

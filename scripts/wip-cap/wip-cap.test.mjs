@@ -32,6 +32,34 @@ describe('WIP cap', () => {
     expect(isAgentPr({ body: null })).toBe(false)
   })
 
+  it('counts every non-bot PR from an agent account, with no session line or label (decision 67)', () => {
+    const owner = { login: 'marcinobel', is_bot: false }
+    expect(isAgentPr({ body: 'by hand', author: owner })).toBe(true)
+    expect(isAgentPr({ body: 'x', author: { login: 'MarcinObel', is_bot: false } })).toBe(true)
+    expect(isAgentPr({ body: 'x', user: { login: 'marcinobel', type: 'User' } })).toBe(true)
+    // A bot or another person does not count through the author rule …
+    expect(isAgentPr({ body: 'bump', author: { login: 'app/dependabot', is_bot: true } })).toBe(false)
+    expect(isAgentPr({ body: 'bump', user: { login: 'dependabot[bot]', type: 'Bot' } })).toBe(false)
+    expect(isAgentPr({ body: 'by hand', author: { login: 'someone-else', is_bot: false } })).toBe(false)
+    expect(isAgentPr({ body: 'x', author: null })).toBe(false)
+    // … but still does through a session line or the label.
+    expect(isAgentPr({ body: 'x', author: { login: 'someone-else' }, labels: ['agent'] })).toBe(true)
+    // The account list is a parameter, so the constant is the only place it is set.
+    expect(isAgentPr({ body: 'x', author: owner }, [])).toBe(false)
+    expect(isAgentPr({ body: 'x', author: { login: 'other' } }, ['other'])).toBe(true)
+  })
+
+  it('ranks owner PRs with the other agent PRs and skips dependabot and other people', () => {
+    const owner = (number, day) => ({ ...human(number, day), author: { login: 'marcinobel', is_bot: false } })
+    const bot = { ...human(5, 5), author: { login: 'app/dependabot', is_bot: true } }
+    const other = { ...human(6, 6), author: { login: 'someone-else', is_bot: false } }
+    const prs = [agent(1, 1), owner(2, 2), bot, other, owner(7, 7), owner(8, 8)]
+    expect(evaluate(prs, 5)).toMatchObject({ agent: false, over: false })
+    expect(evaluate(prs, 6)).toMatchObject({ agent: false, over: false })
+    expect(evaluate(prs, 7)).toEqual({ agent: true, rank: 3, open: [1, 2, 7, 8], over: false })
+    expect(evaluate(prs, 8)).toMatchObject({ rank: 4, over: true })
+  })
+
   it('passes the oldest three and fails the fourth, drafts included', () => {
     const prs = [agent(14, 4), agent(11, 1), agent(12, 2, { isDraft: true }), agent(13, 3), human(20, 10)]
     expect(evaluate(prs, 11).over).toBe(false)

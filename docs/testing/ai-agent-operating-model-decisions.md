@@ -66,5 +66,7 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 60 | Device-parity frame size at first script (owner, 14 Dec 2026) | **Create the frame earlier.** Chromium does not promise a cross-process frame knows its size at its first script, so the parity fixture loads the probe frame only after the frame has its size; the 300 × 150 check and every assertion stay unchanged |
 | 61 | Linux e2e shard count (owner, 15 Dec 2026) | **6 shards.** Tests are dealt out to the shards in turn (`e2e/reporters/balanced-shards.ts`), so each shard takes about 11 min instead of the slowest taking about 21; GitHub machines are free on this public repo, the cost is 6 runners per run at once |
 | 62 | Who merges safety-system PRs (owner, 15 Dec 2026) | **Claude, like every other PR** (confirms the reading of decision 52): merge queue only, every required check passing, never `--admin`; the owner can read each change in its plain-words card |
+| 67 | What counts as agent work (owner, 15 Dec 2026) | **Every non-bot PR from the owner account counts**, plus any PR with a session line or the agent label; no session-line commit hook (it would put session IDs in public history) |
+| 68 | Branch rulesets (owner, 15 Dec 2026) | **Claude sets them up** for develop, graph and main with the owner's login, mirroring today's protection and never weaker; classic protection stays in place |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Agent label (operating model v4, M0, finding G28): put the `agent` label on
- * a pull request whose description or commits carry a `Claude-Session:` line
- * or a Claude Code session link, so the WIP cap and later counts (escapes per
- * session, spend per role) see it without reading every PR's commits.
+ * Agent label (operating model v4, M0, finding G28; decision 67): put the
+ * `agent` label on a pull request that is agent work – opened by a non-bot
+ * account in AGENT_ACCOUNTS, or carrying a `Claude-Session:` line or a Claude
+ * Code session link in its description or commits – so the WIP cap and later
+ * counts (escapes per session, spend per role) see it without reading every
+ * PR's commits. The label and the WIP cap use the same rules (agent-work.mjs).
  *
  * A label for counting, never proof (plan section 5). It is only ever added:
- * removing it is a person's call, and a PR without a session line keeps a
- * label someone put on by hand.
+ * removing it is a person's call, and a PR that is not otherwise agent work
+ * keeps a label someone put on by hand.
  *
  *   GITHUB_REPOSITORY=owner/repo node scripts/wip-cap/agent-label.mjs <pr-number>
  *
@@ -17,10 +19,10 @@
  */
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
-import { AGENT_LABEL, hasSessionLine } from './agent-work.mjs'
+import { AGENT_LABEL, hasSessionLine, isAgentAccountPr } from './agent-work.mjs'
 
 const LABEL_COLOR = 'c5def5'
-const LABEL_DESCRIPTION = 'Agent work: a Claude-Session line or session link (a label for counting, not proof)'
+const LABEL_DESCRIPTION = 'Agent work: an agent account, a Claude-Session line or a session link (a label for counting, not proof)'
 
 /** Run `gh` with `args` (and optional stdin); return stdout. Throws on a non-zero exit. */
 export function runGh(args, input) {
@@ -35,9 +37,10 @@ function lines(text) {
 export function createGitHub(repo, run = runGh) {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo ?? '')) throw new Error(`bad repository name ${JSON.stringify(repo)}`)
   return {
-    /** { body, labels: string[] } of one PR. */
+    /** { body, labels: string[], user: { login, type } } of one PR. */
     pull(number) {
-      return JSON.parse(run(['api', `repos/${repo}/pulls/${number}`, '--jq', '{body, labels: [.labels[].name]} | @json']))
+      const jq = '{body, labels: [.labels[].name], user: {login: .user.login, type: .user.type}} | @json'
+      return JSON.parse(run(['api', `repos/${repo}/pulls/${number}`, '--jq', jq]))
     },
     /** Commit messages of one PR (GitHub lists at most 250). */
     commitMessages(number) {
@@ -71,7 +74,8 @@ function ensureLabel(gh) {
  */
 export function labelPull(gh, number, { dryRun = false } = {}) {
   const pr = gh.pull(number)
-  const marked = hasSessionLine(pr.body) || gh.commitMessages(number).some(hasSessionLine)
+  // Cheapest first: the author and description need no further call.
+  const marked = isAgentAccountPr(pr) || hasSessionLine(pr.body) || gh.commitMessages(number).some(hasSessionLine)
   if (!marked) return 'not-agent'
   if (pr.labels.includes(AGENT_LABEL)) return 'already-labelled'
   if (dryRun) return 'would-label'
@@ -81,7 +85,7 @@ export function labelPull(gh, number, { dryRun = false } = {}) {
 }
 
 const MESSAGES = {
-  'not-agent': (n) => `#${n}: no Claude-Session line or session link in the description or commits; no label added.`,
+  'not-agent': (n) => `#${n}: not from an agent account, and no Claude-Session line or session link in the description or commits; no label added.`,
   'already-labelled': (n) => `#${n} already has the \`${AGENT_LABEL}\` label.`,
   labelled: (n) => `#${n}: added the \`${AGENT_LABEL}\` label.`,
   'would-label': (n) => `#${n} is agent work, but a fork PR's token is read-only; no label added.`,

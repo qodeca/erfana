@@ -172,8 +172,8 @@ The agents keep your full login. There is no fine-grained key and no separate Wi
 
 ### How agent work is recognised [G28]
 
-- Every agent commit carries a `Claude-Session:` line. It feeds counts: the WIP cap, escapes per session, spend per role.
-- It is **not proof**. Anyone with your account can add it or leave it out. No merge decision depends on it.
+- Every non-bot PR from your account is agent work, because you write no code yourself (decision 67). A `Claude-Session:` line in the description or a commit, or the `agent` label, marks it too. These feed counts: the WIP cap, escapes per session, spend per role.
+- None of it is **proof**. Anyone with your account can add it or leave it out. No merge decision depends on it.
 
 ## 6. How one change gets proven
 
@@ -553,7 +553,7 @@ Only one Windows and one Mac machine do per-PR proof, so **one proof runs at a t
 | Merges per day, ceiling | About 20–30 ordinary PRs | Merge queue on Win-B / Mac-B [inferred] |
 
 - Decision 21 says the cap is "never above free Windows + Mac proof slots", which is 1 today. Decision 48 reads it as: at most 1 PR **in proof** (equal to proof pairs) and at most 3 pieces of agent work open, drafts included [G8].
-- WIP is counted from the `Claude-Session:` line and the agent branch prefix. That count can be fooled, but it is for planning, not security (section 5).
+- WIP is counted from the PR author (every non-bot PR from your account, decision 67), the `Claude-Session:` line and the `agent` label. That count can be fooled, but it is for planning, not security (section 5).
 - **The 30-minute target only holds without waiting.** If two PRs become ready together, the second waits about 24 minutes, so its ready → verdict is about 54 minutes [inferred].
 - **Growth past 3 needs more proof pairs.** With 4 physical machines, the only path is macOS VMs, plus Windows VMs if they prove stable (verify). Level 2 is out of reach until then [F34].
 
@@ -662,7 +662,8 @@ On branch `feature/m0-gaps` (*measured*: unit tests and a read-only run against 
 
 - The WIP cap reads the PR's own commits, not only its description. Before this, local Claude Code sessions wrote no `Claude-Session:` line anywhere, so the cap counted none of the open agent PRs (#551, #552, #554).
 - The `Agent Label` workflow puts the `agent` label on a PR whose description or commits carry the line; the WIP cap counts that label on every other PR. It only adds the label, never removes it.
-- `scripts/wip-cap/session-trailer.mjs` is a git `prepare-commit-msg` hook that adds `Claude-Session: <id>` to commits made inside a local Claude Code session. Installed once per clone (`node scripts/wip-cap/session-trailer.mjs install`); not installed yet.
+- Every non-bot PR from the owner account counts as agent work, for both the WIP cap and the `agent` label (decision 67). The account list is `AGENT_ACCOUNTS` in `scripts/wip-cap/agent-work.mjs`; Dependabot and other people's PRs count only through a session line or the label.
+- `scripts/wip-cap/session-trailer.mjs` is a git `prepare-commit-msg` hook that adds `Claude-Session: <id>` to commits made inside a local Claude Code session. Installed once per clone (`node scripts/wip-cap/session-trailer.mjs install`); not installed, and decision 67 rules out installing it (it would put session IDs in public history).
 - Check-first results for F13, G59, G79, G100 and G102: [m0-check-first.md](m0-check-first.md). G72 needs a scratch repository and is not run.
 
 On branch `feature/m0-make-red-mean-something` (*measured*: read in its worktree, 12 Dec 2026):
@@ -986,7 +987,7 @@ One file, `contract/protected-paths.yml` (new), feeds `risk-tier.mjs`, `owner-ap
 | Claims | Requested by label or comment; granted by the scheduler, which writes `refs/claims/<x>` with `erfana-ci`; agent-pushed refs with `--force-with-lease=refs/claims/<x>:` (must not exist) and read-back are the fallback only; life tied to an open PR [F19, G18, G19] |
 | Lead | `refs/claims/role-lead`, same rules; writes assignments only – queue order belongs to the scheduler [F21, G15] |
 | Feed | `SessionStart` hook plus a hook before push and PR commands, injecting ledger deltas as quoted data; `.proof/` in `.gitignore`; CI preflight is the real check on changed files and their surfaces [F22, G17] |
-| Caps | WIP: open agent PRs including drafts plus active builder sessions ≤ level cap, counted by `Claude-Session:` line and branch prefix; admitted: proofs at once ≤ proof pairs; "waiting for owner" counted separately [G7, G11] |
+| Caps | WIP: open agent PRs including drafts plus active builder sessions ≤ level cap, counted by PR author (non-bot PRs from your account, decision 67), `Claude-Session:` line and `agent` label; admitted: proofs at once ≤ proof pairs; "waiting for owner" counted separately [G7, G11] |
 | Issues | Only issues labelled `ready-for-agent` by you, plus `regression` issues from a recorded break; label adds by agents are blocked locally and flagged from the audit log [F77, G14] |
 | Exemptions | `erfana-ci` PRs skip `admitted`, `claim-check` and attended hours; the `Claude-Session:` line is report-only [G27, G28] |
 

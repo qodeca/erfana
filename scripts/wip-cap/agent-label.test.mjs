@@ -5,13 +5,17 @@ import { createGitHub, labelPull } from './agent-label.mjs'
 import { AGENT_LABEL, hasSessionLine } from './agent-work.mjs'
 
 /** A fake GitHub: records writes, answers reads from `state`. */
-function fakeGh({ body = '', labels = [], commits = [], repoLabels = [], createFails = false } = {}) {
+function fakeGh({ body = '', labels = [], commits = [], user = null, repoLabels = [], createFails = false } = {}) {
   const writes = []
-  const state = { repoLabels: [...repoLabels] }
+  const state = { repoLabels: [...repoLabels], commitReads: 0 }
   return {
     writes,
-    pull: () => ({ body, labels }),
-    commitMessages: () => commits,
+    state,
+    pull: () => ({ body, labels, user }),
+    commitMessages: () => {
+      state.commitReads += 1
+      return commits
+    },
     labelNames: () => state.repoLabels,
     createLabel(name) {
       writes.push(['createLabel', name])
@@ -53,6 +57,23 @@ describe('agent label', () => {
     expect([...none.writes, ...done.writes]).toEqual([])
   })
 
+  it('labels every non-bot PR from the owner account without reading its commits (decision 67)', () => {
+    const gh = fakeGh({ body: 'by hand', commits: ['fix: x'], user: { login: 'marcinobel', type: 'User' } })
+    expect(labelPull(gh, 10)).toBe('labelled')
+    expect(gh.writes.at(-1)).toEqual(['addLabel', 10, AGENT_LABEL])
+    expect(gh.state.commitReads).toBe(0)
+  })
+
+  it("does not label a dependabot PR or another person's PR without a session line", () => {
+    const bot = fakeGh({ body: 'Bumps x', commits: ['chore(deps): bump x'], user: { login: 'dependabot[bot]', type: 'Bot' } })
+    expect(labelPull(bot, 11)).toBe('not-agent')
+    const other = fakeGh({ body: 'by hand', commits: ['fix: y'], user: { login: 'someone-else', type: 'User' } })
+    expect(labelPull(other, 12)).toBe('not-agent')
+    expect([...bot.writes, ...other.writes]).toEqual([])
+    const otherWithLine = fakeGh({ commits: ['fix: z\n\nClaude-Session: 9'], user: { login: 'someone-else', type: 'User' } })
+    expect(labelPull(otherWithLine, 13)).toBe('labelled')
+  })
+
   it('never removes a label put on by hand', () => {
     const gh = fakeGh({ labels: [AGENT_LABEL] })
     expect(labelPull(gh, 3)).toBe('not-agent')
@@ -76,13 +97,14 @@ describe('agent label', () => {
     const calls = []
     const run = (args, input) => {
       calls.push({ args, input })
-      if (args.includes('repos/o/r/pulls/9')) return JSON.stringify({ body: 'b', labels: ['x'] })
+      if (args.includes('repos/o/r/pulls/9')) return JSON.stringify({ body: 'b', labels: ['x'], user: { login: 'u', type: 'User' } })
       if (args.some((a) => a.startsWith('repos/o/r/pulls/9/commits'))) return '"m1"\n"m2"\n'
       if (args.some((a) => a.startsWith('repos/o/r/labels'))) return '"bug"\n'
       return ''
     }
     const gh = createGitHub('o/r', run)
-    expect(gh.pull(9)).toEqual({ body: 'b', labels: ['x'] })
+    expect(gh.pull(9)).toEqual({ body: 'b', labels: ['x'], user: { login: 'u', type: 'User' } })
+    expect(calls[0].args.at(-1)).toMatch(/user: \{login: \.user\.login, type: \.user\.type\}/)
     expect(gh.commitMessages(9)).toEqual(['m1', 'm2'])
     expect(gh.labelNames()).toEqual(['bug'])
     gh.createLabel(AGENT_LABEL)
