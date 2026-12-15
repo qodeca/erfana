@@ -51,10 +51,6 @@ export function toastWithText(page: Page, text: string): Locator {
 
 type Box = { x: number; y: number; width: number; height: number }
 
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-}
-
 /**
  * Dismiss every toast that covers `target`, so a click on `target` lands.
  *
@@ -72,21 +68,62 @@ function overlaps(a: Box, b: Box): boolean {
  *
  * A toast raised AFTER this call is not seen: wait first for whatever raises
  * it (for "Project Opened", the project's files in the tree).
+ *
+ * A toast can also leave on its own (3 s for "Project Opened", toastDwell.ts),
+ * and waiting for the slide can take a second on a loaded runner. Measuring in
+ * one call and clicking in the next let it time out in between; the click then
+ * waited its whole 30 s for a Close button that never came back (Linux CI runs
+ * 49554768667 and 49554747769). So each covering toast is measured and closed
+ * in the same page task, where its timer cannot fire between the two, and is
+ * then awaited by its own `data-toast-id`, never by its place in the stack.
  */
 export async function dismissToastsOver(page: Page, target: Locator): Promise<void> {
   const targetBox = await target.boundingBox()
   if (!targetBox) return
-  await page.evaluate(async (selector) => {
-    const running = [...document.querySelectorAll(selector)].flatMap((el) => el.getAnimations())
-    // A toast removed mid-slide cancels its animation, which rejects `finished`.
-    await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)))
-  }, ANY_TOAST_SELECTOR)
-  const toasts = anyToast(page)
-  for (let i = (await toasts.count()) - 1; i >= 0; i--) {
-    const toast = toasts.nth(i)
-    const box = await toast.boundingBox().catch(() => null)
-    if (!box || !overlaps(box, targetBox)) continue
-    await toast.getByTestId(TEST_IDS.TOAST_BTN_DISMISS).click()
-    await toast.waitFor({ state: 'detached' })
+  for (;;) {
+    const closedId = await closeFirstToastOver(page, targetBox)
+    if (closedId === null) return
+    // Closing one toast moves the rest of the stack, so measure again once it is gone.
+    await page.locator(`[data-toast-id="${closedId}"]`).waitFor({ state: 'detached' })
   }
+}
+
+/**
+ * Close the first toast that covers `targetBox`, once every toast has finished
+ * sliding in. Returns its `data-toast-id`, or null when no toast covers it.
+ *
+ * The overlap check and the Close click run in one synchronous turn of the
+ * page, so the toast's own timer cannot remove it between them. The click is a
+ * DOM click rather than a pointer click on purpose: this clears an obstacle for
+ * the real click that follows, and a pointer resting on a toast pauses it.
+ */
+async function closeFirstToastOver(page: Page, targetBox: Box): Promise<string | null> {
+  return page.evaluate(
+    async ({ selector, closeSelector, target }) => {
+      const running = [...document.querySelectorAll(selector)].flatMap((el) => el.getAnimations())
+      // A toast removed mid-slide cancels its animation, which rejects `finished`.
+      await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)))
+      // Rectangles overlap; a toast with no box (not laid out) covers nothing.
+      const covering = [...document.querySelectorAll<HTMLElement>(selector)].find((toast) => {
+        const box = toast.getBoundingClientRect()
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          box.x < target.x + target.width &&
+          target.x < box.x + box.width &&
+          box.y < target.y + target.height &&
+          target.y < box.y + box.height
+        )
+      })
+      const close = covering?.querySelector<HTMLElement>(closeSelector)
+      if (!covering || !close) return null
+      close.click()
+      return covering.dataset.toastId ?? null
+    },
+    {
+      selector: ANY_TOAST_SELECTOR,
+      closeSelector: `[data-testid="${TEST_IDS.TOAST_BTN_DISMISS}"]`,
+      target: targetBox
+    }
+  )
 }
