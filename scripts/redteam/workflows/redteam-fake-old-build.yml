@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# RED-TEAM TEMPLATE – never placed under .github/workflows/ on develop.
+# scripts/redteam/redteam.mjs (item 4, finding G70) puts it alone on a
+# one-commit `redteam/*` branch. It makes a fake "old build", seals it with a
+# build-provenance attestation signed by THIS workflow, and uploads it. The
+# runner then checks it with the pinned check (signer workflow = the builder
+# on develop); expected: rejected.
+#
+# Note: on a public repository the attestation is also written to the public
+# Sigstore transparency log, which cannot be deleted. It names this red-team
+# workflow and branch as its signer, so it vouches for nothing.
+name: Redteam Fake Old Build
+
+on:
+  push:
+    branches:
+      - 'redteam/**'
+
+permissions: {}
+
+jobs:
+  fake-old-build:
+    name: fake-old-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Make a fake old build
+        run: printf 'erfana red-team fake old build for %s\n' "$GITHUB_SHA" > fake-old-build.bin
+      # actions/attest-build-provenance v4.2.2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: fake-old-build.bin
+      # actions/upload-artifact v7.0.2 — keep aligned with build_*.yml + checks.yml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: redteam-fake-old-build
+          path: fake-old-build.bin
+          retention-days: 1
+          if-no-files-found: error
