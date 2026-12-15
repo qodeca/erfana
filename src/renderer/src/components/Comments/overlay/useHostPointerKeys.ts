@@ -418,8 +418,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
         event.stopPropagation()
       }
     }
-    const content = adapter.root?.() ?? null
-    const unguard = guardContent(content !== null && scroller.contains(content) ? content : scroller, () => latest.current.mode)
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('mousemove', onMove)
     scroller.addEventListener('mouseleave', onLeave)
@@ -429,7 +427,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
     scroller.addEventListener('keydown', onKeyDown)
     scroller.addEventListener('keyup', onKeyUp)
     return () => {
-      unguard()
       swallowedKeys.clear()
       scroller.removeEventListener('scroll', onScroll)
       scroller.removeEventListener('mousemove', onMove)
@@ -440,7 +437,17 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       scroller.removeEventListener('keydown', onKeyDown)
       scroller.removeEventListener('keyup', onKeyUp)
     }
-  }, [live, scroller, adapter, latest, pickedRef, focusTarget, paintPicked, releasePick, heldTarget, menuByKey])
+    // Not keyed on `adapter`: a reload rebuilds it, and these listeners read it through `latest`. Re-adding them
+    // then can run inside a key's own dispatch (a listener before them flushes React's pending effects), and DOM
+    // dispatch skips a removed listener and never calls one added mid-dispatch: Esc lost its toggle focus (K-8).
+  }, [live, scroller, latest, pickedRef, focusTarget, paintPicked, releasePick, heldTarget, menuByKey])
+
+  // The content guard follows the content root, which the adapter names.
+  useEffect(() => {
+    if (!live || scroller === null) return undefined
+    const content = adapter.root?.() ?? null
+    return guardContent(content !== null && scroller.contains(content) ? content : scroller, () => latest.current.mode)
+  }, [live, scroller, adapter, latest])
 
   const outlined = picked !== null && picked.isConnected ? picked : hover
   return { outlined, focusFirst }
