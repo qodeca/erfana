@@ -13,7 +13,6 @@
  * Electron is mocked at module scope, hence a file of its own.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -27,6 +26,7 @@ import { ReleasableWatchHandles } from '../watcher/releasableWatchHandles'
 import { testSession } from '../watcher/__test__/testSession'
 import type { WatchEvent } from '../../../shared/freshness/freshnessTypes'
 import { probeEntryAccess } from './entryProbe'
+import { startProcessInFolder } from './__test-helpers__/processInFolder'
 import { releasingWatches, type WatchHandleOwner } from './releaseWatchesAround'
 
 const isHidden = (rel: string): boolean => rel.split('/').some((segment) => segment.startsWith('.'))
@@ -115,16 +115,8 @@ describe.runIf(process.platform === 'win32')('Windows: a delete with Erfana’s 
   })
 
   it('a folder another program holds still probes in use, and every watch follows again after', async () => {
-    const child: ChildProcess = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], {
-      cwd: path.join(docs, 'deep'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-      stdio: 'ignore'
-    })
+    const child = await startProcessInFolder(path.join(docs, 'deep'))
     closers.push(() => child.kill())
-    await new Promise<void>((resolve, reject) => {
-      child.once('spawn', () => resolve())
-      child.once('error', reject)
-    })
 
     // Whether a child's working folder blocks a rename of a folder above it differs between
     // Windows builds: it does on a desktop host, not on the GitHub Windows runner. What must
