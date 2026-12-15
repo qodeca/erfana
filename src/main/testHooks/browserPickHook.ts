@@ -71,6 +71,13 @@ export const SEND_ORDER_RECORDS = 2_000
 
 export interface HookPickState {
   readonly active: boolean
+  /**
+   * The page is paused under the pick: true only once every frame's
+   * `Debugger.pause` has answered – the point main announces "Page paused" –
+   * so no page script runs from then on; false only once the resume has
+   * finished (page running, sound restored). Not the freeze's start
+   * (`BrowserTabPick.isFrozen`), when the page may still run a few ms.
+   */
   readonly frozen: boolean
   readonly capture: {
     readonly id: string
@@ -173,7 +180,7 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
       const capture = pick.capture
       return {
         active: pick.isActive,
-        frozen: pick.isFrozen,
+        frozen: pick.freeze.isPaused,
         capture:
           capture === null
             ? null

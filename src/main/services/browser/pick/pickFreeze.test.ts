@@ -67,6 +67,64 @@ describe('PickFreeze (ADR 0008)', () => {
     expect(cdp.calls('Debugger.pause')).toHaveLength(2)
   })
 
+  describe('isPaused – the pause has landed (what main announces as "Page paused")', () => {
+    /** Hold every `method` command until the returned `answer` is called. */
+    function hold(method: string): { answer: () => void } {
+      const held: Array<() => void> = []
+      cdp.handle(method, () => new Promise<object>((resolve) => held.push(() => resolve({}))))
+      return { answer: () => held.splice(0).forEach((release) => release()) }
+    }
+    const holdPauses = () => hold('Debugger.pause')
+
+    it('turns true only once every frame has answered its pause, and false only once the resume has landed', async () => {
+      const pauses = holdPauses()
+      const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
+      expect(freeze.isPaused).toBe(false)
+      const freezing = freeze.freeze()
+      await Promise.resolve()
+      expect(freeze.isFrozen).toBe(true)
+      expect(freeze.isPaused).toBe(false)
+      pauses.answer()
+      await freezing
+      expect(freeze.isPaused).toBe(true)
+
+      const resumes = hold('Debugger.resume')
+      const unfreezing = freeze.unfreeze()
+      await Promise.resolve()
+      expect(freeze.isPaused).toBe(true)
+      resumes.answer()
+      await unfreezing
+      expect(freeze.isPaused).toBe(false)
+    })
+
+    it('stays false when the unfreeze comes before the pause answered', async () => {
+      const pauses = holdPauses()
+      const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
+      const freezing = freeze.freeze()
+      await freeze.unfreeze()
+      pauses.answer()
+      await freezing
+      expect(freeze.isPaused).toBe(false)
+    })
+
+    it('stays false for a newer freeze when an older freeze’s pause answers late', async () => {
+      const older = holdPauses()
+      const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
+      const first = freeze.freeze()
+      await freeze.unfreeze()
+      const answerOlder = older.answer
+      const newer = holdPauses()
+      const second = freeze.freeze()
+      answerOlder()
+      await first
+      expect(freeze.isFrozen).toBe(true)
+      expect(freeze.isPaused).toBe(false)
+      newer.answer()
+      await second
+      expect(freeze.isPaused).toBe(true)
+    })
+  })
+
   it('pauses a frame that attaches while frozen, but no worker', async () => {
     const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
     await freeze.freeze()

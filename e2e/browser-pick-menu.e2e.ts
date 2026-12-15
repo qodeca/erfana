@@ -256,8 +256,8 @@ test.describe('025-AC-027 Up and Down refinement', () => {
     await startTicker(flow)
     await flow.pickByClick('#changing', 'div#changing ')
     await expect(flow.chip).toHaveText(/^div#changing, /)
-    // From the pause itself, not main's `frozen`: that turns true as the freeze starts, a few ms before it.
-    const frozenFrom = await flow.waitForPaused()
+    await flow.waitForFrozen(true)
+    const frozenFrom = Date.now()
     const captureId = await flow.captureId()
     const removal = flow.sendWhileFrozen('window.__removedAt = Date.now(), window.__fixture.remove()')
     const from = (await flow.statusLog()).length
@@ -706,8 +706,8 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     const before = await rows.count()
     await startTicker(flow)
     await flow.pickByClick('h1', 'h1 ')
-    // From the pause itself, not main's `frozen`: that turns true as the freeze starts, a few ms before it.
-    const frozenFrom = await flow.waitForPaused()
+    await flow.waitForFrozen(true)
+    const frozenFrom = Date.now()
     const request = flow.sendWhileFrozen(`document.getElementById('request-camera').click(); 0`)
     await expectFrozenAsks(flow, rows, before, request)
 
@@ -733,8 +733,8 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     const before = await rows.count()
     await startTicker(flow)
     await flow.pickByClick('h1', 'h1 ')
-    // From the pause itself, not main's `frozen`: that turns true as the freeze starts, a few ms before it.
-    const frozenFrom = await flow.waitForPaused()
+    await flow.waitForFrozen(true)
+    const frozenFrom = Date.now()
     await flow.action('Change').click()
     await expect(flow.dialog).toBeVisible()
     const request = flow.sendWhileFrozen(`document.getElementById('request-camera').click(); 0`)
