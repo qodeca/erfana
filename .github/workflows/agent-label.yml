@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Agent Label
+
+# Operating model v4, M0, finding G28; decision 67: put the `agent` label on a
+# PR from a non-bot agent account (AGENT_ACCOUNTS in
+# scripts/wip-cap/agent-work.mjs), or whose description or commits carry a
+# `Claude-Session:` line or a Claude Code session link, so the WIP cap (wip-cap.yml) and later counts see agent work
+# without reading every PR's commits. A label for counting, never proof (plan
+# section 5): it is only ever added, and the job never fails a PR on content.
+# Logic and tests: scripts/wip-cap/agent-label.mjs.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agent-label:
+    name: Agent label
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      # Adding a label to a PR, and creating the label once, need this write.
+      pull-requests: write
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Run the base branch's copy, so a PR cannot change how it is labelled.
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/wip-cap
+      - name: Label agent work
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # A fork PR's token is read-only: the script logs its decision and writes nothing.
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          # Until this workflow's script is merged, the base branch has no copy to run.
+          if [ ! -f scripts/wip-cap/agent-label.mjs ]; then
+            echo "::notice::The base branch has no scripts/wip-cap/agent-label.mjs yet; no label is added."
+            exit 0
+          fi
+          node scripts/wip-cap/agent-label.mjs "$PR_NUMBER"
