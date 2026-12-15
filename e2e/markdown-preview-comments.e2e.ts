@@ -78,7 +78,12 @@ const MODE_KEY = process.platform === 'darwin' ? 'Meta+Alt+KeyM' : 'Control+Alt+
 const FOLD = 'fold.md'
 const FOLD_TEXT = 'Intro paragraph.\n\nFolded paragraph.\n\nEnd paragraph.\n'
 
-test.use({ testProjectFiles: { [FILE]: TEXT, [FOLD]: FOLD_TEXT } })
+// Fresh renderer storage: the side panels' widths persist in `localStorage`,
+// which is worker-scoped, so a test that squeezed the editor (e.g.
+// html-preview-bounds) left wide side panels for the next test in the worker,
+// and the preview could stay under the drawer's 640 px full-width breakpoint
+// even in an 1800 px window.
+test.use({ testProjectFiles: { [FILE]: TEXT, [FOLD]: FOLD_TEXT }, resetRendererStorage: true })
 
 test.describe('Markdown Preview comments', () => {
   test.afterEach(async ({ windowWithTestProject }) => {
