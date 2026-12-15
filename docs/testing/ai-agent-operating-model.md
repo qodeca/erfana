@@ -633,7 +633,7 @@ What moves the **whole system** down one level [F32]:
 | Monthly | Plain-words report with spend and the settings-drift line [F90] | 15–20 minutes |
 | When a runner fails | One-page procedure | 10–30 minutes |
 
-v3's §2 and §11 figures for "later" did not clearly add up; reconciling them is a check-first item [G102].
+Later, all of the above adds up to **about 15–50 minutes a week**, most of it release UAT at the measured 0.5–0.9 releases a week (check G102, [m0-check-first.md](m0-check-first.md#g102--owner-time-later)).
 
 ### Everything that comes to you [G91]
 
@@ -655,6 +655,15 @@ v3's §2 and §11 figures for "later" did not clearly add up; reconciling them i
 There is no calendar (decision 41). Agents work milestone by milestone without stopping, and a milestone ends only when its exit test passes. Milestones are in rough order; M1 and M2 may overlap. The real waits are your decisions, approvals and GitHub clicks, machine set-up, and CI run time.
 
 ### M0 progress – already built, not merged
+
+Status on 15 Dec 2026 (*measured*: `origin/develop` and read-only GitHub API calls). The two branches below have since merged (#513, #534), as have the signing-secret environment for release jobs (#511), the agent guard (#512, not installed on this machine yet) and the WIP cap check (#514). Still open: the supervisor and lead lease (#551) and the Dependabot claim fix (#552). The GitHub-side items – secrets moved into `production-signing`, the `erfana-gate` App, `owner-approval`, rulesets – are not done.
+
+On branch `feature/m0-gaps` (*measured*: unit tests and a read-only run against the open PRs, 15 Dec 2026; not yet run in CI) [G7, G28]:
+
+- The WIP cap reads the PR's own commits, not only its description. Before this, local Claude Code sessions wrote no `Claude-Session:` line anywhere, so the cap counted none of the open agent PRs (#551, #552, #554).
+- The `Agent Label` workflow puts the `agent` label on a PR whose description or commits carry the line; the WIP cap counts that label on every other PR. It only adds the label, never removes it.
+- `scripts/wip-cap/session-trailer.mjs` is a git `prepare-commit-msg` hook that adds `Claude-Session: <id>` to commits made inside a local Claude Code session. Installed once per clone (`node scripts/wip-cap/session-trailer.mjs install`); not installed yet.
+- Check-first results for F13, G59, G79, G100 and G102: [m0-check-first.md](m0-check-first.md). G72 needs a scratch repository and is not run.
 
 On branch `feature/m0-make-red-mean-something` (*measured*: read in its worktree, 12 Dec 2026):
 

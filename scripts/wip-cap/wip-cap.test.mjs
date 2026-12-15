@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { CAP, evaluate, isAgentPr } from './wip-cap.mjs'
+import { CAP, evaluate, isAgentPr, withOwnCommits } from './wip-cap.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./wip-cap.mjs', import.meta.url))
 const agent = (number, day, extra = {}) => ({
@@ -55,5 +58,39 @@ describe('WIP cap', () => {
     expect(over.stdout).toMatch(/WIP cap reached/)
     const within = spawnSync(process.execPath, [SCRIPT, '3'], { input: prs, encoding: 'utf8' })
     expect(within.status).toBe(0)
+  })
+
+  it('counts a PR whose commits carry the line, as strings or gh commit objects', () => {
+    expect(isAgentPr({ body: 'x', commits: ['fix: a\n\nClaude-Session: 0b1c'] })).toBe(true)
+    expect(
+      isAgentPr({ body: 'x', commits: [{ messageHeadline: 'fix: a', messageBody: 'Claude-Session: https://claude.ai/code/session_1' }] }),
+    ).toBe(true)
+    expect(isAgentPr({ body: 'x', commits: ['fix: mentions Claude-Session: mid-line only'] })).toBe(false)
+    expect(isAgentPr({ body: 'x', commits: [] })).toBe(false)
+  })
+
+  it("attaches only this PR's commits and rejects a commits file that is not an array", () => {
+    const prs = [human(1, 1), human(2, 2)]
+    const out = withOwnCommits(prs, 2, ['Claude-Session: s'])
+    expect(evaluate(out, 2)).toMatchObject({ agent: true, rank: 1, over: false })
+    expect(evaluate(out, 1).agent).toBe(false)
+    expect(() => withOwnCommits(prs, 2, { a: 1 })).toThrow(/JSON array/)
+  })
+
+  it('counts this PR through the commits file on the command line', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'wip-cap-'))
+    try {
+      const file = path.join(dir, 'commits.json')
+      writeFileSync(file, JSON.stringify(['feat: x\n\nClaude-Session: 1234']))
+      const prs = JSON.stringify([agent(1, 1), agent(2, 2), agent(3, 3), human(4, 4)])
+      const withCommits = spawnSync(process.execPath, [SCRIPT, '4', file], { input: prs, encoding: 'utf8' })
+      expect(withCommits.status).toBe(1)
+      expect(withCommits.stdout).toMatch(/#4 is number 4/)
+      const without = spawnSync(process.execPath, [SCRIPT, '4'], { input: prs, encoding: 'utf8' })
+      expect(without.status).toBe(0)
+      expect(without.stdout).toMatch(/not agent work/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
