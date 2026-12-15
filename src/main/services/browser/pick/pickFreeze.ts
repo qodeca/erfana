@@ -40,6 +40,10 @@ const isFrame = (t: CdpTargetInfo): boolean => t.sessionKey === TOP_SESSION || t
 
 export class PickFreeze {
   private frozen = false
+  /** Every frame answered the current freeze's pause; false again once the unfreeze has finished. */
+  private paused = false
+  /** Counts freezes, so an older freeze's late answer cannot mark a newer one paused. */
+  private freezeTurn = 0
   /** Erfana's own resume is in flight: its `Debugger.resumed` events are expected. */
   private resuming = false
   private mutedByUs = false
@@ -67,16 +71,29 @@ export class PickFreeze {
     return this.frozen
   }
 
+  /**
+   * The pause has landed: true once every frame of the current freeze has
+   * answered its `Debugger.pause` (the point main announces "Page paused"),
+   * false again only once {@link unfreeze} has finished. {@link isFrozen}
+   * turns true earlier, as the freeze starts, when the page may still run
+   * script. Read by the e2e test hook only.
+   */
+  get isPaused(): boolean {
+    return this.paused
+  }
+
   /** Pause every frame target; resolves when each has answered (or failed). */
   async freeze(): Promise<void> {
     if (this.frozen) return
     this.frozen = true
+    const turn = ++this.freezeTurn
     this.cdp.hangProbe.suspend('frozen')
     if (!this.audio.isDestroyed() && !this.audio.isAudioMuted()) {
       this.audio.setAudioMuted(true)
       this.mutedByUs = true
     }
     await Promise.all(this.cdp.attachedTargets().filter(isFrame).map((t) => this.pauseTarget(t.sessionKey)))
+    if (turn === this.freezeTurn && this.frozen && !this.resuming) this.paused = true
   }
 
   /** Resume every frame target. Idempotent; never rejects. */
@@ -93,6 +110,7 @@ export class PickFreeze {
       )
     } finally {
       this.frozen = false
+      this.paused = false
       this.resuming = false
       this.cdp.hangProbe.resume('frozen')
       if (this.mutedByUs && !this.audio.isDestroyed()) this.audio.setAudioMuted(false)

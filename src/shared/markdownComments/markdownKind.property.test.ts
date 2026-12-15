@@ -22,6 +22,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
 import { fcParams, NUM_RUNS, PROPERTY_TIMEOUT_MS } from '../comments/__fixtures__/arbitraries'
+import { byteDifference } from '../comments/__fixtures__/commentTestData'
 import { analyzeCommentDocument as frozenAnalyze } from '../comments/__fixtures__/frozen-v0.23.1/parse'
 import { encodeText } from '../comments/encoding'
 import { verifySpliceBytes } from '../comments/splice'
@@ -173,7 +174,7 @@ describe('024-AC-037 Markdown property tests', () => {
     if (added === undefined) return
     let now = added.text
     for (const op of ['reply', 'resolve', 'delete'] as const) now = written(changeThread(now, added.data!.id, op)).text
-    expect(encodeText(now)).toEqual(encodeText(text))
+    expect(byteDifference(encodeText(now), encodeText(text))).toBeUndefined()
   })
 
   property('024-AC-037 the rendered tree is unchanged in Erfana\'s pipeline, line breaks on and off', (text, pickAt) => {
