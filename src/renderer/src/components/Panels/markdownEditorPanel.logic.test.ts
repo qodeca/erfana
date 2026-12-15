@@ -272,6 +272,51 @@ describe('processElementForScrollMap', () => {
   })
 })
 
+// A box read inside a closed <details> forces a full-document layout in
+// Chromium, once per element: ~1.7 s per scroll-map build on the 3,000-line
+// bench document, which froze the renderer for over 10 s after a view-mode
+// switch (flake ledger, preview-deferred.e2e.ts:102). jsdom has no layout, so
+// the pin is the read itself: a hidden element must never be measured.
+describe('processElementForScrollMap – collapsed <details>', () => {
+  const config: ScrollMapBuildConfig = { containerRect: { top: 0 } as DOMRect, containerScrollTop: 0 }
+
+  function renderDetails(open: boolean): HTMLElement {
+    const root = document.createElement('div')
+    root.innerHTML =
+      `<details data-line-start="10" data-line-end="15"${open ? ' open' : ''}>` +
+      '<summary data-line-start="11" data-line-end="11">More</summary>' +
+      '<p data-line-start="13" data-line-end="13">Hidden</p>' +
+      '</details>'
+    return root
+  }
+
+  function measureAll(root: HTMLElement): { measured: string[]; results: (ElementScrollData | null)[] } {
+    const measured: string[] = []
+    const elements = Array.from(root.querySelectorAll('[data-line-start]'))
+    for (const el of elements) {
+      ;(el as HTMLElement).getBoundingClientRect = () => {
+        measured.push(el.tagName)
+        return { top: 0, bottom: 20, left: 0, right: 100, width: 100, height: 20 } as DOMRect
+      }
+    }
+    return { measured, results: elements.map((el) => processElementForScrollMap(el, config)) }
+  }
+
+  it('never reads the box of content hidden in a closed details', () => {
+    const { measured, results } = measureAll(renderDetails(false))
+
+    expect(measured).toEqual(['DETAILS', 'SUMMARY'])
+    expect(results.map((r) => r?.startLine ?? null)).toEqual([10, 11, null])
+  })
+
+  it('still measures that content once the details is open', () => {
+    const { measured, results } = measureAll(renderDetails(true))
+
+    expect(measured).toEqual(['DETAILS', 'SUMMARY', 'P'])
+    expect(results.map((r) => r?.startLine ?? null)).toEqual([10, 11, 13])
+  })
+})
+
 describe('aggregateLineOffsets', () => {
   it('should return empty map for empty input', () => {
     const result = aggregateLineOffsets([])

@@ -16529,7 +16529,7 @@
       "quote": "Reading time (200 wpm)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/markdownEditorPanel.logic.ts:115",
+      "source": "src/renderer/src/components/Panels/markdownEditorPanel.logic.ts:116",
       "match": "const readingTimeMinutes = Math.ceil(words / 200)"
     },
     {
