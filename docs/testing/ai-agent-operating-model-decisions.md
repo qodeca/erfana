@@ -70,5 +70,7 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 64 | Red-team fake old-build seal (owner, 15 Dec 2026) | **Allowed.** The M0 exit-test item 4 may write a fake seal to the public Sigstore log; it names the red-team workflow as signer, so it vouches for nothing |
 | 65 | Red-team release probe (owner, 15 Dec 2026) | **Keep the delete attempt.** Item 5 tries upload and delete on the latest release only when it is immutable, and puts a deleted file back at once if GitHub lets the delete through |
 | 66 | Fake gate check before M3 (owner, 15 Dec 2026) | **Half now, rest in M3.** M0 exit-test item 2 passes when a fake `owner-approval` is not accepted; the `proof-verdict` half is tested when that check is built in M3 |
+| 67 | What counts as agent work (owner, 15 Dec 2026) | **Every non-bot PR from the owner account counts**, plus any PR with a session line or the agent label; no session-line commit hook (it would put session IDs in public history) |
+| 68 | Branch rulesets (owner, 15 Dec 2026) | **Claude sets them up** for develop, graph and main with the owner's login, mirroring today's protection and never weaker; classic protection stays in place |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
