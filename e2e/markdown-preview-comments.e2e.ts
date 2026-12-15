@@ -37,7 +37,7 @@
 
 import * as fsp from 'fs/promises'
 import * as path from 'path'
-import { test, expect } from './fixtures/index'
+import { test, expect, CLIPBOARD_TAG } from './fixtures/index'
 import { KeyboardHelper } from './pages/keyboard.helper'
 import { MarkdownCommentsPage, MD_COMMENT_BUDGET_MS } from './pages/markdown-comments.page'
 import { MonacoPage } from './pages/monaco.page'
@@ -1153,7 +1153,7 @@ test.describe('Markdown Preview comments – the review loop (plan step 13)', ()
     expect(last.match(/erfana:comment/g)?.length).toBe(1)
   })
 
-  test('P-F20 (Markdown) Copy text reaches the clipboard, and the window\'s text can be selected', async ({
+  test('P-F20 (Markdown) Copy text reaches the clipboard, and the window\'s text can be selected', { tag: CLIPBOARD_TAG }, async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

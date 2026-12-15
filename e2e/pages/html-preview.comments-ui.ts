@@ -521,16 +521,20 @@ export async function dragInPage(
 
 /**
  * Whether the preview's native view is shown (`View.getVisible()`), for the
- * preview `target` names; `null` when no view serves it.
+ * preview `target` names; `null` when no view serves it. With `sized`, a
+ * shown view counts only once it has been placed at a size (`View.getBounds()`
+ * is 0 × 0 until main's first `setBounds`).
  */
-export async function viewShown(app: ElectronApplication, target: PreviewTarget = {}): Promise<boolean | null> {
-  return app.evaluate(({ BrowserWindow }, urlIncludes) => {
+export async function viewShown(app: ElectronApplication, target: PreviewTarget = {}, sized = false): Promise<boolean | null> {
+  return app.evaluate(({ BrowserWindow }, { urlIncludes, needsSize }) => {
     for (const win of BrowserWindow.getAllWindows()) {
       for (const child of win.contentView.children) {
         const wc = (child as { webContents?: { getURL(): string; isDestroyed(): boolean } }).webContents
         try {
           if (wc && !wc.isDestroyed() && wc.getURL().startsWith('erfana-preview://') && (urlIncludes === undefined || wc.getURL().includes(urlIncludes))) {
-            return child.getVisible()
+            if (!needsSize) return child.getVisible()
+            const bounds = child.getBounds()
+            return child.getVisible() && bounds.width > 0 && bounds.height > 0
           }
         } catch {
           // View mid-teardown; keep scanning.
@@ -538,16 +542,20 @@ export async function viewShown(app: ElectronApplication, target: PreviewTarget 
       }
     }
     return null
-  }, target.urlIncludes)
+  }, { urlIncludes: target.urlIncludes, needsSize: sized })
 }
 
 /**
- * Wait until the view is shown again: input sent to a view still hidden
- * behind its still frame (a popup just closed) never reaches the page.
+ * Wait until the view is shown again, at a size: input sent to a view still
+ * hidden behind its still frame (a popup just closed) never reaches the page.
+ * Nor does a right-click open a menu on a view that runs its page before main
+ * has placed it: the view is visible from the start, but until its first
+ * bounds land main has no rect for it, and the real-cursor gate
+ * (`commentContextGate.ts`, L-1) drops the pick as `cursor-elsewhere`.
  */
 export async function waitForViewShown(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
   await expect
-    .poll(() => viewShown(app, target), { timeout: PREVIEW_BUDGET_MS, message: 'the preview stayed hidden' })
+    .poll(() => viewShown(app, target, true), { timeout: PREVIEW_BUDGET_MS, message: 'the preview stayed hidden' })
     .toBe(true)
 }
 

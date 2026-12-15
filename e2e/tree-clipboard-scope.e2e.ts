@@ -35,7 +35,9 @@ const SEED = {
   'docs/guide.md': '# Guide\n\nNested document.\n'
 }
 
-test.use({ testProjectFiles: SEED })
+// Every row writes or reads the system clipboard: hold the machine-wide lease
+// (e2e/fixtures/clipboardLock.ts) so no other worker's clipboard test overlaps.
+test.use({ testProjectFiles: SEED, needsClipboard: true })
 
 /**
  * The system clipboard is shared by every Playwright worker on the machine,

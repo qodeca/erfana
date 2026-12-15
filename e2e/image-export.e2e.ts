@@ -222,9 +222,14 @@ test.describe('image export – transparency', () => {
   })
 })
 
-// The clipboard is one global OS resource. Serial mode keeps these three tests
-// on one worker and in order, so no test can read an image another one wrote.
+// The clipboard is one global OS resource, shared by every worker. Serial mode
+// keeps these tests on one worker and in order; the clipboard lease
+// (`needsClipboard`, e2e/fixtures/clipboardLock.ts) keeps every OTHER file's
+// clipboard test – the panel and overlay matrices run on different workers –
+// from clearing or overwriting the board between an export and its read-back.
 test.describe.serial('image export – clipboard', () => {
+  test.use({ needsClipboard: true })
+
   test('should put a PNG image of the source size on the clipboard', async ({
     appWithTestProject,
     windowWithTestProject

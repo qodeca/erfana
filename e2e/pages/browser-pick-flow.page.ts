@@ -307,6 +307,11 @@ export class PickFlow {
     await expect.poll(async () => (await this.state()).active, { timeout: PICK_WAIT_MS }).toBe(active)
   }
 
+  /**
+   * Main's `frozen` (`HookPickState.frozen`): true once every frame's `Debugger.pause` has answered – the point
+   * main announces "Page paused" – so from then on no page script runs until the page resumes; false once the
+   * resume has finished.
+   */
   async waitForFrozen(frozen: boolean): Promise<void> {
     await expect.poll(async () => (await this.state()).frozen, { timeout: PICK_WAIT_MS }).toBe(frozen)
   }

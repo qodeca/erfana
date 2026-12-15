@@ -306,6 +306,8 @@ const INLINE_BREAKS = /[\t\n\r]/g
 
 /** A readable line whose first non-blank characters would look like data or a merge marker. */
 const LEAD_NEEDS_ESCAPE = /^(?:@|\\|<{7}|={7}|>{7}|\|{7})/
+/** What readers find after ANY whitespace (`\s*@data`, `trimStart`), not just blanks: escaped after a no-break space too. */
+const READER_LEAD = /^(?:@data(?:\s|$)|<{7}|={7}|>{7}|\|{7})/
 
 /** `\uXXXX` for every UTF-16 code unit of `ch` – two for a character past U+FFFF, such as a tag character. */
 function unicodeEscape(ch: string): string {
@@ -348,9 +350,10 @@ export function visibleInline(text: string): string {
  */
 export function escapeReadableLine(line: string): string {
   const escaped = breakDashes(line.replace(READABLE_ESCAPED, unicodeEscape))
-  const lead = /^[ \t]*/.exec(escaped)![0]
-  const rest = escaped.slice(lead.length)
-  return LEAD_NEEDS_ESCAPE.test(rest) ? `${lead}\\${rest}` : escaped
+  const blank = /^[ \t]*/.exec(escaped)![0].length
+  const wide = escaped.length - escaped.trimStart().length
+  const at = LEAD_NEEDS_ESCAPE.test(escaped.slice(blank)) ? blank : READER_LEAD.test(escaped.slice(wide)) ? wide : -1
+  return at < 0 ? escaped : `${escaped.slice(0, at)}\\${escaped.slice(at)}`
 }
 
 /**
