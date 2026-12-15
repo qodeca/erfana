@@ -49,8 +49,9 @@ async function openAtEndOf(
   await panel.waitForReady()
   await panel.setViewMode('split')
   await monaco.waitForReady()
-  await monaco.getEditor().locator('.view-line', { hasText: anchorText }).click()
-  await page.keyboard.press('End')
+  // By model position, not a click on the rendered line: with word wrap on, a
+  // narrow split pane breaks the anchor line across rows (flake-ledger).
+  await monaco.placeCursorAfter(anchorText)
   return { panel, monaco }
 }
 
@@ -106,8 +107,7 @@ test.describe('Deferred Markdown preview', () => {
     // The preview is keyed by view mode: this switch replaces its DOM.
     await panel.setViewMode('split-horizontal')
     await monaco.waitForReady()
-    await monaco.getEditor().locator('.view-line', { hasText: 'Typing anchor paragraph.' }).click()
-    await page.keyboard.press('End')
+    await monaco.placeCursorAfter('Typing anchor paragraph.')
     await typeBurst(monaco, [' after', ' the', ' switch'])
 
     const preview = panel.previewPane()

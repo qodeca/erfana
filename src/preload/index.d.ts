@@ -76,6 +76,16 @@ declare global {
        * its cursor is on, or null when no live editor (or no cursor) is there
        */
       editorView: (container: Element) => { scrollTop: number; cursorLine: number } | null
+      /**
+       * Put the cursor of the Monaco editor inside `container` at a model
+       * position (1-based; clamped to the model) and scroll it into view.
+       * Returns where the cursor ended up, or null when no live editor is there
+       */
+      editorSetCursor: (
+        container: Element,
+        lineNumber: number,
+        column: number
+      ) => { lineNumber: number; column: number } | null
     }
   }
 }
