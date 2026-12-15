@@ -22,7 +22,8 @@ import { pathToFileURL } from 'node:url'
 import { AGENT_LABEL, hasSessionLine, isAgentAccountPr } from './agent-work.mjs'
 
 const LABEL_COLOR = 'c5def5'
-const LABEL_DESCRIPTION = 'Agent work: an agent account, a Claude-Session line or a session link (a label for counting, not proof)'
+/** GitHub refuses a label description over 100 characters. */
+export const LABEL_DESCRIPTION = 'Agent work: agent account, Claude-Session line or session link (counts, not proof)'
 
 /** Run `gh` with `args` (and optional stdin); return stdout. Throws on a non-zero exit. */
 export function runGh(args, input) {
