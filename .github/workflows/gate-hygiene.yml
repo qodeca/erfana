@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Gate Hygiene
+
+# Operating model v4, M1, two trust-zone rules checked on every PR:
+#   - workflow hygiene (appendix A1, finding F81): every outside action pinned
+#     by commit SHA, top-level `permissions:` in every workflow, no
+#     `write-all` / `read-all`, no `pull_request_target`, and no
+#     `workflow_run` job that checks out the triggering head;
+#   - the trusted zone's own dependency list (A1, finding G74): scripts under
+#     scripts/proof, scripts/safety and scripts/wip-cap import only `node:`
+#     built-ins, each other and the packages in scripts/proof/package.json –
+#     never the app's code or its dependency tree.
+# The base branch's copy of each check reads the PR's files as data; no PR
+# code runs. Advisory until the owner adds `Gate hygiene` to the required
+# checks (or its steps move into the required `Lint` job). Logic and tests:
+# scripts/proof/.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-hygiene-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate-hygiene:
+    name: Gate hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      # The PR's files, to be judged. Read as text only.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: pr
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts/proof
+            scripts/safety
+            scripts/wip-cap
+      # The base branch's copy of the checks, so a PR cannot edit the check
+      # that judges it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/proof
+      - name: Check workflow hygiene and trusted imports
+        run: |
+          # Until the checks are merged, the base branch has no copy to run.
+          if [ ! -f base/scripts/proof/workflow-hygiene.mjs ] || [ ! -f base/scripts/proof/trusted-imports.mjs ]; then
+            echo "::notice::The base branch has no scripts/proof/ hygiene checks yet; nothing is checked."
+            exit 0
+          fi
+          status=0
+          node base/scripts/proof/workflow-hygiene.mjs pr || status=1
+          node base/scripts/proof/trusted-imports.mjs pr || status=1
+          exit "$status"

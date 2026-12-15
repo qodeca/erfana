@@ -102,6 +102,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [AI regression root cause](./testing/ai-regression-root-cause.md) - Why agent changes break working features despite the test suite
   - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v4: autonomous agent team that must prove its work
   - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
+  - [M1 build map](./testing/m1-build-map.md) - Every M1 ("Lock the gate, Linux") item: what it waits for, size and build order
   - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
   - [M0 check-first results](./testing/m0-check-first.md) - Measured answers to the operating model's M0 check-first steps (F13, G59, G79, G100, G102)
   - [Red-team suite](./testing/redteam-suite.md) - The M0 exit test and nightly red-team run: each attack, how to run it, what it needs first
