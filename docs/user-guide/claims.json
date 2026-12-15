@@ -18125,7 +18125,7 @@
       "quote": "\" (built by script: <\" rtag \">\" [ \" at \" rpath ] \" inside this element; snapshot captured from the page)\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/format.ts:410",
+      "source": "src/shared/comments/format.ts:413",
       "match": "inside this element; snapshot captured from the page)`"
     },
     {
@@ -50361,7 +50361,7 @@
       "quote": "every `--` is written `-\\-`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/format.ts:319",
+      "source": "src/shared/comments/format.ts:321",
       "match": "return text.replace(/-(?=-)/g, '-\\\\')"
     },
     {
