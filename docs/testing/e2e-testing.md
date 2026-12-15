@@ -259,7 +259,7 @@ Located in `e2e/pages/`:
 |-------|---------|
 | `KeyboardHelper` | Platform-aware keyboard shortcuts (Cmd/Ctrl abstraction) |
 | `TerminalPage` | Terminal interactions – `waitForPrompt()`, `sendCommand()`, `waitForOutput()` |
-| `MonacoPage` | Editor interactions – `waitForReady()`, `focus()`, `setContent()`, `typeWithoutWaiting()` (insert at the cursor with no waits, for edits followed at once by another action), `getContent()`, `visibleText()` |
+| `MonacoPage` | Editor interactions – `waitForReady()`, `focus()`, `setContent()`, `placeCursorAfter(text)` (cursor after the first `text`, placed by model position through the test hook – never click a `.view-line`: word wrap splits a long line across rows), `typeWithoutWaiting()` (insert at the cursor with no waits, for edits followed at once by another action), `getContent()`, `visibleText()` |
 | `MermaidPage` | Mermaid diagram interactions |
 | `ProjectTreePage` | Project tree navigation, git decorations, toolbar buttons, and the row context menu – `fileRow()` / `folderRow()`, `waitForFile()` / `waitForFileGone()`, `newFileButton()` / `newFolderButton()` / `refreshButton()` / `closeProjectButton()`, `emptyState()`, `openContextMenu()` / `contextMenuItem()` / `runContextMenuAction()`, and the Welcome-tab recents – `recentProject(name)` / `switchToRecent(name)` |
 | `DialogPage` | The modal surfaces – `ConfirmDialog` (`waitForConfirm()`, `accept()`, `decline()`) and the shared name-entry dialog behind New File / New Folder / Rename (`waitForNameEntry()`, `nameInput()`, `submitName()`, `validationError()`). The confirm dialog has testids; `FileSystemDialog` has none, so its controls are addressed by role and visible label |

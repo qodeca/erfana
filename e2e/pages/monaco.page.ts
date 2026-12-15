@@ -132,6 +132,45 @@ export class MonacoPage {
     return value
   }
 
+  /**
+   * Focus this editor and put its cursor right after the first `text` in the
+   * document, placed by model position through the e2e test hook
+   * (`window.__erfanaTest.editorSetCursor`).
+   *
+   * Use it instead of clicking a `.view-line` and pressing `End`. Monaco
+   * renders only the lines near its viewport, and with word wrap on (the app's
+   * setting) a line wider than the pane is split across several `.view-line`
+   * rows, none of which holds the whole text – a click locator for it then
+   * never resolves. `End` does not rescue it either: on a wrapped line it stops
+   * at the end of the visual row, not of the line.
+   *
+   * Call {@link waitForReady} first.
+   *
+   * @throws when `text` is not in the document, or the cursor did not land
+   * where asked (no live editor, or the hooks are off)
+   */
+  async placeCursorAfter(text: string): Promise<void> {
+    const content = await this.getContent()
+    const index = content.indexOf(text)
+    if (index < 0) {
+      throw new Error(`MonacoPage.placeCursorAfter: ${JSON.stringify(text)} is not in the document`)
+    }
+    // Monaco positions are 1-based; a column counts UTF-16 units, as JS strings do.
+    const linesBefore = content.slice(0, index + text.length).split(/\r\n|\r|\n/)
+    const target = { lineNumber: linesBefore.length, column: linesBefore[linesBefore.length - 1].length + 1 }
+    // Focus first: the focusing click moves the cursor, so it must come before the placement.
+    await this.focus()
+    const placed = await this.getEditor().evaluate(
+      (el, pos) => window.__erfanaTest?.editorSetCursor(el, pos.lineNumber, pos.column) ?? null,
+      target
+    )
+    if (placed?.lineNumber !== target.lineNumber || placed.column !== target.column) {
+      throw new Error(
+        `MonacoPage.placeCursorAfter: asked for ${JSON.stringify(target)}, the cursor is at ${JSON.stringify(placed)}`
+      )
+    }
+  }
+
   async selectAll(): Promise<void> {
     await this.focus()
     await this.keyboard.selectAll()

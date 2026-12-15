@@ -9,6 +9,8 @@ import { registerTestTerminal } from './terminalTestHook'
 interface FakeEditor {
   editor: monaco.editor.ICodeEditor
   container: HTMLElement
+  /** Every position the hook asked the editor to scroll into view */
+  revealed: Array<{ lineNumber: number; column: number }>
   dispose: () => void
 }
 
@@ -21,17 +23,33 @@ function fakeEditor(
   container.appendChild(dom)
   document.body.appendChild(container)
   const onDispose: Array<() => void> = []
+  let position: { lineNumber: number; column: number } | null = view.line === null ? null : { lineNumber: view.line, column: 1 }
+  const lines = (value ?? '').split('\n')
+  // Clamps like Monaco's ITextModel.validatePosition: line into 1..lineCount,
+  // column into 1..(line length + 1).
+  const validatePosition = (p: { lineNumber: number; column: number }): { lineNumber: number; column: number } => {
+    const lineNumber = Math.min(Math.max(p.lineNumber, 1), lines.length)
+    const column = Math.min(Math.max(p.column, 1), lines[lineNumber - 1].length + 1)
+    return { lineNumber, column }
+  }
+  const revealed: Array<{ lineNumber: number; column: number }> = []
   const editor = {
     getContainerDomNode: () => dom,
-    getModel: () => (value === null ? null : { getValue: () => value }),
+    getModel: () => (value === null ? null : { getValue: () => value, validatePosition }),
     getScrollTop: () => view.scrollTop,
-    getPosition: () => (view.line === null ? null : { lineNumber: view.line, column: 1 }),
+    getPosition: () => position,
+    setPosition: (p: { lineNumber: number; column: number }) => {
+      position = { ...p }
+    },
+    revealPositionInCenterIfOutsideViewport: (p: { lineNumber: number; column: number }) => {
+      revealed.push({ ...p })
+    },
     onDidDispose: (listener: () => void) => {
       onDispose.push(listener)
       return { dispose: () => {} }
     }
   } as unknown as monaco.editor.ICodeEditor
-  return { editor, container, dispose: () => onDispose.forEach((l) => l()) }
+  return { editor, container, revealed, dispose: () => onDispose.forEach((l) => l()) }
 }
 
 const enable = (): void => {
@@ -107,6 +125,41 @@ describe('editor test hook', () => {
       const forget = registerTestEditor(e.editor)
 
       expect(window.__erfanaTest!.editorView(e.container)).toBeNull()
+      forget()
+    })
+
+    it('puts the cursor at a model position and scrolls it into view', () => {
+      enable()
+      const e = fakeEditor('---\ntitle: x\n---\nTyping anchor paragraph.\n')
+      const forget = registerTestEditor(e.editor)
+
+      const placed = window.__erfanaTest!.editorSetCursor(e.container, 4, 25)
+
+      expect(placed).toEqual({ lineNumber: 4, column: 25 })
+      expect(window.__erfanaTest!.editorView(e.container)?.cursorLine).toBe(4)
+      expect(e.revealed).toEqual([{ lineNumber: 4, column: 25 }])
+      forget()
+    })
+
+    it('reports a clamped position when asked for one outside the model', () => {
+      enable()
+      const e = fakeEditor('ab\ncd')
+      const forget = registerTestEditor(e.editor)
+
+      expect(window.__erfanaTest!.editorSetCursor(e.container, 9, 1)).toEqual({ lineNumber: 2, column: 1 })
+      expect(window.__erfanaTest!.editorSetCursor(e.container, 1, 99)).toEqual({ lineNumber: 1, column: 3 })
+      expect(window.__erfanaTest!.editorSetCursor(e.container, 0, 0)).toEqual({ lineNumber: 1, column: 1 })
+      forget()
+    })
+
+    it('places no cursor when the container has no editor or the editor no model', () => {
+      enable()
+      const e = fakeEditor(null)
+      const forget = registerTestEditor(e.editor)
+
+      expect(window.__erfanaTest!.editorSetCursor(document.createElement('div'), 1, 1)).toBeNull()
+      expect(window.__erfanaTest!.editorSetCursor(e.container, 1, 1)).toBeNull()
+      expect(e.revealed).toEqual([])
       forget()
     })
 
