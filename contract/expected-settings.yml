@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# Expected GitHub settings – the drift check's source of truth (operating model
+# v4, component K0; check K25). scripts/safety/settings-drift.mjs reads the live
+# settings with read-only `gh api` calls and lists every difference from this
+# file. Agents use the owner's full login (decisions 43 and 44), so every
+# setting here is a deterrent; this file plus the drift check is the detection.
+#
+# Recorded from the live repository on 15 Dec 2026, after the branch rulesets
+# of decision 68. A deliberate settings change lands as a PR that edits this
+# file in the same change; a difference nobody filed is drift.
+#
+# Format: the same YAML subset as protected-paths.yml (block mappings, lists
+# of plain values, `#` comments; no flow style, anchors or multi-line
+# strings), plus `true`, `false`, `[]` and `{}`. Conventions:
+#   - `none` means "GitHub returns nothing here" (no classic protection, no
+#     merge queue, no branch policy);
+#   - a list is compared as a set: order does not matter;
+#   - a required check is listed under the app that must post it, by the
+#     name given in `apps:`; `any` means any source is accepted;
+#   - each ruleset is keyed by a short label and matched to GitHub by `id`.
+#     A ruleset, environment or rule that GitHub has and this file does not is
+#     reported as unexpected.
+version: 1
+repository: qodeca/erfana
+
+apps:
+  github_actions: 15368
+
+# Every ruleset that applies to the repository, including organisation
+# rulesets (read with includes_parents=true; there are none today). Bypass
+# lists stay empty (G79: "repository admin" covers three org owners).
+rulesets:
+  develop:
+    id: 29620190
+    name: 'develop – no deletion or force-push'
+    target: branch
+    enforcement: active
+    include:
+      - 'refs/heads/develop'
+    exclude: []
+    bypass_actors: []
+    rules:
+      deletion: {}
+      non_fast_forward: {}
+  graph:
+    id: 29620191
+    name: 'graph – no deletion or force-push'
+    target: branch
+    enforcement: active
+    include:
+      - 'refs/heads/graph'
+    exclude: []
+    bypass_actors: []
+    rules:
+      deletion: {}
+      non_fast_forward: {}
+  main:
+    id: 29620201
+    name: 'main – checks, no deletion or force-push'
+    target: branch
+    enforcement: active
+    include:
+      - 'refs/heads/main'
+    exclude: []
+    bypass_actors: []
+    rules:
+      deletion: {}
+      non_fast_forward: {}
+      required_status_checks:
+        strict_required_status_checks_policy: true
+        do_not_enforce_on_create: false
+        required_status_checks:
+          github_actions:
+            - Lint
+            - Typecheck
+            - 'Unit tests'
+            - Build
+            - Coverage
+            - 'License compliance'
+            - 'Secret scan'
+  release-tags:
+    id: 17762300
+    name: 'Protected release tags (v*.*.*)'
+    target: tag
+    enforcement: active
+    include:
+      - 'refs/tags/v*.*.*'
+    exclude: []
+    bypass_actors: []
+    rules:
+      deletion: {}
+      non_fast_forward: {}
+      required_signatures: {}
+  whisper-build-tags:
+    id: 17762301
+    name: protect-whisper-build-tags
+    target: tag
+    enforcement: active
+    include:
+      - 'refs/tags/whisper-build-*'
+    exclude: []
+    bypass_actors: []
+    rules:
+      deletion: {}
+      non_fast_forward: {}
+
+# Classic branch protection, kept next to the rulesets (decision 68).
+# `develop` has no enforce_admins, so the owner's develop-first push still
+# lands (CLAUDE.md § Branching model); `main` enforces it. Five of `main`'s
+# checks accept any source (F68); its ruleset above pins all seven to GitHub
+# Actions. Neither branch requires a pull request or review.
+branch_protection:
+  develop:
+    required_status_checks:
+      strict: true
+      checks:
+        github_actions:
+          - Lint
+          - Typecheck
+          - 'Unit tests'
+          - Build
+          - Coverage
+          - 'License compliance'
+          - 'Secret scan'
+          - 'E2E (Linux, xvfb)'
+    enforce_admins: false
+    required_signatures: false
+    required_linear_history: false
+    allow_force_pushes: false
+    allow_deletions: false
+    block_creations: false
+    required_conversation_resolution: false
+    lock_branch: false
+    allow_fork_syncing: false
+  main:
+    required_status_checks:
+      strict: true
+      checks:
+        any:
+          - Lint
+          - Typecheck
+          - 'Unit tests'
+          - Build
+          - 'License compliance'
+        github_actions:
+          - 'Secret scan'
+          - Coverage
+    enforce_admins: true
+    required_signatures: false
+    required_linear_history: false
+    allow_force_pushes: false
+    allow_deletions: false
+    block_creations: false
+    required_conversation_resolution: false
+    lock_branch: false
+    allow_fork_syncing: false
+  # Only its ruleset protects `graph` today.
+  graph: none
+
+# Merge queue per branch (GraphQL `mergeQueue.configuration`; the timeout and
+# wait are in seconds). Only `develop` has one.
+merge_queue:
+  develop:
+    checkResponseTimeout: 3600
+    maximumEntriesToBuild: 5
+    maximumEntriesToMerge: 5
+    minimumEntriesToMerge: 1
+    minimumEntriesToMergeWaitTime: 300
+    mergeMethod: MERGE
+    mergingStrategy: ALLGREEN
+  main: none
+  graph: none
+
+# Every environment, with its protection rules. Reviewers are `User:<login>`
+# or `Team:<slug>`. `gate` holds the canary secret and, later, the
+# erfana-gate App key; only `develop` and `graph` may deploy to it.
+environments:
+  gate:
+    can_admins_bypass: true
+    deployment_branch_policy:
+      protected_branches: false
+      custom_branch_policies: true
+    branch_policies:
+      - 'branch:develop'
+      - 'branch:graph'
+    protection_rules:
+      branch_policy: {}
+  production-signing:
+    can_admins_bypass: true
+    deployment_branch_policy: none
+    protection_rules:
+      required_reviewers:
+        reviewers:
+          - 'User:marcinobel'
+        prevent_self_review: false
+
+actions:
+  enabled: true
+  allowed_actions: all
+  sha_pinning_required: false
+  # The built-in GITHUB_TOKEN starts read-only; a job asks for more.
+  default_workflow_permissions: read
+  can_approve_pull_request_reviews: false
+  # Workflows from every outside contributor's fork PR wait for approval.
+  fork_pr_contributor_approval: all_external_contributors
+
+# A published release's files and tag cannot change (G75).
+immutable_releases:
+  enabled: true
+  enforced_by_owner: false
