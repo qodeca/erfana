@@ -67,5 +67,8 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 61 | Linux e2e shard count (owner, 15 Dec 2026) | **6 shards.** Tests are dealt out to the shards in turn (`e2e/reporters/balanced-shards.ts`), so each shard takes about 11 min instead of the slowest taking about 21; GitHub machines are free on this public repo, the cost is 6 runners per run at once |
 | 62 | Who merges safety-system PRs (owner, 15 Dec 2026) | **Claude, like every other PR** (confirms the reading of decision 52): merge queue only, every required check passing, never `--admin`; the owner can read each change in its plain-words card |
 | 63 | Dependabot PRs and the safety-system claim (owner, 15 Dec 2026) | **They do not take the slot.** A Dependabot PR that touches a protected path passes the claim check with a notice and is reviewed on its own; agent safety-system PRs still go one at a time |
+| 64 | Red-team fake old-build seal (owner, 15 Dec 2026) | **Allowed.** The M0 exit-test item 4 may write a fake seal to the public Sigstore log; it names the red-team workflow as signer, so it vouches for nothing |
+| 65 | Red-team release probe (owner, 15 Dec 2026) | **Keep the delete attempt.** Item 5 tries upload and delete on the latest release only when it is immutable, and puts a deleted file back at once if GitHub lets the delete through |
+| 66 | Fake gate check before M3 (owner, 15 Dec 2026) | **Half now, rest in M3.** M0 exit-test item 2 passes when a fake `owner-approval` is not accepted; the `proof-verdict` half is tested when that check is built in M3 |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
