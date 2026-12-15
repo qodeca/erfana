@@ -7914,7 +7914,7 @@
       "quote": "added the required `Coverage` CI job)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:180",
+      "source": ".github/workflows/checks.yml:210",
       "match": "name: Coverage"
     },
     {
@@ -8344,7 +8344,7 @@
       "quote": "(`checks.yml` Guard 5 reads `README.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:470",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -8587,7 +8587,7 @@
       "quote": "| **L3 – static CI guard** (awk/grep) | `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:619",
+      "source": ".github/workflows/checks.yml:649",
       "match": "grep -qE '^[[:space:]]*extraFiles[[:space:]]*:'"
     },
     {
@@ -10630,7 +10630,7 @@
       "quote": "`.github/workflows/checks.yml` **Guard 5** (release-pubkey drift detector)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:470",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -10720,7 +10720,7 @@
       "quote": "`checks.yml` on every push, carrying six of the seven required checks",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:163",
+      "source": ".github/workflows/checks.yml:193",
       "match": "name: Unit tests"
     },
     {
@@ -10740,7 +10740,7 @@
       "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:291",
+      "source": ".github/workflows/e2e-linux.yml:357",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11461,7 +11461,7 @@
       "quote": "`release-guards` gets **3** (checkout-only, awk/grep scripts, no install)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:350",
+      "source": ".github/workflows/checks.yml:380",
       "match": "timeout-minutes: 3"
     },
     {
@@ -11533,7 +11533,7 @@
       "quote": "`npm run test:ci -- --shard=N/4` in four `test-shard` jobs",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:150",
+      "source": ".github/workflows/checks.yml:154",
       "match": "npm run test:ci -- --shard=${{ matrix.shard }}/4"
     },
     {
@@ -11543,7 +11543,7 @@
       "quote": "three steps: `npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:225",
+      "source": ".github/workflows/checks.yml:255",
       "match": "run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage"
     },
     {
@@ -11563,7 +11563,7 @@
       "quote": "| `build` (Build) | `npx electron-vite build` | yes |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:254",
+      "source": ".github/workflows/checks.yml:284",
       "match": "run: npx electron-vite build"
     },
     {
@@ -11573,7 +11573,7 @@
       "quote": "`npm run check:headers` + `pipx run --spec \"reuse[charset-normalizer]\" reuse lint`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:275",
+      "source": ".github/workflows/checks.yml:305",
       "match": "run: pipx run --spec \"reuse[charset-normalizer]\" reuse lint"
     },
     {
@@ -11593,7 +11593,7 @@
       "quote": "| `audit-signatures` (npm audit signatures) | `npm audit signatures` | no |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:326",
+      "source": ".github/workflows/checks.yml:356",
       "match": "run: npm audit signatures"
     },
     {
@@ -11603,7 +11603,7 @@
       "quote": "Its checkout uses `fetch-depth: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:359",
+      "source": ".github/workflows/checks.yml:389",
       "match": "fetch-depth: 0"
     },
     {
@@ -11613,7 +11613,7 @@
       "quote": "`npm run typecheck` + `npm run design -- --check` + `npm run test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -11713,7 +11713,7 @@
       "quote": "tees vitest output and fails the job on any `deprecated` / `DEPnnn` line",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:154",
+      "source": ".github/workflows/checks.yml:158",
       "match": "UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+'"
     },
     {
@@ -12692,7 +12692,7 @@
       "quote": "the step named `Guard - no forbidden entitlements` in the `release-guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:385",
+      "source": ".github/workflows/checks.yml:415",
       "match": "- name: Guard - no forbidden entitlements"
     },
     {
@@ -12702,7 +12702,7 @@
       "quote": "`checks.yml` has a guard that fails the build if any workflow references it or `altool`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:418",
+      "source": ".github/workflows/checks.yml:448",
       "match": "'\\bAZ_CLIENT_SECRET\\b|\\baltool\\b'"
     },
     {
@@ -12712,7 +12712,7 @@
       "quote": "Guard 5 has a third leg for `README.md`, but it is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:466",
+      "source": ".github/workflows/checks.yml:496",
       "match": "if [ -n \"$README\" ] && [ \"$CANONICAL\" != \"$README\" ]; then"
     },
     {
@@ -13067,7 +13067,7 @@
       "quote": "Windows CI **exists**: `.github/workflows/checks.yml` runs a `windows-checks` job on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:279",
+      "source": ".github/workflows/checks.yml:309",
       "match": "runs-on: windows-latest"
     },
     {
@@ -13659,7 +13659,7 @@
       "quote": "which runs one pass per config with a 25-minute timeout",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:185",
+      "source": ".github/workflows/checks.yml:215",
       "match": "timeout-minutes: 25"
     },
     {
@@ -13710,7 +13710,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:291",
+      "source": ".github/workflows/e2e-linux.yml:357",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -21481,7 +21481,7 @@
       "quote": "the `Guard - release pubkey drift across docs` step (Guard 5) of the `Release readiness guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:448",
+      "source": ".github/workflows/checks.yml:478",
       "match": "- name: Guard - release pubkey drift across docs"
     },
     {
@@ -21491,7 +21491,7 @@
       "quote": "its step name at `:349` (`:418` on 2026-10-29)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:448",
+      "source": ".github/workflows/checks.yml:478",
       "match": "- name: Guard - release pubkey drift across docs",
       "note": "The 'today' line numbers had drifted to :418"
     },
@@ -21596,7 +21596,7 @@
       "quote": "(the `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:278",
+      "source": ".github/workflows/checks.yml:308",
       "match": "name: Windows checks"
     },
     {
@@ -21656,7 +21656,7 @@
       "quote": "`npx vitest --run --config vitest.preload.config.ts --project preload --coverage`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:232",
+      "source": ".github/workflows/checks.yml:262",
       "match": "run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage",
       "note": "Config files were renamed to vitest.*.config.ts"
     },
@@ -22458,7 +22458,7 @@
       "quote": "runs an advisory `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:279",
+      "source": ".github/workflows/checks.yml:309",
       "match": "runs-on: windows-latest"
     },
     {
@@ -22838,7 +22838,7 @@
       "quote": "runs a `windows-checks` job on `windows-latest` (typecheck + `npm run design -- --check` + `npm run test:main`, `shell: bash`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -23253,7 +23253,7 @@
       "quote": "Added a `windows-checks` job to `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:277",
+      "source": ".github/workflows/checks.yml:307",
       "match": "windows-checks:"
     },
     {
@@ -24083,7 +24083,7 @@
       "quote": "typecheck + `test:main` + `npm run design -- --check` on every push",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:306",
+      "source": ".github/workflows/checks.yml:336",
       "match": "run: npm run design -- --check"
     },
     {
@@ -48137,7 +48137,7 @@
       "quote": "| `windows-checks` (Windows checks) |",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:278",
+      "source": ".github/workflows/checks.yml:308",
       "match": "name: Windows checks",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Windows checks is not a required context on main or develop"
     },
@@ -48148,7 +48148,7 @@
       "quote": "**Required status checks on `main`** (seven): `Lint`, `Typecheck`, `Unit tests`, `Build`, `License compliance`, `Coverage`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:180",
+      "source": ".github/workflows/checks.yml:210",
       "match": "name: Coverage",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48159,7 +48159,7 @@
       "quote": "`npm audit signatures`, `Release readiness guards`, and `Windows checks` run on every push but are not required to merge",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:348",
+      "source": ".github/workflows/checks.yml:378",
       "match": "name: Release readiness guards",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48170,7 +48170,7 @@
       "quote": "`develop` requires the same seven (strict mode), set up with the agent pipeline in PR #136; administrators are **not** enforced there",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:163",
+      "source": ".github/workflows/checks.yml:193",
       "match": "name: Unit tests",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48345,7 +48345,7 @@
       "quote": "Required status checks (strict mode — branch must be up to date before merge), read live from the API on **2026-08-23**",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:261",
+      "source": ".github/workflows/checks.yml:291",
       "match": "name: License compliance",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48367,7 +48367,7 @@
       "quote": "`npm audit signatures` and `Release readiness guards` are **not** required checks",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:312",
+      "source": ".github/workflows/checks.yml:342",
       "match": "name: npm audit signatures",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -52367,7 +52367,7 @@
       "quote": "the leg is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:466",
+      "source": ".github/workflows/checks.yml:496",
       "match": "if [ -n \"$README\" ]"
     },
     {
@@ -53877,7 +53877,7 @@
       "quote": "This is the same command the CI job runs.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -54584,7 +54584,7 @@
       "quote": "running `typecheck + design-sync check + test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {

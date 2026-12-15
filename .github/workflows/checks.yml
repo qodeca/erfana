@@ -138,16 +138,20 @@ jobs:
           echo "chokidar pinned at $ACTUAL; no braces in production"
 
       - name: Unit tests
+        id: unit-tests
         # Deprecation tripwire: captures vitest output and fails if any
         # deprecation warning appears (e.g. a new vitest warning, a Node.js
         # DEPnnn). The allowlist is empty: the one tracked entry, vitest's
         # `workspace` / `defineWorkspace` deprecation, went away when the
         # projects moved to `test.projects` in vitest.config.ts (vitest 5).
+        # The JSON reporter only adds a file next to the dot output, for the
+        # raw-results bundle below; it changes neither which tests run nor
+        # how.
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/vitest.log"
           set +e
-          npm run test:ci -- --shard=${{ matrix.shard }}/4 2>&1 | tee "$OUT"
+          npm run test:ci -- --shard=${{ matrix.shard }}/4 --reporter=json --outputFile.json="$RUNNER_TEMP/proof-raw-input/results.json" 2>&1 | tee "$OUT"
           TEST_EXIT=${PIPESTATUS[0]}
           set -e
           # Match deprecation/DEP-warning lines.
@@ -158,6 +162,32 @@ jobs:
             exit 1
           fi
           exit "$TEST_EXIT"
+
+      # Operating model M1, trust zones (untrusted half, F2/G3): record what
+      # ran as a raw-results bundle (docs/testing/proof-raw-results.md) for the
+      # trusted verdict job to re-check later. Records, never judges; and
+      # continue-on-error, so a problem here can never change this required
+      # job's result.
+      - name: Build the raw-results bundle
+        if: always()
+        continue-on-error: true
+        env:
+          SHARD: ${{ matrix.shard }}
+          OUTCOME: ${{ steps.unit-tests.outcome }}
+        run: |
+          node scripts/proof/raw-results.mjs build --suite unit --shard "$SHARD/4" \
+            --results "$RUNNER_TEMP/proof-raw-input/results.json" --outcome "${OUTCOME:-unknown}" \
+            --out "$RUNNER_TEMP/proof-raw/unit-shard-$SHARD"
+      - name: Upload the raw-results bundle
+        if: always()
+        continue-on-error: true
+        # actions/upload-artifact v7.0.2 — keep SHA aligned with build_*.yml
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: proof-raw-unit-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/proof-raw/
+          if-no-files-found: warn
+          retention-days: 7
 
   test:
     name: Unit tests

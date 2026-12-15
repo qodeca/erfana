@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/qodeca/erfana/scripts/proof/raw-results.schema.json",
+  "title": "Erfana raw-results bundle manifest (erfana-proof-raw/1)",
+  "description": "manifest.json of one raw-results bundle. The checker is scripts/proof/raw-results.mjs (checkManifest, validateBundle), which also checks hashes, sizes and counts; this schema is its written form and a test keeps the two in step. Format notes: docs/testing/proof-raw-results.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "suite", "runner", "shard", "source", "outcome", "createdAt", "results", "inputs"],
+  "properties": {
+    "format": { "const": "erfana-proof-raw/1" },
+    "suite": { "enum": ["e2e-linux", "unit"] },
+    "runner": { "enum": ["playwright", "vitest"], "description": "e2e-linux → playwright, unit → vitest" },
+    "shard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "total"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "total": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "source": {
+      "description": "The GitHub run as the job saw it. A claim only: the verdict job takes the run's facts from the GitHub API and compares.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "event", "ref", "sha", "headSha", "baseSha", "prNumber", "runId", "runAttempt", "workflowRef", "job"],
+      "properties": {
+        "repository": { "type": ["string", "null"], "pattern": "^[\\w.-]+/[\\w.-]+$" },
+        "event": { "type": ["string", "null"], "maxLength": 256 },
+        "ref": { "type": ["string", "null"], "maxLength": 256 },
+        "sha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "headSha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "baseSha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "prNumber": { "type": ["integer", "null"], "minimum": 1 },
+        "runId": { "type": ["string", "null"], "pattern": "^[1-9][0-9]{0,19}$" },
+        "runAttempt": { "type": ["string", "null"], "pattern": "^[1-9][0-9]{0,19}$" },
+        "workflowRef": { "type": ["string", "null"], "maxLength": 256 },
+        "job": { "type": ["string", "null"], "maxLength": 256 }
+      }
+    },
+    "outcome": { "enum": ["success", "failure", "cancelled", "skipped", "unknown"] },
+    "createdAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$" },
+    "results": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "sha256", "bytes", "counts"],
+          "properties": {
+            "file": { "const": "results.json" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "bytes": { "type": "integer", "minimum": 0, "maximum": 67108864 },
+            "counts": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["total", "passed", "failed", "flaky", "skipped", "errors"],
+                  "properties": {
+                    "total": { "type": "integer", "minimum": 0 },
+                    "passed": { "type": "integer", "minimum": 0 },
+                    "failed": { "type": "integer", "minimum": 0 },
+                    "flaky": { "type": "integer", "minimum": 0 },
+                    "skipped": { "type": "integer", "minimum": 0 },
+                    "errors": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sha256", "bytes"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
