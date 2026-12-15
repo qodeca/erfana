@@ -10740,7 +10740,7 @@
       "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:219",
+      "source": ".github/workflows/e2e-linux.yml:291",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11400,7 +11400,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:173",
+      "source": ".github/workflows/e2e-linux.yml:245",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -13710,7 +13710,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:219",
+      "source": ".github/workflows/e2e-linux.yml:291",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -14807,7 +14807,7 @@
       "quote": "The script sets `ERFANA_E2E_LINUX_CONTAINER=1`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/e2e-linux.sh:94",
+      "source": "scripts/e2e-linux.sh:143",
       "match": "-e ERFANA_E2E_LINUX_CONTAINER=1"
     },
     {
@@ -52498,7 +52498,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:153",
+      "source": ".github/workflows/e2e-linux.yml:225",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
