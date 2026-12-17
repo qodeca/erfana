@@ -91,7 +91,7 @@
     "music-metadata": "^11.16.0",
     "node-pty": "^1.0.0",
     "parse5": "^8.0.1",
-    "tar": "7.5.22",
+    "tar": "8.1.9",
     "yauzl": "3.4.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
@@ -172,6 +172,12 @@
     "chokidar": "5.0.0",
     "lodash": "4.18.1",
     "lodash-es": "4.18.1",
-    "dompurify": "^3.4.17"
+    "dompurify": "^3.4.17",
+    "conf": {
+      "semver": "7.8.6"
+    },
+    "@electron/get": {
+      "semver": "7.8.6"
+    }
   }
 }

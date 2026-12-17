@@ -24413,7 +24413,7 @@
       "quote": "(Electron 44.9.3 bundles Node.js 24.22.0)",
       "status": "fixed",
       "evidence": "app",
-      "source": "package-lock.json:7415",
+      "source": "package-lock.json:7450",
       "match": "\"version\": \"44.9.3\"",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "Ledger cited package-lock.json:7399 (an ejs entry); the electron 44.9.3 lock entry is line 7407. Proven in the real app: process.versions in the main process reports node 24.22.0 and electron 44.9.3. Page text was right."
@@ -51614,7 +51614,7 @@
       "quote": "the tree now resolves `electron` 44.9.3, `zod` 4.6.7 and `fast-uri` 3.1.9",
       "status": "verified",
       "evidence": "source",
-      "source": "package-lock.json:7415",
+      "source": "package-lock.json:7450",
       "match": "\"version\": \"44.9.3\""
     },
     {
@@ -53867,7 +53867,7 @@
       "quote": "`patches/node-pty+1.1.0.patch` should exist",
       "status": "verified",
       "evidence": "source",
-      "source": "package-lock.json:13013",
+      "source": "package-lock.json:13098",
       "match": "\"resolved\": \"https://registry.npmjs.org/node-pty/-/node-pty-1.1.0.tgz\","
     },
     {

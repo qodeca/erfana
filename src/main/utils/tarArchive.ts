@@ -3,10 +3,12 @@
 /**
  * Tar.gz archive extraction with tar-slip + symlink protection.
  *
- * Thin wrapper over `tar@7.5.11`. The `filter` callback rejects anything
- * that isn't a regular file or directory (symlinks + hardlinks are the
- * classic tar-slip vector), plus any entry whose resolved path escapes
- * `destDir`.
+ * Thin wrapper over `tar@8` (pinned in package.json). The `filter` callback
+ * rejects anything that isn't a regular file or directory (symlinks +
+ * hardlinks are the classic tar-slip vector), plus any entry whose resolved
+ * path escapes `destDir`. The filter runs on the entry after PAX and GNU
+ * long-name headers are applied, so a forged path is checked too. tar's own
+ * link containment is a second layer, not the one we rely on.
  *
  * Used for the macOS whisper.cpp artifact (`.tar.gz`); Windows archives
  * use the zip wrapper in `zipArchive.ts`.
@@ -50,8 +52,8 @@ export async function untarGz(src: string, destDir: string): Promise<void> {
     file: src,
     cwd: resolvedDest,
     preserveOwner: false,
-    filter: (entryPath: string, entry) => {
-      const type = (entry as { type: string }).type
+    filter: (entryPath, entry) => {
+      const type = entry.type
       if (type !== 'File' && type !== 'Directory') {
         rejections.push(new TarSlipError(entryPath, `disallowed entry type: ${type}`))
         return false
