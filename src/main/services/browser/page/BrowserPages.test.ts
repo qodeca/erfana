@@ -71,9 +71,10 @@ function setup(over: Partial<BrowserPagesDeps> = {}) {
 const until = (check: () => Promise<void> | void): Promise<void> => vi.waitFor(check, { timeout: 5000, interval: 10 })
 
 /**
- * Wait until the zoom file on disk holds what `check` wants. Each try opens the file again, so try
- * rarely: a read every 10 ms races the signed write on a slow Windows runner, and 5 s was too short
- * there (the step was seen as 100 where 125 was written).
+ * Wait until the zoom file on disk holds what `check` wants. Each try opens the file, and on Windows
+ * an open handle makes the store's rename over it fail with EPERM; the store retries that rename
+ * (`site/signedProfileFile.ts`). Before it did, one such collision lost the write after its
+ * generation was taken, so the file was refused as replayed and read 100 for good (flake ledger).
  */
 const untilOnDisk = (check: () => Promise<void>): Promise<void> => vi.waitFor(check, { timeout: 10_000, interval: 100 })
 

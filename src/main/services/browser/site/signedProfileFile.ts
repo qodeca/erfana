@@ -27,9 +27,10 @@
  *   so a link planted at the name is replaced, never written through.
  */
 import { randomUUID } from 'node:crypto'
-import { rename, unlink } from 'node:fs/promises'
+import { unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { renameWithRetry } from '../../../utils/atomicWrite'
 import { redactedLogError } from '../../../utils/redactUserInput'
 import { logger } from '../../LoggingService'
 import { createFileExclusive, readFileNoFollow } from '../browserProfileGuards'
@@ -136,13 +137,18 @@ export async function writeSignedList<T>(file: SignedListFile<T>, entries: reado
   }
 }
 
-/** A fresh exclusive temp file renamed over `<canonical>/<segments>`. */
+/**
+ * A fresh exclusive temp file renamed over `<canonical>/<segments>`. The rename is retried while
+ * the target is held (EPERM/EBUSY/EACCES – on Windows any open handle on it, a reader of this very
+ * file included): the caller has already taken the next generation, so a lost rename would leave
+ * the file on disk one generation behind, refused by every read until the next write.
+ */
 async function replaceFile(canonical: string, segments: readonly string[], data: string): Promise<void> {
   const name = segments[segments.length - 1]
   const temp = [...segments.slice(0, -1), `${name}.${randomUUID()}.tmp`]
   await createFileExclusive(canonical, temp, data)
   try {
-    await rename(join(canonical, ...temp), join(canonical, ...segments))
+    await renameWithRetry(join(canonical, ...temp), join(canonical, ...segments))
   } catch (error) {
     await unlink(join(canonical, ...temp)).catch(() => undefined)
     throw error
