@@ -86,20 +86,32 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-  # Unit tests run in 4 shards (operating model M0): one run took up to 17
-  # minutes and some hit the time budget and were cancelled. The required
-  # check is the `Unit tests` job below, which passes only when every shard
-  # passed – branch protection matches the check name, so the name stays.
+  # Unit tests run in 5 parallel parts (operating model M0, M1 item 20): every
+  # project but `main-perf` split into 4 shards, plus `main-perf`, the
+  # timing-budget suites, on a runner of their own. Together they are the
+  # whole suite – `--project !main-perf` and `--project main-perf` partition
+  # the projects of vitest.config.ts, so a project added there runs in the
+  # shards. The timing-budget suites still run alone (owner decision
+  # 2026-10-27), now with no other file on their machine at all; before, they
+  # ran last inside whichever shard the hash split gave them, which made
+  # shard 1 take 8 minutes against 3 for the others (run 50090092148).
+  # The required check is the `Unit tests` job below, which passes only when
+  # every part passed – branch protection matches the check name, so the name
+  # stays. scripts/vitest-perf-project.test.mjs holds the matrix to this.
   test-shard:
-    name: Unit tests (shard ${{ matrix.shard }}/4)
+    name: Unit tests (${{ matrix.label }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    # 20, not 10: the main-process timing-budget suites (`*.perf.test.*`) run
-    # last and one file at a time, after every other file (owner decision
-    # 2026-10-27), so their minutes add to the run instead of overlapping it.
+        include:
+          - { part: 1, label: 'shard 1/4', vitest-args: '--project !main-perf --shard=1/4' }
+          - { part: 2, label: 'shard 2/4', vitest-args: '--project !main-perf --shard=2/4' }
+          - { part: 3, label: 'shard 3/4', vitest-args: '--project !main-perf --shard=3/4' }
+          - { part: 4, label: 'shard 4/4', vitest-args: '--project !main-perf --shard=4/4' }
+          - { part: 5, label: 'timing-budget suites', vitest-args: '--project main-perf' }
+    # 20, not 10: the timing-budget part runs its suites one file at a time
+    # (about 4.5 minutes of tests on 2026-12-17), so it is the longest part.
     timeout-minutes: 20
     if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
     steps:
@@ -122,7 +134,7 @@ jobs:
       # declaring ^3 would quietly bring braces back; this guard makes it
       # loud. Runs before tests so we know what's being tested.
       - name: Guard - chokidar 5 pinned, no braces in production
-        if: matrix.shard == 1
+        if: matrix.part == 1
         run: |
           set -euo pipefail
           ACTUAL=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/chokidar/package.json', 'utf8')).version")
@@ -147,11 +159,14 @@ jobs:
         # The JSON reporter only adds a file next to the dot output, for the
         # raw-results bundle below; it changes neither which tests run nor
         # how.
+        env:
+          VITEST_ARGS: ${{ matrix.vitest-args }}
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/vitest.log"
+          read -ra PART_ARGS <<< "$VITEST_ARGS"
           set +e
-          npm run test:ci -- --shard=${{ matrix.shard }}/4 --reporter=json --outputFile.json="$RUNNER_TEMP/proof-raw-input/results.json" 2>&1 | tee "$OUT"
+          npm run test:ci -- "${PART_ARGS[@]}" --reporter=json --outputFile.json="$RUNNER_TEMP/proof-raw-input/results.json" 2>&1 | tee "$OUT"
           TEST_EXIT=${PIPESTATUS[0]}
           set -e
           # Match deprecation/DEP-warning lines.
@@ -171,20 +186,22 @@ jobs:
       - name: Build the raw-results bundle
         if: always()
         continue-on-error: true
+        # The bundle set counts parts, not vitest shards: part N of 5, the
+        # timing-budget part being 5/5.
         env:
-          SHARD: ${{ matrix.shard }}
+          PART: ${{ matrix.part }}
           OUTCOME: ${{ steps.unit-tests.outcome }}
         run: |
-          node scripts/proof/raw-results.mjs build --suite unit --shard "$SHARD/4" \
+          node scripts/proof/raw-results.mjs build --suite unit --shard "$PART/5" \
             --results "$RUNNER_TEMP/proof-raw-input/results.json" --outcome "${OUTCOME:-unknown}" \
-            --out "$RUNNER_TEMP/proof-raw/unit-shard-$SHARD"
+            --out "$RUNNER_TEMP/proof-raw/unit-shard-$PART"
       - name: Upload the raw-results bundle
         if: always()
         continue-on-error: true
         # actions/upload-artifact v7.0.2 — keep SHA aligned with build_*.yml
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: proof-raw-unit-shard-${{ matrix.shard }}
+          name: proof-raw-unit-shard-${{ matrix.part }}
           path: ${{ runner.temp }}/proof-raw/
           if-no-files-found: warn
           retention-days: 7
@@ -196,47 +213,46 @@ jobs:
     timeout-minutes: 3
     if: always() && (github.repository == 'qodeca/erfana' || github.event_name == 'pull_request')
     steps:
-      - name: Every unit-test shard passed
+      - name: Every unit-test part passed
         env:
           SHARDS_RESULT: ${{ needs.test-shard.result }}
         run: |
-          echo "Unit-test shards: $SHARDS_RESULT"
+          echo "Unit-test parts: $SHARDS_RESULT"
           if [ "$SHARDS_RESULT" != "success" ]; then
-            echo "::error::One or more unit-test shards did not pass ($SHARDS_RESULT)"
+            echo "::error::One or more unit-test parts did not pass ($SHARDS_RESULT)"
             exit 1
           fi
 
-  coverage:
-    name: Coverage
+  # Coverage runs in 6 parallel parts (M1 item 20: the single job took 17 of
+  # the 17.5 minutes the Linux checks took in run 50090092148). Each part runs
+  # one slice of one coverage pass and saves its results, coverage included,
+  # as a vitest blob report; the required `Coverage` job below merges each
+  # pass's blobs and checks the floors on the merged report. A part checks no
+  # floor itself (`--coverage.thresholds=false`): a slice's coverage is partial
+  # by construction and would miss every floor. The merged report is the same
+  # report one whole run writes – the same files, the same counts and the same
+  # floor errors (checked file by file on 2026-12-17; docs/ci.md § Coverage).
+  # Parts per pass: main = `main` in 2 shards + `main-perf`, the timing-budget
+  # suites, alone on their own runner (owner decision 2026-10-27); preload =
+  # one part; renderer = 2 shards. scripts/test-cov.test.mjs holds this matrix
+  # and the merge steps to scripts/lib/test-cov-projects.mjs.
+  coverage-part:
+    name: Coverage (part ${{ matrix.part }})
     runs-on: ubuntu-latest
-    # 25, not 10: the job runs three coverage passes (main, preload, renderer);
-    # the renderer suite is the largest in the repo, and the main pass ends with
-    # the timing-budget suites run one file at a time (owner decision 2026-10-27).
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: main-1, config: vitest.main.config.ts, scope: '--project main --shard=1/2' }
+          - { part: main-2, config: vitest.main.config.ts, scope: '--project main --shard=2/2' }
+          - { part: main-perf, config: vitest.main.config.ts, scope: '--project main-perf' }
+          - { part: preload, config: vitest.preload.config.ts, scope: '--project preload' }
+          - { part: renderer-1, config: vitest.renderer.config.ts, scope: '--project renderer --shard=1/2' }
+          - { part: renderer-2, config: vitest.renderer.config.ts, scope: '--project renderer --shard=2/2' }
+    # 20, not 10: the main-perf part runs the timing-budget suites one file at
+    # a time (310 s of tests under coverage in run 50090092148).
+    timeout-minutes: 20
     if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
-    # Enforces the coverage FLOORS declared in all three vitest configs. Main
-    # (vitest.main.config.ts, test.coverage.thresholds) carries the per-file floors for
-    # scripts/fuses.js (the issue #43/#55 packaging-integrity guards + Electron
-    # fuses) and the whisper trust-chain modules
-    # (verifyManifest / secureDownloader / zipArchive / tarArchive) + the #41
-    # model-id registry. The required `test` job runs `test:ci` WITHOUT coverage,
-    # so these floors fire ONLY here — this job is what makes them a gate rather
-    # than a local-only `npm run test:cov` nicety (issue #55, F4 residual).
-    # Preload and renderer floors (#124) run as extra steps in this same job, not
-    # as new jobs: branch protection matches the `Coverage` check name, so a new
-    # job would enforce nothing until it was added to the required set.
-    #
-    # Scoped to the main project (`--project main`) on purpose: only the main
-    # project's tests load scripts/fuses.js (via scripts/fuses.test.mjs), so the
-    # v8 report carries exactly ONE fuses.js row at its real coverage. A
-    # run over all three projects pulls renderer/preload tests in too and can
-    # emit a second 0%-baseline fuses.js row; `--project main` keeps the
-    # instrumented set (and therefore the threshold match) unambiguous and
-    # deterministic. Do NOT drop `--project main`. `--project main-perf` goes
-    # with it: the main-process timing-budget suites (`*.perf.test.*`), which
-    # vitest.main.config.ts runs after `main`, one file at a time, into the
-    # same report (owner decision 2026-10-27). scripts/test-cov.test.mjs holds
-    # these three steps to the arguments `npm run test:cov` uses.
     steps:
       # actions/checkout v7.0.1 — MUST run before the local composite action
       # below so the action.yml file can be loaded from the workspace.
@@ -247,24 +263,134 @@ jobs:
           # electron binary and node-pty native bindings; run the allowlisted
           # postinstall so they are present for the coverage run.
           run-postinstall: "true"
+      - name: Coverage part (its floors are checked in the Coverage job)
+        env:
+          CONFIG: ${{ matrix.config }}
+          SCOPE: ${{ matrix.scope }}
+          BLOB: ${{ runner.temp }}/coverage-blob/${{ matrix.part }}.json
+        run: |
+          set -euo pipefail
+          read -ra SCOPE_ARGS <<< "$SCOPE"
+          npx vitest --run --config "$CONFIG" "${SCOPE_ARGS[@]}" --coverage --coverage.thresholds=false --reporter=default --reporter=blob --outputFile.blob="$BLOB"
+      - name: Upload the blob report
+        # actions/upload-artifact v7.0.2 — keep SHA aligned with build_*.yml
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: coverage-blob-${{ matrix.part }}
+          path: ${{ runner.temp }}/coverage-blob/
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    name: Coverage
+    needs: coverage-part
+    runs-on: ubuntu-latest
+    # Three merges of saved results, no tests: about a minute after install.
+    timeout-minutes: 10
+    if: always() && (github.repository == 'qodeca/erfana' || github.event_name == 'pull_request')
+    # Enforces the coverage FLOORS declared in all three vitest configs. Main
+    # (vitest.main.config.ts, test.coverage.thresholds) carries the per-file floors for
+    # scripts/fuses.js (the issue #43/#55 packaging-integrity guards + Electron
+    # fuses) and the whisper trust-chain modules
+    # (verifyManifest / secureDownloader / zipArchive / tarArchive) + the #41
+    # model-id registry. The required `test` job runs `test:ci` WITHOUT coverage,
+    # so these floors fire ONLY here — this job is what makes them a gate rather
+    # than a local-only `npm run test:cov` nicety (issue #55, F4 residual).
+    # Preload and renderer floors (#124) run as extra steps in this same job, not
+    # as new jobs: branch protection matches the `Coverage` check name, so a new
+    # job would enforce nothing until it was added to the required set. The
+    # tests themselves run in the `coverage-part` jobs above; this job merges
+    # their blob reports, one merge per pass, and the floors are checked on
+    # each merged report exactly as on a whole run (vitest 5's --merge-reports
+    # builds the coverage map from every blob, then reports and checks it).
+    #
+    # Scoped to the main project (`--project main`) on purpose: only the main
+    # project's tests load scripts/fuses.js (via scripts/fuses.test.mjs), so the
+    # v8 report carries exactly ONE fuses.js row at its real coverage. A
+    # run over all three projects pulls renderer/preload tests in too and can
+    # emit a second 0%-baseline fuses.js row; `--project main` keeps the
+    # instrumented set (and therefore the threshold match) unambiguous and
+    # deterministic. Do NOT drop `--project main`. `--project main-perf` goes
+    # with it: the main-process timing-budget suites (`*.perf.test.*`), whose
+    # coverage merges into the same report (owner decision 2026-10-27).
+    # scripts/test-cov.test.mjs holds these three steps to the arguments
+    # `npm run test:cov` uses.
+    steps:
+      # Fails first, before any install, when a part failed, was cancelled or
+      # never ran: a merge of fewer parts would check partial coverage.
+      - name: Every coverage part passed
+        env:
+          PARTS_RESULT: ${{ needs.coverage-part.result }}
+        run: |
+          echo "Coverage parts: $PARTS_RESULT"
+          if [ "$PARTS_RESULT" != "success" ]; then
+            echo "::error::One or more coverage parts did not pass ($PARTS_RESULT)"
+            exit 1
+          fi
+      # actions/checkout v7.0.1 — MUST run before the local composite action
+      # below so the action.yml file can be loaded from the workspace.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # No postinstall: a merge runs no test, so it needs neither the electron
+      # binary nor node-pty – only vitest and what the three configs import.
+      - uses: ./.github/actions/setup-node-with-retry
+      - name: Download the main parts' blob reports
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          # main-1, main-2 and main-perf.
+          pattern: coverage-blob-main-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/coverage-blobs/main/
+      - name: Download the preload part's blob report
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: coverage-blob-preload
+          merge-multiple: true
+          path: ${{ runner.temp }}/coverage-blobs/preload/
+      - name: Download the renderer parts' blob reports
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: coverage-blob-renderer-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/coverage-blobs/renderer/
+      - name: Every part's blob report is here
+        # One blob per coverage-part matrix entry of that pass; a missing one
+        # would leave its tests' coverage out of the merge.
+        env:
+          EXPECTED_BLOBS: 'main=3 preload=1 renderer=2'
+          BLOBS: ${{ runner.temp }}/coverage-blobs
+        run: |
+          set -euo pipefail
+          for entry in $EXPECTED_BLOBS; do
+            pass="${entry%%=*}"
+            want="${entry#*=}"
+            have=$(find "$BLOBS/$pass" -maxdepth 1 -type f -name '*.json' | wc -l)
+            echo "$pass: $have of $want blob reports"
+            if [ "$have" -ne "$want" ]; then
+              echo "::error::Expected $want $pass blob report(s), found $have"
+              exit 1
+            fi
+          done
       - name: Main-project coverage (enforces the scripts/fuses.js + whisper floors)
         # Fails the job when any per-file floor in vitest.main.config.ts is breached
         # (vitest exits non-zero on a threshold miss). --coverage activates the
         # thresholds; --config supplies them; --project main scopes the run and
-        # --project main-perf adds the timing-budget suites, run last and alone.
-        run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage
+        # --project main-perf adds the timing-budget suites' coverage.
+        run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage --merge-reports="$RUNNER_TEMP/coverage-blobs/main"
       - name: Preload-project coverage (enforces the vitest.preload.config.ts floors)
         # Global floors for src/preload (previewBridge.ts + index.ts), added in
         # #124 QG-8. Scoped with --project preload like the main step, so the
         # run can never expand to all three projects (vitest 3 auto-discovered
         # the old vitest.workspace.ts). Reports go to coverage/preload, so the
         # three steps never share an output directory.
-        run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage
+        run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage --merge-reports="$RUNNER_TEMP/coverage-blobs/preload"
       - name: Renderer-project coverage (enforces the #124 HTML-preview floors)
         # Per-file floors in vitest.renderer.config.ts for usePreviewBounds, previewClip,
         # previewDragFreeze and previewTabMove (#124 QG-8), plus the project-wide
         # floor. None of them depend on symlink cases, so they hold on Linux.
-        run: npx vitest --run --config vitest.renderer.config.ts --project renderer --coverage
+        run: npx vitest --run --config vitest.renderer.config.ts --project renderer --coverage --merge-reports="$RUNNER_TEMP/coverage-blobs/renderer"
 
   build:
     name: Build
