@@ -123,15 +123,16 @@ function wake(hold: TabHold): void {
  * The cancel removes the waiter when the capture answered first.
  */
 function overtaken(hold: TabHold, holder: string): { readonly promise: Promise<Overtaken>; readonly cancel: () => void } {
-  let waiter: () => void = () => undefined
+  let settle!: (how: Overtaken) => void
   const promise = new Promise<Overtaken>(resolve => {
-    waiter = () => {
-      if (!hold.holders.has(holder)) resolve('dropped')
-      else if (hold.covered) resolve('covered')
-      else return
-      hold.waiters.delete(waiter)
-    }
+    settle = resolve
   })
+  const waiter = (): void => {
+    if (!hold.holders.has(holder)) settle('dropped')
+    else if (hold.covered) settle('covered')
+    else return
+    hold.waiters.delete(waiter)
+  }
   hold.waiters.add(waiter)
   return { promise, cancel: () => hold.waiters.delete(waiter) }
 }
