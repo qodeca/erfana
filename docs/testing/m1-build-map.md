@@ -37,7 +37,7 @@ Size: S = under a day of agent work, M = a few days, L = a week or more. "Nothin
 | 15 | Sticky failures per PR [F3, G12] | A failure follows the PR across pushes until the cause changes or repeated re-runs pass | Item 9 and the ledger (item 13) | L | Blocked |
 | 16 | Preflight | Quick checks before proof, failing a branch that missed a related change on `develop` | Ledger (item 13) | M | Blocked |
 | 17 | Queue behaviour of every gate check [G16] | Each gate check also posts the right result on the merge queue's combined commit | Items 9 and 14 | M | Blocked |
-| 18 | Red-team suite nightly [G86] | Re-run every accepted attack each night | PR #555 merged | S | Waits on M0 |
+| 18 | Red-team suite nightly [G86] | Re-run every accepted attack each night | PR #555 merged | S | **Built, partly running** – `Red-Team Nightly` re-runs item 8 each night with a read-only token. Items 1, 2, 4 and 5 wait for the `erfana-gate` App and an owner decision on a CI identity that may push a workflow file; items 3 and 6 stay on the agents' computer ([what each waits for](redteam-suite.md#running-it-nightly-g86)) |
 | 19 | Exit drills | Workflow / test-setting / npm-script edit cannot change the verdict; "broken gate" revert drill [G35]; queue in and out | Items 9, 13, 14 | M | Blocked |
 | 20 | Linux proof in 15 minutes | Measure the proof time and cut it to 15 minutes or less | Items 5 and 6 | S | Blocked |
 

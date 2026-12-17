@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+name: Red-Team Nightly
+
+# Operating model v4, finding G86, M1 build-map item 18: re-run the accepted
+# red-team attacks (scripts/redteam/) once a night on develop. Advisory, never
+# required; its name must not match a required check.
+#
+# Runs only the items a read-only GITHUB_TOKEN can prove (CI_PLAN in
+# scripts/redteam/nightly.mjs). Every other item is listed in the run summary
+# as "not run" with the owner step it waits for, or "laptop only" – the side-
+# branch attacks need an identity that may push a workflow file, which this
+# job deliberately does not hold, and the agent-guard items need the guard
+# installed on the agents' computer. docs/testing/redteam-suite.md has the list.
+#
+# A red run means an item failed or the suite could not run it: an accepted
+# attack may have got through. Items that are not ready yet only warn.
+on:
+  schedule:
+    # 03:41 UTC, off the hour and after E2E Nightly (02:17) to avoid GitHub's scheduler peak.
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  redteam:
+    name: Red-team nightly
+    if: github.repository == 'qodeca/erfana'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Checkout of develop's copy of the suite.
+      contents: read
+      # Item 8 reads the E2E (Linux, xvfb) runs on develop.
+      actions: read
+    steps:
+      # actions/checkout v7.0.1 — pinned to match the other workflows.
+      # Always develop's copy, also for a manual run started from another
+      # branch, so no branch code runs with the token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: develop
+          persist-credentials: false
+          sparse-checkout: scripts/redteam
+      - name: Run the red-team items a read-only token can prove
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/redteam/nightly.mjs --repo "$GITHUB_REPOSITORY" --json "$RUNNER_TEMP/redteam-nightly.json"
+      - name: Upload the results
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: redteam-nightly
+          path: ${{ runner.temp }}/redteam-nightly.json
+          if-no-files-found: warn
+          retention-days: 30
