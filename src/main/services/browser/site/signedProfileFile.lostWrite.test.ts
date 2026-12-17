@@ -253,6 +253,56 @@ describe('a read that commits another file while a save decides (security review
   })
 })
 
+describe('a store that saves again starts from the list it knows is in force', () => {
+  /** One file object across saves, as a store keeps it. */
+  async function loseWith(file: SignedListFile<string>, entries: string[]): Promise<string> {
+    held = true
+    lastHeldBytes = undefined
+    try {
+      await writeSignedList(file, entries)
+    } finally {
+      held = false
+    }
+    if (lastHeldBytes === undefined) throw new Error('the write never reached its rename')
+    return lastHeldBytes
+  }
+
+  it('does not read the file again: a file tampered with after its save decides nothing, and no revoked entry can return', async () => {
+    const file = listFile()
+    await writeSignedList(file, ['a'])
+    const inForce = onDisk()
+    putBack('{ nope')
+    await loseWith(file, ['a', 'b'])
+    // The save only added, from the known list ['a'], so that list may stay in force.
+    putBack(inForce)
+    expect(await read()).toEqual(['a'])
+  })
+
+  it('still commits first when a reader moved the record since the last save (security review LOW, remembered baseline)', async () => {
+    const file = listFile()
+    await writeSignedList(file, ['a'])
+    const granted = await loseWith(listFile(), ['a', 'grant'])
+    putBack(granted)
+    // Another store's read trusts and commits the lost copy; this store still remembers ['a'].
+    expect(await readSignedList(listFile())).toEqual(['a', 'grant'])
+    await loseWith(file, ['a'])
+    putBack(granted)
+    expect(await read()).toEqual([])
+  })
+
+  it('reads the file again after a save that did not land', async () => {
+    const file = listFile()
+    await writeSignedList(file, ['a'])
+    const inForce = onDisk()
+    await loseWith(file, ['a', 'b'])
+    putBack('{ nope')
+    // Unknown again: this lost save, though it only adds, retires the file in force.
+    await loseWith(file, ['a', 'b', 'c'])
+    putBack(inForce)
+    expect(await read()).toEqual([])
+  })
+})
+
 describe('temp files a killed save left behind', () => {
   const folder = (): string => join(root, ...SEGMENTS.slice(0, -1))
   const stale = 'list.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'

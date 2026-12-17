@@ -97,7 +97,28 @@ function signedBody<T>(file: SignedListFile<T>, generation: number, epoch: strin
 export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
   await sweepStaleTemps(file.canonical, file.segments, file.label)
   const found = await readInForce(file)
+  remember(file, found)
   return found === null ? [] : found.entries
+}
+
+/**
+ * Per file object (one per store), the list this process last saw in force:
+ * from its read at open, then from each of its own saves. A generation is
+ * never signed twice, so `baseline` alone fixes the entries – the copy on disk
+ * adds nothing a project script could not change – and a save starts from it
+ * without reading the file again. {@link ProfileGenerations.reserve} still
+ * checks, in its own queued step, that the record says `baseline`: when
+ * anything else moved it, the save commits first.
+ */
+const known = new WeakMap<object, InForce<unknown>>()
+
+function remember<T>(file: SignedListFile<T>, inForce: InForce<T> | null): void {
+  if (inForce === null) known.delete(file)
+  else known.set(file, inForce)
+}
+
+function recalled<T>(file: SignedListFile<T>): InForce<T> | undefined {
+  return known.get(file) as InForce<T> | undefined
 }
 
 /**
@@ -199,16 +220,23 @@ export async function writeSignedList<T>(file: SignedListFile<T>, entries: reado
   try {
     landed = await signAndReplace(file, normalized, options.removes === true)
   } catch (error) {
+    // Unsure what is in force now: the next save reads the file again.
+    remember(file, null)
     logger.warn(`${file.label}: file not written, kept in memory`, { error: redactedLogError(error)?.message ?? String(error) })
     return
   }
-  if (landed === undefined || landed.committed) return
-  try {
-    await file.generations.commit(file.purpose, landed.generation)
-  } catch (error) {
-    // The file is the last one reserved, so the next read still trusts (and commits) it.
-    logger.warn(`${file.label}: file written, its generation not yet recorded`, { error: redactedLogError(error)?.message ?? String(error) })
+  if (landed === undefined) return remember(file, null)
+  if (!landed.committed) {
+    try {
+      await file.generations.commit(file.purpose, landed.generation)
+    } catch (error) {
+      // The file is the last one reserved, so the next read still trusts (and commits) it.
+      remember(file, null)
+      logger.warn(`${file.label}: file written, its generation not yet recorded`, { error: redactedLogError(error)?.message ?? String(error) })
+      return
+    }
   }
+  remember(file, { entries: normalized, baseline: landed.generation })
 }
 
 /**
@@ -235,7 +263,7 @@ async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[],
  */
 async function reserveFor<T>(file: SignedListFile<T>, entries: readonly T[], removes: boolean): Promise<Reservation> {
   if (!file.removalsMustStick) return file.generations.reserve(file.purpose)
-  const inForce = removes ? null : await readInForce(file)
+  const inForce = removes ? null : (recalled(file) ?? (await readInForce(file)))
   if (inForce === null || dropsAny(inForce.entries, entries)) {
     return { generation: await file.generations.next(file.purpose), committed: true }
   }
