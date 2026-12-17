@@ -17,6 +17,16 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+/** Lets every queued promise job run (a macrotask turn). */
+function flush(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0))
+}
+
+/** The promise's value once queued work has run, or `'pending'` – so a request that would wait forever fails fast. */
+async function settledWithin<T>(promise: Promise<T>): Promise<T | 'pending'> {
+  return Promise.race([promise, flush().then(() => 'pending' as const)])
+}
+
 function setup(over: Partial<BrowserStillDeps> = {}) {
   const log: string[] = []
   let shown: (() => void) | null = null
@@ -43,18 +53,34 @@ function setup(over: Partial<BrowserStillDeps> = {}) {
 
 describe('browserStill', () => {
   it('forget drops every holder and the picture at once, and throws away a capture still in flight', async () => {
+    // The in-flight capture belongs to a second page holder, not one under the pick: a pick's picture that covers
+    // the page while a capture is in flight now answers that request (see the reverse-order tests below).
     const pending = deferred<StillResponse>()
     const { still, deps, log } = setup({ capture: vi.fn(() => pending.promise) })
-    const late = still.hold(TAB, 'more')
     expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
+    still.release(TAB, 'pick')
+    const late = still.hold(TAB, 'more')
+    expect(deps.capture).toHaveBeenCalledTimes(1)
     still.forget(TAB)
     expect(still.holds(TAB, 'pick')).toBe(false)
     expect(still.holds(TAB, 'more')).toBe(false)
     expect(log.at(-1)).toBe('image:none')
-    // No return to wait for: the tab is gone.
-    expect(deps.whenShown).not.toHaveBeenCalled()
-    pending.resolve(OK)
+    // The request is answered at once – nothing waits on a capture of a tab that is gone.
     expect(await late).toBe(false)
+    pending.resolve(OK)
+    await flush()
+    expect(log.at(-1)).toBe('image:none')
+    // No return to wait for: the tab is gone (the one call is the pick's release, cancelled by forget).
+    expect(deps.whenShown).toHaveBeenCalledTimes(1)
+  })
+
+  it('forget drops a pick that covers the page together with a holder that shares it', async () => {
+    const { still, log } = setup()
+    expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
+    expect(await still.hold(TAB, 'more')).toBe(true)
+    still.forget(TAB)
+    expect(still.holds(TAB, 'pick')).toBe(false)
+    expect(still.holds(TAB, 'more')).toBe(false)
     expect(log.at(-1)).toBe('image:none')
   })
 
@@ -157,6 +183,65 @@ describe('browserStill', () => {
     frame.resolve()
     expect(await more).toBe(false)
     expect(deps.capture).not.toHaveBeenCalled()
+  })
+
+  describe('reverse order: a capture is in flight when another picture covers the page', () => {
+    // The cover takes the page view out of the window; Linux draws no frames for it, so the capture already asked
+    // for never answers. Waiting on it left the surface (More, the address suggestions, the page menu) shut.
+
+    it("shares the pick's picture that covers the page instead of waiting on its own capture", async () => {
+      const pending = deferred<StillResponse>()
+      const { still, deps, log } = setup({ capture: vi.fn(() => pending.promise) })
+      const more = still.hold(TAB, 'more')
+      expect(deps.capture).toHaveBeenCalledTimes(1)
+      expect(await still.showPick(TAB, 'pick', BITMAP)).toBe(true)
+      // The capture has not answered (and on Linux never will): the request is answered by the cover.
+      expect(await settledWithin(more)).toBe(true)
+      expect(still.holds(TAB, 'more')).toBe(true)
+      // A late answer changes nothing: the pick's picture stays, the page stays covered once.
+      pending.resolve(OK)
+      await flush()
+      expect(log.filter(entry => entry.startsWith('image:'))).toEqual(['image:pick'])
+      expect(log.filter(entry => entry.startsWith('cover:'))).toEqual(['cover:true'])
+      still.release(TAB, 'pick')
+      expect(deps.setCover).not.toHaveBeenCalledWith(PANEL, false)
+      still.release(TAB, 'more')
+      expect(deps.setCover).toHaveBeenLastCalledWith(PANEL, false)
+    })
+
+    it("shares another page holder's picture when its own capture is the one left unanswered", async () => {
+      const never = deferred<StillResponse>()
+      const capture = vi.fn<BrowserStillDeps['capture']>().mockReturnValueOnce(never.promise).mockResolvedValueOnce(OK)
+      const { still, log } = setup({ capture })
+      const suggestions = still.hold(TAB, 'suggestions')
+      const more = still.hold(TAB, 'more')
+      expect(capture).toHaveBeenCalledTimes(2)
+      expect(await more).toBe(true)
+      expect(await settledWithin(suggestions)).toBe(true)
+      expect(log.filter(entry => entry.startsWith('image:'))).toEqual(['image:page'])
+    })
+
+    it('answers false at once when its holder lets go while the capture is in flight', async () => {
+      const pending = deferred<StillResponse>()
+      const { still, deps } = setup({ capture: vi.fn(() => pending.promise) })
+      const held = still.hold(TAB, 'more')
+      still.release(TAB, 'more')
+      expect(await settledWithin(held)).toBe(false)
+      pending.resolve(OK)
+      await flush()
+      expect(deps.setImage).not.toHaveBeenCalledWith(TAB, BITMAP, 'page')
+    })
+
+    it('a holder that let go is not answered by a later cover, and a new hold of the same name takes its own picture', async () => {
+      const first = deferred<StillResponse>()
+      const capture = vi.fn<BrowserStillDeps['capture']>().mockReturnValueOnce(first.promise).mockResolvedValue(OK)
+      const { still } = setup({ capture })
+      const old = still.hold(TAB, 'more')
+      still.release(TAB, 'more')
+      expect(await old).toBe(false)
+      expect(await still.hold(TAB, 'more')).toBe(true)
+      expect(capture).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('answers false and takes nothing for an Erfana page or an unknown tab', async () => {

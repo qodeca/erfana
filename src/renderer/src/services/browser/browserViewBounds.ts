@@ -69,11 +69,19 @@ export interface BrowserViewBounds {
   tabOf: (panelId: string) => string | null
   /** Notified after a view is registered or unregistered. */
   subscribe: (listener: () => void) => () => void
-  /** Main confirmed what it did with a tab's view (its answer to an `ack`). */
-  reportApplied: (tabId: string, visible: boolean) => void
-  /** Hears {@link reportApplied}, for registered tabs only. */
-  onVisibilityApplied: (listener: (tabId: string, visible: boolean) => void) => () => void
+  /**
+   * Main confirmed what it did with a tab's view (its answer to an `ack`). `seq` is the answered push's,
+   * so a listener can tell an answer to an older push from one to a push it is waiting for.
+   */
+  reportApplied: (tabId: string, visible: boolean, seq?: number) => void
+  /** Hears {@link reportApplied}, for registered tabs only; `seq` is passed on when main sent it. */
+  onVisibilityApplied: (listener: AppliedListener) => () => void
+  /** The `seq` the next push will carry: an answer with a `seq` at least this one answers a push sent from now on. */
+  nextSeq: () => number
 }
+
+/** Hears main's answer for a tab: what it applied and, when known, the answered push's `seq`. */
+export type AppliedListener = (tabId: string, visible: boolean, seq?: number) => void
 
 interface ViewEntry {
   panelId: string
@@ -99,12 +107,12 @@ interface ViewEntry {
  */
 export function createBrowserViewBounds(
   send: (request: BoundsRequest) => void,
-  subscribeApplied?: (report: (tabId: string, visible: boolean) => void) => () => void
+  subscribeApplied?: (report: (tabId: string, visible: boolean, seq?: number) => void) => () => void
 ): BrowserViewBounds {
   let upstream: (() => void) | undefined
   const entries = new Map<string, ViewEntry>()
   const listeners = new Set<() => void>()
-  const appliedListeners = new Set<(tabId: string, visible: boolean) => void>()
+  const appliedListeners = new Set<AppliedListener>()
   /** Hear main's answers only while a tab is registered and someone listens. */
   const syncUpstream = (): void => {
     const wanted = subscribeApplied !== undefined && entries.size > 0 && appliedListeners.size > 0
@@ -114,9 +122,12 @@ export function createBrowserViewBounds(
       upstream = undefined
     }
   }
-  const reportApplied = (tabId: string, visible: boolean): void => {
+  const reportApplied = (tabId: string, visible: boolean, seq?: number): void => {
     if (!entries.has(tabId)) return
-    for (const listener of [...appliedListeners]) listener(tabId, visible)
+    for (const listener of [...appliedListeners]) {
+      if (seq === undefined) listener(tabId, visible)
+      else listener(tabId, visible, seq)
+    }
   }
   let nextSeq = 0
 
@@ -184,6 +195,8 @@ export function createBrowserViewBounds(
 
     reportApplied,
 
+    nextSeq: () => nextSeq,
+
     onVisibilityApplied: (listener) => {
       appliedListeners.add(listener)
       syncUpstream()
@@ -198,5 +211,5 @@ export function createBrowserViewBounds(
 /** The production bounds owner, sending through the browser tab gateway. */
 export const browserViewBounds: BrowserViewBounds = createBrowserViewBounds(
   (request) => browserTabGateway.setBounds(request),
-  (report) => browserTabGateway.onBoundsApplied((event) => report(event.tabId, event.visible))
+  (report) => browserTabGateway.onBoundsApplied((event) => report(event.tabId, event.visible, event.seq))
 )

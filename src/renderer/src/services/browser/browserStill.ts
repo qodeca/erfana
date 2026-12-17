@@ -24,7 +24,15 @@
  * Holders are named, so the menu, the suggestions and the pick can overlap;
  * the picture stays while any holds it. A pick's capture replaces a page
  * picture: it is the moment the reviewer picked. A capture still in flight
- * when its holder lets go is thrown away.
+ * when its holder lets go is thrown away, and the request is answered `false`
+ * at once.
+ *
+ * A request never waits on a capture of a page that left the window: the view
+ * is then out of the window, Linux draws no frames for it, and the capture
+ * never answers (#506). A picture that already covers the page, or is on its
+ * way up, is shared instead of taking a new one; and when another picture
+ * covers the page while a request's own capture is in flight, that request
+ * stops waiting and shares the covering picture.
  *
  * Only a live page needs this: an Erfana page is DOM already, so
  * {@link BrowserStill.hold} answers `false` and the caller opens its surface
@@ -33,6 +41,8 @@
  * for any app overlay).
  */
 import type { StillResponse } from '../../../../shared/ipc/browser-tab-pick-schema'
+import { realClock, type Clock } from '../../../../shared/clock'
+import { requestErrorCode, startTimedRequest, type TimedRequest } from '../../../../shared/browser/requestTiming'
 import { useBrowserStillStore, type StillBitmap } from '../../stores/useBrowserStillStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { browserTabGateway } from '../browserTabGateway'
@@ -60,6 +70,8 @@ export interface BrowserStillDeps {
   readonly setCover: (panelId: string, covered: boolean) => void
   /** Calls `done` once main reports `tabId`'s page shown again, or after the timeout; returns a cancel. */
   readonly whenShown: (tabId: string, done: () => void) => () => void
+  /** Times the capture request for its log lines; the real clock when absent. */
+  readonly clock?: Clock
 }
 
 /** The still path of every browser tab in this window. */
@@ -94,6 +106,34 @@ interface TabHold {
   cancelReturn: (() => void) | null
   /** A picture on its way up (shown, the two frames not yet passed); answers whether it covered the page. */
   presenting: Promise<boolean> | null
+  /** Requests whose capture is in flight; woken when a picture covers the page or a holder lets go. */
+  readonly waiters: Set<() => void>
+}
+
+/** How a request whose capture is in flight stopped waiting without the capture. */
+type Overtaken = 'covered' | 'dropped'
+
+/** Wake every request waiting on its capture, so each checks whether it was covered or let go. */
+function wake(hold: TabHold): void {
+  for (const waiter of [...hold.waiters]) waiter()
+}
+
+/**
+ * Resolves once `holder` is let go (`dropped`) or a picture covers the page while it holds (`covered`).
+ * The cancel removes the waiter when the capture answered first.
+ */
+function overtaken(hold: TabHold, holder: string): { readonly promise: Promise<Overtaken>; readonly cancel: () => void } {
+  let waiter: () => void = () => undefined
+  const promise = new Promise<Overtaken>(resolve => {
+    waiter = () => {
+      if (!hold.holders.has(holder)) resolve('dropped')
+      else if (hold.covered) resolve('covered')
+      else return
+      hold.waiters.delete(waiter)
+    }
+  })
+  hold.waiters.add(waiter)
+  return { promise, cancel: () => hold.waiters.delete(waiter) }
 }
 
 /**
@@ -111,11 +151,12 @@ interface TabHold {
  */
 export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
   const tabs = new Map<string, TabHold>()
+  const clock = deps.clock ?? realClock
 
   const entry = (tabId: string): TabHold => {
     let hold = tabs.get(tabId)
     if (hold === undefined) {
-      hold = { holders: new Set(), covered: false, generation: 0, cancelReturn: null, presenting: null }
+      hold = { holders: new Set(), covered: false, generation: 0, cancelReturn: null, presenting: null, waiters: new Set() }
       tabs.set(tabId, hold)
     }
     return hold
@@ -136,6 +177,8 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
       if (hold.generation !== generation || !hold.holders.has(holder)) return false
       deps.setCover(panel.panelId, true)
       hold.covered = true
+      // The page is leaving the window: a request whose own capture is in flight shares this picture instead.
+      wake(hold)
       return true
     })()
     hold.presenting = presenting
@@ -153,6 +196,19 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
   const settled = async (hold: TabHold): Promise<boolean> => {
     while (hold.presenting !== null && !hold.covered) await hold.presenting
     return hold.covered
+  }
+
+  /** Main's picture of the page, logged from request to answer; `null` when the request failed. */
+  const capture = async (tabId: string, timing: TimedRequest): Promise<StillResponse | null> => {
+    try {
+      const answer = await deps.capture(tabId)
+      timing.answered({ outcome: 'error' in answer ? 'refused' : 'still' })
+      return answer
+    } catch (error) {
+      timing.failed(requestErrorCode(error))
+      logger.warn('Browser still image failed', { error: error instanceof Error ? error.message : String(error) })
+      return null
+    }
   }
 
   return {
@@ -174,13 +230,16 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
         if (!hold.holders.has(holder)) return false
       }
       const generation = hold.generation
-      let answer: StillResponse
-      try {
-        answer = await deps.capture(tabId)
-      } catch (error) {
-        logger.warn('Browser still image failed', { error: error instanceof Error ? error.message : String(error) })
-        return false
+      const timing = startTimedRequest('Browser still request', { tabId, holder }, logger, clock)
+      const waiting = overtaken(hold, holder)
+      const answer = await Promise.race([capture(tabId, timing), waiting.promise])
+      waiting.cancel()
+      if (answer === 'covered' || answer === 'dropped') {
+        // Stopped waiting without the capture: it may never answer (the page left the window).
+        timing.answered({ outcome: answer === 'covered' ? 'shared-cover' : 'let-go' })
+        return answer === 'covered'
       }
+      if (answer === null) return false
       if (!hold.holders.has(holder) || hold.generation !== generation) return false
       if ('error' in answer) {
         logger.debug('Browser still image not taken', { reason: answer.error })
@@ -196,16 +255,19 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
 
     release: (tabId, holder) => {
       const hold = tabs.get(tabId)
-      if (hold === undefined || !hold.holders.delete(holder) || hold.holders.size > 0) return
+      if (hold === undefined || !hold.holders.delete(holder)) return
+      wake(hold)
+      if (hold.holders.size > 0) return
       hold.generation++
       hold.covered = false
-      const panel = deps.panelOf(tabId)
-      if (panel !== null) deps.setCover(panel.panelId, false)
       hold.cancelReturn?.()
+      // Wait before lifting the cover: the show it sends must be the one whose answer drops the picture.
       hold.cancelReturn = deps.whenShown(tabId, () => {
         hold.cancelReturn = null
         if (hold.holders.size === 0) deps.setImage(tabId, null, 'page')
       })
+      const panel = deps.panelOf(tabId)
+      if (panel !== null) deps.setCover(panel.panelId, false)
     },
 
     holds: (tabId, holder) => tabs.get(tabId)?.holders.has(holder) ?? false,
@@ -216,6 +278,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
       if (hold !== undefined) {
         hold.holders.clear()
         hold.generation++
+        wake(hold)
         hold.cancelReturn?.()
         hold.cancelReturn = null
       }
@@ -229,8 +292,15 @@ function nextFrame(): Promise<void> {
   return new Promise(resolve => requestAnimationFrame(() => resolve()))
 }
 
-/** Main reports the page back (its answer to the guard's `ack`), or the timeout passes. */
+/**
+ * Main reports the page back (its answer to the guard's `ack`), or the timeout passes.
+ *
+ * Only an answer to a push sent from now on counts: an answer to an older show still in flight (a picture went
+ * up and came down again within one round trip) would drop the picture while the page is still out of the
+ * window, and Erfana's background would show for a moment.
+ */
 function whenShown(tabId: string, done: () => void): () => void {
+  const fromSeq = browserViewBounds.nextSeq()
   let settled = false
   const finish = (): void => {
     if (settled) return
@@ -239,8 +309,8 @@ function whenShown(tabId: string, done: () => void): () => void {
     off()
     done()
   }
-  const off = browserViewBounds.onVisibilityApplied((shownTab, visible) => {
-    if (shownTab === tabId && visible) finish()
+  const off = browserViewBounds.onVisibilityApplied((shownTab, visible, seq) => {
+    if (shownTab === tabId && visible && (seq === undefined || seq >= fromSeq)) finish()
   })
   const timer = setTimeout(finish, STILL_RETURN_TIMEOUT_MS)
   return () => {
