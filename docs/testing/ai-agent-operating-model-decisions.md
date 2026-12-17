@@ -72,5 +72,7 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 66 | Fake gate check before M3 (owner, 15 Dec 2026) | **Half now, rest in M3.** M0 exit-test item 2 passes when a fake `owner-approval` is not accepted; the `proof-verdict` half is tested when that check is built in M3 |
 | 67 | What counts as agent work (owner, 15 Dec 2026) | **Every non-bot PR from the owner account counts**, plus any PR with a session line or the agent label; no session-line commit hook (it would put session IDs in public history) |
 | 68 | Branch rulesets (owner, 15 Dec 2026) | **Claude sets them up** for develop, graph and main with the owner's login, mirroring today's protection and never weaker; classic protection stays in place |
+| 69 | Where proof screenshots live (owner, 15 Dec 2026, check G61) | **GitHub run files.** Kept as workflow artifacts – 30 days for PR proofs, 90 days for `develop` – with their fingerprints and links in the proof record; no screenshot branch, no image repo |
+| 70 | Admin bypass on the `production-signing` environment (owner, 15 Dec 2026) | **Leave it on.** The owner login, which agents use, can skip the environment's reviewer gate; recorded as an accepted risk |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
