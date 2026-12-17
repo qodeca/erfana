@@ -128,6 +128,9 @@ describe('BrowserPicks', () => {
       const recorded: Array<[string, string, string]> = []
       s.picks.cdpSent = (tabId, method, sessionKey) => void recorded.push([tabId, method, sessionKey])
       await held(s)
+      // `Debugger.pause` goes out only in the freeze, after the capture's reads – some of them disk reads on the
+      // thread pool, which no count of event-loop turns waits for – so wait for the freeze itself.
+      await vi.waitFor(() => expect(s.events.some((e) => e.kind === 'frozen')).toBe(true))
       expect(recorded.length).toBeGreaterThan(0)
       expect(recorded.every(([tabId]) => tabId === 'tab-1')).toBe(true)
       expect(recorded.map(([, method, sessionKey]) => `${sessionKey}:${method}`)).toEqual(s.page.cdp.sent.map((c) => `${c.sessionKey}:${c.method}`))

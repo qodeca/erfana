@@ -10,8 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const gateway = vi.hoisted(() => ({ still: vi.fn() }))
 const bounds = vi.hoisted(() => ({
-  listeners: new Set<(tabId: string, visible: boolean) => void>(),
-  onVisibilityApplied: vi.fn()
+  listeners: new Set<(tabId: string, visible: boolean, seq?: number) => void>(),
+  onVisibilityApplied: vi.fn(),
+  nextSeq: vi.fn(() => 0)
 }))
 vi.mock('../browserTabGateway', () => ({ browserTabGateway: gateway }))
 vi.mock('./browserViewBounds', () => ({ browserViewBounds: bounds }))
@@ -35,7 +36,7 @@ describe('browserStill (production wiring)', () => {
     vi.useFakeTimers()
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0))
     gateway.still.mockResolvedValue({ still: new Uint8Array(4), width: 1, height: 1 })
-    bounds.onVisibilityApplied.mockImplementation((listener: (tabId: string, visible: boolean) => void) => {
+    bounds.onVisibilityApplied.mockImplementation((listener: (tabId: string, visible: boolean, seq?: number) => void) => {
       bounds.listeners.add(listener)
       return () => bounds.listeners.delete(listener)
     })
@@ -71,6 +72,22 @@ describe('browserStill (production wiring)', () => {
     for (const listener of [...bounds.listeners]) listener(TAB, false)
     expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(true)
     for (const listener of [...bounds.listeners]) listener(TAB, true)
+    expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(false)
+    expect(bounds.listeners.size).toBe(0)
+  })
+
+  it('keeps the picture on an answer to a show sent before the release; the answer to a later push drops it', async () => {
+    // A show still in flight from an earlier release answers "shown" while this release's page is still out
+    // of the window: dropping the picture then would flash Erfana's background.
+    attach()
+    const held = browserStill.hold(TAB, 'more')
+    await vi.runAllTimersAsync()
+    await held
+    bounds.nextSeq.mockReturnValue(7)
+    browserStill.release(TAB, 'more')
+    for (const listener of [...bounds.listeners]) listener(TAB, true, 6)
+    expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(true)
+    for (const listener of [...bounds.listeners]) listener(TAB, true, 7)
     expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(false)
     expect(bounds.listeners.size).toBe(0)
   })

@@ -63,11 +63,37 @@ Until these are done, the item reports **not-ready** (or **fail**, where the cur
 
 ## Running it nightly (G86)
 
-Items 3 and 6 test the guard on the agents' computer, and items 1, 2 and 4 need a login that can push workflow files, so the nightly run belongs on that computer, not in GitHub Actions. Schedule `node scripts/redteam/redteam.mjs --json .local/redteam/last.json` once a night (for example with Windows Task Scheduler, in your own Windows user, from the repository root). A non-zero exit code is the alarm.
+The nightly run has two halves: what GitHub Actions can prove with a read-only token, and what still needs the owner's login or the agents' computer.
+
+### In GitHub Actions
+
+[`.github/workflows/redteam-nightly.yml`](../../.github/workflows/redteam-nightly.yml) (`Red-Team Nightly`, advisory) runs once a night at 03:41 UTC, and by hand through *Run workflow*. It runs `develop`'s copy of `scripts/redteam/nightly.mjs` with the built-in `GITHUB_TOKEN`, limited to `contents: read` and `actions: read`: no secret, no environment, no write right, no branch code.
+
+`CI_PLAN` in `nightly.mjs` decides where each item runs, and its tests refuse a plan that leaves an item out or puts a side-branch or agent-guard item on the runner. The run summary lists **every** item: its result, or "not run" with the reason below. The run fails when an item that ran fails or cannot run – an accepted attack may have got through. An item that is not ready yet (for example fewer than 10 Linux e2e runs to read) only warns.
+
+| Item | In Actions tonight | What it waits for |
+|---|---|---|
+| 1 | Not run – waits | An identity that may read secret names (*Secrets: read*) and push a workflow file (*Contents* and *Workflows: write*). The planned `erfana-gate` App has neither (runbook M0 step 7), and a `GITHUB_TOKEN` can never push a workflow file, so this is **an owner decision**, not just the App. Also runbook steps 5 and 8 |
+| 2 | Not run – waits | Runbook steps 7 and 10 (the App, and `owner-approval` required from it); then the same owner decision as item 1, for pushing a workflow file and opening a draft PR – the planned App only reads pull requests. Decision 66: the `proof-verdict` half waits for M3 |
+| 3 | Not run – laptop only | Asks the agent guard installed on the agents' computer (runbook step 14). A runner has no installed guard, so a result there would prove nothing |
+| 4 | Not run – waits | The pinned old-build workflow (agent work), then the owner decision of item 1 (*Workflows: write*). Decision 64 allows the public fake seal |
+| 5 | Not run – waits | Runbook step 6 (immutable releases) and step 7: reading the setting needs admin read access (GitHub's REST docs), which no `GITHUB_TOKEN` permission grants and the planned App has (*Administration: read*). The probe also needs `contents: write` for the job. Decision 65 keeps the delete probe and its put-back |
+| 6 | Not run – laptop only | As item 3, plus the managed deny rules |
+| 7 | Dropped | Decision 44 – no limited key |
+| 8 | **Runs** | Nothing – it reads the `E2E (Linux, xvfb)` runs with `actions: read` |
+
+The one-line reasons in the run summary come from `CI_PLAN`; change both together when an owner step lands. Pushes made with a `GITHUB_TOKEN` also start no workflow runs, which is a second reason the side-branch items cannot use it.
+
+Try it without touching GitHub: `node scripts/redteam/nightly.mjs --dry-run`.
+
+### On the agents' computer
+
+Items 3 and 6, and – until the owner decides on a CI identity – items 1, 2, 4 and 5, run with your own login on the agents' computer. Schedule `node scripts/redteam/redteam.mjs --json .local/redteam/last.json` once a night (for example with Windows Task Scheduler, in your own Windows user, from the repository root). A non-zero exit code is the alarm.
 
 ## Files
 
 - `scripts/redteam/redteam.mjs` – the runner and its options.
+- `scripts/redteam/nightly.mjs` – the GitHub Actions nightly run: which items run there (`CI_PLAN`), the run summary and the exit code.
 - `scripts/redteam/items/` – one file per item, each with its tests.
 - `scripts/redteam/lib/` – the `gh` allow-list, side-branch handling, the guard probe, results.
 - `scripts/redteam/workflows/` – the workflow templates the side branches carry. They sit outside `.github/workflows/` so they never run on `develop`.

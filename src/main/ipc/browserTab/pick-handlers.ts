@@ -42,6 +42,8 @@ import type { BrowserTabService } from '../../services/browser/BrowserTabService
 import type { BrowserPicks } from '../../services/browser/pick/BrowserPicks'
 import type { BrowserTabPick } from '../../services/browser/pick/BrowserTabPick'
 import { logger } from '../../services/LoggingService'
+import { mainClock } from '../../utils/mainClock'
+import { requestErrorCode, startTimedRequest } from '../../../shared/browser/requestTiming'
 import { redactedLogError } from '../../utils/redactUserInput'
 import { registerHandle, unregisterHandle } from '../registry'
 import { isTrustedSender as defaultIsTrustedSender } from '../senderValidation'
@@ -128,9 +130,14 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
   registerHandle(C.still, async (event, arg: unknown): Promise<StillResponse> => {
     const tab = acceptTab(C.still, event, StillRequestSchema, arg)?.tab ?? null
     if (tab === null) return { error: REFUSED }
+    // No timeout: a capture of a page out of the window may never answer on Linux; the log names it (#506).
+    const timing = startTimedRequest('Browser still capture', { tabId: tab.id }, logger, mainClock)
     try {
-      return await takeSurfaceStill(tab.contents)
+      const answer = await takeSurfaceStill(tab.contents)
+      timing.answered({ outcome: 'error' in answer ? 'refused' : 'still' })
+      return answer
     } catch (error) {
+      timing.failed(requestErrorCode(error))
       logger.error('Browser tab request failed', redactedLogError(error), { channel: C.still })
       return { error: 'The page could not be captured' }
     }

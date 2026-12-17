@@ -20,6 +20,8 @@ import { useEffect, useState } from 'react'
 import { History, Search } from 'lucide-react'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { logger } from '../../../utils/logger'
+import { realClock } from '../../../../../shared/clock'
+import { requestErrorCode, startTimedRequest } from '../../../../../shared/browser/requestTiming'
 import { suggestionLabel, suggestionOptions, type SuggestionOption } from './addressSuggestions.logic'
 import type { StillSurface } from './useStillSurface'
 
@@ -46,12 +48,16 @@ export function useAddressSuggestions({ text, still }: UseAddressSuggestionsOpti
   useEffect(() => {
     if (text === null) return
     let current = true
+    // The list opens only on this answer; the log names a request that never answers. Counts only, no text.
+    const timing = startTimedRequest('Browser suggestions request', {}, logger, realClock, 'debug')
     browserTabGateway
       .suggest(text.trim())
       .then(found => {
+        timing.answered({ rows: found.rows.length })
         if (current) setMatches(found.rows.map(row => row.url))
       })
       .catch((error: unknown) => {
+        timing.failed(requestErrorCode(error))
         logger.warn('Browser address suggestions failed', { error: error instanceof Error ? error.message : String(error) })
         if (current) setMatches([])
       })

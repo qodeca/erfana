@@ -97,32 +97,42 @@ async function centre(page: BrowserPagePage, selector: string): Promise<{ x: num
   )
 }
 
+/** The event types of `log` that are in `kinds`, in order. */
+const only = (log: TouchLog, kinds: readonly string[]): string[] => log.events.filter((e) => kinds.includes(e.type)).map((e) => e.type)
+const SEQUENCE = ['pointerdown', 'touchstart', 'pointerup', 'pointercancel', 'touchend', 'click']
+/** One whole tap in Chrome's order, as `only(log, SEQUENCE)` reads it. */
+const ONE_TAP = ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click']
+
 /**
- * How long one ready tap waits for its own `touchstart` before another is sent: longer than Chromium's
- * double-tap window, so two ready taps are never one double tap.
+ * How long one ready tap waits for its own whole tap (through its `click`) before another is sent: longer than
+ * Chromium's double-tap window, so two ready taps are never one double tap.
  */
 const TAP_SETTLE_MS = 1_000
 
 /**
  * Wait until the page takes touch input: Chromium drops input that reaches a view before it is ready for hit
  * testing (seen right after a load), and under touch a mouse move reaches nothing, so a tap on the page's own
- * text is sent until the page logs one – no fixed wait decides, a tap only bounds how long it waits for itself. Each tap waits for its own `touchstart` before the
- * next is sent: taps re-sent at the poll's pace (100 ms apart) were a double tap, which zoomed the page to 1.2,
- * so every later point – mapped at the page's own scale – landed above its target (seen on Linux: a hover meant
- * for `#sentinel` reached `#target`). The log is cleared after.
+ * text is sent until the page logs one – no fixed wait decides, a tap only bounds how long it waits for itself.
+ * Each tap waits for its own tap before the next is sent: taps re-sent at the poll's pace (100 ms apart) were a
+ * double tap, which zoomed the page to 1.2, so every later point – mapped at the page's own scale – landed above
+ * its target (seen on Linux: a hover meant for `#sentinel` reached `#target`).
+ *
+ * The wait is for the tap's `click`, not its `touchstart`: the click comes last, after the release, so a wait
+ * that ended at the `touchstart` cleared the log while the click was still on its way, and it then landed ahead
+ * of the test's own tap (seen on Linux: `click, pointerdown, touchstart, …`). Each attempt starts from a cleared
+ * log and needs exactly one whole tap, so an earlier attempt's late events cannot pass for this one's; input
+ * reaches the page in order, so once this tap's click is logged nothing earlier is still pending. The log is
+ * cleared after.
  */
 async function waitForTouchReady(app: ElectronApplication, page: BrowserPagePage): Promise<void> {
   await expect(async () => {
+    await clearLog(page)
     await tap(app, page, { x: 5, y: 5 })
-    await expect.poll(async () => (await touchLog(page)).events.some((e) => e.type === 'touchstart'), { timeout: TAP_SETTLE_MS }).toBe(true)
+    await expect.poll(async () => only(await touchLog(page), SEQUENCE), { timeout: TAP_SETTLE_MS }).toEqual(ONE_TAP)
   }, 'page takes touch input').toPass({ timeout: WAIT_MS })
   expect(await page.eval<number>('visualViewport.scale'), 'the ready taps did not zoom the page').toBe(1)
   await clearLog(page)
 }
-
-/** The event types of `log` that are in `kinds`, in order. */
-const only = (log: TouchLog, kinds: readonly string[]): string[] => log.events.filter((e) => kinds.includes(e.type)).map((e) => e.type)
-const SEQUENCE = ['pointerdown', 'touchstart', 'pointerup', 'pointercancel', 'touchend', 'click']
 
 test.describe('#499 touch and pick at Phone and Tablet', () => {
   test('touch: a click is a tap in Chrome’s order; no hover without a button; the wheel scrolls; typing is unchanged', async ({ browserTabs, browserServers }) => {

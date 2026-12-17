@@ -561,6 +561,12 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await send.panel.dismissHostRows()
     // The pointer rests on the page, so the strip row below arms the click guard (S-29) – a known moment to pass it.
     await (await send.pick.driver()).move(4, 4)
+    const tabId = await send.panel.tabId()
+    const guardUntil = async (): Promise<number> =>
+      (await mainHook<{ clickGuardUntil: number }>(send.app, 'browserInput', 'routingState', tabId)).clickGuardUntil
+    // On Linux the "No keyring" row's going armed a guard already, which dismissHostRows passed: only a guard
+    // later than that one is the strip row's.
+    const guardBefore = await guardUntil()
     // The page opens pop-ups without user activation: the strip prompt shows above the page. Before the pick,
     // because every confirm freezes the page under the menu (ADR 0008, amended 2026-12-13) – a frozen page runs
     // no script.
@@ -570,10 +576,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     // The row moved the page under the pointer: confirms are dropped for the click guard's span (S-29). Main arms
     // the guard when the page view moves, which can land after the row is drawn: wait for it, then pass it, or a
     // guard armed after the pass would drop the Return below on main's test clock.
-    const tabId = await send.panel.tabId()
-    await expect
-      .poll(async () => (await mainHook<{ clickGuardUntil: number }>(send.app, 'browserInput', 'routingState', tabId)).clickGuardUntil, { timeout: SEND_WAIT_MS })
-      .toBeGreaterThan(0)
+    await expect.poll(guardUntil, { timeout: SEND_WAIT_MS, message: "the strip row's click guard" }).toBeGreaterThan(guardBefore)
     await send.passClickGuard()
     await pickAtAnyWidth(send, 'h1', 'h1 ')
     await expect(row).toBeVisible()

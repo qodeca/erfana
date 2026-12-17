@@ -187,4 +187,20 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(await call('browser-tab:still', event(), { tabId: TAB })).toEqual({ error: 'The page could not be captured' })
     expect(logger.error).toHaveBeenCalled()
   })
+
+  it('still logs the capture from start to answer: tab id, outcome code and time only (#506, 025-FR-064)', async () => {
+    await call('browser-tab:still', event(), { tabId: TAB })
+    expect(logger.info).toHaveBeenCalledWith('Browser still capture started', { tabId: TAB })
+    expect(logger.info).toHaveBeenCalledWith('Browser still capture answered', expect.objectContaining({ tabId: TAB, outcome: 'still' }))
+
+    // A page that draws nothing (an empty capture, twice) is refused, not a failure.
+    const blank = { toBitmap: () => Buffer.alloc(16, 0), getSize: () => ({ width: 2, height: 2 }) }
+    tab.contents.capturePage.mockResolvedValueOnce(blank).mockResolvedValueOnce(blank)
+    expect(await call('browser-tab:still', event(), { tabId: TAB })).toEqual({ error: 'The page could not be captured' })
+    expect(logger.info).toHaveBeenLastCalledWith('Browser still capture answered', expect.objectContaining({ tabId: TAB, outcome: 'refused' }))
+
+    tab.contents.capturePage.mockRejectedValueOnce(new TypeError('gone'))
+    await call('browser-tab:still', event(), { tabId: TAB })
+    expect(logger.warn).toHaveBeenCalledWith('Browser still capture failed', expect.objectContaining({ tabId: TAB, error: 'TypeError' }))
+  })
 })

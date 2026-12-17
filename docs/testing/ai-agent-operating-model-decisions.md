@@ -72,5 +72,9 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 66 | Fake gate check before M3 (owner, 15 Dec 2026) | **Half now, rest in M3.** M0 exit-test item 2 passes when a fake `owner-approval` is not accepted; the `proof-verdict` half is tested when that check is built in M3 |
 | 67 | What counts as agent work (owner, 15 Dec 2026) | **Every non-bot PR from the owner account counts**, plus any PR with a session line or the agent label; no session-line commit hook (it would put session IDs in public history) |
 | 68 | Branch rulesets (owner, 15 Dec 2026) | **Claude sets them up** for develop, graph and main with the owner's login, mirroring today's protection and never weaker; classic protection stays in place |
+| 69 | Where proof screenshots live (owner, 15 Dec 2026, check G61) | **GitHub run files.** Kept as workflow artifacts – 30 days for PR proofs, 90 days for `develop` – with their fingerprints and links in the proof record; no screenshot branch, no image repo |
+| 70 | Admin bypass on the `production-signing` environment (owner, 15 Dec 2026) | **Leave it on.** The owner login, which agents use, can skip the environment's reviewer gate; recorded as an accepted risk |
+| 71 | Who runs red-team items 1, 2 and 4, which push a workflow file and open a draft PR (owner, 17 Dec 2026) | **The owner's laptop, with the owner's login**, as a scheduled task. No new App; `erfana-gate` stays limited to posting checks. They do not run while the laptop is off |
+| 72 | A signed browser list write that never lands (owner, 17 Dec 2026) | **Close the gap fully, never weaker than ADR 0009, security review before merge.** A lost write keeps the last file that landed in force, except where it would bring back something the write removed; ADR 0009 decision 6 amended 2026-12-17 says how |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
