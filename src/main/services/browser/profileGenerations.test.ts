@@ -167,6 +167,18 @@ describe('profileGenerations', () => {
     await expect(generations.commit('../escape', 1)).rejects.toThrow(TypeError)
   })
 
+  it('a late commit of an older reservation changes nothing once a newer one is reserved (N3)', async () => {
+    const generations = profileGenerations(home, PROJECT)
+    await generations.next(TRUST)
+    await generations.reserve(TRUST)
+    await generations.reserve(TRUST)
+    await generations.commit(TRUST, 2)
+    expect(await generations.current(TRUST)).toBe(1)
+    expect(await generations.admit(TRUST, 2)).toBe(false)
+    await generations.commit(TRUST, 3)
+    expect(await generations.current(TRUST)).toBe(3)
+  })
+
   it('commit refuses when the record has gone: the file was signed under its epoch', async () => {
     const generations = profileGenerations(home, PROJECT)
     await generations.reserve(TRUST)

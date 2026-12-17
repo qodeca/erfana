@@ -125,7 +125,9 @@ export interface ProfileGenerations {
   reserve(kind: string, expect?: { readonly committed: number | null }): Promise<Reservation>
   /**
    * Record that the file of `kind` signed with `generation` is on disk: it
-   * becomes the committed generation, unless that is already at or past it.
+   * becomes the committed generation only while it is still the last one
+   * reserved. A late commit of an older reservation (a newer save reserved
+   * since) changes nothing, so it can never make an older list trusted.
    *
    * @throws TypeError for a bad kind; RangeError when `generation` was never
    *   reserved; an Error when the record is gone (the file was signed under
@@ -221,7 +223,7 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
         const state = await readRecord(path, canonical)
         if (state.epoch === null) throw new Error('The home generation record went before the file was committed')
         if (generation > (state.reserved[kind] ?? 0)) throw new RangeError('Generation was never reserved')
-        if (generation <= (state.generations[kind] ?? 0)) return
+        if (generation !== state.reserved[kind] || generation === state.generations[kind]) return
         await writeRecord(path, canonical, { epoch: state.epoch, reserved: state.reserved, generations: { ...state.generations, [kind]: generation } })
       }),
     admit: (kind, generation) =>

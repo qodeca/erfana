@@ -267,6 +267,16 @@ describe('temp files a killed save left behind', () => {
     expect(logger.info).toHaveBeenCalledWith('Browser test list: removed temp files a stopped save left behind', { count: 1 })
   })
 
+  it('keeps sweeping past an entry it cannot remove (a folder planted under a temp name, N1)', async () => {
+    await writeSignedList(listFile(), ['a'])
+    const planted = 'list.json.00000000-0000-4000-8000-000000000000.tmp'
+    mkdirSync(join(folder(), planted))
+    writeFileSync(join(folder(), stale), onDisk())
+    expect(await read()).toEqual(['a'])
+    expect(readdirSync(folder()).sort()).toEqual(['list.json', planted])
+    expect(logger.warn).toHaveBeenCalledWith('Browser test list: a leftover temp file not removed', expect.any(Object))
+  })
+
   it("never removes the temp file of this process's save in flight", async () => {
     beforeRename = async () => {
       await read()

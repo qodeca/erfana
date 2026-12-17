@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Erfana's signed list files in `profile/Erfana/` – `trust.json`,
- * `credentials.json` and `permissions.json` (spec 025, ADR 0009 decisions 6
- * and 7).
+ * `credentials.json`, `permissions.json`, `popups.json`, `history.json` and
+ * `zoom.json` (spec 025, ADR 0009 decisions 6 and 7; owner decision 72).
+ * History falls back to an unsigned file without a signing key
+ * (`../page/plainProfileFile.ts`); `notices.json` is never signed.
  *
  * A file is `{ version, generation, entries, hmac }`. The HMAC (purpose-bound,
  * `utils/lockHmac.ts`) covers the version, the **kind** (the purpose), the

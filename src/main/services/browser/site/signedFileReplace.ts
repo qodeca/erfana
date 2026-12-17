@@ -60,8 +60,17 @@ export async function sweepStaleTemps(canonical: string, segments: readonly stri
       .filter((entry) => pattern.test(entry))
       .map((entry) => join(canonical, ...folder, entry))
       .filter((path) => !inFlight.has(path))
-    for (const path of stale) await unlink(path)
-    if (stale.length > 0) logger.info(`${label}: removed temp files a stopped save left behind`, { count: stale.length })
+    let removed = 0
+    for (const path of stale) {
+      // One entry that cannot go (a folder planted under such a name) must not keep the rest.
+      try {
+        await unlink(path)
+        removed++
+      } catch (error) {
+        logger.warn(`${label}: a leftover temp file not removed`, { error: redactedLogError(error)?.message ?? String(error) })
+      }
+    }
+    if (removed > 0) logger.info(`${label}: removed temp files a stopped save left behind`, { count: removed })
   } catch (error) {
     logger.warn(`${label}: leftover temp files not removed`, { error: redactedLogError(error)?.message ?? String(error) })
   }
