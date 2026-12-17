@@ -128,7 +128,7 @@ export class BrowserCredentialStore {
     } catch {
       logger.warn('Browser saved sign-ins: an entry no longer decrypts, dropped')
       this.saved.delete(text)
-      void this.persist()
+      void this.persist(true)
       return undefined
     }
   }
@@ -151,30 +151,34 @@ export class BrowserCredentialStore {
       logger.warn('Browser saved sign-ins: encryption failed, not saved', { error: String(error) })
       return Promise.resolve()
     }
-    this.saved.delete(text)
+    const replaced = this.saved.delete(text)
     this.saved.set(text, { scheme: key.scheme, host: key.host.toLowerCase(), port: key.port, realm: key.realm, secret })
-    this.trim(this.saved)
-    return this.persist()
+    const dropped = this.trim(this.saved)
+    return this.persist(replaced || dropped)
   }
 
   /** Forget every saved sign-in (Clear browsing data, 025-FR-023). Never rejects. */
   clear(): Promise<void> {
     this.saved.clear()
     this.memory.clear()
-    return this.persist()
+    return this.persist(true)
   }
 
   size(): number {
     return this.persistence === 'saved' ? this.saved.size : this.memory.size
   }
 
-  private trim(map: Map<string, unknown>): void {
-    while (map.size > MAX_SAVED_CREDENTIALS) map.delete(map.keys().next().value as string)
+  /** Drop the oldest entries past the cap; whether any went. */
+  private trim(map: Map<string, unknown>): boolean {
+    let dropped = false
+    while (map.size > MAX_SAVED_CREDENTIALS) dropped = map.delete(map.keys().next().value as string) || dropped
+    return dropped
   }
 
-  private persist(): Promise<void> {
+  /** `removes`: the change dropped or replaced an entry, so a lost save must not leave the old file in force. */
+  private persist(removes: boolean): Promise<void> {
     if (this.persistence === 'session') return Promise.resolve()
-    return this.writer.persist(() => writeSignedList(this.file, [...this.saved.values()]))
+    return this.writer.persist(() => writeSignedList(this.file, [...this.saved.values()], { removes }))
   }
 }
 

@@ -95,29 +95,33 @@ export class BrowserCertificateStore {
   /** Save an exception for 7 days from now. Memory changes at once; resolves when written. */
   add(host: string, fingerprint: string): Promise<void> {
     const key = keyOf(host, fingerprint)
-    this.exceptions.delete(key)
+    // A renewed exception replaces the old entry (a new expiry).
+    let removes = this.exceptions.delete(key)
     this.exceptions.set(key, { host: host.toLowerCase(), fingerprint, expiresAt: this.clock.now() + CERTIFICATE_EXCEPTION_MS })
     while (this.exceptions.size > MAX_CERTIFICATE_EXCEPTIONS) {
       this.exceptions.delete(this.exceptions.keys().next().value as string)
+      removes = true
     }
-    return this.persist()
+    return this.persist(removes)
   }
 
   /** Forget every exception (Clear browsing data, 025-FR-023). Never rejects. */
   clear(): Promise<void> {
     this.exceptions.clear()
-    return this.persist()
+    return this.persist(true)
   }
 
   size(): number {
     return this.exceptions.size
   }
 
-  private persist(): Promise<void> {
+  /** `removes`: the change dropped or replaced an entry, so a lost save must not leave the old file in force. */
+  private persist(removes: boolean): Promise<void> {
     if (this.persistence === 'session') return Promise.resolve()
     return this.writer.persist(() => {
       const now = this.clock.now()
-      return writeSignedList(this.file, [...this.exceptions.values()].filter((e) => e.expiresAt > now))
+      // An expired entry dropped here is a removal too; the file comparison in writeSignedList sees it.
+      return writeSignedList(this.file, [...this.exceptions.values()].filter((e) => e.expiresAt > now), { removes })
     })
   }
 }

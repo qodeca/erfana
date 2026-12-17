@@ -58,7 +58,7 @@ beforeEach(() => {
     current: async () => generation,
     epoch: async () => (generation === undefined ? undefined : epoch),
     next: take,
-    reserve: take,
+    reserve: async () => ({ generation: await take(), committed: false }),
     commit: async () => undefined,
     admit: async (_kind, g) => g === generation
   }

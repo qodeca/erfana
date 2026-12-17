@@ -79,24 +79,27 @@ export class PopupExceptionStore {
   add(origin: string): Promise<void> {
     this.origins.delete(origin)
     this.origins.add(origin)
+    let removes = false
     while (this.origins.size > MAX_POPUP_EXCEPTIONS) {
       this.origins.delete(this.origins.values().next().value as string)
+      removes = true
     }
-    return this.persist()
+    return this.persist(removes)
   }
 
   /** Forget every exception (Clear browsing data, Forget – 025-FR-023). Never rejects. */
   clear(): Promise<void> {
     this.origins.clear()
-    return this.persist()
+    return this.persist(true)
   }
 
   size(): number {
     return this.origins.size
   }
 
-  private persist(): Promise<void> {
+  /** `removes`: the change dropped or replaced an entry, so a lost save must not leave the old file in force. */
+  private persist(removes: boolean): Promise<void> {
     if (this.persistence === 'session') return Promise.resolve()
-    return this.writer.persist(() => writeSignedList(this.file, [...this.origins].map((origin) => ({ origin }))))
+    return this.writer.persist(() => writeSignedList(this.file, [...this.origins].map((origin) => ({ origin })), { removes }))
   }
 }

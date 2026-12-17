@@ -34,20 +34,24 @@
  * - **Order of a write** is the writer's choice (`site/signedProfileFile.ts`):
  *   {@link ProfileGenerations.reserve}, land the file, then
  *   {@link ProfileGenerations.commit} keeps the old file in force when the
- *   file never lands; {@link ProfileGenerations.next} commits in the same
- *   record write as it reserves, so from then on the old file is refused
- *   whether or not the new one lands.
+ *   file never lands – and `reserve` falls back to committing at once when
+ *   the record moved since the writer looked; {@link ProfileGenerations.next}
+ *   commits in the same record write as it reserves, so from then on the old
+ *   file is refused whether or not the new one lands.
  * - **Version 1** records (one number per kind) read as committed = reserved.
  *   A build that knows only version 1 reads a version 2 record as malformed:
  *   it restarts under a new epoch, so it can never hand out a reserved
  *   generation again.
+ * - **Never through a link.** The record is read only when its name is a
+ *   plain file, and replaced by a rename (`atomicReplaceJSON`), never written
+ *   in place: a link at the name fails every read and write (fail closed).
  * - Never logs a path.
  */
 import { randomBytes } from 'node:crypto'
-import { mkdir, readFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
-import { atomicWriteJSON } from '../../utils/atomicWrite'
+import { atomicReplaceJSON } from '../../utils/atomicWrite'
 import { redactedLogError } from '../../utils/redactUserInput'
 import { logger } from '../LoggingService'
 import { homeMarkerPath } from './browserProfileMarker'
@@ -106,13 +110,19 @@ export interface ProfileGenerations {
    */
   next(kind: string): Promise<number>
   /**
-   * Reserve the next generation of `kind` without committing it: the file in
-   * force stays trusted until {@link commit} (or a read that {@link admit}s
-   * the new file). The generation is never handed out again.
+   * Reserve the next generation of `kind`, never handed out again. Without
+   * `expect`, or while the kind's record is still what `expect` names, it is
+   * reserved only: the file in force stays trusted until {@link commit} (or a
+   * read that {@link admit}s the new file). Otherwise – the record moved since
+   * the caller looked – it is also committed, in the same record write, as
+   * {@link next} does. Deciding inside the one queued step means no read can
+   * commit another file between the caller's check and the reservation.
    *
+   * @param expect.committed the generation the caller found in force, or
+   *   `null` for "nothing": no generation of the kind committed or reserved
    * @throws as {@link next}
    */
-  reserve(kind: string): Promise<number>
+  reserve(kind: string, expect?: { readonly committed: number | null }): Promise<Reservation>
   /**
    * Record that the file of `kind` signed with `generation` is on disk: it
    * becomes the committed generation, unless that is already at or past it.
@@ -137,6 +147,18 @@ export interface ProfileGenerations {
    * before the first write (or when the record is unreadable). Never rejects.
    */
   epoch(): Promise<string | undefined>
+}
+
+/** A reserved generation, and whether it was committed in the same step. */
+export interface Reservation {
+  readonly generation: number
+  readonly committed: boolean
+}
+
+/** Whether `state` still holds what the caller expected of `kind`. */
+function unchanged(state: RecordState, kind: string, expect: { readonly committed: number | null }): boolean {
+  if (expect.committed === null) return state.generations[kind] === undefined && state.reserved[kind] === undefined
+  return state.epoch !== null && state.generations[kind] === expect.committed
 }
 
 /** `~/.erfana/browser-profiles/<sha-256 hex of the canonical path>.generations.json`. */
@@ -167,9 +189,10 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
   const path = homeGenerationsPath(homeDir, canonical)
   const checked = <T>(kind: string, task: () => Promise<T>): Promise<T> =>
     KIND_PATTERN.test(kind) ? serialised(path, task) : Promise.reject(new TypeError('Not a profile file kind'))
-  const take = (kind: string, alsoCommit: boolean): Promise<number> =>
+  const take = (kind: string, commitUnless: (state: RecordState) => boolean): Promise<Reservation> =>
     checked(kind, async () => {
       const state = await readRecord(path, canonical)
+      const alsoCommit = !commitUnless(state)
       const generation = (state.reserved[kind] ?? 0) + 1
       await writeRecord(path, canonical, {
         // A new record gets a new epoch: files signed under the last one never verify again.
@@ -177,7 +200,7 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
         generations: alsoCommit ? { ...state.generations, [kind]: generation } : state.generations,
         reserved: { ...state.reserved, [kind]: generation }
       })
-      return generation
+      return { generation, committed: alsoCommit }
     })
   return {
     current: (kind) =>
@@ -191,8 +214,8 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
           return undefined
         }
       }),
-    next: (kind) => take(kind, true),
-    reserve: (kind) => take(kind, false),
+    next: async (kind) => (await take(kind, () => false)).generation,
+    reserve: (kind, expect) => take(kind, (state) => expect === undefined || unchanged(state, kind, expect)),
     commit: (kind, generation) =>
       checked(kind, async () => {
         const state = await readRecord(path, canonical)
@@ -226,7 +249,7 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
 /** Persist `state` as the version 2 record of `canonical`, creating the home folder owner-only. */
 async function writeRecord(path: string, canonical: string, state: RecordState & { epoch: string }): Promise<void> {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 })
-  await atomicWriteJSON(path, {
+  await atomicReplaceJSON(path, {
     version: RECORD_VERSION,
     project: canonical,
     epoch: state.epoch,
@@ -240,11 +263,14 @@ async function writeRecord(path: string, canonical: string, state: RecordState &
  * record is missing, malformed, too large, names another project, or has a
  * kind whose reserved generation is missing or below its committed one.
  *
- * @throws the file-system error of any other failed read
+ * @throws an Error when the name is a link or anything but a plain file (never
+ *   followed: the caller trusts nothing and writes nothing), and the
+ *   file-system error of any other failed read
  */
 async function readRecord(path: string, canonical: string): Promise<RecordState> {
   let text: string
   try {
+    if (!(await lstat(path)).isFile()) throw new Error('The home generation record is not a plain file')
     text = await readFile(path, 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return EMPTY

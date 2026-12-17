@@ -13,7 +13,7 @@
  * Everything else – the generation record included – is the real fs on temp
  * directories.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -44,6 +44,8 @@ let target: string
 let held: boolean
 /** The signed bytes of the last write that was held off, read from its temp file. */
 let lastHeldBytes: string | undefined
+/** Runs once, just before the next rename onto the list file. */
+let beforeRename: (() => Promise<void>) | undefined
 
 function listFile(removalsMustStick = true, generations: ProfileGenerations = profileGenerations(home, root)): SignedListFile<string> {
   return {
@@ -64,12 +66,18 @@ const read = (): Promise<string[]> => readSignedList(listFile())
 const onDisk = (): string => readFileSync(target, 'utf8')
 const putBack = (bytes: string): void => writeFileSync(target, bytes)
 
+interface LoseOptions {
+  readonly mustStick?: boolean
+  readonly removes?: boolean
+  readonly generations?: ProfileGenerations
+}
+
 /** Write `entries` while the target stays held past every retry; resolves with the signed bytes that never landed. */
-async function lose(entries: string[], removalsMustStick = true): Promise<string> {
+async function lose(entries: string[], { mustStick = true, removes = false, generations }: LoseOptions = {}): Promise<string> {
   held = true
   lastHeldBytes = undefined
   try {
-    await writeSignedList(listFile(removalsMustStick), entries)
+    await writeSignedList(listFile(mustStick, generations), entries, { removes })
   } finally {
     held = false
   }
@@ -83,7 +91,13 @@ beforeEach(() => {
   home = tempHome()
   target = join(root, ...SEGMENTS)
   held = false
+  beforeRename = undefined
   hooks.rename.mockImplementation(async (from: string, to: string) => {
+    if (to === target && beforeRename) {
+      const run = beforeRename
+      beforeRename = undefined
+      await run()
+    }
     if (held && to === target) {
       lastHeldBytes = readFileSync(from, 'utf8')
       throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' })
@@ -100,13 +114,13 @@ afterEach(() => {
 describe('a signed list write that never lands', () => {
   it.each([true, false])('keeps the last file that landed in force when the lost write only added (removals must stick: %s)', async (mustStick) => {
     await writeSignedList(listFile(mustStick), ['a'])
-    await lose(['a', 'b'], mustStick)
+    await lose(['a', 'b'], { mustStick })
     expect(await read()).toEqual(['a'])
   })
 
   it('keeps the old file in force when a lost write changed an entry of a list whose removals need not stick (a zoom level)', async () => {
     await writeSignedList(listFile(false), ['a'])
-    await lose(['b'], false)
+    await lose(['b'], { mustStick: false })
     expect(await read()).toEqual(['a'])
   })
 
@@ -177,5 +191,87 @@ describe('a signed list write that never lands', () => {
     expect(await read()).toEqual([])
     putBack(inForce)
     expect(await read()).toEqual([])
+  })
+})
+
+/** The trusted file (`['grant', 'b']`, generation 2) and an older signed copy (`['grant']`, generation 1). */
+async function trustedAndOlder(): Promise<{ trusted: string; older: string }> {
+  await writeSignedList(listFile(), ['grant'])
+  const older = onDisk()
+  await writeSignedList(listFile(), ['grant', 'b'])
+  return { trusted: onDisk(), older }
+}
+
+describe('a removing save after the file in force was hidden (security review HIGH)', () => {
+  const hide: Record<string, (copies: { trusted: string; older: string }) => void> = {
+    missing: () => rmSync(target),
+    oversized: () => putBack('x'.repeat(5000)),
+    malformed: () => putBack('{ nope'),
+    'wrongly signed': ({ trusted }) => putBack(trusted.replace(/"hmac":"[0-9a-f]{64}"/, `"hmac":"${'0'.repeat(64)}"`)),
+    'an older copy': ({ older }) => putBack(older)
+  }
+
+  it.each(Object.keys(hide))('file %s, then a lost save that drops the grant: the trusted copy put back is refused', async (way) => {
+    const copies = await trustedAndOlder()
+    hide[way](copies)
+    await lose(['b'])
+    putBack(copies.trusted)
+    expect(await read()).toEqual([])
+  })
+
+  it('a save flagged as a removal retires the file in force even when the new list keeps all of it', async () => {
+    await writeSignedList(listFile(), ['a'])
+    const inForce = onDisk()
+    await lose(['a', 'b'], { removes: true })
+    putBack(inForce)
+    expect(await read()).toEqual([])
+  })
+
+  it('the first save ever, of a project with nothing on record, keeps nothing to refuse and lands', async () => {
+    await writeSignedList(listFile(), ['a'])
+    expect(await read()).toEqual(['a'])
+  })
+})
+
+describe('a read that commits another file while a save decides (security review LOW)', () => {
+  it('the save commits at once when the record moved after its check, so the copy holding the revoked entry is refused', async () => {
+    await writeSignedList(listFile(), ['a'])
+    const granted = await lose(['a', 'grant'])
+    const real = profileGenerations(home, root)
+    // Between the save's check (file in force ['a'], add-only) and its reservation, a script puts the lost copy back and a reader commits it.
+    const racing: ProfileGenerations = {
+      ...real,
+      reserve: async (...args) => {
+        putBack(granted)
+        expect(await read()).toEqual(['a', 'grant'])
+        return real.reserve(...args)
+      }
+    }
+    await lose(['a'], { generations: racing })
+    putBack(granted)
+    expect(await read()).toEqual([])
+  })
+})
+
+describe('temp files a killed save left behind', () => {
+  const folder = (): string => join(root, ...SEGMENTS.slice(0, -1))
+  const stale = 'list.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'
+
+  it('are removed when a store opens; other names are kept', async () => {
+    await writeSignedList(listFile(), ['a'])
+    writeFileSync(join(folder(), stale), onDisk())
+    writeFileSync(join(folder(), 'list.json.tmp'), 'x')
+    writeFileSync(join(folder(), 'other.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'), 'x')
+    expect(await read()).toEqual(['a'])
+    expect(readdirSync(folder()).sort()).toEqual(['list.json', 'list.json.tmp', 'other.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'])
+    expect(logger.info).toHaveBeenCalledWith('Browser test list: removed temp files a stopped save left behind', { count: 1 })
+  })
+
+  it("never removes the temp file of this process's save in flight", async () => {
+    beforeRename = async () => {
+      await read()
+    }
+    await writeSignedList(listFile(), ['a'])
+    expect(await read()).toEqual(['a'])
   })
 })

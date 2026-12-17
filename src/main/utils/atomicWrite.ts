@@ -390,3 +390,29 @@ export async function removeIfExists(filePath: string): Promise<boolean> {
     throw error
   }
 }
+
+/**
+ * {@link atomicWriteJSON} without the link exception, for a file whose name
+ * must never lead elsewhere (a trust anchor). Always an exclusive owner-only
+ * temp file, fsynced, renamed over the target – a rename replaces whatever is
+ * at the name, it never writes through it.
+ *
+ * @throws Error when the name is a symbolic link or anything but a plain file
+ *   (nothing is written); the error of a failed write or rename (the temp
+ *   file is cleaned up)
+ */
+export async function atomicReplaceJSON<T>(filePath: string, content: T): Promise<void> {
+  try {
+    if (!(await lstat(filePath)).isFile()) throw new Error('Refusing to replace a link or a non-file')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+  const tempPath = join(dirname(filePath), `.${randomUUID()}.tmp`)
+  try {
+    await writeFile(tempPath, JSON.stringify(content), { encoding: 'utf8', mode: 0o600, flag: 'wx', flush: true })
+    await renameWithRetry(tempPath, filePath)
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined)
+    throw error
+  }
+}

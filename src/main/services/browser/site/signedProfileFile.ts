@@ -18,13 +18,18 @@
  *   of the same project put back, a lost write's copy that is neither, or any
  *   file when the home record has no generation for the kind, is refused.
  * - **A lost write keeps the file in force** – the rename fails past every
- *   retry, or the process is killed – unless that could bring back something
- *   the write removed. A write reserves its generation, lands the file, then
- *   commits it. Where {@link SignedListFile.removalsMustStick} and the new
- *   list drops or changes an entry of the file in force (or that file cannot
- *   be read), it commits before the rename instead, as every write did
- *   before: the old file is refused at once, and a lost write leaves no list
- *   until the next one lands.
+ *   retry, or the process is killed – only when that cannot bring back
+ *   anything the write removed. Such a write reserves its generation, lands
+ *   the file, then commits it. Where {@link SignedListFile.removalsMustStick}
+ *   it does so only when the file in force is *known*: a file this read
+ *   trusted (admitted at generation g) whose every entry the new list keeps,
+ *   or no file at all with nothing ever recorded for the kind – and the
+ *   caller did not flag the save as a removal, and the record still says g
+ *   (or nothing) at the moment of reserving. Anything else – a missing file
+ *   with a generation on record, one too large, malformed, wrongly signed or
+ *   older, an unreadable file or record – is unknown, and the write commits
+ *   before the rename, in the same record write that reserves: the old file
+ *   is refused at once, and a lost write leaves no list until the next lands.
  * - **Untrusted input.** The project folder is writable by the agent and by a
  *   cloned repository: a file that is too large, does not parse, does not
  *   match its schema (a version 1 file included), whose signature does not
@@ -32,19 +37,18 @@
  *   in it is used – logged (event only, never content or path) and replaced
  *   by the next write.
  * - **Never through a link.** Read without following a link
- *   (`readFileNoFollow`), replaced by a rename of a fresh exclusive temp file,
- *   so a link planted at the name is replaced, never written through.
+ *   (`readFileNoFollow`), replaced by a rename of a fresh exclusive temp file
+ *   (`signedFileReplace.ts`), so a link planted at the name is replaced, never
+ *   written through. Leftover temp files of killed saves are removed when a
+ *   store opens (its first {@link readSignedList}).
  */
-import { randomUUID } from 'node:crypto'
-import { unlink } from 'node:fs/promises'
-import { join } from 'node:path'
 import { z } from 'zod'
-import { renameWithRetry } from '../../../utils/atomicWrite'
 import { redactedLogError } from '../../../utils/redactUserInput'
 import { logger } from '../../LoggingService'
-import { createFileExclusive, readFileNoFollow } from '../browserProfileGuards'
+import { checkExistingLevel, readFileNoFollow } from '../browserProfileGuards'
 import type { PurposeSigner } from '../browserProfileMarker'
-import type { ProfileGenerations } from '../profileGenerations'
+import type { ProfileGenerations, Reservation } from '../profileGenerations'
+import { replaceFile, sweepStaleTemps } from './signedFileReplace'
 import { BROWSER_DIR_SEGMENTS, PROFILE_DIR_NAME, PROFILE_ERFANA_DIR_NAME } from '../browserProfilePaths'
 
 /** 2 added the generation, 3 the epoch; an older file is ignored. */
@@ -85,18 +89,32 @@ function signedBody<T>(file: SignedListFile<T>, generation: number, epoch: strin
 
 /**
  * The verified entries of `file`, or `[]` when it is missing, unreadable or
- * untrusted. Never rejects.
+ * untrusted. Removes temp files a killed save left first – this is what a
+ * store calls when it opens. Never rejects.
  */
 export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
-  return (await readInForce(file)) ?? []
+  await sweepStaleTemps(file.canonical, file.segments, file.label)
+  const found = await readInForce(file)
+  return found === null ? [] : found.entries
 }
 
 /**
- * The entries a read would trust now: `[]` when the file is missing or
- * untrusted, `null` when that cannot be told (the file or the home record
- * could not be read). Logged as {@link readSignedList} logs. Never rejects.
+ * What a read finds in force. `baseline` is the generation the file was
+ * trusted at, or `null` for "no file" – which holds only while the record has
+ * nothing for the kind; the reservation checks that.
  */
-async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
+interface InForce<T> {
+  readonly entries: T[]
+  readonly baseline: number | null
+}
+
+/**
+ * The file in force when it is known: trusted (admitted) or absent. `null` –
+ * unknown – for everything else: too large, unreadable, malformed, wrongly
+ * signed, older than the record, or the record unreadable. Logged as
+ * {@link readSignedList} logs. Never rejects.
+ */
+async function readInForce<T>(file: SignedListFile<T>): Promise<InForce<T> | null> {
   let text: string | null
   try {
     text = await readFileNoFollow(file.canonical, file.segments, file.maxBytes)
@@ -104,7 +122,8 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
     logger.warn(`${file.label}: file unreadable, starting empty`, { error: redactedLogError(error)?.message ?? String(error) })
     return null
   }
-  if (text === null) return []
+  // `null` is also a file over `maxBytes`: "no file" is checked against the record when reserving.
+  if (text === null) return (await fileExists(file)) ? null : { entries: [], baseline: null }
   const schema = z
     .object({
       version: z.literal(FILE_VERSION),
@@ -120,17 +139,17 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
     parsed = result.data
   } catch {
     logger.warn(`${file.label}: file malformed, ignored`)
-    return []
+    return null
   }
   const epoch = await file.generations.epoch()
   if (epoch === undefined) {
     logger.warn(`${file.label}: no generation recorded for this project, file ignored`)
-    return []
+    return null
   }
   const verdict = file.signer.verify(file.purpose, signedBody(file, parsed.generation, epoch, parsed.entries), parsed.hmac)
   if (verdict !== 'valid') {
     logger.warn(`${file.label}: file not signed by this account, ignored`, { verdict })
-    return []
+    return null
   }
   let admitted: boolean
   try {
@@ -141,9 +160,28 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
   }
   if (!admitted) {
     logger.warn(`${file.label}: file is not the latest one written (replayed), ignored`)
-    return []
+    return null
   }
-  return parsed.entries
+  return { entries: parsed.entries, baseline: parsed.generation }
+}
+
+/** Whether anything is at the file's name – `readFileNoFollow` also yields `null` for a file over the size cap. */
+async function fileExists<T>(file: SignedListFile<T>): Promise<boolean> {
+  try {
+    return await checkExistingLevel(file.canonical, file.segments, 'any')
+  } catch {
+    return true
+  }
+}
+
+/** What a save tells the file about itself. */
+export interface SaveOptions {
+  /**
+   * The change behind this save dropped or replaced an entry (a revoke, a
+   * clear, an eviction, a changed value). Such a save always retires the file
+   * in force before its rename, whatever the file on disk holds.
+   */
+  readonly removes?: boolean
 }
 
 /**
@@ -151,13 +189,13 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
  * Does nothing without a signing key (no generation is taken then). Never
  * rejects: a failure is logged and the caller keeps its entries in memory.
  */
-export async function writeSignedList<T>(file: SignedListFile<T>, entries: readonly T[]): Promise<void> {
+export async function writeSignedList<T>(file: SignedListFile<T>, entries: readonly T[], options: SaveOptions = {}): Promise<void> {
   if (!file.signer.hasKey()) return
   // Re-parse so the signed key order is the one a read produces.
   const normalized = entries.map((e) => file.entry.parse(e))
-  let landed: Landed | undefined
+  let landed: Reservation | undefined
   try {
-    landed = await signAndReplace(file, normalized)
+    landed = await signAndReplace(file, normalized, options.removes === true)
   } catch (error) {
     logger.warn(`${file.label}: file not written, kept in memory`, { error: redactedLogError(error)?.message ?? String(error) })
     return
@@ -171,58 +209,41 @@ export async function writeSignedList<T>(file: SignedListFile<T>, entries: reado
   }
 }
 
-/** A write that reached the disk: its generation, and whether that is already committed. */
-interface Landed {
-  readonly generation: number
-  readonly committed: boolean
-}
-
 /**
  * Sign `entries` with a fresh generation and rename the file into place.
- * Commits first ({@link ProfileGenerations.next}) when the write removes
- * something that must stick, else only reserves. `undefined` when nothing was
- * signed.
+ * `undefined` when nothing was signed.
  *
  * @throws the error of the generation record, the temp file or the rename
  */
-async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[]): Promise<Landed | undefined> {
-  const commitFirst = file.removalsMustStick && removesFromFileInForce(await readInForce(file), entries)
-  const generation = commitFirst ? await file.generations.next(file.purpose) : await file.generations.reserve(file.purpose)
+async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[], removes: boolean): Promise<Reservation | undefined> {
+  const { generation, committed } = await reserveFor(file, entries, removes)
   const epoch = await file.generations.epoch()
   if (epoch === undefined) throw new Error('The home generation record went while the file was written')
   const hmac = file.signer.sign(file.purpose, signedBody(file, generation, epoch, entries))
   if (hmac === undefined) return undefined
   const data = JSON.stringify({ version: FILE_VERSION, generation, entries, hmac })
   await replaceFile(file.canonical, file.segments, data)
-  return { generation, committed: commitFirst }
+  return { generation, committed }
 }
 
 /**
- * Whether `next` drops or changes an entry of the file in force (both are the
- * entry schema's output, so equal entries serialise alike); `null` (the file
- * could not be read) counts as a removal, so the caller fails closed.
+ * The save's generation: reserved only while a lost save cannot bring back a
+ * removal (see the module header), committed in the same record write
+ * otherwise.
  */
-function removesFromFileInForce<T>(inForce: T[] | null, next: readonly T[]): boolean {
-  if (inForce === null) return true
+async function reserveFor<T>(file: SignedListFile<T>, entries: readonly T[], removes: boolean): Promise<Reservation> {
+  if (!file.removalsMustStick) return file.generations.reserve(file.purpose)
+  const inForce = removes ? null : await readInForce(file)
+  if (inForce === null || dropsAny(inForce.entries, entries)) {
+    return { generation: await file.generations.next(file.purpose), committed: true }
+  }
+  return file.generations.reserve(file.purpose, { committed: inForce.baseline })
+}
+
+/** Whether `next` lacks an entry of `inForce` (both are the entry schema's output, so equal entries serialise alike). */
+function dropsAny<T>(inForce: readonly T[], next: readonly T[]): boolean {
   const kept = new Set(next.map((e) => JSON.stringify(e)))
   return inForce.some((e) => !kept.has(JSON.stringify(e)))
-}
-
-/**
- * A fresh exclusive temp file renamed over `<canonical>/<segments>`. The rename is retried while
- * the target is held (EPERM/EBUSY/EACCES – on Windows any open handle on it, a reader of this very
- * file included), so a moment's hold does not lose the write.
- */
-async function replaceFile(canonical: string, segments: readonly string[], data: string): Promise<void> {
-  const name = segments[segments.length - 1]
-  const temp = [...segments.slice(0, -1), `${name}.${randomUUID()}.tmp`]
-  await createFileExclusive(canonical, temp, data)
-  try {
-    await renameWithRetry(join(canonical, ...temp), join(canonical, ...segments))
-  } catch (error) {
-    await unlink(join(canonical, ...temp)).catch(() => undefined)
-    throw error
-  }
 }
 
 /**
