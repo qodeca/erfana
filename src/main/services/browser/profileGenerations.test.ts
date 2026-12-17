@@ -141,6 +141,16 @@ describe('profileGenerations', () => {
     expect(loggedText()).not.toContain(home)
   })
 
+  it('an unreadable record has no epoch, so nothing signed under it verifies', async () => {
+    const generations = profileGenerations(home, PROJECT)
+    await generations.next(TRUST)
+    rmSync(record)
+    mkdirSync(record)
+    expect(await generations.epoch()).toBeUndefined()
+    await expect(generations.admit(TRUST, 1)).rejects.toThrow('not a plain file')
+    await expect(generations.commit(TRUST, 1)).rejects.toThrow('not a plain file')
+  })
+
   it('refuses a kind that is not a signing purpose name', async () => {
     await expect(profileGenerations(home, PROJECT).next('../escape')).rejects.toThrow(TypeError)
   })

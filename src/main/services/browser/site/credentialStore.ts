@@ -171,7 +171,10 @@ export class BrowserCredentialStore {
   /** Drop the oldest entries past the cap; whether any went. */
   private trim(map: Map<string, unknown>): boolean {
     let dropped = false
-    while (map.size > MAX_SAVED_CREDENTIALS) dropped = map.delete(map.keys().next().value as string) || dropped
+    while (map.size > MAX_SAVED_CREDENTIALS) {
+      map.delete(map.keys().next().value as string)
+      dropped = true
+    }
     return dropped
   }
 
