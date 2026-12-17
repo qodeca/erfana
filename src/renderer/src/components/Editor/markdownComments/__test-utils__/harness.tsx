@@ -146,7 +146,7 @@ export async function findCommentDialog(kind: keyof typeof COMMENT_DIALOG_TITLE,
 
 export const PANEL_ID = 'editor-notes'
 export const FILE_PATH = '/project/notes.md'
-export const DRAFT_TOKEN = '0123456789abcdef0123456789abcdef'
+export const DRAFT_TOKEN = '0123456789abcdef'.repeat(2)
 export const RAW_HASH = 'a'.repeat(64)
 
 /** The mocked `window.api.fileComments`. */

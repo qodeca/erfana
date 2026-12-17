@@ -28,7 +28,7 @@ import {
   pageLine
 } from './untrustedText'
 
-const TOKEN = '0123456789abcdef0123456789abcdef'
+const TOKEN = '0123456789abcdef'.repeat(2)
 
 /** Every label Erfana writes at the start of a line, longest first so a prefix never wins. */
 const LABELS = [

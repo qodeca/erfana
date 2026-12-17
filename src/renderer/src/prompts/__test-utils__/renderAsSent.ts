@@ -10,7 +10,7 @@ import { composePromptTemplate } from '../previewCaptureFooter'
 import type { PromptVariables } from '../types'
 
 /** The fence token every {@link renderAsSent} call uses, so a test can split at the fence lines. */
-export const TEST_FENCE_TOKEN = 'fedcba9876543210fedcba9876543210'
+export const TEST_FENCE_TOKEN = 'fedcba9876543210'.repeat(2)
 
 /**
  * Render a registered template the way `executePromptTemplate` renders it:

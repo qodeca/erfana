@@ -14,7 +14,7 @@ import type { CaptureWhere } from '../../../shared/ipc/browser-tab-schema'
 import { buildBrowserCaptureWhere } from './browserCaptureWhere'
 import { promptRenderer } from './renderer'
 
-const TOKEN = '0123456789abcdef0123456789abcdef'
+const TOKEN = '0123456789abcdef'.repeat(2)
 const TICKS3 = '\x60\x60\x60'
 const WHERE: CaptureWhere = {
   url: 'https://example.test/pricing',

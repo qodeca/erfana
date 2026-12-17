@@ -88,7 +88,7 @@ These keys work the same in the [HTML preview](html-preview.md#comments) and in 
 | --- | --- | --- |
 | Turn Select mode on; leave it | <kbd>⌘E</kbd>; <kbd>Esc</kbd> | <kbd>Ctrl+E</kbd>; <kbd>Esc</kbd> |
 | Turn Select mode on or off (kept for one more release) | <kbd>⌥⌘M</kbd> | <kbd>Ctrl+Alt+M</kbd> |
-| In Select mode: select the part under the pointer | Click | Click |
+| In Select mode: select the part under the pointer | Mouse button | Mouse button |
 | In Select mode: select the outlined part (the first arrow or <kbd>Enter</kbd> with nothing selected) | <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>←</kbd>, <kbd>→</kbd> or <kbd>Enter</kbd> | <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>←</kbd>, <kbd>→</kbd> or <kbd>Enter</kbd> |
 | In Select mode: select the previous or next part at the same level | <kbd>←</kbd>; <kbd>→</kbd>, or <kbd>⇧Tab</kbd>; <kbd>Tab</kbd> | <kbd>←</kbd>; <kbd>→</kbd>, or <kbd>Shift+Tab</kbd>; <kbd>Tab</kbd> |
 | In Select mode: select the outer part; the first part inside | <kbd>↑</kbd>; <kbd>↓</kbd> (<kbd>⌥↑</kbd>; <kbd>⌥↓</kbd> kept for one more release) | <kbd>↑</kbd>; <kbd>↓</kbd> (<kbd>Alt+↑</kbd>; <kbd>Alt+↓</kbd> kept for one more release) |

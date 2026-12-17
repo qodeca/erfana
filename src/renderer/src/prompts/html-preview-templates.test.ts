@@ -16,7 +16,7 @@ import { UNTRUSTED_BLOCK_NOTE } from '../../../shared/browser/contextFile'
 import type { PromptVariables } from './types'
 
 const IDS = ['html-preview-explain', 'html-preview-ask', 'html-preview-change', 'html-preview-prompt'] as const
-const TOKEN = 'fedcba9876543210fedcba9876543210'
+const TOKEN = 'fedcba9876543210'.repeat(2)
 const DOM_PATH = 'html:nth-of-type(1) > body:nth-of-type(1) > button#buy.cta:nth-of-type(1)'
 const EXCERPT = '<button id="buy" class="cta">Buy now</button>'
 

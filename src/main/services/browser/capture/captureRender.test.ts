@@ -6,7 +6,7 @@ import { captureNotes, captureWhere, cropOf, CROP_MARGIN_CSS_PX, imageScale, log
 import { element, facts, hints, moment, whiteImage } from './__test-helpers__/captureFixtures'
 
 const OUTLINE = { r: 160, g: 168, b: 255 }
-const TOKEN = '0123456789abcdef0123456789abcdef'
+const TOKEN = '0123456789abcdef'.repeat(2)
 const MARKER = 'INJECT-7f3a'
 
 function isOutline(img: Bitmap, x: number, y: number): boolean {

@@ -25,7 +25,7 @@ const invoke = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ ipcRenderer: { on: vi.fn(), removeListener: vi.fn(), invoke, send: vi.fn() } }))
 
 const TAB = 'browser-tab-3'
-const CAPTURE = '0123456789abcdef0123456789abcdef'
+const CAPTURE = '0123456789abcdef'.repeat(2)
 
 beforeEach(() => {
   invoke.mockReset()

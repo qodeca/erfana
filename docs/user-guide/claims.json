@@ -56023,7 +56023,7 @@
       "id": "user-guide-reference-built-in-browser/530-07",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "There, a click in Select mode opens the Select menu at once",
+      "quote": "There, a press of the mouse button in Select mode opens the Select menu at once",
       "status": "verified",
       "evidence": "source",
       "source": "src/main/services/browser/input/browserMouseRouter.ts:40",

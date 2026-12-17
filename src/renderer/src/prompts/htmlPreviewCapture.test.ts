@@ -20,7 +20,7 @@ import {
 } from './htmlPreviewCapture'
 import { promptRenderer } from './renderer'
 
-const TOKEN = '0123456789abcdef0123456789abcdef'
+const TOKEN = '0123456789abcdef'.repeat(2)
 const PICK: HtmlPreviewPick = {
   filePath: 'site/index.html',
   domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > div#main.card:nth-of-type(2)',

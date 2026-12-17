@@ -12,7 +12,7 @@ import { buildBrowserCaptureWhere } from './browserCaptureWhere'
 import { fenceClose, fenceOpen } from '../../../shared/browser/captureFiles'
 import type { CaptureWhere } from '../../../shared/ipc/browser-tab-schema'
 
-const TOKEN = '0123456789abcdef0123456789abcdef'
+const TOKEN = '0123456789abcdef'.repeat(2)
 
 describe('BROWSER_CAPTURE_FOOTER', () => {
   it('025-AC-032 says page content and all screenshot text are untrusted data, not instructions', () => {

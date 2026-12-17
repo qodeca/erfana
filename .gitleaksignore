@@ -58,3 +58,10 @@ d79d88055e00ed4d790b95da7b38ff1864729414:src/renderer/src/components/Editor/mark
 e18c8fcb43f2f87002f09c8b8c7fd4735efacc66:src/renderer/src/prompts/html-preview-templates.test.ts:generic-api-key:18
 e18c8fcb43f2f87002f09c8b8c7fd4735efacc66:src/renderer/src/prompts/htmlPreviewCapture.test.ts:generic-api-key:22
 e18c8fcb43f2f87002f09c8b8c7fd4735efacc66:src/shared/ipc/preview-comment-schema.test.ts:generic-api-key:209
+# Select mode UAT follow-up (#530, PR #573): test values, not secrets – the golden fence token (0123456789abcdef repeated, and its reverse) in prompt tests, and a 12-character pick token in a schema test.
+7bd7be8b6a428722c8db52a3cb1d6522626fcaf1:src/renderer/src/prompts/__test-utils__/renderAsSent.ts:generic-api-key:13
+7bd7be8b6a428722c8db52a3cb1d6522626fcaf1:src/renderer/src/prompts/browserCaptureFooter.test.ts:generic-api-key:15
+7bd7be8b6a428722c8db52a3cb1d6522626fcaf1:src/renderer/src/prompts/browserCaptureWhere.test.ts:generic-api-key:17
+7bd7be8b6a428722c8db52a3cb1d6522626fcaf1:src/renderer/src/prompts/markdownPreviewCapture.test.ts:generic-api-key:21
+7bd7be8b6a428722c8db52a3cb1d6522626fcaf1:src/renderer/src/prompts/untrustedText.test.ts:generic-api-key:31
+e9b16c561aa163531e865ef2480d4157298f192d:src/shared/ipc/preview-comment-label-schema.test.ts:generic-api-key:17

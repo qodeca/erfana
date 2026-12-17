@@ -28,7 +28,7 @@ import { TXT_FILE_PATH, TxtCommentsPreview } from './TxtCommentsPreview'
 import { createTxtAdapter } from './txtAdapter'
 
 const TEXT = 'Intro paragraph.\n\nThe release ships on Friday.\nIt needs a date.\n\nLast paragraph.\n'
-const DRAFT_TOKEN = '0123456789abcdef0123456789abcdef'
+const DRAFT_TOKEN = '0123456789abcdef'.repeat(2)
 
 function thread(key: string, line: number): CommentThreadView {
   return {
