@@ -117,7 +117,10 @@ test.describe('HTML preview – native view bounds (#124 part 1)', () => {
     })
 
     test('should place the page on its placeholder when it opens while the window is resizing', async ({ bounds }) => {
-      await Promise.all([bounds.resizeBurst(90, { width: 1250, height: 820 }), bounds.open()])
+      // `openPage`, not `open`: `open` checks the placement as soon as the page
+      // runs, which here is mid-burst, where the view trails the placeholder by
+      // a frame by design. The claim is about where the page ends up.
+      await Promise.all([bounds.resizeBurst(90, { width: 1250, height: 820 }), bounds.openPage()])
       await bounds.expectOnPlaceholder('after the burst ended')
     })
 
