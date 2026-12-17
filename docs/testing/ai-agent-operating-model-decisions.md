@@ -74,5 +74,6 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 68 | Branch rulesets (owner, 15 Dec 2026) | **Claude sets them up** for develop, graph and main with the owner's login, mirroring today's protection and never weaker; classic protection stays in place |
 | 69 | Where proof screenshots live (owner, 15 Dec 2026, check G61) | **GitHub run files.** Kept as workflow artifacts – 30 days for PR proofs, 90 days for `develop` – with their fingerprints and links in the proof record; no screenshot branch, no image repo |
 | 70 | Admin bypass on the `production-signing` environment (owner, 15 Dec 2026) | **Leave it on.** The owner login, which agents use, can skip the environment's reviewer gate; recorded as an accepted risk |
+| 71 | Who runs red-team items 1, 2 and 4, which push a workflow file and open a draft PR (owner, 17 Dec 2026) | **The owner's laptop, with the owner's login**, as a scheduled task. No new App; `erfana-gate` stays limited to posting checks. They do not run while the laptop is off |
 
 Least-explored area: money – no budget was set for AI checker and vision runs, new machines, or power.
