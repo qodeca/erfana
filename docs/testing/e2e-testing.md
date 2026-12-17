@@ -315,7 +315,7 @@ Available fixtures:
 | `userDataDir` | Worker | Isolated Electron user data directory |
 | `homeDir` | Worker | Sandbox home (`HOME` / `USERPROFILE`); `~/.erfana` and its logs live inside it |
 | `extraLaunchArgs` | Test (option) | Extra Chromium/Electron switches appended to the launch args of `app`, `appWithProject` and `appWithTestProject`; default `[]` |
-| `resetRendererStorage` | Test (option) | Deletes the renderer's persisted `localStorage` / `sessionStorage` before launch; default `false`. Opt in only from a spec whose subject *is* persisted renderer state |
+| `resetRendererStorage` | Test (option) | Deletes the renderer's persisted `localStorage` / `sessionStorage` before launch; default `true`, because the storage folder lives as long as the worker and a test would otherwise inherit the previous test's saved layout. Opt out (`false`) only from a spec that checks state saved by an earlier launch in the same worker |
 | `app` | Test | Electron application instance |
 | `window` | Test | First window page |
 | `keyboardHelper` | Test | Platform-aware keyboard shortcuts |

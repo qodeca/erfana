@@ -5627,7 +5627,7 @@
       "quote": "Tags follow the pattern `whisper-build-<upstream_label>-erfana<N>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:588",
+      "source": ".github/workflows/whisper-binaries.yml:590",
       "match": "TAG=\"whisper-build-${{ inputs.upstream_label }}-erfana${{ inputs.erfana_revision }}\""
     },
     {
@@ -5637,7 +5637,7 @@
       "quote": "are **always** marked pre-release",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:633",
+      "source": ".github/workflows/whisper-binaries.yml:635",
       "match": "--prerelease"
     },
     {
@@ -5763,7 +5763,7 @@
       "quote": "primary key lives as a GitHub Actions secret in the `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:458",
+      "source": ".github/workflows/whisper-binaries.yml:460",
       "match": "environment: production-signing"
     },
     {
@@ -12591,7 +12591,7 @@
       "quote": "--publish never      │",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:137",
+      "source": ".github/workflows/build_mac.yml:139",
       "match": "npx electron-builder --mac --arm64 --publish never"
     },
     {
@@ -12612,7 +12612,7 @@
       "quote": "Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:52",
+      "source": ".github/workflows/build_win.yml:54",
       "match": "environment: production-signing"
     },
     {
@@ -12622,7 +12622,7 @@
       "quote": "| macOS | `macos-latest` (arm64 default) | ~60 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:45",
+      "source": ".github/workflows/build_mac.yml:47",
       "match": "timeout-minutes: 60"
     },
     {
@@ -12632,7 +12632,7 @@
       "quote": "| Windows | `windows-latest` (x64) | ~45 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:50",
+      "source": ".github/workflows/build_win.yml:52",
       "match": "timeout-minutes: 45"
     },
     {
@@ -12642,7 +12642,7 @@
       "quote": "pin `node-version: \"24.22.1\"` (the full patch version, not just `24`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:69",
+      "source": ".github/workflows/build_mac.yml:71",
       "match": "node-version: \"24.22.1\""
     },
     {
@@ -12652,7 +12652,7 @@
       "quote": "`NODE_OPTIONS: --max-old-space-size=4096` on the `Bundle sources (electron-vite)` step",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:173",
+      "source": ".github/workflows/build_win.yml:175",
       "match": "NODE_OPTIONS: --max-old-space-size=4096"
     },
     {
@@ -12662,7 +12662,7 @@
       "quote": "`*-setup.exe` in both the verify loop and `gh release upload`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:258",
+      "source": ".github/workflows/build_win.yml:260",
       "match": "foreach ($pattern in @('*-setup.exe')) {"
     },
     {
@@ -12722,7 +12722,7 @@
       "quote": "the build legs keep their output as `mac-dry-run` / `win-dry-run` workflow artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:306",
+      "source": ".github/workflows/build_mac.yml:308",
       "match": "name: mac-dry-run"
     },
     {
@@ -12752,7 +12752,7 @@
       "quote": "\"Verify Authenticode signatures (signtool)\" step in build_win.yml",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:241",
+      "source": ".github/workflows/build_win.yml:243",
       "match": "- name: Verify Authenticode signatures (signtool)"
     },
     {
@@ -12762,7 +12762,7 @@
       "quote": "the Windows leg dies at",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:84",
+      "source": ".github/workflows/build_win.yml:86",
       "match": "- name: Decode Azure signing certificate to PFX file"
     },
     {
@@ -12855,7 +12855,7 @@
       "quote": "the workflow decodes it with `base64 -d`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:535",
+      "source": ".github/workflows/whisper-binaries.yml:537",
       "match": "base64 -d >\"$KEYFILE\""
     },
     {
@@ -12865,7 +12865,7 @@
       "quote": "`skip_notarization` — debug only; the publish job refuses to create the release if this is true.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:460",
+      "source": ".github/workflows/whisper-binaries.yml:462",
       "match": "- name: Refuse non-prerelease on skip_notarization"
     },
     {
@@ -12936,7 +12936,7 @@
       "quote": "it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:70",
+      "source": ".github/workflows/whisper-binaries-canary.yml:69",
       "match": "signtool is not on PATH on GitHub runners"
     },
     {
@@ -12946,7 +12946,7 @@
       "quote": "creates (or comments on) a GitHub issue",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:113",
       "match": "--label canary"
     },
     {
@@ -13843,7 +13843,7 @@
       "quote": "1384x861 on Windows, 1400x868 on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:614",
+      "source": "e2e/fixtures/index.ts:616",
       "match": "process.platform === 'darwin' ? { width: 1400, height: 868 } : { width: 1384, height: 861 }"
     },
     {
@@ -14308,7 +14308,7 @@
       "quote": "const projectPath = path.join(tmpParent, 'visual-project')   // deterministic leaf",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:708",
+      "source": "e2e/fixtures/index.ts:710",
       "match": "const projectPath = path.join(tmpParent, 'visual-project')"
     },
     {
@@ -14857,7 +14857,7 @@
       "quote": "| `extraLaunchArgs` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:305",
+      "source": "e2e/fixtures/index.ts:307",
       "match": "extraLaunchArgs: [[], { option: true }],"
     },
     {
@@ -14867,8 +14867,8 @@
       "quote": "| `resetRendererStorage` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:308",
-      "match": "resetRendererStorage: [false, { option: true }],"
+      "source": "e2e/fixtures/index.ts:310",
+      "match": "resetRendererStorage: [true, { option: true }],"
     },
     {
       "id": "testing-e2e-testing/11",
@@ -15182,7 +15182,7 @@
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:113",
       "match": "--label canary"
     },
     {
@@ -20896,7 +20896,7 @@
       "quote": "`release.yml` builds and signs Windows on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:51",
       "match": "runs-on: windows-latest",
       "note": "release.yml calls the reusable build_win.yml, whose job runs on windows-latest"
     },
@@ -20907,7 +20907,7 @@
       "quote": "appWithTestProject` now depends on `testProject` (`e2e/fixtures/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:472",
+      "source": "e2e/fixtures/index.ts:474",
       "match": "testProject: _testProject,",
       "note": "Added: the EBUSY teardown cause behind #134 was fixed in 94c5f723; the section only described the old behaviour"
     },
@@ -21441,7 +21441,7 @@
       "quote": "each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:692",
+      "source": "e2e/fixtures/index.ts:694",
       "match": "await window.waitForLoadState('domcontentloaded')"
     },
     {
@@ -24023,7 +24023,7 @@
       "quote": "### Healthy `macos-notarization-canary` output looks like",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:30",
+      "source": ".github/workflows/whisper-binaries-canary.yml:29",
       "match": "macos-notarization-canary:"
     },
     {
@@ -24033,7 +24033,7 @@
       "quote": "notarytool history probe succeeded.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:55",
+      "source": ".github/workflows/whisper-binaries-canary.yml:54",
       "match": "notarytool history probe succeeded."
     },
     {
@@ -24043,7 +24043,7 @@
       "quote": "update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:39",
+      "source": ".github/workflows/whisper-binaries-canary.yml:38",
       "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
     },
     {
@@ -24053,7 +24053,7 @@
       "quote": "**`signtool.exe not found`** → Windows runner image regressed",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:75",
+      "source": ".github/workflows/whisper-binaries-canary.yml:74",
       "match": "signtool.exe not found under"
     },
     {
@@ -24063,7 +24063,7 @@
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:94",
+      "source": ".github/workflows/whisper-binaries-canary.yml:93",
       "match": "[canary] whisper-binaries credential health failure"
     },
     {
@@ -24402,7 +24402,7 @@
       "quote": "pinned in [`.nvmrc`](../.nvmrc), so `nvm use` in the repo root selects it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:69",
+      "source": ".github/workflows/build_mac.yml:71",
       "match": "node-version: \"24.22.1\"",
       "note": ".nvmrc line 1 is \"24\" (too short to quote as a match); CI pins Node 24 here."
     },
@@ -43701,7 +43701,7 @@
       "quote": "To update, run the setup program of the newer version.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:258",
+      "source": ".github/workflows/build_win.yml:260",
       "match": "foreach ($pattern in @('*-setup.exe')) {",
       "note": "Releases ship only the setup .exe for Windows; package.json has no electron-updater, so there is no in-app update"
     },
@@ -45778,7 +45778,7 @@
       "quote": "**Always marked pre-release** so they never become the GitHub \"Latest\" release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:633",
+      "source": ".github/workflows/whisper-binaries.yml:635",
       "match": "--prerelease \\"
     },
     {
@@ -45808,7 +45808,7 @@
       "quote": "- `artifacts.macosUniversal.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:496",
+      "source": ".github/workflows/whisper-binaries.yml:498",
       "match": "\"macosUniversal\": {"
     },
     {
@@ -45818,7 +45818,7 @@
       "quote": "- `artifacts.win64.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:501",
+      "source": ".github/workflows/whisper-binaries.yml:503",
       "match": "\"win64\": {"
     },
     {
@@ -45838,7 +45838,7 @@
       "quote": "- `MIN_REVISION_INDEX` → bump to match `manifest.revisionIndex`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:486",
+      "source": ".github/workflows/whisper-binaries.yml:488",
       "match": "\"revisionIndex\": ${{ inputs.erfana_revision }},"
     },
     {
@@ -48114,7 +48114,7 @@
       "quote": "both build legs sit behind the `production-signing` environment approval",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:47",
+      "source": ".github/workflows/build_mac.yml:49",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environment production-signing has a required_reviewers rule",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
@@ -48280,7 +48280,7 @@
       "quote": "The signing jobs also require a GitHub Environment named `production-signing` with required reviewers",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_win.yml:52",
+      "source": ".github/workflows/build_win.yml:54",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: production-signing, protection rule required_reviewers"
     },
@@ -48302,7 +48302,7 @@
       "quote": "| `AZURE_PUBLISHER_NAME` | variable |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:57",
+      "source": ".github/workflows/build_win.yml:59",
       "match": "AZURE_PUBLISHER_NAME: ${{ vars.AZURE_PUBLISHER_NAME }}",
       "note": "read through the vars context, which only resolves Actions variables, not secrets"
     },
@@ -48313,7 +48313,7 @@
       "quote": "`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:47",
+      "source": ".github/workflows/build_mac.yml:49",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: reviewers [marcinobel], prevent_self_review false, can_admins_bypass true"
     },
@@ -52327,7 +52327,7 @@
       "quote": "notarytool (user-auth mode: Apple ID + app-specific password + Team ID)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:57",
+      "source": ".github/workflows/build_mac.yml:59",
       "match": "APPLE_APP_SPECIFIC_PASSWORD"
     },
     {
@@ -52347,7 +52347,7 @@
       "quote": "via app-registration X.509 certificate auth",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:91",
+      "source": ".github/workflows/build_win.yml:93",
       "match": "AZURE_CLIENT_CERTIFICATE_BASE64"
     },
     {
@@ -52925,7 +52925,7 @@
       "quote": "Add the secrets to the `production-signing` **environment**, not at repository level",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The production-signing environment holds no secrets of its own\" – an absence claim about GitHub settings that the repo cannot prove; reworded to what release.yml proves"
     },
@@ -52936,7 +52936,7 @@
       "quote": "When Phase 5 cert arrives, add these as `production-signing` environment secrets:",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: the environment holds no secrets, so new signing secrets follow the existing repo-secret pattern; was 'add to production-signing'. Guidance follows the existing signing secrets, which release.yml reads with no environment"
     },
@@ -52947,7 +52947,7 @@
       "quote": "The signing / notarization / manifest secrets live in this environment",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The environment itself holds no secrets: ... are repository secrets\" – absence claim about GitHub settings; reworded to what release.yml proves"
     },
@@ -52967,7 +52967,7 @@
       "quote": "The environment carries a required-reviewer protection rule, set in repo settings rather than in the workflow",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:455",
+      "source": ".github/workflows/whisper-binaries.yml:457",
       "match": "Required-reviewer gate lives on the Environment configuration in repo",
       "note": "Dropped the reviewer name and prevent_self_review value (GitHub settings, not in the repo); the page keeps the gh verify call that shows them"
     },
@@ -53034,7 +53034,7 @@
       "quote": "Each release body carries a \"Do not delete\" retention note, but it does not list which Erfana versions pin the release",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:626",
+      "source": ".github/workflows/whisper-binaries.yml:628",
       "match": "**Do not delete** this release if any shipped Erfana app version pins it.",
       "note": "Doc said each release body lists the pinning Erfana versions; the generated notes (and the live whisper-build-v1.8.4-erfana2 body) carry only the do-not-delete note"
     },
@@ -53096,7 +53096,7 @@
       "quote": "Approval is what lets the jobs that read the signing / notarization / manifest secrets start.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:458",
+      "source": ".github/workflows/whisper-binaries.yml:460",
       "match": "environment: production-signing",
       "note": "read with gh on 2026-10-29: repo secrets are not attached by approval; was 'Approval is what attaches the ... secrets'. Proof in repo: publish-release, which reads the manifest key (line 524), declares the environment"
     },
@@ -53107,7 +53107,7 @@
       "quote": "3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` secrets in the `production-signing` environment.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in the production-signing environment. Proof in repo: release.yml passes both from the build_mac caller job, which has no environment"
     },
@@ -53826,7 +53826,7 @@
       "quote": "whose `build_win.yml` leg builds on `windows-latest`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:51",
       "match": "runs-on: windows-latest",
       "note": "It said `release.yml` builds on `windows-latest`; every `release.yml` job runs on `ubuntu-latest`, and the Windows build is the reusable `build_win.yml` it calls."
     },
@@ -54007,7 +54007,7 @@
       "quote": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:281",
+      "source": "e2e/fixtures/index.ts:283",
       "match": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "note": "Snippet used a non-existent e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54018,7 +54018,7 @@
       "quote": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:706",
+      "source": "e2e/fixtures/index.ts:708",
       "match": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "note": "Snippet used e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },

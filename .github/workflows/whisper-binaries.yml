@@ -42,7 +42,7 @@ on:
         default: false
 
 permissions:
-  contents: write   # required to create/upload release assets
+  contents: read
 
 # Serialize dispatches targeting the same tag to prevent a tag-collision /
 # asset-overwrite race. `cancel-in-progress: false` so an in-flight build
@@ -446,6 +446,8 @@ jobs:
 
   publish-release:
     name: Publish release
+    permissions:
+      contents: write   # required to create/upload release assets
     needs: [build-macos, build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15

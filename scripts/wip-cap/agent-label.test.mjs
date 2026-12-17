@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
-import { createGitHub, labelPull } from './agent-label.mjs'
+import { LABEL_DESCRIPTION, createGitHub, labelPull } from './agent-label.mjs'
 import { AGENT_LABEL, hasSessionLine } from './agent-work.mjs'
 
 /** A fake GitHub: records writes, answers reads from `state`. */
@@ -28,6 +28,12 @@ function fakeGh({ body = '', labels = [], commits = [], user = null, repoLabels 
     addLabel: (n, name) => writes.push(['addLabel', n, name]),
   }
 }
+
+describe('label description', () => {
+  it('fits the 100-character limit GitHub sets for label descriptions', () => {
+    expect(LABEL_DESCRIPTION.length).toBeLessThanOrEqual(100)
+  })
+})
 
 describe('agent label', () => {
   it('reads the line only at a line start, or a web session link anywhere', () => {

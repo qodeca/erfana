@@ -23,8 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read   # baseline
-  issues: write    # failure notification
+  contents: read   # baseline; notify-on-failure grants itself issues: write
 
 jobs:
   macos-notarization-canary:

@@ -41,11 +41,13 @@ on:
         required: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     name: Build Windows artifacts
+    permissions:
+      contents: write   # gh release upload to the draft release
     runs-on: windows-latest
     timeout-minutes: 45
     if: github.repository == 'qodeca/erfana'
