@@ -158,9 +158,9 @@ describe('profileGenerations', () => {
   it('reserve hands out the next generation without committing it, and never hands one out twice', async () => {
     const generations = profileGenerations(home, PROJECT)
     await generations.next(TRUST)
-    expect(await generations.reserve(TRUST)).toEqual({ generation: 2, committed: false })
+    expect(await generations.reserve(TRUST)).toEqual({ generation: 2, committed: false, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(await generations.current(TRUST)).toBe(1)
-    expect(await generations.reserve(TRUST)).toEqual({ generation: 3, committed: false })
+    expect(await generations.reserve(TRUST)).toEqual({ generation: 3, committed: false, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(await generations.next(TRUST)).toBe(4)
     expect(await generations.current(TRUST)).toBe(4)
   })
@@ -214,23 +214,43 @@ describe('profileGenerations', () => {
 
   it('reserve with an expectation reserves only while the record still says it, and commits in the same step otherwise', async () => {
     const generations = profileGenerations(home, PROJECT)
-    expect(await generations.reserve(TRUST, { committed: null })).toEqual({ generation: 1, committed: false })
+    expect(await generations.reserve(TRUST, { committed: null })).toEqual({ generation: 1, committed: false, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     // Something is reserved now, so "nothing on record" no longer holds.
-    expect(await generations.reserve(TRUST, { committed: null })).toEqual({ generation: 2, committed: true })
+    expect(await generations.reserve(TRUST, { committed: null })).toEqual({ generation: 2, committed: true, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(await generations.current(TRUST)).toBe(2)
-    expect(await generations.reserve(TRUST, { committed: 2 })).toEqual({ generation: 3, committed: false })
+    const epoch = (await generations.epoch()) as string
+    expect(await generations.reserve(TRUST, { committed: 2, epoch })).toEqual({ generation: 3, committed: false, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(await generations.current(TRUST)).toBe(2)
     // A reader committed the last reserved file since the caller looked.
     expect(await generations.admit(TRUST, 3)).toBe(true)
-    expect(await generations.reserve(TRUST, { committed: 2 })).toEqual({ generation: 4, committed: true })
+    expect(await generations.reserve(TRUST, { committed: 2, epoch })).toEqual({ generation: 4, committed: true, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(await generations.current(TRUST)).toBe(4)
   })
 
   it('reserve expecting a generation commits when the record is gone (a new epoch)', async () => {
     const generations = profileGenerations(home, PROJECT)
     await generations.next(TRUST)
+    const epoch = (await generations.epoch()) as string
     rmSync(record)
-    expect(await generations.reserve(TRUST, { committed: 1 })).toEqual({ generation: 1, committed: true })
+    expect(await generations.reserve(TRUST, { committed: 1, epoch })).toEqual({ generation: 1, committed: true, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
+  })
+
+  it('reserve expecting a generation commits when a re-created record reached that generation again under a new epoch (review L2)', async () => {
+    const generations = profileGenerations(home, PROJECT)
+    await generations.next(TRUST)
+    const epoch = (await generations.epoch()) as string
+    rmSync(record)
+    await generations.next(TRUST)
+    expect(await generations.current(TRUST)).toBe(1)
+    expect(await generations.epoch()).not.toBe(epoch)
+    expect(await generations.reserve(TRUST, { committed: 1, epoch })).toEqual({ generation: 2, committed: true, epoch: expect.not.stringMatching(epoch) })
+  })
+
+  it('a reservation carries the epoch of its own record write', async () => {
+    const generations = profileGenerations(home, PROJECT)
+    const first = await generations.advance(TRUST)
+    expect(first).toEqual({ generation: 1, committed: true, epoch: await generations.epoch() })
+    expect((await generations.reserve(TRUST)).epoch).toBe(first.epoch)
   })
 
   it('admit trusts nothing without a record', async () => {
@@ -242,7 +262,7 @@ describe('profileGenerations', () => {
     writeFileSync(record, JSON.stringify({ version: 1, project: PROJECT, epoch: EPOCH, generations: { [TRUST]: 4 } }))
     const generations = profileGenerations(home, PROJECT)
     expect(await generations.admit(TRUST, 4)).toBe(true)
-    expect(await generations.reserve(TRUST)).toEqual({ generation: 5, committed: false })
+    expect(await generations.reserve(TRUST)).toEqual({ generation: 5, committed: false, epoch: expect.stringMatching(/^[0-9a-f]{32}$/) })
     expect(JSON.parse(readFileSync(record, 'utf8'))).toEqual({
       version: 2,
       project: PROJECT,

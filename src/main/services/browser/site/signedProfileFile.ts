@@ -49,7 +49,7 @@ import { redactedLogError } from '../../../utils/redactUserInput'
 import { logger } from '../../LoggingService'
 import { checkExistingLevel, readFileNoFollow } from '../browserProfileGuards'
 import type { PurposeSigner } from '../browserProfileMarker'
-import type { ProfileGenerations, Reservation } from '../profileGenerations'
+import type { Expectation, ProfileGenerations, Reservation } from '../profileGenerations'
 import { replaceFile, sweepStaleTemps } from './signedFileReplace'
 import { BROWSER_DIR_SEGMENTS, PROFILE_DIR_NAME, PROFILE_ERFANA_DIR_NAME } from '../browserProfilePaths'
 
@@ -98,37 +98,46 @@ export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
   await sweepStaleTemps(file.canonical, file.segments, file.label)
   const found = await readInForce(file)
   remember(file, found)
-  return found === null ? [] : found.entries
+  // The store gets its own array; what is remembered is a private copy.
+  return found === null ? [] : [...found.entries]
+}
+
+/**
+ * A list known to be in force: its generation and that generation's epoch,
+ * and each entry as its JSON text – a private copy no caller can change.
+ * `null` generation: no file, which holds only while the record has nothing
+ * for the kind.
+ */
+interface Known {
+  readonly expect: Expectation
+  readonly texts: ReadonlySet<string>
 }
 
 /**
  * Per file object (one per store), the list this process last saw in force:
  * from its read at open, then from each of its own saves. A generation is
- * never signed twice, so `baseline` alone fixes the entries – the copy on disk
- * adds nothing a project script could not change – and a save starts from it
- * without reading the file again. {@link ProfileGenerations.reserve} still
- * checks, in its own queued step, that the record says `baseline`: when
- * anything else moved it, the save commits first.
+ * never signed twice within one epoch, so the generation and epoch alone fix
+ * the entries – the copy on disk adds nothing a project script could not
+ * change – and a save starts from it without reading the file again.
+ * {@link ProfileGenerations.reserve} still checks, in its own queued step,
+ * that the record says that generation under that epoch: when anything else
+ * moved it, the save commits first.
  */
-const known = new WeakMap<object, InForce<unknown>>()
+const known = new WeakMap<object, Known>()
 
 function remember<T>(file: SignedListFile<T>, inForce: InForce<T> | null): void {
   if (inForce === null) known.delete(file)
-  else known.set(file, inForce)
-}
-
-function recalled<T>(file: SignedListFile<T>): InForce<T> | undefined {
-  return known.get(file) as InForce<T> | undefined
+  else known.set(file, { expect: inForce.expect, texts: new Set(inForce.entries.map((e) => JSON.stringify(e))) })
 }
 
 /**
- * What a read finds in force. `baseline` is the generation the file was
- * trusted at, or `null` for "no file" – which holds only while the record has
- * nothing for the kind; the reservation checks that.
+ * What a read finds in force: the entries, and the expectation a save from
+ * them puts to the reservation (the generation and epoch the file was trusted
+ * at, or "nothing on record" for no file).
  */
 interface InForce<T> {
-  readonly entries: T[]
-  readonly baseline: number | null
+  readonly entries: readonly T[]
+  readonly expect: Expectation
 }
 
 /**
@@ -146,7 +155,7 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<InForce<T> | nul
     return null
   }
   // `null` is also a file over `maxBytes`: "no file" is checked against the record when reserving.
-  if (text === null) return (await fileExists(file)) ? null : { entries: [], baseline: null }
+  if (text === null) return (await fileExists(file)) ? null : { entries: [], expect: { committed: null } }
   const schema = z
     .object({
       version: z.literal(FILE_VERSION),
@@ -185,7 +194,7 @@ async function readInForce<T>(file: SignedListFile<T>): Promise<InForce<T> | nul
     logger.warn(`${file.label}: file is not the latest one written (replayed), ignored`)
     return null
   }
-  return { entries: parsed.entries, baseline: parsed.generation }
+  return { entries: parsed.entries, expect: { committed: parsed.generation, epoch } }
 }
 
 /** Whether anything is at the file's name – `readFileNoFollow` also yields `null` for a file over the size cap. */
@@ -236,7 +245,7 @@ export async function writeSignedList<T>(file: SignedListFile<T>, entries: reado
       return
     }
   }
-  remember(file, { entries: normalized, baseline: landed.generation })
+  remember(file, { entries: normalized, expect: { committed: landed.generation, epoch: landed.epoch } })
 }
 
 /**
@@ -246,14 +255,14 @@ export async function writeSignedList<T>(file: SignedListFile<T>, entries: reado
  * @throws the error of the generation record, the temp file or the rename
  */
 async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[], removes: boolean): Promise<Reservation | undefined> {
-  const { generation, committed } = await reserveFor(file, entries, removes)
-  const epoch = await file.generations.epoch()
-  if (epoch === undefined) throw new Error('The home generation record went while the file was written')
+  const reservation = await reserveFor(file, entries, removes)
+  // The epoch comes with the reservation, from the same record write: a record re-created since cannot pair it with another epoch.
+  const { generation, epoch } = reservation
   const hmac = file.signer.sign(file.purpose, signedBody(file, generation, epoch, entries))
   if (hmac === undefined) return undefined
   const data = JSON.stringify({ version: FILE_VERSION, generation, entries, hmac })
   await replaceFile(file.canonical, file.segments, data)
-  return { generation, committed }
+  return reservation
 }
 
 /**
@@ -263,17 +272,20 @@ async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[],
  */
 async function reserveFor<T>(file: SignedListFile<T>, entries: readonly T[], removes: boolean): Promise<Reservation> {
   if (!file.removalsMustStick) return file.generations.reserve(file.purpose)
-  const inForce = removes ? null : (recalled(file) ?? (await readInForce(file)))
-  if (inForce === null || dropsAny(inForce.entries, entries)) {
-    return { generation: await file.generations.next(file.purpose), committed: true }
+  if (removes) return file.generations.advance(file.purpose)
+  let inForce = known.get(file)
+  if (inForce === undefined) {
+    remember(file, await readInForce(file))
+    inForce = known.get(file)
   }
-  return file.generations.reserve(file.purpose, { committed: inForce.baseline })
+  if (inForce === undefined || dropsAny(inForce.texts, entries)) return file.generations.advance(file.purpose)
+  return file.generations.reserve(file.purpose, inForce.expect)
 }
 
-/** Whether `next` lacks an entry of `inForce` (both are the entry schema's output, so equal entries serialise alike). */
-function dropsAny<T>(inForce: readonly T[], next: readonly T[]): boolean {
+/** Whether `next` lacks an entry of the list in force (both are the entry schema's output, so equal entries serialise alike). */
+function dropsAny<T>(inForce: ReadonlySet<string>, next: readonly T[]): boolean {
   const kept = new Set(next.map((e) => JSON.stringify(e)))
-  return inForce.some((e) => !kept.has(JSON.stringify(e)))
+  return [...inForce].some((text) => !kept.has(text))
 }
 
 /**

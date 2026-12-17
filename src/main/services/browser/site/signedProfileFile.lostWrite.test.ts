@@ -29,7 +29,7 @@ vi.mock('../../LoggingService', () => ({ logger }))
 
 import { rename as realRename } from 'node:fs'
 import { promisify } from 'node:util'
-import { profileGenerations, type ProfileGenerations } from '../profileGenerations'
+import { homeGenerationsPath, profileGenerations, type ProfileGenerations } from '../profileGenerations'
 import { profileErfanaSegments, readSignedList, writeSignedList, type SignedListFile } from './signedProfileFile'
 import { tempHome, tempProject, testSigner } from './__test-helpers__/siteFakes'
 
@@ -255,7 +255,7 @@ describe('a read that commits another file while a save decides (security review
 
 describe('a store that saves again starts from the list it knows is in force', () => {
   /** One file object across saves, as a store keeps it. */
-  async function loseWith(file: SignedListFile<string>, entries: string[]): Promise<string> {
+  async function loseWith<T>(file: SignedListFile<T>, entries: T[]): Promise<string> {
     held = true
     lastHeldBytes = undefined
     try {
@@ -287,6 +287,45 @@ describe('a store that saves again starts from the list it knows is in force', (
     expect(await readSignedList(listFile())).toEqual(['a', 'grant'])
     await loseWith(file, ['a'])
     putBack(granted)
+    expect(await read()).toEqual([])
+  })
+
+  it('keeps a private copy: a store changing what the open-time read returned cannot hide a revocation (review L1)', async () => {
+    const objects = (): SignedListFile<{ v: string }> => ({ ...listFile(), entry: z.object({ v: z.string() }).strict() } as SignedListFile<{ v: string }>)
+    await writeSignedList(objects(), [{ v: 'grant' }])
+    const trusted = onDisk()
+    const file = objects()
+    const entries = await readSignedList(file)
+    entries[0].v = 'other'
+    entries.length = 0
+    // The store revokes the grant; the save does not land.
+    await loseWith(file, [])
+    putBack(trusted)
+    expect(await readSignedList(objects())).toEqual([])
+  })
+
+  it('commits first when the home record was re-created and reached the same generation under a new epoch (review L2)', async () => {
+    const file = listFile()
+    await writeSignedList(file, ['grant'])
+    rmSync(homeGenerationsPath(home, root))
+    // Another store starts the kind again: generation 1 once more, holding another list.
+    await writeSignedList(listFile(), ['x'])
+    const other = onDisk()
+    await loseWith(file, ['grant', 'b'])
+    putBack(other)
+    expect(await read()).toEqual([])
+  })
+
+  it('an open-time read that trusts the last reserved file starts the next save from it (killed before its commit)', async () => {
+    await writeSignedList(listFile(), ['o'])
+    const inForce = onDisk()
+    const real = profileGenerations(home, root)
+    await writeSignedList(listFile(true, { ...real, commit: () => Promise.reject(new Error('process killed')) }), ['o', 'a'])
+    const file = listFile()
+    expect(await readSignedList(file)).toEqual(['o', 'a'])
+    await loseWith(file, ['o', 'a', 'b'])
+    expect(await read()).toEqual(['o', 'a'])
+    putBack(inForce)
     expect(await read()).toEqual([])
   })
 

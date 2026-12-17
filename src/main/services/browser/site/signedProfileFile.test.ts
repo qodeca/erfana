@@ -58,7 +58,8 @@ beforeEach(() => {
     current: async () => generation,
     epoch: async () => (generation === undefined ? undefined : epoch),
     next: take,
-    reserve: async () => ({ generation: await take(), committed: false }),
+    reserve: async () => ({ generation: await take(), committed: false, epoch: epoch }),
+    advance: async () => ({ generation: await take(), committed: true, epoch: epoch }),
     commit: async () => undefined,
     admit: async (_kind, g) => g === generation
   }
@@ -85,11 +86,15 @@ describe('signed list file', () => {
     expect(logger.warn).toHaveBeenCalledWith('Browser test list: file not signed by this account, ignored', expect.any(Object))
   })
 
-  it('writes nothing when the home record goes between taking the generation and reading the epoch', async () => {
-    generations.next.mockImplementationOnce(async () => 1)
+  it('signs with the epoch its reservation carries, never one read afterwards (the record re-created meanwhile)', async () => {
+    const reserved = epoch
+    // Any later read of the record sees another epoch; the save must not pick it up.
+    generations.epoch = async () => 'b'.repeat(32)
     await writeSignedList(listFile(), ['a'])
-    expect(existsSync(path)).toBe(false)
-    expect(logger.warn).toHaveBeenCalledWith('Browser test list: file not written, kept in memory', expect.any(Object))
+    expect(existsSync(path)).toBe(true)
+    expect(await readSignedList(listFile())).toEqual([])
+    generations.epoch = async () => reserved
+    expect(await readSignedList(listFile())).toEqual(['a'])
   })
 
   it('takes no generation and writes nothing without a signing key', async () => {

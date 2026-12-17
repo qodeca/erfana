@@ -109,6 +109,8 @@ export interface ProfileGenerations {
    *   than missing) or written
    */
   next(kind: string): Promise<number>
+  /** {@link next}, resolving with the whole reservation (its epoch included). */
+  advance(kind: string): Promise<Reservation>
   /**
    * Reserve the next generation of `kind`, never handed out again. Without
    * `expect`, or while the kind's record is still what `expect` names, it is
@@ -118,11 +120,13 @@ export interface ProfileGenerations {
    * {@link next} does. Deciding inside the one queued step means no read can
    * commit another file between the caller's check and the reservation.
    *
-   * @param expect.committed the generation the caller found in force, or
-   *   `null` for "nothing": no generation of the kind committed or reserved
+   * @param expect the generation the caller found in force with the epoch it
+   *   was signed under (a re-created record may reach the same generation
+   *   again, holding another list), or `committed: null` for "nothing": no
+   *   generation of the kind committed or reserved
    * @throws as {@link next}
    */
-  reserve(kind: string, expect?: { readonly committed: number | null }): Promise<Reservation>
+  reserve(kind: string, expect?: Expectation): Promise<Reservation>
   /**
    * Record that the file of `kind` signed with `generation` is on disk: it
    * becomes the committed generation only while it is still the last one
@@ -151,16 +155,25 @@ export interface ProfileGenerations {
   epoch(): Promise<string | undefined>
 }
 
-/** A reserved generation, and whether it was committed in the same step. */
+/**
+ * A reserved generation, whether it was committed in the same step, and the
+ * epoch of that record write – the one to sign with.
+ */
 export interface Reservation {
   readonly generation: number
   readonly committed: boolean
+  readonly epoch: string
 }
 
+/** What a caller found in force: a generation under an epoch, or nothing on record. */
+export type Expectation =
+  | { readonly committed: number; readonly epoch: string }
+  | { readonly committed: null }
+
 /** Whether `state` still holds what the caller expected of `kind`. */
-function unchanged(state: RecordState, kind: string, expect: { readonly committed: number | null }): boolean {
+function unchanged(state: RecordState, kind: string, expect: Expectation): boolean {
   if (expect.committed === null) return state.generations[kind] === undefined && state.reserved[kind] === undefined
-  return state.epoch !== null && state.generations[kind] === expect.committed
+  return state.epoch === expect.epoch && state.generations[kind] === expect.committed
 }
 
 /** `~/.erfana/browser-profiles/<sha-256 hex of the canonical path>.generations.json`. */
@@ -196,13 +209,14 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
       const state = await readRecord(path, canonical)
       const alsoCommit = !commitUnless(state)
       const generation = (state.reserved[kind] ?? 0) + 1
+      // A new record gets a new epoch: files signed under the last one never verify again.
+      const epoch = state.epoch ?? randomBytes(16).toString('hex')
       await writeRecord(path, canonical, {
-        // A new record gets a new epoch: files signed under the last one never verify again.
-        epoch: state.epoch ?? randomBytes(16).toString('hex'),
+        epoch,
         generations: alsoCommit ? { ...state.generations, [kind]: generation } : state.generations,
         reserved: { ...state.reserved, [kind]: generation }
       })
-      return { generation, committed: alsoCommit }
+      return { generation, committed: alsoCommit, epoch }
     })
   return {
     current: (kind) =>
@@ -217,6 +231,7 @@ export function profileGenerations(homeDir: string, canonical: string): ProfileG
         }
       }),
     next: async (kind) => (await take(kind, () => false)).generation,
+    advance: (kind) => take(kind, () => false),
     reserve: (kind, expect) => take(kind, (state) => expect === undefined || unchanged(state, kind, expect)),
     commit: (kind, generation) =>
       checked(kind, async () => {
