@@ -8,7 +8,7 @@ The fixed format in which a job that runs PR code hands its test results to the 
 
 | Workflow | Job | Artifact | Bundles inside |
 |---|---|---|---|
-| `checks.yml` | `Unit tests (shard N/4)` – two steps after the tests | `proof-raw-unit-shard-N` (N = 1–4) | `unit-shard-N/` |
+| `checks.yml` | each `Unit tests` part – `Unit tests (shard N/4)` and `Unit tests (timing-budget suites)` – two steps after the tests | `proof-raw-unit-shard-N` (N = 1–5; the manifest records part N of 5, the timing-budget part being 5) | `unit-shard-N/` |
 | `e2e-linux.yml` | `E2E (Linux, xvfb, raw results)` – a new job after the shards | `proof-raw-e2e-linux` | `e2e-linux-shard-1/` … `e2e-linux-shard-6/` |
 
 - Both keep 7 days, like the other reports.
