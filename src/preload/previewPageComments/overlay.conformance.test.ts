@@ -20,6 +20,7 @@
 import { expect, vi } from 'vitest'
 import { COMMENT_PICK_CHANNEL, REVEAL_FLASH_MS, TOKEN_ATTRIBUTE } from './constants'
 import { GUARDED_EVENTS } from './input'
+import { PICK_TAB_HOLD_MS } from './modeTab'
 import {
   createHarness,
   lastStep,
@@ -60,13 +61,13 @@ const PAGE =
   `<article id="a-very-long-identifier-that-overflows-the-label" class="x" ${T}="${token(5)}" ${TARGET_ATTRIBUTE}="long">Long label</article>` +
   `</section>`
 
-/** The words the HTML overlay's label shows for each fixture target, then the size it keeps for Alt (D-05). */
+/** The mode tab's words for each fixture target: the one label names it (#530 UAT 7; no label at the outline). */
 const HTML_LABELS: Readonly<Record<OverlayTargetId, string>> = {
-  container: 'Section · “First block Buy now Second…” 600×400',
-  first: 'Section · “First block Buy now” 260×120',
-  inner: 'Section · “Buy now” 100×30',
-  second: 'Section · “Second paragraph text” 260×120',
-  long: 'Section · “Long label” 260×120'
+  container: 'Select mode · Section “First block Buy now Second pa…” · Esc to leave',
+  first: 'Select mode · Section “First block Buy now” · Esc to leave',
+  inner: 'Select mode · Button “Buy now” · Esc to leave',
+  second: 'Select mode · Paragraph “Second paragraph text” · Esc to leave',
+  long: 'Select mode · Article “Long label” · Esc to leave'
 }
 
 /** The page's own listeners: bubble phase, registered after the preload's capture guards. */
@@ -207,7 +208,7 @@ function driverOn(h: Harness): SelectionDriver {
 
   return {
     host: 'HTML Preview (page preload)',
-    floatingLabel: true,
+    floatingLabel: false,
     labels: HTML_LABELS,
     // A-03, #507 D20: the same words as the Markdown Preview's before a target is outlined.
     modeIndicatorIdle: 'Select mode · Esc to leave',
@@ -216,6 +217,7 @@ function driverOn(h: Harness): SelectionDriver {
     selectPick: 'menu',
     kinds: { container: 'section', first: 'section', inner: 'section', second: 'section', long: 'section' },
     notOwned: {
+      floatingLabel: '#530 UAT 7: the HTML Preview draws no label at the outline – the mode tab names the outlined target (its words are checked by OVL-L-01)',
       menu: 'the element menu is main’s native menu; the page is hidden behind a still frame while it is open and gets no key',
       window: 'the comment window is renderer UI over a still frame of the page; the page gets no key while it is open',
       find: 'Find is the renderer’s find bar; main forwards its Esc to the renderer and the page never sees it',
@@ -270,26 +272,16 @@ function driverOn(h: Harness): SelectionDriver {
       userMouse(el, 'click', { x: x + 10, y, button: 0, detail: 1 })
       h.controller.renderNow()
     },
-    async waitForButton() {
+    async waitPastChipDelay() {
       h.clock.now += BUTTON_WAIT_MS
       await realTime(BUTTON_WAIT_MS)
+      h.controller.renderNow()
     },
     scrollSelection(line) {
       drawRangesAt(line)
       h.controller.renderNow()
     },
-    async clearSelectionByScript() {
-      window.getSelection()?.removeAllRanges()
-      h.clock.now += BUTTON_WAIT_MS
-      await realTime(BUTTON_WAIT_MS)
-    },
-    commentButton() {
-      const button = h.root()?.querySelector<HTMLElement>('.erf-hpc-button')
-      if (!isShown(button)) return null
-      const top = Number.parseFloat(button.style.top)
-      const line = [...Range.prototype.getClientRects.call(document.createRange())].at(-1)
-      return { top, below: line !== undefined && top >= line.bottom }
-    },
+    selectionChipShown: () => h.root()?.querySelector('.erf-hpc-button, button') != null,
     lastPickHadWords: () => Promise.resolve((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; sel?: unknown }>).filter(p => p.kind !== 'step').at(-1)?.sel !== undefined),
     async menuAboutWords() {
       const asked = (): { sel?: unknown } | undefined =>
@@ -358,10 +350,11 @@ function driverOn(h: Harness): SelectionDriver {
     labelText(target) {
       const { x, y } = pointOf({ target })
       move(x, y)
-      const label = part('.erf-hpc-label')
-      if (!isShown(label)) return null
-      const [tag, rest, , size] = [...label.children].map(span => span.getAttribute('data-text') ?? '')
-      return `${tag}${rest} ${size}`
+      // A pick holds the tab back while main covers the page (N1); a cancelled one has let go by now.
+      h.clock.now += PICK_TAB_HOLD_MS
+      h.controller.renderNow()
+      const tab = part('.erf-hpc-tab')
+      return isShown(tab) ? tab.getAttribute('data-text') : null
     },
     pageSaw: () => [...seen],
     openLayer: () => (h.controller.mode ? 'mode' : null),

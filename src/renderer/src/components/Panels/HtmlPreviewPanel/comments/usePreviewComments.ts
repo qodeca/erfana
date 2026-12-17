@@ -38,7 +38,6 @@ import { commentStepFromDomEvent } from '../../../../../../shared/commentStepKey
 import { openFileInPanel } from '../../../../utils/openFileInPanel'
 import { getBasename } from '../../../../utils/fileUtils'
 import { COPY, DRAWER_COPY, writtenAnnouncement } from '../../../Comments/commentCopy'
-import type { Box } from '../../../Comments/commentPlacement'
 import type { CommentDrawerProps } from '../../../Comments/CommentDrawer'
 import { selectModeTool, type CommentToolbarToolsProps } from '../../../Comments/CommentToolbarTools'
 import { carriedDrafts } from '../../../Comments/commentCarriedDrafts'
@@ -53,8 +52,7 @@ import { useLiveText } from '../../../Comments/commentLive'
 import { takeFindEscape, takeModeEscape } from '../../../Comments/commentModeEscape'
 import { COMMENT_LIST_COPY, HTML_WORDS, MD_SPOKEN_COPY } from '../../../Comments/commentCopyWords'
 import { useRemovedOutside } from '../../../Comments/commentRemovedOutside'
-import { centreOf, closeReturnsToPage, newCommentRequest, openThreadsRequest, pinWindowRequest, rowWindowRequest, withWords, type RowTarget } from './previewCommentRequests'
-import { newOnThreadAction } from './previewNewOnThread'
+import { closeReturnsToPage, newCommentRequest, openThreadsRequest, pinWindowRequest, rowWindowRequest, withWords, type RowTarget } from './previewCommentRequests'
 import { usePageCommentStepKeys } from './usePageCommentStepKeys'
 import { pickerAnnouncement } from './commentLive'
 import { usePreviewDraftKeepAlive } from './usePreviewDraftKeepAlive'
@@ -71,8 +69,6 @@ export interface UsePreviewCommentsOptions {
   readonly ready: boolean
   /** The page failed to load, or its process went away (`loadState === 'failed'`): Select mode ends (#507 D23). */
   readonly failed?: boolean
-  /** The page area: the window is kept inside it. */
-  readonly pageAreaRef: React.RefObject<HTMLElement | null>
   /** The panel root: its width decides the drawer's full-width mode. */
   readonly panelRootRef: React.RefObject<HTMLElement | null>
   /** The editor area, for "Open in file". */
@@ -116,11 +112,11 @@ function focusPageSoon(panelId: string): void {
  *
  * @example
  * ```tsx
- * const comments = usePreviewComments({ panelId, filePath, ready, pageAreaRef, panelRootRef, containerApi })
+ * const comments = usePreviewComments({ panelId, filePath, ready, panelRootRef, containerApi })
  * {comments.enabled && <CommentToolbarTools {...comments.toolbar} />}
  * ```
  */
-export function usePreviewComments({ panelId, filePath, ready, failed = false, pageAreaRef, panelRootRef, containerApi, visible = true }: UsePreviewCommentsOptions): PreviewComments {
+export function usePreviewComments({ panelId, filePath, ready, failed = false, panelRootRef, containerApi, visible = true }: UsePreviewCommentsOptions): PreviewComments {
   const settings = useGlobalSettingsStore(s => s.settings)
   const saveCommentIdentity = useSaveCommentIdentity()
   // Read defensively: a partial settings object may lack `htmlPreview`.
@@ -133,10 +129,10 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
   const drawerId = `comment-drawer-${useId().replace(/[^\w-]/g, '')}`
   const [menu, setMenu] = useState<ElementDraft | null>(null)
   const [request, setRequest] = useState<CommentWindowRequest | null>(null)
-  // Both regions are cleared, then set a frame later, so the same sentence
-  // twice is still announced twice (H1).
+  // The tab's one polite region (#530), cleared then set a frame later, so the same sentence twice is
+  // still announced twice (H1). Errors are said there too.
   const [polite, announce] = useLiveText()
-  const [assertive, alert] = useLiveText()
+  const alert = announce
   const listButtonRef = useRef<HTMLButtonElement>(null)
   const modeButtonRef = useRef<HTMLButtonElement>(null)
   const pickerSteps = useRef(0) // C-10: picker steps said since the mode last changed (the first ones add the keys).
@@ -275,7 +271,7 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
     },
     [setMode, announce, panelId, latestRef, refuse]
   )
-  const selectMode = usePreviewSelectMode({ panelId, live: enabled && ready, mode: state.mode, busy: menu !== null || request !== null, menuOpen: menu !== null, visible, filePath, failed, turnOn: () => toggleMode(true), turnOff: () => void setMode(false, latestRef.current.showIcons) })
+  const selectMode = usePreviewSelectMode({ panelId, live: enabled && ready, mode: state.mode, busy: menu !== null || request !== null, menuOpen: menu !== null, windowOpen: request !== null, visible, filePath, failed, turnOn: () => toggleMode(true), turnOff: () => void setMode(false, latestRef.current.showIcons), home: () => panelRootRef.current })
 
   const setDrawerOpen = useCallback(
     (open: boolean) => {
@@ -333,18 +329,16 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
   // A write answered "still saving" settled: say how, even with its window closed (H1).
   useCommentSettleNotices({ panelId, request, pageName: getBasename(filePath), announce, alert, closeWindow })
 
-  const getArea = useCallback((): Box | null => {
-    const box = pageAreaRef.current?.getBoundingClientRect()
-    return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null
-  }, [pageAreaRef])
-
   const onRootKeyDownCapture = useCallback((event: React.KeyboardEvent) => takeFindEscape(event, latestRef.current.mode, () => toggleMode(false)), [toggleMode, latestRef])
 
   // A drawer row's Open, or a step key from the page (C-13): its element comes into view behind the window,
   // out of any folded <details> (§19 Rev 4).
+  // In Select mode the window waits for a still without the mode tab (#530 QG M7, N1; `labelOff`).
   const openRow = (row: RowTarget, show: boolean, opener: 'page' | 'drawer' = 'drawer'): void => {
     if (show && row.threadKey !== undefined) void commentGateway.reveal(panelId, row.threadKey)
-    setRequest(rowWindowRequest(panelId, row, centreOf(getArea()), listAfter(), opener))
+    const open = (): void => setRequest(rowWindowRequest(panelId, row, listAfter(), opener))
+    if (latestRef.current.mode) void selectMode.labelOff().then(open)
+    else open()
   }
   const stepFromChrome = usePageCommentStepKeys({ panelId, live: enabled && visible, drawerId, readList: refreshList, announce, open: ({ file, threadKey }, chrome) => openRow({ ...file, threadKey }, true, chrome ? 'drawer' : 'page') })
   const onRootKeyDown = useCallback(
@@ -422,8 +416,6 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
       identity,
       notVisible: state.notVisible,
       polite,
-      assertive,
-      getArea,
       onMenuClose: (chosen: boolean) => {
         setMenu(null)
         if (!chosen) focusPageSoon(panelId)
@@ -440,8 +432,6 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
         setRequest(next)
       },
       onCloseWindow: closeWindow,
-      onNewComment: next => setRequest(next),
-      newOnThread: threadKey => newOnThreadAction(panelId, state.list, threadKey, alert),
       onSaveIdentity: saveCommentIdentity,
       onSave: (save, sel) => {
         // OD-06: a thread Erfana removes itself is never "removed outside Erfana".
@@ -462,7 +452,7 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
         closeWindow(false)
         openInSource(path, line)
       },
-      onCopyRaw: (text: string) => void textClipboard.writeText(text).then(ok => (ok ? announce(COPY.rawCopied) : alert(COPY.copyFailed))),
+      onCopyRaw: (text: string) => void textClipboard.writeText(text).then(ok => announce(ok ? COPY.rawCopied : COPY.copyFailed)),
       drawerId
     }),
     [
@@ -475,8 +465,6 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
       identity,
       state.notVisible,
       polite,
-      assertive,
-      getArea,
       panelId,
       closeWindow,
       saveCommentIdentity,
@@ -485,7 +473,6 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
       setMode,
       openInSource,
       announce,
-      alert,
       latestRef,
       ownDelete,
       keepDraft,

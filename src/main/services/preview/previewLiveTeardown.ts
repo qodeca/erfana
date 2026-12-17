@@ -9,6 +9,7 @@
  * still runs, and the page is destroyed whatever happened before it.
  */
 
+import { windowViewStack } from '../windowViews/WindowViewStack'
 import { PREVIEW } from '../../../shared/constants'
 import { stablePathDigest } from '../../../shared/stablePathDigest'
 import { logger } from '../LoggingService'
@@ -137,7 +138,7 @@ export async function teardownLiveView(parts: PreviewLiveTeardownParts): Promise
   const steps: PreviewTeardownStep[] = parts.window.isDestroyed()
     ? [...parts.collaborators]
     : [
-        { label: 'removeChildView', run: () => parts.window.contentView.removeChildView(view) },
+        { label: 'removeChildView', run: () => windowViewStack(parts.window).remove(view) },
         ...parts.collaborators
       ]
   await teardownCollaborators(panelId, steps).finally(async () => {

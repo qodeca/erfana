@@ -6,9 +6,10 @@
  * `closePick` (the menu or dialog closed, or a send
  * succeeded), `writeCapture` (the shell guard, then the capture files),
  * `discardCaptureFiles` (the terminal write failed after the files were
- * written) and `targetStatus` (the target terminal's foreground; with
- * `atSend`, the read a preview send makes right before it writes). Commit 19 adds
- * `pickSurface` (the held capture moved from the Select menu to the dialog)
+ * written) and `targetStatus` (the target terminal's foreground, for
+ * display; every send reads it again main-side). Commit 19 adds
+ * `pickSurface` (the held capture moved from the Select menu to the dialog;
+ * the window's contents take keyboard focus back from the page, #530 QG A9)
  * and `still` (the page as a still image for a surface over the page area,
  * ADR 0011). Pick events go back as `browser-tab:pick`, to the owning window
  * only.
@@ -48,7 +49,7 @@ import { createTabGate, guarded, resolveWindowId as defaultResolveWindowId, type
 
 export interface BrowserTabPickHandlerDeps {
   readonly tabs: Pick<BrowserTabService, 'tabOf' | 'inputFor'>
-  readonly picks: Pick<BrowserPicks, 'forTab' | 'writeCapture' | 'discardCaptureFiles' | 'targetStatus' | 'targetStatusAtSend'>
+  readonly picks: Pick<BrowserPicks, 'forTab' | 'writeCapture' | 'discardCaptureFiles' | 'targetStatus'>
   readonly isTrustedSender?: (event: IpcMainInvokeEvent) => boolean
   /** The sender's window id; defaults to `BrowserWindow.fromWebContents`. */
   readonly resolveWindowId?: (event: IpcMainInvokeEvent) => number | null
@@ -116,6 +117,10 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
       if (input === null) return NO
       // The schema admits only `dialog`: the Select menu has no way back from the dialog (#509).
       input.dispatch({ type: 'dialogOpen' })
+      // The menu's pick came from the page, which may still hold the OS keyboard: the window's own contents
+      // take it back before the reply, so the modal dialog the renderer opens next gets the keys (#530 QG A9).
+      // Nothing is trusted from the renderer: the sender is the window that owns the tab (the gate above).
+      if (accepted.tab.contents.isFocused() && !event.sender.isDestroyed()) event.sender.focus()
       return { ok: true }
     })
   })
@@ -157,15 +162,7 @@ export function registerBrowserTabPickHandlers(deps: BrowserTabPickHandlerDeps):
     const fallback: TargetStatusResponse = { kind: 'unknown', process: null, fresh: false }
     const accepted = accept(C.targetStatus, event, TargetStatusRequestSchema, arg)
     if (accepted === null) return fallback
-    const { terminalId, atSend } = accepted.data
-    if (atSend !== true) return guarded(C.targetStatus, fallback, () => deps.picks.targetStatus(event.sender.id, terminalId))
-    // A preview send re-reads the foreground right before it writes (QG-7 SEC-1).
-    try {
-      return await deps.picks.targetStatusAtSend(event.sender.id, terminalId)
-    } catch (error) {
-      logger.error('Browser tab request failed', redactedLogError(error), { channel: C.targetStatus })
-      return fallback
-    }
+    return guarded(C.targetStatus, fallback, () => deps.picks.targetStatus(event.sender.id, accepted.data.terminalId))
   })
 
   return () => {

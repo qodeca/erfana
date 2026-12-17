@@ -3,15 +3,14 @@
 /**
  * Selection comments through the controller and the guards (spec 024
  * 024-FR-004, 024-AC-004 preload half; OD-01; comments-v2 C-11, C-12, C-16,
- * C-17): the right-click outside comment mode, the drag that selects and its
- * Comment button, the comment marks and their clicks, and pins that are
- * visual only.
+ * C-17; #530 "Click and selection"): the right-click outside comment mode,
+ * the drag that selects (no Comment chip), the click on or off the words, the
+ * comment marks and their clicks, and pins that are visual only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COMMENT_PICK_CHANNEL, TOKEN_ATTRIBUTE } from './constants'
-import { COMMENT_BUTTON_TEXT } from './overlayView'
 import { SELECTION_BUTTON_DELAY_MS } from '../../shared/comments/overlayCore/selectionRules'
-import { byId, createHarness, drawnText, microtasks, mount, token, userKey, userMouse, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
 
 const T = TOKEN_ATTRIBUTE
 const PAGE =
@@ -106,28 +105,70 @@ describe('OD-01 the right-click outside comment mode', () => {
 })
 
 describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', () => {
-  it('024-AC-004 (b) C-16 (HTML) a drag that selects shows the Comment button; its click opens the window on the words', () => {
+  it('024-AC-004 (b) #530 (HTML) a drag selects and opens nothing – no Comment chip; a click on the words opens the menu about them', () => {
+    h.state({ mode: true })
+    userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
+    selectWords()
+    userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
+    userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    h.clock.now += SELECTION_BUTTON_DELAY_MS
+    h.controller.renderNow()
+    expect(picks()).toEqual([])
+    expect(overlay('.erf-hpc-button, button')).toEqual([])
+    // A press on the selected words keeps them: its default would clear them before the click.
+    const press = userMouse(byId('ship'), 'mousedown', { x: 170, y: 110 })
+    expect(press.defaultPrevented).toBe(true)
+    userMouse(byId('ship'), 'mouseup', { x: 170, y: 110 })
+    userMouse(byId('ship'), 'click', { x: 170, y: 110 })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })])
+  })
+
+  it('#530 (HTML) a click off the selected words lets go of them and opens nothing; the element is outlined', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    const press = userMouse(byId('other'), 'mousedown', { x: 10, y: 205 })
+    // Off the words the press keeps its default, which clears them in Chromium.
+    expect(press.defaultPrevented).toBe(false)
+    userMouse(byId('other'), 'click', { x: 10, y: 205 })
     expect(picks()).toEqual([])
-    h.clock.now += SELECTION_BUTTON_DELAY_MS
     h.controller.renderNow()
-    const [button] = overlay('.erf-hpc-button')
-    expect(button.classList.contains('erf-hpc-hidden')).toBe(false)
-    expect(button.localName).toBe('button')
-    expect(button.style.height).toBe('28px')
-    expect(button.tabIndex).toBe(-1)
-    expect(drawnText(button)).toBe(COMMENT_BUTTON_TEXT)
-    // Above the end of the selection's last line, inside the viewport.
-    expect(Number.parseFloat(button.style.top)).toBeLessThan(LINE.top)
-    const box = { x: Number.parseFloat(button.style.left) + 4, y: Number.parseFloat(button.style.top) + 4 }
-    // Only a primary click acts: pressing it alone sends nothing.
-    userMouse(h.host()!, 'mousedown', box)
-    expect(picks()).toEqual([])
-    userMouse(h.host()!, 'click', box)
-    expect(picks()).toEqual([expect.objectContaining({ kind: 'open', token: token(2), sel: WORDS })])
+    expect((overlay('.erf-hpc-outline')[0] as HTMLElement).style.top).toBe('200px')
+    h.clock.now += 1_000
+    userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', token: token(3) })
+    expect(picks().at(-1)).not.toHaveProperty('sel')
+  })
+
+  it('#530 (HTML) a drag that ends with no click (it left the element it began on) still holds its words for Enter', () => {
+    h.state({ mode: true })
+    userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
+    selectWords()
+    userMouse(byId('other'), 'mouseup', { x: 40, y: 205 })
+    userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(2), sel: WORDS })
+  })
+
+  it('#530 (HTML) Enter on fresh words opens the menu about them even after the pointer moved onto another element', () => {
+    h.state({ mode: true })
+    userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
+    selectWords()
+    userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
+    userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    userMove(10, 205, byId('other'))
+    userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(2), sel: WORDS })
+  })
+
+  it('#530 (HTML) a right-click on fresh words opens the menu about them', () => {
+    h.state({ mode: true })
+    userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
+    selectWords()
+    userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
+    userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    userMouse(byId('ship'), 'contextmenu', { x: 200, y: 110, button: 2 })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })
   })
 
   it('024-AC-004 (c) #509 D17 a click with no selection asks for the Select menu of the element, with no words', () => {
@@ -138,12 +179,12 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks()[0]).not.toHaveProperty('sel')
   })
 
-  it('C-16 (HTML) #509 D17 Enter, like the menu keys, opens the Select menu on the words while the Comment button shows', () => {
+  it('#509 D17 (HTML) Enter, like the menu keys, opens the Select menu on the words a drag selected', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
-    // The drag ends in a click that only shows the Comment button: nothing is picked yet.
+    // The drag ends in a click that only selects: nothing is picked yet.
     expect(picks()).toEqual([])
     userKey({ key: 'Enter', code: 'Enter' })
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS })
@@ -159,14 +200,12 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS, point: { x: LINE.left, y: LINE.top + LINE.height } })
   })
 
-  it('K-11 a keyboard move takes the Comment button away: Enter is about the outline, not words left behind', () => {
+  it('K-11 a keyboard move lets go of the words: Enter is about the outline, not words left behind', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
-    userKey({ key: 'Tab', code: 'Tab' })
-    h.controller.renderNow()
-    expect(overlay('.erf-hpc-button')[0]?.classList.contains('erf-hpc-hidden') ?? true).toBe(true)
+    userKey({ key: 'ArrowRight', code: 'ArrowRight' })
     h.clock.now += 1_000
     userKey({ key: 'Enter', code: 'Enter' })
     expect(picks().at(-1)).not.toHaveProperty('sel')
@@ -179,16 +218,15 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(2), sel: WORDS })])
   })
 
-  it('C-16 (HTML) turning the mode on with words selected only turns it on, around them, with the Comment button', () => {
+  it('#530 (HTML) turning the mode on with words selected only turns it on, around them – no chip; Enter is about them', () => {
     selectWords()
     h.state({ mode: true })
     expect(picks()).toEqual([])
     h.controller.renderNow()
-    expect(overlay('.erf-hpc-button')[0].classList.contains('erf-hpc-hidden')).toBe(false)
-    // The button goes once the selection does, and with the mode.
-    window.getSelection()!.removeAllRanges()
-    h.controller.renderNow()
-    expect(overlay('.erf-hpc-button')[0].classList.contains('erf-hpc-hidden')).toBe(true)
+    expect(overlay('.erf-hpc-button, button')).toEqual([])
+    expect((overlay('.erf-hpc-outline')[0] as HTMLElement).style.top).toBe('100px')
+    userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', token: token(2), sel: WORDS })
   })
 })
 

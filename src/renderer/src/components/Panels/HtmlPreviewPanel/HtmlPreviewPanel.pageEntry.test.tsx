@@ -26,6 +26,7 @@ import { installHtmlPreviewPanelHarness } from './__test__/panelHarness'
 import { ErrorCode } from '../../../../../shared/errors'
 import { useOverlayOccluderStore } from '../../../stores/useOverlayOccluderStore'
 import { usePreviewCoveredStore } from '../../../stores/usePreviewCoveredStore'
+import { usePreviewViewportStore } from '../../../stores/usePreviewViewportStore'
 
 // The bounds hook logs its drop lines through the renderer logger, which has no
 // bridge here; mocked, as in the other renderer suites, so a run stays quiet.
@@ -55,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
   useOverlayOccluderStore.getState().reset()
   usePreviewCoveredStore.setState({ covered: new Set() })
+  usePreviewViewportStore.setState({ rects: new Map() })
 })
 
 /**
@@ -227,6 +229,28 @@ describe('HtmlPreviewPanel – the keyboard route into the page', () => {
     fireEvent.keyDown(placeholder, { key: 'Enter' })
 
     expect(preview.focusPage).not.toHaveBeenCalled()
+  })
+
+  it('stays a keyboard target, with no still, while a menu sits away from this page (QG-6 M2: per-panel occlusion)', async () => {
+    const placeholder = await renderLive()
+    // The page's view at the left; a menu in the far corner, nowhere near it.
+    act(() => usePreviewViewportStore.getState().setRect('preview-1', { left: 0, top: 0, width: 400, height: 300 }))
+    await act(async () => {
+      useOverlayOccluderStore.getState().register('menu', { left: 900, top: 700, width: 120, height: 80 })
+      await Promise.resolve()
+    })
+
+    expect(placeholder.getAttribute('tabindex')).toBe('0')
+    expect(placeholder.getAttribute('role')).toBe('button')
+    expect(placeholder.getAttribute('aria-label')).toBe(LIVE_NAME)
+
+    // The same menu over the page does hide it.
+    await act(async () => {
+      useOverlayOccluderStore.getState().register('menu', { left: 100, top: 100, width: 120, height: 80 })
+      await Promise.resolve()
+    })
+    expect(placeholder.getAttribute('tabindex')).toBe('-1')
+    expect(placeholder.getAttribute('role')).toBe('img')
   })
 
   it("stays a keyboard target while ANOTHER tab's drawer is a sheet – that hide is not this page's", async () => {

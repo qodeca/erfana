@@ -44,7 +44,6 @@ function setup(patch: Partial<CommentWindowProps> = {}, markdown = false) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada Lovelace', authorEmail: 'ada@example.com', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -221,16 +220,17 @@ describe('CommentWindow – v2 new comment', () => {
     expect(saveButton()).not.toHaveAttribute('aria-disabled')
   })
 
-  it('024-AC-018 C-19 the counter says each crossing once in its polite region: 400 characters left, then over the limit', async () => {
+  it('024-AC-018 C-19 #530 A20 the counter says each crossing once in its polite region: 400 characters left, then the limit', async () => {
     setup()
     await fieldFocused()
-    const live = screen.getByTestId('comment-counter-live')
+    // The one dialog field's region (DialogField): typing stops at 4,000, so the limit is the last crossing.
+    const live = screen.getByTestId('comment-window').querySelector('.erf-field__live') as HTMLElement
     expect(live).toHaveAttribute('aria-live', 'polite')
     expect(live).toBeEmptyDOMElement()
     fireEvent.change(field(), { target: { value: 'a'.repeat(3_600) } })
     expect(live).toHaveTextContent('400 characters left')
-    fireEvent.change(field(), { target: { value: 'a'.repeat(4_002) } })
-    expect(live).toHaveTextContent('Over the limit by 2')
+    fireEvent.change(field(), { target: { value: 'a'.repeat(4_000) } })
+    expect(live).toHaveTextContent('Character limit reached: 4,000')
     fireEvent.change(field(), { target: { value: 'a'.repeat(10) } })
     expect(live).toBeEmptyDOMElement()
   })
@@ -297,9 +297,10 @@ describe('CommentWindow – v2 new comment', () => {
   })
 
   // ---- C-03 (window) ----
-  it('C-03 (window) a new comment on a Markdown heading is titled with its text', () => {
+  it('C-03 (window) a new comment on a Markdown heading is named with its text in the context box; the title is the action', () => {
     const base = mdRequest()
     setup({ request: mdRequest({ target: { ...base.target, tag: 'h2' }, words: { text: 'Next steps', start: 0, end: 0, cut: false } }) }, true)
-    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('New comment on H2 heading “Next steps”')
+    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Add comment')
+    expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('H2 heading “Next steps”')
   })
 })

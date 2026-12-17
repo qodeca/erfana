@@ -35,3 +35,25 @@ export function isForegroundBusy(foreground: string, shellNames: ReadonlySet<str
   if (name === '') return false
   return !shellNames.has(name)
 }
+
+/**
+ * The `SHELL` to hand a POSIX terminal, so the bootstrap's `exec -l "$SHELL" -i` runs a shell main can name: the
+ * environment's own when it has one, else the shell node-pty spawned (`getDefaultShell`'s fallback). Without
+ * it the spawned shell fills `SHELL` in itself – bash from the passwd entry, or `/bin/sh` when there is none (a
+ * container user) – and main, which names the idle shell from this same value ({@link shellProcessNames}),
+ * would read that idle shell as a program in front: Restart would ask "A program is running" in a fresh
+ * terminal. Nothing on Windows, whose shells are spawned directly.
+ *
+ * @param spawnedShell - The shell node-pty spawns
+ * @param envShell - `SHELL` in the terminal's merged environment, if any
+ * @param platform - The host platform
+ * @returns `{ SHELL }` to add to the spawn environment, or nothing
+ */
+export function bootstrapShellEnv(
+  spawnedShell: string,
+  envShell: string | undefined,
+  platform: NodeJS.Platform
+): { SHELL?: string } {
+  if (platform === 'win32' || (envShell !== undefined && envShell !== '')) return {}
+  return { SHELL: spawnedShell }
+}

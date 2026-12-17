@@ -2,9 +2,10 @@
 area: markdown-preview
 subArea: context-menu
 name: Explain
-icon: maximize2
+icon: lightbulb
 targetPanel: terminal
 autoExecute: true
+order: 1
 ---
 <context>
 {{#if fileRef}}{{fileRef}}

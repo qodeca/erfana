@@ -14,6 +14,7 @@
  */
 
 import { test, expect, _electron as electron, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import * as path from 'path'
 import {
   TEST_IDS,
@@ -27,6 +28,7 @@ import {
 import { TerminalPage } from './pages/terminal.page'
 import { ToolbarOverflowPage } from './pages/toolbar-overflow.page'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
+import { appTooltip, expectAppTooltipFor } from './utils/appTooltip'
 
 /** The three buttons that come last and hide first, in row order. */
 const HIDE_FIRST = [
@@ -54,7 +56,7 @@ test.describe('Terminal header at the default width (#462)', () => {
     let window: Page | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       const win = window
       await waitForAppReady(win)
       await openProject(win, projectPath)
@@ -106,6 +108,30 @@ test.describe('Terminal header at the default width (#462)', () => {
         expect(allActions[allActions.length - HIDE_FIRST.length - 1]).toBe(
           TEST_IDS.TERMINAL_BTN_EXPAND
         )
+      })
+
+      await test.step('#530 A10: every button is named and shows the app tooltip on keyboard focus and hover, never a title', async () => {
+        for (const button of await header.getByRole('button').all()) {
+          await expect(button).toHaveAttribute('aria-label', /\S/)
+          await expect(button).not.toHaveAttribute('title')
+          await expect(button).toHaveAttribute('data-tip', /\S/)
+        }
+        const restart = header.getByRole('button', { name: 'Restart terminal', exact: true })
+        // Reached by the keyboard, as a user would: the drags above were pointer input,
+        // so a scripted focus() alone would not be keyboard focus (:focus-visible).
+        await header.getByRole('button', { name: 'Lock scroll to bottom', exact: true }).focus()
+        await win.keyboard.press('Tab')
+        await expect(restart).toBeFocused()
+        await expectAppTooltipFor(win, restart, 'Restart terminal')
+        // The first Esc hides it; focus stays on the button.
+        await win.keyboard.press('Escape')
+        await expect(appTooltip(win)).toHaveCount(0)
+        await expect(restart).toBeFocused()
+        await restart.blur()
+
+        const scroll = header.getByRole('button', { name: 'Scroll to bottom', exact: true })
+        await scroll.hover()
+        await expectAppTooltipFor(win, scroll, 'Scroll to bottom')
       })
     } finally {
       await closeApp(electronApp, window)

@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The Markdown host's thread window (plan step 5): a drawer row lands on its
- * target (I-2), "New comment" opens a draft on demand from the target (I-4,
- * P-F05), and text carried by Pick again stays in view (I-23) – the real
- * preview, host and window, with only the bridge mocked.
+ * target (I-2), a new comment starts only from the Select menu's Add comment –
+ * the thread dialog offers no "New comment" (#530 slice 7) – and text carried
+ * by Pick again stays in view (I-23) – the real preview, host and window, with
+ * only the bridge mocked.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,12 +22,12 @@ import { FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, reset
 const DOC = ['# Plan', '', 'We ship the beta.', '', '- Run the load test.', '- two', '', 'Closing words.', ''].join('\n')
 const ON_ITEM: ThreadPlacement = { threadKey: 't1', line: 6, tag: 'li' }
 
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 const closing = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="8"]')!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
 const icon = (): Promise<HTMLElement> => screen.findByTestId(TEST_IDS.COMMENT_HOST_ICON)
-const newOnTarget = (): HTMLElement | null => screen.queryByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT)
+const newComment = (): HTMLElement | null => screen.queryByRole('button', { name: /^New comment/ })
 
 /** Every box is the pane's (600 × 400), except `target` while it is scrolled below it; `scrollIntoView` brings it in. */
 function scrolledAway(target: () => Element | null): void {
@@ -83,15 +84,15 @@ describe('Markdown Preview comments – the thread window', () => {
   }
 
   describe('I-2 a drawer row always lands on its window', () => {
-    it('I-2 a row whose target is off screen scrolls it in first: the window shows, not the edge tab', async () => {
+    it('I-2 a row whose target is off screen scrolls it in first, and the centred dialog opens', async () => {
       const user = userEvent.setup()
       await ready()
       scrolledAway(() => listItem(6))
       await openDrawerRow(user)
       const win = await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
-      await waitFor(() => expect(win.dataset.placement).toBeDefined())
-      expect(win.dataset.placement).not.toBe('edge')
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_EDGE_TAB)).toBeNull()
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+      expect(screen.getByRole('dialog', { name: 'Comment thread' })).toContainElement(win)
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('List item')
     })
 
     it('I-2 a row with its target gone still opens, beside nothing: there is nothing to scroll to', async () => {
@@ -103,18 +104,14 @@ describe('Markdown Preview comments – the thread window', () => {
     })
   })
 
-  describe('I-4, P-F05 New comment in the thread window', () => {
-    it('I-4 a thread opened from its icon offers New comment, which opens a draft on the target only when pressed', async () => {
+  describe('I-4, P-F05 #530 a new comment starts from the Select menu, never from the thread dialog', () => {
+    it('I-4 #530 a thread opened from its icon offers no New comment and opens no draft', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(await icon())
       await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
-      const button = await screen.findByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT)
+      expect(newComment()).toBeNull()
       expect(api.openDraft).not.toHaveBeenCalled()
-      await user.click(button)
-      expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
-      expect(api.openDraft).toHaveBeenCalledTimes(1)
-      expect(api.openDraft.mock.calls[0][0]).toMatchObject({ target: { lineStart: 6, tag: 'li' } })
     })
 
     it('I-4 #509 D17: a Select-mode click on a commented block opens the Select menu, whose Add comment is the new thread, with no mouse', async () => {
@@ -128,28 +125,27 @@ describe('Markdown Preview comments – the thread window', () => {
       expect(api.openDraft).not.toHaveBeenCalled()
       add.focus()
       await user.keyboard('{Enter}')
-      expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
+      expect(await screen.findByRole('dialog', { name: 'Add comment' })).toBeVisible()
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('List item')
       expect(api.openDraft.mock.calls[0][0]).toMatchObject({ target: { lineStart: 6, tag: 'li' } })
     })
 
-    it('C-22 a thread opened from a drawer row offers it too, on the thread\'s target (owner decision, 2026-11-01)', async () => {
+    it('C-22 #530 a thread opened from a drawer row offers none either', async () => {
       const user = userEvent.setup()
       await ready()
       await openDrawerRow(user)
       await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
-      await user.click(await screen.findByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT))
-      expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
-      expect(api.openDraft.mock.calls[0][0]).toMatchObject({ target: { lineStart: 6, tag: 'li' } })
+      expect(newComment()).toBeNull()
     })
 
-    it('C-22 a thread reached by the step key offers it too', async () => {
+    it('C-22 #530 nor a thread reached by the step key', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST))
       await screen.findByTestId(TEST_IDS.COMMENT_DRAWER)
-      fireEvent.keyDown(document.querySelector<HTMLElement>('.markdown-preview')!, { key: 'F9', code: 'F9', altKey: true })
+      fireEvent.keyDown(document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture)')!, { key: 'F9', code: 'F9', altKey: true })
       await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
-      expect(await screen.findByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT)).toBeVisible()
+      expect(newComment()).toBeNull()
     })
 
     it('I-4 a ghost icon offers none: its target is gone', async () => {
@@ -158,7 +154,7 @@ describe('Markdown Preview comments – the thread window', () => {
       await ready()
       await user.click(await screen.findByTestId(TEST_IDS.COMMENT_HOST_GHOST))
       await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
-      expect(newOnTarget()).toBeNull()
+      expect(newComment()).toBeNull()
     })
   })
 
@@ -190,15 +186,6 @@ describe('Markdown Preview comments – the thread window', () => {
       const win = await screen.findByTestId(TEST_IDS.COMMENT_WINDOW)
       expect(win.dataset.view).toBe('threads')
       expect(carriedDrafts.peek(PANEL_ID)).toBe('Make it bigger')
-    })
-
-    it('I-23 New comment in the thread window takes the waiting text', async () => {
-      const user = userEvent.setup()
-      await ready()
-      carriedDrafts.put(PANEL_ID, 'Make it bigger')
-      await user.click(await icon())
-      await user.click(await screen.findByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT))
-      expect(await screen.findByTestId(TEST_IDS.COMMENT_CARRIED)).toBeVisible()
     })
 
     it('I-23 Add comment on a block with no comment is unchanged: it opens a new comment with the text', async () => {

@@ -86,11 +86,11 @@ function realClick(target: Element, at = ON_LINE): MouseEvent {
   return userMouse(target, 'click', at)
 }
 
+/** No Comment chip is ever drawn (#530); this is how one would show. */
 const buttonShown = (): boolean => {
   const button = h.root()?.querySelector<HTMLElement>('.erf-hpc-button')
   return button !== null && button !== undefined && !button.classList.contains('erf-hpc-hidden')
 }
-const buttonTop = (): number => Number.parseFloat(h.root()?.querySelector<HTMLElement>('.erf-hpc-button')?.style.top ?? 'NaN')
 
 /** The click's own turn and the double-click wait have both passed. */
 async function afterTheWait(): Promise<void> {
@@ -99,22 +99,18 @@ async function afterTheWait(): Promise<void> {
   vi.advanceTimersByTime(UNDERLINE_CLICK_WAIT_MS)
 }
 
-describe('D-10 the Comment button outside comment mode', () => {
+describe('#530 UAT 10 no Comment chip outside comment mode (was D-10)', () => {
   beforeEach(() => h.state({ mode: false }))
 
-  it('D-10 a real drag shows it after its wait; its click sends a pointer open pick with the words and the real point', async () => {
+  it('a real drag selects words and draws nothing over them, and sends nothing', async () => {
     drag()
-    expect(buttonShown()).toBe(false)
     await settle()
-    expect(buttonShown()).toBe(true)
-    const box = { x: LINE.left + LINE.width - 80, y: buttonTop() + 4 }
-    userMouse(h.host()!, 'mousedown', box)
+    expect(window.getSelection()?.toString()).toBe('ten customers')
+    expect(buttonShown()).toBe(false)
     expect(picks()).toEqual([])
-    userMouse(h.host()!, 'click', { ...box, screenX: 900, screenY: 700 })
-    expect(picks()).toEqual([expect.objectContaining({ kind: 'open', via: 'pointer', token: token(2), sel: WORDS, screen: { x: 900, y: 700 } })])
   })
 
-  it('D-10 a real double-click shows it, by the click count alone', async () => {
+  it('a real double-click draws nothing either', async () => {
     userMouse(byId('ship'), 'mousedown', { x: 170, y: 110, detail: 1 })
     userMouse(byId('ship'), 'mouseup', { x: 170, y: 110, detail: 1 })
     userMouse(byId('ship'), 'click', { x: 170, y: 110 })
@@ -122,7 +118,8 @@ describe('D-10 the Comment button outside comment mode', () => {
     selectWords()
     userMouse(byId('ship'), 'mouseup', { x: 170, y: 110, detail: 2 })
     await settle()
-    expect(buttonShown()).toBe(true)
+    expect(buttonShown()).toBe(false)
+    expect(picks()).toEqual([])
   })
 
   it('PIN-S the page keeps its own press, release and click: nothing is stopped or cancelled', async () => {
@@ -138,150 +135,11 @@ describe('D-10 the Comment button outside comment mode', () => {
     expect(seen).toEqual(['mousedown:false', 'mouseup:false', 'click:false'])
   })
 
-  it('D-10 a press on the button never reaches the page, and the selection stays', async () => {
-    drag()
-    await settle()
-    const heard = vi.fn()
-    window.addEventListener('mousedown', heard)
-    const press = userMouse(h.host()!, 'mousedown', { x: LINE.left + LINE.width - 80, y: buttonTop() + 4 })
-    window.removeEventListener('mousedown', heard)
-    expect(heard).not.toHaveBeenCalled()
-    expect(press.defaultPrevented).toBe(true)
-    expect(window.getSelection()?.toString()).toBe('ten customers')
-  })
-
-  it('D-10 a new press on the page takes the button away', async () => {
-    drag()
-    await settle()
-    userMouse(byId('other'), 'mousedown', { x: 10, y: 205, detail: 1 })
-    window.getSelection()!.removeAllRanges()
-    h.controller.renderNow()
-    expect(buttonShown()).toBe(false)
-  })
-
-  it('D-10 it goes on the short timer when a script clears the selection, with no input and no page change', async () => {
-    drag()
-    await settle()
-    window.getSelection()!.removeAllRanges()
-    await settle()
-    expect(buttonShown()).toBe(false)
-  })
-
-  describe('a selection that shows no button', () => {
-    it('hostile: a script selection with no input at all', async () => {
-      selectWords()
-      await settle()
-      expect(buttonShown()).toBe(false)
-    })
-
-    it('hostile: a script selection with forged press, release and click', async () => {
-      const forge = (type: string, x: number): void => {
-        byId('ship').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, button: 0, detail: 1, clientX: x, clientY: 110 }))
-      }
-      forge('mousedown', 160)
-      selectWords()
-      forge('mouseup', 264)
-      forge('click', 264)
-      await settle()
-      expect(buttonShown()).toBe(false)
-      expect(picks()).toEqual([])
-    })
-
-    it('hostile bait: a real click on a part that selects by script leaves the words selected and no button', async () => {
-      const bait = (): void => selectWords()
-      byId('other').addEventListener('click', bait)
-      realClick(byId('other'), { x: 10, y: 205 })
-      await settle()
-      expect(window.getSelection()?.toString()).toBe('ten customers')
-      expect(buttonShown()).toBe(false)
-    })
-
-    it('a page that blocks selection: a real drag leaves nothing selected, so no button', async () => {
-      drag('ship', () => {})
-      await settle()
-      expect(buttonShown()).toBe(false)
-    })
-
-    it.each(['control', 'link', 'role', 'edit'])('a drag that starts on the page’s own %s', async id => {
-      drag(id)
-      await settle()
-      expect(buttonShown()).toBe(false)
-    })
-
-    it('a whole element selected: main keeps no words for it, so the right-click route remains', async () => {
-      drag('other', () => window.getSelection()!.selectAllChildren(byId('other')))
-      await settle()
-      expect(buttonShown()).toBe(false)
-    })
-
-    it('a frame main cannot comment in', async () => {
-      h.state({ mode: false, commentable: false })
-      drag()
-      await settle()
-      expect(buttonShown()).toBe(false)
-    })
-  })
-
-  describe('it keeps off the page’s controls: above, else below, else hidden', () => {
-    /** Page controls drawn at these boxes; the point test stands in for layout. */
-    function controlsAt(...tops: readonly (readonly [number, number])[]): void {
-      const control = byId('control')
-      ;(document as unknown as Record<string, unknown>).elementsFromPoint = (_x: number, y: number) =>
-        [...(h.host() === null ? [] : [h.host()]), tops.some(([from, to]) => y >= from && y < to) ? control : byId('main')]
-    }
-    const ABOVE: readonly [number, number] = [50, 100]
-    const BELOW: readonly [number, number] = [120, 170]
-
-    it('clear above: above the line', async () => {
-      controlsAt()
-      drag()
-      await settle()
-      expect(buttonTop()).toBeLessThan(LINE.top)
-    })
-
-    it('a control above: below the line', async () => {
-      controlsAt(ABOVE)
-      drag()
-      await settle()
-      expect(buttonShown()).toBe(true)
-      expect(buttonTop()).toBeGreaterThanOrEqual(LINE.top + LINE.height)
-    })
-
-    it('controls both ways: hidden, with the words kept, and back when the way clears', async () => {
-      controlsAt(ABOVE, BELOW)
-      drag()
-      await settle()
-      expect(buttonShown()).toBe(false)
-      controlsAt(BELOW)
-      await settle()
-      expect(buttonShown()).toBe(true)
-    })
-
-    it('a small control between coarse sample points is still seen', async () => {
-      const tiny = byId('control')
-      ;(document as unknown as Record<string, unknown>).elementsFromPoint = (x: number, y: number) =>
-        x >= LINE.left + 41 && x < LINE.left + 53 && y < LINE.top ? [tiny] : [byId('main')]
-      drag()
-      await settle()
-      expect(buttonTop()).toBeGreaterThanOrEqual(LINE.top + LINE.height)
-    })
-
-    it('an element with a pointer cursor counts as a control', async () => {
-      const styled = byId('other')
-      styled.style.cursor = 'pointer'
-      ;(document as unknown as Record<string, unknown>).elementsFromPoint = (_x: number, y: number) => (y < LINE.top ? [styled] : [byId('main')])
-      drag()
-      await settle()
-      expect(buttonTop()).toBeGreaterThanOrEqual(LINE.top + LINE.height)
-    })
-  })
-
-  it('PIN-S a page with no comments gets the overlay host only when the button first shows', async () => {
+  it('PIN-S a page with no comments never gets the overlay host for a selection', async () => {
     expect(h.host()).toBeNull()
     drag()
-    expect(h.host()).toBeNull()
     await settle()
-    expect(h.host()).not.toBeNull()
+    expect(h.host()).toBeNull()
   })
 })
 
@@ -422,10 +280,10 @@ describe('the seven trial pages (docs/designs/comments/spike-outside-mode.md)', 
     h.controller.renderNow()
   }
 
-  it('plain document: button shown and opens; a click on plain text opens the thread', async () => {
+  it('plain document: a drag draws no chip; a click on plain text opens the thread', async () => {
     drag()
     await settle()
-    expect(buttonShown()).toBe(true)
+    expect(buttonShown()).toBe(false)
     window.getSelection()!.removeAllRanges()
     await settle()
     realClick(byId('ship'))
@@ -444,13 +302,6 @@ describe('the seven trial pages (docs/designs/comments/spike-outside-mode.md)', 
     await bothDone()
     expect(quiet).toHaveBeenCalledTimes(1)
     expect(picks()).toEqual([expect.objectContaining({ kind: 'icon' })])
-  })
-
-  it('own selection toolbar: the button moves below and leaves the toolbar uncovered', async () => {
-    ;(document as unknown as Record<string, unknown>).elementsFromPoint = (_x: number, y: number) => (y < LINE.top ? [byId('control')] : [byId('main')])
-    drag()
-    await settle()
-    expect(buttonTop()).toBeGreaterThanOrEqual(LINE.top + LINE.height)
   })
 
   it('cancels clicks and blocks selection: no button, and nothing opens', async () => {

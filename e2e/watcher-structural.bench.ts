@@ -38,6 +38,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { _electron as electron, expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import { closeApp, createTempUserDataDir, openProject, waitForAppReady } from './utils/helpers'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
 
@@ -147,7 +148,7 @@ test.describe('Watcher structural refresh benchmark', () => {
           args: [path.join(__dirname, '..'), `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
           env: { ...process.env, NODE_ENV: 'development', ERFANA_E2E_FAST_SHELL: '1' }
         })
-        window = await app.firstWindow()
+        window = await appWindow(app)
         await waitForAppReady(window)
         await openProject(window, PROJECT, { anyRow: true })
         await new Promise((resolve) => setTimeout(resolve, WATCHER_WARMUP_MS))

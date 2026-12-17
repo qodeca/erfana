@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { IDockviewHeaderActionsProps, IDockviewPanelHeaderProps } from 'dockview'
 
@@ -14,6 +14,7 @@ vi.mock('../../services/browser/browserTabLifecycle', () => lifecycle)
 
 import { BrowserTab } from './BrowserTab'
 import { NewBrowserTabButton } from './NewBrowserTabButton'
+import { APP_TOOLTIP_HOVER_DELAY_MS } from '../Tooltip/useAppTooltip'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import type { BrowserPanelParams } from '../../utils/openBrowserTab'
 import { browserState } from '../Panels/BrowserPanel/__test__/browserState'
@@ -108,6 +109,59 @@ describe('NewBrowserTabButton', () => {
     project.path = null
     render(<NewBrowserTabButton {...({ containerApi: {} } as unknown as IDockviewHeaderActionsProps)} />)
     expect(screen.queryByRole('button', { name: 'New browser tab' })).not.toBeInTheDocument()
+    project.path = '/proj'
+  })
+
+  describe('#530 UAT 1 – globe with a plus, app tooltip (frames #newtab-rest / -hover / -focus)', () => {
+    let portalRoot: HTMLElement
+    beforeEach(() => {
+      project.path = '/proj'
+      portalRoot = document.createElement('div')
+      portalRoot.id = 'portal-root'
+      document.body.appendChild(portalRoot)
+      return () => portalRoot.remove()
+    })
+    const button = (): HTMLElement => screen.getByRole('button', { name: 'New browser tab' })
+
+    it('draws a globe with a small plus badge, both hidden from assistive tech', () => {
+      render(<NewBrowserTabButton {...({ containerApi: {} } as unknown as IDockviewHeaderActionsProps)} />)
+      expect(button().querySelector('svg.erf-brw-newtab__globe.lucide-globe')).not.toBeNull()
+      const badge = button().querySelector('.erf-brw-newtab__badge')
+      expect(badge).toHaveAttribute('aria-hidden', 'true')
+      expect(badge?.querySelector('svg.erf-brw-newtab__plus.lucide-plus')).not.toBeNull()
+      expect(button().querySelector('.lucide-globe')).toHaveAttribute('aria-hidden', 'true')
+      // Icon only: no text in the button.
+      expect(button()).toHaveTextContent('')
+    })
+
+    it('has its name, no native title, and the app tooltip instead', () => {
+      render(<NewBrowserTabButton {...({ containerApi: {} } as unknown as IDockviewHeaderActionsProps)} />)
+      expect(button()).not.toHaveAttribute('title')
+      expect(button()).toHaveAttribute('data-tip', 'New browser tab')
+      // The tooltip repeats the name, so nothing is read twice.
+      expect(button()).not.toHaveAttribute('aria-description')
+    })
+
+    it('shows the tooltip on keyboard focus, in #portal-root', () => {
+      render(<NewBrowserTabButton {...({ containerApi: {} } as unknown as IDockviewHeaderActionsProps)} />)
+      act(() => button().focus())
+      const tip = screen.getByRole('tooltip')
+      expect(tip).toHaveTextContent('New browser tab')
+      expect(portalRoot).toContainElement(tip)
+    })
+
+    it('shows the tooltip on hover after the delay', () => {
+      vi.useFakeTimers()
+      try {
+        render(<NewBrowserTabButton {...({ containerApi: {} } as unknown as IDockviewHeaderActionsProps)} />)
+        fireEvent.pointerOver(button())
+        expect(screen.queryByRole('tooltip')).toBeNull()
+        act(() => vi.advanceTimersByTime(APP_TOOLTIP_HOVER_DELAY_MS))
+        expect(screen.getByRole('tooltip')).toHaveTextContent('New browser tab')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 })
 

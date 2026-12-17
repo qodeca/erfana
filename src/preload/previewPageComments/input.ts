@@ -25,14 +25,16 @@
  * (`stopImmediatePropagation`) and its default prevented – except
  * `contextmenu`, whose default the native view has none of, and a primary
  * press on the page, whose default starts a text selection: in comment mode a
- * drag selects words (spec 024 024-FR-004). The click that ends it is still
- * prevented, so a link or a button under it does nothing.
+ * drag selects words (spec 024 024-FR-004). A press on the selected words is
+ * prevented too, so they stay selected for the menu its click opens (#530).
+ * The click that ends it is still prevented, so a link or a button under it
+ * does nothing – a link is never followed.
  *
  * Outside comment mode a trusted `contextmenu`, Shift+F10 or Menu key passes to
  * the page untouched; the controller hears of it and, only if no page listener
  * cancelled it, asks main for Erfana's menu (OD-01, K-1). A trusted press,
- * release and click are read there too, never stopped: the Comment button and
- * underline clicks outside the mode (`outsideMode.ts`, D-09, D-10). Touches are
+ * release and click are read there too, never stopped: underline clicks
+ * outside the mode (`outsideMode.ts`, D-09, D-10). Touches are
  * stopped too (passive: the click they make is what gets cancelled), and so is
  * the release of every key whose press was a picker action. A click on a pin
  * is stopped in any mode, so a pin click never reaches the page. Wheel and
@@ -49,7 +51,6 @@
  */
 import { reduceCommentMode } from '../../shared/comments/overlayCore/modeState'
 import { pickerStepOf, type PickerStep } from '../../shared/comments/overlayCore/pickerKeys'
-import { setAltHeld } from './altHold'
 import type { CommentController } from './controller'
 import { watchDocumentElement } from './documentWatch'
 
@@ -138,10 +139,14 @@ interface Handlers {
 }
 
 function handlersOf(controller: CommentController, doc: Document): Handlers {
-  // C-21: the label shows the size only while Alt is held – drawn again when that changes, in comment mode.
-  const altFrom = (event: KeyboardEvent | PointerEvent): void => {
-    if (setAltHeld(doc, event.altKey) && controller.mode) controller.renderNow()
-  }
+  /**
+   * In the mode, a primary `mousedown` on the selected words: its default would clear them (#530). Only the
+   * `mousedown` – a cancelled `pointerdown` would hold back the mouse events the click rule reads.
+   */
+  const keepsSelection = (event: Event): boolean =>
+    event.type === 'mousedown' &&
+    event instanceof MouseEvent &&
+    controller.pressKeepsSelection({ x: event.clientX, y: event.clientY })
   /** Keys whose press the guard swallowed: their release is swallowed too. */
   const swallowedKeys = new Set<string>()
   return {
@@ -154,8 +159,10 @@ function handlersOf(controller: CommentController, doc: Document): Handlers {
         return
       }
       // A primary press on the page keeps its default: it may start a selection (024-FR-004) – except on a control,
-      // whose default would work it (L-2).
-      if (!onOverlay && isPrimaryPress(event) && !onPressControl(event)) event.stopImmediatePropagation()
+      // whose default would work it (L-2), and on the selected words, whose default would clear them before the
+      // click opens their menu (#530 "Click and selection").
+      const keepsDefault = !onOverlay && isPrimaryPress(event) && !onPressControl(event) && !keepsSelection(event)
+      if (keepsDefault) event.stopImmediatePropagation()
       else swallow(event)
       if (!(event instanceof MouseEvent)) return
       if (onOverlay) controller.overlayEvent(event)
@@ -173,7 +180,6 @@ function handlersOf(controller: CommentController, doc: Document): Handlers {
     keyDown(event) {
       const key = event as KeyboardEvent
       if (!key.isTrusted) return
-      altFrom(key)
       const step = controller.mode ? pickerStepOf(key) : null
       if (step === null || !isOverlayKey(step, controller.mode)) {
         // A press the page keeps: a release left over from a swallowed one
@@ -187,13 +193,11 @@ function handlersOf(controller: CommentController, doc: Document): Handlers {
       controller.pickerAction(step)
     },
     keyUp(event) {
-      if (event.isTrusted) altFrom(event as KeyboardEvent)
       if (event.isTrusted && swallowedKeys.delete(keyOf(event as KeyboardEvent))) swallow(event)
     },
     move(event) {
       const pointer = event as PointerEvent
       if (!pointer.isTrusted) return
-      altFrom(pointer)
       controller.pointerAt({ x: pointer.clientX, y: pointer.clientY })
     },
     out(event) {

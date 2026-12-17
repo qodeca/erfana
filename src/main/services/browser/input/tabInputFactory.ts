@@ -11,6 +11,7 @@ import { FocusEventSchema, ForwardedKeyEventSchema, PickEventSchema } from '../.
 import type { BrowserTab, TabHost } from '../BrowserTab'
 import { sendTabEvent } from '../tabEventSend'
 import { BrowserTabInput } from './BrowserTabInput'
+import type { AppWindowContents } from './appWindowBrowserKeys'
 import type { MacAppKeyTargets } from './macAppRoles'
 
 /** What each tab's input routing needs (`input/BrowserTabInput.ts`). */
@@ -20,6 +21,18 @@ export interface TabInputSetup {
   readonly clock: Pick<Clock, 'now'>
   /** Where the macOS application keys act for a tab in `host`. */
   readonly macAppKeys: (host: TabHost) => MacAppKeyTargets
+  /** `host`'s menu layer (#530 slice 12), or `null` where it does not run. */
+  readonly menuLayer?: (host: TabHost) => TabMenuLayer | null
+}
+
+/** What a tab's input routing asks of its window's menu layer (`menuLayer/MenuLayerHost.ts`). */
+export interface TabMenuLayer {
+  /** A page press while the layer shows a menu: `true` when the layer closed it (the press is dropped). */
+  pagePress(): boolean
+  /** Whether the layer has a menu open. */
+  isMenuOpen(): boolean
+  /** The menu view's keys, which the window's browser keys hear too (#530 D14); `null` once the view is gone. */
+  menuKeySource(): AppWindowContents | null
 }
 
 /** The routers of `tab` in `host`; `zoom` reaches the tab's page features. */
@@ -31,6 +44,7 @@ export function newTabInput(
   onSurface?: (open: boolean) => void
 ): BrowserTabInput {
   const tabId = tab.id
+  const layer = (): TabMenuLayer | null => (setup.menuLayer === undefined || host.isDestroyed() ? null : setup.menuLayer(host))
   return new BrowserTabInput({
     tabId,
     contents: tab.contents,
@@ -44,6 +58,8 @@ export function newTabInput(
     },
     pageInWindow: () => tab.isAttached(),
     refocusWhenShown: () => tab.focusPage(),
+    layerMenuPress: setup.menuLayer === undefined ? undefined : () => layer()?.pagePress() ?? false,
+    layerMenuOpen: setup.menuLayer === undefined ? undefined : () => layer()?.isMenuOpen() ?? false,
     events: {
       forwardedKey: (action) => sendTabEvent(host, BROWSER_TAB_EVENTS.forwardedKey, ForwardedKeyEventSchema, { tabId, action }),
       pageFocus: (pageFocused) => sendTabEvent(host, BROWSER_TAB_EVENTS.focus, FocusEventSchema, { tabId, pageFocused }),

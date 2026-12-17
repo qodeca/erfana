@@ -2,7 +2,11 @@
 
 All dialogs MUST compose on `BaseDialog`. Never build portals, overlays, or focus management from scratch.
 
-The one exception is the browser's Select mode prompt dialog (`Panels/BrowserPanel/SelectPromptDialog.tsx`): non-modal and in the panel, so the terminal stays reachable – no portal, scrim, trap, `aria-modal` or overlay-stack entry. It reuses `PromptDialogBody` and `Dialog.css`, and is recorded in the Dialog card's Exceptions (#509).
+Prompt and comment dialogs are two components that share parts (#530 slices 6 and 7), not one dialog:
+
+- **Shared, in this folder:** `BaseDialog` (the frame, focus and stack), `DialogField` (the labelled field with its count and error), `ContextBox` (what the dialog is about, and for a prompt where Send goes) and `dialogWords.ts` (titles, icons, field labels, file-and-line words).
+- **The prompt dialog:** `PromptDialog` with its body `PromptDialogBody`, in every tab. The browser's Select mode renders the same `PromptDialog` directly (`Panels/BrowserPanel/PickSurface.tsx`); drafts live in `stores/usePromptDraftStore.ts`, keyed `{tab}|{target}|{action}`.
+- **The comment dialog is not here:** it is `Comments/CommentWindowShell.tsx` (the frame, on `BaseDialog`) with `Comments/CommentWindowHead.tsx` (title and `ContextBox`) and `Comments/CommentParts.tsx` (its `DialogField`). Change the comment window there; change a shared part here, and check both dialogs.
 
 ## Focus management
 

@@ -45,6 +45,7 @@ import type {
 import type { ClearDataResponse, ForgetResponse, PageClipboardResponse } from './browser-tab-page-schema'
 import type { PickActionResponse, PickSurfaceName, StillResponse } from './browser-tab-pick-schema'
 import type { NewTabCommandEvent, OpenExternalResponse, TabClosedEvent } from './browser-tab-chrome-schema'
+import type { AddCommentRequest, AddCommentResponse } from './browser-tab-comment-schema'
 
 export type ClosePickRequest = z.infer<typeof ClosePickRequestSchema>
 
@@ -134,15 +135,19 @@ export interface BrowserTabBridge {
   pickSurface(tabId: string, captureId: string, surface: PickSurfaceName): Promise<PickActionResponse>
   /** The page as a still image (raw BGRA), for a surface drawn over the page area; `{ error }` when none could be taken. */
   still(tabId: string): Promise<StillResponse>
+  /** The Select-mode label over the tab's page (#530 slice 12), or `null` to take it away. */
+  selectLabel(tabId: string, text: string | null): void
   /** The shell guard, then the capture files: `{ paths }`, `{ guard }` (no file written) or `{ error }` (025-FR-046, 025-FR-061). */
   writeCapture(request: WriteCaptureRequest): Promise<WriteCaptureResponse>
+  /**
+   * Add comment on the held capture's element (#530 slice 13): main writes it into the project file the tab
+   * shows, re-derived from the tab – the request carries no path. The comment save result every preview gets.
+   */
+  addComment(request: AddCommentRequest): Promise<AddCommentResponse>
   /** The terminal write failed after the files were written: delete them; the capture stays held (025-FR-046). */
   discardCaptureFiles(tabId: string, captureId: string): Promise<PickActionResponse>
-  /**
-   * The target terminal's foreground class (025-FR-061): the toolbar's read, or with
-   * `atSend` the read a send makes right before it writes (QG-7 SEC-1).
-   */
-  targetStatus(terminalId: string, options?: { readonly atSend: true }): Promise<TargetStatusResponse>
+  /** The target terminal's foreground class (025-FR-061), for display; a send reads it again main-side. */
+  targetStatus(terminalId: string): Promise<TargetStatusResponse>
   /**
    * Find in page (025-FR-008); results arrive as {@link BrowserTabBridge.onFindResult}.
    * `findNext` keeps Electron's meaning: `true` starts a new search (the text

@@ -23,8 +23,8 @@ import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
-const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
+const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture)')!
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="3"]')!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
 const modeTab = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)
@@ -86,7 +86,9 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
       await user.keyboard('{Control>}e{/Control}')
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu).toHaveAccessibleDescription('Paragraph, line 3')
+      // #530: no header line – the target the header named is the menu's accessible name.
+      expect(menu).toHaveAccessibleName('Paragraph, line 3')
+      expect(menu).not.toHaveAttribute('aria-describedby')
       expect(within(menu).getAllByRole('menuitem')[0]).toHaveTextContent('Add comment')
       // Still on: the second press is the menu's, not the toggle's.
       expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
@@ -102,7 +104,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
       await user.keyboard('{Control>}e{/Control}')
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu).toHaveAccessibleDescription('Paragraph, line 3')
+      expect(menu).toHaveAccessibleName('Paragraph, line 3')
       await user.click(within(menu).getByRole('menuitem', { name: 'Ask' }))
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -117,7 +119,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       await user.click(modeTool())
       await user.keyboard('{Control>}e{/Control}')
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu).toHaveAccessibleDescription('H1 heading, line 1')
+      expect(menu).toHaveAccessibleName('H1 heading, line 1')
     })
 
     it('Cmd/Ctrl+Alt+M still toggles, for one more release', async () => {
@@ -197,7 +199,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       fireEvent.mouseMove(paragraph())
       await user.keyboard(key)
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu, key).toHaveAccessibleDescription('Paragraph, line 3')
+      expect(menu, key).toHaveAccessibleName('Paragraph, line 3')
       expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
       await user.keyboard('{Escape}')
       await waitFor(() => expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeNull())
@@ -205,7 +207,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('D20, F9: the label follows focus into the menu and the dialog; Ask… then Cancel puts focus back on the block, still outlined', async () => {
+  it('D20, F9, QG M7: the label follows focus into the menu and is gone while the dialog is open; Ask… then Cancel puts focus back on the block, still outlined', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -215,7 +217,9 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
 
     await user.click(screen.getByRole('menuitem', { name: 'Ask' }))
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(modeTab()).toHaveTextContent('Esc or Cancel closes the dialog'))
+    // QG M7: a dialog shows no Select mode label – the frame stays.
+    await waitFor(() => expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)).toBeNull())
+    expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toHaveClass('erf-comment-host--mode')
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

@@ -18,6 +18,7 @@ const key = (k: string, code: string, mods: Mods = {}, type = 'keyDown'): Browse
 const run = (s: RoutingState, ...events: RoutingEvent[]): RoutingState => events.reduce((st, e) => reduceRouting(st, e).state, s)
 const win = 'win32'
 const mac = 'darwin'
+const linux = 'linux'
 const browse = run(INITIAL_ROUTING_STATE, { type: 'pageLoaded', loaded: true }, { type: 'focusPage', from: 'tab' })
 const pick = run(browse, { type: 'pickButton' }, { type: 'hover', element: true })
 const menu = run(pick, { type: 'enter', now: 1 }, { type: 'captureReady' })
@@ -65,6 +66,17 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
       expect(routeKey(pick, input, input.meta ? mac : win)).toEqual({ to: 'drop' })
     }
     expect(routeKey(pick, key('Escape', 'Escape', {}, 'keyUp'), win)).toEqual({ to: 'drop' })
+  })
+
+  it('#530 pick mode: Left and Right are sibling moves, Alt+Left is still Back, Tab leaves the page', () => {
+    expect(routeKey(pick, key('ArrowLeft', 'ArrowLeft'), win)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'previous' } })
+    expect(routeKey(pick, key('ArrowRight', 'ArrowRight'), mac)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'next' } })
+    expect(routeKey(pick, key('ArrowLeft', 'ArrowLeft', { alt: true }), win)).toEqual(browser('back'))
+    expect(routeKey(pick, key('ArrowRight', 'ArrowRight', { alt: true }), linux)).toEqual(browser('forward'))
+    expect(routeKey(pick, key('Tab', 'Tab'), win)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'leave' } })
+    expect(routeKey(pick, key('Tab', 'Tab', { shift: true }), win)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'leaveBack' } })
+    // Browsing, Tab is the page's own.
+    expect(routeKey(browse, key('Tab', 'Tab'), win)).toEqual({ to: 'page' })
   })
 
   it('025-AC-063 menu: its keys go to the menu; Ctrl/Cmd+E, find and zoom do nothing; navigation keys act', () => {

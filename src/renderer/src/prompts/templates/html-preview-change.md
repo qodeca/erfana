@@ -1,13 +1,13 @@
 ---
 id: html-preview-change
 area: html-preview
-name: Change…
-icon: edit-3
+name: Change
+icon: pencil
 targetPanel: terminal
-autoExecute: false
+autoExecute: true
 requiresInput: true
 inputLabel: What should change – a fix, a style change or new text?
-order: 2
+order: 3
 enabled: true
 mutatesDocument: false
 htmlPreviewCapture: true

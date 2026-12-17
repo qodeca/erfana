@@ -29,8 +29,6 @@ import {
 import { COPY } from './commentCopy'
 import { HTML_WORDS } from './commentCopyWords'
 import { CommentWindow, type CommentWindowProps } from './CommentWindow'
-import { newCommentFrom } from './commentWindowHeading'
-import { selectThreads } from './ThreadsView'
 import { resetCommentPendingWrites } from './commentPendingWrites'
 
 /** A list read after the window opened (its request's `listAfter` is 0) unless `generation` says otherwise. */
@@ -47,7 +45,6 @@ function setup(patch: Partial<CommentWindowProps> = {}) {
     list: ready([fileView({ threads: [thread(1)] })]),
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -85,21 +82,35 @@ describe('CommentWindow – threads', () => {
 
   describe('R-013 focus and title', () => {
     // Changed expectation under 024-FR-006 A-02 (was the selector in the title: "Comment on button.cta").
-    it('024-AC-007 A-02 titles the window "Comment on section", the selector on its context line, and focuses the title', async () => {
+    it('024-AC-007 A-02 #530 titles the window "Comment thread", names the section and its line in the context box, and focuses the title', async () => {
       setup()
       const title = screen.getByTestId('comment-window-title')
-      expect(title).toHaveTextContent(/^Comment on section$/)
-      expect(screen.getByRole('dialog', { name: 'Comment on section' })).toBeVisible()
-      expect(screen.getByText(/^index\.html, line \d+$/)).toBeVisible()
+      expect(title).toHaveTextContent(/^Comment thread$/)
+      expect(screen.getByRole('dialog', { name: 'Comment thread' })).toBeVisible()
+      const box = screen.getByTestId('dialog-context-box')
+      // #530: the element's kind word (the fixture is a button that stored no words).
+      expect(within(box).getByText('Button')).toBeVisible()
+      expect(within(box).getByText(/^index\.html, line \d+$/)).toBeVisible()
+      expect(within(box).getByText('1 comment')).toBeVisible()
       await waitFor(() => expect(title).toHaveFocus())
     })
 
-    it('says "Comments on" for several threads on one element', () => {
+    it('counts every comment of several threads on one element in the context box', () => {
       setup({
         request: threadsRequest({ threadKeys: ['t1', 't2'] }),
         list: ready([fileView({ threads: [thread(1), thread(2)] })])
       })
-      expect(screen.getByTestId('comment-window-title')).toHaveTextContent(/^Comments on section$/)
+      expect(screen.getByTestId('comment-window-title')).toHaveTextContent(/^Comment thread$/)
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('2 comments')
+    })
+
+    it('#530 the comments sit in a named scroll region that takes keyboard focus', () => {
+      setup()
+      const list = screen.getByRole('region', { name: 'Comments' })
+      expect(list).toHaveAttribute('tabindex', '0')
+      expect(list).toContainElement(screen.getByTestId('comment-thread'))
+      // The one open thread's reply field is the dialog's own, under the list.
+      expect(list).not.toContainElement(screen.getByTestId('comment-reply-field'))
     })
 
     it('shows a reading state while the list is loading', () => {
@@ -407,7 +418,7 @@ describe('CommentWindow – threads', () => {
       setup()
       await user.click(screen.getByTestId('comment-message-actions'))
       await user.click(screen.getByRole('menuitem', { name: COPY.edit }))
-      await user.click(screen.getByRole('button', { name: COPY.cancel }))
+      await user.click(within(screen.getByTestId('comment-thread-list')).getByRole('button', { name: COPY.cancel }))
       expect(screen.queryByTestId('comment-edit-field')).toBeNull()
     })
 
@@ -510,12 +521,12 @@ describe('CommentWindow – threads', () => {
       expect(screen.queryByText('kim@c.io', { selector: 'bdi' })).toBeNull()
     })
 
-    it('Open in file opens the file at the thread line; Close closes', async () => {
+    it('Open in file opens the file at the thread line; Cancel closes', async () => {
       const user = userEvent.setup()
       const { props } = setup()
       await user.click(screen.getByTestId('comment-open-in-source'))
       expect(props.onOpenInSource).toHaveBeenCalledWith('/project/index.html', 11)
-      await user.click(screen.getByTestId('comment-close'))
+      await user.click(screen.getByTestId('comment-cancel'))
       expect(props.onClose).toHaveBeenCalled()
     })
 
@@ -542,7 +553,8 @@ describe('CommentWindow – threads', () => {
         request: damagedRequest,
         list: ready([fileView({ damaged: [damaged(1)] })])
       })
-      expect(screen.getByTestId('comment-window-title')).toHaveTextContent(COPY.damagedComment)
+      expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment thread')
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent(COPY.damagedComment)
       expect(screen.getByText(COPY.damagedText)).toBeVisible()
       const raw = screen.getByTestId('comment-damaged-raw')
       expect(raw).toHaveTextContent('<!-- erfana:comment {not json -->')
@@ -576,7 +588,7 @@ describe('CommentWindow – threads', () => {
       const user = userEvent.setup()
       setup({ request: damagedRequest, list: ready([fileView({ damaged: [damaged(1)] })]) })
       await user.click(screen.getByTestId('comment-delete-block'))
-      await user.click(screen.getByRole('button', { name: COPY.cancel }))
+      await user.click(within(screen.getByTestId('comment-damaged')).getByRole('button', { name: COPY.cancel }))
       expect(screen.getByTestId('comment-delete-block')).toBeVisible()
     })
 
@@ -634,7 +646,7 @@ describe('CommentWindow – threads', () => {
       await act(async () => answer({ ok: false, code: ErrorCode.COMMENT_FILE_READ_ONLY }))
       // A refused edit stays in edit mode with the text.
       expect(screen.getByTestId('comment-edit-field')).toHaveValue('Message 1')
-      await user.click(screen.getByRole('button', { name: COPY.cancel }))
+      await user.click(within(screen.getByTestId('comment-thread-list')).getByRole('button', { name: COPY.cancel }))
 
       await user.click(screen.getByTestId('comment-message-actions'))
       await user.click(screen.getByRole('menuitem', { name: COPY.delete }))
@@ -655,7 +667,8 @@ describe('CommentWindow – threads', () => {
           })
         ])
       })
-      expect(screen.getByTestId('comment-window-title')).toHaveTextContent(/^Comment on section$/)
+      // #530: the kind of the script-built element itself.
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent(/^List item/)
       expect(screen.getByText('child.html, line 11')).toBeVisible()
       expect(screen.getByText('Saved in child.html.')).toBeVisible()
     })
@@ -691,81 +704,28 @@ describe('CommentWindow – threads', () => {
         list: ready([fileView({ newer: [{ blockKey: 'n1', version: 2, line: 70 }] })])
       })
       expect(screen.getByTestId('comment-newer')).toHaveTextContent(COPY.newerText)
-      expect(screen.getByTestId('comment-window-title')).toHaveTextContent(COPY.damagedComment)
+      expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment thread')
+      expect(screen.getByTestId('dialog-context-box')).toHaveTextContent(COPY.damagedComment)
       expect(screen.queryByTestId('comment-delete-block')).toBeNull()
     })
   })
 
-  describe('"New comment" from a pin (optional draftToken on icon drafts)', () => {
-    const TOKEN = 'b'.repeat(32)
-    const FILE = {
-      fileKey: 'f1',
-      displayPath: 'index.html',
-      filePath: '/project/index.html',
-      frame: false
-    }
-    const TARGET = {
-      tag: 'button',
-      elementId: 'buy',
-      classes: ['cta', 'primary'],
-      line: 12,
-      excerpt: 'Buy now'
-    }
-    const KEY = 'e'.repeat(32)
-    const pinRequest = threadsRequest({ draftToken: TOKEN, draftKey: KEY, file: FILE, target: TARGET })
-
-    it('offers New comment and hands over a new-comment request on the same element', async () => {
-      const user = userEvent.setup()
-      const onNewComment = vi.fn()
-      setup({ request: pinRequest, onNewComment })
-      await user.click(screen.getByTestId('comment-new-on-element'))
-      expect(onNewComment).toHaveBeenCalledWith({
-        kind: 'new',
-        panelId: 'preview-index',
-        draftToken: TOKEN,
-        draftKey: KEY,
-        // Main's own description of the element, not one rebuilt from the thread.
-        target: TARGET,
-        file: FILE,
-        point: pinRequest.point,
-        opener: 'page'
-      })
+  describe('no "New comment" in the thread dialog (#530 slice 7: one way to add – the Select menu)', () => {
+    const pinRequest = threadsRequest({
+      draftToken: 'b'.repeat(32),
+      draftKey: 'e'.repeat(32),
+      file: { fileKey: 'f1', displayPath: 'index.html', filePath: '/project/index.html', frame: false },
+      target: { tag: 'button', classes: [], line: 12, excerpt: 'Buy now' }
     })
 
     it.each([
-      ['a drawer row (no draft)', { request: threadsRequest() }],
-      [
-        'a read-only file',
-        { request: pinRequest, list: ready([fileView({ writable: false, threads: [thread(1)] })]) }
-      ],
-      ['no handler', { request: pinRequest, onNewComment: undefined }]
-    ])('offers nothing for %s', (_label, patch) => {
-      setup({ onNewComment: vi.fn(), ...patch })
-      expect(screen.queryByTestId('comment-new-on-element')).toBeNull()
-    })
-
-    it('needs the draft, the file and the target main sent with the pin', () => {
-      const files = [fileView({ threads: [thread(1)] })]
-      const selection = selectThreads(files, 'f1', ['t1'], [])
-      expect(newCommentFrom(pinRequest, null)).toBeNull()
-      expect(newCommentFrom(threadsRequest({ draftToken: TOKEN, draftKey: KEY, file: FILE }), selection)).toBeNull()
-      expect(newCommentFrom(threadsRequest({ draftToken: TOKEN, draftKey: KEY, target: TARGET }), selection)).toBeNull()
-      expect(newCommentFrom(threadsRequest({ draftKey: KEY, file: FILE, target: TARGET }), selection)).toBeNull()
-      // M1: no element key, no session draft to keep the text under – no New comment.
-      expect(newCommentFrom(threadsRequest({ draftToken: TOKEN, file: FILE, target: TARGET }), selection)).toBeNull()
-    })
-
-    it('carries a script-built element as main described it', () => {
-      const files = [fileView({ threads: [thread(1)] })]
-      const request = threadsRequest({
-        draftToken: TOKEN,
-        draftKey: KEY,
-        file: FILE,
-        target: { ...TARGET, runtime: { tag: 'li' } }
-      })
-      expect(
-        newCommentFrom(request, selectThreads(files, 'f1', ['t1'], []))?.target.runtime
-      ).toEqual({ tag: 'li' })
+      ['a pin with main\'s draft', { request: pinRequest }],
+      ['a drawer row', { request: threadsRequest() }],
+      ['a resolved thread', { request: pinRequest, list: ready([fileView({ threads: [thread(1, { status: 'resolved' })] })]) }]
+    ])('offers none for %s', (_label, patch) => {
+      setup(patch)
+      expect(screen.queryByRole('button', { name: /^New comment/ })).toBeNull()
+      expect(screen.queryByRole('menuitem', { name: /^New comment/ })).toBeNull()
     })
   })
 
@@ -1125,9 +1085,9 @@ describe('CommentWindow – threads', () => {
         ])
       })
       const buttons = textButtons()
-      // Resolve, Reply, Re-open, Open in file, Close – one size, no compact action among them.
+      // Resolve, Reply, Re-open, Open in file, Cancel – one size, no compact action among them.
       expect(buttons.map(b => b.textContent)).toEqual(
-        expect.arrayContaining([COPY.resolve, COPY.reply, COPY.reopen, COPY.openInSource, COPY.close])
+        expect.arrayContaining([COPY.resolve, COPY.reply, COPY.reopen, COPY.openInSource, COPY.cancel])
       )
       for (const button of buttons) {
         expect(button).toHaveClass('dialog-btn')
@@ -1159,13 +1119,17 @@ describe('CommentWindow – threads', () => {
       expect(screen.getByTestId('comment-window-retry')).toHaveClass('dialog-btn', 'dialog-btn-secondary')
     })
 
-    it('the foot keeps Open in file leading and the closing actions in one group that wraps whole', () => {
+    it('#530 #dialog-thread the footer: Open in file and Resolve with the hint at its start, then Cancel, then Reply', () => {
       setup()
-      expect(screen.getByTestId('comment-open-in-source').parentElement).toHaveClass(
-        'erf-comment-window__foot-start'
-      )
-      // New comment, when offered, joins Close in this group (see "offers New comment" above).
-      expect(screen.getByTestId('comment-close').parentElement).toHaveClass('erf-comment-window__foot-end')
+      const start = screen.getByTestId('comment-open-in-source').parentElement as HTMLElement
+      expect(start).toHaveClass('erf-comment-window__foot-start')
+      expect(start).toContainElement(screen.getByTestId('comment-resolve'))
+      expect(within(start).getByText(/Enter to reply · Esc to close$/)).toBeVisible()
+      const foot = start.parentElement as HTMLElement
+      expect(foot).toHaveClass('erf-comment-window__foot')
+      expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([COPY.openInSource, COPY.resolve, COPY.cancel, COPY.reply])
+      expect(screen.getByLabelText('Reply')).toBe(screen.getByTestId('comment-reply-field'))
+      expect(screen.getByText('Saves into index.html.')).toBeVisible()
     })
 
     it('a reply typed before Open in file is still there when the window opens again', async () => {

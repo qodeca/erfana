@@ -30,6 +30,8 @@ vi.mock('../../ipc/browser-tab-handlers', () => ({ registerBrowserTabHandlers: v
 vi.mock('../../ipc/browserTab/page-handlers', () => ({ registerBrowserTabPageHandlers: vi.fn() }))
 vi.mock('../../ipc/browserTab/popup-handlers', () => ({ registerBrowserTabPopupHandlers: vi.fn() }))
 vi.mock('../../ipc/browserTab/pick-handlers', () => ({ registerBrowserTabPickHandlers: vi.fn() }))
+vi.mock('../../ipc/browserTab/label-handlers', () => ({ registerSelectLabelHandler: vi.fn() }))
+vi.mock('../../ipc/browserTab/comment-handlers', () => ({ registerBrowserTabCommentHandler: vi.fn() }))
 
 import {
   BROWSER_DISK_CACHE_BYTES,

@@ -46,10 +46,10 @@ function tokenNames(template: string): string[] {
 
 describe('html-preview prompt templates', () => {
   describe.each(IDS)('%s', (id) => {
-    it('D33 is registered with autoExecute false, htmlPreviewCapture, and no other footer flag', () => {
+    it('is registered with autoExecute true (#530 UAT 9: D33 retired, Enter is sent), htmlPreviewCapture, and no other footer flag', () => {
       const config = getPrompt(id)
       expect(config?.area).toBe('html-preview')
-      expect(config?.autoExecute).toBe(false)
+      expect(config?.autoExecute).toBe(true)
       expect(config?.htmlPreviewCapture).toBe(true)
       expect(config?.browserCapture).toBe(false)
       expect(config?.mutatesDocument).toBe(false)
@@ -100,8 +100,8 @@ describe('html-preview prompt templates', () => {
     expect(getAllPrompts().filter((p) => p.htmlPreviewCapture).map((p) => p.id).sort()).toEqual([...IDS].sort())
   })
 
-  it('lists Explain, Ask…, Change… and Prompt…, in that order', () => {
-    expect(getPromptsForArea('html-preview').map((p) => p.label)).toEqual(['Explain', 'Ask…', 'Change…', 'Prompt…'])
+  it('lists Explain, Ask, Change and Prompt, in that order – no "…" (#530 A2)', () => {
+    expect(getPromptsForArea('html-preview').map((p) => p.label)).toEqual(['Explain', 'Ask', 'Change', 'Prompt'])
   })
 
   it('needs an instruction for Ask, Change and Prompt but not for Explain', () => {

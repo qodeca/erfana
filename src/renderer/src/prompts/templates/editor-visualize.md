@@ -3,14 +3,14 @@ id: editor-visualize
 area: code-editor
 subArea: context-menu
 name: Visualize
-icon: layout-grid
+icon: chart-network
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 textareaOptional: true
 inputLabel: Additional instructions
 inputPlaceholder: e.g., focus on the main flow, highlight decision points, show only the key steps...
-order: 3
+order: 5
 mutatesDocument: true
 dropdown:
   label: Diagram type

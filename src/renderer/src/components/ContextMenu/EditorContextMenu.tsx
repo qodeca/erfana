@@ -3,11 +3,19 @@
 import { ContextMenu, ContextMenuItem } from './ContextMenu'
 import { clipboardMenuItems } from './clipboardMenuItems'
 import { useDialog } from '../Dialog'
-import { executePromptTemplate } from '../../utils/panelUtils'
+import { executePromptTemplate, type PromptResult } from '../../utils/panelUtils'
+import { dialogAnswerOf, outcomeOf, type DialogSendAnswer } from '../../services/prompts/guardedPromptSend'
+import { fileLines, promptDialogWords, selectionName } from '../Dialog/dialogWords'
+import type { PromptDialogConfig } from '../Dialog/types'
+import { promptDraftKey } from '../../stores/usePromptDraftStore'
+import { getFilePanelId } from '../../utils/openFileInPanel'
+import { getBasename } from '../../utils/fileUtils'
+import { ERROR_MESSAGES } from '../../../../shared/errors'
+import { SEND_THREW_TEXT } from '../../services/prompts/sendWords'
 import { PROMPT_REGISTRY, getPromptsForArea } from '../../prompts/registry'
 import { formatLineRange } from '../../prompts/helpers'
 import { validateVariables } from '../../prompts/validation'
-import { renderIcon } from '../../utils/iconRegistry'
+import { menuIcon } from './menuIcons'
 import { TEXT_INPUT_LIMITS } from '../../../../shared/constants'
 import { TEST_IDS } from '../../constants/testids'
 import type { PromptVariables, PromptConfig } from '../../prompts/types'
@@ -100,125 +108,23 @@ export function EditorContextMenu({
   // Terminal portal context for scroll scheduling (issue #52)
   const terminalPortal = useTerminalPortalOptional()
 
-  /**
-   * Handles action selection from the context menu.
-   * If the prompt requires input, shows a dialog first.
-   * Otherwise, executes the prompt immediately.
-   *
-   * @param promptId - ID of the prompt to execute
-   */
-  const handleAction = async (promptId: string) => {
-    // Get prompt configuration from registry
-    const config = PROMPT_REGISTRY[promptId]
+  /** The template's variables for one send. */
+  const variablesFor = (userInput?: string, diagramType?: string): PromptVariables => ({
+    selectedText,
+    filePath,
+    fullDocument,
+    startLine,
+    endLine,
+    // e.g. "5-10" or "5"
+    lineRange: formatLineRange(startLine, endLine) || undefined,
+    // e.g. "@/path/to/file.md:5-10"
+    fileRef: startLine === endLine ? `@${filePath}:${startLine}` : `@${filePath}:${startLine}-${endLine}`,
+    userInput,
+    diagramType
+  })
 
-    if (!config) {
-      logger.error(`Prompt not found: ${promptId}`)
-      return
-    }
-
-    // Check if prompt requires user input
-    if (config.requiresInput) {
-      // Close context menu first to prevent UI overlap
-      onClose()
-
-      // Show prompt dialog using unified dialog system
-      // Pass dropdown configuration if present
-      const dialogResult = await showPrompt({
-        title: config.inputLabel || 'What would you like to do?',
-        message: '',
-        selectedText,
-        inputLabel: 'Your input:',
-        inputPlaceholder: config.inputPlaceholder || 'Enter your instructions or question here...',
-        minLength: TEXT_INPUT_LIMITS.MIN_LENGTH,
-        maxLength: TEXT_INPUT_LIMITS.MAX_LENGTH,
-        // Dropdown configuration from prompt config
-        dropdownOptions: config.dropdownOptions,
-        dropdownLabel: config.dropdownLabel,
-        defaultDropdownValue: config.defaultDropdownValue,
-        textareaOptional: config.textareaOptional
-      })
-
-      // If user canceled or provided empty input, return early
-      if (!dialogResult || dialogResult.trim() === '') return
-
-      // Parse the result based on whether dropdown was present
-      let userInput: string | undefined
-      let diagramType: string | undefined
-
-      if (config.dropdownOptions && config.dropdownOptions.length > 0) {
-        // Dialog returns JSON when dropdown is present
-        try {
-          const parsed = JSON.parse(dialogResult) as PromptDialogResult
-          userInput = parsed.text || undefined
-          diagramType = parsed.dropdown
-        } catch (error) {
-          // Fail fast on malformed JSON - don't execute with corrupted data
-          logger.error(
-            'Failed to parse dropdown result as JSON - aborting prompt execution',
-            error instanceof Error ? error : undefined
-          )
-          return
-        }
-      } else {
-        // No dropdown: plain text result
-        userInput = dialogResult
-      }
-
-      // Execute prompt with user input and optional diagram type
-      try {
-        await executePrompt(config, userInput, diagramType)
-      } catch (error) {
-        logger.error(`Failed to execute prompt:`, error instanceof Error ? error : undefined)
-      }
-
-      return
-    }
-
-    // Execute immediately for non-input prompts
-    await executePrompt(config, undefined, undefined)
-  }
-
-  /**
-   * Executes a prompt template with the provided configuration and variables.
-   * Builds the full variable context and sends to terminal.
-   *
-   * @param config - Prompt configuration from registry
-   * @param userInput - Optional user input from dialog
-   * @param diagramType - Optional diagram type from dropdown
-   */
-  const executePrompt = async (config: PromptConfig, userInput?: string, diagramType?: string) => {
-    // Prepare line range for template (e.g., "5-10" or "5")
-    const lineRange = formatLineRange(startLine, endLine) || undefined
-
-    // Build file reference for prompts (e.g., "@/path/to/file.md:5-10")
-    const fileRef =
-      startLine === endLine ? `@${filePath}:${startLine}` : `@${filePath}:${startLine}-${endLine}`
-
-    // Build variables for template rendering
-    const variables: PromptVariables = {
-      selectedText,
-      filePath,
-      fullDocument,
-      startLine,
-      endLine,
-      lineRange,
-      fileRef,
-      userInput,
-      diagramType
-    }
-
-    // Validate required variables before execution
-    const validation = validateVariables(config.id, variables)
-    if (!validation.valid) {
-      logger.error(validation.errorMessage ?? 'Prompt validation failed')
-      onClose()
-      return
-    }
-
-    // Execute prompt template using centralized function
-    const result = await executePromptTemplate(config.id, variables)
-
-    // Schedule scroll-to-bottom after prompt execution (issue #52)
+  /** After a send that reached the terminal: scroll it to the bottom unless the user scrolled (issue #52). */
+  const afterSend = (result: PromptResult): void => {
     if (result.success && result.completionTs && terminalPortal?.lastUserScrollTsRef) {
       scheduleScrollIfNeeded({
         completionTs: result.completionTs,
@@ -230,7 +136,96 @@ export function EditorContextMenu({
         delayMs: 1000
       })
     }
+  }
 
+  /** The dialog's send (#530 slice 6): a refusal or a failure stays in the dialog, under the field. */
+  const sendFromDialog = (config: PromptConfig) => async (value: string): Promise<DialogSendAnswer> => {
+    let userInput: string | undefined = value
+    let diagramType: string | undefined
+    if (config.dropdownOptions && config.dropdownOptions.length > 0) {
+      // The dialog answers JSON when a dropdown is present; fail fast on anything else.
+      try {
+        const parsed = JSON.parse(value) as PromptDialogResult
+        userInput = parsed.text || undefined
+        diagramType = parsed.dropdown
+      } catch (error) {
+        logger.error('Failed to parse dropdown result as JSON - aborting prompt execution', error instanceof Error ? error : undefined)
+        return null
+      }
+    }
+    const variables = variablesFor(userInput, diagramType)
+    const validation = validateVariables(config.id, variables)
+    if (!validation.valid) {
+      logger.error(validation.errorMessage ?? 'Prompt validation failed')
+      return { error: validation.errorMessage ?? 'This prompt cannot be sent.' }
+    }
+    try {
+      const result = await executePromptTemplate(config.id, variables, { showToast: false })
+      afterSend(result)
+      return dialogAnswerOf(outcomeOf(result), result.error === undefined ? undefined : ERROR_MESSAGES[result.error.code])
+    } catch (error) {
+      logger.error('Failed to execute prompt:', error instanceof Error ? error : undefined)
+      return { error: SEND_THREW_TEXT }
+    }
+  }
+
+  /** The dialog of a prompt that needs words: the action's title and icon, the selection, the draft. */
+  const dialogConfig = (config: PromptConfig): Omit<PromptDialogConfig, 'id'> => {
+    const words = promptDialogWords(config)
+    const optional = config.textareaOptional === true
+    return {
+      title: words.title,
+      icon: words.icon,
+      message: '',
+      inputLabel: words.fieldLabel,
+      inputPlaceholder: config.inputPlaceholder ?? '',
+      minLength: 1,
+      maxLength: TEXT_INPUT_LIMITS.MAX_LENGTH,
+      submitLabel: words.submitLabel,
+      hint: words.hint,
+      ...(optional ? {} : { emptyError: words.emptyError }),
+      dropdownOptions: config.dropdownOptions,
+      dropdownLabel: config.dropdownLabel,
+      defaultDropdownValue: config.defaultDropdownValue,
+      textareaOptional: config.textareaOptional,
+      // No picture in the editor: the selected words name it, the file and lines place it (#530 T17).
+      context: {
+        picture: null,
+        name: selectionName(selectedText),
+        place: fileLines(getBasename(filePath), startLine, endLine),
+        sendsToTerminal: true
+      },
+      draftKey: promptDraftKey(getFilePanelId(filePath), `${startLine}-${endLine}`, config.id),
+      send: sendFromDialog(config)
+    }
+  }
+
+  /**
+   * Handles action selection from the context menu: a prompt that needs words
+   * opens the dialog, which sends itself; the others send at once.
+   *
+   * @param promptId - ID of the prompt to execute
+   */
+  const handleAction = async (promptId: string) => {
+    const config = PROMPT_REGISTRY[promptId]
+    if (!config) {
+      logger.error(`Prompt not found: ${promptId}`)
+      return
+    }
+    if (config.requiresInput) {
+      // Close context menu first to prevent UI overlap
+      onClose()
+      await showPrompt(dialogConfig(config))
+      return
+    }
+    const variables = variablesFor()
+    const validation = validateVariables(config.id, variables)
+    if (!validation.valid) {
+      logger.error(validation.errorMessage ?? 'Prompt validation failed')
+      onClose()
+      return
+    }
+    afterSend(await executePromptTemplate(config.id, variables))
     onClose()
   }
 
@@ -244,24 +239,24 @@ export function EditorContextMenu({
   // Check if there's a meaningful selection (for disabling selection-dependent items)
   const hasSelection = selectedText.trim().length > 0
 
-  // Build context menu items from prompt registry
-  // Filter to only show prompts for code-editor context-menu area
+  // The editing actions first, then the `code-editor` prompts in the order every menu with prompt actions uses
+  // (#530, design #menu-editor): Explain, Ask, Change, Prompt, Visualize, each with its template's icon.
   const items: ContextMenuItem[] = [
-    ...getPromptsForArea('code-editor', 'context-menu').map((prompt) => ({
-      label: prompt.label,
-      icon: renderIcon(prompt.icon),
-      action: () => handleAction(prompt.id),
-      disabled: !hasSelection, // AI prompts require selection
-      testId: PROMPT_TEST_ID_MAP[prompt.id]
-    })),
-    { separator: true } as ContextMenuItem,
     ...clipboardMenuItems([
       // Cut, Copy and Delete need a selection; Paste is always enabled
       { action: 'cut', run: () => onCut?.(), disabled: !hasSelection, testId: TEST_IDS.CONTEXT_MENU_ITEM_CUT },
       { action: 'copy', run: () => onCopy?.(), disabled: !hasSelection, testId: TEST_IDS.CONTEXT_MENU_ITEM_COPY },
       { action: 'paste', run: () => onPaste?.(), testId: TEST_IDS.CONTEXT_MENU_ITEM_PASTE },
       { action: 'delete', run: () => onDelete?.(), disabled: !hasSelection }
-    ])
+    ]),
+    { separator: true } as ContextMenuItem,
+    ...getPromptsForArea('code-editor', 'context-menu').map((prompt) => ({
+      label: prompt.label,
+      icon: menuIcon(prompt.icon),
+      action: () => handleAction(prompt.id),
+      disabled: !hasSelection, // AI prompts require selection
+      testId: PROMPT_TEST_ID_MAP[prompt.id]
+    }))
   ]
 
   return (

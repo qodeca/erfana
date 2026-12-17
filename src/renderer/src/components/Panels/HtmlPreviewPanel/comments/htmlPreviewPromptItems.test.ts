@@ -3,13 +3,13 @@
 /** The HTML Preview's prompt items and their variables (#509 S8c, D18, M35); the menu around them: `PreviewCommentsLayer.select.test.tsx`. */
 import { describe, expect, it, vi } from 'vitest'
 import { menuDraft } from './__test-helpers__/commentTestKit'
-import { htmlPreviewPromptItems, htmlPreviewPromptVariables, PROMPTS_UNAVAILABLE_REASON } from './htmlPreviewPromptItems'
+import { htmlPreviewDialogConfig, htmlPreviewPromptItems, htmlPreviewPromptVariables, PROMPTS_UNAVAILABLE_REASON } from './htmlPreviewPromptItems'
+import { getPrompt } from '../../../../prompts/registry'
 
 const FACTS = { domPath: 'html:nth-of-type(1) > body:nth-of-type(1)', outerHtml: '<body>x</body>', cut: true as const }
 
 const ctx = (patch = {}) => ({
   menu: menuDraft({ promptFacts: FACTS }),
-  confirm: vi.fn(async () => true),
   announce: vi.fn(),
   onDone: vi.fn(),
   send: vi.fn(async () => true),
@@ -37,7 +37,7 @@ describe('htmlPreviewPromptVariables', () => {
 describe('htmlPreviewPromptItems', () => {
   it('four items in template order, each with its test id', () => {
     const items = htmlPreviewPromptItems(ctx({ showPrompt: vi.fn(async () => null) }))
-    expect(items.map(item => item.label)).toEqual(['Explain', 'Ask…', 'Change…', 'Prompt…'])
+    expect(items.map(item => item.label)).toEqual(['Explain', 'Ask', 'Change', 'Prompt'])
     expect(items.map(item => item.testId)).toEqual([
       'comment-menu-prompt-html-preview-explain',
       'comment-menu-prompt-html-preview-ask',
@@ -53,11 +53,12 @@ describe('htmlPreviewPromptItems', () => {
     expect(blind.every(item => item.disabled === true && item.reason === PROMPTS_UNAVAILABLE_REASON)).toBe(true)
   })
 
-  it('Explain sends once, with the shell guard and the announcement, then ends; a failed send still ends', async () => {
+  it('Explain sends once, through the guarded send with the announcement and no "Send anyway?" question, then ends; a failed send still ends', async () => {
     const c = ctx()
     htmlPreviewPromptItems(c)[0].action()
     await vi.waitFor(() => expect(c.onDone).toHaveBeenCalledTimes(1))
-    expect(c.send).toHaveBeenCalledWith(expect.objectContaining({ promptId: 'html-preview-explain', confirm: c.confirm, announce: c.announce }))
+    expect(c.send).toHaveBeenCalledWith(expect.objectContaining({ promptId: 'html-preview-explain', announce: c.announce }))
+    expect(c.send.mock.calls[0]).not.toHaveProperty('0.confirm')
     const failing = ctx({ send: vi.fn(async () => Promise.reject(new Error('no terminal'))) })
     htmlPreviewPromptItems(failing)[0].action()
     await vi.waitFor(() => expect(failing.onDone).toHaveBeenCalledTimes(1))
@@ -70,5 +71,53 @@ describe('htmlPreviewPromptItems', () => {
     await vi.waitFor(() => expect(c.onDone).toHaveBeenCalledTimes(1))
     expect(c.send).not.toHaveBeenCalled()
     expect(onDialog.mock.calls).toEqual([[true], [false]])
+  })
+})
+
+describe('htmlPreviewDialogConfig (#530 slice 6)', () => {
+  const THUMB = 'data:image/png;base64,iVBORw0KGgo='
+  const change = (): NonNullable<ReturnType<typeof getPrompt>> => {
+    const prompt = getPrompt('html-preview-change')
+    if (prompt === null) throw new Error('html-preview-change is not in the registry')
+    return prompt
+  }
+
+  it('the action\'s words and icon, main\'s thumbnail as the picture, the element\'s label and line, and a draft per element', () => {
+    const config = htmlPreviewDialogConfig(change(), ctx({ menu: menuDraft({ promptFacts: FACTS, thumbnail: THUMB }) }))
+    expect(config).toMatchObject({
+      title: 'Change',
+      inputLabel: 'What should change',
+      submitLabel: 'Send',
+      minLength: 1,
+      context: { picture: { kind: 'image', src: THUMB }, name: 'button#buy.cta.primary', place: 'index.html, line 12', sendsToTerminal: true },
+      draftKey: `preview-index|${FACTS.domPath}|html-preview-change`
+    })
+  })
+
+  it('#530 #dialog-change the context box names the element by its kind and name when the pick carried them', () => {
+    const config = htmlPreviewDialogConfig(change(), ctx({ menu: menuDraft({ promptFacts: FACTS, label: 'Button “Dark mode”' }) }))
+    expect(config.context).toMatchObject({ name: 'Button “Dark mode”', place: 'index.html, line 12' })
+  })
+
+  it('no thumbnail, no picture; no target, the file names it', () => {
+    const config = htmlPreviewDialogConfig(change(), ctx({ menu: menuDraft({ promptFacts: FACTS, target: undefined }) }))
+    expect(config.context).toMatchObject({ picture: null, name: 'index.html', place: 'index.html' })
+  })
+
+  it('its send goes through the dialog send with the instruction, and answers what that answered', async () => {
+    const refusal = { error: 'Prompt not sent. No terminal is open. Open one, start your agent, then send again.' }
+    const sendFromDialog = vi.fn(async () => ({ outcome: 'noTerminal' as const, answer: refusal }))
+    const c = ctx({ sendFromDialog })
+    const config = htmlPreviewDialogConfig(change(), c)
+    await expect(config.send?.('Make it red')).resolves.toEqual(refusal)
+    expect(sendFromDialog).toHaveBeenCalledWith({
+      promptId: 'html-preview-change',
+      variables: expect.objectContaining({ userInput: 'Make it red', domPath: FACTS.domPath }),
+      announce: c.announce
+    })
+    // Without the page's facts nothing is sent and the dialog closes.
+    const blind = htmlPreviewDialogConfig(change(), ctx({ menu: menuDraft(), sendFromDialog }))
+    await expect(blind.send?.('x')).resolves.toBeNull()
+    expect(sendFromDialog).toHaveBeenCalledTimes(1)
   })
 })

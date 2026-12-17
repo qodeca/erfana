@@ -5,6 +5,10 @@ import {
   NOTE_TEXT,
   heldRequestsText,
   NOTE_SHORT_TEXT,
+  asClause,
+  browserLabelForms,
+  targetParts,
+  type BrowserLabelInput,
   noteDuration,
   pickAnnouncement,
   pickPlace,
@@ -34,23 +38,20 @@ describe('pickPlace (025-FR-065)', () => {
     expect(pickPlace({ ...base, menuClosedOnLeave: true, toolbarFocused: true })).toBe('toolbar')
   })
 
-  it('tells the toolbar from the dialog while the non-modal dialog stays open (design UX-02)', () => {
-    expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true, inToolbar: true })).toBe('toolbarDialog')
-    expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true, inToolbar: false })).toBe('dialog')
-    // Out of the tab the dialog stays, and the toolbar flag no longer counts.
-    expect(pickPlace({ ...base, surface: 'dialog', inToolbar: true })).toBe('outDialog')
-    // Without a dialog the toolbar is the toolbar, whatever the flag.
-    expect(pickPlace({ ...base, toolbarFocused: true, inToolbar: true })).toBe('toolbar')
+  it('#530: the dialog is modal, so focus is in it or out of the window – there is no toolbar-with-dialog place', () => {
+    expect(pickPlace({ ...base, surface: 'dialog', toolbarFocused: true })).toBe('dialog')
+    expect(pickPlace({ ...base, surface: 'dialog', pageFocused: true })).toBe('outDialog')
   })
 })
 
 describe('selectPlaceOf (design § Mode label by place, plan D20)', () => {
-  it.each<[PickPlace, string]>([
+  it.each<[PickPlace, string | null]>([
     ['page', 'Select mode · Esc to leave'],
-    ['toolbar', 'Esc returns to the page'],
-    ['toolbarDialog', 'Esc returns to the dialog'],
+    // #530 QG M6: the toolbar is outside the page, as any other part of the window.
+    ['toolbar', 'Select mode · click the page to continue'],
     ['menu', 'Esc closes the menu'],
-    ['dialog', 'Esc or Cancel closes the dialog'],
+    // #530: a dialog has no label.
+    ['dialog', null],
     ['out', 'Select mode · click the page to continue'],
     ['outMenuClosed', 'Select mode · click the page to continue'],
     ['outDialog', 'Select mode · click the page to continue']
@@ -60,17 +61,15 @@ describe('selectPlaceOf (design § Mode label by place, plan D20)', () => {
 })
 
 describe('notes', () => {
-  it('shows the guidance notes for 4 s and the refinement notes for 2 s', () => {
-    expect(noteDuration('loadAPage')).toBe(4000)
-    expect(noteDuration('moveTheMouse')).toBe(4000)
-    expect(noteDuration('pageChanged')).toBe(4000)
-    expect(noteDuration('topOfPage')).toBe(2000)
-    expect(noteDuration('elementGone')).toBe(2000)
+  it('#530 every note takes the target\'s place in the label for 4 s', () => {
+    for (const note of ['loadAPage', 'moveTheMouse', 'pageChanged', 'pageMoved', 'topOfPage', 'elementGone', 'firstSibling', 'lastSibling'] as const) {
+      expect(noteDuration(note)).toBe(4000)
+    }
     expect(NOTE_TEXT.pageChanged).toBe('The page changed – select the element again')
     expect(Object.isFrozen(NOTE_TEXT)).toBe(true)
   })
 
-  it('gives the long notes the short forms the status bar falls back to, each shorter than its note (design step 8)', () => {
+  it('gives the long notes the short forms the label falls back to, each shorter than its note (#530)', () => {
     expect(NOTE_SHORT_TEXT).toEqual({
       moveTheMouse: 'Nothing to select here',
       pageMoved: 'Page moved – click again',
@@ -83,13 +82,10 @@ describe('notes', () => {
     expect(Object.isFrozen(NOTE_SHORT_TEXT)).toBe(true)
   })
 
-  it('keeps the note durations of 4 s and 2 s now that the notes show in the status bar (#508)', () => {
-    expect(noteDuration('loadAPage')).toBe(4000)
-    expect(noteDuration('moveTheMouse')).toBe(4000)
-    expect(noteDuration('pageChanged')).toBe(4000)
-    expect(noteDuration('pageMoved')).toBe(2000)
-    expect(noteDuration('backAtStart')).toBe(2000)
-    expect(noteDuration('elementGone')).toBe(2000)
+  it('#530 shows every note for 4 s now that the notes take the target\'s place in the violet label', () => {
+    for (const note of ['loadAPage', 'moveTheMouse', 'pageChanged', 'pageMoved', 'backAtStart', 'elementGone', 'lastSibling'] as const) {
+      expect(noteDuration(note)).toBe(4000)
+    }
   })
 
   it('takes every status note\'s duration from main\'s STATUS_NOTES, one source for both processes (A6)', () => {
@@ -106,6 +102,8 @@ describe('notes', () => {
       pageMoved: 'The page moved – click again',
       topOfPage: 'Top of the page',
       backAtStart: 'Back at the element you started from',
+      firstSibling: 'First element at this level',
+      lastSibling: 'Last element at this level',
       elementGone: 'That element is gone – select again',
       pageChanged: 'The page changed – select the element again'
     })
@@ -136,6 +134,13 @@ describe('pickAnnouncement (design § Announcements; plan D15, D24, D30, M9)', (
     sentSeq: 0
   }
   const held: PickAnnounceFacts = { ...idle, on: true, captureId: 'c1' }
+
+  it('#530 says the end of a level after Left or Right, and the element a sibling move outlined', () => {
+    const on = { ...idle, on: true }
+    expect(pickAnnouncement(on, { ...on, note: 'lastSibling', noteSeq: 1 })).toBe('Last element at this level.')
+    expect(pickAnnouncement(on, { ...on, note: 'firstSibling', noteSeq: 1 })).toBe('First element at this level.')
+    expect(pickAnnouncement(on, { ...on, keyLabel: 'p#note 100 × 30', keySeq: 1 })).toBe('p#note 100 by 30.')
+  })
 
   it('says Select mode on and off in the shared words (plan D15)', () => {
     expect(pickAnnouncement(idle, { ...idle, on: true })).toBe(ANNOUNCE_ON)
@@ -203,5 +208,55 @@ describe('spokenSize', () => {
   it('reads the × as "by"', () => {
     expect(spokenSize('101 × 18')).toBe('101 by 18')
     expect(spokenSize('7×9')).toBe('7 by 9')
+  })
+})
+
+describe('the violet label (#530 "The violet label", browser column)', () => {
+  const base: BrowserLabelInput = { on: true, held: false, place: 'page', note: null, capturing: false, hover: null }
+
+  it('splits a hover label into the parts the label drops whole', () => {
+    expect(targetParts('article#main.card.wide 344 × 193')).toEqual({ name: 'article', id: 'main', classes: ['card', 'wide'], size: '344 × 193' })
+    expect(targetParts('article.card 344 × 193')).toEqual({ name: 'article', classes: ['card'], size: '344 × 193' })
+    expect(targetParts('div 10 × 10')).toEqual({ name: 'div', size: '10 × 10' })
+    expect(targetParts('svg')).toEqual({ name: 'svg' })
+  })
+
+  it('has no label while Select mode is off, or while a dialog is open', () => {
+    expect(browserLabelForms({ ...base, on: false })).toEqual([])
+    expect(browserLabelForms({ ...base, place: 'dialog', held: true })).toEqual([])
+  })
+
+  it('names the outlined element in the browser\'s words, then drops classes, then the id, then shortens "Select mode"', () => {
+    expect(browserLabelForms({ ...base, hover: 'article#main.card 344 × 193' })).toEqual([
+      'Select mode · article#main.card 344 × 193 · Esc to leave',
+      'Select mode · article#main 344 × 193 · Esc to leave',
+      'Select mode · article 344 × 193 · Esc to leave',
+      'Select · article 344 × 193 · Esc to leave'
+    ])
+    expect(browserLabelForms(base)[0]).toBe('Select mode · Esc to leave')
+  })
+
+  it('a note or "Capturing…" takes the target\'s place, in its short form when needed', () => {
+    expect(browserLabelForms({ ...base, hover: 'p 1 × 1', note: 'pageMoved' })).toEqual([
+      'Select mode · the page moved – click again · Esc to leave',
+      'Select mode · page moved – click again · Esc to leave',
+      'Select · page moved – click again · Esc to leave'
+    ])
+    expect(browserLabelForms({ ...base, capturing: true })[0]).toBe('Select mode · capturing… · Esc to leave')
+    // "Page paused" the same way (QG-9 D-c); "Capturing…" wins over it, and it wins over main's note.
+    expect(browserLabelForms({ ...base, paused: true, note: 'pageMoved' })[0]).toBe('Select mode · page paused · Esc to leave')
+    expect(browserLabelForms({ ...base, paused: true, capturing: true })[0]).toBe('Select mode · capturing… · Esc to leave')
+  })
+
+  it('says the menu\'s way out with the menu open, and "click the page" with focus outside or in the toolbar (QG M6)', () => {
+    expect(browserLabelForms({ ...base, place: 'menu', held: true })).toEqual(['Esc closes the menu'])
+    for (const place of ['toolbar', 'out', 'outMenuClosed'] as const) {
+      expect(browserLabelForms({ ...base, place, note: 'pageMoved' })[0]).toBe('Select mode · click the page to continue')
+    }
+  })
+
+  it('writes a sentence as a clause, leaving an acronym alone', () => {
+    expect(asClause('The page moved')).toBe('the page moved')
+    expect(asClause('HTML page')).toBe('HTML page')
   })
 })

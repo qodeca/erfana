@@ -5,10 +5,14 @@
  * ADR 0011 decisions 1 and 3; design § Layout rules "Popups that would cross
  * into the page area"; commit 19).
  *
- * A native page is composited above Erfana's DOM, so a surface that draws over
- * the page area – the page right-click menu, More, the address suggestions,
- * the target chooser, the prompt-actions panel and the instruction dialog –
- * first swaps the page for a picture of it:
+ * A native page is composited above Erfana's DOM. Since #530 (ADR 0011 as
+ * amended, D14) a menu, dropdown or toast that crosses the page is drawn in
+ * the window's menu layer on macOS and Linux, and the page stays live; this
+ * still is the FALLBACK – the layer is off (Windows, `ERFANA_MENU_LAYER=0`),
+ * not ready or could not measure the surface – and the path for surfaces the
+ * layer does not draw: the comment and prompt dialogs, the address
+ * suggestions and full-window overlays. Such a surface first swaps the page
+ * for a picture of it:
  *
  * 1. **Capture** – main's `still` (or the pick's own capture) goes into
  *    `useBrowserStillStore`, which the page area draws.
@@ -39,7 +43,7 @@ import { browserTabGateway } from '../browserTabGateway'
 import { browserViewBounds } from './browserViewBounds'
 import { logger } from '../../utils/logger'
 
-/** The holder name of the pick's capture (the prompt-actions panel and the instruction dialog). */
+/** The holder name of the pick's capture (the Select menu's dialogs). */
 export const PICK_STILL_HOLDER = 'pick'
 /** The holder name of the page right-click menu. */
 export const CONTEXT_MENU_STILL_HOLDER = 'contextMenu'
@@ -102,9 +106,9 @@ interface TabHold {
  *
  * @example
  * ```ts
- * if (await browserStill.hold(tabId, 'more')) openMenu()
+ * if (await browserStill.hold(tabId, 'width')) openMenu()
  * else openMenu() // over Erfana's background
- * browserStill.release(tabId, 'more') // on close
+ * browserStill.release(tabId, 'width') // on close
  * ```
  */
 export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {

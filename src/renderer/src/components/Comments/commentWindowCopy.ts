@@ -51,10 +51,10 @@ export const WINDOW_COPY = {
   next: 'Next comment',
   stepAnnounce: (at: number, of: number, noun: string, line: number): string =>
     `Comment ${at} of ${of}, on ${noun}, line ${line}.`,
-  moreActions: 'More actions',
   resolveAndNext: 'Resolve and next',
+  /** #530: the thread dialog's comments – a named scroll region. */
+  threadList: 'Comments',
   replyAndResolve: 'Reply and resolve',
-  allDone: 'All open comments are resolved',
   // ---- C-14 the file changed under the window (W-02 – W-05) ----
   carried: 'Your text from the last comment is here.',
   updated: (_file: string): string => 'Updated just now',
@@ -62,7 +62,6 @@ export const WINDOW_COPY = {
   removed: (file: string): string => `Someone removed this comment from ${file}. Your reply is still here.`,
   copyText: 'Copy text',
   textCopied: 'Text copied.',
-  newCommentOn: (noun: string): string => `New comment on ${noun}`,
   blockChangedReply: (_file: string): string =>
     'This conversation changed. You see the new version above. Your reply is still here, so send it again.',
   // ---- C-19 refusals ----
@@ -94,15 +93,9 @@ export const WINDOW_COPY = {
   pickerFirst: (kind: string): string => `First ${kind} at this level.`,
   // ---- K-26 a step key with nothing to step to ----
   noStepTarget: 'No comments to go to.',
-  // ---- C-19.5 the counter's crossings, said once each in the polite region ----
-  charsLeft: (left: number): string => `${left.toLocaleString('en-US')} characters left`,
-  overBy: (over: number): string => `Over the limit by ${over.toLocaleString('en-US')}`,
   moved: (noun: string): string => `This ${noun} changed after you selected it. Select it again. Your text is safe.`,
-  // ---- C-18 the Markdown window's edge tab ----
-  edgeTab: (noun: string, line: number, above: boolean): string => `Comment on ${noun}, line ${line} ${above ? '↑' : '↓'}`,
-  edgeTabName: (noun: string, line: number): string => `Comment on ${noun}, line ${line}. Show it.`,
   // ---- OD-05 Rebuild from data ----
-  rebuildAction: 'Repair comment…',
+  rebuildAction: 'Repair comment',
   rebuildIntro: 'Erfana can repair this comment from a saved copy in the file. Check both versions before you repair it.',
   fileSays: 'What you see now',
   dataSays: 'Saved copy',

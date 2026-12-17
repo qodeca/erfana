@@ -163,7 +163,10 @@
   margin-block-start: var(--space-6);
 }
 
-/* ---------- anchored dialog ----------
+/* ---------- anchored dialog – RETIRED (#530) ----------
+   The comment window is the centred dialog now; the card no longer documents
+   this form. The rules stay only because older proposed screens under
+   docs/designs/browser/ still draw it – do not use them for anything new.
    Still modal (aria-modal, the focus trap, Esc) but placed beside the thing it
    is about rather than centred, so the target stays visible. The layer under
    it catches an outside click (which closes it) and paints NO scrim: the rest

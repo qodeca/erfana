@@ -16,6 +16,7 @@ import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
 import { SEARCH_URL_PREFIX } from '../src/shared/browser/addressInput'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { ProjectTreePage } from './pages/project-tree.page'
+import { appTooltip, expectAppTooltipFor } from './utils/appTooltip'
 
 /** Where the lead's visual check finds the panel screenshot (not committed). */
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
@@ -36,6 +37,37 @@ test.describe('built-in browser tab UI', () => {
     }
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
     await windowWithTestProject.screenshot({ path: path.join(SCREENSHOT_DIR, 'empty-tab.png') })
+  })
+
+  test('#530 UAT 1 the New browser tab button is a globe with a plus, 32px, with the app tooltip on focus and hover', async ({
+    appWithTestProject,
+    windowWithTestProject: window
+  }) => {
+    const ui = new BrowserTabUiPage(appWithTestProject, window)
+    const button = ui.newTabButton
+    await expect(button).toBeVisible()
+    // lucide has no globe-plus: a globe with a small plus badge, icon only.
+    await expect(button.locator('svg.lucide-globe')).toBeVisible()
+    await expect(button.locator('.erf-brw-newtab__badge svg.lucide-plus')).toBeVisible()
+    await expect(button).toHaveText('')
+    const box = await button.boundingBox()
+    expect(box?.width).toBeCloseTo(32, 0)
+    expect(box?.height).toBeCloseTo(32, 0)
+
+    // Keyboard focus shows the tooltip at once (#newtab-focus); Esc hides it and focus stays.
+    await button.focus()
+    await expectAppTooltipFor(window, button, 'New browser tab')
+    await window.keyboard.press('Escape')
+    await expect(appTooltip(window)).toHaveCount(0)
+    await expect(button).toBeFocused()
+    await button.blur()
+
+    // Hover shows it after the delay (#newtab-hover).
+    await button.hover()
+    await expect(appTooltip(window)).toHaveText('New browser tab')
+
+    const panel = await ui.openWithButton()
+    await expect(panel.addressBar).toBeFocused()
   })
 
   test('025-AC-002 typed text loads an address, a search, or is refused inline', async ({
@@ -120,7 +152,7 @@ test.describe('built-in browser tab UI', () => {
     await expect.poll(async () => (await ui.tabs.tabs()).length).toBe(before - 1)
   })
 
-  test('025-AC-053 the toolbar\'s keys walk the navigation row in design order, skipping disabled Back and Forward', async ({
+  test('025-AC-053 the toolbar\'s keys walk the navigation row in design order, reaching aria-disabled Back and Forward (QG-9 D-d)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -132,25 +164,44 @@ test.describe('built-in browser tab UI', () => {
     await panel.load(sites.static.url('/index.html'))
     await panel.waitForState({ committedUrl: sites.static.url('/index.html'), loading: false })
 
-    // The toolbar is one Tab stop and its arrow keys walk it (#508 roving tabindex). No history: the stop, reached
-    // by Shift+Tab from the field, is Reload, and Home lands there too – never on Back or Forward.
+    // The toolbar is one Tab stop and its arrow keys walk it (#508 roving tabindex). No history: Back and Forward
+    // are aria-disabled, not disabled (QG-9 D-d) – they keep focus and say why – so the stop, reached by Shift+Tab
+    // from the field, is the first control, Back, and Home lands there too. A press on it does nothing.
     await panel.addressBar.focus()
     await keyboard.press('Shift+Tab')
-    await expect(panel.button('Reload')).toBeFocused()
-    await panel.tool('More').focus()
+    await expect(panel.button('Back')).toBeFocused()
+    await expect(panel.button('Back')).toHaveAttribute('aria-disabled', 'true')
+    await panel.rowButton('DevTools').focus()
     await keyboard.press('Home')
-    await expect(panel.button('Reload')).toBeFocused()
+    await expect(panel.button('Back')).toBeFocused()
+    await keyboard.press('Enter')
+    await expect(panel.button('Back')).toBeFocused()
+    for (const name of ['Forward', 'Reload']) {
+      await keyboard.press('ArrowRight')
+      await expect(panel.button(name)).toBeFocused()
+    }
     await keyboard.press('ArrowRight')
     await expect(panel.addressBar).toBeFocused()
-    // Commit 18: Open in system browser follows the field, and More is the row's last control. The field's own arrow
-    // keys move its caret (QG-8 UX-01), so the row after it is walked back from More.
-    await panel.tool('More').focus()
-    await keyboard.press('ArrowLeft')
-    await expect(panel.button('DevTools')).toBeFocused()
-    await keyboard.press('ArrowLeft')
-    await expect(panel.tool('Open in system browser')).toBeFocused()
+    // #530: row 1 ends at the field; every page action is on row 2, in the design's order. The field's own arrow
+    // keys move its caret (QG-8 UX-01), so row 2 is walked from Select mode, and back from it to the field.
+    await panel.rowButton('Select mode').focus()
     await keyboard.press('ArrowLeft')
     await expect(panel.addressBar).toBeFocused()
+    await panel.rowButton('Select mode').focus()
+    for (const name of [
+      'Find in page',
+      /^Page width: /,
+      'Open last capture',
+      'DevTools',
+      'Open in system browser',
+      'Clear data',
+      'Zoom out',
+      /% zoom, reset to 100%$/,
+      'Zoom in'
+    ]) {
+      await keyboard.press('ArrowRight')
+      await expect(panel.rowTwo.getByRole('button', { name, exact: typeof name === 'string' })).toBeFocused()
+    }
 
     // With history, Back joins the order – Home lands on it – and works with Enter.
     await panel.load(sites.static.url('/page-b.html'))
@@ -159,7 +210,7 @@ test.describe('built-in browser tab UI', () => {
       canGoBack: true,
       loading: false
     })
-    await panel.tool('More').focus()
+    await panel.rowButton('DevTools').focus()
     await keyboard.press('Home')
     await expect(panel.button('Back')).toBeFocused()
     await keyboard.press('Enter')

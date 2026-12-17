@@ -71,10 +71,9 @@ describe('AddressBar', () => {
     expect(screen.getByText(word)).toBeInTheDocument()
   })
 
-  it('gives the badge its tooltip on the whole segment and marks its word as fold step 6', () => {
+  it('gives the badge its tooltip on the whole segment, not on its word', () => {
     setup({ state: browserState({ security: 'file' }) })
     const word = screen.getByText('File')
-    expect(word).toHaveAttribute('data-fold-step', '6')
     expect(word.parentElement).toHaveAttribute('title')
     expect(word).not.toHaveAttribute('title')
   })
@@ -164,6 +163,33 @@ describe('AddressBar', () => {
       fireEvent.keyDown(field, { key: 'ArrowDown' })
       await act(async () => fireEvent.keyDown(field, { key: 'Enter' }))
       expect(onSubmit).toHaveBeenCalledWith('https://docs.test/', 'history')
+    })
+
+    it('lists the recent addresses when the empty field gets focus or is cleared, and hover moves the active row', async () => {
+      gateway.suggest.mockResolvedValue({ rows: [{ url: 'https://new.test/' }, { url: 'https://old.test/' }] })
+      const { field } = setup()
+      act(() => field.focus())
+      expect(screen.queryByRole('listbox')).toBeNull()
+      fireEvent.change(field, { target: { value: '' } })
+      await screen.findByRole('listbox', { name: 'Suggestions' })
+      expect(gateway.suggest).toHaveBeenLastCalledWith('')
+      const rows = screen.getAllByRole('option')
+      expect(rows.map(o => o.textContent)).toEqual(['https://new.test/', 'https://old.test/'])
+      fireEvent.mouseMove(rows[1])
+      expect(field).toHaveAttribute('aria-activedescendant', rows[1].id)
+      fireEvent.keyDown(field, { key: 'ArrowUp' })
+      expect(field).toHaveAttribute('aria-activedescendant', rows[0].id)
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(field).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('opens the recent addresses on focus of an empty tab', async () => {
+      gateway.suggest.mockResolvedValue({ rows: [{ url: 'https://new.test/' }] })
+      const { field } = setup({ state: null })
+      act(() => field.focus())
+      await screen.findByRole('option', { name: 'https://new.test/' })
+      expect(field).toHaveAttribute('aria-expanded', 'true')
     })
 
     it('closes the list on the first Esc and restores the address on the next, and loads a clicked search row', async () => {

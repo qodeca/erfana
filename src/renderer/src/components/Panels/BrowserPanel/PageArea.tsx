@@ -15,8 +15,12 @@
  * page's still image is drawn here (`StillImage`) and the surface – the
  * Select menu (drawn in the portal root) or the prompt dialog – over it
  * (`overlay`). A press on the still image outside the surface is
- * `onStillPress`, except the later presses of a double-click. In Select mode the frame is a dashed violet edge – dotted
- * while keyboard focus is outside the tab (025-FR-065, plan D21) – so it never reads as the solid page-focus ring.
+ * `onStillPress`, except the later presses of a double-click. Where the menu
+ * layer draws the Select menu above the live page (#530 slice 12) no still is
+ * put up for it, so the surface is rendered with none under it
+ * (`overlayOverLive`): it owns the menu's open state and its dialogs. In Select mode the frame is a solid 2px violet-active
+ * line inside the content edge – the Markdown preview's – in every state, focus outside the tab included (#530, one
+ * look in all three tabs); the violet label above the page says where focus is (`SelectLabelRow`).
  */
 import type { BrowserTabState } from '../../../stores/useBrowserTabStore'
 import { BROWSER_TEST_IDS } from './browserTestIds'
@@ -41,10 +45,15 @@ export interface PageAreaProps {
   readonly still?: TabStill | null
   /** The picked element's box, outlined on a pick's still image. */
   readonly outline?: BrowserRect | null
-  /** Select mode's frame: `on` (dashed violet) or `away` (dotted, focus outside the tab). */
+  /** Select mode's frame: `on` or `away` (focus outside the tab) – the same solid violet line in both (#530). */
   readonly pickFrame?: 'on' | 'away' | null
   /** The surface drawn over the still image. */
   readonly overlay?: React.ReactNode
+  /**
+   * The menu layer is ready, so a pick puts up no still image (`browserTabEvents`): render `overlay` over the live
+   * page without one. The Select menu it opens is drawn in the layer; a dialog occludes the page itself.
+   */
+  readonly overlayOverLive?: boolean
   /** A press on the still image outside the surface. */
   readonly onStillPress?: () => void
 }
@@ -94,6 +103,7 @@ export function PageArea({
   outline = null,
   pickFrame = null,
   overlay,
+  overlayOverLive = false,
   onStillPress
 }: PageAreaProps): JSX.Element {
   const live = state !== null && state.erfanaPage === null
@@ -101,13 +111,12 @@ export function PageArea({
   const frameClass = [
     'erf-brw-frame',
     ringed ? 'erf-brw-frame--focused' : '',
-    pickFrame === 'on' ? 'erf-brw-frame--pick' : '',
-    pickFrame === 'away' ? 'erf-brw-frame--pick-away' : ''
+    pickFrame === null ? '' : 'erf-brw-frame--pick'
   ]
     .filter(Boolean)
     .join(' ')
   return (
-    <div ref={pageAreaRef} className={frameClass}>
+    <div ref={pageAreaRef} className={frameClass} data-pick-frame={pickFrame ?? undefined}>
       <div
         ref={placeholderRef}
         className="erf-brw-frame__view"
@@ -145,9 +154,12 @@ export function PageArea({
           }}
         >
           <StillImage image={still.image} outline={still.source === 'pick' ? outline : null} zoomPercent={drawnPercent(state)} />
-          {overlay}
         </div>
       )}
+      {/* One place for the surface whether a still is up or not: a still that comes or goes under an open
+          dialog (an occluder taking its picture) must not remount it – a remounted prompt field put the
+          caret back at the start mid-typing (#530). Same box as the still; it takes no presses itself. */}
+      {live && (still !== null || overlayOverLive) && <div className="erf-brw-frame__overlay">{overlay}</div>}
     </div>
   )
 }

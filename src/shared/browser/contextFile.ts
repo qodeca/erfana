@@ -145,6 +145,8 @@ export interface ReactHints {
 export interface UntrustedContent {
   readonly url: string
   readonly title: string
+  /** The text the user selected on the page when the pick was for a selection (#530); absent otherwise. */
+  readonly selectedText?: string
   /** One selector per document or shadow root, top first (025-FR-033). */
   readonly selectorChain: readonly string[]
   /** Frame origins from the top page to the picked element's frame. */
@@ -289,6 +291,7 @@ function untrustedBody(page: UntrustedContent, html: string): string {
   const react = page.react
   const lines = [
     ...section('Page', [`URL: ${page.url}`, `Title: ${page.title}`]),
+    ...(page.selectedText === undefined ? [] : section('Selected text', [page.selectedText])),
     ...section('Selector chain', page.selectorChain),
     ...section('Frame chain', page.frameChain),
     ...(page.coveredBy === null ? [] : section('Covered by', [page.coveredBy])),

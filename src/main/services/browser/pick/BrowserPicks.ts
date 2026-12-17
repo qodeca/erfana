@@ -32,14 +32,16 @@ import { logger } from '../../LoggingService'
 import type { BrowserTab, TabHost } from '../BrowserTab'
 import { tabInScope, type BrowserProjectTeardown } from '../browserProjectTeardown'
 import { outlineColour } from '../capture/accentColour'
-import { guardOf, targetStatus, targetStatusAtSend, targetStatusResponse, type TargetTerminals } from '../capture/BrowserTargetStatus'
+import { targetStatus, targetStatusAtSend, targetStatusResponse, type TargetTerminals } from '../capture/BrowserTargetStatus'
+import { guardOf } from '../../terminal/promptGuard'
 import type { Bitmap } from '../capture/captureImage'
-import { renderCapture } from '../capture/captureRender'
+import { captureWhere, renderCapture } from '../capture/captureRender'
 import { tabSessionFetch } from '../capture/pageResourceFetch'
 import { CaptureStore, CaptureWriteError } from '../capture/CaptureStore'
 import { createGitignoreEvaluator } from '../../preview/GitignoreEvaluator'
 import type { TabInputPick } from '../input/BrowserTabInput'
 import { BrowserTabPick, type PickRouting } from './BrowserTabPick'
+import type { BrowserComments } from '../comments/BrowserComments'
 import { OutlineBand, type BandHostEvents, type BandPlacement, type BandState, type BandSurface } from './pickBand'
 import type { PickCdp } from './pickCdp'
 import { UNPINCHED, viewPerCss, type PageViewport } from './pageGeometry'
@@ -73,8 +75,18 @@ export interface BrowserPicksDeps {
    * draws the outline.
    */
   readonly openBand?: ((hostId: number, events: BandHostEvents) => BandSurface | null) | null
+  /**
+   * The layer surfaces over window `hostId` (its content area, DIP) – the open menu (UAT U12), the find bar
+   * (UAT U15) – which the band keeps off because its child window floats above the layers; absent: none.
+   */
+  readonly covers?: {
+    readonly bounds: (hostId: number) => readonly Box[]
+    readonly watch: (hostId: number, listener: () => void) => () => void
+  }
   /** The system highlight colour while forced colours are on, else null (`pickAppSetup.forcedHighlight`); absent: never forced. */
   readonly forcedHighlight?: () => string | null
+  /** Add comment's target per confirm (#530 slice 13); absent: no capture has a comment item. */
+  readonly comments?: Pick<BrowserComments, 'target'>
 }
 
 /** The tab's routing as the pick pipeline attaches to it (`BrowserTabInput`). */
@@ -83,7 +95,6 @@ export type TabPickInput = PickRouting & { attachPick(pick: TabInputPick): void 
 export type WriteCaptureInput = {
   readonly captureId: string
   readonly terminalId: string
-  readonly sendAnyway?: true
 }
 
 /**
@@ -125,6 +136,7 @@ export class BrowserPicks {
     if (cdp === null) return null
     // The band places itself synchronously, with the pan and pinch the pick read last (none before the pick exists).
     const read = { latest: (): PageViewport => UNPINCHED }
+    const comments = this.deps.comments
     const pick = new BrowserTabPick({
       tabId: tab.id,
       contents: tab.contents,
@@ -153,6 +165,8 @@ export class BrowserPicks {
       isGitIgnored: (root, rel) => this.gitIgnore.isIgnored(root, rel),
       band: this.bandFor(tab, host, () => read.latest()),
       forcedHighlight: this.deps.forcedHighlight,
+      commentTarget: comments === undefined ? undefined : (input) => comments.target(input),
+      documentAddress: tab.documentAddress,
       clock: this.deps.clock,
       events,
       faults: this.faults,
@@ -172,7 +186,9 @@ export class BrowserPicks {
       placement: () => bandPlacement(tab, host, viewport()),
       watchPlacement: (listener) => tab.viewFrame.watchPlacement(listener),
       onError: (error) => logger.warn('Browser pick: the live outline could not be drawn; the engine draws it', { error: String(error) }),
-      onDrawn: (box, state) => this.bandDrawn?.(tab.id, box, state)
+      onDrawn: (box, state) => this.bandDrawn?.(tab.id, box, state),
+      covered: () => coversOnScreen(this.deps.covers, host),
+      watchCovered: (listener) => this.deps.covers?.watch(host.id, listener) ?? (() => undefined)
     })
   }
 
@@ -189,7 +205,7 @@ export class BrowserPicks {
     if (input === null || this.byTab.has(tab.id)) return null
     const pick = this.attachTab(tab, host, this.deps.sessionOf?.(tab.contents) ?? null, input, { pick: send })
     if (pick === null) return null
-    input.attachPick({ mode: (on) => pick.setMode(on), refine: (move) => pick.refine(move), onEffect: (effect) => pick.onEffect(effect) })
+    input.attachPick({ mode: (on) => pick.setMode(on), refine: (move) => pick.refine(move), onEffect: (effect) => pick.onEffect(effect), selection: pick.selection, clickPoint: pick.pointers, selected: pick.selected })
     this.byTab.set(tab.id, { tab, pick })
     tab.contents.once('destroyed', () => this.forgetTab(tab.id))
     return pick
@@ -254,16 +270,6 @@ export class BrowserPicks {
     return targetStatusResponse(targetStatus(terminals, ownerWebContentsId, terminalId))
   }
 
-  /**
-   * The status of `terminalId` as a send reads it: a stale Windows snapshot is refreshed first
-   * (`browser-tab:targetStatus` with `atSend`, the previews' send – QG-7 SEC-1).
-   */
-  async targetStatusAtSend(ownerWebContentsId: number, terminalId: string): Promise<TargetStatusResponse> {
-    const terminals = this.deps.terminals?.() ?? null
-    if (terminals === null) return { kind: 'unknown', process: null, fresh: false }
-    return targetStatusResponse(await targetStatusAtSend(terminals, ownerWebContentsId, terminalId))
-  }
-
   /** `browser-tab:writeCapture`: guard, then write the held capture's files (design § 6.2). Never rejects. */
   async writeCapture(tab: BrowserTab, pick: BrowserTabPick, ownerWebContentsId: number, input: WriteCaptureInput): Promise<WriteCaptureResponse> {
     const capture = pick.capture
@@ -275,7 +281,7 @@ export class BrowserPicks {
     // The read may wait for a Windows process snapshot: the capture may have gone, or the page moved on, meanwhile.
     if (pick.capture !== capture) return { error: 'The capture is no longer held – select the element again' }
     if (wentElsewhere(capture)) return { error: PAGE_CHANGED_NOTICE }
-    const guard = guardOf(verdict, input.sendAnyway === true)
+    const guard = guardOf(verdict)
     if (guard !== null) return { guard }
     if (capture.writing !== null) return (await capture.writing) as WriteCaptureResponse
     const startedAt = this.deps.clock.now()
@@ -327,7 +333,7 @@ export class BrowserPicks {
         return { error: 'The pick ended before the capture was saved' }
       }
       capture.written = names
-      return { paths: { context, screenshot, crop } }
+      return { paths: { context, screenshot, crop }, where: captureWhere(moment, element) }
     } catch (error) {
       if (error instanceof CaptureWriteError) return { error: `The capture could not be saved: ${error.message}` }
       logger.warn('Browser capture could not be rendered', { error: error instanceof Error ? error.name : 'other' })
@@ -390,6 +396,14 @@ function bandPlacement(tab: BrowserTab, host: TabHost, viewport: PageViewport): 
   const onScreen = (r: { x: number; y: number; width: number; height: number }) => ({ x: content.x + r.x, y: content.y + r.y, width: r.width, height: r.height })
   const zoom = viewPerCss(tab.deviceMode.viewPerCssPx(), viewport)
   return { clip: onScreen(placed.clip), view: onScreen(placed.view), zoom, offset: { x: viewport.offsetX, y: viewport.offsetY } }
+}
+
+/** The layer surfaces over `host` in screen DIP. */
+function coversOnScreen(covers: BrowserPicksDeps['covers'], host: TabHost): Box[] {
+  const bounds = covers?.bounds(host.id) ?? []
+  if (bounds.length === 0 || host.isDestroyed()) return []
+  const content = host.getContentBounds()
+  return bounds.map((cover) => ({ x: content.x + cover.x, y: content.y + cover.y, width: cover.width, height: cover.height }))
 }
 
 function withTimeout<T>(clock: Clock, work: Promise<T>, ms: number): Promise<T> {

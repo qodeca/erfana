@@ -12,6 +12,7 @@
  * Main re-validates all of it – the snapshot is untrusted page text, stripped
  * and cut again by `prepareSnapshot` before it is stored.
  */
+import { classTokensOf, pathBelowOf, type AnchorStep } from '../../shared/comments/overlayCore/htmlAnchor'
 import {
   BLOCK_HEADER,
   QUOTE_CONTEXT_CHARS,
@@ -46,16 +47,41 @@ export function nthOfType(element: Element): number {
 }
 
 /**
+ * The facts of one element the shared anchor algorithm works from
+ * (`overlayCore/htmlAnchor.ts`, #530 QG A7): its tag, its place, its `id` and
+ * its classes, read as the browser's CDP read reads them – the attributes
+ * themselves – so the two readers agree.
+ */
+export function anchorStepOf(element: Element): AnchorStep {
+  return {
+    tag: element.localName,
+    nth: nthOfType(element),
+    id: element.getAttribute('id') ?? '',
+    classes: classTokensOf(element.getAttribute('class') ?? '')
+  }
+}
+
+/**
+ * The facts of `element` and its ancestors below `ancestor` (`null`: up to the
+ * document element), outermost first; `undefined` when `element` is not below
+ * `ancestor`.
+ */
+export function anchorStepsOf(element: Element, ancestor: Element | null = null): AnchorStep[] | undefined {
+  const steps: AnchorStep[] = []
+  for (let cur: Element | null = element; cur !== ancestor; cur = cur.parentElement) {
+    if (cur === null) return undefined
+    steps.unshift(anchorStepOf(cur))
+  }
+  return steps
+}
+
+/**
  * The path of `element` below `ancestor`, `''` for the ancestor itself,
  * `undefined` when it is not a descendant.
  */
 export function pathBelow(ancestor: Element, element: Element): string | undefined {
-  const segments: string[] = []
-  for (let cur: Element | null = element; cur !== ancestor; cur = cur.parentElement) {
-    if (cur === null) return undefined
-    segments.push(`${cur.localName}:nth-of-type(${nthOfType(cur)})`)
-  }
-  return segments.reverse().join(' > ')
+  const steps = anchorStepsOf(element, ancestor)
+  return steps === undefined ? undefined : pathBelowOf(steps)
 }
 
 /** The element a {@link pathBelow} path names below `ancestor`, if it is there now. */

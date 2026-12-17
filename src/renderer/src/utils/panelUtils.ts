@@ -13,6 +13,12 @@
  * - Returns PromptResult with success/error information
  * - Shows toast notifications for user-facing errors
  * - Uses AppError with typed ErrorCode for structured error handling
+ *
+ * Every prompt goes to main's guarded `terminal:sendPrompt` (#530 slice 4):
+ * main refuses a bare shell or no terminal with nothing written, pastes, and
+ * presses Enter itself. `PromptResult.outcome` says how it ended; with
+ * `showToast` the problem shows in the send words (T1, T2, "Prompt pasted,
+ * not sent").
  */
 
 import { PROMPT_REGISTRY } from '../prompts/registry'
@@ -26,6 +32,9 @@ import { AppError, ErrorCode, ERROR_MESSAGES } from '../../../shared/errors'
 import type { PromptVariables } from '../prompts/types'
 import type { ITerminalManager, PanelManagers } from './panelManager.types'
 import { logger } from './logger'
+import { sendProblem, TERMINAL_NAME } from '../services/prompts/sendWords'
+import { showSendProblem } from '../services/prompts/sendToast'
+import type { SendPromptOutcome, SendPromptResponse } from '../../../shared/ipc/terminal-schema'
 
 /**
  * Result of a prompt execution
@@ -38,6 +47,45 @@ export interface PromptResult {
    * Used to schedule forced scroll-to-bottom after prompt execution.
    */
   completionTs?: number
+  /**
+   * How main's prompt send ended (#530 slice 4): absent when the send never
+   * reached main (unknown template, invalid variables, no ready terminal, a
+   * manager without prompt sends). `success` is `outcome === 'sent'`.
+   */
+  outcome?: SendPromptOutcome
+  /** The foreground main read, when it named one. */
+  process?: string | null
+}
+
+/** Whether the prompt's text reached the terminal (sent, or pasted with Enter held back). */
+export function promptDelivered(result: PromptResult): boolean {
+  return result.outcome === 'sent' || result.outcome === 'pastedEnterFailed'
+}
+
+/**
+ * Send a prompt through the manager's guarded prompt path; `null` when the
+ * manager has none (a manager that predates #530), so the caller falls back
+ * to the plain write.
+ */
+async function sendPromptVia(
+  terminalManager: ITerminalManager,
+  terminalId: string | null,
+  content: string,
+  submit: boolean
+): Promise<SendPromptResponse | null> {
+  if (!terminalManager.sendToTerminalId) return null
+  if (terminalId === null) return { outcome: 'noTerminal', process: null }
+  return terminalManager.sendToTerminalId(terminalId, content, { submit })
+}
+
+/** The result of a prompt send main answered; with `showToast` a problem shows in the send words. */
+function promptResultOf(response: SendPromptResponse, showToast: boolean): PromptResult {
+  const { outcome, process } = response
+  if (showToast) showSendProblem(sendProblem(outcome, TERMINAL_NAME))
+  if (outcome === 'sent') return { success: true, completionTs: Date.now(), outcome, process }
+  const error = new AppError(`Prompt send ended: ${outcome}`, ErrorCode.PROMPT_SEND_FAILED)
+  logger.warn(error.message)
+  return { success: false, error, outcome, process, ...(outcome === 'pastedEnterFailed' ? { completionTs: Date.now() } : {}) }
 }
 
 interface SendToPanelOptions {
@@ -155,7 +203,10 @@ export async function openPanelAndSendContent({
     }
 
     // Debug logging for issue #41
-    logger.info(`openPanelAndSendContent: calling sendToTerminal with autoExecute=${autoExecute}`)
+    logger.info(`openPanelAndSendContent: sending with autoExecute=${autoExecute}`)
+    const active = terminalManager.getActiveTerminalId?.() ?? null
+    const response = await sendPromptVia(terminalManager, active, content, autoExecute)
+    if (response !== null) return promptResultOf(response, showToast)
     const sent = await terminalManager.sendToTerminal(content, autoExecute)
     if (!sent) {
       const error = new AppError(
@@ -203,10 +254,9 @@ interface ExecutePromptOptions {
    */
   reveal?: 'withoutFocus'
   /**
-   * With `terminalId`: press Enter after the paste (default: true). The
-   * previews pass their template's `autoExecute`. An `html-preview` prompt,
-   * which carries page text, is never submitted by Erfana whatever this says
-   * or the template's `autoExecute` (D33, QG-7 SEC-2).
+   * With `terminalId`: press Enter after the paste (default: the template's
+   * `autoExecute`, else true). Every built-in prompt submits, the HTML
+   * preview's included (#530 UAT 9; D33 retired by the owner, D9).
    */
   submit?: boolean
 }
@@ -243,14 +293,18 @@ async function sendToTargetTerminal({
     panelManager.setActivePanel('terminal', 'right')
   }
 
-  let sent: boolean
-  if (terminalId !== undefined) {
-    sent = terminalManager.sendToTerminalId
-      ? await terminalManager.sendToTerminalId(terminalId, content, { submit })
-      : false
-  } else {
-    sent = await terminalManager.sendToTerminal(content, autoExecute)
+  const target = terminalId ?? terminalManager.getActiveTerminalId?.() ?? null
+  const response = await sendPromptVia(terminalManager, target, content, terminalId !== undefined ? submit : autoExecute)
+  if (response !== null) {
+    // setActivePanel only changes which sidebar panel shows; it never moves
+    // keyboard focus, so the browser tab keeps it.
+    if (reveal === 'withoutFocus' && (response.outcome === 'sent' || response.outcome === 'pastedEnterFailed')) {
+      panelManager.setActivePanel('terminal', 'right')
+    }
+    return promptResultOf(response, showToast)
   }
+  // A manager without prompt sends: a named terminal cannot be reached
+  const sent = terminalId === undefined && (await terminalManager.sendToTerminal(content, autoExecute))
 
   if (!sent) {
     const error = new AppError('Failed to send content to terminal', ErrorCode.PROMPT_SEND_FAILED)
@@ -269,9 +323,6 @@ async function sendToTargetTerminal({
 
   return { success: true, completionTs: Date.now() }
 }
-
-/** The prompt area whose prompts carry page text: pasted, never submitted with Enter. */
-const NEVER_SUBMITTED_AREA = 'html-preview'
 
 /** The variables a template is rendered with: the allow-listed ones for a capture template, else all of them. */
 function renderVariablesFor(
@@ -355,16 +406,15 @@ export async function executePromptTemplate(
   // Debug logging for issue #41
   logger.info(`executePromptTemplate: promptId=${promptId}, config.autoExecute=${config.autoExecute}, typeof=${typeof config.autoExecute}`)
 
-  // Page text goes in as a paste the user reads before pressing Enter (D33, QG-7 SEC-2).
-  const neverSubmit = config.area === NEVER_SUBMITTED_AREA
-  const autoExecute = !neverSubmit && (config.autoExecute || false)
+  // Every prompt submits unless its template says otherwise (#530 UAT 9: D33 retired)
+  const autoExecute = config.autoExecute ?? true
 
   if (options?.terminalId !== undefined || options?.openPanel === false || options?.reveal !== undefined) {
     return await sendToTargetTerminal({
       content: renderedPrompt,
       autoExecute,
       terminalId: options.terminalId,
-      submit: !neverSubmit && (options.submit ?? true),
+      submit: options.submit ?? autoExecute,
       openPanel: options.openPanel ?? true,
       reveal: options.reveal,
       managers: options.managers,

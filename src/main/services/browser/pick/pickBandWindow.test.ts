@@ -70,7 +70,7 @@ vi.mock('electron', () => {
 })
 
 import type { BaseWindow } from 'electron'
-import { BAND_STRIP_COUNT, bandStrips } from './pickBand'
+import { BAND_PIECE_COUNT, BAND_STRIP_COUNT, bandStrips } from './pickBand'
 import { canPlaceBandWindow, openBandWindow } from './pickBandWindow'
 
 interface FakeWindow {
@@ -129,9 +129,12 @@ describe('openBandWindow', () => {
     expect(window.options.parent).toBeDefined()
     expect(window.ignoreMouse).toBe(true)
     expect(window.calls[0]).toBe('setIgnoreMouseEvents')
-    expect(window.children).toHaveLength(BAND_STRIP_COUNT)
+    expect(window.children).toHaveLength(BAND_PIECE_COUNT)
     expect(window.children.every((v) => !v.visible)).toBe(true)
   })
+
+  /** The views past the uncut strips: only an open layer menu's cut uses them (UAT U12). */
+  const spare = (): boolean[] => Array<boolean>(BAND_PIECE_COUNT - BAND_STRIP_COUNT).fill(false)
 
   it('#507 the fill view sits beneath the lines and takes the ARGB fill', () => {
     const { surface, window } = open()
@@ -141,15 +144,15 @@ describe('openBandWindow', () => {
     expect(strips[0].tone).toBe('fill')
     expect(window.children[0].colour).toBe('#33a0a8ff')
     expect(window.children[0].bounds).toEqual({ x: 10, y: 10, width: 20, height: 20 })
-    expect(window.children.slice(1).map((v) => v.colour)).toEqual(Array(4).fill('#7680ff'))
+    expect(window.children.slice(1, BAND_STRIP_COUNT).map((v) => v.colour)).toEqual(Array(4).fill('#7680ff'))
   })
 
   it('#507 with no fill colour (forced colours) the fill view stays hidden and the lines draw', () => {
     const { surface, window } = open()
     const strips = bandStrips({ x: 10, y: 10, width: 20, height: 20 }, { width: 100, height: 100 })
     surface.draw({ x: 0, y: 0, width: 100, height: 100 }, strips, { line: '#0078d7', fill: null })
-    expect(window.children.map((v) => v.visible)).toEqual([false, true, true, true, true])
-    expect(window.children.slice(1).map((v) => v.colour)).toEqual(Array(4).fill('#0078d7'))
+    expect(window.children.map((v) => v.visible)).toEqual([false, true, true, true, true, ...spare()])
+    expect(window.children.slice(1, BAND_STRIP_COUNT).map((v) => v.colour)).toEqual(Array(4).fill('#0078d7'))
   })
 
   it('draws each strip in its tone, hides unused slots, moves only when the bounds change, and shows without focus', () => {
@@ -157,13 +160,14 @@ describe('openBandWindow', () => {
     const strips = bandStrips({ x: 10, y: 10, width: 20, height: 20 }, { width: 100, height: 100 })
     surface.draw({ x: 5, y: 6, width: 100, height: 100 }, strips, PAIR)
     expect(window.bounds).toEqual({ x: 5, y: 6, width: 100, height: 100 })
-    expect(window.children.map((v) => v.colour)).toEqual([PAIR.fill, ...Array(4).fill(PAIR.line)])
-    expect(window.children.map((v) => v.bounds)).toEqual(strips.map((s) => s.rect))
+    expect(window.children.slice(0, BAND_STRIP_COUNT).map((v) => v.colour)).toEqual([PAIR.fill, ...Array(4).fill(PAIR.line)])
+    expect(window.children.slice(0, BAND_STRIP_COUNT).map((v) => v.bounds)).toEqual(strips.map((s) => s.rect))
+    expect(window.children.slice(BAND_STRIP_COUNT).every((v) => !v.visible)).toBe(true)
     expect(window.visible).toBe(true)
     surface.draw({ x: 5, y: 6, width: 100, height: 100 }, strips.slice(0, 2), PAIR)
     expect(window.calls.filter((c) => c === 'setBounds')).toHaveLength(1)
     expect(window.calls.filter((c) => c === 'showInactive')).toHaveLength(1)
-    expect(window.children.map((v) => v.visible)).toEqual([true, true, false, false, false])
+    expect(window.children.map((v) => v.visible)).toEqual([true, true, false, false, false, ...spare()])
     surface.draw({ x: 7, y: 6, width: 100, height: 100 }, strips, PAIR)
     expect(window.calls.filter((c) => c === 'setBounds')).toHaveLength(2)
     surface.hide()

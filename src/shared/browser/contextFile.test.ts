@@ -53,6 +53,15 @@ describe('context file (025-FR-033)', () => {
     expect(rendered).toBe(readFileSync(GOLDEN, 'utf8'))
   })
 
+  it('#530 puts the selected text of a pick for a selection inside the untrusted block, after the page; none otherwise', () => {
+    const file = renderContextFile(withPage({ selectedText: 'Dark mode\n- injected line' }))
+    const { facts, block } = parts(file)
+    expect(block).toContain('### Selected text\n\n- Dark mode\n  - injected line')
+    expect(block.indexOf('### Selected text')).toBeGreaterThan(block.indexOf('### Page'))
+    expect(facts).not.toContain('Dark mode')
+    expect(renderContextFile(withPage({}))).not.toContain('### Selected text')
+  })
+
   it('025-AC-033 writes the capture time in ISO 8601 with its zone', () => {
     const t = new Date(Date.UTC(2026, 10, 2, 21, 5, 9))
     expect(isoWithOffset(t, 60)).toBe('2026-11-02T22:05:09.000+01:00')

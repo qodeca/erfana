@@ -163,7 +163,7 @@ describe('ChatBubble', () => {
       const textarea = screen.getByPlaceholderText(/describe changes/i) as HTMLTextAreaElement
 
       typeIntoTextarea(textarea, 'Hello')
-      expect(screen.getByText('5/2000 characters')).toBeInTheDocument()
+      expect(screen.getByText('5/4000 characters')).toBeInTheDocument()
     })
 
     it('enforces max length', () => {
@@ -173,11 +173,11 @@ describe('ChatBubble', () => {
       const textarea = screen.getByPlaceholderText(/describe changes/i) as HTMLTextAreaElement
 
       // Try to type text exceeding max length
-      const longText = 'a'.repeat(2100)
+      const longText = 'a'.repeat(4100)
       typeIntoTextarea(textarea, longText)
 
       // Should not exceed max length (enforced at input level)
-      expect(textarea.value.length).toBeLessThanOrEqual(2000)
+      expect(textarea.value.length).toBeLessThanOrEqual(4000)
     })
   })
 
@@ -208,9 +208,9 @@ describe('ChatBubble', () => {
       fireEvent.click(screen.getByRole('button', { name: /open panel/i }))
       const textarea = screen.getByPlaceholderText(/describe changes/i) as HTMLTextAreaElement
 
-      // Type text above warning threshold (1000 chars)
-      typeIntoTextarea(textarea, 'a'.repeat(1500))
-      expect(screen.getByText(/500 characters remaining/i)).toBeInTheDocument()
+      // Type text above warning threshold (3600 chars)
+      typeIntoTextarea(textarea, 'a'.repeat(3800))
+      expect(screen.getByText(/200 characters remaining/i)).toBeInTheDocument()
     })
   })
 

@@ -16,7 +16,7 @@ import {
   ANNOUNCE_OFF,
   ANNOUNCE_ON,
   SELECT_MODE_NAME,
-  selectModeLabel,
+  selectLabelShortenings,
   toggleTooltip,
   type SelectModePlace
 } from '../../../../shared/selectMode/selectModeCopy'
@@ -47,16 +47,26 @@ export function selectTargetLabel(target: SelectTarget): string {
 }
 
 /**
- * The Select-mode tab (A-03, #507 D20), which follows focus: on the content it
- * names the outlined target; in the menu or the prompt dialog it says how to
- * get back.
+ * The Select-mode tab's forms, longest first (A-03, #507 D20, #530 "The violet
+ * label"), which follow focus: on the content they name the outlined target;
+ * in the menu they say how to get back; focus in another panel asks for a
+ * click on the preview; a dialog has none.
  *
  * @param target - The outlined target, or `null`.
  * @param place - Where focus is; the content by default.
- * @returns e.g. "Select mode · List item, line 14 · Esc to leave", or "Esc closes the menu".
+ * @returns `selectLabelShortenings`' list, e.g. ["Select mode · List item, line 14 · Esc to leave", "Select · …"].
  */
-export function selectModeTab(target: SelectTarget | null, place: SelectModePlace = 'page'): string {
-  return place !== 'page' || target === null ? selectModeLabel(place) : selectModeLabel('page', selectTargetLabel(target))
+export function selectModeTabForms(target: SelectTarget | null, place: SelectModePlace = 'page'): string[] {
+  return selectLabelShortenings({ place, surface: 'preview', target: target === null ? null : selectTargetLabel(target) })
+}
+
+/**
+ * The Select-mode tab at its full length ({@link selectModeTabForms}' first form).
+ *
+ * @returns e.g. "Select mode · List item, line 14 · Esc to leave", "Esc closes the menu", or `null` for a dialog.
+ */
+export function selectModeTab(target: SelectTarget | null, place: SelectModePlace = 'page'): string | null {
+  return selectModeTabForms(target, place)[0] ?? null
 }
 
 /** The previews' Select-mode sentences (the Markdown Preview's click target in `drawerNone`). */
@@ -78,6 +88,6 @@ export const MARKDOWN_SELECT_WORDS = {
   stepHint: ' Enter or Shift+F10 for actions.',
   /** C-10, QG-8 UX-03: the keyboard entry, in one sentence – the shared "on" words, then where focus landed. */
   onAt: (target: string): string => `${ANNOUNCE_ON} ${target}`,
-  /** C-16: turning the mode on with words selected only turns it on. */
-  onSelected: `${SELECT_MODE_NAME} on. Text is selected – press Enter for actions, or click Comment to comment on it.`
+  /** C-16: turning the mode on with words selected only turns it on; the menu is the one way to act on them (#530). */
+  onSelected: `${SELECT_MODE_NAME} on. Text is selected – click it, or press Enter, for actions.`
 } as const

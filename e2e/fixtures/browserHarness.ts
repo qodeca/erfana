@@ -16,6 +16,7 @@
  */
 import * as path from 'node:path'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { appWindow } from './appWindow'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
 import { waitForAppShell } from './appShell'
@@ -61,7 +62,7 @@ export async function launchBrowserApp(options: {
     env: buildAppEnv({ homeDir: options.homeDir })
   })
   try {
-    const window = await app.firstWindow()
+    const window = await appWindow(app)
     await window.waitForLoadState('domcontentloaded')
     await waitForAppShell(window)
     await openProjectIn(window, options.projectPath)

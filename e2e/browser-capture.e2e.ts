@@ -152,9 +152,9 @@ test.describe('built-in browser capture and send (main side)', () => {
     expect(await pick.write(captureId, 'terminal-999999')).toEqual({ guard: { kind: 'noTerminal', process: null } })
     expect((await pick.targetStatus('terminal-999999')).kind).toBe('unknown')
 
-    // A bare shell: refused even with Send anyway.
+    // A bare shell: refused – the one refusal besides no terminal; nothing can ask past it (#530).
     const terminalId = await createTerminal(pick)
-    expect(await pick.write(captureId, terminalId, true)).toMatchObject({ guard: { kind: 'shell' } })
+    expect(await pick.write(captureId, terminalId)).toMatchObject({ guard: { kind: 'shell' } })
     expect(await captureFiles(testProject.path)).toEqual([])
 
     await runCat(pick, terminalId)

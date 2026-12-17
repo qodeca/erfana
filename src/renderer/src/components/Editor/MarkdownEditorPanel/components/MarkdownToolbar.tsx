@@ -82,6 +82,16 @@ export interface MarkdownToolbarProps {
    * differences table D-28); the caller passes `null` in every other view.
    */
   commentTools?: React.ReactNode
+  /**
+   * The Select mode toggle, the toolbar's first icon in the preview-only view
+   * (#530 UAT 7); `null` in every other view.
+   */
+  selectModeTool?: React.ReactNode
+  /**
+   * Select mode is on in the preview: one Esc hides a focus tooltip and still
+   * leaves the mode (`useAppTooltip` `escRoutes`, #530).
+   */
+  selectModeOn?: boolean
 }
 
 const ICON = { size: 16, strokeWidth: 2 } as const
@@ -188,7 +198,9 @@ export function MarkdownToolbar({
   onViewModeChange,
   onExportPdf,
   onExportDocx,
-  commentTools = null
+  commentTools = null,
+  selectModeTool = null,
+  selectModeOn = false
 }: MarkdownToolbarProps): JSX.Element {
   /**
    * Opens the search overlay with any currently selected text.
@@ -279,6 +291,10 @@ export function MarkdownToolbar({
   ]
 
   const entries: ToolbarEntry[] = [
+    // #530 UAT 7: the Select mode toggle leads the row, as row 2's first icon in the browser.
+    ...(selectModeTool !== null && selectModeTool !== undefined && selectModeTool !== false
+      ? [{ kind: 'pinned' as const, id: 'select-mode', content: selectModeTool }]
+      : []),
     ...formatting,
     find,
     /* deviates: docs/design-system/system/patterns/toolbar-overflow/index.html – rule 4 pins
@@ -348,6 +364,9 @@ export function MarkdownToolbar({
       buttonClassName="toolbar-btn"
       separatorClassName="toolbar-separator"
       menuLabel={MENU_LABEL}
+      // The app tooltip on hover and keyboard focus, for the preview's tools too (#530 audit A12).
+      appTooltip
+      tooltipEscRoutes={selectModeOn}
     />
   )
 }

@@ -17,6 +17,7 @@
  */
 import { ancestorPathNames, elementName, elementSize } from '../../../../shared/browser/elementLabel'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
+import type { BrowserCommentTarget } from '../comments/BrowserComments'
 import type { ChainEntry, ElementChain } from '../pick/pickElement'
 import type { Box } from '../pick/pickGeometry'
 import type { CaptureElement, CaptureMoment } from './captureRender'
@@ -58,6 +59,8 @@ export class BrowserCapture {
   frozen = false
   /** The page navigated while the menu or dialog was open, and how; `null` while it has not (025-FR-053, plan D32). */
   afterNavigation: NavigationKind | null = null
+  /** Add comment on this element (#530 slice 13): null – the page is no project file; decided at the confirm, held from menu open (QG SEC-8). */
+  comment: BrowserCommentTarget | null = null
   /** Names of the files the last send wrote, for `discardCaptureFiles`. */
   written: readonly string[] = []
   /** A write in flight: a second submit joins it, so each confirmation writes once (025-FR-031). */
@@ -118,8 +121,17 @@ export class BrowserCapture {
       atStart: this.goneFlag || this.current === this.firstIndex,
       gone: this.goneFlag,
       changedAfterPick,
-      ...this.details()
+      ...this.details(),
+      ...(this.moment.selectedText === undefined ? {} : { selection: this.moment.selectedText }),
+      ...this.commentItem()
     }
+  }
+
+  /** The menu's comment item: none, greyed out, or what the dialog shows. */
+  private commentItem(): Pick<PickSummary, 'comment'> {
+    const comment = this.comment
+    if (comment === null) return {}
+    return { comment: comment.state === 'enabled' ? comment.item : { state: 'unavailable' } }
   }
 
   /** The element's text and confirmed source, once read (`pickDetails.ts`); nothing before. */

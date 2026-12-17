@@ -278,10 +278,11 @@ describe('frames in the controller (J-017)', () => {
     exposeFrames([byId('mine') as HTMLIFrameElement, byId('theirs') as HTMLIFrameElement])
     h.state({ mode: true, childFrames })
     h.state({ mode: true, childFrames, focusFrame: 'k-mine' })
-    // The step names the <iframe> by token; main says its tag and line (S-L-A). The overlay still draws the label.
+    // The step names the <iframe> by token; main says its tag and line (S-L-A). The mode tab still names it.
     expect(lastStep(h, COMMENT_PICK_CHANNEL)).toBe('showing iframe#mine')
     // A key main no longer knows moves nothing.
     h.state({ mode: true, childFrames, focusFrame: 'k-gone' })
-    expect(drawnText(h.root()?.querySelector('.erf-hpc-label'))).toBe('Section · frame mine.htmliframe#mine400×200')
+    h.controller.renderNow()
+    expect(drawnText(h.root()?.querySelector('.erf-hpc-tab'))).toBe('Select mode · Section · frame mine.html · Esc to leave')
   })
 })

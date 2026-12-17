@@ -21,7 +21,8 @@ import type { ReactNode } from 'react'
 import type { IMenuItem, MenuContext, FileNode, FileNodeDirectory, FileNodeFile } from './types'
 import { isMacOS, isWindows } from '../../../utils/platform'
 import { getDirname } from '../../../utils/fileUtils'
-import { clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
+import { CLIPBOARD_ICON_NAMES, clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
+import type { MenuIconName } from '../../../../../shared/menuLayer/menuIconNames'
 
 /**
  * Base class for all commands
@@ -30,6 +31,8 @@ import { clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMen
 export abstract class CommandBase {
   abstract label: string
   icon?: ReactNode
+  /** The icon's registry name, for the menu drawn in the menu layer over a live page (#530 slice 12) */
+  iconName?: MenuIconName
   danger?: boolean
   /** The key that does the same from the tree (see `clipboardShortcut`) */
   shortcut?: string
@@ -42,6 +45,7 @@ export abstract class CommandBase {
     return {
       label: this.label,
       icon: this.icon,
+      iconName: this.iconName,
       danger: this.danger,
       // The project root's keys are not wired (it is never cut, copied or
       // deleted from the keyboard), so its menu shows no hint it cannot keep.
@@ -59,6 +63,7 @@ export abstract class CommandBase {
 export class CutCommand extends CommandBase {
   label = 'Cut'
   icon = clipboardIcon('cut')
+  iconName: MenuIconName = CLIPBOARD_ICON_NAMES.cut
   shortcut = clipboardShortcut('cut')
 
   execute(): void {
@@ -77,6 +82,7 @@ export class CutCommand extends CommandBase {
 export class CopyCommand extends CommandBase {
   label = 'Copy'
   icon = clipboardIcon('copy')
+  iconName: MenuIconName = CLIPBOARD_ICON_NAMES.copy
   shortcut = clipboardShortcut('copy')
 
   execute(): void {
@@ -96,6 +102,7 @@ export class CopyCommand extends CommandBase {
 export class PasteIntoDirectoryCommand extends CommandBase {
   label = 'Paste'
   icon = clipboardIcon('paste')
+  iconName: MenuIconName = CLIPBOARD_ICON_NAMES.paste
   shortcut = clipboardShortcut('paste')
 
   constructor(ctx: MenuContext, node: FileNode) {
@@ -192,6 +199,7 @@ export class PasteIntoDirectoryCommand extends CommandBase {
 export class OpenAsSourceCommand extends CommandBase {
   label = 'Open as source'
   icon = <FileCode size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'file-code'
 
   constructor(ctx: MenuContext, node: FileNodeFile) {
     super(ctx, node)
@@ -212,6 +220,7 @@ export class OpenAsSourceCommand extends CommandBase {
 export class OpenInBrowserCommand extends CommandBase {
   label = 'Open in default browser'
   icon = <ExternalLink size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'external-link'
 
   execute(): Promise<void> | void {
     return this.ctx.openInBrowser?.(this.node.path)
@@ -226,6 +235,7 @@ export class OpenInBrowserCommand extends CommandBase {
  */
 abstract class RenameCommandBase<T extends FileNodeFile | FileNodeDirectory> extends CommandBase {
   icon = <Edit size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'square-pen'
   protected abstract itemType: 'file' | 'directory'
 
   protected getParentPath(fullPath: string): string {
@@ -291,6 +301,7 @@ export class RenameDirectoryCommand extends RenameCommandBase<FileNodeDirectory>
 export class NewFileInDirectoryCommand extends CommandBase {
   label = 'New File'
   icon = <FilePlus size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'file-plus'
 
   constructor(ctx: MenuContext, node: FileNodeDirectory) {
     super(ctx, node)
@@ -330,6 +341,7 @@ export class NewFileInDirectoryCommand extends CommandBase {
 export class NewFolderInDirectoryCommand extends CommandBase {
   label = 'New Folder'
   icon = <FolderPlus size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'folder-plus'
 
   constructor(ctx: MenuContext, node: FileNodeDirectory) {
     super(ctx, node)
@@ -372,6 +384,7 @@ export class NewFolderInDirectoryCommand extends CommandBase {
 export class ImportCommand extends CommandBase {
   label = 'Import...'
   icon = <FileInput size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'file-input'
 
   private importFile: () => Promise<string | null>
 
@@ -407,6 +420,7 @@ export class RevealInFileManagerCommand extends CommandBase {
       ? 'Reveal in Explorer'
       : 'Reveal in File Manager'
   icon = <FolderOpen size={14} strokeWidth={2} />
+  iconName: MenuIconName = 'folder-open'
 
   async execute(): Promise<void> {
     const error = await this.ctx.api.revealInFileManager({ filePath: this.node.path })

@@ -19,26 +19,71 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('labelOf (J-001; P-F19, D-03, D-05)', () => {
-  it('reads in plain words and its opening words; the code and the size are apart', () => {
+describe('labelOf (J-001; P-F19, D-03, D-05; #530 kind and name)', () => {
+  it('reads in plain words – its kind and its name; the code and the size are apart', () => {
     const parts = labelOf(element('<button id="buy" class="cta primary">Buy</button>'), BOX, { kind: 'none' }, 0)
-    expect(parts).toEqual({ tag: 'Section', rest: ' · “Buy”', code: 'button#buy.cta.primary', size: '120×40' })
-    expect(labelText(parts)).toBe('Section · “Buy”')
+    expect(parts).toEqual({ tag: 'Button', rest: ' “Buy”', code: 'button#buy.cta.primary', size: '120×40' })
+    expect(labelText(parts)).toBe('Button “Buy”')
   })
 
-  it('cuts classes after two with …, in the code', () => {
-    const parts = labelOf(element('<div class="a b c d"></div>'), BOX, { kind: 'none' }, 0)
-    expect(parts.code).toBe('div.a.b…')
-    expect(parts.rest).toBe('')
+  it.each([
+    ['<button>Dark mode</button>', 'Button “Dark mode”'],
+    ['<a href="#x">Pricing</a>', 'Link “Pricing”'],
+    ['<h2>Layered gradients</h2>', 'H2 heading “Layered gradients”'],
+    ['<div role="heading" aria-level="3">Plans</div>', 'H3 heading “Plans”'],
+    ['<img src="a.png" alt="Team photo">', 'Image “Team photo”'],
+    ['<ul><li>One</li></ul>', 'List “One”'],
+    ['<table><tbody><tr><td>Cell</td></tr></tbody></table>', 'Table “Cell”'],
+    ['<p>Plans and prices</p>', 'Paragraph “Plans and prices”'],
+    ['<section>Layered gradients</section>', 'Section “Layered gradients”'],
+    ['<article>News</article>', 'Article “News”'],
+    ['<div>Card</div>', 'Section “Card”'],
+    ['<div role="button">Toggle</div>', 'Button “Toggle”'],
+    ['<input type="submit" value="Send">', 'Button “Send”'],
+    ['<input type="checkbox" aria-label="Remember me">', 'Checkbox “Remember me”'],
+    ['<input type="email" placeholder="you@example.com">', 'Text field “you@example.com”'],
+    ['<textarea placeholder="Notes"></textarea>', 'Text area “Notes”'],
+    ['<span title="Help">?</span>', 'Section “?”'],
+    ['<span title="Help"></span>', 'Section “Help”']
+  ])('names %s as %s', (html, expected) => {
+    expect(labelText(labelOf(element(html), BOX, { kind: 'none' }, 0))).toBe(expected)
   })
 
-  it('a part with no words is just its kind word', () => {
-    expect(labelText(labelOf(element('<img src="a.png" alt="">'), BOX, { kind: 'none' }, 0))).toBe('Section')
+  it('names a form field by its <label>', () => {
+    document.body.innerHTML = '<label for="q">Search the site</label><input id="q" type="search">'
+    const input = document.getElementById('q') as Element
+    expect(labelText(labelOf(input, BOX, { kind: 'none' }, 0))).toBe('Text field “Search the site”')
+  })
+
+  it('prefers aria-label, then aria-labelledby, over the words inside', () => {
+    expect(labelText(labelOf(element('<button aria-label="Close dialog">×</button>'), BOX, { kind: 'none' }, 0))).toBe(
+      'Button “Close dialog”'
+    )
+    document.body.innerHTML = '<span id="t">Billing</span><nav aria-labelledby="t missing">Home About</nav>'
+    const nav = document.querySelector('nav') as Element
+    expect(labelText(labelOf(nav, BOX, { kind: 'none' }, 0))).toBe('Navigation “Billing”')
+  })
+
+  it('a part with no name is just its kind word', () => {
+    expect(labelText(labelOf(element('<img src="a.png" alt="">'), BOX, { kind: 'none' }, 0))).toBe('Image')
+    expect(labelText(labelOf(element('<div aria-label="   "></div>'), BOX, { kind: 'none' }, 0))).toBe('Section')
   })
 
   it('reads the words a reader sees: spaces collapsed, no script or style text, no hidden characters', () => {
-    const el = element('<p><script>var a</script><style>p{}</style>  Plans\n and ‮prices  </p>')
-    expect(labelText(labelOf(el, BOX, { kind: 'none' }, 0))).toBe('Section · “Plans and prices”')
+    const el = element('<p><script>var a</script><style>p{}</style>  Plans\n and \u202eprices  </p>')
+    expect(labelText(labelOf(el, BOX, { kind: 'none' }, 0))).toBe('Paragraph “Plans and prices”')
+  })
+
+  it('cleans an attribute name the same way: no bidi or control characters, spaces collapsed', () => {
+    const el = element('<button aria-label="  Buy\u202e\u0007  now\n "></button>')
+    expect(labelText(labelOf(el, BOX, { kind: 'none' }, 0))).toBe('Button “Buy now”')
+  })
+
+  it('reads only a bounded part of a huge attribute, and cuts it to the label', () => {
+    const el = element(`<button aria-label="${'a'.repeat(100_000)}"></button>`)
+    const text = labelText(labelOf(el, BOX, { kind: 'none' }, 0))
+    expect([...text].length).toBeLessThanOrEqual(40)
+    expect(text).toMatch(/^Button “a+…”$/)
   })
 
   it('stays within 40 characters, keeping the suffix', () => {
@@ -52,7 +97,7 @@ describe('labelOf (J-001; P-F19, D-03, D-05)', () => {
   it('stops reading a long page at the words it needs', () => {
     const el = element(`<div>${'<p>one two three four five six seven eight nine ten</p>'.repeat(50)}</div>`)
     const nextNode = vi.spyOn(TreeWalker.prototype, 'nextNode')
-    expect(labelText(labelOf(el, BOX, { kind: 'none' }, 0))).toMatch(/^Section · “one two.*…”$/)
+    expect(labelText(labelOf(el, BOX, { kind: 'none' }, 0))).toMatch(/^Section “one two.*…”$/)
     expect(nextNode.mock.calls.length).toBeLessThan(5)
     nextNode.mockRestore()
   })
@@ -68,11 +113,11 @@ describe('labelOf (J-001; P-F19, D-03, D-05)', () => {
     expect(labelText(labelOf(element('<span></span>'), BOX, suffix, comments))).toBe(expected)
   })
 
-  it('gives the opening words up when a long suffix leaves them no room', () => {
+  it('gives the name up when a long suffix leaves it no room', () => {
     const file = `${'f'.repeat(30)}.html`
     const text = labelText(labelOf(element('<p>Plans</p>'), BOX, { kind: 'frame', file }, 0))
     expect(text).not.toContain('Plans')
-    expect(text.startsWith('Section · frame fff')).toBe(true)
+    expect(text.startsWith('Paragraph · frame fff')).toBe(true)
     expect([...text].length).toBeLessThanOrEqual(40)
   })
 

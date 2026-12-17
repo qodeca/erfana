@@ -1,13 +1,13 @@
 ---
 id: html-preview-prompt
 area: html-preview
-name: Prompt…
-icon: sparkles
+name: Prompt
+icon: square-terminal
 targetPanel: terminal
-autoExecute: false
+autoExecute: true
 requiresInput: true
 inputLabel: Enter your prompt
-order: 3
+order: 4
 enabled: true
 mutatesDocument: false
 htmlPreviewCapture: true

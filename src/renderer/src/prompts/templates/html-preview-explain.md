@@ -2,10 +2,10 @@
 id: html-preview-explain
 area: html-preview
 name: Explain
-icon: maximize2
+icon: lightbulb
 targetPanel: terminal
-autoExecute: false
-order: 0
+autoExecute: true
+order: 1
 enabled: true
 mutatesDocument: false
 htmlPreviewCapture: true

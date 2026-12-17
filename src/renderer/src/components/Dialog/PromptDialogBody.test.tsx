@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * The shared prompt dialog body (plan #507 D9): the keys, the inline blank
- * error, busy, the banner slot, the controlled text and the fieldless form.
- * Rendered bare – no BaseDialog – the way the browser's non-modal host uses it.
+ * The shared prompt dialog body (plan #507 D9; #530 slice 6): the keys, the
+ * inline blank error, busy, the send error under the field, the context and
+ * above slots, the footer's hint and leading actions, and the controlled text.
+ * Rendered bare – no BaseDialog – to test the body alone.
  */
 
 import { describe, it, expect, vi } from 'vitest'
@@ -14,12 +15,12 @@ import type { PromptDialogBodyProps } from './PromptDialogBody'
 
 const EMPTY = 'Type your question before sending.'
 
-function renderBody(props: Partial<PromptDialogBodyProps> = {}) {
+function renderBody(props: Partial<PromptDialogBodyProps> = {}, config: Partial<PromptDialogBodyProps['config']> = {}) {
   const onSubmit = vi.fn()
   const onCancel = vi.fn()
   const utils = render(
     <PromptDialogBody
-      config={{ message: 'button.cta, 120 × 40', inputLabel: 'Your question', minLength: 1 }}
+      config={{ message: 'button.cta, 120 × 40', inputLabel: 'Your question', minLength: 1, ...config }}
       messageId="msg"
       onSubmit={onSubmit}
       onCancel={onCancel}
@@ -71,8 +72,8 @@ describe('PromptDialogBody', () => {
     expect(hostKeyDown).not.toHaveBeenCalled()
   })
 
-  it('a blank instruction shows the inline error and does not submit', () => {
-    const { onSubmit } = renderBody({ emptyError: EMPTY, submitLabel: 'Send' })
+  it('a blank instruction shows the inline error under the field and does not submit', () => {
+    const { onSubmit } = renderBody({}, { emptyError: EMPTY, submitLabel: 'Send' })
     fireEvent.change(field(), { target: { value: '   ' } })
 
     // The button stays pressable so the error is reachable by a click.
@@ -80,10 +81,12 @@ describe('PromptDialogBody', () => {
     fireEvent.click(submitButton('Send'))
 
     expect(onSubmit).not.toHaveBeenCalled()
-    const error = screen.getByRole('alert')
-    expect(error).toHaveTextContent(EMPTY)
+    const error = screen.getByText(EMPTY).closest('p') as HTMLElement
+    expect(error).toHaveClass('erf-field__error')
     expect(field()).toHaveAttribute('aria-invalid', 'true')
-    expect(field().getAttribute('aria-describedby')).toBe(error.id)
+    // Read as focus returns to the field (Form controls card): described by, not an alert.
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(error.id)
+    expect(error).not.toHaveAttribute('role')
     expect(field()).toHaveFocus()
 
     // The keys take the same path.
@@ -92,9 +95,25 @@ describe('PromptDialogBody', () => {
 
     // Typing clears it.
     fireEvent.change(field(), { target: { value: 'x' } })
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(EMPTY)).toBeNull()
     expect(field()).not.toHaveAttribute('aria-invalid')
-    expect(field()).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('#dialog-send-error: a refused send shows under the field as an alert, the words kept; a blank error takes its place', () => {
+    const sendError = 'Prompt not sent. No terminal is open. Open one, start your agent, then send again.'
+    const { rerender } = render(
+      <PromptDialogBody config={{ inputLabel: 'Your question', emptyError: EMPTY }} value="why?" onTextChange={vi.fn()} sendError={sendError} onSubmit={vi.fn()} onCancel={vi.fn()} />
+    )
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(sendError)
+    expect(field()).toHaveValue('why?')
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(alert.id)
+    expect(screen.queryByRole('button', { name: 'Send anyway' })).toBeNull()
+    rerender(<PromptDialogBody config={{ inputLabel: 'Your question', emptyError: EMPTY }} value="" onTextChange={vi.fn()} sendError={sendError} onSubmit={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.click(submitButton())
+    expect(screen.getByText(EMPTY)).toBeInTheDocument()
+    expect(screen.queryByText(sendError)).toBeNull()
   })
 
   it('without emptyError a blank field keeps the button disabled (showPrompt behaviour)', () => {
@@ -111,11 +130,11 @@ describe('PromptDialogBody', () => {
       value: 'make it blue',
       onTextChange: vi.fn()
     }
-    const { rerender } = render(<PromptDialogBody {...props} submitLabel="Send" />)
+    const { rerender } = render(<PromptDialogBody {...props} config={{ ...props.config, submitLabel: 'Send' }} />)
     fireEvent.click(submitButton('Send'))
     expect(onSubmit).toHaveBeenCalledTimes(1)
 
-    rerender(<PromptDialogBody {...props} busy submitLabel="Sending…" />)
+    rerender(<PromptDialogBody {...props} busy config={{ ...props.config, submitLabel: 'Sending…' }} />)
     const sending = submitButton('Sending…')
     expect(sending).toHaveAttribute('aria-busy', 'true')
     expect(sending).toHaveAttribute('aria-disabled', 'true')
@@ -128,37 +147,33 @@ describe('PromptDialogBody', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
-  it('the banner renders in its slot and takes focus when it is a guard', () => {
-    const guard = (
-      <div role="status">
-        This terminal runs a shell.
-        <button type="button">Send anyway</button>
-      </div>
-    )
-    const props = { config: { message: 'button.cta', inputLabel: 'Your question' }, messageId: 'm', onSubmit: vi.fn(), onCancel: vi.fn() }
-    const { rerender, container } = render(<PromptDialogBody {...props} banner={<p>The page reloaded</p>} />)
-
-    // In its slot: after the message, before the field; a note takes no focus.
-    const slot = container.querySelector('.dialog-banner-slot')
-    expect(slot).not.toBeNull()
-    expect(slot).toHaveTextContent('The page reloaded')
-    const message = screen.getByText('button.cta')
-    expect(message.compareDocumentPosition(slot as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect((slot as Element).compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(field()).toHaveFocus()
-
-    rerender(<PromptDialogBody {...props} banner={guard} bannerFocusKey="guard-shell" />)
-    expect(screen.getByRole('button', { name: 'Send anyway' })).toHaveFocus()
-
-    // A re-render with the same key does not pull focus back.
-    field().focus()
-    rerender(<PromptDialogBody {...props} banner={guard} bannerFocusKey="guard-shell" />)
+  it('renders the context box first, then the message, then the above slot, then the field; focus starts in the field', () => {
+    const { container } = renderBody({ context: <div data-testid="ctx">button.cta</div>, above: <p>The page reloaded</p> })
+    const context = screen.getByTestId('ctx')
+    const message = screen.getByText('button.cta, 120 × 40')
+    const above = screen.getByText('The page reloaded')
+    const follows = (a: Element, b: Element): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(follows(context, message)).toBe(true)
+    expect(follows(message, above)).toBe(true)
+    expect(follows(above, field())).toBe(true)
+    expect(container.querySelector('.dialog-banner-slot')).toBeNull()
     expect(field()).toHaveFocus()
   })
 
-  it('renders no banner slot when there is no banner', () => {
-    const { container } = renderBody({ banner: null })
-    expect(container.querySelector('.dialog-banner-slot')).toBeNull()
+  it('L1: the footer shows the hint and any leading actions before Cancel and the action\'s verb', () => {
+    renderBody({ leadingActions: <button type="button">Open in file</button> }, { hint: '⌘Enter to comment · Esc to close', submitLabel: 'Comment' })
+    expect(screen.getByText('⌘Enter to comment · Esc to close')).toHaveClass('dialog-hint')
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Open in file', 'Cancel', 'Comment'])
+    // No info tooltip and no footer character count any more.
+    expect(screen.queryByRole('button', { name: 'View keyboard shortcuts' })).toBeNull()
+  })
+
+  it('always shows the counter in the field foot, and the field is described by it', () => {
+    renderBody({}, { maxLength: 10 })
+    fireEvent.change(field(), { target: { value: 'abc' } })
+    const counter = screen.getByText('3 / 10').closest('.erf-field__counter') as HTMLElement
+    expect(counter).not.toBeNull()
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(counter.id)
   })
 
   it('value/onTextChange keep the text across remounts', () => {
@@ -192,31 +207,6 @@ describe('PromptDialogBody', () => {
     expect(onTextChange).toHaveBeenCalledWith('from the store!')
     // Controlled: the body keeps no copy, so the shown text is still the prop.
     expect(field()).toHaveValue('from the store')
-  })
-
-  it('fieldless renders the banner and the buttons only', () => {
-    const onSubmit = vi.fn()
-    render(
-      <PromptDialogBody
-        config={{ message: 'button.cta', inputLabel: 'Your question', selectedText: 'page text', dropdownOptions: [{ value: 'a', label: 'A' }] }}
-        fieldless
-        banner={<p>This terminal runs a shell.</p>}
-        submitLabel="Send anyway"
-        onSubmit={onSubmit}
-        onCancel={vi.fn()}
-      />
-    )
-    expect(screen.getByText('This terminal runs a shell.')).toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).toBeNull()
-    expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Selected text preview' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'View keyboard shortcuts' })).toBeNull()
-    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Send anyway'])
-    // Starts on the choice that sends nothing.
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Send anyway' }))
-    expect(onSubmit).toHaveBeenCalledWith('')
   })
 
   it('Cancel calls onCancel', () => {

@@ -11,116 +11,36 @@
 
 ## Test Coverage
 
-### Test File: `useTerminalStore.autoExecute.test.ts`
+Since #530 the paste, the wait and the Enter run in main (`terminal:sendPrompt`), so the tests are split by layer. Each file names its cases; read it for the detail.
 
-The tests cover core autoExecute functionality, error handling, bracketed paste, timing and recent-input marking. The store is built with `createTerminalStore(mockTerminalOps)`, and the wait before Enter is driven with fake timers; `noteOutput` stands in for the terminal's output.
+### Main: `src/main/services/terminal/promptSend.test.ts`
 
-### Test Categories
+The core autoExecute behaviour, against a fake terminal service and fake timers:
 
-#### 1. Basic Functionality (2 tests)
-- Sends text, then Enter, when `autoExecute=true`
-- Does NOT send Enter key when `autoExecute=false`
+- Reads the foreground before the paste and again before Enter, then sends
+- Strips control characters from the paste, so the text cannot end the paste itself
+- Sends to a wrapper and an unknown foreground (SEC-2, owner-accepted); refuses a bare shell with nothing written, and logs the read without the prompt
+- Answers `noTerminal` for an unknown id, another window's terminal, or one that closed during the read
+- Holds Enter back when the foreground changed between the paste and Enter, and answers `pastedEnterFailed` when the Enter write fails – never "not sent"
+- Pastes without Enter when `submit` is false
+- Keeps one terminal's sends in order: the second paste waits for the first Enter (#449)
+- Waits on the terminal's own output for Enter (the real settle rule, fake timers)
 
-#### 2. Error Handling (4 tests)
-- Returns false if no active terminal
-- Returns false if text write fails
-- Returns false if Enter write fails
-- Handles unexpected errors gracefully (IPC errors)
+`src/main/services/terminal/promptGuard.test.ts` covers the guard rule alone; `src/main/ipc/terminal-handlers.sendPrompt.test.ts` covers the channel: the sender gate before the payload is read, the owner check, a bare shell refused with nothing written, and the text limit.
 
-#### 3. Edge Cases (3 tests)
-- Handles long text content correctly (10,000 characters)
-- Handles multiple concurrent calls correctly: sends to one terminal are queued, each Enter right after its own text
-- Handles an empty string with `autoExecute`
+### Shared: `src/shared/terminal/inputSettle.test.ts`
 
-#### 4. Bracketed Paste (4 tests)
-- Wraps multi-line text in bracketed paste mode with `autoExecute`
-- Wraps multi-line text in bracketed paste mode without `autoExecute`
-- Does NOT wrap single-line text
-- Normalizes Windows line endings (`\r\n` becomes one `\r`)
+The Enter timing rule (#449), with fake timers: no output resolves at `ENTER_NO_OUTPUT_DELAY_MS`; one echo settles after `ENTER_MIN_QUIET_MS` of quiet; after a long pause the quiet needed is twice the longest pause; a spinner is capped at `ENTER_MAX_DELAY_MS`; a paste still arriving in long-paused pieces waits up to `ENTER_HARD_MAX_DELAY_MS`. `bracketedPaste.test.ts` covers the paste wrapper and the control-character strip.
 
-#### 5. Timing (8 tests, #449)
-- With no output after the text, waits ENTER_NO_OUTPUT_DELAY_MS before Enter
-- Sends Enter once a short paste's echo has been quiet for ENTER_MIN_QUIET_MS, never sooner than ENTER_MIN_DELAY_MS
-- Does not send Enter while a long paste is still arriving in pieces, nor cut a very slow paste short at ENTER_MAX_DELAY_MS
-- Ignores output from before the paste and from other terminals; a spinner that never goes quiet gets Enter at ENTER_MAX_DELAY_MS
+### Renderer: `src/renderer/src/stores/useTerminalStore.*.test.ts`
 
-#### 6. Getters (1 test)
-- `getActiveTerminalId()` returns correct terminal ID
+- `useTerminalStore.autoExecute.test.ts` – `sendToTerminal(text, true)` goes to main's `sendPrompt` for the active terminal with Enter and writes nothing itself; it is false when the IPC call rejects, for an empty text, or with no active terminal. Without `autoExecute` it is a plain renderer write: single-line text as is, multi-line text as one bracketed paste with `\r` line endings, never Enter, writes to one terminal kept in order, and a programmatic write counts as user input for the restart and quit guards.
+- `useTerminalStore.autoExecute.paste.test.ts` – a paste larger than 10 KB goes to main whole, in one call.
+- `useTerminalStore.sendToTerminalId.test.ts` – the named terminal, not the active one; never a renderer write of the paste or Enter; `submit: false` passed through; `noTerminal` and `failed` answered without asking main where nothing can be sent.
 
-#### 7. Recent-input marking (2 tests)
-- A programmatic send counts as recent user input for the restart and quit guards
-- A failed write does not mark input
+### End to end
 
-### Representative Tests
-
-**Send text, then Enter after the delay**
-```typescript
-it('should send text then Enter when autoExecute is true', async () => {
-  useTerminalStore.setState({ activeTerminalId: 'term1' })
-
-  const promise = useTerminalStore.getState().sendToTerminal('echo hello', true)
-
-  // First write (text) happens immediately
-  await vi.advanceTimersByTimeAsync(0)
-  expect(mockWrite).toHaveBeenCalledTimes(1)
-  expect(mockWrite).toHaveBeenCalledWith('term1', 'echo hello')
-
-  // Second write (Enter) after the delay
-  await vi.advanceTimersByTimeAsync(200)
-  expect(mockWrite).toHaveBeenCalledTimes(2)
-  expect(mockWrite).toHaveBeenLastCalledWith('term1', '\r')
-
-  expect(await promise).toBe(true)
-})
-```
-
-**Text write fails**
-```typescript
-it('should return false if text write fails', async () => {
-  useTerminalStore.setState({ activeTerminalId: 'term1' })
-  mockWrite.mockResolvedValue({ success: false, error: 'Write failed' })
-
-  const result = await useTerminalStore.getState().sendToTerminal('test', true)
-
-  expect(result).toBe(false)
-  expect(mockWrite).toHaveBeenCalledTimes(1) // Only text write, no Enter
-})
-```
-
-**Multi-line text as one bracketed paste**
-```typescript
-it('should wrap multi-line text in bracketed paste mode without autoExecute', async () => {
-  useTerminalStore.setState({ activeTerminalId: 'term1' })
-
-  const result = await useTerminalStore.getState().sendToTerminal('Line 1\nLine 2\nLine 3', false)
-
-  expect(result).toBe(true)
-  expect(mockWrite).toHaveBeenCalledTimes(1)
-  expect(mockWrite).toHaveBeenCalledWith('term1', '\x1b[200~Line 1\rLine 2\rLine 3\x1b[201~')
-})
-```
-
-**No Enter while a long paste is still arriving (#449)**
-```typescript
-it('does not send Enter while a long paste is still arriving in pieces', async () => {
-  useTerminalStore.setState({ activeTerminalId: 'term1' })
-  const elapsed = { ms: 0 }
-
-  const promise = useTerminalStore.getState().sendToTerminal(longPrompt, true)
-  for (const at of [600, 1200, 1800, 2400]) {
-    await outputAt(at, elapsed) // the terminal redraws as a piece arrives
-    expect(enterSent()).toBe(false)
-  }
-
-  // Quiet for twice the longest pause (2 x 600 ms) before Enter
-  await vi.advanceTimersByTimeAsync(1200 - 1)
-  expect(enterSent()).toBe(false)
-  await vi.advanceTimersByTimeAsync(60)
-  expect(enterSent()).toBe(true)
-})
-```
-
-The other tests follow the same shape; read `src/renderer/src/stores/useTerminalStore.autoExecute.test.ts` for them.
+`e2e/prompt-submit.e2e.ts` runs a stand-in agent that reads its input in ~1 KiB pieces, as ConPTY delivers it, so a fixed delay fails. `e2e/send-running-agent.e2e.ts` sends to an agent started directly, through a launcher script that does not `exec`, and in a fresh terminal – the N2 shapes.
 
 ---
 
@@ -196,6 +116,7 @@ mockWrite.mockImplementation(async (_id: string, data: string) => {
 npm run test
 
 # Run specific test file
+npm run test:main -- promptSend
 npm run test:renderer -- useTerminalStore.autoExecute
 
 # Run with coverage

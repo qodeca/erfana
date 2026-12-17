@@ -82,21 +82,20 @@ In the find bar, <kbd>Enter</kbd> moves to the next match, <kbd>⇧Enter</kbd> /
 
 ## Comments
 
-These keys work the same in the [HTML preview](html-preview.md#comments) and in the **Preview Only** view of the [Markdown preview](markdown-preview.md#comments). Select mode in the [built-in browser](built-in-browser.md#select-mode-and-send) uses <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> and <kbd>Esc</kbd> the same way. In the Markdown preview, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> works while focus is in the preview, never while you type in the editor of a split view.
+These keys work the same in the [HTML preview](html-preview.md#comments) and in the **Preview Only** view of the [Markdown preview](markdown-preview.md#comments). Select mode in the [built-in browser](built-in-browser.md#select-mode-and-send) uses <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, the arrow keys, <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> and <kbd>Esc</kbd> the same way. In the Markdown preview, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> works while focus is in the preview, never while you type in the editor of a split view.
 
 | Action | macOS | Windows |
 | --- | --- | --- |
 | Turn Select mode on; leave it | <kbd>⌘E</kbd>; <kbd>Esc</kbd> | <kbd>Ctrl+E</kbd>; <kbd>Esc</kbd> |
 | Turn Select mode on or off (kept for one more release) | <kbd>⌥⌘M</kbd> | <kbd>Ctrl+Alt+M</kbd> |
-| In Select mode: next or previous part at the same level | <kbd>Tab</kbd>; <kbd>⇧Tab</kbd> | <kbd>Tab</kbd>; <kbd>Shift+Tab</kbd> |
-| In Select mode: outer or inner part | <kbd>⌥↑</kbd>; <kbd>⌥↓</kbd> | <kbd>Alt+↑</kbd>; <kbd>Alt+↓</kbd> |
+| In Select mode: previous or next part at the same level | <kbd>←</kbd>; <kbd>→</kbd>, or <kbd>⇧Tab</kbd>; <kbd>Tab</kbd> | <kbd>←</kbd>; <kbd>→</kbd>, or <kbd>Shift+Tab</kbd>; <kbd>Tab</kbd> |
+| In Select mode: outer or inner part | <kbd>↑</kbd>; <kbd>↓</kbd> (<kbd>⌥↑</kbd>; <kbd>⌥↓</kbd> kept for one more release) | <kbd>↑</kbd>; <kbd>↓</kbd> (<kbd>Alt+↑</kbd>; <kbd>Alt+↓</kbd> kept for one more release) |
 | In Select mode: open the Select menu for the outlined part | <kbd>Enter</kbd>, <kbd>⇧F10</kbd> or <kbd>⌘E</kbd> | <kbd>Enter</kbd>, <kbd>Shift+F10</kbd>, the Menu key or <kbd>Ctrl+E</kbd> |
-| Outside Select mode: open the comment menu | <kbd>⇧F10</kbd> | <kbd>Shift+F10</kbd> or the Menu key |
+| Outside Select mode: open the preview's basic menu (**Copy**, **Select all**) | <kbd>⇧F10</kbd> | <kbd>Shift+F10</kbd> or the Menu key |
 | Next or previous open comment, with focus anywhere in the panel | <kbd>⌥F9</kbd>; <kbd>⌥⇧F9</kbd> | <kbd>Alt+F9</kbd>; <kbd>Alt+Shift+F9</kbd> |
 | Save a comment or send a reply | <kbd>⌘Enter</kbd> | <kbd>Ctrl+Enter</kbd> |
-| Move between the comment window and the preview (Markdown preview only) | <kbd>F6</kbd> | <kbd>F6</kbd> |
 
-In the HTML preview the comment window stays in front until you close it, so <kbd>F6</kbd> has nothing to move to.
+A comment, a reply and a thread open in a dialog in the middle of the window. It keeps focus until you close it with <kbd>Esc</kbd>, **Cancel** or by saving.
 
 ## Terminal
 

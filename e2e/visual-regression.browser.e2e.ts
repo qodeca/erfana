@@ -178,7 +178,7 @@ async function pickSaveLabel(flow: PickFlow): Promise<void> {
   await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
   await flow.pickByShortcut(PICK_SELECTOR, PICK_LABEL)
   await expect(flow.still).toBeVisible()
-  await expect(flow.chip).toContainText('span#save-label')
+  await expect(flow.actions).toHaveAccessibleName(/^span#save-label/)
   await expect(flow.action('Explain')).toBeFocused()
 }
 
@@ -234,7 +234,7 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     assertBaselineExists('browser-instruction-dialog', testInfo)
     const flow = await openElementsPage(visualAppWithProject, visualWindowWithProject, browserServers)
     await pickSaveLabel(flow)
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible({ timeout: PICK_WAIT_MS })
     await expect(flow.actions).toHaveCount(0)
     await expect(flow.dialog.getByRole('textbox', { name: 'Your question' })).toBeFocused()

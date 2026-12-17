@@ -16,12 +16,10 @@
 
 import { ReactNode, ComponentType } from 'react'
 import {
-  Maximize2,
   Minimize2,
   RefreshCw,
   Sparkles,
   Copy,
-  Edit3,
   HelpCircle,
   MessageCircle,
   FileText,
@@ -45,6 +43,34 @@ import {
   MessagesSquare,
   SquareMousePointer,
   X,
+  Lightbulb,
+  MessageCircleQuestionMark,
+  Pencil,
+  SquareTerminal,
+  MessageSquareText,
+  Globe,
+  Plus,
+  Minus,
+  Eraser,
+  Trash2,
+  History,
+  Search,
+  CodeXml,
+  ExternalLink,
+  ChartNetwork,
+  TextSelect,
+  Monitor,
+  Smartphone,
+  Tablet,
+  Scissors,
+  ClipboardPaste,
+  Trash,
+  FileCode,
+  SquarePen,
+  FilePlus,
+  FolderPlus,
+  FileInput,
+  FolderOpen,
   LucideProps
 } from 'lucide-react'
 
@@ -68,12 +94,9 @@ export const LARGE_ICON_PROPS = {
  * Supported icon names
  */
 export type IconName =
-  | 'maximize2'
   | 'minimize2'
   | 'refresh'
-  | 'sparkles'
   | 'copy'
-  | 'edit-3'
   | 'help-circle'
   | 'message-circle'
   | 'file-text'
@@ -101,17 +124,50 @@ export type IconName =
   // Select mode's toggle in all three tabs (#507, plan D22).
   | 'square-mouse-pointer'
   | 'x'
+  // Select mode UAT (#530, owner-approved icon set): the shared Select menu
+  // (Explain, Ask, Change, Prompt, Add comment, thread), the new-tab button and
+  // the browser's second toolbar row.
+  | 'lightbulb'
+  | 'message-circle-question-mark'
+  | 'pencil'
+  | 'square-terminal'
+  | 'message-square-text'
+  | 'globe'
+  | 'plus'
+  | 'minus'
+  | 'eraser'
+  | 'trash-2'
+  | 'history'
+  | 'search'
+  | 'code-xml'
+  | 'external-link'
+  // The Markdown preview's and the editor's own Visualize item, and the basic
+  // preview menu's Select all, as the #530 design draws them (#menu-md, #md-outside).
+  | 'chart-network'
+  | 'text-select'
+  // Menus drawn over a live page in the menu layer (#530 slice 12, D14) carry
+  // icon names, never markup: the browser's Page width presets and the project
+  // tree's menu, which can open over a browser tab.
+  | 'monitor'
+  | 'smartphone'
+  | 'tablet'
+  | 'scissors'
+  | 'clipboard-paste'
+  | 'trash'
+  | 'file-code'
+  | 'square-pen'
+  | 'file-plus'
+  | 'folder-plus'
+  | 'file-input'
+  | 'folder-open'
 
 /**
  * Icon registry mapping names to Lucide components
  */
 const ICON_REGISTRY: Record<IconName, ComponentType<LucideProps>> = {
-  'maximize2': Maximize2,
   'minimize2': Minimize2,
   'refresh': RefreshCw,
-  'sparkles': Sparkles,
   'copy': Copy,
-  'edit-3': Edit3,
   'help-circle': HelpCircle,
   'message-circle': MessageCircle,
   'file-text': FileText,
@@ -134,7 +190,35 @@ const ICON_REGISTRY: Record<IconName, ComponentType<LucideProps>> = {
   'message-square-plus': MessageSquarePlus,
   'messages-square': MessagesSquare,
   'square-mouse-pointer': SquareMousePointer,
-  'x': X
+  'x': X,
+  'lightbulb': Lightbulb,
+  'message-circle-question-mark': MessageCircleQuestionMark,
+  'pencil': Pencil,
+  'square-terminal': SquareTerminal,
+  'message-square-text': MessageSquareText,
+  'globe': Globe,
+  'plus': Plus,
+  'minus': Minus,
+  'eraser': Eraser,
+  'trash-2': Trash2,
+  'history': History,
+  'search': Search,
+  'code-xml': CodeXml,
+  'external-link': ExternalLink,
+  'chart-network': ChartNetwork,
+  'text-select': TextSelect,
+  'monitor': Monitor,
+  'smartphone': Smartphone,
+  'tablet': Tablet,
+  'scissors': Scissors,
+  'clipboard-paste': ClipboardPaste,
+  'trash': Trash,
+  'file-code': FileCode,
+  'square-pen': SquarePen,
+  'file-plus': FilePlus,
+  'folder-plus': FolderPlus,
+  'file-input': FileInput,
+  'folder-open': FolderOpen
 }
 
 /**
@@ -149,7 +233,7 @@ const FALLBACK_ICON = Sparkles
  * @returns Lucide icon component (or fallback if not found)
  *
  * @example
- * const Icon = getIcon('maximize2')
+ * const Icon = getIcon('lightbulb')
  * <Icon size={14} />
  */
 export function getIcon(name: string): ComponentType<LucideProps> {
@@ -175,7 +259,7 @@ export function isValidIcon(name: string): name is IconName {
  *
  * @example
  * // In JSX
- * {renderIcon('edit-3')}
+ * {renderIcon('pencil')}
  *
  * // With custom props
  * {renderIcon('help-circle', { size: 18 })}

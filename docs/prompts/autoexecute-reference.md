@@ -17,63 +17,23 @@ The implementation uses a **fail-fast approach** for all error conditions.
 
 ### Philosophy
 
-**Both modes** (autoExecute and manual) should fail if the write operation fails. The terminal store returns a boolean indicating success/failure, allowing callers to handle errors appropriately.
+Since #530 a prompt send has one answer, from main: `{ outcome, process }`. The outcome says exactly what happened, so a caller never says "not sent" after text reached the terminal.
 
 ### Implementation
 
-`createTerminalStore(terminalOps)` receives the terminal operations by injection (the default store passes `terminalGateway`, which forwards to `window.api.terminal`). Excerpt of `sendToTerminal` in `src/renderer/src/stores/useTerminalStore.ts`, with the logging lines left out:
-
-```typescript
-sendToTerminal: async (text: string, autoExecute = false): Promise<boolean> => {
-  const terminalId = get().activeTerminalId
-
-  if (!terminalId) {
-    return false
-  }
-
-  try {
-    // Multi-line text goes in as one bracketed paste, with line endings
-    // converted to \r, so a CLI such as Claude Code sees a single paste
-    const isMultiLine = /[\r\n]/.test(text)
-    const textToWrite = isMultiLine
-      ? `\x1b[200~${text.replace(/\r?\n/g, '\r')}\x1b[201~`
-      : text
-
-    const writeResult = await terminalOps.write(terminalId, textToWrite)
-    if (!writeResult.success) {
-      return false
-    }
-
-    // A programmatic send counts as user input for the restart and quit guards
-    get().markUserInput(terminalId)
-    get().markActivity(terminalId)
-
-    // If autoExecute, send Enter once the output has gone quiet (waitForInputToSettle)
-    if (autoExecute) {
-      await new Promise(resolve => setTimeout(resolve, 200))
-
-      const enterResult = await terminalOps.write(terminalId, '\r')
-      if (!enterResult.success) {
-        return false
-      }
-    }
-
-    return true
-  } catch (error) {
-    return false
-  }
-}
-```
+`PromptSender.send` in `src/main/services/terminal/promptSend.ts` runs the whole send for `terminal:sendPrompt`: it reads the foreground and applies the guard (`promptGuard.ts`), writes one bracketed paste with control characters stripped, waits for the paste to be taken (`src/shared/terminal/inputSettle.ts`), reads the foreground again and writes `\r`. The renderer's `useTerminalStore.sendToTerminalId` only forwards the request and marks the terminal as having user input when the text reached it; `sendToTerminal(text, true)` is the same call on the active terminal, answering `true` only for `sent`.
 
 ### Error Scenarios
 
-| Error Condition | Behavior | User Impact |
+| Outcome | When | User impact |
 |-----------------|----------|-------------|
-| No active terminal | Return `false` | Error logged, operation aborted |
-| Text write failed | Return `false` | Error logged with message, operation aborted |
-| Enter write failed (autoExecute) | Return `false` | Text written but not executed, user can press Enter |
-| IPC error | Return `false` | Error logged, operation aborted |
-| EPIPE (terminal closed) | Return `false` | Terminal cleaned up, silent failure |
+| `sent` | Pasted and Enter pressed | None; the tab's polite region says "Sent {action} to {terminal}" |
+| `refusedShell` | The terminal shows a bare shell | Nothing written; toast "Prompt not sent" (T1), or the error inside an open dialog |
+| `noTerminal` | No terminal, an unknown id, or another window's terminal | Nothing written; toast with **Open terminal** (T2) |
+| `pastedEnterFailed` | The foreground changed between the paste and Enter, or the Enter write failed | The text is in the terminal; warning toast "Prompt pasted, not sent" – press Enter yourself |
+| `failed` | The paste write failed, nothing was left after stripping, a read threw, or the IPC call rejected | Toast "Prompt not sent" |
+
+Every refusal logs one line in main – kind, process, whether the start-up window applied, platform – and never the prompt text.
 
 ### Simplified Benefits
 
@@ -145,11 +105,15 @@ The per-version modified-files tables (v0.3.3 and v0.3.4) are archived in [AutoE
 **IPC Handler**:
 - `src/main/ipc/terminal-handlers.ts` – the `terminal:write` handler: synchronous `registerHandle`, returns `{ success }`
 
-**200ms Delay Implementation**:
-- `src/renderer/src/stores/useTerminalStore.ts` – the comment above the `autoExecute` branch in `sendToTerminal` explains the delay
+**Enter timing**:
+- `src/shared/terminal/inputSettle.ts` – `waitForInputToSettle` and its caps (#449)
 
-**AutoExecute Flow**:
-- `src/renderer/src/stores/useTerminalStore.ts` – `sendToTerminal` (bracketed paste, write, delay, Enter)
+**AutoExecute Flow** (#530):
+- `src/main/services/terminal/promptSend.ts` – `PromptSender` (guard, bracketed paste, wait, second read, Enter)
+- `src/main/services/terminal/promptGuard.ts` – the one guard rule
+- `src/main/ipc/terminal-handlers.ts` – the `terminal:sendPrompt` handler (sender gate, owner check)
+- `src/renderer/src/stores/useTerminalStore.ts` – `sendToTerminalId`, which forwards to `terminal:sendPrompt`
+- `src/renderer/src/services/prompts/guardedPromptSend.ts` and `sendWords.ts` – the renderer interface and the words of each outcome
 
 **Template Configuration**:
 - `src/renderer/src/prompts/templates/modify.md` - `autoExecute: true` example
@@ -166,7 +130,8 @@ The per-version modified-files tables (v0.3.3 and v0.3.4) are archived in [AutoE
 - `src/renderer/src/prompts/registry.ts` - Prompt template registration (auto-discovers `templates/*.md`)
 
 **Test Suite**:
-- `src/renderer/src/stores/useTerminalStore.autoExecute.test.ts` - Unit tests for autoExecute
+- `src/main/services/terminal/promptSend.test.ts` - Unit tests for the send, the guard and the Enter
+- `src/renderer/src/stores/useTerminalStore.autoExecute.test.ts` - Unit tests for autoExecute (forwarding to main)
 
 ---
 
@@ -237,10 +202,10 @@ if (!terminalId) {
   return
 }
 
-// Send content
-const success = await useTerminalStore.getState().sendToTerminal(text, true)
-if (!success) {
-  console.error('Failed to send to terminal')
+// Send a prompt: main guards, pastes and presses Enter
+const { outcome } = await useTerminalStore.getState().sendToTerminalId(terminalId, text)
+if (outcome !== 'sent') {
+  console.error(`Prompt not sent: ${outcome}`)
 }
 ```
 
@@ -250,10 +215,8 @@ if (!success) {
 // Fire-and-forget write (no autoExecute)
 await window.api.terminal.write(terminalId, 'command text')
 
-// Write with manual Enter
-await window.api.terminal.write(terminalId, 'command text')
-await new Promise(resolve => setTimeout(resolve, 200))
-await window.api.terminal.write(terminalId, '\r')
+// Never write a prompt's Enter from the renderer (#530): send it through
+// terminal:sendPrompt (sendToTerminalId above), which re-reads the foreground first.
 ```
 
 ---
@@ -270,7 +233,7 @@ The v0.3.2→v0.3.4 migration guide is archived in [AutoExecute v0.3 history](ht
 **Solution**: Verify terminal is initialized (check Terminal Bootstrap Pattern)
 
 **Issue**: Partial command execution, or Enter arriving as a line break inside the prompt
-**Solution**: Enter waits until the terminal output goes quiet (`waitForInputToSettle`, `stores/terminalInputSettle.ts`); there is no fixed delay to raise. See [AutoExecute Technical](./autoexecute-technical.md#since-449-enter-waits-for-the-paste-to-be-taken) for the rule and its caps
+**Solution**: Enter waits until the terminal output goes quiet (`waitForInputToSettle`, `src/shared/terminal/inputSettle.ts`, run in main); there is no fixed delay to raise. See [AutoExecute Technical](./autoexecute-technical.md#since-449-enter-waits-for-the-paste-to-be-taken) for the rule and its caps
 
 **Issue**: Write operations failing
 **Solution**: Check terminal availability with `getActiveTerminalId()`
@@ -280,13 +243,13 @@ The v0.3.2→v0.3.4 migration guide is archived in [AutoExecute v0.3 history](ht
 
 ### Debug Logging
 
-`sendToTerminal` already logs each step through the renderer `logger` – the `autoExecute` flag, terminal id and text length, the wait before Enter (its reason and length), and whether Enter was sent – and `openPanelAndSendContent` / `executePromptTemplate` log the flag they pass on. Read them in the renderer log rather than adding `console.log` calls.
+`sendToTerminalId` logs the outcome through the renderer `logger`, and main logs every refusal (`Prompt refused { kind, process, startingUp, platform }`) – and `openPanelAndSendContent` / `executePromptTemplate` log the flag they pass on. Read them in the renderer log rather than adding `console.log` calls.
 
 ### Performance Monitoring
 
 ```typescript
 const start = Date.now()
-const success = await sendToTerminal(text, true)
+const { outcome } = await sendToTerminalId(terminalId, text)
 const duration = Date.now() - start
 console.log(`⏱️  AutoExecute completed in ${duration}ms`)
 ```

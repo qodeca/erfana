@@ -29,11 +29,9 @@ const HTML_HOST: WindowRulesHost = {
       {...props}
       menu={null}
       polite=""
-      assertive=""
       onMenuClose={() => {}}
       onAddComment={() => {}}
       onCloseWindow={props.onClose}
-      onNewComment={() => {}}
     />
   ),
   closeFocusesPage: closeReturnsToPage

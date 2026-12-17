@@ -66,4 +66,4 @@ Your agent keeps its own transcripts of what you send, and its AI provider keeps
 - Confirm that the client allows AI sub-processors – your agent's provider sees what you send.
 - Prefer a provider tier that comes with a data-processing agreement.
 - Use a staging site with test data where you can.
-- When the work ends, use **Forget this project's browser data…** in **More**.
+- When the work ends, use **Forget this project's browser data** under **Clear data** (the eraser) in the browser's second toolbar row.

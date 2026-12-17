@@ -17,7 +17,7 @@
  * const send = await BrowserSendUi.open(app, window, testProject.path)
  * const agent = await send.startStubAgent(test.info().outputPath('agent.bin'))
  * await send.loadAndPick(url, '#save-label', 'span#save-label ')
- * await send.pick.action('Explain').click()
+ * await send.pick.chooseAction('Explain')
  * expect(await agent.waitForSubmitted()).toContain('@.erfana/browser/captures/')
  * ```
  */
@@ -29,6 +29,7 @@ import { byTestId } from '../utils/locators'
 import { toastWithText } from '../utils/toast'
 import { BrowserTabUiPage, type BrowserPanelUi } from './browser-tab-ui.page'
 import { BrowserPickUi } from './browser-pick-ui.page'
+import { MenuLayerPage } from './menu-layer.page'
 import { mainHook, PICK_WAIT_MS, type Box, type HookPickState, type PickDriver } from './browser-pick.page'
 import { TerminalPage } from './terminal.page'
 
@@ -211,8 +212,10 @@ export class BrowserSendUi {
     if ((await this.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await this.pick.pickButton.click()
     const driver = await this.driver()
     await expect.poll(async () => (await driver.state()).active, { timeout: PICK_WAIT_MS }).toBe(true)
+    // The label row may still move and shorten the page (plan M5): measure only once it has.
+    await this.pick.settle()
     const box = await driver.rect(selector)
-    const point = at ?? { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+    const point = at ??{ x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
     await driver.move(point.x, point.y)
     // The highlight is on an element inside `selector`'s box (not the one the pointer was over before the move).
     const inside = (h: Box | null): boolean =>
@@ -228,20 +231,26 @@ export class BrowserSendUi {
    * Enter or a click confirms only once the click guard is over (025-FR-047, S-29): a change that moved the
    * page view – a landscape preset centres it, so applying one moves it down – arms the guard for 500 ms. A
    * click also counts as the second press of a double-click for the double-click interval after the click
-   * that confirmed the last pick (`ignoreClicksUntil`). Steps main's clock past both, as
-   * `PickFlow.passClickWindows` does, rather than waiting out real time.
+   * that confirmed the last pick (`ignoreClicksUntil`), and a key confirm counts as the rest of a double press for
+   * the double-press interval after a send, until an element is outlined again (`ignoreKeyConfirmsUntil`). Steps
+   * main's clock past all three, as `PickFlow.passClickWindows` does, rather than waiting out real time.
    */
   async passClickGuard(): Promise<void> {
-    const routing = await mainHook<{ clickGuardUntil: number; ignoreClicksUntil: number }>(this.app, 'browserInput', 'routingState', await this.panel.tabId())
+    const routing = await mainHook<{ clickGuardUntil: number; ignoreClicksUntil: number; ignoreKeyConfirmsUntil: number }>(
+      this.app,
+      'browserInput',
+      'routingState',
+      await this.panel.tabId()
+    )
     const now = await mainHook<number>(this.app, 'clock', 'now')
-    const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil)
+    const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil, routing.ignoreKeyConfirmsUntil)
     if (until >= now) await mainHook(this.app, 'clock', 'advance', until - now + 1)
   }
 
   /** Send Explain from the open Select menu and return the context file's text and the project-relative paths it names. */
   async explainAndRead(agent: StubAgent): Promise<{ context: string; contextPath: string; screenshotPath: string; cropPath: string }> {
     await agent.reset()
-    await this.pick.action('Explain').click()
+    await this.pick.chooseAction('Explain')
     const prompt = await agent.waitForSubmitted()
     const ref = (label: string): string => {
       const match = new RegExp(`${label}: @(\\S+)`).exec(prompt)
@@ -259,10 +268,12 @@ export class BrowserSendUi {
 
   /** Open the dialog of `action` (Ask, Change, Prompt) from the Select menu, type `text` and return the field. */
   async openDialog(action: 'Ask' | 'Change' | 'Prompt', text?: string): Promise<Locator> {
-    await this.pick.action(action).click()
+    await this.pick.chooseAction(action)
     await expect(this.pick.dialog).toBeVisible()
     const field = this.dialogField
     await expect(field).toBeFocused()
+    // Chosen in the menu layer: the window has the keys back before anything is typed (QG A9).
+    await this.pick.waitForKeysInWindow()
     if (text !== undefined) await field.fill(text)
     return field
   }
@@ -278,11 +289,6 @@ export class BrowserSendUi {
   /** The tab's hidden polite region: after a send it says "Sent {action} to {terminal}." and nothing visible shows (plan D24). */
   get announcer(): Locator {
     return this.pick.announcer
-  }
-
-  /** The banner of the dialog (a guard, a pre-warning, a page note). */
-  banner(surface: Locator): Locator {
-    return surface.locator('.erf-brw-banner').filter({ has: this.window.locator('.erf-brw-banner__text') })
   }
 
   /**
@@ -324,8 +330,8 @@ export class BrowserSendUi {
 
   /**
    * Wait for the deny-rule offer that the first Select-mode turn-on in a project shows (plan D24, M28) and close
-   * it. In a small window (the Linux run at device scale 2) the toast finds no clear place beside the page, so
-   * Erfana hides the page behind a still image while it shows (`toastPlacement.ts`, fail-safe), and the
+   * it. The toast stays bottom left (#530 slice 12); where it crosses the page and the menu layer is off (the
+   * suite's default), Erfana shows the page's still picture while it shows (`toastPlacement.ts`), and the
    * pointer cannot reach the page until it is gone.
    */
   async dismissProfileOffer(): Promise<void> {
@@ -380,6 +386,23 @@ export class BrowserSendUi {
     await mainHook(this.app, 'browserInput', 'windowKey', await this.panel.tabId(), key, modifiers)
   }
 
+  /**
+   * A key press while the Select menu holds the keys, the way the keyboard sends it: into the menu layer's view where
+   * the layer draws the menu (#530 D14), else to Erfana's window ({@link windowKey}). Waits first, as `windowKey` does,
+   * until main has heard that the tab's own surface holds focus.
+   */
+  async menuKey(key: string, modifiers: Array<'shift' | 'control' | 'alt' | 'meta'> = []): Promise<void> {
+    if (!this.pick.menuInLayer) {
+      await this.windowKey(key, modifiers)
+      return
+    }
+    await expect.poll(() => this.routingFocus(), { timeout: SEND_WAIT_MS, message: 'main hears toolbar focus' }).toBe('toolbar')
+    await new MenuLayerPage(this.app).input([
+      { type: 'keyDown', keyCode: key, modifiers },
+      { type: 'keyUp', keyCode: key, modifiers }
+    ])
+  }
+
   /** Move main's test clock forward. */
   advanceMainClock(ms: number): Promise<void> {
     return mainHook(this.app, 'clock', 'advance', ms)
@@ -405,29 +428,29 @@ export class BrowserSendUi {
   }
 
   /**
-   * Make the next pasted prompt fail to reach the terminal: main's
-   * `terminal:write` handler answers `{ success: false }` once for a write that
-   * starts a bracketed paste, and passes every other write through. Stands in
-   * for a terminal that fails after the capture files were written
-   * (025-FR-046).
+   * Make the next prompt fail to reach the terminal: main's
+   * `terminal:sendPrompt` handler answers `{ outcome: 'failed' }` once, as it
+   * does when its paste write fails, and passes every later send through.
+   * Stands in for a terminal that fails after the capture files were written
+   * (025-FR-046). Since #530 the paste and Enter are main's own writes, so
+   * the `terminal:write` channel never sees a prompt.
    */
   async failNextTerminalPaste(): Promise<void> {
-    await this.app.evaluate(({ ipcMain }, start) => {
+    await this.app.evaluate(({ ipcMain }) => {
       type Handler = (event: unknown, payload: unknown) => unknown
       // Electron keeps `ipcMain.handle` listeners in this map; the test wraps the one it needs.
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })._invokeHandlers
-      const original = handlers.get('terminal:write')
-      if (original === undefined) throw new Error('terminal:write is not registered')
+      const original = handlers.get('terminal:sendPrompt')
+      if (original === undefined) throw new Error('terminal:sendPrompt is not registered')
       let armed = true
-      handlers.set('terminal:write', (event, payload) => {
-        const data = (payload as { data?: unknown } | null)?.data
-        if (armed && typeof data === 'string' && data.startsWith(start)) {
+      handlers.set('terminal:sendPrompt', (event, payload) => {
+        if (armed) {
           armed = false
-          return { success: false, error: 'forced terminal write failure' }
+          return { outcome: 'failed', process: null }
         }
         return original(event, payload)
       })
-    }, PASTE_START)
+    })
   }
 
   /** The names in the project's capture folder, sorted (none when it does not exist). */

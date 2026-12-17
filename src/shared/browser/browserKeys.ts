@@ -75,8 +75,16 @@ export type MacEditRole = 'copy' | 'paste' | 'cut' | 'selectAll' | 'undo' | 'red
 /**
  * Keys pick mode handles with page focus (025-FR-048). `menu` – Shift+F10 or
  * the Menu key – opens the Select menu like `confirm` (#507 "Keys", plan D11).
+ * `previous` and `next` – bare Left and Right – outline the previous or next
+ * sibling (#530 "Keys"); Alt+Left and Alt+Right stay Back and Forward, so the
+ * modifier keeps them apart. `leave` and `leaveBack` – Tab and Shift+Tab – move
+ * focus out of the page to the next (or previous) part of the window, never
+ * inside the page (#530 "Keys").
  */
-export type PickKeyAction = 'exitPick' | 'parent' | 'child' | 'confirm' | 'menu'
+export type PickKeyAction = 'exitPick' | 'parent' | 'child' | 'previous' | 'next' | 'confirm' | 'menu' | 'leave' | 'leaveBack'
+
+/** The pick keys that move the outline before a confirm: Up and Down change level, Left and Right move along it. */
+export type PickRefineMove = Extract<PickKeyAction, 'parent' | 'child' | 'previous' | 'next'>
 
 /**
  * Keys the open Select menu handles (025-FR-049; the Menu card's keys): the
@@ -256,12 +264,16 @@ const PICK_KEYS: readonly Binding<PickKeyAction>[] = [
   { action: 'parent', keys: ['ArrowUp'], mod: false, alt: true },
   { action: 'child', keys: ['ArrowDown'], mod: false },
   { action: 'child', keys: ['ArrowDown'], mod: false, alt: true },
+  { action: 'previous', keys: ['ArrowLeft'], mod: false },
+  { action: 'next', keys: ['ArrowRight'], mod: false },
+  { action: 'leave', keys: ['Tab'], mod: false },
+  { action: 'leaveBack', keys: ['Tab'], mod: false, shift: true },
   { action: 'confirm', keys: ['Enter'], mod: false },
   { action: 'menu', keys: ['F10'], mod: false, shift: true },
   { action: 'menu', keys: ['ContextMenu'], mod: false, shift: 'any' }
 ]
 
-/** The pick-mode key this press is, or `null` (025-FR-048; Alt / Option arrows act as arrows). */
+/** The pick-mode key this press is, or `null` (025-FR-048; Alt / Option Up and Down act as Up and Down; Alt+Left and Alt+Right are not pick keys). */
 export function matchPickKey(input: BrowserKeyInput, platform: string): PickKeyAction | null {
   return match(input, PICK_KEYS, platform)
 }

@@ -66,12 +66,12 @@ export interface CommentServiceApi {
   setMode(on: boolean, showIcons: boolean): Promise<CommentSetModeResult>
   list(): Promise<CommentListResult>
   reveal(threadKey: string): CommentAck
-  /** Start a new comment on a listed thread's target; the draft comes as `draftOpened`. */
-  newOnThread(threadKey: string): Promise<CommentAck>
   /** C-14.2: keep an open new-comment window's draft alive. */
   keepDraft(draftToken: string): CommentAck
   /** #507 D16, M24: the second Cmd/Ctrl+E in Select mode – ask the page for the Select menu. */
   selectMenu(): CommentAck
+  /** The Select mode label's forms for a place the window knows (`label`, #530 QG F14); `null`: the page's own. */
+  setLabel(forms: readonly string[] | null): Promise<CommentAck>
   save(request: CommentSaveRequest): Promise<CommentSaveResult>
   /** "Resolve all changed comments", "Delete all resolved comments": one write per file (024-FR-028). */
   bulk(request: CommentBulkRequest): Promise<CommentBulkResult>

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { WidthPresetMenu, presetText, widthButtonName, widthMenuItems } from './WidthPresetMenu'
+import { WidthPresetMenu, widthMenuItems } from './WidthPresetMenu'
+import { presetText, widthButtonName } from './widthPreset.logic'
 
 let portalRoot: HTMLDivElement
 beforeEach(() => {
@@ -50,7 +51,7 @@ describe('widthMenuItems (025-FR-012)', () => {
     items[4].action()
     expect(choose).toHaveBeenCalledWith('tabletLandscape')
     expect(items.map(i => i.checked)).toEqual([false, true, false, false, false])
-    // Every entry is wired, the separators to nothing (as More's test does): only the five choices choose.
+    // Every entry is wired, the separators to nothing: only the five choices choose.
     choose.mockClear()
     for (const entry of entries) entry.action()
     expect(choose.mock.calls.map(c => c[0])).toEqual(['full', 'phone', 'phoneLandscape', 'tablet', 'tabletLandscape'])
@@ -83,12 +84,12 @@ describe('WidthPresetMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('#497 #508 says the shrink-to-fit scale in the name and the tooltip, never as text on the button; nothing at scale 1', () => {
+  it('#497 #530 says the shrink-to-fit scale in the name and as "scaled to" in the tooltip, never as text on the button; nothing at scale 1', () => {
     const { rerender } = render(<WidthPresetMenu preset="tablet" fitScale={300 / 768} onChoose={vi.fn()} />)
     const button = screen.getByRole('button', { name: 'Page width: Tablet width, 768px, 39%' })
     expect(button).toHaveTextContent('')
-    expect(button).toHaveAttribute('data-tip', 'Page width: Tablet width, 768px, 39%')
-    expect(button).toHaveAttribute('aria-description', 'Page width: Tablet width, 768px, 39%')
+    expect(button).toHaveAttribute('data-tip', 'Page width: Tablet width, 768px · scaled to 39%')
+    expect(button).toHaveAttribute('aria-description', 'Page width: Tablet width, 768px · scaled to 39%')
     rerender(<WidthPresetMenu preset="tablet" onChoose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Page width: Tablet width, 768px' })).toBeInTheDocument()
   })
@@ -163,7 +164,7 @@ describe('WidthPresetMenu', () => {
   it('#499 addition names a scaled landscape preset with its percent', () => {
     render(<WidthPresetMenu preset="phoneLandscape" fitScale={0.48} onChoose={vi.fn()} />)
     const button = screen.getByRole('button', { name: 'Page width: Phone landscape, 844px, 48%' })
-    expect(button).toHaveAttribute('data-tip', 'Page width: Phone landscape, 844px, 48%')
+    expect(button).toHaveAttribute('data-tip', 'Page width: Phone landscape, 844px · scaled to 48%')
   })
 
   it('#499 addition: the open menu has 5 radios and 2 separators; typeahead P, P, T, T lands on both orientations of each device', () => {
@@ -209,10 +210,32 @@ describe('WidthPresetMenu', () => {
     const { rerender } = render(<WidthPresetMenu preset="phone" deviceNote="widthOnly" onChoose={vi.fn()} />)
     const button = screen.getByRole('button', { name: 'Page width: Phone width, 390px, width only' })
     expect(button).toHaveTextContent('')
-    expect(button).toHaveAttribute('data-tip', 'Page width: Phone width, 390px, width only\nDevice mode could not start – the page is shown at the preset width only')
+    expect(button).toHaveAttribute('data-tip', 'Page width: Phone width, 390px · Width only\nDevice mode could not start – the page is shown at the preset width only')
     rerender(<WidthPresetMenu preset="phone" deviceNote="widthOnly" fitScale={0.5} onChoose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Page width: Phone width, 390px, 50%, width only' })).toHaveTextContent('')
     rerender(<WidthPresetMenu preset="phone" onChoose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Page width: Phone width, 390px' })).toBeInTheDocument()
+  })
+
+  it('#530 A19: a dropdown button – the preset icon and a caret, widened for the caret, open state on the button', () => {
+    render(<WidthPresetMenu preset="phone" onChoose={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Page width: Phone width, 390px' })
+    expect(button).toHaveClass('erf-brw-drop')
+    expect(button.querySelector('svg.lucide-smartphone')).not.toBeNull()
+    expect(button.querySelector('svg.erf-brw-drop__caret')).not.toBeNull()
+    expect(button.lastElementChild).toHaveClass('erf-brw-drop__caret')
+    fireEvent.keyDown(button, { key: 'ArrowUp' })
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    // ↑ opens on the last choice (Menu card).
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: /^Tablet landscape/ }))
+  })
+
+  it('#530: lets its still image go when it unmounts while open (the row moved it into "…")', () => {
+    const still = { open: vi.fn((show: () => void) => show()), close: vi.fn() }
+    const { unmount } = render(<WidthPresetMenu preset="full" onChoose={vi.fn()} still={still} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Page width: Full width' }))
+    expect(screen.getByRole('menu', { name: 'Page width' })).toBeInTheDocument()
+    unmount()
+    expect(still.close).toHaveBeenCalledOnce()
   })
 })

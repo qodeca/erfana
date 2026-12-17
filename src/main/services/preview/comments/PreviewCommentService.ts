@@ -49,6 +49,7 @@ import { createPreviewSaveFlows } from './previewSaveFlows'
 import { createThreadActions, type ThreadActions } from './commentThreadActions'
 import { attachCommentServiceEvents, type CommentEventContents, type FrameFromIds } from './commentServiceEvents'
 import { waitForPaint, type FreshStillDeps } from './commentStillCapture'
+import { CommentLabel } from './commentLabel'
 import { COMMENTS_OFF, type CommentE2ePanelState, type CommentServiceApi, type PreviewCommentShared } from './commentServiceTypes'
 import { createFrameFileMap } from './frameFileMap'
 
@@ -116,6 +117,7 @@ export class PreviewCommentService implements CommentServiceApi {
   private readonly saveFlow: (request: CommentSaveRequest) => Promise<CommentSaveResult>
   private readonly bulkFlow: (request: CommentBulkRequest) => Promise<CommentBulkResult>
   private readonly detach: Array<() => void> = []
+  private readonly label: CommentLabel
 
   constructor(private readonly deps: PreviewCommentServiceDeps) {
     this.panelId = deps.panelId
@@ -130,7 +132,7 @@ export class PreviewCommentService implements CommentServiceApi {
     this.broadcaster = createCommentFrameBroadcaster({
       panelId: deps.panelId,
       frames: this.frames,
-      mode: () => ({ mode: this.mode, showIcons: this.showIcons, hidden: this.hidden }),
+      mode: () => ({ mode: this.mode, showIcons: this.showIcons, hidden: this.hidden, labelShortenings: this.label.shortenings }),
       zoom: () => Math.pow(1.2, deps.contents.getZoomLevel())
     })
     this.coordinator = createCommentReloadCoordinator({
@@ -141,7 +143,8 @@ export class PreviewCommentService implements CommentServiceApi {
       platform: deps.platform
     })
     this.opener = this.buildOpener(tokens, mainFrame)
-    this.threads = createThreadActions({ binding: this.binding, keys: this.keys, frames: this.frames, tokens, opener: this.opener, contents: deps.contents, showPin: (frame, reveal) => this.broadcaster.send(frame, { reveal }), platform: deps.platform })
+    this.label = new CommentLabel({ broadcast: () => this.broadcaster.broadcast(), mode: () => this.mode, still: { ...deps.still, panelId: deps.panelId, contents: deps.contents } })
+    this.threads = createThreadActions({ binding: this.binding, keys: this.keys, frames: this.frames, showPin: (frame, reveal) => this.broadcaster.send(frame, { reveal }), platform: deps.platform })
     ;[this.saveFlow, this.bulkFlow] = createPreviewSaveFlows({ ...deps, binding: this.binding, jobs: this.jobs, keys: this.keys, coordinator: this.coordinator, onLateSettled: settled => this.onLateSettled(settled), onBulkSettled: settled => this.onBulkFileSettled(settled) })
     this.speak = createPickerSpeaker({ realRoot: deps.realRoot, jobs: this.jobs, platform: deps.platform, say: step => this.onStep(step) })
     this.signals = createCommentPickHandler({
@@ -242,11 +245,6 @@ export class PreviewCommentService implements CommentServiceApi {
     return this.enabled() ? this.threads.reveal(threadKey) : COMMENTS_OFF
   }
 
-  /** "New comment" in a window with no pin's draft (`preview:commentCommand`, C-22). */
-  newOnThread(threadKey: string): Promise<CommentAck> {
-    return this.enabled() ? this.threads.newComment(threadKey) : Promise.resolve(COMMENTS_OFF)
-  }
-
   /** Keep an open new-comment window's draft alive (`preview:commentCommand` `keep-draft`, C-14.2). */
   keepDraft(draftToken: string): CommentAck {
     if (!this.enabled()) return COMMENTS_OFF
@@ -267,6 +265,11 @@ export class PreviewCommentService implements CommentServiceApi {
     return { ok: true }
   }
 
+  /** The Select mode label's forms for a place the window knows (`label`, #530 QG F14, M7; `commentLabel.ts`). */
+  setLabel(forms: readonly string[] | null): Promise<CommentAck> {
+    return this.enabled() ? this.label.set(forms) : Promise.resolve(COMMENTS_OFF)
+  }
+
   /** One write (`preview:commentSave`). */
   save(request: CommentSaveRequest): Promise<CommentSaveResult> {
     return this.enabled() ? this.keys.withWords(request, this.saveFlow) : Promise.resolve(COMMENTS_OFF)
@@ -278,14 +281,11 @@ export class PreviewCommentService implements CommentServiceApi {
   }
 
   /**
-   * Print with the overlay hidden in every frame, and show it again after
-   * (M-064). Every live frame is sent `hidden` first, then two animation
-   * frames are waited out in the top frame: the commentable frames are
-   * same-origin, so they share the top frame's renderer and compositor, and
-   * their states are sent before the wait script is. The overlay's
-   * own `@media print` rule (`overlayStyles.ts`) hides it in every frame at
-   * print time whatever arrived when – the wait keeps the screen and the PDF
-   * in step, it does not decide what prints.
+   * Print with the overlay hidden in every frame, and show it again after (M-064). Every live frame is sent `hidden`
+   * first, then two animation frames are waited out in the top frame: the commentable frames are same-origin, so they
+   * share the top frame's renderer and compositor, and their states are sent before the wait script is. The overlay's
+   * own `@media print` rule (`overlayStyles.ts`) hides it in every frame at print time whatever arrived when – the
+   * wait keeps the screen and the PDF in step, it does not decide what prints.
    */
   async aroundPrint<T>(print: () => Promise<T>): Promise<T> {
     this.hidden = true
@@ -396,6 +396,7 @@ export class PreviewCommentService implements CommentServiceApi {
   private applyMode(on: boolean): void {
     const turnedOn = on && !this.mode
     if (on !== this.mode) this.forgetInput()
+    if (on !== this.mode) this.label.reset()
     this.mode = on
     this.deps.serving.setCommentMode(on)
     this.broadcaster.broadcast()
@@ -467,10 +468,9 @@ export class PreviewCommentService implements CommentServiceApi {
   }
 
   /**
-   * A save that outlasted its answer settled. A landed one re-sends the
-   * counts even unchanged, so the window re-lists. The window is told how it
-   * ended even once the view is gone – a suspended tab is still on screen,
-   * and its comment window holds the editor's autosave until it hears.
+   * A save that outlasted its answer settled. A landed one re-sends the counts even unchanged, so the window re-lists.
+   * The window is told how it ended even once the view is gone – a suspended tab is still on screen, and its comment
+   * window holds the editor's autosave until it hears.
    */
   private onLateSettled(settled: LateSettle): void {
     if (settled.ok) this.publishChanged(true)
@@ -483,11 +483,7 @@ export class PreviewCommentService implements CommentServiceApi {
     this.deps.shared.emit.bulkSettled(this.windowId, { panelId: this.panelId, ...settled })
   }
 
-  /**
-   * Tell the renderer the tab's counts or availability, when they changed –
-   * or, `force`d, in any case: a save that outlasted its answer landed, and
-   * the window re-lists.
-   */
+  /** Tell the renderer the tab's counts or availability, when they changed – or, `force`d, in any case (a late save landed). */
   private publishChanged(force = false): void {
     if (this.disposed) return
     const payload = this.status.changed()

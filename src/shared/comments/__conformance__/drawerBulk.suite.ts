@@ -37,6 +37,13 @@ export interface SentBulk {
   readonly threads: readonly (readonly string[])[]
 }
 
+/** A toast the drawer raised (#530 A24: how a run ended is a toast, not a note in the drawer). */
+export interface BulkToastSeen {
+  readonly type: 'success' | 'warning' | 'error' | 'info'
+  readonly title: string
+  readonly message: string
+}
+
 /** One preview's drawer. */
 export interface DrawerBulkDriver {
   open(setup: DrawerBulkSetup): Promise<void>
@@ -59,7 +66,12 @@ export interface DrawerBulkDriver {
   asksName(): boolean
   answerName(name: string): Promise<void>
   sent(): readonly SentBulk[]
+  /** The message of the newest toast saying how a run ended (not the T15 changed-file note), or `null`. */
   outcome(): string | null
+  /** Every toast raised so far, in order. */
+  toasts(): readonly BulkToastSeen[]
+  /** Whether any raised toast's words are also drawn inside the drawer. */
+  drawsOutcome(): boolean
   /** Main says how the pending file ended (L-2): landed, or refused. */
   settleLate(ending: 'landed' | 'refused'): Promise<void>
   /** The empty drawer's button: its name, or `null`. */
@@ -104,6 +116,9 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       await d.confirmByKeys()
       expect(d.sent()).toEqual([{ change: 'resolve', threads: [['changed', 'words']] }])
       expect(d.outcome()).toBe('Resolved 2 comments.')
+      // T3, and the drawer keeps only its list (A24).
+      expect(d.toasts()).toEqual([{ type: 'success', title: 'Comments resolved', message: 'Resolved 2 comments.' }])
+      expect(d.drawsOutcome()).toBe(false)
     })
 
     it(`024-AC-039 (${name}) BLK-02 Esc backs out of the review, and focus returns to the action`, async () => {
@@ -151,6 +166,9 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       expect(d.asksName()).toBe(false)
       expect(d.sent()).toEqual([{ change: 'deleteResolved', threads: [['resolved']] }])
       expect(d.outcome()).toBe('Deleted 1 comment.')
+      // T5.
+      expect(d.toasts()).toEqual([{ type: 'success', title: 'Comments deleted', message: 'Deleted 1 comment.' }])
+      expect(d.drawsOutcome()).toBe(false)
     })
 
     it(`P-F23 (${name}) BLK-08 no action removes open comments: Open offers only the resolve`, async () => {
@@ -174,16 +192,24 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       await d.openReview()
       await d.confirmByKeys()
       expect(d.outcome()).toMatch(/^Resolved 2 of 3 comments\. .+/)
+      // T4: a warning, how many, then why.
+      expect(d.toasts().at(-1)).toMatchObject({ type: 'warning', title: 'Comments partly resolved' })
+      expect(d.drawsOutcome()).toBe(false)
       expect(d.action()).toBe('Resolve all changed comments')
       await d.openReview()
       expect(d.reviewed()).toEqual(['words'])
     })
 
-    it(`L-1 (${name}) BLK-13 a file that changed right after its write landed counts as done, with a warning`, async () => {
+    it(`L-1 (${name}) BLK-13 a file that changed right after its write landed counts as done, with its own note`, async () => {
       await d.open({ files: [['changed']], identity: 'ready', changedFile: 0 })
       await d.openReview()
       await d.confirmByKeys()
-      expect(d.outcome()).toMatch(/^Resolved 1 comment\. .*index\.html.*changed during the save/)
+      expect(d.outcome()).toBe('Resolved 1 comment.')
+      // T15: the note is its own info toast.
+      expect(d.toasts()).toEqual([
+        { type: 'success', title: 'Comments resolved', message: 'Resolved 1 comment.' },
+        { type: 'info', title: 'Comments saved', message: 'index.html changed during the save, so check the comment list.' }
+      ])
     })
 
     it(`L-2 (${name}) BLK-14 a refusal past the time limit replaces "still saving": the reader hears why`, async () => {

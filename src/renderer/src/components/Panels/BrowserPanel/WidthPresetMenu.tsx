@@ -1,42 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The width preset in the pick row (spec 025, 025-FR-012; #508; design
- * § Anatomy zone 3, deck *Width presets*): an icon-only menu button showing
- * the preset's icon (`WidthPresetIcon`: lucide `monitor`, `smartphone`,
- * `tablet`; turned a quarter-turn counter-clockwise for the landscape
- * presets), named with the full value – "Page width: Phone landscape, 844px,
- * 72%", with ", width only" when device mode could not start – and opening the same five
- * radio choices More holds under *Page width*, a separator between Full width
- * and each device. Each choice leads with the same icon; the current one is
- * marked by the lime check at the inline end (Toolbar overflow card, rules 6
- * and 7: the icon slot keeps the icon). Each device choice's reason line says what choosing it does
- * now (`presetChange`: reloads, turns the device in place, joins the reload
- * under way, applies to the next page). Like every menu that crosses into the
- * page area it opens over the page's still image (ADR 0011).
+ * Page width ▾ on the browser's second row (spec 025, 025-FR-012; #508, #530
+ * slice 10; design § Row 2, frame #row2-width): a dropdown button showing the
+ * preset's icon (`WidthPresetIcon`: lucide `monitor`, `smartphone`, `tablet`;
+ * turned a quarter-turn counter-clockwise for the landscape presets) and a
+ * caret – the button widens its own box for the caret instead of eating the
+ * gap to its neighbours (A19). It opens the five radio choices directly under
+ * the button, start edges aligned, a separator between Full width and each
+ * device; each choice leads with the same icon, and the current one carries
+ * the lime check at the inline end (Menu card, D11). Each device choice's
+ * reason line says what choosing it does now (`presetChange`). Like every
+ * menu that crosses into the page area it opens over the page's still image
+ * (ADR 0011; slice 12 moves it to the menu layer).
  *
- * The tooltip's first line is the name, so the icon-only button still says
- * which preset is on. The button shows no text (#508): the preset, the scale
- * and "Width only" are drawn in the status bar (`BrowserStatusBar`).
- *
- * **Fit** (#497, #499): while the page is drawn scaled down to fit the page
- * area, the name and tooltip carry the scale ("72%").
- *
- * **Width only** (#499): when device mode could not start, the name ends
- * ", width only" and the tooltip says why.
+ * The status bar that said the preset, the scale and "Width only" is gone
+ * (#530): the button's name and tooltip say them (`widthPreset.logic.ts`).
  *
  * **Disabled** (#499) while a pick menu or dialog is open: `aria-disabled`, so
  * the keyboard still reaches it (Toolbar card); it opens nothing, and its
  * tooltip and name say why.
  */
-import { useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type { PresetChangeContext, WidthPresetId } from '../../../../../shared/browser/widthPresets'
-import { widthPreset } from '../../../../../shared/browser/widthPresets'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
+import { tooltipProps } from '../../Tooltip/tooltipProps'
 import type { StillSurface } from './useStillSurface'
 import { fitPercent, widthPresetItems } from './browserMenus.logic'
-import { tooltipProps } from './ToolbarTooltip'
-import { WidthPresetIcon } from './WidthPresetIcon'
+import { PICK_SURFACE_REASON, widthButtonName, widthTooltip } from './widthPreset.logic'
+import { useRowDropdown } from './useRowDropdown'
+import { isLandscapePreset, WidthPresetIcon, widthPresetIconName } from './WidthPresetIcon'
 
 const NO_CHANGE_CONTEXT: PresetChangeContext = { reloading: false, dormant: false }
 const SEPARATOR: ContextMenuItem = { label: '', action: () => undefined, separator: true }
@@ -76,8 +69,10 @@ export function widthMenuItems(preset: WidthPresetId, onChoose: (id: WidthPreset
     entries.push({
       label: item.label,
       // Radio choices: the icon slot keeps the preset's icon, the lime check at the end marks the current one
-      // and `checked` says it to assistive tech (as in More).
+      // and `checked` says it to assistive tech.
       icon: <WidthPresetIcon preset={item.id} />,
+      iconName: widthPresetIconName(item.id),
+      iconTurned: isLandscapePreset(item.id),
       checked: item.id === preset,
       checkKind: 'radio',
       radioMark: 'check',
@@ -88,48 +83,6 @@ export function widthMenuItems(preset: WidthPresetId, onChoose: (id: WidthPreset
   return entries
 }
 
-/** The status bar's note while device mode could not start (#499). */
-export const WIDTH_ONLY_NOTE = 'Width only'
-/** Why the note shows, in the tooltip and the button's name. */
-export const WIDTH_ONLY_REASON = 'Device mode could not start – the page is shown at the preset width only'
-/** Why the button does nothing while a pick menu or dialog is open (#499). */
-export const PICK_SURFACE_REASON = 'Close the menu to change the page width'
-
-/**
- * The preset as the status bar and the button's name word it: "Phone
- * landscape, 844px"; "Full width" for the panel's width.
- *
- * @param preset - The preset
- * @returns Its words
- */
-export function presetText(preset: WidthPresetId): string {
-  const { recordName, width } = widthPreset(preset)
-  return width === null ? recordName : `${recordName}, ${width}px`
-}
-
-/**
- * The button's accessible name (#508): "Page width: Phone landscape, 844px, 72%", with ", width only" when device
- * mode could not start.
- *
- * @param preset - The preset
- * @param scaled - The shrink-to-fit scale in percent, or `null`
- * @param note - `widthOnly` when device mode could not start
- * @returns The name, without the disabled reason
- */
-export function widthButtonName(preset: WidthPresetId, scaled: number | null, note: 'widthOnly' | undefined): string {
-  const parts = [`Page width: ${presetText(preset)}`]
-  if (scaled !== null) parts.push(`${scaled}%`)
-  if (note === 'widthOnly') parts.push(WIDTH_ONLY_NOTE.toLowerCase())
-  return parts.join(', ')
-}
-
-function buttonTooltip(name: string, note: 'widthOnly' | undefined, disabled: boolean): string {
-  const lines = [name]
-  if (note === 'widthOnly') lines.push(WIDTH_ONLY_REASON)
-  if (disabled) lines.push(PICK_SURFACE_REASON)
-  return lines.join('\n')
-}
-
 /**
  * The width preset button and its menu.
  *
@@ -137,47 +90,24 @@ function buttonTooltip(name: string, note: 'widthOnly' | undefined, disabled: bo
  * @returns The button, and the menu while open
  */
 export function WidthPresetMenu({ preset, onChoose, fitScale, deviceNote, still, disabled = false, reloading = false, dormant = false }: WidthPresetMenuProps): JSX.Element {
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const dropdown = useRowDropdown(still, disabled)
   const scaled = fitPercent(fitScale)
   const name = widthButtonName(preset, scaled, deviceNote)
-  const show = (): void => {
-    const rect = buttonRef.current?.getBoundingClientRect()
-    // ContextMenu opens 8px right of and below its anchor; anchor it on the button's bottom-left.
-    setAt(rect === undefined ? { x: 0, y: 0 } : { x: rect.left - 8, y: rect.bottom - 8 })
-  }
-  const open = (): void => {
-    if (disabled) return
-    if (still === undefined) show()
-    else still.open(show)
-  }
-  const close = (): void => {
-    setAt(null)
-    still?.close()
-  }
   return (
     <>
       <button
-        ref={buttonRef}
         type="button"
-        className="erf-brw-width"
+        className="erf-brw-drop"
         // aria-disabled alone does not say why; the reason is part of the name (the tooltip is not announced).
         aria-label={disabled ? `${name}. ${PICK_SURFACE_REASON}` : name}
-        {...tooltipProps(buttonTooltip(name, deviceNote, disabled))}
-        aria-haspopup="menu"
+        {...tooltipProps(widthTooltip(preset, scaled, deviceNote, disabled))}
         aria-disabled={disabled || undefined}
-        aria-expanded={at !== null}
-        onClick={() => (at === null ? open() : close())}
-        onKeyDown={event => {
-          if (event.key === 'ArrowDown' && at === null) {
-            event.preventDefault()
-            open()
-          }
-        }}
+        {...dropdown.buttonProps}
       >
         <WidthPresetIcon preset={preset} />
+        <ChevronDown className="erf-brw-drop__caret" size={12} strokeWidth={2} aria-hidden="true" />
       </button>
-      {at !== null && !disabled && <ContextMenu x={at.x} y={at.y} items={widthMenuItems(preset, onChoose, { reloading, dormant })} ariaLabel="Page width" onClose={close} />}
+      {dropdown.isOpen && <ContextMenu {...dropdown.menuProps} items={widthMenuItems(preset, onChoose, { reloading, dormant })} ariaLabel="Page width" />}
     </>
   )
 }

@@ -99,7 +99,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | PV-02 | Frontmatter shown as a table | all | FrontmatterTable.tsx | [reference/markdown-preview](./reference/markdown-preview.md#markdown-and-frontmatter) |
 | PV-03 | Preserve line breaks option | all | Settings | [reference/settings](./reference/settings.md#editor) |
 | PV-04 | Links: anchors, project files inside the app, external links to the OS, unsafe links blocked | all | MarkdownPreview.tsx | [reference/markdown-preview](./reference/markdown-preview.md#links) |
-| PV-05 | Preview right-click menu: prompt templates, Copy selection; opens without a selection too, its items disabled | all | ContextMenu/PreviewContextMenu.tsx | [reference/menus](./reference/menus.md#editor-and-preview-context-menus) |
+| PV-05 | Preview right-click menu outside Select mode: Copy and Select all only; Copy disabled without a selection | all | ContextMenu/basicPreviewMenu.ts | [reference/menus](./reference/menus.md#editor-and-preview-context-menus) |
 | PV-06 | Project images (relative path) shown and refreshed on change; outside, absolute and `file:` images show alt text (#71) | all | Editor/MarkdownImage.tsx | [reference/markdown-preview](./reference/markdown-preview.md#images) |
 | PV-07 | Comments in the Preview Only view, saved in the `.md` file: Select mode and its Select menu (comment items and prompts), comments on selected words, icons and underlines, the Comments list, threads; read-only while the editor has unsaved changes | all | M/services/comments/, S/markdownComments/, R/components/Comments/, Editor/markdownComments/ | [reference/markdown-preview](./reference/markdown-preview.md#comments) |
 | MM-01 | Mermaid diagrams with a toolbar: direction buttons, View fullscreen | all | MermaidToolbar.tsx | [how-to/work-with-mermaid-diagrams](./how-to/work-with-mermaid-diagrams.md#view-a-diagram) |
@@ -135,8 +135,8 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | HP-10 | Stopped preview with Reload | all | HtmlPreviewPanel/hooks/usePreviewPanelActions.ts | [reference/troubleshooting](./reference/troubleshooting.md#html-preview-stopped-or-reports-issues) |
 | HP-11 | Keyboard into and out of the page (Enter/Space, Esc); Back/Forward keys | all (keys differ) | S/previewNavKeys.ts | [reference/keyboard-shortcuts](./reference/keyboard-shortcuts.md#html-preview) |
 | HP-12 | Off-switch: **Run HTML files** setting | all | Settings/sections/HtmlPreviewSection.tsx | [reference/settings](./reference/settings.md#html-preview) |
-| HP-13 | Comments on page elements, saved in the `.html` file: Select mode and its Select menu (comment items and the four HTML preview prompts), pins, the Comments drawer, threads | all | M/services/comments/, M/services/preview/comments/, R/components/Comments/, HtmlPreviewPanel/comments/ | [reference/html-preview](./reference/html-preview.md#comments) |
-| HP-14 | Comments on selected words, right-click comments outside Select mode, the drawer's filter and sort, stepping through comments, Rebuild from data | all | R/components/Comments/, M/services/preview/comments/ | [how-to/comment-on-a-preview](./how-to/comment-on-a-preview.md) |
+| HP-13 | Comments on page elements, saved in the `.html` file: Select mode and its Select menu (comment items and the four HTML preview prompts, sent with Enter), pins, the Comments drawer, threads in the centred comment dialog | all | M/services/comments/, M/services/preview/comments/, R/components/Comments/, HtmlPreviewPanel/comments/ | [reference/html-preview](./reference/html-preview.md#comments) |
+| HP-14 | Comments on selected words in Select mode, the drawer's filter and sort, stepping through comments, Rebuild from data | all | R/components/Comments/, M/services/preview/comments/ | [how-to/comment-on-a-preview](./how-to/comment-on-a-preview.md) |
 
 ## Built-in browser
 
@@ -144,8 +144,8 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 |---|---|---|---|---|
 | BRW-01 | New browser tab: strip button, File > New browser tab, Cmd/Ctrl+T; Open in browser tab from the HTML preview | all | R/components/Tabs/NewBrowserTabButton.tsx, M/menu.ts, PreviewToolbarTools.tsx | [reference/built-in-browser](./reference/built-in-browser.md#opening-a-browser-tab) |
 | BRW-02 | Address bar rules, DuckDuckGo search fallback, refused schemes, local files as `file://` | all | S/browser/addressInput.ts | [reference/built-in-browser](./reference/built-in-browser.md#address-bar) |
-| BRW-03 | Navigation row and More menu: zoom, find, system browser, DevTools, Clear, Forget | all | BrowserPanel/NavigationRow.tsx, BrowserPanel/MoreMenu.tsx | [reference/built-in-browser](./reference/built-in-browser.md#navigation-and-the-more-menu) |
-| BRW-04 | Select mode and send: Select menu, prompt dialog, keyboard start target, shell guard, status bar, page width, Open last capture | all | BrowserPanel/PickRow.tsx, BrowserPanel/SelectMenu.tsx, BrowserPanel/SelectPromptDialog.tsx, BrowserPanel/BrowserStatusBar.tsx | [reference/built-in-browser](./reference/built-in-browser.md#select-mode-and-send) |
+| BRW-03 | Two toolbar rows with app tooltips: navigation and address; Select mode, find, page width, last capture, DevTools, system browser, Clear and Forget, zoom | all | BrowserPanel/NavigationRow.tsx, BrowserPanel/PickRow.tsx, BrowserPanel/ZoomControl.tsx, BrowserPanel/ClearDataMenu.tsx | [reference/built-in-browser](./reference/built-in-browser.md#navigation-and-the-page-tools) |
+| BRW-04 | Select mode and send: violet label, Select menu, centred prompt dialog, keyboard start target and siblings, text selection, bare-shell guard, Add comment on project files, Open last capture | all | BrowserPanel/PickRow.tsx, BrowserPanel/SelectMenu.tsx, BrowserPanel/SelectLabelRow.tsx, BrowserPanel/BrowserCommentDialog.tsx, M/services/terminal/promptGuard.ts | [reference/built-in-browser](./reference/built-in-browser.md#select-mode-and-send) |
 | BRW-05 | Permissions, sign-in box, keyring notices, pop-up blocker, certificate page, not-responding row | all | BrowserPanel/stripRows.logic.ts, M/services/browser/site/keyringStrip.ts | [reference/built-in-browser](./reference/built-in-browser.md#permissions-and-sign-in) |
 | BRW-06 | Clear browsing data and Forget this project's browser data | all | BrowserPanel/ClearDataDialog.tsx, BrowserPanel/ForgetDataDialog.tsx | [reference/built-in-browser](./reference/built-in-browser.md#clear-and-forget-browsing-data) |
 | BRW-07 | What is stored, sent and logged | all | M/services/browser/ | [reference/browser-data-handling](./reference/browser-data-handling.md) |
@@ -184,7 +184,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | ID | Feature | Changes the file? | Source | Guide section |
 |---|---|---|---|---|
 | PT-01 | Explain (preview and editor) | no | R/prompts/templates/explain.md, editor-explain.md | [reference/prompt-templates](./reference/prompt-templates.md#explain) |
-| PT-02 | Modify | **yes** | modify.md, editor-modify.md | [reference/prompt-templates](./reference/prompt-templates.md#modify) |
+| PT-02 | Change (formerly Modify) | **yes** | modify.md, editor-modify.md | [reference/prompt-templates](./reference/prompt-templates.md#change) |
 | PT-03 | Ask | no | ask.md, editor-ask.md | [reference/prompt-templates](./reference/prompt-templates.md#ask) |
 | PT-04 | Visualize (22 diagram types) | **yes** | visualize.md, editor-visualize.md | [reference/prompt-templates](./reference/prompt-templates.md#visualize) |
 | PT-05 | Prompt (free text) | depends on your text | prompt.md, editor-prompt.md | [reference/prompt-templates](./reference/prompt-templates.md#prompt) |
@@ -267,7 +267,7 @@ Every row goes into `reference/keyboard-shortcuts.md` with macOS and Windows col
 | KEY-26 | <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> or <kbd>Menu</kbd>; then arrows, <kbd>Home</kbd> <kbd>End</kbd>, <kbd>Enter</kbd> or <kbd>Space</kbd>, type-ahead, <kbd>Esc</kbd> or <kbd>Tab</kbd> | Open and use any right-click menu | menus | [Shortcuts](./reference/keyboard-shortcuts.md#menus) |
 | KEY-27 | <kbd>Esc</kbd> on a focused toast | Close the message | toasts | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
 | KEY-28 | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> (and <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> for one more release); <kbd>Esc</kbd> | Turn HTML Preview Select mode on, or open its Select menu; leave it | HTML preview | [Shortcuts](./reference/keyboard-shortcuts.md#html-preview) |
-| KEY-29 | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> (and <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>); <kbd>Tab</kbd>, <kbd>⌥↑</kbd> <kbd>⌥↓</kbd> / <kbd>Alt+↑</kbd> <kbd>Alt+↓</kbd>, <kbd>Enter</kbd>, <kbd>F6</kbd> | Markdown Select mode, the keyboard picker, and moving between the comment window and the preview | Markdown preview | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
+| KEY-29 | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> (and <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd>); arrow keys, <kbd>Tab</kbd>, <kbd>Enter</kbd> | Markdown Select mode and the keyboard picker | Markdown preview | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-30 | <kbd>⌥F9</kbd> <kbd>⌥⇧F9</kbd> / <kbd>Alt+F9</kbd> <kbd>Alt+Shift+F9</kbd> | Next and previous open comment, from anywhere in the panel | both previews | [Shortcuts](./reference/keyboard-shortcuts.md#html-preview) |
 
 ## Menus and dialogs

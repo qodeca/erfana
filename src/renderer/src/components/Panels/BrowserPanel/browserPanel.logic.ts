@@ -233,14 +233,6 @@ function schemeOf(input: string): string {
   return colon > 0 ? input.slice(0, colon + 1).toLowerCase() : 'these'
 }
 
-/** The navigation group's description while Back and/or Forward are disabled (deck *Nav group description*). */
-export function navGroupDescription(canGoBack: boolean, canGoForward: boolean): string | null {
-  if (!canGoBack && !canGoForward) return 'No earlier or later page'
-  if (!canGoBack) return 'No earlier page'
-  if (!canGoForward) return 'No later page'
-  return null
-}
-
 /**
  * An address for a row, through the origin formatter (Security rule 2). The
  * renderer has no public-suffix list, so the whole host counts as the

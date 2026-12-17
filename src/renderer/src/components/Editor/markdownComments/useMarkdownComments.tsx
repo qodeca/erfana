@@ -85,6 +85,8 @@ export interface UseMarkdownCommentsOptions {
 export interface MarkdownComments {
   /** The comment tools for the Markdown toolbar (preview-only view). */
   readonly tools: React.ReactNode
+  /** The Select mode toggle, the toolbar's first icon (#530); `null` outside the preview-only view. */
+  readonly modeTool: React.ReactNode
   /** The paused band, above the preview. */
   readonly band: React.ReactNode
   /** The overlay for the preview pane (EditorContentLayout draws it in the preview-only view only). */
@@ -99,6 +101,8 @@ export interface MarkdownComments {
   readonly prefetch: (filePath: string, mode: ViewMode) => void
   /** Spread on the panel root: Esc leaves comment mode from anywhere in the panel (`commentModeEscape.ts`). Always present. */
   readonly panelKeys: PanelKeys
+  /** Select mode is on, so the toolbar's tooltip lets an Esc through to leave it (#530). Always present. */
+  readonly selectMode: boolean
 }
 
 /** What the panel root takes. */
@@ -232,6 +236,8 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
     [setViewMode, editorRef]
   )
 
+  // The panel root: the tab's own keys, and – for the label – focus outside it is "out" (#530).
+  const panelRoot = useRef<HTMLDivElement>(null)
   const host = useCommentOverlayHost({
     panelId,
     filePath,
@@ -243,6 +249,7 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
     source,
     scroller,
     area,
+    home: () => panelRoot.current,
     scrollerLabel: MD_SURFACE_COPY.previewName(fileName),
     paused,
     ...(paused === null || !bufferListable ? {} : { bufferText: content }),
@@ -272,7 +279,6 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
 
   // Keys typed in the panel's own DOM are its; those from a portalled overlay bubble through React to the root too.
   const { onPanelKey } = host
-  const panelRoot = useRef<HTMLDivElement>(null)
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.target instanceof Node && event.currentTarget.contains(event.target)) onPanelKey(event)
@@ -282,14 +288,22 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
   usePreviewGroupKeys({ api: options.panelApi, rootRef: panelRoot, onKey: onPanelKey })
   const panelKeys = useMemo(() => ({ ref: panelRoot, onKeyDown, onKeyDownCapture: host.onPanelKeyCapture }), [onKeyDown, host.onPanelKeyCapture])
 
-  if (!enabled) return { tools: null, band: null, overlay: null, prefetch, panelKeys }
+  if (!enabled) return { tools: null, modeTool: null, band: null, overlay: null, prefetch, panelKeys, selectMode: false }
   return {
     prefetch,
     panelKeys,
+    selectMode: host.toolbar.mode,
+    // #530 UAT 7: the toggle is the toolbar's first icon; the count stays after Find.
+    modeTool:
+      viewMode === 'preview' ? (
+        <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
+          <CommentToolbarTools {...host.toolbar} part="mode" />
+        </CommentWordsContext.Provider>
+      ) : null,
     tools:
       viewMode === 'preview' ? (
         <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
-          <CommentToolbarTools {...host.toolbar} />
+          <CommentToolbarTools {...host.toolbar} part="list" />
         </CommentWordsContext.Provider>
       ) : null,
     band:

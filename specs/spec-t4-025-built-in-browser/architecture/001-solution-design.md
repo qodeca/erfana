@@ -14,6 +14,14 @@ Conventions: paths are relative to the repository root; **(new)** marks a file t
 
 **Amended 2026-12-13 (0.24.2, #507, #508, #509).** Where the text below speaks of "pick mode", the "Pick element" button, the pick banner, the status slot, the prompt-actions panel, the instruction dialog, the target chooser, the send notice or a crosshair, read the current behaviour: **Select mode** with a toggle in the pick row, its label and the hover label in the **status bar** (`BrowserStatusBar`), the shared **Select menu** (`SelectMenu`) and the shared prompt dialog (`SelectPromptDialog`, hosting `PromptDialogBody`), the most recently focused terminal as the one target, no visible send notice, the default arrow cursor, and a violet outline. **Every confirm freezes the page** after its reads, behind the page-call gate; the `browser-tab:refine` channel and the Parent and Child buttons are gone. The requirements in `requirements/02-requirements.md` and the ADRs 0007, 0008 and 0011 carry the decisions; the design is `docs/designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html` (it wins where it differs from this file, the requirements or ADRs 0007, 0008 and 0011 – among other changes it makes the page frame solid, removes the bottom status bar and moves its statuses into the top violet label). The sections below keep their revision-2 wording where it has not been updated, so the history of the decisions stays readable; the paragraphs that describe the superseded behaviour are marked "(amended)".
 
+**Amended again by #530 (Select mode UAT, owner decisions of 2026-12-13/14).** Read these over the 2026-12-13 amendment above and the sections below:
+
+- **The prompt dialog is the shared modal `PromptDialog`** (`BaseDialog`: centred, with a scrim, a focus trap, Esc, and Tab kept inside), opened by `PickSurface.tsx`. `SelectPromptDialog` – the dialog anchored to the target – is deleted, with its Dialog card exception. The comment dialog (`BrowserCommentDialog`) is centred and modal the same way.
+- **No status bar.** `BrowserStatusBar` is deleted; its statuses ("Prompt pasted, not sent", the shell refusal) are toasts, and the Select-mode label (`SelectLabelRow`, or main's mouse-transparent label window, `browser-tab:selectLabel`) is the one top label.
+- **No More menu.** The toolbar has two rows – navigation and address; then Select mode, find, page width, last capture, DevTools, system browser, Clear and Forget, zoom – and an overflow "…" only in a narrow tab (Toolbar overflow card).
+- **One guard, in main.** S-23 and 025-FR-061's **Send anyway** banner are gone: `promptGuard.ts` refuses only a bare shell or no terminal; a wrapper (`ssh`, `sudo`, `tmux`, `screen`) or an unknown foreground is sent to without asking – an owner-accepted risk (SEC-2, [security](../../../docs/security.md)). Every prompt goes through `terminal:sendPrompt`.
+- **Menus over the live page.** On macOS and Linux the Select menu, dropdowns and toasts are drawn in the menu layer over the page, which stays live; the still picture is the fallback ([ADR 0011, amended](../../../docs/adrs/0011-erfana-surfaces-over-the-page-and-main-process-key-routing.md)).
+
 ## 1. What exists and what constrains the design
 
 | Fact | Where | Consequence |
@@ -261,7 +269,7 @@ Two notes (decided 2026-11-03):
 | S-20 | 025-FR-016 | `.erfana/browser/.gitignore` rewritten to exactly `*` |
 | S-21 | 025-FR-032 | Footer adds "never read or copy `.erfana/browser/profile`"; one-time offer to show the agent deny rule |
 | S-22 | 025-FR-011 rule 2 | All page-requested `left`/`top` ignored; the OS title reads "about:blank – opened by {origin}" until the first commit |
-| S-23 | 025-FR-061 | `ssh`, `sudo`, `tmux`, `screen` and an unknown foreground show a banner with **Send anyway**; shells stay blocked |
+| S-23 | 025-FR-061 | ~~`ssh`, `sudo`, `tmux`, `screen` and an unknown foreground show a banner with **Send anyway**; shells stay blocked~~ *#530: sent without asking (SEC-2, owner-accepted); a bare shell stays blocked* |
 | S-24 | 025-FR-015 | One browser session per project in the process that holds the project lock; a second process is refused |
 | S-25 | 025-FR-028 | Freezing can also pause same-site tabs and popups that share the renderer process |
 | S-26 | 025-FR-008, 011, 019, 021 | On Linux `basic_text`, trust decisions and zoom are kept for the session only |
@@ -428,7 +436,7 @@ Main paths under `src/main/services/browser/`, shared under `src/shared/browser/
 | 025-FR-027 | `cdp/pickRefine.ts` (new, snapshot boxes; amended: Up and Down act before the menu opens, `PickHover.refine`) |
 | 025-FR-028 | `cdp/browserFreeze.ts` (new) |
 | 025-FR-029 | `cdp/BrowserCdpSession`, `cdp/pickHitTest.ts` (new) |
-| 025-FR-030, 031 | `SelectMenu`, `SelectPromptDialog` (amended; formerly `PromptActionsPanel`, `InstructionDialog`) |
+| 025-FR-030, 031 | `SelectMenu`, the shared `PromptDialog` (#530; formerly `SelectPromptDialog`, before that `PromptActionsPanel`, `InstructionDialog`) |
 | 025-FR-032 | `useBrowserSend`, templates, footer, `executePromptTemplate` |
 | 025-FR-033 to 035 | `capture/BrowserCapture`, `capture/captureFacts.ts` (new), `capture/drawOutline.ts` (new) |
 | 025-FR-036 | `contextFile`, `captureNames` |

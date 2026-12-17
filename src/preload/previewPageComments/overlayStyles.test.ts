@@ -29,9 +29,9 @@ describe('overlayCss', () => {
     const marked: OverlayTheme = { ...DEFAULT_THEME, ring: '3px', hairline: '7px', space1: '17px', space2: '27px', space4: '37px', leading: '1.777' }
     const css = overlayCss(marked)
     expect(css).toContain('line-height: 1.777;')
-    expect(css).toContain('border: 7px solid')
+    expect(css).toContain('box-shadow: 0 0 0 7px')
     expect(css).toContain('outline: calc(3px / 1) solid')
-    expect(css).toContain('padding: 0 27px;')
+    expect(css).toContain('width: 27px; height: 27px;')
     expect(css).toContain('padding: 17px 37px;')
     for (const typed of ['line-height: 1.4', ' 2px', ' 4px', ' 8px']) expect(css).not.toContain(typed)
   })

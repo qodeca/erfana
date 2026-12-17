@@ -36,7 +36,16 @@ describe('pickerStepOf (K-25)', () => {
     [press('ArrowUp', 'ArrowUp', { altKey: true, shiftKey: true }), null],
     [press('F10', 'F10'), null],
     [press('F10', 'F10', { shiftKey: true, altKey: true }), null],
-    [press('Enter', 'Enter', { shiftKey: true }), null]
+    [press('Enter', 'Enter', { shiftKey: true }), null],
+    // #530 "Keys": bare Left and Right walk the siblings in all three tabs; Alt+Left/Right stay Back/Forward,
+    // Shift+Left/Right extend a selection, Ctrl/Cmd are never the picker's.
+    [press('ArrowLeft', 'ArrowLeft'), 'previous'],
+    [press('ArrowRight', 'ArrowRight'), 'next'],
+    [press('ArrowRight', ''), 'next'],
+    [press('ArrowRight', 'ArrowRight', { altKey: true }), null],
+    [press('ArrowLeft', 'ArrowLeft', { shiftKey: true }), null],
+    [press('ArrowRight', 'ArrowRight', { ctrlKey: true }), null],
+    [press('ArrowLeft', 'ArrowLeft', { metaKey: true }), null]
   ])('maps %j to %s', (event, step) => {
     expect(pickerStepOf(event)).toBe(step)
   })
@@ -61,6 +70,17 @@ const tree: PickerTree<string> = {
 }
 
 describe('movePicker (K-4, K-12)', () => {
+  it('#530: Left and Right walk the same siblings as Shift+Tab and Tab, and stop at the ends', () => {
+    const left = pickerStepOf(press('ArrowLeft', 'ArrowLeft'))
+    const right = pickerStepOf(press('ArrowRight', 'ArrowRight'))
+    expect(left).toBe('previous')
+    expect(right).toBe('next')
+    expect(movePicker(tree, 'a', [], 'next')).toEqual({ target: 'b', path: [] })
+    expect(movePicker(tree, 'b', [], 'previous')).toEqual({ target: 'a', path: [] })
+    expect(movePicker(tree, 'b', [], 'next')).toEqual({ end: 'last' })
+    expect(movePicker(tree, 'a', [], 'previous')).toEqual({ end: 'first' })
+  })
+
   it('Tab and Shift+Tab stay at the level, and keep the way back', () => {
     expect(movePicker(tree, 'a1', ['x'], 'next')).toEqual({ target: 'a2', path: ['x'] })
     expect(movePicker(tree, 'a2', [], 'previous')).toEqual({ target: 'a1', path: [] })

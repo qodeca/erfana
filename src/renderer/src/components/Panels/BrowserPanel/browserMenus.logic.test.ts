@@ -8,7 +8,7 @@ import {
   drawnPercent,
   findCount,
   fitPercent,
-  linkHeader,
+  linkMenuName,
   pageMenuEntries,
   pageViewPointInWindow,
   widthPresetItems
@@ -75,11 +75,11 @@ describe('browserMenus.logic', () => {
   })
 
   it('names the link host, a local file and a non-web link', () => {
-    expect(linkHeader(null)).toBeUndefined()
-    expect(linkHeader({ kind: 'web', scheme: null, subdomain: 'www.', registrableDomain: 'a.test', port: null, punycode: false })).toBe('www.a.test')
-    expect(linkHeader({ kind: 'file' })).toBe('Local file')
-    expect(linkHeader({ kind: 'nonWeb', scheme: 'mailto' })).toBe('mailto: link – opens your email app')
-    expect(linkHeader({ kind: 'nonWeb', scheme: 'zoommtg' })).toBe('zoommtg: link – opens another app')
+    expect(linkMenuName(null)).toBeUndefined()
+    expect(linkMenuName({ kind: 'web', scheme: null, subdomain: 'www.', registrableDomain: 'a.test', port: null, punycode: false })).toBe('www.a.test')
+    expect(linkMenuName({ kind: 'file' })).toBe('Local file')
+    expect(linkMenuName({ kind: 'nonWeb', scheme: 'mailto' })).toBe('mailto: link – opens your email app')
+    expect(linkMenuName({ kind: 'nonWeb', scheme: 'zoommtg' })).toBe('zoommtg: link – opens another app')
   })
 
   describe('widthPresetItems (#499 addition, plan-landscape § 1.1)', () => {

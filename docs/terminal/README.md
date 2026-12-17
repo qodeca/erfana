@@ -525,7 +525,7 @@ Output reaches `onData` in batches (every 8 ms or at 64 KiB per terminal, in ord
 - `useTerminalPortal.ts` - DOM portal management for xterm; exported but not used by the panel (the panel uses `useTerminalPortalOptional` from `context/TerminalPortalContext.tsx`)
 
 **Extracted Components** (`src/renderer/src/components/Panels/TerminalPanel/components/`):
-- `TerminalToolbar.tsx` - Screenshot, scroll, restart buttons; exported but not rendered – the panel header buttons are written inline in `TerminalPanel.tsx`
+- The header buttons (screenshot, scroll, restart) are written inline in `TerminalPanel.tsx` on the shared `ToolbarOverflow`, each with an `aria-label` and the app tooltip (#530); the old unrendered `TerminalToolbar.tsx` was removed
 - `TerminalStatusContent.tsx` - Status state display (unavailable, loading, error)
 
 **Supporting Files**:
@@ -566,12 +566,13 @@ interface TerminalStore {
   activeTerminalId: string | null
   setActiveTerminalId: (id: string | null) => void
   sendToTerminal: (text: string, autoExecute?: boolean) => Promise<boolean>  // v0.3.3: autoExecute support
+  sendToTerminalId: (terminalId: string, text: string, options?: { submit?: boolean }) => Promise<SendPromptResponse>  // #530: terminal:sendPrompt
 }
 ```
 
-**Purpose**: Cross-component communication (PreviewContextMenu → Terminal Panel)
+**Purpose**: Cross-component communication (menus and dialogs → Terminal Panel)
 
-**v0.3.3 Enhancement**: `sendToTerminal()` supports an `autoExecute` parameter to send the Enter key after the text – since #449 once the terminal has taken the paste (its output goes quiet), not on a fixed 200 ms timer. The store itself does no readiness polling; the readiness helper is `waitForTerminalReady()` in `src/renderer/src/utils/panelUtils.ts` (event-based via `waitForReady` when available, otherwise polling with a 5 s timeout and 50 ms interval). See [AutoExecute Reference](../prompts/autoexecute-reference.md).
+**v0.3.3 Enhancement**: `sendToTerminal()` supports an `autoExecute` parameter to send the Enter key after the text – since #449 once the terminal has taken the paste (its output goes quiet), not on a fixed 200 ms timer. **Since #530** a prompt (`autoExecute` true, or `sendToTerminalId`) is not written by the renderer at all: it goes to main's `terminal:sendPrompt` (`src/main/services/terminal/promptSend.ts`), which refuses a bare shell or no terminal, pastes once, waits for the paste to settle, reads the foreground again and only then writes Enter. The renderer never writes a prompt's Enter; `sendToTerminal(text, false)` stays a plain renderer write. The store itself does no readiness polling; the readiness helper is `waitForTerminalReady()` in `src/renderer/src/utils/panelUtils.ts` (event-based via `waitForReady` when available, otherwise polling with a 5 s timeout and 50 ms interval). See [AutoExecute Reference](../prompts/autoexecute-reference.md).
 
 ### Bracketed Paste Mode (v0.7.2+, #108)
 
@@ -583,7 +584,7 @@ Multi-line terminal prompt writes are wrapped in **bracketed paste mode** escape
 
 Without bracketed paste, multi-line text or text containing special characters (e.g., `!`, `$`, newlines) could be interpreted by the shell as commands. The bracketed paste wrapper tells the shell to treat the entire block as literal paste content.
 
-**Implementation**: `useTerminalStore.sendToTerminal()` wraps the text payload before writing to the PTY when it contains a line break.
+**Implementation**: a prompt is wrapped in main by `PromptSender` (`src/shared/terminal/bracketedPaste.ts`, which also strips control characters, so the text cannot end the paste itself); `useTerminalStore.sendToTerminal(text, false)` wraps a plain multi-line write the same way.
 
 ## Addons
 
@@ -605,11 +606,12 @@ Without bracketed paste, multi-line text or text containing special characters (
 **File**: `src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx`
 
 There is **no** "Send selection to terminal" item. Selected text reaches the terminal only
-through a prompt template: right-clicking a selection in the preview (or in the Monaco
-editor) offers **Explain**, **Modify**, **Ask**, **Visualize** and **Prompt**, plus
-**Copy selection**. Each prompt renders its template with the selection, pastes the result
-into the terminal (in bracketed-paste mode when it spans lines) and presses Enter automatically
-(`autoExecute`). See [Prompt Templates](../prompts/README.md).
+through a prompt template: right-clicking a selection in the Monaco editor, or picking an
+element in Select mode in a preview or the built-in browser, offers **Explain**, **Ask**,
+**Change**, **Prompt** and (Markdown) **Visualize**. Each prompt renders its template with the
+selection and goes through `terminal:sendPrompt`, where main pastes it (bracketed paste) and
+presses Enter (`autoExecute`) – unless the terminal shows a bare shell, which is refused with
+nothing written (#530). See [Prompt Templates](../prompts/README.md).
 
 ### Keyboard Shortcuts
 **Global**: `Cmd/Ctrl+J` - Toggle terminal panel (works anywhere in app)

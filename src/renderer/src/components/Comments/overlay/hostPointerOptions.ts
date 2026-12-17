@@ -33,7 +33,7 @@ export interface HostPointerParts extends Pick<
   readonly placements: Parameters<typeof spokenTarget>[2]
   readonly file: Parameters<typeof spokenTarget>[3]
   readonly markOwner: string
-  readonly selection: Pick<SelectionComments, 'read' | 'readInView' | 'hideButton'>
+  readonly selection: Pick<SelectionComments, 'read' | 'readInView'>
   /** Select mode on or off. */
   readonly setMode: (on: boolean) => void
   /** The mode button, which takes focus when Esc leaves the mode. */
@@ -57,8 +57,7 @@ export function hostPointerOptions(parts: HostPointerParts): HostPointerKeysOpti
     onOpenMark: (threadKey, at) => openThreads([threadKey], at),
     selectionRect: () => selection.read()?.rect ?? null,
     selectionTarget: () => selection.readInView()?.target ?? null,
-    onSelectionAt: (x, y) => pointerOnLines(selection.read()?.lines ?? [], { x, y }),
-    onKeyMove: selection.hideButton
+    onSelectionAt: (x, y) => pointerOnLines(selection.read()?.lines ?? [], { x, y })
   }
 }
 

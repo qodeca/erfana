@@ -29,6 +29,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
 import { TEST_IDS } from '../../../../constants/testids'
+import { SELECTION_COPY } from '../../../Comments/commentCopyWords'
 import {
   OVERLAY_FIXTURE,
   fixturePointOf,
@@ -94,7 +95,7 @@ const PAGE_EVENTS = [
 
 /** The start of `second`'s text: what `selectIn` selects there. */
 const SELECTED_WORDS = 'Second'
-/** Longer than the button's wait, in real time. */
+/** Well past the ~150 ms a host once waited before drawing a Comment chip. */
 const BUTTON_WAIT_MS = 400
 
 const byTestId = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
@@ -262,7 +263,9 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     mouse(el, 'contextmenu', { x, y, button: 2 })
     mouse(el, 'auxclick', { x, y, button: 2, detail: 1 })
   }
-  const selectionButton = (): HTMLElement | null => byTestId(TEST_IDS.COMMENT_SELECTION_BUTTON)
+  const selectionChip = (): HTMLElement | null =>
+    [...(byTestId(TEST_IDS.COMMENT_HOST_OVERLAY)?.querySelectorAll<HTMLElement>('button') ?? [])].find(button => button.textContent?.trim() === 'Comment') ??
+    document.querySelector<HTMLElement>('.erf-comment-select-btn')
   /** The first words of `target`'s own text selected. */
   const selectIn = (target: OverlayTargetId): void => {
     const text = [...(elements.get(target)?.childNodes ?? [])].find(node => node.nodeType === Node.TEXT_NODE)
@@ -273,6 +276,20 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     act(() => {
       window.getSelection()?.removeAllRanges()
       window.getSelection()?.addRange(range)
+    })
+  }
+  /**
+   * Focus the scroller as a reader's Tab does. jsdom collapses the selection on `focus()`, which Chromium does not
+   * for a focus that is not into editable text: the ranges are put back, so a key acts on the words as in the app.
+   */
+  const focusKeepingSelection = (): void => {
+    const selection = window.getSelection()
+    const ranges = selection === null ? [] : Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+    act(() => {
+      scroller().focus()
+      if (ranges.length === 0) return
+      selection?.removeAllRanges()
+      for (const range of ranges) selection?.addRange(range)
     })
   }
   const key = (type: 'keyDown' | 'keyUp', target: Element): void => {
@@ -347,31 +364,27 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
       release(el, x + 10, y, 0, { detail: 1 })
       mouse(el, 'click', { x: x + 10, y, button: 0, detail: 1 })
     },
-    async waitForButton() {
-      await waitFor(() => expect(selectionButton()).not.toBeNull(), { timeout: BUTTON_WAIT_MS * 3 })
+    async waitPastChipDelay() {
+      await act(() => new Promise(resolve => setTimeout(resolve, BUTTON_WAIT_MS)))
     },
     scrollSelection(line) {
       drawRangesAt(line)
       fireEvent.scroll(scroller())
     },
-    async clearSelectionByScript() {
-      act(() => window.getSelection()?.removeAllRanges())
-      // jsdom fires `selectionchange` a task later.
-      await act(() => new Promise(resolve => setTimeout(resolve, BUTTON_WAIT_MS)))
-    },
-    commentButton() {
-      const button = selectionButton()
-      if (button === null) return null
-      return { top: Number.parseFloat(button.style.top), below: button.className.includes('--below') }
-    },
+    // #530 UAT 8, 10: no Comment chip – nothing named "Comment" is drawn over the selection.
+    selectionChipShown: () => selectionChip() !== null,
     // Enter opens the Select menu (#509 D17): it carries the words when it is about them.
     async lastPickHadWords() {
       await waitFor(() => expect(menu()).not.toBeNull())
-      return byTestId(TEST_IDS.COMMENT_MENU_SELECTION) !== null
+      return menu()?.getAttribute('aria-label') === SELECTION_COPY.menuLabel
     },
+    // #530: the Select menu about selected words is named "Selection" (its one Add comment takes them); outside the
+    // mode the basic menu is about the words when its Copy is offered.
     async menuAboutWords() {
       await waitFor(() => expect(menu()).not.toBeNull())
-      return byTestId(TEST_IDS.COMMENT_MENU_SELECTION) !== null
+      if (menu()?.getAttribute('aria-label') === SELECTION_COPY.menuLabel) return true
+      const copy = byTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)
+      return copy !== null && copy.getAttribute('aria-disabled') !== 'true'
     },
     selectedText: () => window.getSelection()?.toString() ?? '',
     rightClick,
@@ -395,7 +408,7 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     },
     pressEnter() {
       begin('keyboard')
-      act(() => scroller().focus())
+      focusKeepingSelection()
       fireEvent.keyDown(scroller(), { key: 'Enter', code: 'Enter' })
       fireEvent.keyUp(scroller(), { key: 'Enter', code: 'Enter' })
     },

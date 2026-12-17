@@ -17,15 +17,15 @@ import {
 
 describe('iconRegistry', () => {
   describe('getIcon()', () => {
-    it('should return and render maximize2 icon', () => {
-      const Icon = getIcon('maximize2')
+    it('should return and render lightbulb icon', () => {
+      const Icon = getIcon('lightbulb')
       expect(Icon).toBeDefined()
       const { container } = render(<Icon size={14} />)
       expect(container.querySelector('svg')).toBeInTheDocument()
     })
 
-    it('should return and render edit-3 icon', () => {
-      const Icon = getIcon('edit-3')
+    it('should return and render pencil icon', () => {
+      const Icon = getIcon('pencil')
       expect(Icon).toBeDefined()
       const { container } = render(<Icon size={14} />)
       expect(container.querySelector('svg')).toBeInTheDocument()
@@ -38,8 +38,8 @@ describe('iconRegistry', () => {
       expect(container.querySelector('svg')).toBeInTheDocument()
     })
 
-    it('should return and render sparkles icon', () => {
-      const Icon = getIcon('sparkles')
+    it('should return and render square-terminal icon', () => {
+      const Icon = getIcon('square-terminal')
       expect(Icon).toBeDefined()
       const { container } = render(<Icon size={14} />)
       expect(container.querySelector('svg')).toBeInTheDocument()
@@ -63,11 +63,18 @@ describe('iconRegistry', () => {
 
   describe('isValidIcon()', () => {
     it('should return true for valid icon names', () => {
-      expect(isValidIcon('maximize2')).toBe(true)
-      expect(isValidIcon('edit-3')).toBe(true)
+      expect(isValidIcon('lightbulb')).toBe(true)
+      expect(isValidIcon('pencil')).toBe(true)
       expect(isValidIcon('help-circle')).toBe(true)
-      expect(isValidIcon('sparkles')).toBe(true)
+      expect(isValidIcon('square-terminal')).toBe(true)
       expect(isValidIcon('message-circle')).toBe(true)
+    })
+
+    // #530: the menu icons they stood for were replaced (A1); nothing else drew them.
+    it('no longer registers the retired prompt icons', () => {
+      expect(isValidIcon('maximize2')).toBe(false)
+      expect(isValidIcon('edit-3')).toBe(false)
+      expect(isValidIcon('sparkles')).toBe(false)
     })
 
     it('should return false for invalid icon names', () => {
@@ -79,20 +86,20 @@ describe('iconRegistry', () => {
 
   describe('renderIcon()', () => {
     it('should render a valid icon', () => {
-      const { container } = render(<>{renderIcon('maximize2')}</>)
+      const { container } = render(<>{renderIcon('lightbulb')}</>)
       const svg = container.querySelector('svg')
       expect(svg).toBeInTheDocument()
     })
 
     it('should apply default props', () => {
-      const { container } = render(<>{renderIcon('edit-3')}</>)
+      const { container } = render(<>{renderIcon('pencil')}</>)
       const svg = container.querySelector('svg')
       expect(svg).toHaveAttribute('width', String(DEFAULT_ICON_PROPS.size))
       expect(svg).toHaveAttribute('height', String(DEFAULT_ICON_PROPS.size))
     })
 
     it('should allow custom props to override defaults', () => {
-      const { container } = render(<>{renderIcon('sparkles', { size: 24 })}</>)
+      const { container } = render(<>{renderIcon('square-terminal', { size: 24 })}</>)
       const svg = container.querySelector('svg')
       expect(svg).toHaveAttribute('width', '24')
       expect(svg).toHaveAttribute('height', '24')
@@ -114,10 +121,10 @@ describe('iconRegistry', () => {
 
     it('should include common icons', () => {
       const names = getAllIconNames()
-      expect(names).toContain('maximize2')
-      expect(names).toContain('edit-3')
+      expect(names).toContain('lightbulb')
+      expect(names).toContain('pencil')
       expect(names).toContain('help-circle')
-      expect(names).toContain('sparkles')
+      expect(names).toContain('square-terminal')
     })
 
     it('should include all registered icons', () => {
@@ -128,6 +135,36 @@ describe('iconRegistry', () => {
       expect(names).toContain('message-circle')
       expect(names).toContain('file-text')
       expect(names).toContain('alert-circle')
+    })
+  })
+
+  describe('Select mode UAT icon set (#530, owner-approved)', () => {
+    const UAT_ICONS = [
+      'lightbulb',
+      'message-circle-question-mark',
+      'pencil',
+      'square-terminal',
+      'message-square-plus',
+      'message-square-text',
+      'globe',
+      'plus',
+      'minus',
+      'eraser',
+      'trash-2',
+      'history',
+      'search',
+      'code-xml',
+      'external-link',
+      'circle-x',
+      'chart-network',
+      'text-select'
+    ] as const
+
+    it.each(UAT_ICONS)('registers %s with its own glyph, not the fallback', (name) => {
+      expect(isValidIcon(name)).toBe(true)
+      expect(getIcon(name)).not.toBe(getIcon('unknown-icon'))
+      const { container } = render(<>{renderIcon(name)}</>)
+      expect(container.querySelector('svg')).toBeInTheDocument()
     })
   })
 

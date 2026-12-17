@@ -85,13 +85,14 @@ export const commentGateway = {
     ask(() => previewCommentsGateway.list(panelId), UNAVAILABLE),
   reveal: (panelId: string, threadKey: string): Promise<CommentAck> =>
     ask(() => previewCommentsGateway.reveal(panelId, threadKey), UNAVAILABLE),
-  newOnThread: (panelId: string, threadKey: string): Promise<CommentAck> =>
-    ask(() => previewCommentsGateway.newOnThread(panelId, threadKey), UNAVAILABLE),
   keepDraft: (panelId: string, draftToken: string): Promise<CommentAck> =>
     ask(() => previewCommentsGateway.keepDraft(panelId, draftToken), UNAVAILABLE),
   /** #507 D16, M24: the second Cmd/Ctrl+E in Select mode – the page opens the Select menu. */
   selectMenu: (panelId: string): Promise<CommentAck> =>
     ask(() => previewCommentsGateway.selectMenu(panelId), UNAVAILABLE),
+  /** #530 QG F14, M7: the Select mode label's forms for a place the window knows; `[]` resolves once a still without it is kept. */
+  setLabel: (panelId: string, labelShortenings: readonly string[] | null): Promise<CommentAck> =>
+    ask(() => previewCommentsGateway.setLabel(panelId, labelShortenings), UNAVAILABLE),
   save: (request: CommentSaveRequest): Promise<CommentSaveResult> =>
     ask(() => previewCommentsGateway.save(request), UNAVAILABLE),
   bulk: (request: CommentBulkRequest): Promise<CommentBulkResult> =>

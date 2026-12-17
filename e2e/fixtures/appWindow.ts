@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+/**
+ * The launched app's own window – the page every test drives.
+ *
+ * `ElectronApplication.firstWindow()` is not that page. Playwright lists every
+ * `webContents` as a window, and where the menu layer runs (macOS and Linux by
+ * default, `ERFANA_MENU_LAYER=1` anywhere – #530 slice 12) each app window
+ * builds two layer views (`menuLayer.html?surface=menu|toast`) as it opens.
+ * Which of the three Playwright reports first is a race: on Linux a layer view
+ * often won, and a test then waited for the activity bar in a transparent
+ * layer page that never draws one (#530 test phase: 20 failures, among them
+ * every spec that launches the app itself without the fixtures' env).
+ *
+ * {@link appWindow} waits for the window that loaded the renderer's entry page
+ * instead. A page's URL is read on every poll, so a window that reports
+ * `about:blank` before its first navigation is found once it navigates.
+ */
+
+import { expect, type ElectronApplication, type Page } from '@playwright/test'
+
+/** How long a launched app gets to open its window. */
+export const APP_WINDOW_TIMEOUT_MS = 30_000
+
+/** The renderer entry page an app window loads (`out/renderer/index.html`); every other page is a view or a helper window. */
+const APP_ENTRY = /\/renderer\/index\.html$/
+
+/**
+ * Whether `page` is an app window, not a menu-layer view, a browser tab, a
+ * preview page or a helper window.
+ *
+ * @param page - A page of the launched app
+ * @returns `true` for an app window
+ */
+export function isAppWindow(page: Page): boolean {
+  const url = page.url()
+  const end = url.search(/[?#]/)
+  return APP_ENTRY.test(end === -1 ? url : url.slice(0, end))
+}
+
+/**
+ * The app's first window, once it exists – use it wherever `firstWindow()`
+ * meant "the app".
+ *
+ * @param app - The launched app
+ * @param timeout - How long to wait for the window, ms
+ * @returns The app window's page
+ * @throws When no app window opened within `timeout`
+ */
+export async function appWindow(app: ElectronApplication, timeout: number = APP_WINDOW_TIMEOUT_MS): Promise<Page> {
+  let found: Page | undefined
+  await expect
+    .poll(() => (found = app.windows().find(isAppWindow)) !== undefined, {
+      timeout,
+      message: 'the app window (renderer/index.html) opened'
+    })
+    .toBe(true)
+  return found as Page
+}

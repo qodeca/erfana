@@ -14,7 +14,7 @@
  * (`commentWords.ts`). `HTML_WORDS` is the default, and every HTML value is the
  * string the HTML Preview showed before spec 024, except where the state table
  * rewords both previews (S-07, S-08, S-09 – the pin names each) or the
- * differences table aligns them ({@link KIND_COPY}, {@link HTML_WORDS}). No
+ * differences table aligns them (`KIND_COPY` in `commentCopy.ts`, {@link HTML_WORDS}). No
  * Markdown string says "element", "page" or "block" (except "code block" and
  * "block quote"), names a bare tag, or uses "pin" or "pick" as a noun
  * (024-AC-008, `commentCopyWords.test.ts`).
@@ -28,18 +28,16 @@ import {
   ANNOUNCE,
   COPY,
   DRAWER_COPY,
-  KIND_COPY,
   TOOL_COPY,
   deleteBlockText,
   notFoundText,
   saveFailureCopy,
-  threadsTitle,
   unavailableTooltip,
   type SaveFailureCopy
 } from './commentCopy'
 import { elementLabel, plural, type LabelSource } from './commentFormat'
 import { markdownTargetNoun as mdNoun, type NounSource, type NounTarget } from './commentTargetNoun'
-import { MARKDOWN_SELECT_WORDS as SELECT, selectDrawerNone, selectModeTab } from './selectModeWords'
+import { MARKDOWN_SELECT_WORDS as SELECT, selectDrawerNone, selectModeTab, selectModeTabForms } from './selectModeWords'
 import { HTML_SIZE_LIMIT, MARKDOWN_FILE_LIMIT_TEXT, MARKDOWN_LIMIT_WORDS, MARKDOWN_SIZE_LIMIT } from './commentLimitWords'
 export { MARKDOWN_FILE_LIMIT_TEXT } from './commentLimitWords'
 
@@ -65,10 +63,6 @@ export interface CommentWords {
   readonly label: (target: WordsTarget) => string
   /** The code behind a label, for hover only (D-03): the selector in HTML; Markdown has none. */
   readonly code: (target: LabelSource) => string | undefined
-  /** The new-comment window's title. */
-  readonly newCommentTitle: (target: NounSource) => string
-  /** A thread window's title, for `count` threads on one target. */
-  readonly threadsTitle: (target: LabelSource & NounTarget, count: number) => string
   /** The window's context line under the title. */
   readonly context: (target: WordsTarget, file: string) => string
   /** The target menu's accessible name (menu matrix "Menu label"). */
@@ -87,7 +81,7 @@ export interface CommentWords {
   readonly notFoundText: (file: string, line: number) => string
   readonly modeTooltip: (on: boolean) => string
   /** A right-click in comment mode on no target: the menu's name and its disabled item's reason (M-08 in both previews). */
-  readonly noTarget: { readonly label: string; readonly reason: string }
+  readonly noTarget: { readonly label: string }
   readonly pinsOff: string
   readonly modeOn: string
   readonly modeOff: string
@@ -208,8 +202,6 @@ export const HTML_WORDS: CommentWords = {
   noun: () => HTML_NOUN,
   label: target => `${capitalise(HTML_NOUN)} · line ${target.line}`,
   code: target => elementLabel(target),
-  newCommentTitle: () => KIND_COPY.newCommentTitle(HTML_NOUN),
-  threadsTitle: (_target, count) => threadsTitle(HTML_NOUN, count),
   context: (target, file) => `${file}, line ${target.line}`,
   menuLabel: () => COPY.menuLabel,
   showInPreview: COPY.showInPreview,
@@ -224,7 +216,7 @@ export const HTML_WORDS: CommentWords = {
   deleteBlockText,
   notFoundText,
   modeTooltip: SELECT.modeTooltip,
-  noTarget: { label: COPY.menuLabel, reason: reasonSentence('not-commentable', '', HTML_REASON_WORDS) },
+  noTarget: { label: COPY.menuLabel },
   pinsOff: TOOL_COPY.pinsOff,
   modeOn: SELECT.modeOn,
   modeOff: SELECT.modeOff,
@@ -251,8 +243,6 @@ export const MARKDOWN_COPY = {
   pickerTop: ANNOUNCE.pickerTop,
   pickerNoChild: ANNOUNCE.pickerNoChild,
   frontmatter: "You can't comment on the settings at the top of this file.",
-  /** Not in the matrix: comment mode, a right-click off every block (a gap, the margin) – HTML M-08 in Markdown words (I-26). */
-  noTarget: reasonSentence('not-commentable', '', MARKDOWN_REASON_WORDS),
   generated: GENERATED_REGION_TEXT,
   /** The shared sentence (C-19.4: errors never say "reopen"). */
   blockChanged: saveFailureCopy(ErrorCode.COMMENT_BLOCK_CHANGED, '').text,
@@ -277,8 +267,6 @@ export const MARKDOWN_WORDS: CommentWords = {
   noun: mdNoun,
   label: target => `${capitalise(mdNoun(target))} · line ${target.line}`,
   code: () => undefined,
-  newCommentTitle: target => KIND_COPY.newCommentTitle(mdNoun(target)),
-  threadsTitle: (target, count) => threadsTitle(mdNoun(target), count),
   context: (target, file) => `${file}, line ${target.line}`,
   menuLabel: target => capitalise(mdNoun(target)),
   showInPreview: MARKDOWN_COPY.showInPreview,
@@ -293,7 +281,7 @@ export const MARKDOWN_WORDS: CommentWords = {
   deleteBlockText: MARKDOWN_COPY.deleteBlockText,
   notFoundText: MARKDOWN_COPY.notFoundText,
   modeTooltip: MARKDOWN_COPY.modeTooltip,
-  noTarget: { label: 'Preview', reason: MARKDOWN_COPY.noTarget },
+  noTarget: { label: 'Preview' },
   pinsOff: MARKDOWN_COPY.pinsOff,
   modeOn: MARKDOWN_COPY.modeOn,
   modeOff: SELECT.modeOff,
@@ -351,12 +339,8 @@ export function markdownSaveFailureCopy(code: string, file: string, tag: NounSou
  * F-02, F-03, differences D-24, A-03, C-08).
  */
 export const MD_SURFACE_COPY = {
-  /** The menu item outside comment mode, no selection (A-01, M-11). */
-  commentOn: (noun: string): string => `Comment on ${noun}`,
-  /** The menu item in comment mode (M-13). */
+  /** The Select menu's comment item, in every tab (M-13; #530: the only one – outside Select mode there is none). */
   addComment: 'Add comment',
-  /** M-18: the frontmatter's own item, always disabled. */
-  commentOnFrontmatter: 'Comment on file settings',
   /** F-02 band, and the reason a disabled action shows. */
   paused: (file: string): string => `${file} has unsaved changes. Save the file to change comments.`,
   /** F-03 band. */
@@ -368,8 +352,10 @@ export const MD_SURFACE_COPY = {
   goToEditor: 'Go to editor',
   /** C-19.1: the toggle's tooltip and the polite sentence while no new comment can be written (#507: Select mode's words). */
   modeUnavailable: SELECT.modeUnavailable,
-  /** A-03, #507 D20: the Select-mode tab, which follows focus. */
+  /** A-03, #507 D20: the Select-mode tab, which follows focus (`null`: no label, a dialog is open). */
   modeTab: selectModeTab,
+  /** #530: the tab's forms, longest first, for the measured fit. */
+  modeTabForms: selectModeTabForms,
   /** C-10 / C-03: the picker's announcement. */
   showing: (noun: string, line: number): string => `Showing ${noun}, line ${line}.`,
   /** C-08.1: the preview scroller's name. */
@@ -390,10 +376,8 @@ export const MD_SURFACE_COPY = {
  * `{kind}` is the preview's noun ("element" in HTML, the kind in Markdown).
  */
 export const SELECTION_COPY = {
-  commentOnSelection: 'Comment on selection',
   commentOnWhole: (noun: string): string => `Comment on the whole ${noun}`,
   menuLabel: 'Selection',
-  button: 'Comment',
   narrow: 'Comment on specific words',
   narrowLabel: (_noun: string, _line: number): string => 'Select the words this comment is about',
   result: (exact: string): string => `Comment on: “${exact}”`,

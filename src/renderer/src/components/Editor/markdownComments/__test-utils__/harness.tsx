@@ -7,8 +7,8 @@
  * what `useMarkdownComments` needs.
  */
 import { useState } from 'react'
-import { vi, type Mock } from 'vitest'
-import { screen } from '@testing-library/react'
+import { expect, vi, type Mock } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { TEST_IDS } from '../../../../constants/testids'
 import type { CommentFileView, CommentThreadView } from '../../../../../../shared/ipc/comment-common-schema'
@@ -37,6 +37,26 @@ import type { SearchProvider } from '../../../../providers/search'
 export async function addCommentOn(user: UserEvent, block: HTMLElement): Promise<void> {
   await user.click(block)
   await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
+}
+
+const COMMENT_DIALOG_TITLE = { new: 'Add comment', threads: 'Comment thread' } as const
+
+/**
+ * The comment dialog (#530 slice 7): titled with its action, the target named
+ * once – in its context box. Waits until the box names `name` exactly.
+ *
+ * @param kind - `new` ("Add comment") or `threads` ("Comment thread").
+ * @param name - The context box's name line, e.g. "List item".
+ * @returns The dialog.
+ */
+export async function findCommentDialog(kind: keyof typeof COMMENT_DIALOG_TITLE, name: string): Promise<HTMLElement> {
+  let found: HTMLElement | null = null
+  await waitFor(() => {
+    const dialog = screen.getByRole('dialog', { name: COMMENT_DIALOG_TITLE[kind] })
+    expect(dialog.querySelector('.erf-context-box__name')?.textContent?.trim()).toBe(name)
+    found = dialog
+  })
+  return found as unknown as HTMLElement
 }
 
 export const PANEL_ID = 'editor-notes'
@@ -194,6 +214,7 @@ export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, 
       <DialogProvider>
       <div className="markdown-editor-panel" data-testid="harness-panel" {...comments.panelKeys}>
       <div className="markdown-toolbar" role="toolbar" aria-label="Markdown formatting" data-testid="harness-toolbar">
+        {comments.modeTool}
         {comments.tools}
       </div>
       {comments.band}

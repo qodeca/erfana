@@ -14,6 +14,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { appWindow } from '../fixtures/appWindow'
 import { stubDialog } from 'electron-playwright-helpers'
 
 import { test as base, expect } from '../fixtures'
@@ -276,7 +277,7 @@ base.describe('Claims: export does not open the file', () => {
         env: buildAppEnv({ homeDir })
       })
       const electronApp = app
-      const window = await electronApp.firstWindow()
+      const window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await window.getByText('report.md', { exact: true }).first().click()

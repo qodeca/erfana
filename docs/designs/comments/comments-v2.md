@@ -524,6 +524,8 @@ HTML keeps its modal window.
 
 Cards: docs/designs/comments/markdown-comments/index.html (frame 3); docs/designs/comments/markdown-comments/states.html (margin placement; edge tab).
 
+*Withdrawn by #530 slice 7: one centred modal dialog in both previews (spec 024 [left-out.md](../../../specs/spec-t3-024-unified-comments/verification/left-out.md)).*
+
 ### C-19
 
 **Every refusal names its reason and a next step; disabled items carry a visible reason** – P1, surfaces: shared, html-shipped. Source findings: ACC-08, ACC-09, CON-09, CON-11, CON-12.
@@ -597,7 +599,7 @@ Cards: docs/design-system/system/components/button/index.html; docs/designs/comm
 
 When the clicked target has open threads, open the threads view with reply fields, and make 'New comment' the first footer button. Right-click → 'Add comment' stays an explicit new thread. Markdown inherits the rule. While text carried by Select again waits in comment mode, the click opens a new comment instead, so the text stays in view until it is kept (state table W-02).
 
-**Owner decision (2026-11-01):** 'New comment' also shows in a thread window opened from a drawer row or a step key, and after a step inside the window, in both previews, whenever the shown thread's target can be found and the file takes a new comment. The HTML Preview had no draft there, because main sent one only with an icon or a pick, so main now builds it when the button is pressed (`preview:commentCommand` `new-on-thread`), from its own record of the load. The window for that comment opens on the thread's target and takes any carried text. It returns focus to the preview, not the drawer row (differences table D-40; WIN-15).
+**Owner decision (2026-11-01):** 'New comment' also shows in a thread window opened from a drawer row or a step key, and after a step inside the window, in both previews, whenever the shown thread's target can be found and the file takes a new comment. The HTML Preview had no draft there, because main sent one only with an icon or a pick, so main now builds it when the button is pressed (`preview:commentCommand` `new-on-thread`), from its own record of the load. The window for that comment opens on the thread's target and takes any carried text. It returns focus to the preview, not the drawer row (differences table D-40; WIN-15). *(Superseded in #530: the comment window became the centred comment dialog and the `new-on-thread` command was removed; nothing sent it any more.)*
 
 Several open threads on one element (**owner decision, 2026-10-28**, R-21): the window foot holds Close only – no 'Resolve and next', because it would be unclear which thread it resolves. Each thread keeps its own Resolve, and the head's ‹ › stepper still moves to the next element. With R-06, 'New comment' is the first item in the head's More actions menu while the stepper shows.
 
@@ -706,7 +708,7 @@ Cards: docs/designs/comments/markdown-comments/states.html.
 | [`window.html`](comments-v2/window.html) | Every window state: new comment (Comment on specific words collapsed and expanded), thread with stepper, Resolve and next, all done, Changed (Was/Now), words changed, not found (info), moved and expired drafts, updated from file, removed, refusals with reasons, damaged with Rebuild, disabled Save, clamped quote |
 | [`drawer.html`](comments-v2/drawer.html) | Three-segment filter (Open / Resolved / Can't edit), sort menu, Changed and Not found tags, removed-outside note, rows that open on click, file grouping, empty states, icons-and-underlines checkbox |
 | [`marks.html`](comments-v2/marks.html) | Comment mark on white, grey and dark grounds, next to a link and over a live selection, beside Find hits; Comment button; icon states (open, count, changed notch, stack '+3', ghost); HTML label inside the outline; forced colours |
-| [`menus-toolbar.html`](comments-v2/menus-toolbar.html) | Toolbars in both previews (the mode toggle and the open drawer's count use the pressed look; the icon, the number and ▲1); all menus incl. HTML outside comment mode and the disabled item with a reason line; Markdown keyboard picking; comment-mode tab with the target; Markdown non-modal window in the margin and its edge tab; 'comments paused' bands |
+| [`menus-toolbar.html`](comments-v2/menus-toolbar.html) | Toolbars in both previews (the mode toggle and the open drawer's count use the pressed look; the icon, the number and ▲1); all menus incl. HTML outside comment mode and the disabled item with a reason line; Markdown keyboard picking; comment-mode tab with the target; Markdown non-modal window in the margin and its edge tab (*withdrawn by #530 slice 7: one centred modal dialog in both previews (spec 024 [left-out.md](../../../specs/spec-t3-024-unified-comments/verification/left-out.md))*); 'comments paused' bands |
 
 ## 6. Rejected findings
 
@@ -736,7 +738,7 @@ The five card designers found gaps and conflicts in §3. These resolutions are b
 | R-12 | C-09 paused bands | Only Comment mode is disabled; the count stays clickable so existing threads can be read. |
 | R-13 | C-16 Markdown comment-mode menu with a selection | Comment items only, no prompt items – like the comment-mode menu without a selection. *Reversed by #509: in Select mode a click opens the Select menu – the comment items, then the prompt items – in both previews.* |
 | R-14 | C-15 toolbar badge | The badge needs no "·" separator: "7 comments ▲1". Name: "7 comments, 1 damaged" – it starts with the visible text. *Owner decision, 2026-10-31: the tool now shows the icon, 7 and ▲1, with that name as its tooltip.* |
-| R-15 | C-18 margin placement | Measure the free space from the text column's right edge to the preview's edge; with the 860px column centred, the margin form appears from about 1,612px of preview width, otherwise right → left → below → above. |
+| R-15 | C-18 margin placement | Measure the free space from the text column's right edge to the preview's edge; with the 860px column centred, the margin form appears from about 1,612px of preview width, otherwise right → left → below → above. *Withdrawn by #530 slice 7: one centred modal dialog in both previews (spec 024 [left-out.md](../../../specs/spec-t3-024-unified-comments/verification/left-out.md)).* |
 | R-16 | C-17 stack icon | Cap at 3 icons per row. HTML stack icons are visual only (C-11); Markdown name: "3 more comments in this row. Open." The Markdown ghost (C-05) is a button named "Comment not found, line 12. Open." |
 | R-17 | C-06 changed icon name | Markdown: "{n} comments on {kind}, line {n}, changed. Open." |
 | R-18 | C-21 HTML label inside the outline | Accepted cost: it covers the target's own first line, never a neighbour's – the reason for moving it. |

@@ -39,12 +39,15 @@ import {
   type BrowserKeyAction,
   type BrowserKeyInput,
   type PickKeyAction,
+  type PickRefineMove,
   type ReservedKey
 } from '../../../../shared/browser/browserKeys'
 import {
+  DEFAULT_DOUBLE_CLICK_MS,
   INITIAL_ROUTING_STATE,
   reduceRouting,
   routeKey,
+  routingMode,
   type KeyRouteContext,
   type RoutingEffect,
   type RoutingEvent,
@@ -53,7 +56,7 @@ import {
 import type { ForwardedKeyAction, PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import { logger } from '../../LoggingService'
 import { BrowserKeyRouter, type KeyRouteActions, type PreventableEvent } from './browserKeyRouter'
-import { BrowserMouseRouter, DEFAULT_DOUBLE_CLICK_MS, type RoutedMouseInput } from './browserMouseRouter'
+import { BrowserMouseRouter, type RoutedMouseInput, type RouterClickPoint, type RouterSelected, type RouterSelection } from './browserMouseRouter'
 import type { ToolbarKeyTarget } from './appWindowBrowserKeys'
 import { performMacAppKey, performMacEditRole, type EditableContents, type MacAppKeyTargets } from './macAppRoles'
 
@@ -79,6 +82,8 @@ export interface TabInputContents extends EditableContents {
   isDestroyed(): boolean
   setIgnoreMenuShortcuts(ignore: boolean): void
   executeJavaScriptInIsolatedWorld(worldId: number, scripts: Array<{ code: string }>, userGesture?: boolean): Promise<unknown>
+  /** Electron's `sendInputEvent`: the held press of a Select-mode drag, replayed to the page (#530). */
+  sendInputEvent?(event: { type: 'mouseDown'; x: number; y: number; button: 'left'; clickCount: number }): void
   /** The page's current main frame (Electron's `WebFrameMain`); null while there is none. */
   readonly mainFrame?: { readonly processId: number; readonly routingId: number } | null
 }
@@ -106,8 +111,8 @@ export interface BrowserTabInputDeps {
   readonly focusPanelKeys?: (input: BrowserKeyInput) => boolean
   /** Zoom the page (025-FR-008); the zoom keys do nothing without it. */
   readonly zoom?: (step: 'in' | 'out' | 'reset') => void
-  /** Up, Down and their Alt aliases in pick mode (025-FR-027). */
-  readonly refine?: (move: 'parent' | 'child') => void
+  /** The arrows in pick mode (025-FR-027; Left and Right #530). */
+  readonly refine?: (move: PickRefineMove) => void
   /** Reducer effects this module does not perform itself. */
   readonly onEffect?: (effect: RoutingEffect) => void
   /** A pick menu or dialog opened (`true`) or the last one closed (`false`): site requests wait meanwhile (S-28). */
@@ -128,17 +133,40 @@ export interface BrowserTabInputDeps {
    * elsewhere first: an Erfana overlay or a tab switch took the focused page out of its window.
    */
   readonly refocusWhenShown?: () => void
+  /** A page press while the window's menu layer shows a menu: `true` when it closed the menu (the press is dropped). */
+  readonly layerMenuPress?: () => boolean
+  /**
+   * Whether the window's menu layer has a menu open (#530 slice 12): the Select menu drawn above the live page takes
+   * the keyboard there, so the page's blur is focus moving to the tab's own surface – see `onPageBlur`.
+   */
+  readonly layerMenuOpen?: () => boolean
+}
+
+/** What the routers ask about Select mode's selection: the mouse router's part, and the keys'. */
+export interface TabInputSelected extends RouterSelected {
+  /**
+   * What a confirm key does now (`menuKey`: Shift+F10 or the Menu key, else Enter): `select` the outlined element,
+   * `open` the Select menu for what is selected, or null – no bubble here, the key confirms at once.
+   */
+  keyConfirm(menuKey: boolean): 'select' | 'open' | null
+  /** Esc: take the selection away; false when there was none (Esc then ends Select mode). */
+  dismiss(): boolean
 }
 
 /** The tab's pick pipeline, attached after the routers exist (`pick/BrowserPicks.ts`). */
 export interface TabInputPick {
   /** Pick mode went on or off. */
   mode(on: boolean): void
-  refine(move: 'parent' | 'child'): void
+  refine(move: PickRefineMove): void
+  /** The page's text selection in Select mode (#530), for the mouse router. */
+  readonly selection?: RouterSelection
+  /** The pick's click point, armed for a click decided after its release (#530). */
+  readonly clickPoint?: RouterClickPoint
+  /** What Select mode has selected and its "…" bubble (owner decisions 2026-12-16, `pick/pickSelected.ts`). */
+  readonly selected?: TabInputSelected
   /** A reducer effect the routers do not perform (capture start and discard, unfreeze). */
   onEffect(effect: RoutingEffect): void
 }
-
 
 export class BrowserTabInput implements ToolbarKeyTarget {
   private routing: RoutingState = INITIAL_ROUTING_STATE
@@ -175,7 +203,14 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       doubleClickMs: deps.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS,
       focusPage: () => {
         if (!deps.contents.isDestroyed()) deps.contents.focus()
-      }
+      },
+      replayPress: (at) => {
+        if (!deps.contents.isDestroyed()) deps.contents.sendInputEvent?.({ type: 'mouseDown', x: at.x, y: at.y, button: 'left', clickCount: 1 })
+      },
+      selection: () => this.pick?.selection ?? null,
+      clickPoint: () => this.pick?.clickPoint ?? null,
+      selected: () => this.pick?.selected ?? null,
+      layerMenuPress: deps.layerMenuPress
     })
     // Erfana's File, View and Window shortcuts must not fire from a page (025-FR-047).
     deps.contents.setIgnoreMenuShortcuts(true)
@@ -233,6 +268,11 @@ export class BrowserTabInput implements ToolbarKeyTarget {
   /** The page area moved because a row above it appeared or went (click guard, 025-FR-047). */
   recordRowShift(): void {
     this.dispatch({ type: 'rowShift', now: this.deps.clock.now(), pointerOverPage: this.mouse.isPointerOverPage() })
+  }
+
+  /** `LayerKeyTarget` (`appWindowBrowserKeys.ts`): the tab's Select menu is open, so a key in the menu layer is this tab's. */
+  pickMenuOpen(): boolean {
+    return this.routing.surface === 'menu'
   }
 
   /** {@link ToolbarKeyTarget}: a browser key pressed while this tab's toolbar has focus. */
@@ -308,7 +348,10 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // the tab's own surface, not leaving the tab. Routed as `focusOut` whenever it beat the panel's own focus
     // report, it closed the panel and dropped its capture, so every command then answered "The capture is no
     // longer held" (UAT, 2026-12-07). Focus that really leaves the tab is the renderer's to report.
-    if (this.routing.surface !== 'none' && this.deps.pageInWindow?.() === false) {
+    // With the menu layer (#530 slice 12) the page stays live in its window under the Select menu, which the layer
+    // draws and focuses: the same move to the tab's own surface. Read as `focusOut`, it dropped the capture the
+    // moment the menu showed, and left the menu on screen with nothing behind it.
+    if (this.routing.surface !== 'none' && (this.deps.pageInWindow?.() === false || this.deps.layerMenuOpen?.() === true)) {
       this.dispatch({ type: 'focusToolbar' })
       return
     }
@@ -336,7 +379,9 @@ export class BrowserTabInput implements ToolbarKeyTarget {
 
   private browserKey(action: BrowserKeyAction): void {
     if (action === 'pick') {
-      this.dispatch({ type: 'pickShortcut', now: this.deps.clock.now() })
+      // In Select mode the shortcut is a confirm key, as Enter is (025-FR-028).
+      if (routingMode(this.routing) === 'pick') this.confirmKey(false, this.deps.clock.now())
+      else this.dispatch({ type: 'pickShortcut', now: this.deps.clock.now() })
       return
     }
     if (action === 'zoomIn' || action === 'zoomOut' || action === 'zoomReset') {
@@ -358,11 +403,25 @@ export class BrowserTabInput implements ToolbarKeyTarget {
 
   private pickKey(action: PickKeyAction): void {
     const now = this.deps.clock.now()
-    if (action === 'exitPick') this.dispatch({ type: 'pickEsc' })
-    // Shift+F10 and the Menu key confirm like Enter (plan D11).
-    else if (action === 'confirm' || action === 'menu') this.dispatch({ type: 'enter', now })
+    // Esc takes the selection away first, then ends Select mode (owner decisions 2026-12-16).
+    if (action === 'exitPick') return void (this.pick?.selected?.dismiss() === true || this.dispatch({ type: 'pickEsc' }))
+    if (action === 'confirm' || action === 'menu') this.confirmKey(action === 'menu', now)
+    // Tab and Shift+Tab leave the page for the next or previous part of the window, as F6 does (#530 "Keys").
+    else if (action === 'leave' || action === 'leaveBack') this.deps.events.forwardedKey(action === 'leave' ? 'focusNextZone' : 'focusPreviousZone')
     else if (this.deps.refine !== undefined) this.deps.refine(action)
     else this.pick?.refine(action)
+  }
+
+  /**
+   * A confirm key in Select mode (owner decisions 2026-12-16): Enter on the outlined element selects it – its "…"
+   * bubble appears; Enter on the selected element, Shift+F10 or the Menu key opens the Select menu for it. Where
+   * the tab draws no bubble the key confirms at once, as before (plan D11).
+   */
+  private confirmKey(menuKey: boolean, now: number): void {
+    const intent = this.pick?.selected?.keyConfirm(menuKey) ?? null
+    if (intent !== 'open') return void this.dispatch({ type: 'enter', now, ...(intent === 'select' ? { select: true } : {}) })
+    // Refused (a guard): the selected words armed for this open are no one's.
+    if (!this.dispatch({ type: 'openMenu', now }).some((effect) => effect.type === 'startCapture')) this.pick?.selection?.takeArmed()
   }
 
   private exitFullscreen(): void {
@@ -378,6 +437,8 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     switch (effect.type) {
       case 'pickMode':
         events.pick({ tabId, kind: 'mode', on: effect.on })
+        // A press held in Select mode is no longer one: it must not become a drag the mode guards (#530).
+        if (!effect.on) this.mouse.reset()
         this.pick?.mode(effect.on)
         return
       case 'note':

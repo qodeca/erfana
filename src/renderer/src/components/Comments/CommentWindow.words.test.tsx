@@ -41,7 +41,6 @@ function setup(words: NewCommentWords | undefined, extra: { readonly wordsMissin
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     onClose: vi.fn(),
     onSaveIdentity: vi.fn(async () => true),
     onSave,

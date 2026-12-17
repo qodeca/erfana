@@ -67,6 +67,7 @@ import {
 import {
   CommentChrome,
   accentInStill,
+  accentInView,
   clickElement,
   diskBytes,
   elementBox,
@@ -80,6 +81,7 @@ import {
   waitForBox,
   type ElementPlace
 } from './pages/html-preview.comments-ui'
+import { MenuLayerPage } from './pages/menu-layer.page'
 import { commentedPage, commentOn } from '../src/main/services/preview/comments/__test-helpers__/commentedPages'
 import { addTo, fixedId } from '../src/shared/comments/__fixtures__/commentTestData'
 import { manyCommentsPage } from './fixtures/html-preview-comments-pages'
@@ -314,7 +316,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     const win = chrome.window()
     await expect(win.getByTestId('comment-newer')).toHaveCount(1, { timeout: PREVIEW_BUDGET_MS })
     await expect(win.getByTestId('comment-delete-block')).toHaveCount(0)
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(win).toHaveCount(0)
 
     // The bad-JSON block: its raw text read-only, and Delete block… removes exactly it.
@@ -347,7 +349,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     await expect(win.getByTestId('comment-damaged')).toContainText('two versions mixed together', { timeout: PREVIEW_BUDGET_MS })
     await expect(win.getByTestId('comment-read-only')).toBeVisible()
     await expect(win.getByTestId('comment-delete-block')).toHaveCount(0)
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
 
     // An unterminated block: listed, no delete (fix it in source).
     const unterminatedFile = path.join(testProject.path, UNTERMINATED)
@@ -359,13 +361,13 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     await unterminated.drawerRows().first().getByTestId('comment-drawer-row-open').click()
     await expect(win.getByTestId('comment-damaged')).toHaveCount(1, { timeout: PREVIEW_BUDGET_MS })
     await expect(win.getByTestId('comment-delete-block')).toHaveCount(0)
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
 
     expect((await diskBytes(conflictFile)).equals(conflictBefore)).toBe(true)
     expect((await diskBytes(unterminatedFile)).equals(unterminatedBefore)).toBe(true)
   })
 
-  test('E-011 with the menu or the window open the page is hidden behind a fresh still that shows the selected outline', async ({
+  test('E-011 with the menu or the window open the page is hidden behind a fresh still that shows the selected outline – in the menu layer the menu leaves the live page, outline and all, on screen', async ({
     windowWithTestProject,
     appWithTestProject
   }) => {
@@ -386,14 +388,28 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
       // The 2 px accent ring around a 491 × 24 box is well over 500 device pixels.
       await expect.poll(() => accentInStill(app, still, box), { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(500)
     }
+    /**
+     * The menu layer (#530 D14, ADR 0011 amended 2026-12-14) draws the menu above the live page: no still, the
+     * view stays shown, and the page itself shows the selected outline.
+     */
+    const expectLiveWithOutline = async (): Promise<void> => {
+      await expect(still).toHaveCount(0)
+      expect(await viewShown(app, STATIC_TARGET)).toBe(true)
+      await expect.poll(() => accentInView(app, box, STATIC_TARGET), { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(500)
+      expect(await viewShown(app, STATIC_TARGET), 'the page stayed live under the menu').toBe(true)
+    }
     // A still with no outline in it reads as a page without one: the check can fail.
     expect(await accentInStill(app, still, box)).toBeNull()
+    // Before the confirm, the live page has no selected outline either (the counter-check of the layer branch).
+    const layerOn = await new MenuLayerPage(app).isOn()
+    if (layerOn) expect(await accentInView(app, box, STATIC_TARGET)).toBeLessThanOrEqual(500)
 
     await clickElement(app, 'team-copy', 'right', STATIC_TARGET)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await expectFrozenWithOutline()
+    if (layerOn) await expectLiveWithOutline()
+    else await expectFrozenWithOutline()
 
-    await page.getByTestId('comment-menu-add').click()
+    await chrome.chooseMenuItem(chrome.menu().getByTestId('comment-menu-add'))
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expectFrozenWithOutline()
 
@@ -576,7 +592,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     // The row's Open: its thread in the window, and behind it the section unfolds; once closed, the pin is back.
     await row.getByTestId('comment-drawer-row-open').click()
     await expect(chrome.window()).toHaveAttribute('data-view', 'threads', { timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(chrome.window()).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
     await factsOpen('the drawer\'s Open never unfolded the section', true)
     await expect(row.getByTestId('comment-drawer-tag')).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
@@ -620,7 +636,7 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     // The harness is live: a trusted right-click does open the element menu.
     await clickElement(app, 'target', 'right', place)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await page.keyboard.press('Escape')
+    await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
     expect((await draftsOpened(page)).map(d => d.kind)).toEqual(['menu'])
 

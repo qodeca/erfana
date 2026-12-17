@@ -23,7 +23,7 @@ function renderPrompt(defaultValue: string, validation?: (value: string) => bool
 }
 
 const errorText = (): string | null =>
-  document.querySelector('.dialog-validation-error')?.textContent ?? null
+  document.querySelector('.erf-field__error')?.textContent ?? null
 
 describe('PromptDialog default-value validation', () => {
   beforeEach(() => {

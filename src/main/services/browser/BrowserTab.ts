@@ -45,12 +45,13 @@ import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '..
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
-import { TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
+import { focusPlaceOf, TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 import type { LeaveOutcome } from './dialogs/leavePage'
 import { mainClock } from '../../utils/mainClock'
 import { TabFirstDocument } from './page/tabFirstDocument'
+import { trackDocumentAddress, type TabDocumentAddress } from './page/tabDocumentAddress'
 import { listenForLoadState } from './browserTabLoadState'
 import { FocusDropLog } from './page/focusDropLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
@@ -63,7 +64,7 @@ import type { TabCertificateState } from './site/browserCertificates'
 const ERR_ABORTED = -3
 
 /** The window a tab lives in: its content view holds the page view. */
-export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents'>
+export type TabHost = Pick<BrowserWindow, 'id' | 'isDestroyed' | 'isFocused' | 'getContentBounds' | 'contentView' | 'webContents' | 'on' | 'removeListener'>
 
 export type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 
@@ -126,6 +127,8 @@ export class BrowserTab {
   private committedUrl: string | null = null
   private pendingUrl: string | null = null
   private title = ''
+  /** The main frame's document address, in-page navigations aside: Add comment's key (#530 QG-7 S4). */
+  readonly documentAddress: TabDocumentAddress
   /** The page view in its window: shown, hidden, placed for the page mode (`page/TabViewFrame.ts`). */
   readonly viewFrame: TabViewFrame
   /** The width preset and device mode, the one owner of the page's size, scale and identity (#499, `page/PageDeviceMode.ts`). */
@@ -151,8 +154,9 @@ export class BrowserTab {
     this.contents = deps.view.webContents
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
+    this.documentAddress = trackDocumentAddress(this.contents)
     const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop })
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop, focusPlace: () => focusPlaceOf(deps.host, this.contents) })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,

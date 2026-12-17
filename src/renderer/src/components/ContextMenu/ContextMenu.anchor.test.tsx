@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * ContextMenu opened from a menu button (#451, the toolbar's "More actions"):
- * placed under the anchor with its inline-end edge on the anchor's, flipped
+ * placed under the anchor with its inline-end edge on the anchor's (a dropdown:
+ * its start edge, #530), flipped
  * toward the window's interior near an edge; opens on the last item for ↑; a
  * press on the anchor is not an outside click; focus returns to the anchor;
  * a checked item is a `menuitemcheckbox`.
@@ -84,6 +85,22 @@ describe('ContextMenu under an anchor', () => {
     const anchor = makeAnchor()
     render(<ContextMenu anchorElement={anchor} items={ITEMS} onClose={() => {}} />)
     expect(screen.getByRole('menu').style.left).toBe('20px')
+  })
+
+  it('#530: a dropdown opens under its button with the start edges aligned', () => {
+    anchorRect = { left: 300, top: 10, width: 36, height: 24 }
+    const anchor = makeAnchor()
+    render(<ContextMenu anchorElement={anchor} anchorAlign="start" items={ITEMS} onClose={() => {}} />)
+    const menu = screen.getByRole('menu')
+    expect(menu.style.left).toBe('300px')
+    expect(menu.style.top).toBe(`${34 + 2}px`)
+  })
+
+  it('#530: a start-aligned dropdown near the right edge is pulled back inside the window', () => {
+    anchorRect = { left: 900, top: 10, width: 36, height: 24 }
+    const anchor = makeAnchor()
+    render(<ContextMenu anchorElement={anchor} anchorAlign="start" items={ITEMS} onClose={() => {}} />)
+    expect(screen.getByRole('menu').style.left).toBe(`${1000 - MENU_W - 8}px`)
   })
 
   it('opens above the anchor when there is no room below', () => {

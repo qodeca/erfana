@@ -69,7 +69,7 @@ app.commandLine.appendSwitch('ignore-gpu-blocklist')
 
 **Why Needed**: added for Electron 33+ production builds; the code carries a TODO to re-test whether Electron 39 (Chromium 142) still needs them
 
-**BrowserWindow**: `experimentalFeatures: true` was once set alongside these switches and has since been removed (`src/main/index.ts` notes it is "not needed for current functionality"); the main window's `webPreferences` no longer enables it.
+**BrowserWindow**: `experimentalFeatures: true` was once set alongside these switches and has since been removed; the main window's `webPreferences` no longer enables it.
 
 ### 2. Enhanced WebGL Context Recovery
 

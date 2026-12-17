@@ -92,10 +92,15 @@ export class FakeInputContents extends EventEmitter {
     return { down, up }
   }
 
+  /** Electron's `sendInputEvent`: the event comes back through `before-mouse-event`, as a real one would (#530). */
+  sendInputEvent = vi.fn((input: { type: string; x: number; y: number; button: string }) => {
+    this.emit('before-mouse-event', fakeEvent(), input)
+  })
+
   /** Fire `before-mouse-event` and return the event. */
-  mouse(type: string, button?: 'left' | 'middle' | 'right'): FakeEvent {
+  mouse(type: string, button?: 'left' | 'middle' | 'right', at?: { x: number; y: number }): FakeEvent {
     const event = fakeEvent()
-    this.emit('before-mouse-event', event, button === undefined ? { type } : { type, button })
+    this.emit('before-mouse-event', event, { type, ...(button === undefined ? {} : { button }), ...(at ?? {}) })
     return event
   }
 

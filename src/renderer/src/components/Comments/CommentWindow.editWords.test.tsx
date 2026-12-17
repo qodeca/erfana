@@ -31,7 +31,6 @@ function setup(patch: Partial<CommentThreadView> = {}, answer: CommentSaveResult
     list: ready([fileView({ threads: [shown] })]),
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -148,7 +147,8 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
   it('024-AC-005 C-07 C-03 in Markdown the field is labelled with the target\'s noun from its place', async () => {
     const user = userEvent.setup()
     setup({ tag: 'table', classes: [], line: 5, runtime: { tag: 'td', path: 'tbody > tr:nth-of-type(2) > td:nth-of-type(3)' }, place: { kind: 'cell', row: 2, column: 3 } }, undefined, true)
-    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment on row 2, column 3')
+    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment thread')
+    expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('Row 2, column 3')
     await openEdit(user)
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE))
     expect(screen.getByLabelText(SELECTION_COPY.narrowLabel('row 2, column 3', 5))).toBeVisible()

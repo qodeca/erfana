@@ -21,7 +21,7 @@
  * through `elementLabel.ts`'s sanitising (S10).
  */
 import type { ElementNameInput } from '../../../../shared/browser/elementLabel'
-import { PICK_ANCESTOR, PICK_CHAIN } from '../cdp/cdpPickFunctions'
+import { PICK_ANCESTOR, PICK_CHAIN, PICK_SIBLING } from '../cdp/cdpPickFunctions'
 import { isRecord } from '../cdp/cdpTypes'
 import { mapBox, quadBounds, quadFrom, type Box } from './pickGeometry'
 import { numberField, stringField, type PickNode, type PickReader } from './pickCdp'
@@ -207,4 +207,17 @@ export async function readChain(reader: PickReader, frames: PickFrames, node: Pi
     frameOrigins: frameChain.map((f) => f.origin),
     connected: own.raw.connected
   }
+}
+
+/**
+ * The drawn element before (`forward` false) or after `node` at its level
+ * (`PICK_SIBLING`, #530 "Keys"), or null at that end. The handle stays in the
+ * pick object group until Select mode ends. Rejects when a read fails.
+ */
+export async function readSibling(reader: PickReader, node: PickNode, forward: boolean): Promise<PickNode | null> {
+  const objectId = await reader.callObject(node.sessionKey, await reader.resolve(node, 'isolated'), PICK_SIBLING, [forward])
+  if (objectId === null) return null
+  const described = await reader.call('DOM.describeNode', { objectId }, node.sessionKey)
+  const backendNodeId = isRecord(described) && isRecord(described.node) ? described.node.backendNodeId : undefined
+  return typeof backendNodeId === 'number' ? { sessionKey: node.sessionKey, backendNodeId, frameId: node.frameId } : null
 }

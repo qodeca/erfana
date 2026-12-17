@@ -21,6 +21,7 @@ import { test } from './fixtures/index'
 import * as fs from 'fs'
 import * as path from 'path'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
 import {
   ProjectTreePage,
@@ -87,7 +88,7 @@ test.describe('Directory watcher pipeline', () => {
         }
       })
 
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
 
       // Open project via IPC API (bypasses native dialog)
@@ -242,7 +243,7 @@ test.describe('Directory watcher pipeline', () => {
         }
       })
 
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
 

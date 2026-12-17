@@ -10,7 +10,7 @@
 import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createManualClock, type TestClock } from '../../../../shared/clock'
-import { PENDING_FOCUS_LIMIT_MS, TabPageFocus } from './TabPageFocus'
+import { PENDING_FOCUS_LIMIT_MS, TabPageFocus, type FocusPlace } from './TabPageFocus'
 
 let shown: boolean
 let pageFocused: boolean
@@ -22,9 +22,15 @@ let clock: TestClock
 const contents = { focus: vi.fn(), isFocused: () => pageFocused, isDestroyed: () => pageGone }
 const windowFocus = vi.fn()
 const windowEvents = new EventEmitter()
+/** The app window's own events (`focus`), apart from its page's. */
+const appEvents = new EventEmitter()
+/** Where the app's keyboard focus is (`focusPlaceOf`). */
+let place: FocusPlace
 const host = {
   isDestroyed: () => windowGone,
   isFocused: () => windowFocused,
+  on: (event: 'focus', listener: () => void) => appEvents.on(event, listener),
+  removeListener: (event: 'focus', listener: () => void) => appEvents.removeListener(event, listener),
   webContents: {
     focus: windowFocus,
     isDestroyed: () => windowGone,
@@ -41,13 +47,15 @@ const windowListeners = (): number =>
 beforeEach(() => {
   vi.clearAllMocks()
   windowEvents.removeAllListeners()
+  appEvents.removeAllListeners()
+  place = 'none'
   shown = false
   pageFocused = false
   pageGone = false
   windowGone = false
   windowFocused = true
   clock = createManualClock()
-  focus = new TabPageFocus({ contents, host, isShown: () => shown, clock, onDrop })
+  focus = new TabPageFocus({ contents, host, isShown: () => shown, clock, onDrop, focusPlace: () => place })
 })
 
 describe('TabPageFocus', () => {
@@ -61,9 +69,9 @@ describe('TabPageFocus', () => {
 
     it('warns when focus() ran on a shown page that still does not hold focus, naming whether the window does', () => {
       shown = true
-      windowFocused = false
       focus.request()
-      expect(onDrop).toHaveBeenCalledWith('warn', 'not-taken', { windowFocused: false })
+      expect(contents.focus).toHaveBeenCalledOnce()
+      expect(onDrop).toHaveBeenCalledWith('warn', 'not-taken', { windowFocused: true })
     })
 
     it('reports nothing when the page takes focus', () => {
@@ -225,5 +233,121 @@ describe('TabPageFocus', () => {
     windowGone = true
     focus.shownChanged(false)
     expect(windowFocus).toHaveBeenCalledTimes(1)
+  })
+
+  describe('only in the active window (#530 – a close never brings Erfana in front of another app)', () => {
+    beforeEach(() => {
+      shown = true
+      windowFocused = false
+    })
+
+    it('a request while the window is not the active one waits: no focus(), the window is not raised', () => {
+      focus.request()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(true)
+      expect(appEvents.listenerCount('focus')).toBe(1)
+    })
+
+    it('the window\'s focus fulfils it, once, and stops listening', () => {
+      focus.request()
+      windowFocused = true
+      appEvents.emit('focus')
+      appEvents.emit('focus')
+      expect(contents.focus).toHaveBeenCalledOnce()
+      expect(focus.waiting).toBe(false)
+      expect(appEvents.listenerCount('focus')).toBe(0)
+      expect(windowListeners()).toBe(0)
+    })
+
+    it('the page shown again while the window is still not the active one keeps it waiting', () => {
+      shown = false
+      focus.request()
+      shown = true
+      focus.shownChanged(true)
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(true)
+      windowFocused = true
+      appEvents.emit('focus')
+      expect(contents.focus).toHaveBeenCalledOnce()
+    })
+
+    it('the window\'s focus while the page is still covered waits on for the page', () => {
+      shown = false
+      focus.request()
+      windowFocused = true
+      appEvents.emit('focus')
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(true)
+      shown = true
+      focus.shownChanged(true)
+      expect(contents.focus).toHaveBeenCalledOnce()
+    })
+
+    it('a press in Erfana\'s window first drops it: the window\'s focus then focuses nothing', () => {
+      focus.request()
+      windowEvents.emit('before-mouse-event', {}, { type: 'mouseDown' })
+      windowFocused = true
+      appEvents.emit('focus')
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(false)
+    })
+
+    it('another page view holding focus when the window comes back: nothing is focused', () => {
+      focus.request()
+      windowFocused = true
+      place = 'another'
+      appEvents.emit('focus')
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(false)
+    })
+
+    it('the time limit still drops it, logged as the window never active – not as a detached page', () => {
+      focus.request()
+      clock.advance(PENDING_FOCUS_LIMIT_MS)
+      expect(focus.waiting).toBe(false)
+      expect(appEvents.listenerCount('focus')).toBe(0)
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith('info', 'window-inactive')
+    })
+
+    // `own` too: on macOS the app's focused contents can stay the window's own while another app is active.
+    it.each<FocusPlace>(['none', 'own', 'outside'])('a window that reads unfocused with focus %s waits', (where) => {
+      place = where
+      focus.request()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(true)
+    })
+  })
+
+  describe('never from another page view (#530 – a preview the user clicked as the menu closed)', () => {
+    it('a request while another page view holds focus does nothing and waits for nothing', () => {
+      shown = true
+      place = 'another'
+      focus.request()
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(false)
+    })
+
+    it('a waiting request whose page comes back after the user went to another page view focuses nothing', () => {
+      focus.request()
+      place = 'another'
+      shown = true
+      focus.shownChanged(true)
+      expect(contents.focus).not.toHaveBeenCalled()
+      expect(focus.waiting).toBe(false)
+    })
+
+    it('focus in a view taken off the window, or another window, does not stop it in the active window', () => {
+      shown = true
+      place = 'outside'
+      focus.request()
+      expect(contents.focus).toHaveBeenCalledOnce()
+    })
+
+    it('a request already waiting is dropped by a new one made while another view holds focus', () => {
+      focus.request()
+      place = 'another'
+      focus.request()
+      expect(focus.waiting).toBe(false)
+    })
   })
 })

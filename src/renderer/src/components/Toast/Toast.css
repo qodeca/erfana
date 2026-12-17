@@ -170,3 +170,14 @@
   outline: var(--border-width-thick) solid var(--color-border-focus);
   outline-offset: var(--space-1);
 }
+
+/*
+ * The stack drawn in the menu layer, above a live page (#530 D14, slice 12):
+ * this DOM copy stays in place for the live regions and the keyboard, but
+ * draws nothing – the layer's copy sits exactly over it. Keyboard focus inside
+ * it takes the stack back out of the layer (useToastLayer.ts), so a focused
+ * toast is always the visible one.
+ */
+.toast-container--layered {
+  opacity: 0;
+}

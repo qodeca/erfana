@@ -32,6 +32,7 @@
  */
 import type { DeviceProfileId } from '../../../../shared/browser/deviceProfiles'
 import type { RectLike } from '../../preview/previewBoundsClamp'
+import { windowViewStack } from '../../windowViews/WindowViewStack'
 import { placePageView, samePageMode, type PageMode, type PagePlacement, type PagePush, type PlacementFit } from './widthPresetLayout'
 
 /** The part of an Electron `View` the frame places. */
@@ -167,7 +168,8 @@ export class TabViewFrame {
     this.attached = false
     this.deps.onShown(false)
     const host = this.deps.host
-    if (!host.isDestroyed()) host.contentView.removeChildView(this.topView() as never)
+    // Through the window's view stack, which owns every page add and remove (#530 QG A5).
+    if (!host.isDestroyed()) windowViewStack(host).remove(this.topView())
     this.placementChanged()
   }
 
@@ -193,7 +195,8 @@ export class TabViewFrame {
     this.applyFit(placed.fit)
     if (movedFrom !== null && movedFrom !== placed.view.y) this.deps.onPageMoved()
     if (!this.attached) {
-      host.contentView.addChildView(this.topView() as never)
+      // The stack re-adds the menu layer after the page, so a layer is never under it (#530 QG A5).
+      windowViewStack(host).add(this.topView(), 'page')
       this.attached = true
       this.deps.onShown(true)
     }

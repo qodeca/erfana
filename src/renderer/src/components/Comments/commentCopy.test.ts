@@ -26,7 +26,6 @@ import {
   saveFailureCopy,
   saveShortcutAria,
   saveShortcutLabel,
-  threadsTitle,
   unavailableTooltip,
   unreadFilesText,
   writtenAnnouncement
@@ -158,11 +157,6 @@ describe('commentCopy', () => {
     expect(unreadFilesText(3)).toContain('3 files are missing here')
   })
 
-  // Changed expectation under 024-FR-006 A-02 (was the selector in the title: "Comment on button.cta").
-  it('titles a thread window by count, the target word in its {kind} slot', () => {
-    expect(threadsTitle('section', 1)).toBe('Comment on section')
-    expect(threadsTitle('section', 2)).toBe('Comments on section')
-  })
 
   it('words the delete confirmations', () => {
     expect(deleteThreadText(1)).toBe('Delete this conversation and its 1 reply?')

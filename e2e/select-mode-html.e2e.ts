@@ -4,7 +4,7 @@
  * Select mode in the HTML Preview (#507, #509; plan S8c, D7, D17, D18, D25,
  * D33; QG-4a F9; QG-4b M35; ac-map 509-1, 509-3).
  *
- * - **Ask… → Cancel**: the shared prompt dialog closes, native keyboard focus
+ * - **Ask → Cancel**: the shared prompt dialog closes, native keyboard focus
  *   goes back to the page (`focusState` – a DOM focus could not take it back
  *   from the native view), and the same element is still outlined – measured
  *   in the view's pixels, since the outline lives in a closed shadow root.
@@ -18,9 +18,10 @@
  *   pick carries its outer HTML; the units `htmlPreviewCapture.test.ts` and
  *   `html-preview-templates.test.ts` cover that branch.)
  *
- * "Not submitted" (the four templates' `autoExecute: false`) is pinned by
- * `previewPromptSend.test.ts` and `html-preview-templates.test.ts`: a stub
- * agent on a terminal line cannot tell a pasted line break from a submit.
+ * Submitting (the four templates' `autoExecute: true`; D33 retired by #530)
+ * is pinned by `html-preview-templates.test.ts`, the guarded send by
+ * `guardedPromptSend.test.ts`, and paste plus Enter end to end by
+ * `send-running-agent.e2e.ts`.
  *
  * Real Chromium, preload, main and renderer. Condition-based waits only.
  */
@@ -34,6 +35,7 @@ import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { bringAppToFront, focusState } from './pages/html-preview.focus'
 import { TerminalPage } from './pages/terminal.page'
 import { bannedPhrasesIn, htmlOutline, selectModeTab } from './pages/select-mode.page'
+import { CONTEXT_BOX_TEST_ID } from '../src/renderer/src/components/Dialog/dialogTestIds'
 
 const CORPUS = path.join(__dirname, 'fixtures', 'html-preview-corpus', 'comments')
 const corpus = (rel: string): string => fs.readFileSync(path.join(CORPUS, rel), 'utf-8')
@@ -105,7 +107,7 @@ async function startAgent(window: Page): Promise<TerminalPage> {
 }
 
 test.describe('#507 #509 Select mode in the HTML Preview', () => {
-  test('Ask… → Cancel: native focus is back on the page and the same element is still outlined (F9)', async ({
+  test('Ask → Cancel: native focus is back on the page and the same element is still outlined (F9)', async ({
     appWithTestProject,
     windowWithTestProject
   }) => {
@@ -119,12 +121,30 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
 
     await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await expect(tab.menu().getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask…', 'Change…', 'Prompt…'])
+    await expect(tab.menu().getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt'])
+    // #530 "HTML preview – accessible name: kind and name" (the page's words, passed through main).
+    await expect(tab.menu()).toHaveAccessibleName(/^Paragraph “For five people/)
     expect(await bannedPhrasesIn(page), 'the menu says no old mode name').toEqual([])
-    await tab.menu().getByRole('menuitem', { name: 'Ask…' }).click()
+    await tab.choose('Ask')
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('dialog', { name: 'Ask' })
     await expect(dialog).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
+    // #530 slice 6: the shared modal dialog, with the element in its context box (its kind and name, file and line –
+    // frame #dialog-change: `Button “Dark mode”`, never the code).
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+    const context = dialog.getByTestId(CONTEXT_BOX_TEST_ID)
+    await expect(context).toContainText(/Paragraph “For five people/)
+    await expect(context).not.toContainText('#team-copy')
+    await expect(context).toContainText(/index\.html, line \d+/)
+    // A main thumbnail, when there is one, is a PNG drawn as decoration only.
+    for (const picture of await context.locator('img').all()) {
+      await expect(picture).toHaveAttribute('src', /^data:image\/png;base64,/)
+      await expect(picture).toHaveAttribute('alt', '')
+    }
+    // QG A9: the window took the keyboard back from the page before the dialog opened – typing reaches the field
+    // with no click.
+    await page.keyboard.type('abc')
+    await expect(dialog.getByRole('textbox', { name: 'Your question' })).toHaveValue('abc')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
 
@@ -161,7 +181,7 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
 
     await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await tab.menu().getByRole('menuitem', { name: 'Explain' }).click()
+    await tab.choose('Explain')
     await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
 
     await expect
@@ -188,7 +208,7 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
 
     await clickElement(app, 'child-note', 'left', IN_CHILD)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await tab.menu().getByRole('menuitem', { name: 'Explain' }).click()
+    await tab.choose('Explain')
     await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
     await expect
       .poll(async () => (await terminal.readScreen()).lines.join('\n'), { timeout: PREVIEW_BUDGET_MS, message: 'the frame pick reached the terminal' })

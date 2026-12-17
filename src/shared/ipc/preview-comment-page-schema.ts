@@ -23,6 +23,7 @@ import { ELEMENT_TOKEN_PATTERN, utf8Length } from '../htmlComments'
 import { TAG_MAX_CHARS, codePointLength } from '../comments/format'
 import { SEL_CONTEXT_MAX_CHARS, SEL_EXACT_MAX_CHARS } from '../comments/anchorSel'
 import { DOM_PATH_PATTERN, PROMPT_FACTS_DOM_PATH_MAX_CHARS, PROMPT_FACTS_OUTER_HTML_MAX_CHARS } from '../comments/promptFacts'
+import { CommentElementLabelSchema } from './preview-comment-label-schema'
 
 /** Characters in a main-minted key: pin, frame, file, thread and block keys. */
 export const COMMENT_KEY_MAX_CHARS = 40
@@ -167,6 +168,8 @@ export const CommentPickSchema = z
     crossed: z.literal(true).optional(),
     /** A `menu` pick: the DOM path and outer HTML the HTML preview's prompts send (#509, M4). */
     promptFacts: CommentPromptFactsSchema.optional(),
+    /** A `menu` pick: the element's kind and name, `Button “Dark mode”` – page text, passed through for the menu and the dialog (#530). */
+    label: CommentElementLabelSchema.optional(),
     view: CommentPickViewSchema
   })
   .strict()
@@ -185,6 +188,7 @@ export const CommentPickSchema = z
   .refine(pick => pick.added === undefined || pick.say === 'showing', { message: 'only a showing step reaches an added element' })
   .refine(pick => pick.runtime === undefined || pick.token !== undefined, { message: 'a runtime element is described below a tokened ancestor' })
   .refine(pick => pick.promptFacts === undefined || pick.kind === 'menu', { message: 'only a menu pick carries prompt facts' })
+  .refine(pick => pick.label === undefined || pick.kind === 'menu', { message: 'only a menu pick carries a label' })
 export type CommentPick = z.infer<typeof CommentPickSchema>
 
 /** Why a frame's overlay gave up (the preload's `anchors.ts`). */

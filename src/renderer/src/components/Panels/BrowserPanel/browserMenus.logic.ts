@@ -119,13 +119,14 @@ export function pageMenuEntries(items: readonly ContextAction[]): PageMenuEntry[
 }
 
 /**
- * The link menu's header (OD-12): the link's host through the formatter; a
+ * The link menu's accessible name (OD-12; #530: a menu has no header, so the
+ * host line it drew became the name): the link's host through the formatter; a
  * non-web link is named by its scheme (*Link – non-web*).
  *
  * @param origin - The link's origin parts from main, or `null` for a menu without a link
- * @returns The header, or `undefined`
+ * @returns The name, or `undefined`
  */
-export function linkHeader(origin: OriginPartsPayload | null): string | undefined {
+export function linkMenuName(origin: OriginPartsPayload | null): string | undefined {
   if (origin === null) return undefined
   if (origin.kind === 'web') return hostText(origin)
   if (origin.kind === 'file') return 'Local file'

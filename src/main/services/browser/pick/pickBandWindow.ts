@@ -3,9 +3,10 @@
 /**
  * The native surface of the Select mode outline (`pickBand.ts`; ADR 0007
  * decision 6; issue #507): a borderless, transparent child window of the
- * page's window that holds {@link BAND_STRIP_COUNT} plain `View`s, one per
- * strip. The first view is created first, so it sits beneath the others: the
- * fill, drawn in a translucent `#aarrggbb` colour (`View.setBackgroundColor`
+ * page's window that holds {@link BAND_PIECE_COUNT} plain `View`s, one per
+ * strip – the hover outline's, the selected element's line and the "…" bubble
+ * (`pickBubble.ts`) – or piece of one where an open layer menu is cut out. The first view
+ * is created first, so it sits beneath the others: the fill, drawn in a translucent `#aarrggbb` colour (`View.setBackgroundColor`
  * takes one), then the four line strips over it, opaque. It has no
  * `webContents`, so no renderer process, no page and no script.
  *
@@ -29,7 +30,7 @@
  */
 import { BaseWindow, View } from 'electron'
 import type { Box } from './pickGeometry'
-import { BAND_STRIP_COUNT, type BandHostEvents, type BandStrip, type BandSurface } from './pickBand'
+import { BAND_PIECE_COUNT, type BandHostEvents, type BandStrip, type BandSurface } from './pickBand'
 import type { OutlineColours } from './pickOutlineColours'
 
 /** The window's colour where no strip is: fully transparent (`#AARRGGBB`). */
@@ -78,7 +79,7 @@ export function openBandWindow(parent: BaseWindow, events: BandHostEvents): Band
   window.setIgnoreMouseEvents(true)
   // Created in strip order: the first view (the fill) is beneath the line strips added after it.
   const views: View[] = []
-  for (let i = 0; i < BAND_STRIP_COUNT; i++) {
+  for (let i = 0; i < BAND_PIECE_COUNT; i++) {
     const view = new View()
     view.setVisible(false)
     window.contentView.addChildView(view)
@@ -108,7 +109,7 @@ export function openBandWindow(parent: BaseWindow, events: BandHostEvents): Band
       views.forEach((view, i) => {
         const strip = strips[i]
         // No fill colour (forced colours): the fill's view stays hidden.
-        const colour = strip === undefined ? null : colours[strip.tone]
+        const colour = strip === undefined ? null : (strip.colour ?? colours[strip.tone])
         if (strip === undefined || colour === null) return view.setVisible(false)
         view.setBackgroundColor(colour)
         view.setBounds(strip.rect)

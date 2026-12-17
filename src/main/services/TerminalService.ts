@@ -21,7 +21,7 @@ import {
   validateWindowsCwd
 } from './WindowsTerminalBootstrap'
 import { isWindowsLongPath } from './watcher/PlatformConfig'
-import { shellProcessNames } from './terminalForeground'
+import { bootstrapShellEnv, shellProcessNames } from './terminalForeground'
 import { TerminalForegroundReader, type ForegroundRead } from './terminalForegroundRead'
 import { killProcessTrees } from './terminalTreeKill'
 import type { LiveShell } from './conptyHostReaper'
@@ -122,6 +122,7 @@ interface TerminalInstance {
   shellNames: ReadonlySet<string> // Names the idle shell shows as; see terminalForeground.ts
   spawnedAtMs: number // When node-pty returned; opens the start-up window of terminalForegroundRead.ts
   inputSeen?: boolean // Set by the first typed write (not an escape sequence); closes that start-up window
+  lastOutputAtMs?: number // When the PTY last printed: the prompt send waits on it before Enter (terminal/promptSend.ts)
   exited: Promise<void> // Settles when node-pty reports the shell exit (#214)
   hasExited?: boolean // Set when node-pty reports the exit; the shell's pid may be reused after that (#296)
   killRequested?: boolean // A pty kill is under way or done; cleared again if it throws (#296)
@@ -526,8 +527,9 @@ export class TerminalService extends EventEmitter {
         // keeps its own (default $P$G) prompt.
         ...(shellKind === 'cmd' ? {} : { PROMPT: '%n %~ $ ' }),
         PS1: '%n %~ $ ',
-        // Disable macOS session restoration (prevents "Restored session" message)
-        SHELL_SESSIONS_DISABLE: '1'
+        // No macOS "Restored session" message; a SHELL main can name for the bootstrap's exec (terminalForeground.ts)
+        SHELL_SESSIONS_DISABLE: '1',
+        ...bootstrapShellEnv(shell, config.env?.SHELL ?? process.env.SHELL, osPlatform())
       }
 
       // Spawn PTY process with bootstrap script
@@ -588,11 +590,8 @@ export class TerminalService extends EventEmitter {
         webContentsId: webContentsId ?? -1,
         spawnedAtMs: spawnStartedAtMs,
         shellKind,
-        shellNames: shellProcessNames(
-          shell,
-          process.env.SHELL,
-          process.env.ERFANA_E2E_FAST_SHELL === '1'
-        ),
+        // The shell the bootstrap exec'd into: SHELL as the PTY got it (`bootstrapShellEnv`)
+        shellNames: shellProcessNames(shell, spawnEnv.SHELL, process.env.ERFANA_E2E_FAST_SHELL === '1'),
         exited
       }
 
@@ -720,6 +719,7 @@ export class TerminalService extends EventEmitter {
       // regressions.
       ptyProcess.onData((data: string) => {
         const term = this.terminals.get(terminalId)
+        if (term) term.lastOutputAtMs = Date.now()
         // Steady state, checked first so a flood builds no log strings per chunk
         if (
           term?.initializationComplete &&
@@ -838,16 +838,7 @@ export class TerminalService extends EventEmitter {
     if (terminal) {
       logger.info(`✅ Terminal ${terminalId} initialization complete (clear confirmed)`)
 
-      // Clear safety fallback timeout
-      if (terminal.clearFallbackTimeout) {
-        clearTimeout(terminal.clearFallbackTimeout)
-        terminal.clearFallbackTimeout = undefined
-      }
-      if (terminal.markerTimeout) {
-        clearTimeout(terminal.markerTimeout)
-        terminal.markerTimeout = undefined
-      }
-
+      this.clearHandshakeTimers(terminal)
       terminal.isClearing = false
       terminal.initializationComplete = true
       this.flushPendingOutput(terminal)
@@ -855,10 +846,7 @@ export class TerminalService extends EventEmitter {
       // cleared, release here so input is never held forever
       this.finishCmdPause(terminal)
 
-      // Note: We intentionally do NOT send a newline here
-      // Sending '\r' would cause the shell to flush its output buffer,
-      // which may still contain echoes from initialization commands
-      // The terminal will remain clean until the user first interacts with it
+      // No newline here: '\r' would flush init echoes; the screen stays clean until the user types
     }
   }
 
@@ -882,8 +870,7 @@ export class TerminalService extends EventEmitter {
     }
 
     try {
-      // Simple synchronous write - no callback needed
-      // The PTY will buffer and handle the write internally
+      // Synchronous: the PTY buffers the write itself
       terminal.ptyProcess.write(data)
       return true
     } catch (error) {
@@ -1089,6 +1076,10 @@ export class TerminalService extends EventEmitter {
   getForegroundAtSend(terminalId: string): Promise<ForegroundRead | null> {
     return this.foreground.readAtSend(terminalId)
   }
+
+  /** For the prompt send (terminal/promptSend.ts): when the PTY last printed, and whether the start-up window is open. */
+  lastOutputAt = (terminalId: string): number | undefined => this.terminals.get(terminalId)?.lastOutputAtMs
+  isStartingUp = (terminalId: string): boolean => this.foreground.startingUpFor(terminalId)
 
   /**
    * Get the OS pid of a terminal's PTY process.

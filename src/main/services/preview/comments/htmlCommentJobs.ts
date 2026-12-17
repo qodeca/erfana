@@ -5,10 +5,12 @@
  * (docs/designs/comments/html-preview-comments.md §19 R3-12; spec 024
  * architecture note 001 § 8 C22).
  *
- * Six jobs, each on bytes main read:
+ * Seven jobs, each on bytes main read:
  * - `instrument` – a served page's element tokens (`commentParseCore.ts`);
  * - `draft` and `pin` – a pick, and a pin click's blocks and draft from one
  *   parse (`commentDraftCore.ts`);
+ * - `pathDraft` – the built-in browser's pick, named by where its element
+ *   sits rather than by a token (`commentPathDraftCore.ts`, #530 slice 13);
  * - `excerpt` – a keyboard-picker step's first words (C-10, `commentWordsCore.ts`);
  * - `list` and `write` – the shared list and write (`commentListCore.ts`,
  *   `commentWriteCore.ts`) on an HTML parse.
@@ -30,6 +32,7 @@ import { rawTransferablesOf } from '../../comments/commentParseWorker'
 import { runWriteJob, type WriteJob } from '../../comments/commentWriteCore'
 import { runDraftJob, runPinJob, type DraftJob, type DraftJobResult, type PinJob, type PinJobResult } from './commentDraftCore'
 import { instrumentDocument, type InstrumentOutcome } from './commentParseCore'
+import { runPathDraftJob, type PathDraftJob, type PathDraftJobResult } from './commentPathDraftCore'
 import { runExcerptJob, type ExcerptJob, type ExcerptJobResult } from './commentWordsCore'
 
 /** Instrument a served page. */
@@ -44,7 +47,7 @@ export interface InstrumentJobResult {
 }
 
 /** The HTML jobs on a commented file. */
-export type HtmlFileJob = DraftJob | PinJob | ExcerptJob | ListJob | WriteJob | BulkWriteJob
+export type HtmlFileJob = DraftJob | PinJob | PathDraftJob | ExcerptJob | ListJob | WriteJob | BulkWriteJob
 
 /** Every HTML job. */
 export type HtmlCommentJob = InstrumentJob | HtmlFileJob
@@ -58,6 +61,7 @@ declare module '../../comments/commentFileJobs' {
     instrument: InstrumentJobResult
     draft: DraftJobResult
     pin: PinJobResult
+    pathDraft: PathDraftJobResult
     excerpt: ExcerptJobResult
   }
 }
@@ -76,6 +80,7 @@ export const htmlCommentJobTable: CommentJobTable<HtmlCommentJob, CommentDocumen
   },
   draft: { run: (bytes, job, env) => runDraftJob(documentOf(bytes, env.cache), job) },
   pin: { run: (bytes, job, env) => runPinJob(documentOf(bytes, env.cache), job) },
+  pathDraft: { run: (bytes, job, env) => runPathDraftJob(documentOf(bytes, env.cache), job) },
   excerpt: { run: (bytes, job, env) => runExcerptJob(documentOf(bytes, env.cache), job) },
   list: { run: (bytes, _job, env) => runListJob(documentOf(bytes, env.cache)) },
   write: {

@@ -3,7 +3,11 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { fromId, createFromBitmap, createFromBuffer, logger, getSwitchValue, openBandWindow, nativeTheme, getColor } = vi.hoisted(() => ({
+const { fromId, createFromBitmap, createFromBuffer, logger, getSwitchValue, openBandWindow, nativeTheme, getColor, labelHandler, commentHandler, labelSupport, openLabelWindow } = vi.hoisted(() => ({
+  labelHandler: vi.fn(),
+  commentHandler: vi.fn(),
+  labelSupport: { supported: true },
+  openLabelWindow: vi.fn(() => ({ show: vi.fn(), move: vi.fn(), hide: vi.fn(), destroy: vi.fn(), state: vi.fn() })),
   nativeTheme: { inForcedColorsMode: false },
   getColor: vi.fn((): string => '#0078d7ff'),
   createFromBuffer: vi.fn(),
@@ -16,13 +20,19 @@ const { fromId, createFromBitmap, createFromBuffer, logger, getSwitchValue, open
 vi.mock('electron', () => ({ app: { commandLine: { getSwitchValue } }, BrowserWindow: { fromId }, nativeImage: { createFromBitmap, createFromBuffer }, nativeTheme, systemPreferences: { getColor } }))
 vi.mock('./pickBandWindow', async (importOriginal) => ({ ...(await importOriginal<typeof import('./pickBandWindow')>()), openBandWindow }))
 vi.mock('../../LoggingService', () => ({ logger }))
+vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
 vi.mock('../../../ipc/browserTab/pick-handlers', () => ({ registerBrowserTabPickHandlers: vi.fn() }))
+vi.mock('../../../ipc/browserTab/label-handlers', () => ({ registerSelectLabelHandler: labelHandler }))
+vi.mock('../../../ipc/browserTab/comment-handlers', () => ({ registerBrowserTabCommentHandler: commentHandler }))
+vi.mock('../../menuLayer/menuLayerWindows', () => ({ labelOverPageSupported: () => labelSupport.supported, menuLayerOfWindow: () => null, findLayerOfWindow: () => null }))
+vi.mock('./pickLabelWindow', () => ({ openLabelWindow }))
+vi.mock('../../preview/comments/htmlCommentParseClient', () => ({ sharedHtmlCommentParseClient: () => ({ runJob: vi.fn() }) }))
 
 import { createManualClock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import type { BrowserTab } from '../BrowserTab'
 import { BrowserProjectTeardown } from '../browserProjectTeardown'
-import { bandOpener, decodePng, encodePng, forcedHighlight, installBrowserPicks, registerPickSession } from './pickAppSetup'
+import { bandOpener, decodePng, encodePng, forcedHighlight, installBrowserPicks, registerPickSession, selectLabelsForTests } from './pickAppSetup'
 import { FakePickCdp } from './__test-helpers__/fakePickCdp'
 
 function session() {
@@ -184,6 +194,76 @@ describe('pickAppSetup', () => {
       expect(getSwitchValue).toHaveBeenCalledWith('ozone-platform')
       getSwitchValue.mockReturnValue('x11')
       expect(bandOpener()).not.toBeNull()
+    })
+  })
+  describe('the app wiring: Select labels over the page and Add comment (#530 slices 12, 13)', () => {
+    afterEach(() => {
+      labelSupport.supported = true
+    })
+
+    function install(extra: Partial<Parameters<typeof installBrowserPicks>[0]> = {}) {
+      return installBrowserPicks({ clock: createManualClock(), tabs: () => ({ tabOf: () => null, inputFor: () => null }) as never, projectSession: session() as never, terminals: () => null, teardown: new BrowserProjectTeardown(), ...extra })
+    }
+
+    function labelTab(placement: { clip: { x: number; y: number; width: number; height: number } } | null) {
+      const watchPlacement = vi.fn(() => () => undefined)
+      const tab = { id: 'browser-tab-9', windowId: 5, contents: { once: vi.fn() }, viewFrame: { placement: () => placement, watchPlacement } } as unknown as BrowserTab
+      return { tab, watchPlacement }
+    }
+
+    it('registers the Select label and the comment channels, the comment one only with a display address', () => {
+      install()
+      expect(labelHandler).toHaveBeenCalledTimes(1)
+      expect(commentHandler).not.toHaveBeenCalled()
+      const setup = install({ displayAddress: () => null, commentAccess: null })
+      expect(commentHandler).toHaveBeenCalledWith(expect.objectContaining({ picks: setup.picks, comments: expect.anything() }))
+      expect(labelHandler.mock.calls.at(-1)?.[0].labels).toBe(selectLabelsForTests())
+    })
+
+    it('opens a label window over the tab’s live window, placed in the page area in screen DIP, and follows the page', () => {
+      install()
+      const host = { isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 50, width: 900, height: 700 }) }
+      fromId.mockReturnValue(host)
+      const { tab, watchPlacement } = labelTab({ clip: { x: 10, y: 40, width: 600, height: 400 } })
+      const labels = selectLabelsForTests()!
+      labels.set(tab, 'Select mode')
+      expect(fromId).toHaveBeenCalledWith(5)
+      expect(openLabelWindow).toHaveBeenCalledWith(host, expect.objectContaining({ closed: expect.any(Function) }))
+      expect(watchPlacement).toHaveBeenCalledTimes(1)
+      const surface = openLabelWindow.mock.results.at(-1)?.value as { show: ReturnType<typeof vi.fn> }
+      const area = surface.show.mock.calls[0][1] as () => unknown
+      expect(area()).toEqual({ x: 110, y: 90, width: 600, height: 400 })
+      // The window's own close forgets the tab.
+      ;(openLabelWindow.mock.calls.at(-1) as unknown as [unknown, { closed: () => void }])[1].closed()
+      expect(labels.has('browser-tab-9')).toBe(false)
+    })
+
+    it('has no page area while the page is out of its window or its window is gone', () => {
+      install()
+      fromId.mockReturnValue({ isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 1, height: 1 }) })
+      const outside = labelTab(null)
+      selectLabelsForTests()!.set(outside.tab, 'a')
+      const surface = openLabelWindow.mock.results.at(-1)?.value as { show: ReturnType<typeof vi.fn> }
+      expect((surface.show.mock.calls[0][1] as () => unknown)()).toBeNull()
+      fromId.mockReturnValue(null)
+      const placed = labelTab({ clip: { x: 0, y: 0, width: 1, height: 1 } })
+      fromId.mockReturnValueOnce({ isDestroyed: () => false })
+      selectLabelsForTests()!.set({ ...placed.tab, id: 'browser-tab-10' } as BrowserTab, 'b')
+      const next = openLabelWindow.mock.results.at(-1)?.value as { show: ReturnType<typeof vi.fn> }
+      expect((next.show.mock.calls[0][1] as () => unknown)()).toBeNull()
+    })
+
+    it('opens no label window where the label cannot be drawn over the page, or the tab’s window is gone', () => {
+      labelSupport.supported = false
+      install()
+      fromId.mockReturnValue({ isDestroyed: () => false })
+      selectLabelsForTests()!.set(labelTab(null).tab, 'a')
+      expect(openLabelWindow).not.toHaveBeenCalled()
+      labelSupport.supported = true
+      install()
+      fromId.mockReturnValue({ isDestroyed: () => true })
+      selectLabelsForTests()!.set(labelTab(null).tab, 'a')
+      expect(openLabelWindow).not.toHaveBeenCalled()
     })
   })
 })

@@ -408,6 +408,47 @@ describe('focus and the first-click rule', () => {
     expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
   })
 
+  it('#530 a page blur while the menu layer shows the Select menu over the live page is the keyboard moving to the menu: the menu and its capture stay', () => {
+    let layerMenu = false
+    input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => layerMenu })
+    loadAndFocus()
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    // The layer draws the menu and focuses it; the page stays in its window, live.
+    layerMenu = true
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    expect(onEffect).not.toHaveBeenCalledWith({ type: 'discardCapture' })
+    // Focus that really leaves the tab is still the renderer's to report, and still closes the menu.
+    input.reportToolbarFocus(false)
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('#530 with the page live in its window and no layer menu open, a page blur under the Select menu is focus leaving the tab: the menu and its capture go', () => {
+    input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => false })
+    loadAndFocus()
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('#530 an open layer menu with no pick surface open does not hold a page blur in the tab', () => {
+    input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => true })
+    loadAndFocus()
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state().focus).toBe('out')
+  })
+
   it('a page blur with no pick surface open, or with the page still in its window, is focus leaving the tab', () => {
     let inWindow = false
     input = make('darwin', { pageInWindow: () => inWindow })

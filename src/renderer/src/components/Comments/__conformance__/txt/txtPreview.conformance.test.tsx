@@ -131,7 +131,9 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     await user.click(paragraph(3))
     // #509 D17: the renderer host's click opens the Select menu; the window opens from Add comment.
     await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
-    const dialog = await screen.findByRole('dialog', { name: 'New comment on paragraph' })
+    // #530 slice 7: the dialog's title is the action; the context box names the target.
+    const dialog = await screen.findByRole('dialog', { name: 'Add comment' })
+    expect(within(dialog).getByTestId('dialog-context-box')).toHaveTextContent(/^Paragraph/)
     expect(within(dialog).getByText('notes.txt, line 3')).toBeVisible()
     await user.type(screen.getByTestId('comment-new-field'), 'Which Friday?')
     await user.click(screen.getByTestId('comment-save'))

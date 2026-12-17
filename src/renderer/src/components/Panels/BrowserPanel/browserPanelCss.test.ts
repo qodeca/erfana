@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The browser panel's CSS rules that jsdom cannot lay out or paint, read as
- * text (the `CommentDrawer.test.tsx` approach): the icon-only pick row, the
- * status bar's strip and its no-cut rule, the Select mode frame and
- * forced-colours repaints (spec 025 round-2 UI review; #508).
+ * text (the `CommentDrawer.test.tsx` approach): the icon-only second row and
+ * its equal gaps (#530 A19), the Select mode frame and forced-colours repaints
+ * (spec 025 round-2 UI review; #508). The status bar is gone (#530).
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest'
 const read = (file: string): string => readFileSync(resolve(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const PICK_ROW_CSS = read('PickRow.css')
 const STRIP_ROWS_CSS = read('StripRows.css')
-const STATUS_BAR_CSS = read('BrowserStatusBar.css')
+const CHROME_CSS = read('BrowserChrome.css')
+const PANEL_CSS = read('BrowserPanel.css')
 
 /** The bodies of every at-rule whose prelude is `prelude` (balanced braces). */
 function atRuleBodies(css: string, prelude: string): string[] {
@@ -65,14 +66,51 @@ function declarationsFor(css: string, selector: string): string {
 const decl = (body: string, property: string): string | null =>
   body.match(new RegExp(`(?:^|[;{\\s])${property}\\s*:\\s*([^;]+)`))?.[1].trim() ?? null
 
-describe('pick row: icons only (#508)', () => {
-  it('draws the Select mode toggle and the width preset as squares at the tool height, with no text to fold', () => {
-    for (const selector of ['.erf-brw-pickbtn', '.erf-brw-width']) {
-      const body = declarationsFor(PICK_ROW_CSS, selector)
-      expect(decl(body, 'width'), selector).toBe('var(--input-height-sm)')
-      expect(decl(body, 'height'), selector).toBe('var(--input-height-sm)')
-      expect(decl(body, 'padding'), selector).toBe('0')
-    }
+describe('second row: icons only (#508, #530)', () => {
+  it('draws the Select mode toggle as a square at the tool height, with no text to fold', () => {
+    const body = declarationsFor(PICK_ROW_CSS, '.erf-brw-pickbtn')
+    expect(decl(body, 'width')).toBe('var(--input-height-sm)')
+    expect(decl(body, 'height')).toBe('var(--input-height-sm)')
+    expect(decl(body, 'padding')).toBe('0')
+  })
+
+  it('#530 A19: a dropdown button widens its own box for its caret instead of a fixed square that eats the gap', () => {
+    const drop = declarationsFor(PICK_ROW_CSS, '.erf-brw-drop')
+    expect(decl(drop, 'width')).toBeNull()
+    expect(decl(drop, 'min-inline-size')).toBe('var(--input-height-sm)')
+    expect(decl(drop, 'height')).toBe('var(--input-height-sm)')
+    expect(decl(drop, 'padding')).toBe('0 var(--space-2)')
+    expect(decl(declarationsFor(PICK_ROW_CSS, ".erf-brw-drop[aria-expanded='true']"), 'background')).toBe('var(--color-bg-active)')
+    expect(PICK_ROW_CSS).not.toContain('.erf-brw-width {')
+  })
+
+  it('#530 A19: one --space-2 gap between every pair – the row, the zoom trio inside, and a separator centred in its gap', () => {
+    expect(decl(declarationsFor(PICK_ROW_CSS, '.erf-brw-pick__bar'), '--erf-toolbar-overflow-gap')).toBe('var(--space-2)')
+    expect(decl(declarationsFor(PICK_ROW_CSS, '.erf-brw-zoom'), 'gap')).toBe('var(--space-2)')
+    const percent = declarationsFor(PICK_ROW_CSS, '.erf-brw-zoom__pct')
+    expect(decl(percent, 'margin')).toBeNull()
+    expect(decl(percent, 'font-variant-numeric')).toBe('tabular-nums')
+    expect(decl(declarationsFor(PICK_ROW_CSS, ".erf-brw-zoom__pct[aria-disabled='true']"), 'color')).toBe('var(--color-text-tertiary)')
+  })
+
+  it('#530 UAT 4: keeps no in-row tooltip strip, no More, no status bar and no fold steps', () => {
+    for (const gone of ['.erf-brw-tip', '.erf-brw-spacer']) expect(PICK_ROW_CSS, gone).not.toContain(gone)
+    expect(CHROME_CSS).not.toContain('.erf-brw-tool--more')
+    expect(PANEL_CSS).not.toContain('data-fold')
+    for (const css of [PICK_ROW_CSS, CHROME_CSS, PANEL_CSS]) expect(css).not.toContain('erf-status-bar')
+  })
+
+  it('#448 #530: a narrow tab keeps the registrable domain whole – the badge word goes and the address margins shrink', () => {
+    const query = PANEL_CSS.match(/@container erf-brw-nav \(max-width: (\d+)px\) \{([\s\S]*?)\n\}/)
+    expect(query, 'the narrow-tab container query').not.toBeNull()
+    // Below the design's narrow frame (400px), where the word is still drawn.
+    expect(Number(query?.[1])).toBeLessThan(400)
+    expect(decl(declarationsFor(query?.[2] ?? '', '.erf-brw-address__badge-word'), 'display')).toBe('none')
+    expect(decl(declarationsFor(query?.[2] ?? '', '.erf-brw-address'), 'margin-inline')).toBe('var(--space-2)')
+    expect(decl(declarationsFor(PANEL_CSS, '.erf-brw-nav'), 'container')).toBe('erf-brw-nav / inline-size')
+  })
+
+  it('has nothing left that folds by width: no container query, status slot, banner, tag or label', () => {
     // Nothing in the row folds by width any more: no container query, no status slot, banner, tag or label.
     expect(PICK_ROW_CSS).not.toContain('@container')
     for (const gone of ['.erf-brw-status', '.erf-brw-banner-line', '.erf-brw-tag', '.erf-brw-pickbtn__label', '.erf-brw-width__label', '.erf-brw-width__scale', '.erf-brw-width__note']) {
@@ -95,67 +133,20 @@ describe('width preset: the landscape icon (#499 addition)', () => {
   })
 })
 
-describe('Select mode page frame (plan D21, Element picker card .erf-select-frame)', () => {
-  it('is a dashed violet-active edge, dotted while focus is outside the tab – never the solid focus ring', () => {
+describe('Select mode page frame (#530: one look in all three tabs)', () => {
+  it('is a solid violet-active line in every state – no dashed or dotted form, never the lime of old', () => {
     const on = declarationsFor(PICK_ROW_CSS, '.erf-brw-frame--pick')
     expect(decl(on, 'border-color')).toBe('var(--color-brand-violet-active)')
-    expect(decl(on, 'border-style')).toBe('dashed')
+    expect(decl(on, 'border-style')).toBe('solid')
     expect(decl(on, 'cursor')).toBeNull()
-    const away = declarationsFor(PICK_ROW_CSS, '.erf-brw-frame--pick-away')
-    expect(decl(away, 'border-color')).toBe('var(--color-brand-violet-active)')
-    expect(decl(away, 'border-style')).toBe('dotted')
-    // No lime left in the frame.
-    expect(on + away).not.toContain('--color-accent-secondary')
+    expect(PICK_ROW_CSS).not.toContain('.erf-brw-frame--pick-away')
+    expect(PICK_ROW_CSS).not.toMatch(/border-style:\s*(dashed|dotted)/)
+    expect(on).not.toContain('--color-accent-secondary')
   })
 
-  it('keeps its dash or dot in Highlight under forced colours', () => {
+  it('keeps its line in Highlight under forced colours', () => {
     const forced = atRuleBodies(PICK_ROW_CSS, '@media (forced-colors: active)').join('\n')
     expect(decl(declarationsFor(forced, '.erf-brw-frame--pick'), 'border-color')).toBe('Highlight')
-    expect(decl(declarationsFor(forced, '.erf-brw-frame--pick-away'), 'border-color')).toBe('Highlight')
-  })
-})
-
-describe('status bar (#508, Status bar card)', () => {
-  it('is the card\'s strip: --header-height, --text-sm, the tertiary surface and a top rule', () => {
-    const bar = declarationsFor(STATUS_BAR_CSS, '.erf-status-bar')
-    expect(decl(bar, 'block-size')).toBe('var(--header-height)')
-    expect(decl(bar, 'font-size')).toBe('var(--text-sm)')
-    expect(decl(bar, 'background')).toBe('var(--color-bg-tertiary)')
-    expect(decl(bar, 'border-block-start')).toBe('var(--border-width) solid var(--color-border-default)')
-    expect(decl(bar, 'color')).toBe('var(--color-text-tertiary)')
-    expect(decl(bar, 'white-space')).toBe('nowrap')
-    expect(decl(bar, 'flex')).toBe('0 0 auto')
-  })
-
-  it('never cuts a word: every item is nowrap and never shrinks, and no rule ellipsises', () => {
-    const item = declarationsFor(STATUS_BAR_CSS, '.erf-brw-statusbar__item')
-    expect(decl(item, 'white-space')).toBe('nowrap')
-    expect(decl(item, 'flex')).toBe('none')
-    for (const selector of ['.erf-status-bar__lead', '.erf-status-bar__values', '.erf-status-bar__value', '.erf-brw-statusbar__button', '.erf-brw-statusbar__cluster']) {
-      expect(decl(declarationsFor(STATUS_BAR_CSS, selector), 'flex'), selector).toBe('none')
-    }
-    expect(STATUS_BAR_CSS).not.toContain('text-overflow')
-    expect(decl(declarationsFor(STATUS_BAR_CSS, '.erf-brw-statusbar'), 'overflow')).toBe('hidden')
-  })
-
-  it('takes its narrow steps by measuring, not by a fixed width: no container query and no width breakpoint', () => {
-    expect(STATUS_BAR_CSS).not.toContain('@container')
-    expect(STATUS_BAR_CSS).not.toMatch(/@media[^{]*width/)
-  })
-
-  it('draws its buttons at the 24px target floor with the focus ring', () => {
-    const button = declarationsFor(STATUS_BAR_CSS, '.erf-brw-statusbar__button')
-    expect(decl(button, 'block-size')).toBe('var(--btn-height-sm)')
-    expect(decl(button, 'min-inline-size')).toBe('var(--btn-height-sm)')
-    expect(decl(declarationsFor(STATUS_BAR_CSS, '.erf-brw-statusbar__button:focus-visible'), 'outline')).toBe(
-      'var(--border-width-thick) solid var(--color-border-focus)'
-    )
-  })
-
-  it('reads the hover label left to right in the mono face', () => {
-    const hover = declarationsFor(STATUS_BAR_CSS, '.erf-brw-statusbar__item--hover')
-    expect(decl(hover, 'font-family')).toBe('var(--font-mono)')
-    expect(decl(hover, 'direction')).toBe('ltr')
   })
 })
 

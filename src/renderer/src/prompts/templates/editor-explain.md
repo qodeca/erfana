@@ -3,10 +3,10 @@ id: editor-explain
 area: code-editor
 subArea: context-menu
 name: Explain
-icon: maximize2
+icon: lightbulb
 targetPanel: terminal
 autoExecute: true
-order: 0
+order: 1
 enabled: true
 ---
 <context>

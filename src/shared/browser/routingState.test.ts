@@ -6,6 +6,7 @@ import {
   INITIAL_ROUTING_STATE,
   PAGE_CHANGED_NOTICE,
   STATUS_NOTES,
+  pressConfirms,
   reduceRouting,
   routingMode,
   type RoutingEvent,
@@ -88,7 +89,8 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
       expect(r.state.capturing).toBe(false)
     }
     expect(run(shifted, { type: 'enter', now: 5500 }).effects).toEqual([{ type: 'startCapture' }])
-    expect(STATUS_NOTES.pageMoved).toEqual({ text: 'The page moved – click again', ms: 2000 })
+    // #530: every note shows 4 s in the violet label.
+    expect(STATUS_NOTES.pageMoved).toEqual({ text: 'The page moved – click again', ms: 4000 })
   })
 
   it('025-AC-062 first click after focus returns from outside only focuses the page', () => {
@@ -241,13 +243,34 @@ describe('capture and send (025-FR-028, 025-FR-053)', () => {
   })
 
   it('sent keeps Select mode on and unfreezes, without discarding the sent capture (#509, plan D24)', () => {
-    const r = run(withDialog, { type: 'sent' })
+    const r = run(withDialog, { type: 'sent', now: 1000, doubleClickMs: 500 })
     expect(r.state).toMatchObject({ pick: true, surface: 'none', frozen: false, highlighted: false, focus: 'page' })
     expect(r.effects).toEqual([{ type: 'unfreeze' }])
     expect(r.effects.some((e) => e.type === 'discardCapture' || e.type === 'pickMode')).toBe(false)
     expect(routingMode(r.state)).toBe('pick')
     // From the menu, not frozen: nothing to resume, mode still on.
-    expect(run(withMenu, { type: 'sent' })).toMatchObject({ state: { pick: true, surface: 'none' }, effects: [] })
+    expect(run(withMenu, { type: 'sent', now: 1000, doubleClickMs: 500 })).toMatchObject({ state: { pick: true, surface: 'none' }, effects: [] })
+  })
+
+  it('a key confirm within the double-press interval after a send, nothing outlined since, is the rest of that press: dropped, silently (025-FR-049, 025-FR-060)', () => {
+    const sent = run(withMenu, { type: 'sent', now: 1000, doubleClickMs: 500 }).state
+    expect(sent.ignoreKeyConfirmsUntil).toBe(1500)
+    for (const event of [{ type: 'enter', now: 1499 }, { type: 'pickShortcut', now: 1200 }] as const) {
+      const stray = run(sent, event)
+      expect(stray.effects).toEqual([])
+      expect(stray.state).toEqual(sent)
+    }
+    // Past the interval a key confirms again (nothing outlined: main seeds the start target first).
+    expect(run(sent, { type: 'enter', now: 1500 }).effects).toEqual([{ type: 'seedThenConfirm' }])
+  })
+
+  it('a new outline right after a send ends that interval: a deliberate pick confirms at once', () => {
+    const sent = run(withMenu, { type: 'sent', now: 1000, doubleClickMs: 500 }).state
+    const hovered = run(sent, { type: 'hover', element: true }).state
+    expect(hovered.ignoreKeyConfirmsUntil).toBe(0)
+    expect(run(hovered, { type: 'enter', now: 1100 }).effects).toEqual([{ type: 'startCapture' }])
+    // The pointer leaving every element keeps it.
+    expect(run(sent, { type: 'hover', element: false }).state.ignoreKeyConfirmsUntil).toBe(1500)
   })
 
   it('words the notes and the page-changed notice in Select mode terms', () => {
@@ -275,5 +298,75 @@ describe('frozen page under the menu (025-FR-065 "Page paused")', () => {
     expect(esc.state).toMatchObject({ frozen: false, surface: 'none', pick: true, focus: 'page' })
     expect(esc.effects).toContainEqual({ type: 'unfreeze' })
     expect(routingMode(esc.state)).toBe('pick')
+  })
+})
+
+describe('pressConfirms (#530 "Click and selection": the press main holds)', () => {
+  it('is true exactly where a page click would confirm a pick', () => {
+    expect(pressConfirms(picking, 2000)).toBe(true)
+    expect(run(picking, { type: 'pageClick', now: 2000, doubleClickMs: DBL }).effects).toContainEqual({ type: 'startCapture' })
+  })
+
+  it('is false browsing, with a menu or dialog open, with focus outside the tab, or under the first-click rule', () => {
+    expect(pressConfirms(browsing, 2000)).toBe(false)
+    expect(pressConfirms(withMenu, 2000)).toBe(false)
+    expect(pressConfirms(withDialog, 2000)).toBe(false)
+    expect(pressConfirms(run(picking, { type: 'focusOut' }).state, 2000)).toBe(false)
+    expect(pressConfirms(run(picking, { type: 'focusOut' }, { type: 'focusPage', from: 'outside' }).state, 2000)).toBe(false)
+  })
+
+  it('is false inside the click guard, the double-click window and while a capture is taken', () => {
+    expect(pressConfirms(run(picking, { type: 'rowShift', now: 2000, pointerOverPage: true }).state, 2100)).toBe(false)
+    const clicked = run(picking, { type: 'pageClick', now: 2000, doubleClickMs: DBL }).state
+    expect(pressConfirms(clicked, 2100)).toBe(false)
+    expect(pressConfirms({ ...clicked, capturing: false }, 2100)).toBe(false)
+    expect(pressConfirms({ ...clicked, capturing: false }, 2000 + DBL)).toBe(true)
+  })
+
+  it('is true with focus in the toolbar: a click on the page confirms from there too', () => {
+    expect(pressConfirms(run(picking, { type: 'focusToolbar' }).state, 2000)).toBe(true)
+  })
+})
+
+describe('a click selects, the bubble opens the menu (owner decisions 2026-12-16)', () => {
+  it('a page click with `select` only selects: no capture starts and no double-click window opens', () => {
+    const clicked = run(picking, { type: 'pageClick', now: 2000, doubleClickMs: DBL, select: true })
+    expect(clicked.effects).toEqual([{ type: 'select' }])
+    expect(clicked.state.capturing).toBe(false)
+    expect(pressConfirms(clicked.state, 2001)).toBe(true)
+  })
+
+  it('a page click with `select` keeps the first-click rule and the click guard', () => {
+    const back = run(picking, { type: 'focusOut' }, { type: 'focusPage', from: 'outside' }).state
+    expect(run(back, { type: 'pageClick', now: 2000, doubleClickMs: DBL, select: true }).effects).toEqual([])
+    const shifted = run(picking, { type: 'rowShift', now: 2000, pointerOverPage: true }).state
+    expect(run(shifted, { type: 'pageClick', now: 2100, doubleClickMs: DBL, select: true }).effects).toEqual([{ type: 'note', note: 'pageMoved' }])
+  })
+
+  it('Enter with `select` selects the outlined element, and seeds the keyboard start target with none outlined', () => {
+    expect(run(picking, { type: 'enter', now: 2000, select: true }).effects).toEqual([{ type: 'select' }])
+    const none = run(picking, { type: 'hover', element: false }).state
+    expect(run(none, { type: 'enter', now: 2000, select: true }).effects).toEqual([{ type: 'seedThenConfirm' }])
+  })
+
+  it('openMenu starts the capture for what is selected; a bubble click opens the double-click window', () => {
+    const byKey = run(picking, { type: 'openMenu', now: 2000 })
+    expect(byKey.effects).toEqual([{ type: 'startCapture', forSelected: true }])
+    expect(byKey.state.capturing).toBe(true)
+    const byBubble = run(run(picking, { type: 'focusToolbar' }).state, { type: 'openMenu', now: 2000, doubleClickMs: DBL })
+    expect(byBubble.effects).toEqual([{ type: 'startCapture', forSelected: true }])
+    expect(byBubble.state).toMatchObject({ focus: 'page', capturing: true, ignoreClicksUntil: 2000 + DBL })
+  })
+
+  it('openMenu keeps the guards: the after-send double press, the click guard, a capture or a menu already there', () => {
+    const sent = run(withMenu, { type: 'sent', now: 2000, doubleClickMs: DBL }).state
+    expect(run(sent, { type: 'openMenu', now: 2100 }).effects).toEqual([])
+    expect(run(sent, { type: 'openMenu', now: 2000 + DBL }).effects).toEqual([{ type: 'startCapture', forSelected: true }])
+    const shifted = run(picking, { type: 'rowShift', now: 2000, pointerOverPage: true }).state
+    expect(run(shifted, { type: 'openMenu', now: 2100, doubleClickMs: DBL }).effects).toEqual([{ type: 'note', note: 'pageMoved' }])
+    expect(run(shifted, { type: 'openMenu', now: 2100 }).effects).toEqual([{ type: 'note', note: 'pageMoved' }])
+    expect(run(withMenu, { type: 'openMenu', now: 3000 }).effects).toEqual([])
+    expect(run({ ...picking, capturing: true }, { type: 'openMenu', now: 3000 }).effects).toEqual([])
+    expect(run(browsing, { type: 'openMenu', now: 3000 }).effects).toEqual([])
   })
 })

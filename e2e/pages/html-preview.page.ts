@@ -52,6 +52,11 @@ export class HtmlPreviewPage {
     private readonly app: ElectronApplication
   ) {}
 
+  /** The app this preview is in. */
+  get electronApp(): ElectronApplication {
+    return this.app
+  }
+
   // ---------------------------------------------------------------------------
   // Opening
   // ---------------------------------------------------------------------------

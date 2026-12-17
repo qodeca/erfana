@@ -59,6 +59,36 @@ export const TerminalWriteRequestSchema = z.object({
 })
 export type TerminalWriteRequest = z.infer<typeof TerminalWriteRequestSchema>
 
+/**
+ * `terminal:sendPrompt` (#530 slice 4, QG A13): main reads the foreground,
+ * applies the one guard rule (a bare shell or no terminal refuses), writes one
+ * bracketed paste and, with `submit`, Enter once the paste is taken and the
+ * same program is still in front. Strict: the renderer names neither the
+ * foreground nor the paste markers.
+ */
+export const SendPromptRequestSchema = z
+  .object({
+    terminalId: TerminalIdSchema,
+    text: z.string().min(1).max(TERMINAL_WRITE_MAX_CHARS),
+    submit: z.boolean()
+  })
+  .strict()
+export type SendPromptRequest = z.infer<typeof SendPromptRequestSchema>
+
+/**
+ * How a prompt send ended: `sent`; `pastedEnterFailed` (the text is in the
+ * terminal, Enter did not go – never "not sent"); `refusedShell` and
+ * `noTerminal` (nothing written); `failed` (nothing written, or the request
+ * was refused). `process` is the foreground main read, when it named one.
+ */
+export const SendPromptOutcomeSchema = z.enum(['sent', 'pastedEnterFailed', 'refusedShell', 'noTerminal', 'failed'])
+export type SendPromptOutcome = z.infer<typeof SendPromptOutcomeSchema>
+
+export const SendPromptResponseSchema = z
+  .object({ outcome: SendPromptOutcomeSchema, process: z.string().nullable() })
+  .strict()
+export type SendPromptResponse = z.infer<typeof SendPromptResponseSchema>
+
 export const TerminalResizeRequestSchema = z.object({
   terminalId: TerminalIdSchema,
   cols: dimension,
@@ -167,6 +197,8 @@ export interface TerminalBridge {
   /** The response carries `shellKind`, so pasted paths can be quoted for the right shell. */
   create(config: TerminalCreateRequest): Promise<TerminalCreateResponse>
   write(terminalId: string, data: string): Promise<TerminalAckResponse>
+  /** Type a prompt through main's guard, paste and Enter (`terminal:sendPrompt`); never a plain write. */
+  sendPrompt(request: SendPromptRequest): Promise<SendPromptResponse>
   /** Fire-and-forget. */
   resize(terminalId: string, cols: number, rows: number): void
   kill(terminalId: string): Promise<TerminalAckResponse>

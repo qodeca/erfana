@@ -2,6 +2,8 @@
 
 > **Amended by #507/#509 (Select mode).** Comment mode is now **Select mode**, one mode with the built-in browser's pick mode, turned on with Cmd/Ctrl+E (Cmd/Ctrl+Alt+M kept for one release). In the mode, a click, Enter, Shift+F10 or the Menu key opens the **Select menu** for the outlined target instead of the new-comment window: the comment items first ("Add comment", or "Open thread" first on commented words), then the prompt items – in Markdown the editor's prompts, in HTML Explain, Ask…, Change… and Prompt…. This reverses R-13 (comments-v2): the menu in the mode now holds prompts too. The mode label reads "Select mode · {label}, line {n} · Esc to leave" and follows focus ("Esc closes the menu" in the menu). Rows below that say "comment mode" describe the same mode under its old name; the cells for the mode with the pointer still apply, except that a click now opens the menu.
 
+> **Amended by #530 (Select mode UAT, owner decisions of 2026-12-13/14).** Comment and prompt actions live in **one** place, Select mode. Outside the mode a right-click in either preview shows the **basic menu** – **Copy** and **Select all**, nothing else (A6, `ContextMenu/basicPreviewMenu.ts`) – so the "mode off" rows below (M-01, M-02, M-05, M-06, M-11, M-12, M-15, M-16, M-18, M-19) no longer have comment or prompt items, and the Comment button outside the mode is gone. In the mode the **Select menu** has one order in every tab (`Comments/overlay/selectMenuItems.ts`): **Open thread** when the picked words already carry a comment, **Add comment** – the one comment item, which comments on the selection when words are selected (T14), so "Comment on selection" and "Comment on the whole …" are no longer separate items – a separator, then Explain, Ask, Change, Prompt and the tab's own (Visualize). No item ends in "…". An **Add comment** that cannot be saved (frontmatter, no target, comments unavailable) stays in its slot, greyed out, **with no reason line** – the owner's rule of 2026-12-14, a recorded exception on the Menu card. The comment opens in the centred comment dialog, not a window beside the target.
+
 Approved by the owner on 2026-10-29 (pre-approval given in the session that built spec 024; recorded per the owner's instruction). See [approvals.md](approvals.md).
 
 Requirement: 024-FR-027 (a), with 024-FR-004, 024-FR-006, 024-FR-019 (OD-01) and 024-NFR-006. Acceptance: 024-AC-035 – the overlay tests assert every cell, in both previews.
@@ -23,10 +25,10 @@ Requirement: 024-FR-027 (a), with 024-FR-004, 024-FR-006, 024-FR-019 (OD-01) and
 
 | # | Preview | Mode | Selected | File | Items, in order |
 |---|---|---|---|---|---|
-| M-01 | HTML | off | no | writable | 1. **Comment on section** – opens the new-comment window on the target in one step (A-01) |
-| M-02 | HTML | off | yes | writable | 1. **Comment on selection** · 2. **Comment on the whole section** |
+| M-01 | HTML | off | no | writable | ~~1. **Comment on section** – opens the new-comment window on the target in one step (A-01)~~ *Since #530: the basic menu, **Copy** (disabled) and **Select all**; comment in Select mode (M-03).* |
+| M-02 | HTML | off | yes | writable | ~~1. **Comment on selection** · 2. **Comment on the whole section**~~ *Since #530: the basic menu, **Copy** and **Select all**.* |
 | M-03 | HTML | on | no | writable | 1. **Add comment** – on the picked element |
-| M-04 | HTML | on | yes | writable | 1. **Comment on selection** · 2. **Comment on the whole section** |
+| M-04 | HTML | on | yes | writable | ~~1. **Comment on selection** · 2. **Comment on the whole section**~~ *Since #530: the Select menu – **Open thread** (when the words carry a comment), **Add comment** on the selection ─ Explain, Ask, Change, Prompt.* |
 | M-05 | HTML | off | no | read-only | 1. **Comment on section** – disabled, reason |
 | M-06 | HTML | off | yes | read-only | 1. **Comment on selection** – disabled, reason · 2. **Comment on the whole section** – disabled, reason |
 | M-07 | HTML | on | any | read-only | Not reachable: comment mode is unavailable while no new comment can be written (§ 2) |

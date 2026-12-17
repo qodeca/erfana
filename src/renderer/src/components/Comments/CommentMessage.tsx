@@ -5,7 +5,7 @@
  * (docs/designs/comments/html-preview-comments.md §7.7, §10.4; R-004, R-017;
  * docs/designs/comments/html-comments/window.html "A thread").
  *
- * - Every message has the same `…` menu – Edit, Copy text, Delete… – because anyone may
+ * - Every message has the same `…` menu – Edit, Copy text, Delete – because anyone may
  *   edit or delete any comment (decision 31). Nothing implies an author is
  *   verified: no badge, no avatar (threat S19).
  * - The author's name is shown; the email sits in the name's tooltip and the

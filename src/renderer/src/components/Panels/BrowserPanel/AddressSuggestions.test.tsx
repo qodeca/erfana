@@ -21,11 +21,21 @@ describe('useAddressSuggestions (025-FR-063)', () => {
     logger.warn.mockReset()
   })
 
-  it('asks nothing for blank or idle text', () => {
-    const { result, rerender } = renderHook(({ text }) => useAddressSuggestions({ text }), { initialProps: { text: null as string | null } })
+  it('asks nothing for idle text', () => {
+    const { result } = renderHook(({ text }) => useAddressSuggestions({ text }), { initialProps: { text: null as string | null } })
     expect(result.current).toEqual([])
-    rerender({ text: '  ' })
     expect(gateway.suggest).not.toHaveBeenCalled()
+  })
+
+  it('lists the most recent addresses for blank text, without a search row', async () => {
+    gateway.suggest.mockResolvedValueOnce({ rows: [{ url: 'https://new.test/' }, { url: 'https://old.test/' }] })
+    const { result } = renderHook(() => useAddressSuggestions({ text: '  ' }))
+    await flush()
+    expect(gateway.suggest).toHaveBeenCalledWith('')
+    expect(result.current).toEqual([
+      { kind: 'history', url: 'https://new.test/' },
+      { kind: 'history', url: 'https://old.test/' }
+    ])
   })
 
   it('shows main history rows for the typed text, and drops an older answer', async () => {
@@ -102,6 +112,27 @@ describe('useAddressSuggestions (025-FR-063)', () => {
 })
 
 describe('AddressSuggestions', () => {
+  it('makes the row under a moving pointer the active one, once', () => {
+    const onHover = vi.fn()
+    render(
+      <AddressSuggestions
+        id="list"
+        options={[
+          { kind: 'history', url: 'https://a.test/' },
+          { kind: 'history', url: 'https://b.test/' }
+        ]}
+        active={1}
+        onChoose={vi.fn()}
+        onHover={onHover}
+      />
+    )
+    const rows = screen.getAllByRole('option')
+    fireEvent.mouseMove(rows[1])
+    expect(onHover).not.toHaveBeenCalled()
+    fireEvent.mouseMove(rows[0])
+    expect(onHover).toHaveBeenCalledWith(0)
+  })
+
   it('draws nothing without rows', () => {
     const { container } = render(<AddressSuggestions id="list" options={[]} active={-1} onChoose={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()

@@ -10,6 +10,9 @@ import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../errors'
 import { PREVIEW_LIMITS } from '../preview-limits'
 import { PreviewChannels, PreviewEvents } from './preview-channels'
+import { COMMENT_THUMBNAIL_MAX_BYTES, COMMENT_THUMBNAIL_PREFIX, CommentThumbnailSchema } from './preview-comment-schema'
+import { COMMENT_LABEL_FORMS_MAX, COMMENT_LABEL_FORM_MAX_CHARS } from './preview-comment-label-schema'
+import { SELECT_LABEL_MAX_SHORTENINGS } from '../selectMode/selectModeCopy'
 import {
   PreviewCommentChannels,
   PreviewCommentEvents,
@@ -192,7 +195,12 @@ describe('I-003 page signals: enums and bounded finite numbers only', () => {
     expect(step({ say: 'Showing anything a page likes.' })).toBe(false)
     expect(pick({ say: 'top' })).toBe(false)
     expect(pick({ added: true })).toBe(false)
-    expect(pick({ label: 'p' })).toBe(false)
+    // #530 Fix D: only a `menu` pick names its element in words (the menu's name and the dialog's, never the live
+    // region – `preview-comment-label-schema.test.ts`); every other pick still names nothing.
+    for (const kind of ['open', 'icon', 'parent', 'exit', 'context']) {
+      expect(pick({ kind, key: 'p1' }), `${kind} without a label`).toBe(true)
+      expect(pick({ kind, key: 'p1', label: 'p' }), kind).toBe(false)
+    }
   })
 
   it('caps an anchors report', () => {
@@ -288,6 +296,19 @@ describe('#509 M4 M22 prompt facts on a menu pick', () => {
     expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'icon', threadKeys: [KEY], blockKeys: [], openThreadKeys: [KEY] }).success).toBe(false)
   })
 
+  it('#530 SEC-12 a menu carries a bounded PNG thumbnail: only on a menu, PNG data URL only, never over 256 KiB', () => {
+    const base = { panelId: PANEL, point: { x: 10, y: 20 }, displayPath: 'index.html', filePath: '/p/index.html', frame: false, fileKey: 'f1' }
+    const png = (bytes: number): string => `${COMMENT_THUMBNAIL_PREFIX}${Buffer.alloc(bytes, 1).toString('base64')}`
+    expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'menu', thumbnail: png(30) }).success).toBe(true)
+    expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'menu', thumbnail: png(COMMENT_THUMBNAIL_MAX_BYTES) }).success).toBe(true)
+    expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'menu', thumbnail: png(COMMENT_THUMBNAIL_MAX_BYTES + 3) }).success).toBe(false)
+    expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'open', thumbnail: png(30) }).success).toBe(false)
+    expect(CommentDraftOpenedSchema.safeParse({ ...base, kind: 'icon', threadKeys: [], blockKeys: [], thumbnail: png(30) }).success).toBe(false)
+    for (const bad of ['data:image/jpeg;base64,AAAA', 'data:image/svg+xml;base64,AAAA', 'https://example.test/a.png', `${COMMENT_THUMBNAIL_PREFIX}AA"onerror=x`, '']) {
+      expect(CommentThumbnailSchema.safeParse(bad).success, bad).toBe(false)
+    }
+  })
+
   it('#507 M24 select-menu is a strict command variant: the panel and the command, nothing else', () => {
     expect(CommentCommandRequestSchema.safeParse({ panelId: PANEL, command: 'select-menu' }).success).toBe(true)
     for (const extra of [{ threadKey: KEY }, { draftToken: 'a'.repeat(32) }, { point: { x: 1, y: 1 } }, { frame: 'fr1' }]) {
@@ -295,6 +316,37 @@ describe('#509 M4 M22 prompt facts on a menu pick', () => {
     }
     expect(CommentCommandRequestSchema.safeParse({ command: 'select-menu' }).success).toBe(false)
     expect(CommentCommandRequestSchema.safeParse({ panelId: PANEL, command: 'select-menus' }).success).toBe(false)
+  })
+
+  describe('#530 QG F14 label: the Select mode label forms for a place the window knows', () => {
+    const label = (labelShortenings: unknown, extra: Record<string, unknown> = {}): boolean =>
+      CommentCommandRequestSchema.safeParse({ panelId: PANEL, command: 'label', labelShortenings, ...extra }).success
+
+    it('takes a list of forms, an empty list (a dialog: no label) or null (the page’s own words)', () => {
+      expect(label(['Select mode · click the preview to continue', 'Select · click the preview to continue'])).toBe(true)
+      expect(label([])).toBe(true)
+      expect(label(null)).toBe(true)
+    })
+
+    it('bounds the list: 0, 1 and the most forms pass; one more does not', () => {
+      expect(label(['x'])).toBe(true)
+      expect(label(Array.from({ length: COMMENT_LABEL_FORMS_MAX }, (_, i) => `form ${i}`))).toBe(true)
+      expect(label(Array.from({ length: COMMENT_LABEL_FORMS_MAX + 1 }, (_, i) => `form ${i}`))).toBe(false)
+      expect(COMMENT_LABEL_FORMS_MAX).toBe(SELECT_LABEL_MAX_SHORTENINGS)
+    })
+
+    it('bounds each form: not empty, at most the longest, and no control, format or line-break characters', () => {
+      expect(label(['a'.repeat(COMMENT_LABEL_FORM_MAX_CHARS)])).toBe(true)
+      for (const bad of ['', 'a'.repeat(COMMENT_LABEL_FORM_MAX_CHARS + 1), 'line\nbreak', 'tab\there', 'bidi\u202Eoverride', 'zero\u200Bwidth', 'sep\u2028line']) {
+        expect(label([bad]), JSON.stringify(bad)).toBe(false)
+      }
+      for (const bad of [undefined, 'Select mode', [1], [{ text: 'x' }]]) expect(label(bad), JSON.stringify(bad)).toBe(false)
+    })
+
+    it('is strict: the panel, the command and the list, nothing else', () => {
+      expect(label([], { threadKey: KEY })).toBe(false)
+      expect(CommentCommandRequestSchema.safeParse({ command: 'label', labelShortenings: [] }).success).toBe(false)
+    })
   })
 })
 

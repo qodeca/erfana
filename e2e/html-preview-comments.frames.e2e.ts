@@ -181,7 +181,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     // Hover and right-click inside the frame: the element menu, then the window.
     await clickElement(app, 'child-note', 'right', IN_CHILD)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-menu-add').click()
+    await chrome.chooseMenuItem(chrome.menu().getByTestId('comment-menu-add'))
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toContainText(`${CHILD}, line `)
     await expect(chrome.window().locator(`[data-target="p#child-note"]`)).toHaveCount(1)
@@ -319,7 +319,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     let attempt = 0
     await expect(async () => {
       if ((await chrome.window().count()) > 0) await page.keyboard.press('Escape')
-      if ((await chrome.menu().count()) > 0) await page.keyboard.press('Escape')
+      if ((await chrome.menu().count()) > 0) await chrome.pressInMenu('Escape')
       await expect(chrome.window()).toHaveCount(0)
       await expect(chrome.menu()).toHaveCount(0)
       await tabs.activate('child.html')

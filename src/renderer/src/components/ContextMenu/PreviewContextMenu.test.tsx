@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PreviewContextMenu } from './PreviewContextMenu'
 import { DialogProvider } from '../Dialog'
 import * as DialogModule from '../Dialog'
 import { useTerminalStore } from '../../stores/useTerminalStore'
-import { TERMINAL_NAME } from '../terminalTarget/targetWords'
+import { TERMINAL_NAME } from '../../services/prompts/sendWords'
 import { sentAnnouncement } from '../../../../shared/selectMode/selectModeCopy'
 import type { DialogContextType } from '../Dialog/types'
 
@@ -24,23 +24,13 @@ const { mockLogger } = vi.hoisted(() => ({
 }))
 vi.mock('../../utils/logger', () => ({ logger: mockLogger }))
 
-// #509 D33: the menu sends through previewPromptSend, which calls executePromptTemplate with the browser's options.
+// #530 slice 4: the menu sends through guardedPromptSend, which calls executePromptTemplate with the browser's options.
 const { mockExecute, mockShowError } = vi.hoisted(() => ({ mockExecute: vi.fn(), mockShowError: vi.fn() }))
 vi.mock('../../utils/panelUtils', () => ({ executePromptTemplate: mockExecute }))
-vi.mock('../../utils/toastHelpers', () => ({ showErrorToast: mockShowError }))
+vi.mock('../../services/prompts/sendToast', () => ({ showSendProblem: mockShowError }))
 
-/** What every preview send passes (D33): the active terminal, no panel opened first, revealed without focus. */
+/** What every preview send passes: the active terminal, no panel opened first, revealed without focus. */
 const SEND_OPTIONS = expect.objectContaining({ terminalId: 'term-1', openPanel: false, reveal: 'withoutFocus', showToast: false })
-
-// Copy selection routes through the central textClipboard service (issue #203),
-// not navigator.clipboard.
-const { mockWriteText } = vi.hoisted(() => ({ mockWriteText: vi.fn() }))
-vi.mock('../../services/textClipboard', () => ({
-  textClipboard: {
-    writeText: (text: string) => mockWriteText(text),
-    readText: vi.fn()
-  }
-}))
 
 /**
  * PreviewContextMenu Component Tests
@@ -67,12 +57,19 @@ describe('PreviewContextMenu Component', () => {
   const mockReadFile = vi.fn()
   const mockShowPrompt = vi.fn()
 
+  /** The user types `text` and presses Send: the dialog runs the config's own send (#530 slice 6). */
+  const answerWith = (text: string): void => {
+    mockShowPrompt.mockImplementation(async (config: { send?: (value: string) => Promise<unknown> }) => {
+      const answer = config.send === undefined ? null : await config.send(text)
+      return answer === null ? text : null
+    })
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
 
     // Mock file reads - by default return empty content
     mockReadFile.mockResolvedValue('')
-    mockWriteText.mockResolvedValue(true)
     // Mock showPrompt to return null by default (user cancelled)
     mockShowPrompt.mockResolvedValue(null)
 
@@ -116,109 +113,79 @@ describe('PreviewContextMenu Component', () => {
 
       // Should include all 5 context-menu prompts
       expect(screen.getByText('Explain')).toBeInTheDocument()
-      expect(screen.getByText('Modify')).toBeInTheDocument()
+      expect(screen.getByText('Change')).toBeInTheDocument()
       expect(screen.getByText('Ask')).toBeInTheDocument()
       expect(screen.getByText('Visualize')).toBeInTheDocument()
       expect(screen.getByText('Prompt')).toBeInTheDocument()
     })
 
-    it('should render Copy selection item', () => {
+    // #530: the Select menu has no Copy – outside Select mode the preview's basic menu has it.
+    it('has no Copy item', () => {
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
-      expect(screen.getByText('Copy selection')).toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: /^Copy/ })).not.toBeInTheDocument()
     })
 
-    it('should render menu items in correct order', () => {
+    // #530 A3, A4: the shared four in one order, the tab's own Visualize after them; no label ends in "…".
+    it('should render menu items in the shared order', () => {
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
-      // Find portal-root since context menu renders there
-      const portalRoot = document.getElementById('portal-root')
-      expect(portalRoot).toBeTruthy()
-
-      const menuItems = portalRoot!.querySelectorAll('.context-menu-item:not(.context-menu-separator)')
-      // The label alone: Copy selection carries a shortcut hint in its own span (#463)
-      const labels = Array.from(menuItems).map((item) => item.querySelector('.context-menu-label')?.textContent)
-
-      expect(labels[0]).toBe('Explain')
-      expect(labels[1]).toBe('Modify')
-      expect(labels[2]).toBe('Ask')
-      expect(labels[3]).toBe('Visualize')
-      expect(labels[4]).toBe('Prompt')
-      expect(labels[5]).toBe('Copy selection')
+      const labels = screen.getAllByRole('menuitem').map((item) => item.textContent)
+      expect(labels).toEqual(['Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
+      for (const label of labels) expect(label).not.toMatch(/…$/)
     })
 
-    it('should render icons for each menu item', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
+    it('puts the comment items first, then a separator, then the prompts', () => {
+      const leadingItems = [{ label: 'Add comment', action: vi.fn() }]
+      renderWithProvider(<PreviewContextMenu {...defaultProps} leadingItems={leadingItems} />)
 
-      // Find portal-root since context menu renders there
-      const portalRoot = document.getElementById('portal-root')
-      expect(portalRoot).toBeTruthy()
-
-      // Each menu item should have an icon (svg element)
-      const svgElements = portalRoot!.querySelectorAll('svg')
-      expect(svgElements.length).toBeGreaterThanOrEqual(6) // 5 prompts + Copy
+      const menu = screen.getByRole('menu')
+      const roles = [...menu.children].map((child) => (child.getAttribute('role') === 'separator' ? '|' : child.textContent))
+      expect(roles).toEqual(['Add comment', '|', 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
     })
   })
 
+  // #530 A1: the icons that say what each action does.
   describe('Icon Mapping', () => {
-    it('should render Maximize2 icon for Explain', () => {
+    it.each([
+      ['Explain', 'lucide-lightbulb'],
+      ['Ask', 'lucide-message-circle-question-mark'],
+      ['Change', 'lucide-pencil'],
+      ['Prompt', 'lucide-square-terminal'],
+      ['Visualize', 'lucide-chart-network']
+    ])('should render the %s item with %s', (label, iconClass) => {
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
-      // Find the Explain menu item (div, not button)
-      const explainItem = screen.getByText('Explain').closest('.context-menu-item')
-      expect(explainItem).toBeInTheDocument()
-
-      // Check that it has an SVG icon
-      const icon = explainItem?.querySelector('svg.lucide-maximize2')
-      expect(icon).toBeInTheDocument()
-    })
-
-    it('should render Edit3 icon for Modify', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
-
-      const modifyItem = screen.getByText('Modify').closest('.context-menu-item')
-      const icon = modifyItem?.querySelector('svg')
-      expect(icon).toBeTruthy()
-      expect(icon?.classList.toString()).toContain('lucide')
-    })
-
-    it('should render HelpCircle icon for Ask', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
-
-      const askItem = screen.getByText('Ask').closest('.context-menu-item')
-      const icon = askItem?.querySelector('svg')
-      expect(icon).toBeTruthy()
-      expect(icon?.classList.toString()).toContain('lucide')
-    })
-
-    it('should render Sparkles icon for Prompt', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
-
-      const promptItem = screen.getByText('Prompt').closest('.context-menu-item')
-      const icon = promptItem?.querySelector('svg')
-      expect(icon).toBeTruthy()
-      expect(icon?.classList.toString()).toContain('lucide')
+      const item = screen.getByRole('menuitem', { name: label })
+      expect(item.querySelector(`svg.${iconClass}`)).toBeInTheDocument()
     })
   })
 
   describe('Prompt Execution - Requires Input', () => {
-    it('should call showPrompt for Modify command', async () => {
+    it('should call showPrompt for the Change command', async () => {
       const user = userEvent.setup()
       const onClose = vi.fn()
 
       renderWithProvider(<PreviewContextMenu {...defaultProps} onClose={onClose} />)
 
-      const modifyBtn = screen.getByText('Modify')
+      const modifyBtn = screen.getByText('Change')
       await user.click(modifyBtn)
 
       // Should call showPrompt with correct config
       await waitFor(() => {
         expect(mockShowPrompt).toHaveBeenCalled()
         const promptConfig = mockShowPrompt.mock.calls[0][0]
-        expect(promptConfig.title).toContain('modif')
-        expect(promptConfig.selectedText).toContain('Sample selected text')
-        expect(promptConfig.minLength).toBe(3)
-        expect(promptConfig.maxLength).toBe(2000)
+        // #530 slice 6: the action's title, its own field words, the selection in the context box.
+        expect(promptConfig).toMatchObject({
+          title: 'Change',
+          inputLabel: 'What should change',
+          submitLabel: 'Send',
+          minLength: 1,
+          maxLength: 4000,
+          context: { picture: null, name: 'Sample selected text', place: 'document.md', sendsToTerminal: true }
+        })
+        expect(promptConfig.selectedText).toBeUndefined()
+        expect(promptConfig.send).toEqual(expect.any(Function))
       })
 
       // Should close context menu
@@ -235,6 +202,7 @@ describe('PreviewContextMenu Component', () => {
         <PreviewContextMenu {...defaultProps} startLine={2} endLine={4} />
       )
 
+      answerWith('why?')
       const askBtn = screen.getByText('Ask')
       await user.click(askBtn)
 
@@ -242,12 +210,11 @@ describe('PreviewContextMenu Component', () => {
         expect(mockReadFile).toHaveBeenCalledWith({ filePath: '/test/document.md' })
       })
 
-      // showPrompt should receive source lines in selectedText (2-4)
+      // The send carries the source lines (2-4); the dialog places them by file and lines.
       await waitFor(() => {
-        expect(mockShowPrompt).toHaveBeenCalled()
-        const promptConfig = mockShowPrompt.mock.calls[0][0]
-        expect(promptConfig.selectedText).toContain('Line 2')
+        expect(mockExecute).toHaveBeenCalledWith('ask', expect.objectContaining({ selectedText: expect.stringContaining('Line 2') }), SEND_OPTIONS)
       })
+      expect(mockShowPrompt.mock.calls[0][0].context.place).toBe('document.md, lines 2–4')
     })
 
     it('should fall back to selectedText when readSourceLines fails', async () => {
@@ -265,25 +232,25 @@ describe('PreviewContextMenu Component', () => {
         />
       )
 
+      answerWith('do it')
       const promptBtn = screen.getByText('Prompt')
       await user.click(promptBtn)
 
       await waitFor(() => {
-        expect(mockShowPrompt).toHaveBeenCalled()
-        const promptConfig = mockShowPrompt.mock.calls[0][0]
-        expect(promptConfig.selectedText).toContain('Fallback text')
+        expect(mockExecute).toHaveBeenCalledWith('prompt', expect.objectContaining({ selectedText: 'Fallback text' }), SEND_OPTIONS)
       })
+      expect(mockShowPrompt.mock.calls[0][0].context.name).toBe('Fallback text')
     })
 
     it('should execute prompt when user submits input', async () => {
       const user = userEvent.setup()
 
       // Mock showPrompt to return user input
-      mockShowPrompt.mockResolvedValue('Make it shorter')
+      answerWith('Make it shorter')
 
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
-      const modifyBtn = screen.getByText('Modify')
+      const modifyBtn = screen.getByText('Change')
       await user.click(modifyBtn)
 
       // Should execute prompt template with user input
@@ -392,36 +359,23 @@ describe('PreviewContextMenu Component', () => {
     })
   })
 
-  describe('Copy selection', () => {
-    it('should copy selected text to clipboard', async () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} selectedText="Text to copy" />)
-
-      const copyBtn = screen.getByText('Copy selection').closest('.context-menu-item')
-      expect(copyBtn).toBeTruthy()
-
-      // Use fireEvent for direct event triggering
-      fireEvent.click(copyBtn!)
-
-      await waitFor(() => {
-        expect(mockWriteText).toHaveBeenCalledWith('Text to copy')
-      })
-    })
-
-    it('should close context menu after copying', async () => {
-      const user = userEvent.setup()
-      const onClose = vi.fn()
-
-      renderWithProvider(<PreviewContextMenu {...defaultProps} onClose={onClose} />)
-
-      const copyBtn = screen.getByText('Copy selection')
-      await user.click(copyBtn)
-
-      // Should be called at least once (might be called on blur/click events too)
-      expect(onClose).toHaveBeenCalled()
-    })
-  })
-
   describe('Error Handling', () => {
+    it('#dialog-send-error: with no terminal the dialog gets the inline error – no toast, nothing sent', async () => {
+      const user = userEvent.setup()
+      useTerminalStore.setState({ activeTerminalId: null })
+      let answer: unknown = 'not sent yet'
+      mockShowPrompt.mockImplementation(async (config: { send: (value: string) => Promise<unknown> }) => {
+        answer = await config.send('why?')
+        return null
+      })
+      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
+      await user.click(screen.getByText('Ask'))
+      await waitFor(() => expect(answer).not.toBe('not sent yet'))
+      expect(answer).toEqual({ error: 'Prompt not sent. No terminal is open. Open one, start your agent, then send again.' })
+      expect(mockExecute).not.toHaveBeenCalled()
+      expect(mockShowError).not.toHaveBeenCalled()
+    })
+
     it('should handle prompt execution failure gracefully', async () => {
       const user = userEvent.setup()
       mockLogger.error.mockClear()
@@ -430,11 +384,11 @@ describe('PreviewContextMenu Component', () => {
       mockExecute.mockRejectedValue(new Error('Execution failed'))
 
       // Mock showPrompt to return user input
-      mockShowPrompt.mockResolvedValue('User input')
+      answerWith('User input')
 
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
-      const modifyBtn = screen.getByText('Modify')
+      const modifyBtn = screen.getByText('Change')
       await user.click(modifyBtn)
 
       // Should attempt to execute prompt
@@ -478,54 +432,32 @@ describe('PreviewContextMenu Component', () => {
       expect(items.length).toBeGreaterThan(1)
       for (const menuItem of items) expect(menuItem).toHaveAttribute('aria-disabled', 'true')
     })
-
-    it('Copy selection does nothing', async () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} selectedText="" />)
-
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy selection' }))
-
-      expect(mockWriteText).not.toHaveBeenCalled()
-    })
-
-    it('Copy selection carries the copy shortcut hint', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
-
-      expect(screen.getByRole('menuitem', { name: 'Copy selection' })).toHaveAttribute('aria-keyshortcuts')
-    })
   })
 
-  describe('Header passthrough (issue #509)', () => {
-    it('shows the header as the menu description, not as an item', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} header="Paragraph, line 4" />)
+  // #530: no header – what the menu is about is its accessible name.
+  describe('No header', () => {
+    it('names the menu by its target and draws no line above the items', () => {
+      renderWithProvider(<PreviewContextMenu {...defaultProps} ariaLabel="Paragraph" />)
 
-      const menu = screen.getByRole('menu')
-      const header = screen.getByText('Paragraph, line 4')
-      expect(header).toHaveAttribute('role', 'presentation')
-      expect(menu).toHaveAttribute('aria-describedby', header.id)
-      expect(screen.queryByRole('menuitem', { name: 'Paragraph, line 4' })).not.toBeInTheDocument()
+      const menu = screen.getByRole('menu', { name: 'Paragraph' })
+      expect(menu).not.toHaveAttribute('aria-describedby')
+      expect(document.querySelector('.context-menu-header')).toBeNull()
     })
 
-    it('renders no header without the prop', () => {
-      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
-
-      expect(screen.getByRole('menu')).not.toHaveAttribute('aria-describedby')
-    })
-
-    it('keeps the close path with a header: a chosen item still ends in onClose (no onChosen, plan D7)', async () => {
+    it('keeps the close path: a chosen item still ends in onClose (no onChosen, plan D7)', async () => {
       const onClose = vi.fn()
-      renderWithProvider(<PreviewContextMenu {...defaultProps} onClose={onClose} header="Paragraph, line 4" />)
+      renderWithProvider(<PreviewContextMenu {...defaultProps} onClose={onClose} ariaLabel="Paragraph" />)
 
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy selection' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
 
-      expect(mockWriteText).toHaveBeenCalledWith('Sample selected text')
-      expect(onClose).toHaveBeenCalled()
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
     })
   })
 
   describe('Select mode (issue #509)', () => {
     it('D19: prompts are enabled on an image block – no text of its own, a source line range – and send its source lines', async () => {
       mockReadFile.mockResolvedValue('# Title\n\n![Diagram](diagram.png)\n')
-      renderWithProvider(<PreviewContextMenu {...defaultProps} selectedText="" startLine={3} endLine={3} hideCopy />)
+      renderWithProvider(<PreviewContextMenu {...defaultProps} selectedText="" startLine={3} endLine={3} />)
 
       const explain = screen.getByRole('menuitem', { name: 'Explain' })
       expect(explain).not.toHaveAttribute('aria-disabled', 'true')
@@ -540,7 +472,7 @@ describe('PreviewContextMenu Component', () => {
       )
     })
 
-    it('D33: a prompt goes to the most recently focused terminal with no panel switch before the send, Enter only as the template says', async () => {
+    it('#530: a prompt goes to the most recently focused terminal with no panel switch before the send; Enter is the template\'s (every one submits)', async () => {
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
       await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
@@ -548,16 +480,22 @@ describe('PreviewContextMenu Component', () => {
       await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(1))
       const [, , options] = mockExecute.mock.calls[0]
       expect(options).toMatchObject({ terminalId: 'term-1', openPanel: false, reveal: 'withoutFocus', showToast: false })
-      expect(typeof options.submit).toBe('boolean')
+      // No renderer override: executePromptTemplate submits as the template says (autoExecute: true for all)
+      expect(options).not.toHaveProperty('submit')
     })
 
-    it('D33: with no terminal, an error toast says so and nothing is sent', async () => {
+    it('#530 T2: with no terminal, the "No terminal is open" toast with Open terminal shows and nothing is sent', async () => {
       useTerminalStore.setState({ activeTerminalId: null })
       renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
       await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
 
-      await waitFor(() => expect(mockShowError).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(mockShowError).toHaveBeenCalledWith({
+        type: 'error',
+        title: 'Prompt not sent',
+        message: 'No terminal is open. Open one, start your agent, then send again.',
+        action: 'openTerminal'
+      }))
       expect(mockExecute).not.toHaveBeenCalled()
     })
 
@@ -577,7 +515,7 @@ describe('PreviewContextMenu Component', () => {
 
       await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
 
-      await waitFor(() => expect(mockShowError).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(mockShowError).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', title: 'Prompt not sent' })))
       expect(onAnnounce).not.toHaveBeenCalled()
     })
   })

@@ -42,10 +42,10 @@ import { PreviewPageSearchProvider } from '../../../providers/search'
 import { usePreviewStore } from '../../../stores/usePreviewStore'
 import { usePreviewTabStore, type PreviewLinkMode } from '../../../stores/usePreviewTabStore'
 import { useSearchStore } from '../../../stores/useSearchStore'
-import { useOverlayOccluderStore } from '../../../stores/useOverlayOccluderStore'
 import { usePreviewCoveredStore } from '../../../stores/usePreviewCoveredStore'
 import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
 import { SearchBar } from '../../Search/SearchBar'
+import { usePreviewFindPlace } from './hooks/usePreviewFindPlace'
 import { PreviewChromeBand } from './components/PreviewChromeBand'
 import { usePreviewChromeGate } from './hooks/usePreviewChromeGate'
 import type { PreviewBlockedHost } from '../../../stores/usePreviewStore'
@@ -56,6 +56,7 @@ import {
   usePreviewGroupKeys,
   usePreviewLifecycle,
   usePreviewNavigation,
+  usePreviewOccluded,
   usePreviewPageEntry,
   usePreviewPanelActions,
   type PreviewKeyEventLike
@@ -144,12 +145,9 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // so its DOM stays mounted even when inactive — §5(a) X12).
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
 
-  // Re-derive occlusion whenever the occluder store publishes: its microtask
-  // flush copies the settled live counts into `counts`, so the published
-  // snapshot is what a render reads.
-  const isOccluded = useOverlayOccluderStore((s) =>
-    Object.values(s.counts).some((count) => (count ?? 0) > 0)
-  )
+  // This panel's own occlusion, by the guard's per-panel rule (QG-6 M2): a menu
+  // elsewhere in the window neither hides its page nor shows its still.
+  const isOccluded = usePreviewOccluded(panelId)
 
   // The native view is hidden when this tab is inactive OR something occludes it;
   // that is exactly when the still-frame fallback should show (design §1.4).
@@ -180,9 +178,10 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // by usePreviewFindShortcuts; both converge on the search store.
   useSearchKeyboard()
 
-  // The find bar is open → inset the native view from the top so the DOM bar is
-  // not occluded by it (UX-002). Only meaningful while this tab is visible.
+  // The find bar floats over the live page (the find layer); only its `band`
+  // fallback insets the native view (UX-002). Only meaningful while visible.
   const isSearchOpen = useSearchStore((s) => s.isOpen)
+  const findPlace = usePreviewFindPlace()
 
   // ========================================
   // Store-derived UI state
@@ -249,7 +248,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     // published rect describes nothing, which is also how the overlay guard
     // reads that state.
     isLive: loadState !== 'idle' && loadState !== 'suspended',
-    searchOpen: isVisible && isSearchOpen
+    searchOpen: isVisible && isSearchOpen && findPlace.inBand
   })
   // A splitter drag's release pushes the settled rect before the page returns.
   usePreviewDragFreezeTarget(panelId, pushBounds)
@@ -269,14 +268,12 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   const navigation = usePreviewNavigation({ panelId, filePath, view, containerApi })
 
   // HTML Preview comments: toolbar tools, drawer, menu and window (all off
-  // with the feature flag). The page area bounds the window.
-  const pageAreaRef = useRef<HTMLDivElement>(null)
+  // with the feature flag).
   const comments = usePreviewComments({
     panelId,
     filePath,
     ready: loadState === 'ready',
     failed: loadState === 'failed',
-    pageAreaRef,
     panelRootRef,
     containerApi,
     // The window belongs to this tab: it is not drawn while another tab is shown.
@@ -419,11 +416,14 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
             onApprove={approveHost}
             onExpandedChange={setBandExpanded}
             collapseRef={bandCollapseRef}
+            tooltipEscRoutes={comments.enabled && comments.toolbar.mode}
             leadingTools={
               <>
+                {/* #530: the Select mode toggle is the toolbar's first icon, as in the other two tabs. */}
+                {comments.enabled && <CommentToolbarTools {...comments.toolbar} part="mode" />}
                 <PreviewNavControls {...navigation.controls} />
                 <PreviewFindTool onFind={openSearch} />
-                {comments.enabled && <CommentToolbarTools {...comments.toolbar} />}
+                {comments.enabled && <CommentToolbarTools {...comments.toolbar} part="list" />}
               </>
             }
           />
@@ -434,13 +434,15 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
               it over the strip's right-hand end the moment the strip grew tall
               enough to hold a control. */}
           <div
-            ref={pageAreaRef}
             className={`html-preview-page-area${comments.drawer ? ' html-preview-page-area--drawer' : ''}`}
           >
             {/* Find-in-page overlay; only the active tab shows it. Now scoped to
                 the normal view: in the failed and limit-reached views it was
                 talking to a WebContentsView that does not exist. */}
-            {isVisible && <SearchBar provider={searchProvider} />}
+            {/* A drawn page covers the DOM bar (the find layer draws it); a still frame or no view leaves it showing. */}
+            {isVisible && (
+              <SearchBar provider={searchProvider} nativePage={{ pageLive: !isViewHidden && loadState !== 'idle' && loadState !== 'suspended', onPlaceChange: findPlace.onPlaceChange }} />
+            )}
             {/* `role="img"` is correct ONLY while the native view is hidden and
                 the placeholder really is a picture (a still frame) or a flat
                 colour. While the view is live the user is looking at a running,

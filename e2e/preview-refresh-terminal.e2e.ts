@@ -30,6 +30,7 @@ import { expect, _electron as electron } from '@playwright/test'
 import { test } from './fixtures/index'
 import * as path from 'path'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 
 import {
   TEST_IDS,
@@ -182,7 +183,7 @@ test.describe('Terminal file links route images to the image viewer', () => {
         }
       })
 
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await terminal.open(window)

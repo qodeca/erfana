@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Erfana menu layer</title>
+    <!--
+      The menu layer (#530 D14): draws Erfana's own menus, toasts and the
+      Select-mode label from a data-only model. Its own scripts and styles,
+      the bundled fonts, nothing else – no network, no frames, no forms.
+      style-src 'unsafe-inline' for the styles Vite injects in development.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+  </head>
+  <body class="erf-menu-layer">
+    <div id="root"></div>
+    <script type="module" src="/src/menuLayer/main.tsx"></script>
+  </body>
+</html>

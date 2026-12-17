@@ -20,6 +20,7 @@
  */
 
 import { test, expect, _electron as electron, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import * as path from 'path'
 import {
   TEST_IDS,
@@ -78,7 +79,7 @@ test.describe('Panel toolbar overflow (#451)', () => {
     let window: Page | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       const win = window
       await waitForAppReady(win)
       await openProject(win, projectPath)

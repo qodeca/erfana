@@ -47,10 +47,14 @@ function snapshotOf(young: readonly WinProcRow[] | null, next: () => Promise<Pro
   return { snapshot, reads }
 }
 
-function reader(terminals: Record<string, ForegroundTerminal>, platform: NodeJS.Platform = 'darwin', snapshot?: ProcessSnapshot) {
+/** A `ps` snapshot with no rows: the launcher check never runs a real `ps` in these tests. */
+const NO_PS = { latest: () => null, read: async () => ({ rows: [], takenAtMs: NOW }) } as unknown as ProcessSnapshot
+
+function reader(terminals: Record<string, ForegroundTerminal>, platform: NodeJS.Platform = 'darwin', snapshot?: ProcessSnapshot, posix: ProcessSnapshot = NO_PS) {
   return new TerminalForegroundReader((id) => terminals[id], {
     platform: () => platform,
     now: () => NOW,
+    posixSnapshot: () => posix,
     ...(snapshot ? { snapshot: () => snapshot } : {})
   })
 }

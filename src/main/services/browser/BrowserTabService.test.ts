@@ -5,7 +5,8 @@
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-vi.mock('electron', () => ({}))
+// The page focus asks which contents hold focus (`TabPageFocus.focusInAnotherView`): none here.
+vi.mock('electron', () => ({ webContents: { getFocusedWebContents: () => null } }))
 vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { BROWSER_TAB_EVENTS } from '../../../shared/ipc/browser-tab-channels'
@@ -395,6 +396,65 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     expect(input.state().surface).toBe('menu')
     tab.applyBounds({ x: 0, y: 40, width: 400, height: 300 }, 1, true)
     expect(contents.focus).not.toHaveBeenCalled()
+  })
+
+  it('#530 D14: a browser key in the window\'s menu layer reaches the tab whose Select menu is open – Ctrl/Cmd+L closes it as in a DOM menu', async () => {
+    const layerContents = new EventEmitter()
+    const layer = { pagePress: vi.fn(() => false), isMenuOpen: vi.fn(() => true), menuKeySource: () => layerContents as never }
+    service = make({
+      input: { platform: 'darwin', clock: { now: () => 0 }, macAppKeys, menuLayer: () => layer },
+      createView: vi.fn((session) => {
+        const v = fakeView(session)
+        Object.assign(v.contents, { isFocused: () => false, setIgnoreMenuShortcuts: vi.fn(), executeJavaScriptInIsolatedWorld: vi.fn(async () => undefined) })
+        views.push(v)
+        return v.view
+      })
+    })
+    const tabId = await open()
+    const input = service.inputFor(service.list()[0]!)!
+    // No Select menu open: a key in the layer is not the tab's.
+    expect(fire(layerContents, keyDown('l', ['meta']))).toBe(false)
+    input.dispatch({ type: 'pageLoaded', loaded: true })
+    input.dispatch({ type: 'contextMenuPick' })
+    input.dispatch({ type: 'captureReady' })
+    // The layer took the keys from the page: the tab's own surface has focus.
+    input.dispatch({ type: 'focusToolbar' })
+    expect(input.state().surface).toBe('menu')
+    expect(fire(layerContents, keyDown('l', ['meta']))).toBe(true)
+    // As from a DOM menu: the window hears the forwarded key and closes the menu itself (`useBrowserKeys`).
+    expect(a.send).toHaveBeenCalledWith(BROWSER_TAB_EVENTS.forwardedKey, { tabId, action: 'focusAddress' })
+    // The menu's own keys stay the layer's.
+    expect(fire(layerContents, keyDown('ArrowDown'))).toBe(false)
+    service.closeWindow(a.host.id)
+    expect(layerContents.listenerCount('before-input-event')).toBe(0)
+  })
+
+  it('#530 D14: the window listens to its menu layer once for all its tabs, and a closed tab no longer takes a key there', async () => {
+    const layerContents = new EventEmitter()
+    const layer = { pagePress: vi.fn(() => false), isMenuOpen: vi.fn(() => true), menuKeySource: () => layerContents as never }
+    service = make({
+      input: { platform: 'darwin', clock: { now: () => 0 }, macAppKeys, menuLayer: () => layer },
+      createView: vi.fn((session) => {
+        const v = fakeView(session)
+        Object.assign(v.contents, { isFocused: () => false, setIgnoreMenuShortcuts: vi.fn(), executeJavaScriptInIsolatedWorld: vi.fn(async () => undefined) })
+        views.push(v)
+        return v.view
+      })
+    })
+    const first = await open()
+    await open()
+    expect(layerContents.listenerCount('before-input-event')).toBe(1)
+    const input = service.inputFor(service.tabOf(a.host.id, first)!)!
+    input.dispatch({ type: 'pageLoaded', loaded: true })
+    input.dispatch({ type: 'contextMenuPick' })
+    input.dispatch({ type: 'captureReady' })
+    input.dispatch({ type: 'focusToolbar' })
+    expect(fire(layerContents, keyDown('l', ['meta']))).toBe(true)
+    vi.mocked(a.send).mockClear()
+    service.close(a.host.id, first)
+    // Gone from the window: its Select menu cannot take the layer's key any more.
+    expect(fire(layerContents, keyDown('l', ['meta']))).toBe(false)
+    expect(a.send).not.toHaveBeenCalledWith(BROWSER_TAB_EVENTS.forwardedKey, expect.objectContaining({ tabId: first }))
   })
 
   it('025-AC-062 passes where focus came from to the tab\'s input', async () => {

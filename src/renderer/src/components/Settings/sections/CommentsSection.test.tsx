@@ -181,7 +181,7 @@ describe('CommentsSection – R-014', () => {
     expect(name()).toBeDisabled()
     expect(email()).toBeDisabled()
     // The label and hint dim with the field (a class, not `:has()`).
-    expect(name().closest('.erf-comment-field')).toHaveClass('erf-comment-field--disabled')
+    expect(name().closest('.erf-field')).toHaveClass('erf-comment-field--disabled')
   })
 
   it('024-AC-023 with HTML comments off and Markdown comments on, the name and email fields stay usable', () => {

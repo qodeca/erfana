@@ -292,7 +292,7 @@ export const commentThreadOpSchemas = [
       rawHash: CommentRawHashSchema
     })
     .strict(),
-  // OD-05 "Repair comment…": re-render a hand-damaged block's readable lines from its valid
+  // OD-05 "Repair comment": re-render a hand-damaged block's readable lines from its valid
   // `@data`; `status: 'resolved'` is "Mark resolved" (the status its line claims), `'open'` "Keep open".
   z
     .object({

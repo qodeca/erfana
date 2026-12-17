@@ -15,13 +15,14 @@
  * Input is main-side `sendInputEvent` in view DIP; CSS px go through the fit
  * scale (`cssToDip`). Condition-based waits only.
  */
-import type { ElectronApplication, Locator } from '@playwright/test'
+import type { ElectronApplication } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabPage } from './pages/browser-tab.page'
 import { applyPreset } from './pages/browser-device.page'
 import { AgentTerminal, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { cssToDip, rectOf } from './pages/browser-device-input.page'
 import { selectModeTab } from './pages/select-mode.page'
+import type { BrowserPickUi } from './pages/browser-pick-ui.page'
 
 const IS_POSIX = process.platform !== 'win32'
 /** How far the menu's corner may sit from its anchor (rounding of the fit scale). */
@@ -61,8 +62,9 @@ async function pageViewOrigin(app: ElectronApplication, webContentsId: number): 
 }
 
 /** Whether one of the menu's corners sits on `anchor` (the menu opens at it, or flips to keep on screen). */
-async function menuAt(menu: Locator, anchor: Point): Promise<{ x: boolean; y: boolean }> {
-  const box = await menu.boundingBox()
+async function menuAt(pick: BrowserPickUi, anchor: Point): Promise<{ x: boolean; y: boolean }> {
+  // In the window's CSS px on both paths: in the menu layer the layer view's place is added (#530 D14).
+  const box = await pick.menuBoxInWindow()
   if (box === null) return { x: false, y: false }
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= ANCHOR_TOLERANCE_PX
   return { x: near(box.x, anchor.x) || near(box.x + box.width, anchor.x), y: near(box.y, anchor.y) || near(box.y + box.height, anchor.y) }
@@ -101,9 +103,9 @@ test.describe('#509 Select mode at device sizes', () => {
     await flow.passClickWindows()
     await flow.click(at.x, at.y)
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    await expect(flow.chip).toHaveText(/^div#target, /)
+    await expect(flow.actions).toHaveAccessibleName(/^div#target, /)
 
-    await expect.poll(() => menuAt(flow.actions, { x: origin.x + at.x, y: origin.y + at.y }), { timeout: PICK_WAIT_MS }).toEqual({ x: true, y: true })
+    await expect.poll(() => menuAt(flow.ui, { x: origin.x + at.x, y: origin.y + at.y }), { timeout: PICK_WAIT_MS }).toEqual({ x: true, y: true })
   })
 
   test('at Phone a keyboard confirm opens the menu at the outline, inside the drawn page', async ({
@@ -127,7 +129,7 @@ test.describe('#509 Select mode at device sizes', () => {
     const bottomRight = await cssToDip(appWithTestProject, page, { x: box.x + box.width, y: box.y + box.height })
     await flow.key('Enter')
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    const menu = await flow.actions.boundingBox()
+    const menu = await flow.ui.placedMenuInWindow()
     expect(menu, 'the menu is drawn').not.toBeNull()
     const left = origin.x + topLeft.x - ANCHOR_TOLERANCE_PX
     const right = origin.x + bottomRight.x + ANCHOR_TOLERANCE_PX
@@ -160,7 +162,7 @@ test.describe('#509 Select mode at device sizes', () => {
       .toMatch(/#target/)
     await flow.key('Enter')
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PICK_WAIT_MS })
     await expect(tab.menu()).toHaveCount(0)
     await flow.waitForFrozen(false)

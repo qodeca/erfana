@@ -18,7 +18,8 @@ import {
 import type { Components } from 'react-markdown'
 import type { PluggableList } from 'unified'
 import { PREVIEW_REHYPE_CORE, previewRemarkPlugins } from '../../../../shared/markdown/previewPipeline'
-import { PreviewContextMenu } from '../ContextMenu/PreviewContextMenu'
+import { ContextMenu, type ContextMenuItem } from '../ContextMenu/ContextMenu'
+import { BASIC_PREVIEW_MENU_LABEL, domPreviewMenuItems } from '../ContextMenu/basicPreviewMenu'
 import { MermaidDiagram } from './MermaidDiagram'
 import { DiagramViewer } from './DiagramViewer'
 import { FrontmatterTable, FrontmatterCodeBlock } from './FrontmatterTable'
@@ -642,90 +643,10 @@ const MarkdownBody = memo(function MarkdownBody({
   )
 })
 
-/**
- * Extract source line numbers from DOM selection
- * Walks up from the selection start and end points to find the closest
- * elements with data-line-start/data-line-end attributes
- * Supports accurate multi-line element tracking
- */
-function getLineNumbersFromSelection(
-  selection: Selection,
-  containerRef: React.RefObject<HTMLDivElement>
-): { startLine: number; endLine: number } | null {
-  if (!containerRef.current || selection.rangeCount === 0) return null
-
-  const range = selection.getRangeAt(0)
-  const container = containerRef.current
-
-  /**
-   * Walk up the DOM tree from a node to find the nearest element with line range
-   * Returns { start, end } for elements with range tracking, or null if not found
-   */
-  function findNearestLineRange(node: Node | null): { start: number; end: number } | null {
-    while (node && node !== container) {
-      if (node instanceof Element) {
-        // Prefer data-line-start/end for accurate range tracking
-        const startStr = node.getAttribute('data-line-start')
-        const endStr = node.getAttribute('data-line-end')
-
-        if (startStr) {
-          const start = parseInt(startStr, 10)
-          const end = endStr ? parseInt(endStr, 10) : start
-
-          if (!isNaN(start)) {
-            return { start, end: isNaN(end) ? start : end }
-          }
-        }
-
-        // Fallback to legacy data-line attribute
-        const lineStr = node.getAttribute('data-line')
-        if (lineStr) {
-          const line = parseInt(lineStr, 10)
-          if (!isNaN(line)) {
-            return { start: line, end: line }
-          }
-        }
-      }
-      node = node.parentNode
-    }
-    return null
-  }
-
-  // Find line range at selection start (use start line of containing element)
-  const startRange = findNearestLineRange(range.startContainer)
-
-  // Find line range at selection end (use end line of containing element)
-  const endRange = findNearestLineRange(range.endContainer)
-
-  // If we found line ranges, return the span
-  if (startRange && endRange) {
-    return {
-      startLine: Math.min(startRange.start, endRange.start),
-      endLine: Math.max(startRange.end, endRange.end)
-    }
-  }
-
-  // Fallback: try the common ancestor
-  const fallbackRange = findNearestLineRange(range.commonAncestorContainer)
-  if (fallbackRange) {
-    return { startLine: fallbackRange.start, endLine: fallbackRange.end }
-  }
-
-  return null
-}
-
 export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreviewProps>(
   ({ content, filePath, className = '', onOpenFile, onRendered, isVisible = true }, ref) => {
-    const [selection, setSelection] = useState<{
-      text: string
-      rect: DOMRect
-      startLine?: number
-      endLine?: number
-    } | null>(null)
-    const [contextMenu, setContextMenu] = useState<{
-      x: number
-      y: number
-    } | null>(null)
+    // Outside Select mode the preview's right-click is the basic menu – Copy, Select all (#530 A6).
+    const [contextMenu, setContextMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null)
     const [resolvedLinks, setResolvedLinks] = useState<ReadonlyMap<string, ResolvedLink | null>>(NO_RESOLUTIONS)
     // Set from measured re-render cost; see the scheduling block below.
     const [isLiveRenderSlow, setIsLiveRenderSlow] = useState(false)
@@ -1166,58 +1087,11 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       }
     }, [])
 
-    const handleMouseUp = (e: React.MouseEvent) => {
-      // Only capture selection on left-click (button 0)
-      // Ignore right-click to prevent selection changes when opening context menu
-      if (e.button !== 0) return
-
-      const sel = window.getSelection()
-      if (sel && sel.toString().trim().length > 0 && previewRef.current) {
-        // Validate selection has ranges before accessing them
-        if (sel.rangeCount === 0) {
-          setSelection(null)
-          return
-        }
-
-        const range = sel.getRangeAt(0)
-        const rect = range.getBoundingClientRect()
-
-        // Extract source line numbers from selection
-        const lineNumbers = getLineNumbersFromSelection(sel, previewRef)
-
-        setSelection({
-          text: sel.toString(),
-          rect,
-          startLine: lineNumbers?.startLine,
-          endLine: lineNumbers?.endLine
-        })
-      } else {
-        setSelection(null)
-      }
-    }
-
     const handleContextMenu = (e: React.MouseEvent) => {
       e.preventDefault() // Always prevent default context menu
       if (!filePath || !previewRef.current) return
-
-      // Read selection directly from DOM to avoid race condition with stale state
-      const sel = window.getSelection()
-      if (sel && sel.rangeCount > 0 && sel.toString().trim().length > 0) {
-        // Extract line numbers from current selection
-        const lineNumbers = getLineNumbersFromSelection(sel, previewRef)
-
-        // Update selection state with fresh data
-        setSelection({
-          text: sel.toString(),
-          rect: sel.getRangeAt(0).getBoundingClientRect(),
-          startLine: lineNumbers?.startLine,
-          endLine: lineNumbers?.endLine
-        })
-      } else {
-        // No selection still opens the menu, its items disabled (#463)
-        setSelection(null)
-      }
-      setContextMenu({ x: e.clientX, y: e.clientY })
+      // No selection still opens the menu, Copy greyed out (#463)
+      setContextMenu({ x: e.clientX, y: e.clientY, items: domPreviewMenuItems(previewRef.current) })
     }
 
     const handleCloseContextMenu = () => {
@@ -1251,7 +1125,6 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       <div className={`markdown-preview ${className}`} ref={previewRef} data-testid={TEST_IDS.EDITOR_PREVIEW}>
         <div
           className="markdown-preview-content"
-          onMouseUp={handleMouseUp}
           onContextMenu={handleContextMenu}
         >
           {/* Render frontmatter as styled table or error code block */}
@@ -1291,14 +1164,12 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
         </div>
 
         {contextMenu && filePath && (
-          <PreviewContextMenu
+          <ContextMenu
             x={contextMenu.x}
             y={contextMenu.y}
-            selectedText={selection?.text ?? ''}
-            filePath={filePath}
-            fullDocument={content}
-            startLine={selection?.startLine}
-            endLine={selection?.endLine}
+            items={contextMenu.items}
+            ariaLabel={BASIC_PREVIEW_MENU_LABEL}
+            containerTestId={TEST_IDS.CONTEXT_MENU_PREVIEW}
             onClose={handleCloseContextMenu}
           />
         )}

@@ -17,10 +17,14 @@
  * await pick.confirm('#save-label', 'span#save-label ')
  * ```
  */
-import { expect, type ElectronApplication, type Locator } from '@playwright/test'
+import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
+import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import { CONTEXT_BOX_TEST_ID } from '../../src/renderer/src/components/Dialog/dialogTestIds'
 import type { BrowserPanelUi } from './browser-tab-ui.page'
-import { PickDriver, PICK_WAIT_MS } from './browser-pick.page'
+import { PickDriver, PICK_WAIT_MS, settleSelectMode } from './browser-pick.page'
+import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
+import { browserHook, testHook } from './browser-page.page'
 
 export class BrowserPickUi {
   constructor(
@@ -36,22 +40,36 @@ export class BrowserPickUi {
     return this.row.getByRole('button', { name: 'Select mode', exact: true })
   }
 
-  /** The pick row's last control: the width preset (there is no target chooser, #509). */
+  /** The toolbar's last control: Zoom in, pinned at the second row's end (#530 slice 10). */
   get lastControl(): Locator {
+    return this.row.getByRole('button', { name: 'Zoom in', exact: true })
+  }
+
+  /** The second row's Page width dropdown (#530: an icon and a caret; its name says the preset). */
+  get widthButton(): Locator {
     return this.row.getByRole('button', { name: /^Page width: / })
   }
 
-  /** The browser status bar under the page (#508): plain text, no live role – what Select mode says goes to {@link announcer}. */
-  get status(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)
+  /**
+   * Select mode's violet label above the page (#530 "The violet label"): the mode, the outlined element or a note,
+   * and the key that gets out, in one line – only while Select mode is on, and none while a dialog is open.
+   */
+  get label(): Locator {
+    return this.panel.root.getByTestId(BROWSER_TEST_IDS.SELECT_LABEL)
   }
 
-  /** One item of the status bar, by its `data-status-item` id (select, note, hover, capture, held, preset, scale, widthOnly, zoom, popup). */
-  statusItem(id: string): Locator {
-    return this.status.locator(`[data-status-item="${id}"]`)
+  /**
+   * Assert the tab shows no visible status words `text`: there is one status place, the violet {@link label}, and
+   * the toolbar carries no words (#530 – the status bar is gone). The hidden polite region is not checked here.
+   */
+  async expectNoStatusText(text: string | RegExp): Promise<void> {
+    // filter + count, not `not.toContainText`: the label is absent while Select mode is off, and a negated text
+    // assertion on a missing element fails rather than passes.
+    await expect(this.label.filter({ hasText: text })).toHaveCount(0)
+    await expect(this.toolbar.filter({ hasText: text })).toHaveCount(0)
   }
 
-  /** The toolbar: the navigation row and the pick row, one `role="toolbar"` and one Tab stop (#508). */
+  /** The toolbar: the navigation row and the second row, one `role="toolbar"` and one Tab stop (#508, #530). */
   get toolbar(): Locator {
     return this.panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR)
   }
@@ -65,28 +83,302 @@ export class BrowserPickUi {
     return this.panel.root.getByTestId(BROWSER_TEST_IDS.STILL)
   }
 
-  /** The Select menu: the shared context menu, drawn in the window's portal root (not inside the panel). */
-  get actions(): Locator {
-    return this.panel.window.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)
-  }
-
-  /** The prompt dialog, hosted non-modally inside the panel. */
-  get dialog(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.SELECT_DIALOG)
-  }
-
-  /** The menu's header: the element's label, "{name}, {size}". */
-  get chip(): Locator {
-    return this.actions.locator('.context-menu-header')
+  /**
+   * Where the Select menu is drawn: the menu layer's page, over the live page, where the layer runs (#530 D14 –
+   * macOS and Linux; the suite with `ERFANA_E2E_MENU_LAYER=1`), else the window's portal root.
+   */
+  private get menuPage(): Page {
+    return this.drawnIn ?? layerMenuPage(this.app) ?? this.panel.window
   }
 
   /**
-   * An item of the Select menu. Pass the visible label ("Explain", "Ask…");
-   * a bare dialog action name ("Ask") is matched with its ellipsis.
+   * The window, when the last {@link waitForMenu} found the Select menu in its DOM although the layer runs: a menu
+   * whose place does not cross the live page is drawn there by design (`ContextMenu.tsx`, the `dom` route).
+   */
+  private drawnIn: Page | null = null
+
+  /**
+   * Wait until the Select menu is shown, wherever it is drawn – the menu layer or the window's DOM – and read it
+   * there from now on, until the next call.
+   */
+  async waitForMenu(timeout: number = PICK_WAIT_MS): Promise<void> {
+    const layer = layerMenuPage(this.app)
+    if (layer === null) {
+      this.drawnIn = null
+      await expect(this.actions).toBeVisible({ timeout })
+      return
+    }
+    let found: Page | null = null
+    await expect
+      .poll(
+        async () => {
+          for (const page of [layer, this.panel.window]) {
+            if (await page.getByTestId(BROWSER_TEST_IDS.SELECT_MENU).isVisible()) {
+              found = page
+              return true
+            }
+          }
+          return false
+        },
+        { timeout, message: 'the Select menu is shown' }
+      )
+      .toBe(true)
+    this.drawnIn = found === this.panel.window ? found : null
+  }
+
+  /** The Select menu: the shared context menu, in the menu layer or the window's portal root (not inside the panel). */
+  get actions(): Locator {
+    return this.menuPage.getByTestId(BROWSER_TEST_IDS.SELECT_MENU)
+  }
+
+  /**
+   * The prompt dialog: the shared modal prompt dialog every tab uses (#530
+   * slice 6), drawn in the window's portal root, not inside the panel.
+   */
+  get dialog(): Locator {
+    return this.panel.window.getByTestId(TEST_IDS.DIALOG_PROMPT)
+  }
+
+  /** The dialog's context box: the element's picture, name, size and page, and where Send goes. */
+  get dialogContext(): Locator {
+    return this.dialog.getByTestId(CONTEXT_BOX_TEST_ID)
+  }
+
+  /**
+   * The error under the dialog's field (#dialog-error, #dialog-send-error): a blank submit's, tied to the field by
+   * `aria-describedby` and read as focus returns to it, or a send's refusal, which is also an alert.
+   */
+  get dialogFieldError(): Locator {
+    return this.dialog.locator('.erf-field__error')
+  }
+
+  /** The dialog's inline send error under the field (#dialog-send-error): a refusal, never a toast. */
+  get dialogSendError(): Locator {
+    return this.dialog.locator('.erf-field__error[role="alert"]')
+  }
+
+  /**
+   * An item of the Select menu, by its visible label ("Explain", "Ask"). The
+   * menu has no header (#530): the element's label is its accessible name,
+   * "{name}, {w} by {h}" – assert it with `toHaveAccessibleName` on {@link actions}.
    */
   action(name: string): Locator {
-    const label = name === 'Explain' || name.endsWith('…') ? name : `${name}…`
-    return this.actions.getByRole('menuitem', { name: label, exact: true })
+    return this.actions.getByRole('menuitem', { name, exact: true })
+  }
+
+  /**
+   * Choose the Select menu's item `name` by pointer, as a user clicks it. In the menu layer the press waits out the
+   * layer's pointer guard on main's test clock first – a press inside it is dropped by design (QG SEC-6).
+   */
+  async chooseAction(name: string): Promise<void> {
+    const item = this.action(name)
+    if (!this.menuInLayer) {
+      await item.click()
+      return
+    }
+    await new MenuLayerPage(this.app).chooseItem(item, name)
+  }
+
+  /**
+   * Before typing key by key into a dialog an item opened from the menu layer: main sees the app window focused
+   * (the layer handed it the keys, QG A9), and the window has drawn two frames since, so that focus change reached
+   * its page – a late one would put the caret back mid-typing. A no-op wait without the layer.
+   */
+  async waitForKeysInWindow(): Promise<void> {
+    if (!this.menuInLayer) return
+    await new MenuLayerPage(this.app).waitForWindowKeys(this.panel.window)
+  }
+
+  /**
+   * Choose the item `name` with a double click, as a user double-clicks it. In the menu layer the layer's pointer
+   * guard is passed first (as in {@link chooseAction}), so both presses are the user's – the second one is what
+   * the test is about.
+   */
+  async doubleChooseAction(name: string): Promise<void> {
+    const item = this.action(name)
+    if (this.menuInLayer) {
+      await expect(item).toBeVisible({ timeout: PICK_WAIT_MS })
+      await new MenuLayerPage(this.app).passPointerGuard()
+    }
+    await item.dblclick()
+  }
+
+  /** Whether the Select menu is drawn in the menu layer in this run (macOS and Linux; else the window's portal root). */
+  /**
+   * Read the menu helpers ({@link menuInLayer}, {@link pressInMenu}, {@link expectPageAreaUnderMenu}) against `menu` –
+   * another menu over the page, such as a toolbar dropdown – where it is drawn, until the next {@link waitForMenu}.
+   */
+  follow(menu: Locator): void {
+    this.drawnIn = menu.page()
+  }
+
+  get menuInLayer(): boolean {
+    return this.menuPage !== this.panel.window
+  }
+
+  /** The open Select menu by its accessible name (`role="menu"`), where it is drawn. */
+  menuNamed(name: string): Locator {
+    return this.menuPage.getByRole('menu', { name, exact: true })
+  }
+
+  /**
+   * The Select menu's box in the app window's CSS px now, or `null` while none is drawn: in the menu layer the box
+   * inside the layer page offset by the layer view's place in the window, else the box in the window.
+   */
+  async menuBoxInWindow(): Promise<{ x: number; y: number; width: number; height: number } | null> {
+    const inPage = await this.actions.boundingBox()
+    if (inPage === null) return null
+    return this.menuInLayer ? new MenuLayerPage(this.app).inWindow(inPage) : inPage
+  }
+
+  /**
+   * The open Select menu's box in the app window's CSS px, once placed: it takes its place (kept inside the window)
+   * after it first draws, so the box is read until two reads agree. In the layer the box inside the layer page is
+   * offset by the layer view's place in the window.
+   */
+  async placedMenuInWindow(): Promise<{ x: number; y: number; width: number; height: number }> {
+    type Box = { x: number; y: number; width: number; height: number }
+    const read = (): Promise<Box | null> => this.menuBoxInWindow()
+    let box: Box | null = null
+    await expect
+      .poll(
+        async () => {
+          const now = await read()
+          const settled = now !== null && box !== null && now.x === box.x && now.y === box.y && now.width === box.width && now.height === box.height
+          box = now
+          return settled
+        },
+        { timeout: PICK_WAIT_MS, message: 'the menu is placed' }
+      )
+      .toBe(true)
+    return box!
+  }
+
+  /**
+   * Assert what shows in the page area while the Select menu is open over a frozen page. In the menu layer the page
+   * itself stays on screen (#530 D14, ADR 0011 amended 2026-12-14): no still picture. Without the layer the page is
+   * swapped for its still picture (ADR 0011 decision 3). Where the layer runs, a menu drawn in the window's DOM is
+   * one that does not cross the page (`ContextMenu.tsx`, the `dom` route), so nothing covers the page then either.
+   */
+  async expectPageAreaUnderMenu(): Promise<void> {
+    if (this.menuInLayer || layerMenuPage(this.app) !== null) {
+      await expect(this.panel.placeholder).toBeVisible()
+      await expect(this.still).toBeHidden()
+    } else await expect(this.still).toBeVisible()
+  }
+
+  /**
+   * Move main's test clock past the click guard, the double-click window of the last confirming click and the
+   * double-press interval after a send in which a key confirm is dropped (025-FR-047, 025-FR-049), so the next page
+   * click or Enter counts – instead of waiting them out.
+   */
+  async passClickWindows(): Promise<void> {
+    const tabId = await this.panel.tabId()
+    const routing = await testHook<{ clickGuardUntil: number; ignoreClicksUntil: number; ignoreKeyConfirmsUntil: number }>(
+      this.app,
+      'browserInput',
+      'routingState',
+      tabId
+    )
+    const now = await testHook<number>(this.app, 'clock', 'now')
+    const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil, routing.ignoreKeyConfirmsUntil)
+    if (until >= now) await testHook(this.app, 'clock', 'advance', until - now + 1)
+  }
+
+  /**
+   * A user's click on the page area at the page's CSS point (`x`, `y`) while the Select menu holds the page. Without
+   * the menu layer the page area shows the still image, in Erfana's window, so the click lands there; in the menu
+   * layer (#530 D14) the page itself stays on screen, so the click reaches the page's view, the way the mouse does.
+   */
+  async clickPageWhileHeld(x: number, y: number): Promise<void> {
+    if (!this.menuInLayer) {
+      const area = await this.panel.placeholder.boundingBox()
+      expect(area, 'the page area is laid out').not.toBeNull()
+      await this.panel.window.mouse.click(area!.x + x, area!.y + y)
+      return
+    }
+    // A user's click comes after the double-click window of the click that confirmed (025-FR-049): a press on the
+    // page within it is the second half of that double-click, and is dropped.
+    await this.passClickWindows()
+    const tabId = await this.panel.tabId()
+    const at = await browserHook<{ x: number; y: number }>(this.app, 'toView', tabId, x, y)
+    const contentsId = (await this.panel.hookTab()).webContentsId
+    await this.app.evaluate(
+      ({ webContents }, [id, point]) => {
+        const contents = webContents.fromId(id)
+        if (contents === undefined || contents === null) throw new Error('The page is gone')
+        const p = { x: Math.round(point.x), y: Math.round(point.y) }
+        contents.sendInputEvent({ type: 'mouseMove', ...p })
+        contents.sendInputEvent({ type: 'mouseDown', ...p, button: 'left', clickCount: 1 })
+        contents.sendInputEvent({ type: 'mouseUp', ...p, button: 'left', clickCount: 1 })
+      },
+      [contentsId, at] as const
+    )
+  }
+
+  /**
+   * Click `target` – a control in the app window, outside the Select menu – as the mouse does. A real click on the
+   * window gives it the keyboard first, which closes a layer menu ("a click anywhere else", `MenuLayerHost`);
+   * Playwright's click reaches the window's DOM only and moves no OS focus, so in the menu layer the window is given
+   * the keys first, as that click would. Without the layer a plain click.
+   */
+  async clickInWindow(target: Locator): Promise<void> {
+    if (this.menuInLayer && (await new MenuLayerPage(this.app).state()).menuOpen) {
+      await this.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.focus())
+    }
+    await target.click()
+  }
+
+  /**
+   * A key press while the Select menu has the keys: into the menu layer where it is drawn there (the OS gives that
+   * view the keyboard; Playwright's own keyboard reaches only the window it drives), else the window's keyboard.
+   *
+   * @param key - A Playwright key name (`Escape`, `ArrowDown`, `Enter`, `Tab`, a letter) or chord (`Control+E`)
+   */
+  async pressInMenu(key: string): Promise<void> {
+    if (this.menuInLayer) await new MenuLayerPage(this.app).press(key)
+    else await this.panel.window.keyboard.press(key)
+  }
+
+  /**
+   * Raw key events (`sendInputEvent` shapes) to whatever holds the Select menu's keys: the menu layer's view, else
+   * the app window's `webContents` – for what Playwright's keyboard cannot send, such as auto-repeats.
+   */
+  async menuInput(events: ReadonlyArray<Record<string, unknown> & { type: string }>): Promise<void> {
+    if (this.menuInLayer) {
+      await new MenuLayerPage(this.app).input(events)
+      return
+    }
+    await this.app.evaluate(({ BrowserWindow }, list) => {
+      const contents = BrowserWindow.getAllWindows()[0].webContents
+      for (const e of list) contents.sendInputEvent(e as unknown as Parameters<typeof contents.sendInputEvent>[0])
+    }, events)
+  }
+
+  /**
+   * A key press where the keys are now: into the layer menu while main sees it focused, else the app window –
+   * for a second key that may land after the menu closed (a double Enter).
+   */
+  async pressWhereKeysAre(key: string): Promise<void> {
+    if (this.menuInLayer && (await new MenuLayerPage(this.app).state()).menuFocused) await new MenuLayerPage(this.app).press(key)
+    else await this.panel.window.keyboard.press(key)
+  }
+
+  /**
+   * Select mode just went on (`on` true) or off: wait until the violet label's row has moved the page and pass the
+   * click guard that move armed (`settleSelectMode`), so the next confirm or click counts.
+   */
+  async settle(on = true): Promise<void> {
+    await settleSelectMode(
+      {
+        app: this.app,
+        tabId: await this.panel.tabId(),
+        webContentsId: (await this.panel.hookTab()).webContentsId,
+        labelRow: this.panel.root.getByTestId(BROWSER_TEST_IDS.SELECT_LABEL_ROW),
+        pageArea: this.panel.placeholder
+      },
+      on
+    )
   }
 
   /** The pointer and keys inside the page. */
@@ -95,15 +387,21 @@ export class BrowserPickUi {
   }
 
   /**
-   * With pick mode on, hover `selector` (its box read again on each try, so a
+   * With pick mode on and the page settled under the violet label's row
+   * ({@link settle}), hover `selector` (its box read again on each try, so a
    * layout shift cannot leave the pointer on a neighbour), press Return in the
-   * page, and wait for the panel.
+   * page, and wait for the panel. The label row's arrival moved the page under
+   * the pointer, and a confirm inside that click guard is dropped as "the page
+   * moved" (025-FR-047, S-29): main's clock is stepped past it first
+   * ({@link passClickWindows}), as `browser-send.e2e.ts` does.
    */
   async confirm(selector: string, labelPrefix: string): Promise<void> {
     const driver = await this.driver()
     await expect.poll(async () => (await driver.state()).active, { timeout: PICK_WAIT_MS }).toBe(true)
+    await this.settle()
     await driver.hoverSelector(selector, labelPrefix)
+    await this.passClickWindows()
     await driver.key('Return')
-    await expect(this.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    await this.waitForMenu()
   }
 }

@@ -90,7 +90,7 @@ describe('commentDraftOpener', () => {
   it.each([
     ['no view rectangle', null],
     ['an empty one', { x: 0, y: 0, width: 0, height: 0 }]
-  ])('C a keyboard pick with %s opens nothing and mints nothing; the window\'s own New comment still opens', async (_name, rect) => {
+  ])('C a keyboard pick with %s opens nothing and mints nothing', async (_name, rect) => {
     const s = await setup(commentedPage().text)
     const opener = createCommentDraftOpener({ ...s.deps, geometry: { ...s.deps.geometry, viewRect: () => rect } })
     const token = tokenOfTag(s.load.doc, 'p')
@@ -98,9 +98,30 @@ describe('commentDraftOpener', () => {
     await opener.element(s.top, s.record, entry, pick({ via: 'keyboard', token, tag: 'p', point: { x: 1, y: 2 } }))
     expect(s.emitted).toHaveLength(0)
     expect(s.keys.size.drafts).toBe(0)
-    // A hidden view has an empty rectangle while the window stands over it, and this command is not the page's.
-    expect(await opener.onThread(s.top, s.record, entry, undefined, VIEW)).toEqual({ ok: true })
-    expect(s.emitted).toHaveLength(1)
+  })
+
+  it('#530 SEC-12: a menu pick with a box carries the element\'s thumbnail, captured from the view; an open pick or a hidden view none', async () => {
+    const s = await setup(commentedPage().text)
+    const png = `data:image/png;base64,${Buffer.alloc(30, 1).toString('base64')}`
+    const shot = { isEmpty: () => false, getSize: () => ({ width: 48, height: 28 }), resize: vi.fn(), toDataURL: () => png }
+    vi.mocked(s.deps.still.contents.capturePage).mockResolvedValue(shot)
+    const token = tokenOfTag(s.load.doc, 'p')
+    const entry = s.tokens.lookup(s.record.loadId!, token)
+    const box = { x: 100, y: 50, w: 40, h: 20 }
+    await s.opener.element(s.top, s.record, entry, pick({ token, tag: 'p', screen: { x: 20, y: 30 }, box }))
+    expect(s.emitted[0]).toMatchObject({ kind: 'menu', thumbnail: png })
+    expect(s.deps.still.contents.capturePage).toHaveBeenCalledWith({ x: 96, y: 46, width: 48, height: 28 }, { stayHidden: true })
+    expect(CommentDraftOpenedSchema.safeParse(s.emitted[0]).success).toBe(true)
+    // No box: no picture.
+    await s.opener.element(s.top, s.record, entry, pick({ token, tag: 'p', screen: { x: 20, y: 30 } }))
+    expect(s.emitted[1]).not.toHaveProperty('thumbnail')
+    // A hidden view is never captured.
+    const hidden = createCommentDraftOpener({ ...s.deps, still: { ...s.deps.still, isDrawn: () => false } })
+    vi.mocked(s.deps.still.contents.capturePage).mockClear()
+    await hidden.element(s.top, s.record, entry, pick({ token, tag: 'p', screen: { x: 20, y: 30 }, box }))
+    expect(s.emitted).toHaveLength(3)
+    expect(s.emitted[2]).not.toHaveProperty('thumbnail')
+    expect(s.deps.still.contents.capturePage).not.toHaveBeenCalledWith({ x: 96, y: 46, width: 48, height: 28 }, { stayHidden: true })
   })
 
   it('opens a draft with its token, its element key and the file\'s keys – and no unsaved flag (L3)', async () => {
@@ -147,6 +168,36 @@ describe('commentDraftOpener', () => {
       await s.opener.element(s.top, s.record, entry, pick({ kind: 'open', token, tag: 'p', screen: { x: 1, y: 2 }, promptFacts: FACTS }))
       expect(s.emitted).toHaveLength(3)
       for (const event of s.emitted) expect(event).not.toHaveProperty('promptFacts')
+    })
+  })
+
+  describe('#530 the element label', () => {
+    const LABEL = 'Paragraph “MARKER-9d2 words”'
+
+    it('a menu pick\'s kind and name are passed through unchanged, for the menu and the dialog', async () => {
+      const s = await setup(commentedPage().text)
+      const token = tokenOfTag(s.load.doc, 'p')
+      await s.opener.element(s.top, s.record, s.tokens.lookup(s.record.loadId!, token), pick({ token, tag: 'p', screen: { x: 20, y: 30 }, label: LABEL }))
+      expect(s.emitted).toHaveLength(1)
+      expect(s.emitted[0]).toMatchObject({ kind: 'menu', label: LABEL })
+      expect(CommentDraftOpenedSchema.safeParse(s.emitted[0]).success).toBe(true)
+      // Nowhere else in the event: not in the target main describes from its own parse.
+      const rest: Record<string, unknown> = { ...s.emitted[0] }
+      delete rest.label
+      expect(JSON.stringify(rest)).not.toContain('MARKER-9d2')
+    })
+
+    it('a menu on an element with no token still carries it; a pick without it, or of another kind, carries none', async () => {
+      const s = await setup(commentedPage().text)
+      await s.opener.element(s.top, s.record, undefined, pick({ screen: { x: 1, y: 2 }, label: LABEL }))
+      expect(s.emitted[0]).toMatchObject({ kind: 'menu', reason: 'not-commentable', label: LABEL })
+      const token = tokenOfTag(s.load.doc, 'p')
+      const entry = s.tokens.lookup(s.record.loadId!, token)
+      await s.opener.element(s.top, s.record, entry, pick({ token, tag: 'p', screen: { x: 1, y: 2 } }))
+      await s.opener.element(s.top, s.record, entry, pick({ kind: 'context', token, tag: 'p', screen: { x: 1, y: 2 }, label: LABEL }))
+      await s.opener.element(s.top, s.record, entry, pick({ kind: 'open', token, tag: 'p', screen: { x: 1, y: 2 }, label: LABEL }))
+      expect(s.emitted).toHaveLength(4)
+      for (const event of s.emitted.slice(1)) expect(event).not.toHaveProperty('label')
     })
   })
 

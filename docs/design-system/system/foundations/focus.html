@@ -10,7 +10,6 @@
 <title>Focus and keyboard – Erfana design system</title>
 <link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../../ds.css">
-<link rel="stylesheet" href="../patterns/picker/picker.css">
 <style>
   .demo { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: center;
           padding: var(--space-12); background: var(--color-bg-secondary); margin-bottom: var(--space-8); }
@@ -71,15 +70,6 @@
                     display: flex; align-items: center; padding: 0 var(--space-8);
                     background: var(--color-gray-950); border-bottom: var(--border-width) solid var(--color-border-default);
                     font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text-primary); }
-
-  /* ---------- the browser picker's outline (exceptions row), on three pages ---------- */
-  .pick-pages { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-6); }
-  .pick-case { display: flex; flex-direction: column; gap: var(--space-2); }
-  .pick-page { position: relative; inline-size: calc(var(--btn-height-lg) * 3); block-size: calc(var(--btn-height-lg) * 1.5); }
-  .pick-page--paper { background: var(--color-white); }
-  .pick-page--accent { background: var(--color-accent-primary); }
-  .pick-page--ink { background: var(--color-brand-black); }
-  .pick-page .erf-picker-outline { inset: var(--space-6); }
 
   pre { margin: 0 0 var(--space-12); padding: var(--space-8); background: var(--color-bg-secondary);
         max-width: var(--ds-measure-wide); overflow-x: auto; color: var(--color-text-primary); }
@@ -301,12 +291,12 @@ keyboard. The ratio under each frame is the ring against what it actually touche
   bug; a documented one is a decision.
 </p>
 <div class="ds-note" id="two-tone">
-  <strong>The two-tone ring is for a page Erfana does not own.</strong> The HTML Preview's comment overlay draws
-  its ring inside a third-party page, from literal colours, with an ink line or halo beside the accent (the
-  overlay row below), and the built-in browser's element picker draws a two-tone outline over the pages it shows, its 2px line in paper rather than the accent (the picker row below; owner decision OD-2, 2026-11-01, amended 2026-11-05). Those are the only places it is allowed. <strong>When the reader picks a block to comment on in
-  the Markdown Preview</strong> (comment mode), the picked block shows the one standard ring of this card –
-  <code>var(--color-border-focus)</code> at <code>--border-width-thick</code> – because Erfana renders that DOM
-  itself and its tokens apply. No Exceptions row allows the two-tone ring there. Owner decision, 2026-10-28.
+  <strong>No two-tone ring any more.</strong> The two-tone outline (an accent or paper line with an ink line beside
+  it) that the built-in browser's element picker and the HTML Preview's comment overlay drew over a page Erfana does
+  not own is retired, and so is the Markdown Preview's comment-mode ring on a picked block. All three tabs now mark
+  the picked element with the one Select mode outline (row below), and the content edge with the one Select mode
+  frame (#530, owner decision 2026-12-14, D2). The rows that allowed the two-tone look are gone; the
+  <a href="../patterns/picker/index.html#outline">Element picker</a> card keeps it as history.
 </div>
 <table>
   <thead><tr><th>Where</th><th>The card</th><th>The component, and why</th></tr></thead>
@@ -352,54 +342,6 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         <code>MarkdownToolbar.css</code>).</td>
     </tr>
     <tr>
-      <td>HTML-preview comment overlay (outline and pin ring, inside the page)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
-      <td>Literal colours passed in by main as <code>commentState.theme</code> – the accent ring with an ink line or
-        halo beside it – because the overlay is drawn in the previewed page, where a <code>var()</code> would read
-        the page's own properties. HTML Preview only – the Markdown Preview takes the standard ring
-        (<a href="#two-tone">rule above</a>). See <code>overlayStyles.ts</code> and the
-        <a href="../../../designs/comments/html-comments/overlay.html">Comment overlay</a> card.</td>
-    </tr>
-    <tr>
-      <td>Built-in browser element picker (outline on the page and on its still image, spec 025)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
-      <td>The two-tone outline – a 2px <code>--color-white</code> line with a 1px <code>--color-brand-black</code> line
-        on both sides – over a page Erfana does not own, for the same reason as the comment overlay: one colour vanishes
-        on a page of that colour, and ink beside paper is the widest pair the tokens hold, so one of the two always
-        stands out. Erfana draws it itself both live (on a click-through native surface over the page) and on the
-        page's still image (<code>.erf-brw-still__outline</code> in <code>PickRow.css</code>), the same look on both; the
-        engine's one-colour accent outline is used only under Wayland (ADR 0007, amendment 2026-11-05). Owner decision
-        OD-2 (2026-11-01); the paper line and Erfana drawing the live outline are the owner's decision of 2026-11-05.
-        See the <a href="../patterns/picker/index.html">Element picker</a> card and
-        <a href="../../../designs/browser/picking.html">Picking</a>.
-        <div class="pick-pages">
-          <div class="pick-case">
-            <div class="pick-page pick-page--paper" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>White page – the ink line carries the edge:
-              <span data-contrast="--color-brand-black on --color-white" data-min="3" data-result="pass">18.48:1 · pass</span></span>
-          </div>
-          <div class="pick-case">
-            <div class="pick-page pick-page--accent" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>Page in the accent – the paper line alone is only
-              <span data-contrast="--color-white on --color-accent-primary">2.20:1</span>, so the ink line carries the edge:
-              <span data-contrast="--color-brand-black on --color-accent-primary" data-min="3" data-result="pass">8.39:1 · pass</span></span>
-          </div>
-          <div class="pick-case">
-            <div class="pick-page pick-page--ink" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>Black page – the paper line carries it:
-              <span data-contrast="--color-white on --color-brand-black" data-min="3" data-result="pass">18.48:1 · pass</span></span>
-          </div>
-        </div></td>
-    </tr>
-    <tr>
-      <td>Built-in browser address chips (zoom, pop-up blocked)</td>
-      <td>Offset 2px outward, inset inside a scroller, or the inner-gap form over a transparent border.</td>
-      <td>Inset by 2px over the chip's visible 1px edge. The chips sit inside the address field, whose own ring is
-        drawn outward around the whole field, so an outward chip ring would meet or double that ring (M-32); the
-        inner-gap form needs a transparent border, and these chips draw a visible one.
-        See <code>BrowserChrome.css</code> (spec 025).</td>
-    </tr>
-    <tr>
       <td>Comment pins</td>
       <td>Every control is reachable with Tab.</td>
       <td>Out of the Tab order in both previews: a page can carry hundreds, and the comments drawer is the
@@ -413,16 +355,19 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         C-11.</td>
     </tr>
     <tr>
-      <td>Closing the comment window or menu opened from the page</td>
+      <td>Closing the comment dialog or menu opened from the page</td>
       <td>Escape returns focus to whatever opened it.</td>
-      <td>The opener is page content, so focus returns <em>natively</em> to the page view, with the picker on the same
-        element – Erfana cannot focus a node inside the native view. Ships: closing a window the page opened
-        calls <code>focusPageSoon</code> (<code>usePreviewComments.ts</code>); see the
+      <td>New comment, reply and thread all open in the centred modal dialog (#530, D4) – nothing is anchored beside
+        the element. On close (Escape, Cancel or after saving), focus returns to the page view with the same element
+        still outlined, so Select mode carries on where it was. The opener is page content (the browser page, the HTML
+        Preview), so focus returns <em>natively</em> to the page view – Erfana cannot focus a node inside the native
+        view. Ships: closing a dialog the page opened calls <code>focusPageSoon</code>
+        (<code>usePreviewComments.ts</code>); see the
         <a href="../../../designs/comments/html-comments/window.html">Comment window</a> screen.</td>
     </tr>
     <tr>
       <td>Select mode outline – browser, HTML preview, Markdown preview (issue #507)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>; the two-tone ring only where the rows above allow it.</td>
+      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
       <td>A 2px <code>--color-brand-violet-active</code> line just outside the element's border box, with a
         <code>--color-brand-violet-muted</code> fill over it – one look in all three tabs (owner decision, 2026-12-12). It
         marks the element Select mode will act on, not keyboard focus, so it takes the pressed violet rather than the focus
@@ -430,20 +375,23 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         (<span data-contrast="--color-brand-violet-active on --color-white" data-min="3" data-result="pass">3.33:1 · pass</span>,
         <span data-contrast="--color-brand-violet-active on --color-brand-black" data-min="3" data-result="pass">5.54:1 · pass</span>) and falls below it on
         mid-tone and violet pages – recorded as accepted debt on the
-        <a href="../patterns/picker/index.html#contrast">Element picker</a> card. The sites will carry
-        <code>deviates:</code> markers: <code>pickBand.ts</code> (browser, drawn by main), <code>overlayStyles.ts</code>
-        (HTML preview, inside the page) and <code>CommentOverlayLayer.css</code> (Markdown preview). <strong>Pending owner
-        sign-off:</strong> once Select mode ships, the browser picker row, the HTML overlay row and the Markdown paragraph in
-        <a href="#two-tone">the two-tone note</a> above no longer describe the app; they stay until the owner retires them. See the
+        <a href="../patterns/picker/index.html#contrast">Element picker</a> card. The sites carry
+        <code>deviates:</code> markers: <code>pickBand.ts</code> (browser, drawn live by main), <code>PickRow.css</code>
+        (browser, on the page's still image), <code>overlayStyles.ts</code> (HTML preview, inside the page) and
+        <code>CommentOverlayLayer.css</code> (Markdown preview). It replaces the two-tone outline in the browser and the
+        HTML Preview and the standard ring on a picked Markdown block (<a href="#two-tone">note above</a>; #530, D2). See the
         <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#outline">Select mode screen</a>.</td>
     </tr>
     <tr>
-      <td>Select mode page frame – built-in browser (issue #507)</td>
+      <td>Select mode page frame – browser, HTML preview, Markdown preview (issues #507, #530)</td>
       <td>The page area's ring is the one standard ring.</td>
-      <td>While Select mode owns the keys, the page area's edge is a 2px <strong>dashed</strong>
-        <code>--color-brand-violet-active</code> frame (dotted while focus is outside the tab), in the same gutter and at the
-        same offset as the ring, replacing the lime pick frame. Dashed so it is never read as this card's solid page ring. The
-        site will carry a <code>deviates:</code> marker in <code>PickRow.css</code>. See the
+      <td>While Select mode is on, the content's edge is a 2px <strong>solid</strong>
+        <code>--color-brand-violet-active</code> line inside the content edge, in all three tabs, solid in every state –
+        focus in another panel included; the violet label says where focus is instead (#530, one look). In the browser it
+        sits in the page area's gutter, at the same offset as the ring, so the page never resizes. It takes the violet of
+        the Select outline, not the focus violet: it marks the mode, not keyboard focus. The sites carry
+        <code>deviates:</code> markers in <code>PickRow.css</code> (browser) and <code>CommentOverlayLayer.css</code>
+        (Markdown preview). See the
         <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#frame">Select mode screen</a>.</td>
     </tr>
   </tbody>
@@ -457,6 +405,14 @@ keyboard. The ratio under each frame is the ring against what it actually touche
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-14 – the owner approved updating this card to the Select mode UAT design (<a href="https://github.com/qodeca/erfana/issues/530">#530</a>,
+  D1–D4): the Select mode frame is solid in all three tabs and every state (D1); the
+  browser picker's and the HTML overlay's two-tone rows and the Markdown comment-mode paragraph are retired (D2); the
+  browser address-chips row is retired with the chips (D3); comments close from a centred modal dialog with focus back
+  on the page view and the element still outlined (D4). The owner reviews the card at the #530 UAT; <code>reviewed</code>
+  is left as it was.
 </p>
 </section>
 </body>

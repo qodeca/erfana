@@ -194,6 +194,24 @@ export function intersect(box: Box, clip: Box): Box | null {
   return { x, y, width: right - x, height: bottom - y }
 }
 
+/**
+ * What is left of `box` once `hole` is cut out: at most four boxes (the rows above and below the hole, then the
+ * parts left and right of it); `[box]` when they do not overlap, none when the hole covers it.
+ */
+export function subtract(box: Box, hole: Box): Box[] {
+  const cut = intersect(box, hole)
+  if (cut === null) return [box]
+  const right = box.x + box.width
+  const bottom = box.y + box.height
+  const pieces: Box[] = [
+    { x: box.x, y: box.y, width: box.width, height: cut.y - box.y },
+    { x: box.x, y: cut.y + cut.height, width: box.width, height: bottom - (cut.y + cut.height) },
+    { x: box.x, y: cut.y, width: cut.x - box.x, height: cut.height },
+    { x: cut.x + cut.width, y: cut.y, width: right - (cut.x + cut.width), height: cut.height }
+  ]
+  return pieces.filter((piece) => piece.width > 0 && piece.height > 0)
+}
+
 export type VisibilityNote = 'zeroSize' | 'offScreen' | 'partlyOffScreen'
 
 /**

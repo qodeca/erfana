@@ -18,6 +18,7 @@ exports[`previewPage preload – page-reachable surface (invariant) > PIN-S-003 
       "box.y",
       "key",
       "kind",
+      "label",
       "point",
       "point.x",
       "point.y",

@@ -43,10 +43,10 @@ test.describe('025-FR-019 no in-use indicator', () => {
       expect(await flow.eval<boolean>(`streams.length === 1 && streams[0].getTracks().every((t) => t.readyState === 'live')`)).toBe(true)
       await expect(flow.panel.stripRow('permission')).toHaveCount(0)
 
-      // No indicator: nothing in the toolbar or the status bar, nothing on the editor tab, nothing anywhere in the window.
+      // No indicator: nothing in the toolbar, nothing on the editor tab, nothing anywhere in the window (#530: there is
+      // no status bar any more – the whole-window check below covers every place one could show).
       const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
       const deviceWords = /camera|microphone|screen|is using your/i
-      await expect(flow.panel.statusBar.getByText(deviceWords)).toHaveCount(0)
       // The toolbar, without the address bar: that shows the page's own address, whose host (camera.test) names the device.
       const toolbar = flow.panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR)
       const toolbarText = await toolbar.evaluate((el) => {

@@ -10,7 +10,7 @@
  * damaged comment… where main allows it (a terminated block in a writable
  * file). Conflict markers get their own wording and no Rebuild (S-08).
  *
- * **Repair comment…** (OD-05) is offered only when main says the block's
+ * **Repair comment** (OD-05) is offered only when main says the block's
  * `@data` is valid and only its readable lines or header id disagree with it
  * (`readable-mismatch`, `id-mismatch`). It opens an inline confirmation
  * listing each differing line – "What you see now" / "Saved copy". When only

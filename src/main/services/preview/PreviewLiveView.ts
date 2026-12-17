@@ -265,6 +265,8 @@ export class PreviewLiveView {
     if (typeof this.wc.focus !== 'function') {
       return false
     }
+    // Erfana's own move into the page: a load running now keeps the focus (`previewLoadFocusGuard`).
+    this.parts.loadFocus.allowFocus()
     this.wc.focus()
     return true
   }
@@ -447,6 +449,7 @@ export class PreviewLiveView {
         { label: 'entryWatch.dispose', runAsync: () => this.parts.entryWatch.dispose() },
         { label: 'frameEvents.dispose', run: () => this.parts.frameEvents.dispose() },
         { label: 'freshness.dispose', run: () => this.parts.freshness.dispose() },
+        { label: 'loadFocus.dispose', run: () => this.parts.loadFocus.dispose() },
         { label: 'page.dispose', run: () => this.parts.page.dispose() },
         { label: 'bounds.dispose', run: () => this.parts.bounds.dispose() },
         {

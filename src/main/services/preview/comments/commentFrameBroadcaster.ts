@@ -14,7 +14,8 @@
  * author: pins carry a key, a token, a count and a status (§4.1 B1').
  *
  * `zoom`, the page's own zoom factor, rides on every state (issue #507: the
- * outline's line is `2px / zoom`), and a zoom change broadcasts again.
+ * outline's line is `2px / zoom`), and a zoom change broadcasts again. So do
+ * the window's Select mode label forms while it has any (#530 QG F14).
  * `hidden` rides on every state while the page prints to PDF (M-064); the
  * one-shot fields – `reveal`, `restore`, `openSections`, `focusFrame`,
  * `selectMenu` – go only in the send they were asked for. Sends are coalesced: everything one
@@ -32,6 +33,12 @@ export interface CommentViewMode {
   readonly showIcons: boolean
   /** The page is printing: draw nothing. */
   readonly hidden: boolean
+  /**
+   * The Select mode label's forms the window sent for a place only it knows (#530 QG F14: focus in another
+   * panel; a dialog – an empty list, no label); absent: the page words its own target. Window copy, never page
+   * or comment text.
+   */
+  readonly labelShortenings?: readonly string[]
 }
 
 /** Fields that go in one send only. */
@@ -111,11 +118,12 @@ export function createCommentFrameBroadcaster(deps: CommentBroadcasterDeps): Com
   let failures = 0
 
   function stateFor(frame: CommentFrameLike, extras: CommentStateExtras = {}): Record<string, unknown> {
-    const { mode, showIcons, hidden } = deps.mode()
+    const { mode, showIcons, hidden, labelShortenings } = deps.mode()
     const record = deps.frames.get(frame.frameTreeNodeId)
     const zoom = deps.zoom?.()
     const zoomed = zoom !== undefined && Number.isFinite(zoom) && zoom > 0 ? { zoom } : {}
-    const base = { mode, theme: COMMENT_OVERLAY_THEME, ...zoomed, ...(hidden ? { hidden: true } : {}) }
+    const label = labelShortenings === undefined ? {} : { labelShortenings }
+    const base = { mode, theme: COMMENT_OVERLAY_THEME, ...zoomed, ...(hidden ? { hidden: true } : {}), ...label }
     if (record === undefined || !deps.frames.isCommentable(record)) {
       // A page served raw after a save – its last comment deleted with the mode off – keeps its sections too.
       return { ...base, commentable: false, ...(extras.openSections === undefined ? {} : { openSections: extras.openSections }) }

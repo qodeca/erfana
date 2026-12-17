@@ -69,7 +69,7 @@ describe('Template Registry', () => {
       expect(prompt).not.toBeNull()
       expect(prompt?.id).toBe('explain')
       expect(prompt?.label).toBe('Explain')
-      expect(prompt?.icon).toBe('maximize2')
+      expect(prompt?.icon).toBe('lightbulb')
       expect(prompt?.area).toBe('markdown-preview')
       expect(prompt?.autoExecute).toBe(true)
     })
@@ -80,10 +80,10 @@ describe('Template Registry', () => {
       expect(prompt).not.toBeNull()
       expect(prompt?.id).toBe('prompt')
       expect(prompt?.label).toBe('Prompt')
-      expect(prompt?.icon).toBe('sparkles')
+      expect(prompt?.icon).toBe('square-terminal')
       expect(prompt?.requiresInput).toBe(true)
       expect(prompt?.autoExecute).toBe(true) // v0.5.3+: enabled for all prompts
-      expect(prompt?.order).toBe(3)
+      expect(prompt?.order).toBe(4)
     })
 
     it('should return null for invalid ID', () => {
@@ -218,22 +218,31 @@ describe('Template Registry', () => {
       }
     })
 
-    it('should verify prompt command is last in context menu (order: 3)', () => {
-      const prompts = getPromptsForArea('markdown-preview', 'context-menu')
-
-      // Find prompt command
-      const promptCmd = prompts.find((p) => p.id === 'prompt')
-      expect(promptCmd).toBeDefined()
-      expect(promptCmd?.order).toBe(3)
-
-      // Should be last in sorted array
-      expect(prompts[prompts.length - 1].id).toBe('prompt')
+    // #530 A4: Explain, Ask, Change, Prompt in every menu; a tab's own items (Visualize) after them.
+    it('should list the shared four, then Visualize, in the Markdown preview and the editor', () => {
+      const labels = (area: string): string[] => getPromptsForArea(area, 'context-menu').map((p) => p.label)
+      expect(labels('markdown-preview')).toEqual(['Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
+      expect(labels('code-editor')).toEqual(['Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
     })
 
-    it('should list the four html-preview prompts in order (#509)', () => {
+    it('should list the four html-preview prompts in order, without "…" (#509, #530 A2)', () => {
       const prompts = getPromptsForArea('html-preview')
       expect(prompts.map((p) => p.id)).toEqual(['html-preview-explain', 'html-preview-ask', 'html-preview-change', 'html-preview-prompt'])
-      expect(prompts.map((p) => p.label)).toEqual(['Explain', 'Ask…', 'Change…', 'Prompt…'])
+      expect(prompts.map((p) => p.label)).toEqual(['Explain', 'Ask', 'Change', 'Prompt'])
+    })
+
+    // #530 A1–A3: one action has one label and one icon in every menu, and no label ends in "…".
+    it('should give each shared action the same label and icon in every area', () => {
+      const areas = ['markdown-preview', 'code-editor', 'browser', 'html-preview']
+      const views = areas.map((area) =>
+        getPromptsForArea(area)
+          .filter((p) => p.subArea === undefined || p.subArea === 'context-menu')
+          .slice(0, 4)
+          .map((p) => `${p.label}:${p.icon}`)
+      )
+      const shared = ['Explain:lightbulb', 'Ask:message-circle-question-mark', 'Change:pencil', 'Prompt:square-terminal']
+      for (const view of views) expect(view).toEqual(shared)
+      for (const prompt of getAllPrompts()) expect(prompt.label).not.toMatch(/…$/)
     })
 
     it('should return empty array for non-existent area', () => {
@@ -294,11 +303,11 @@ describe('Template Registry', () => {
         return acc
       }, {} as Record<string, string>)
 
-      expect(iconMap['explain']).toBe('maximize2')
-      expect(iconMap['modify']).toBe('edit-3')
-      expect(iconMap['ask']).toBe('help-circle')
-      expect(iconMap['visualize']).toBe('layout-grid')
-      expect(iconMap['prompt']).toBe('sparkles')
+      expect(iconMap['explain']).toBe('lightbulb')
+      expect(iconMap['modify']).toBe('pencil')
+      expect(iconMap['ask']).toBe('message-circle-question-mark')
+      expect(iconMap['visualize']).toBe('chart-network')
+      expect(iconMap['prompt']).toBe('square-terminal')
     })
   })
 
@@ -344,13 +353,13 @@ describe('Template Registry', () => {
       expect(prompt).not.toBeNull()
       expect(prompt?.id).toBe('visualize')
       expect(prompt?.label).toBe('Visualize')
-      expect(prompt?.icon).toBe('layout-grid')
+      expect(prompt?.icon).toBe('chart-network')
       expect(prompt?.area).toBe('markdown-preview')
       expect(prompt?.subArea).toBe('context-menu')
       expect(prompt?.requiresInput).toBe(true)
       expect(prompt?.textareaOptional).toBe(true)
       expect(prompt?.autoExecute).toBe(true)
-      expect(prompt?.order).toBe(2.5)
+      expect(prompt?.order).toBe(5)
     })
 
     it('should have "Visualize" template with 22 Mermaid diagram types', () => {

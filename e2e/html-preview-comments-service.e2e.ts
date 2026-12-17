@@ -21,9 +21,11 @@
  * - **SEC-09.** A page cannot `pushState` to another path (Chromium throws),
  *   and after a same-document step a click still opens a draft on the file
  *   the load named.
- * - **New comment from a pin (§10.4).** A click on a pin opens its threads with
- *   a draft on the same element; saving through it adds a second thread there,
- *   and the list carries each thread's stored quote ("It was attached to:").
+ * - **A pin's draft (§10.4).** A click on a pin opens its threads with a draft
+ *   on the same element (the window no longer offers "New comment" – #530
+ *   slice 7 – but text carried by Pick again still uses it, I-23); saving
+ *   through it adds a second thread there, and the list carries each thread's
+ *   stored quote ("It was attached to:").
  * - **SEC-23 (residual S6).** A page that fetches its own URL reads its own
  *   blocks, authors included: documented, expected to pass.
  *
@@ -398,7 +400,7 @@ test.describe('HTML Preview comments – service and IPC (P5 exit)', () => {
     expect(draft).toMatchObject({ panelId, kind: 'menu', displayPath: PAGE, target: { tag: 'p', elementId: 'low' } })
   })
 
-  test('§10.4 a pin offers "New comment": its draft saves a second thread on the element, and the list carries the stored quote', async ({
+  test('§10.4 a pin carries a draft: it saves a second thread on the element, and the list carries the stored quote', async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

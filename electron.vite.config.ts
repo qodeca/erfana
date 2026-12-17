@@ -290,7 +290,9 @@ export default defineConfig(({ mode }) => ({
           previewPage: resolve('src/preload/previewPage.ts'),
           // A browser popup's host window (spec 025, ADR 0011 decision 9): the
           // origin strip's three popup channels and nothing else.
-          browserPopup: resolve('src/preload/browserPopup.ts')
+          browserPopup: resolve('src/preload/browserPopup.ts'),
+          // The menu layer's views (#530 D14): three frame-scoped calls and nothing else.
+          menuLayer: resolve('src/preload/menuLayer.ts')
         },
         output: {
           format: 'cjs'
@@ -312,7 +314,9 @@ export default defineConfig(({ mode }) => ({
         // verified in a packaged build, not just in dev.
         input: {
           index: resolve('src/renderer/index.html'),
-          imageExport: resolve('src/renderer/imageExport.html')
+          imageExport: resolve('src/renderer/imageExport.html'),
+          // The menu layer (#530 D14): its own page, so a layer view never evaluates the app or sees `window.api`.
+          menuLayer: resolve('src/renderer/menuLayer.html')
         }
       }
     },

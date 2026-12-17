@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser, renderer chrome (spec 025 commit 18): the strip rows
- * (pop-up blocked, leave page), the status bar's zoom and pop-up buttons (#508), the find row, More and
+ * (pop-up blocked, leave page), the second row's zoom percent (#530), the find row, Clear data ▾ and
  * its dialogs, the page right-click menu, the Erfana pages (load error,
  * certificate, crashed), the popup's origin strip and File › New browser tab.
  *
@@ -17,9 +17,10 @@ import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as net from 'node:net'
 import * as path from 'node:path'
-import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
+import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
 const WAIT_MS = 15_000
@@ -69,16 +70,13 @@ async function centre(panel: BrowserPanelUi, selector: string): Promise<{ x: num
   )
 }
 
-/** The zoom button in the status bar (#508). */
-const zoomChipOf = (panel: BrowserPanelUi): Locator => panel.statusBar.getByRole('button', { name: /% zoom, reset to 100%$/ })
-
 /**
- * Main's tab state first, so a lost key fails here and is not mistaken for a missing button; then the zoom button
- * in the status bar (#508: no fold moves it into More any more).
+ * Main's tab state first, so a lost key fails here and is not mistaken for a missing button; then the zoom percent
+ * pinned at the second row's end (#530: always shown, never moved into "…").
  */
 async function expectZoomShown(panel: BrowserPanelUi, percent: number): Promise<void> {
   await panel.waitForState({ zoomPercent: percent })
-  await expect(zoomChipOf(panel)).toHaveText(`${percent}%`, { timeout: WAIT_MS })
+  await expect(panel.zoomPercent).toHaveText(`${percent}%`, { timeout: WAIT_MS })
 }
 
 /** Record what `shell.openExternal` is asked to open, instead of opening it. */
@@ -98,7 +96,9 @@ const externalOpens = (app: ElectronApplication): Promise<string[]> =>
 test.describe('built-in browser tab chrome', () => {
   // These tests check which control has keyboard focus (toBeFocused), which needs Erfana to be the OS's key
   // window: a second e2e app opening a window beside it takes that away (seen once: "inactive").
-  test.use({ needsOsFocus: true })
+  // They also read the second row at the default layout (025-AC-023's Clear data ▾ is on it only when the panel is
+  // wide enough): an earlier spec in the worker that widened the terminal leaves that width in `localStorage`.
+  test.use({ needsOsFocus: true, resetRendererStorage: true })
 
   test('025-AC-011 "Pop-up blocked" shows in the strip, not the toolbar, and Allow once opens one', async ({
     appWithTestProject,
@@ -115,13 +115,16 @@ test.describe('built-in browser tab chrome', () => {
     await expect(row).toBeVisible({ timeout: WAIT_MS })
     await expect(row).toHaveAccessibleName(/^Pop-up blocked – .+ tried to open a new tab or window\.$/)
     await expect(row.getByRole('button', { name: 'Always allow for this site', exact: true })).toBeVisible()
-    // The prompt and its answers are in the strip; the status bar holds only the button that points at it (#508).
-    const chip = panel.statusBar.getByRole('button', { name: 'Pop-up blocked – go to the pop-up row' })
-    await expect(chip).toBeVisible()
-    await expect(panel.navigation.getByRole('button', { name: /^(Allow once|Always allow for this site|Dismiss)$/ })).toHaveCount(0)
+    // The prompt and its answers are in the strip only: the toolbar holds neither them nor a button pointing at
+    // them (#530 – the status bar's pop-up button is gone; F6 reaches the strip).
+    await expect(panel.root.getByRole('button', { name: 'Pop-up blocked – go to the pop-up row' })).toHaveCount(0)
+    await expect(
+      panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR).getByRole('button', { name: /^(Allow once|Always allow for this site|Dismiss)$/ })
+    ).toHaveCount(0)
     await shot(windowWithTestProject, 'strip-popup-blocked')
-    await chip.click()
-    await expect(row).toBeFocused()
+    await panel.addressBar.focus()
+    await panel.addressBar.press('F6')
+    await expect.poll(() => row.evaluate(el => el.contains(document.activeElement)), { timeout: WAIT_MS }).toBe(true)
 
     await panel.answerRow('popupBlocked', 'Allow once')
     await expect.poll(async () => (await ui.tabs.tabs()).length, { timeout: WAIT_MS }).toBe(tabsBefore + 1)
@@ -268,13 +271,16 @@ test.describe('built-in browser tab chrome', () => {
     await expectZoomShown(panel, 110)
     await page.key('=', [MOD])
     await expectZoomShown(panel, 125)
-    await shot(windowWithTestProject, 'status-bar-zoom')
+    await shot(windowWithTestProject, 'row-two-zoom')
     await page.key('0', [MOD])
     await panel.waitForState({ zoomPercent: 100 })
-    await expect(zoomChipOf(panel)).toHaveCount(0, { timeout: WAIT_MS })
+    // At 100% the percent stays, disabled with its reason (#530, A19).
+    await expect(panel.zoomPercent).toHaveText('100%', { timeout: WAIT_MS })
+    await expect(panel.zoomPercent).toHaveAttribute('aria-disabled', 'true')
+    await expect(panel.zoomPercent).toHaveAccessibleDescription(/Already at 100%$/)
   })
 
-  test('025-AC-023 More holds Clear browsing data and Forget; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({
+  test('025-AC-023 Clear data ▾ holds Clear browsing data and Forget, danger last; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -283,13 +289,12 @@ test.describe('built-in browser tab chrome', () => {
     const panel = await ui.openWithButton()
     await loadPage(panel, browserServers.sites.static.url('/index.html'))
 
-    await panel.tool('More').click()
-    const more = panel.menu('More')
-    await expect(more.getByRole('menuitem', { name: 'Clear browsing data…' })).toBeVisible()
-    await expect(more.getByRole('menuitem', { name: "Forget this project's browser data…" })).toBeVisible()
-    await expect(more).toHaveCSS('opacity', '1')
-    await shot(windowWithTestProject, 'more-menu')
-    await more.getByRole('menuitem', { name: 'Clear browsing data…' }).click()
+    await panel.rowButton('Clear data').click()
+    const menu = await panel.openMenu('Clear data')
+    await expect(menu.getByRole('menuitem')).toHaveText(['Clear browsing data', "Forget this project's browser data"])
+    await expect(menu).toHaveCSS('opacity', '1')
+    await shot(windowWithTestProject, 'clear-data-menu')
+    await panel.chooseMenuItem(menu.getByRole('menuitem', { name: 'Clear browsing data' }))
 
     const dialog = windowWithTestProject.getByRole('dialog', { name: 'Clear browsing data' })
     await expect(dialog).toBeVisible()
@@ -308,7 +313,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect(dialog).toHaveCount(0)
 
     // Forget asks first; Cancel keeps everything.
-    await panel.chooseMore("Forget this project's browser data…")
+    await panel.chooseClearData("Forget this project's browser data")
     const confirm = windowWithTestProject.getByRole('dialog', { name: "Forget this project's browser data?" })
     await expect(confirm).toBeVisible()
     await shot(windowWithTestProject, 'dialog-forget')
@@ -331,14 +336,15 @@ test.describe('built-in browser tab chrome', () => {
     const at = await centre(panel, '#link')
     await hook(appWithTestProject, 'popup', 'clickButton', page.tabId, at.x, at.y, 'right')
 
-    const menu = panel.menu('Page actions')
+    // #530: a menu has no header – a link's menu is named by the link's host, the line its header used to draw.
+    const menu = await panel.openMenu(/^localhost$|\.test$|^127\.0\.0\.1$/)
     await expect(menu).toBeVisible({ timeout: WAIT_MS })
-    await expect(menu).toHaveAccessibleDescription(/^localhost$|\.test$|^127\.0\.0\.1$/)
+    await expect(menu.locator('.context-menu-header')).toHaveCount(0)
     // The menu fades in; capture it once settled.
     await expect(menu).toHaveCSS('opacity', '1')
     await shot(windowWithTestProject, 'menu-page-actions')
     const before = (await ui.tabs.tabs()).length
-    await menu.getByRole('menuitem', { name: /^Open link in new tab/ }).click()
+    await panel.chooseMenuItem(menu.getByRole('menuitem', { name: /^Open link in new tab/ }))
     await expect(menu).toHaveCount(0)
     await expect.poll(async () => (await ui.tabs.tabs()).some((t) => t.url.includes('via=menu')), { timeout: WAIT_MS }).toBe(true)
     expect((await ui.tabs.tabs()).length).toBe(before + 1)

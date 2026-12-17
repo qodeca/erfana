@@ -22,8 +22,8 @@ describe('chatBubble.logic', () => {
   describe('CHAT_LIMITS', () => {
     it('should have correct limit values', () => {
       expect(CHAT_LIMITS.MIN_LENGTH).toBe(3)
-      expect(CHAT_LIMITS.WARNING_THRESHOLD).toBe(1000)
-      expect(CHAT_LIMITS.MAX_LENGTH).toBe(2000)
+      expect(CHAT_LIMITS.WARNING_THRESHOLD).toBe(3600)
+      expect(CHAT_LIMITS.MAX_LENGTH).toBe(4000)
     })
   })
 
@@ -89,7 +89,7 @@ describe('chatBubble.logic', () => {
       })
 
       it('should return valid for message at warning threshold', () => {
-        const result = validateMessage('a'.repeat(1000))
+        const result = validateMessage('a'.repeat(3600))
         expect(result.state).toBe('valid')
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
@@ -98,23 +98,23 @@ describe('chatBubble.logic', () => {
 
     describe('warning state', () => {
       it('should return warning just above threshold', () => {
-        const result = validateMessage('a'.repeat(1001))
+        const result = validateMessage('a'.repeat(3601))
         expect(result.state).toBe('warning')
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
-        expect(result.message).toBe('999 characters remaining')
+        expect(result.message).toBe('399 characters remaining')
       })
 
-      it('should return warning at 1500 chars', () => {
-        const result = validateMessage('a'.repeat(1500))
+      it('should return warning at 3800 chars', () => {
+        const result = validateMessage('a'.repeat(3800))
         expect(result.state).toBe('warning')
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
-        expect(result.message).toBe('500 characters remaining')
+        expect(result.message).toBe('200 characters remaining')
       })
 
       it('should return warning at max length', () => {
-        const result = validateMessage('a'.repeat(2000))
+        const result = validateMessage('a'.repeat(4000))
         expect(result.state).toBe('warning')
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
@@ -124,11 +124,11 @@ describe('chatBubble.logic', () => {
 
     describe('error state', () => {
       it('should return error when exceeding max length', () => {
-        const result = validateMessage('a'.repeat(2001))
+        const result = validateMessage('a'.repeat(4001))
         expect(result.state).toBe('error')
         expect(result.isValid).toBe(false)
         expect(result.canSubmit).toBe(false)
-        expect(result.message).toBe('Maximum 2000 characters exceeded')
+        expect(result.message).toBe('Maximum 4000 characters exceeded')
       })
 
       it('should return error for very long message', () => {
@@ -142,9 +142,9 @@ describe('chatBubble.logic', () => {
 
   describe('formatCharCount', () => {
     it('should format with default max length', () => {
-      expect(formatCharCount(0)).toBe('0/2000')
-      expect(formatCharCount(100)).toBe('100/2000')
-      expect(formatCharCount(2000)).toBe('2000/2000')
+      expect(formatCharCount(0)).toBe('0/4000')
+      expect(formatCharCount(100)).toBe('100/4000')
+      expect(formatCharCount(4000)).toBe('4000/4000')
     })
 
     it('should format with custom max length', () => {

@@ -3,7 +3,7 @@
 /**
  * The Markdown Preview against the shared "leaving comment mode" suite (plan
  * step 4; I-1, K-19, I-8), plus what only this preview has: a view switch
- * (024-FR-005) and a window that stays open beside the toolbar (D-01).
+ * (024-FR-005) and a window that stays open over the toolbar (D-01).
  *
  * The panel harness with the real `useMarkdownComments`, the real Find bar on a
  * stand-in provider, and a dockview group element.
@@ -30,7 +30,11 @@ function mountPanel(): { group: HTMLElement; elsewhere: HTMLElement; api: FileCo
   const group = document.createElement('div')
   group.tabIndex = -1
   const elsewhere = document.createElement('button')
-  document.body.append(group, elsewhere)
+  // The comment window is a BaseDialog (#530 slice 7): it portals into #portal-root.
+  const portalRoot = document.createElement('div')
+  portalRoot.id = 'portal-root'
+  document.body.append(portalRoot, group, elsewhere)
+  onTestFinished(() => portalRoot.remove())
   const api = { isActive: true, group: { element: group }, onDidGroupChange: vi.fn(() => ({ dispose: vi.fn() })) } as unknown as UseMarkdownCommentsOptions['panelApi']
   const element = (shown: boolean, viewMode: 'preview' | 'editor'): React.JSX.Element => (
     <Harness content={DOC} isVisible={shown} viewMode={viewMode} panelApi={api} withFind />
@@ -100,7 +104,7 @@ async function createDriver(): Promise<PanelKeyDriver> {
     },
     keysInPreview: () => scroller()?.contains(document.activeElement) === true,
     windowOpen: () => screen.queryByTestId(TEST_IDS.COMMENT_WINDOW) !== null,
-    said: () => screen.getByTestId(TEST_IDS.COMMENT_STEP_LIVE).textContent ?? '',
+    said: () => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE).textContent ?? '',
     findOpen: () => useSearchStore.getState().isOpen,
     focused() {
       const active = document.activeElement
@@ -160,10 +164,6 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     await modeOn()
     const block = document.querySelector<HTMLElement>('.markdown-preview-content p')
     if (block === null) throw new Error('no paragraph')
-    const portal = document.createElement('div')
-    portal.id = 'portal-root' // the Select menu
-    document.body.append(portal)
-    onTestFinished(() => portal.remove())
     // #509 D17: the click opens the Select menu; its Add comment opens the window.
     fireEvent.click(block)
     fireEvent.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
@@ -179,9 +179,6 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
   describe('K-9 one Esc path: the window’s dismiss, wherever focus is', () => {
     /** The window on one comment, with its Edit step open, by keys. */
     async function openEditStep(): Promise<FileCommentsMock> {
-      const portal = document.createElement('div')
-      portal.id = 'portal-root' // the message's menu
-      document.body.append(portal)
       const { api } = mountPanel()
       await screen.findByTestId(TEST_IDS.COMMENT_TOOL_MODE)
       api.list.mockResolvedValue({ ok: true, file: fileView([thread('t1', 3, 'p')]), placements: [] })

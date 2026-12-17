@@ -2,7 +2,7 @@
 area: markdown-preview
 subArea: context-menu
 name: Ask
-icon: help-circle
+icon: message-circle-question-mark
 targetPanel: terminal
 autoExecute: true
 requiresInput: true

@@ -235,26 +235,18 @@ export interface OverlayDriver {
   dispose(): void | Promise<void>
 }
 
-/** The Comment button as drawn: where it is, and whether it went below the line. */
-export interface DrawnCommentButton {
-  readonly top: number
-  readonly below: boolean
-}
-
 /** {@link OverlayDriver} plus what `selection.suite.ts` needs: a selection drawn on a line the suite chooses. */
 export interface SelectionDriver extends OverlayDriver {
   /** Words selected in `target`, drawn on one line at `line`, as a finished selection leaves them. */
   selectWords(target: OverlayTargetId, line: OverlayTargetBox): void
   /** The same by a mouse: press, words selected, release, and the `click` that ends it. */
   dragSelect(target: OverlayTargetId, line: OverlayTargetBox): void
-  /** Settled once the button's wait after a mouse selection has passed. */
-  waitForButton(): Promise<void>
+  /** Settled well past the wait a host once kept before drawing a Comment chip over a mouse selection. */
+  waitPastChipDelay(): Promise<void>
   /** The selection's line is now at `line`, and the preview says it scrolled. */
   scrollSelection(line: OverlayTargetBox): void
-  /** A page script clears the selection, with no input; settled well past any wait the host keeps. */
-  clearSelectionByScript(): Promise<void>
-  /** The Comment button, while it is drawn. Reading it forces no redraw. */
-  commentButton(): DrawnCommentButton | null
+  /** Whether anything is drawn over the selection to comment on it – the old Comment chip (#530 UAT 8, 10: never). */
+  selectionChipShown(): boolean
   /** Whether the last keyboard pick carried selected words. */
   lastPickHadWords(): Promise<boolean>
   /** Whether the menu the last right-click asked for is about the selected words. */
@@ -381,7 +373,7 @@ export interface WindowRulesDriver {
   stepByKeys(): Promise<void>
   /** The shown thread is removed outside Erfana while the window is open (W-04). */
   removeShown(): Promise<void>
-  /** The window's actions in order: the foot's buttons, then More actions' items, opened by keys. */
+  /** The window's actions in order: the footer's buttons (#530 slice 7: there is no More actions menu). */
   actions(): Promise<readonly string[]>
   /** Open a message's `…` menu and choose Copy text, by keys alone: the menu's items, and what reached the clipboard. */
   copyTextByKeys(): Promise<{ readonly items: readonly string[]; readonly copied: readonly string[] }>

@@ -37,6 +37,7 @@ export function createTerminalManager(): ITerminalManager {
     sendToTerminalId: async (terminalId, content, options) => {
       return useTerminalStore.getState().sendToTerminalId(terminalId, content, options)
     },
+    getActiveTerminalId: () => useTerminalStore.getState().activeTerminalId,
     /**
      * Event-based waiting for terminal readiness
      * Uses Zustand subscription for immediate notification when terminal becomes ready.

@@ -30,11 +30,13 @@
   background-color: var(--color-bg-hover-solid);
 }
 
-/* Inset, like the Rows card: a long menu scrolls, and an outward ring on the
-   first or last item would be clipped. */
+/* One convention for every menu (owner, U6): the active item is shown by the
+   fill above only – no ring, whether the pointer, the keyboard or the menu
+   opening (focus moved to the first item) put it there.
+   TODO(U6): the Menu card (decided) still draws an inset ring on keyboard focus;
+   the card needs the owner's update to match. */
 .context-menu-item:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: calc(var(--space-1) * -1);
+  outline: none;
 }
 
 .context-menu-item.danger {
@@ -118,17 +120,6 @@
   height: 1px;
   background-color: var(--color-border-subtle);
   margin: var(--space-2) 0;
-}
-
-/* A first line that is not an item (the browser's link menu header, spec 025 OD-12). */
-.context-menu-header {
-  padding: var(--space-2) var(--space-6);
-  overflow: hidden;
-  color: var(--color-text-tertiary);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The check of a menuitemcheckbox (Toolbar overflow card, rule 7): its own

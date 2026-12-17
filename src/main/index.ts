@@ -34,7 +34,7 @@ import { registerImageExportHandlers } from './ipc/image-export-handlers'
 import { registerBrowserHandlers } from './ipc/browser-handlers'
 import { registerMarkdownImageHandlers } from './ipc/markdown-image-handlers'
 import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
-import { registerPreviewHandlers } from './ipc/preview-handlers'
+import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
 import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
 import { FORCE_CRASH_ARG, LOGS_DIR_RELATIVE, TEST_HOOKS_ARG } from '../shared/constants'
@@ -64,6 +64,7 @@ import { isBenignShutdownTimerError } from './utils/isBenignShutdownTimerError'
 import { installDefaultSessionPermissions } from './services/session/defaultSessionPermissions'
 import { loadTestHooks } from './testHooks/loadTestHooks'
 import { registerAppWebContents } from './ipc/appWebContents'
+import { installMenuLayer } from './services/menuLayer/menuLayerWindows'
 import {
   registerAppCrashLogging,
   registerWindowErrorSignals,
@@ -159,12 +160,7 @@ function isRendererGone(win: BrowserWindow): boolean {
 let claudeStatusHandlers: { dispose: () => Promise<void> } | null = null
 
 /** HTML preview handler bundle (#74); disposed on app shutdown. */
-let previewHandlers: {
-  dispose: () => Promise<void>
-  zoomFocused: (step: number) => Promise<boolean>
-  closeWindow: (windowId: number) => Promise<void>
-  setResizeHold: (windowId: number, held: boolean) => void
-} | null = null
+let previewHandlers: PreviewHandlerBundle | null = null
 
 // WebGL Command Line Switches (originally added for Electron 33+)
 // Fixes WebGL context creation issues and terminal flickering in production builds
@@ -197,7 +193,6 @@ function buildAdditionalArguments(): string[] {
 }
 
 function createWindow(): BrowserWindow {
-  // Create the browser window.
   // Pre-load title shown in the OS title bar / taskbar until the renderer takes
   // over via document.title (see ProjectManagementContext). Version is always
   // shown for easy build identification.
@@ -222,11 +217,11 @@ function createWindow(): BrowserWindow {
       nodeIntegration: false,
       webgl: true,
       additionalArguments: buildAdditionalArguments()
-      // experimentalFeatures removed - not needed for current functionality
     }
   })
 
   registerAppWebContents(mainWindow.webContents, 'main') // IPC gates trust it by identity and kind (025-NFR-001)
+  installMenuLayer(mainWindow) // menus and toasts over a live page, attached hidden now (#530 D14)
   // Log renderer hangs for this window (log-only — see rendererCrashHandlers).
   registerWindowResponsiveness(mainWindow)
 
@@ -552,7 +547,7 @@ app.whenReady().then(async () => {
   // graph exists.
   setPreviewZoomHandler((step) => previewHandlers?.zoomFocused(step) ?? Promise.resolve(false))
   // Built-in browser (spec 025): profiles, project-switch teardown, erfana-local refused here
-  installBrowserAfterReady({ defaultSession: session.defaultSession, projectSession: projectService.session, lockService: projectLockService, terminalOutput: terminalService })
+  installBrowserAfterReady({ defaultSession: session.defaultSession, projectSession: projectService.session, lockService: projectLockService, terminalOutput: terminalService, commentAccess: previewHandlers.commentAccess })
 
   // RELIABILITY FIX (todo012): Clean up stale projects on startup
   // This runs asynchronously but doesn't block window creation

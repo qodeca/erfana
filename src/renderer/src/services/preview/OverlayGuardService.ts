@@ -24,6 +24,18 @@
  * visible = (live preview is the active tab) && !isOccluded() && gate === null
  * ```
  *
+ * `isOccluded()` is per VIEW since #530 slice 3 (UAT 6): an occluder without a
+ * rect (dialog, settings, full-screen overlay, drag) covers every view; one
+ * with a rect (a context menu) covers only the views it overlaps
+ * ({@link OverlayGuardDeps.occlusionGeometry}). A kind with
+ * {@link NativeViewKind.occlusionStill} (the built-in browser) is hidden for
+ * occlusion only once its still picture is shown, its capture failed, or
+ * {@link OCCLUSION_STILL_TIMEOUT_MS} passed – fail-closed, so a menu is never
+ * left under a page. The picture is taken by a separate subscriber
+ * (`browserOcclusionStill.ts`) that hears {@link IOverlayGuard.subscribeOcclusion};
+ * the guard reads its state and re-evaluates on its change event, so there is
+ * no recompute → capture → recompute loop inside one call.
+ *
  * `gate` is per panel ({@link PreviewPanelGate}): the permission band's chrome
  * gate, else `'collapsed'` while the panel's page area is clipped away (issue
  * #124 C2 – the terminal expanded over the editor), else `'covered'` while the
@@ -68,140 +80,23 @@ import { usePreviewCollapsedStore } from '../../stores/usePreviewCollapsedStore'
 import { usePreviewCoveredStore } from '../../stores/usePreviewCoveredStore'
 import { logger } from '../../utils/logger'
 import { browserViewBounds } from '../browser/browserViewBounds'
+import { browserOcclusionStill } from '../browser/browserOcclusionStill'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { previewGateway } from '../previewGateway'
-import {
-  createBrowserViewKind,
-  visibilityReason,
-  type NativeViewGate,
-  type NativeViewKind
-} from './nativeViewKinds'
+import { nativeViewGeometry } from '../nativeViews/nativeViewGeometry'
+import { createBrowserViewKind, visibilityReason, type NativeViewKind } from './nativeViewKinds'
+import { OcclusionStillWaits, overlayCovers, type OcclusionGeometry } from './nativeViewOcclusion'
+import type { IOverlayGuard, OverlayGuardDeps, PreviewPanelGate } from './overlayGuardContract'
 
-/**
- * Why one preview panel's page must stay hidden (see {@link NativeViewGate}).
- *
- * One term, three stores: each has a single writer, so none can overwrite or
- * lift another's hide (see `usePreviewCollapsedStore`).
- */
-export type PreviewPanelGate = NativeViewGate
+export { OCCLUSION_STILL_TIMEOUT_MS, type OcclusionGeometry } from './nativeViewOcclusion'
+export type { IOverlayGuard, OverlayGuardDeps, PreviewPanelGate } from './overlayGuardContract'
 
-/**
- * Everything the guard needs from the outside world.
- *
- * Injected rather than imported so the guard is testable with plain fakes and
- * so the "only `setVisibility` caller" invariant is a single, movable seam. The
- * production wiring in {@link getOverlayGuard} passes the real stores + bridge.
- */
-export interface OverlayGuardDeps {
-  /**
-   * @returns `true` while any overlay currently occludes the preview.
-   * Reads the *live* occluder counts (synchronous), matching the store getter.
-   */
-  isOccluded: () => boolean
-  /**
-   * Why one panel's page must stay hidden, or null.
-   *
-   * REQUIRED, not optional. An optional dep defaulting to "never gated" fails
-   * OPEN — the page stays visible over a permission prompt — and this is the one
-   * input where the safe default is the restrictive one.
-   *
-   * When both apply, the chrome gate is returned: it is the one with a
-   * user-visible explanation in the band.
-   */
-  getPanelGate: (panelId: string) => PreviewPanelGate | null
-  /**
-   * Notify on gate changes – either store behind {@link getPanelGate} – so the
-   * guard recomputes. Returns an unsubscribe.
-   */
-  subscribeGate: (listener: () => void) => () => void
-  /**
-   * Subscribe to occluder-count changes.
-   * @param listener - Called (no args) after any occluder count changes.
-   * @returns An unsubscribe function.
-   */
-  subscribeOccluded: (listener: () => void) => () => void
-  /**
-   * @returns The panel ids of every live preview (each owning its own
-   * `WebContentsView`). Derived from the preview store's per-panel load state —
-   * a panel is live once it has left `'idle'` and until it is removed or
-   * suspended.
-   */
-  getLivePreviewPanelIds: () => readonly string[]
-  /**
-   * Subscribe to preview-store changes (load state, panel add/remove).
-   * @param listener - Called (no args) after any preview-store change.
-   * @returns An unsubscribe function.
-   */
-  subscribePreview: (listener: () => void) => () => void
-  /**
-   * Fire-and-forget visibility send to main. In production this is
-   * `previewGateway.setVisibility` — the ONE permitted call site.
-   * @param panelId - The live preview panel.
-   * @param visible - Whether the view should be shown.
-   * @param reason - Advisory cause, for main-side logging.
-   */
-  setVisibility: (panelId: string, visible: boolean, reason: string) => void
-  /**
-   * Subscribe to main's report of what it ACTUALLY did with a view.
-   *
-   * The guard writes `lastVisible` optimistically, at send time, and re-sends
-   * only on a change — so a send that main drops, or that Chromium does not
-   * honour, is permanent. Nothing corrected it until an unrelated transition,
-   * and the symptom is a preview panel that is simply black and stays black.
-   *
-   * This is the reconciliation. Optional, because a caller with no bridge is
-   * strictly no worse off than before it existed.
-   *
-   * @param listener - Called with what main applied, per panel.
-   * @returns An unsubscribe function.
-   */
-  subscribeVisibilityApplied?: (
-    listener: (panelId: string, visible: boolean) => void
-  ) => () => void
-  /**
-   * Native views of other kinds – the built-in browser's tab views – each
-   * with its own list, gate and visibility send ({@link NativeViewKind}).
-   * The occlusion and the active tab above apply to them unchanged.
-   *
-   * Optional, and still fail-closed: a kind's views are shown only by this
-   * guard (`browserViewBounds` starts every view hidden), so a kind left out
-   * is never shown, rather than shown over an overlay.
-   */
-  otherKinds?: readonly NativeViewKind[]
-}
-
-/**
- * Public surface of the overlay guard.
- *
- * @see {@link createOverlayGuard} to build one, {@link getOverlayGuard} for the
- * production singleton.
- */
-export interface IOverlayGuard {
-  /**
-   * Records the currently active dockview tab and recomputes visibility.
-   *
-   * Called from `EditorAreaSplitPanel`'s `onDidActivePanelChange` (item 80): a
-   * tab switch changes no occluder count, so without this the "hide the preview
-   * when you switch away / show it when you switch back" path has no trigger
-   * (design §1.8 X18). Also safe to call after any external state change to
-   * force a recompute.
-   *
-   * @param activeTabId - The active tab's panel id, or `null` when none.
-   */
-  sync: (activeTabId: string | null) => void
-  /**
-   * The live panel this guard last told main to SHOW, or `null` when it shows
-   * none. The splitter drag freeze asks, so it hides only a page that is on
-   * screen (issue #124, part 1 §1.5).
-   *
-   * The guard's belief, not main's: a lost message is corrected by the
-   * reconcile against `visibilityApplied`, not here.
-   *
-   * @returns The shown panel's id, or `null`
-   */
-  visiblePanelId: () => string | null
-  /** Detaches both store subscriptions. Idempotent. */
-  dispose: () => void
+/** The production occlusion reads: the occluder store, and where each native view sits. */
+const OCCLUSION_GEOMETRY: OcclusionGeometry = {
+  hasRectlessOccluder: () => useOverlayOccluderStore.getState().hasRectlessOccluder(),
+  occluderRects: () => useOverlayOccluderStore.getState().occluderRects(),
+  viewRect: (panelId) => nativeViewGeometry.visibleNativeRects().find((view) => view.id === panelId)?.rect ?? null,
+  subscribe: (listener) => nativeViewGeometry.subscribe(listener)
 }
 
 /**
@@ -235,6 +130,9 @@ class OverlayGuardService implements IOverlayGuard {
 
   private readonly unsubscribers: Array<() => void> = []
 
+  /** The picture waits of occluded still-backed views (#530 slice 3); a timeout recomputes. */
+  private readonly stillWaits = new OcclusionStillWaits(() => this.recompute())
+
   constructor(private readonly deps: OverlayGuardDeps) {
     this.kinds = [previewKind(deps), ...(deps.otherKinds ?? [])].map((kind) => ({
       kind,
@@ -243,9 +141,15 @@ class OverlayGuardService implements IOverlayGuard {
     // Recompute whenever a signal changes. `sync` covers the remaining trigger
     // (tab activation), which no store observes.
     this.unsubscribers.push(deps.subscribeOccluded(() => this.recompute()))
+    if (deps.occlusionGeometry !== undefined) {
+      this.unsubscribers.push(deps.occlusionGeometry.subscribe(() => this.recompute()))
+    }
     for (const { kind, lastVisible } of this.kinds) {
       this.unsubscribers.push(kind.subscribe(() => this.recompute()))
       this.unsubscribers.push(kind.subscribeGate(() => this.recompute()))
+      if (kind.occlusionStill !== undefined) {
+        this.unsubscribers.push(kind.occlusionStill.subscribe(() => this.recompute()))
+      }
 
       /*
        * RECONCILE, because "I sent it" is not "it happened".
@@ -288,24 +192,32 @@ class OverlayGuardService implements IOverlayGuard {
     return null
   }
 
+  subscribeOcclusion(listener: (viewIds: ReadonlySet<string>) => void): () => void {
+    return this.stillWaits.subscribe(listener)
+  }
+
   dispose(): void {
     while (this.unsubscribers.length > 0) {
       this.unsubscribers.pop()?.()
     }
+    this.stillWaits.dispose()
   }
 
   /**
-   * Computes `visible = isActiveTab && !isOccluded() && gate === null` for EVERY
-   * live view of every kind and sends that kind's visibility only where it
-   * differs from the last sent value.
+   * Computes `visible = isActiveTab && !occludedNow(view) && gate === null` for
+   * EVERY live view of every kind and sends that kind's visibility only where
+   * it differs from the last sent value. `occludedNow` is the overlay
+   * covering the view – and, for a still-backed kind, the picture being
+   * settled (`OcclusionStillWaits.settled`).
    *
    * Views that are no longer live are pruned from the cache; main destroyed
    * them, so there is nothing left to hide.
    */
   private recompute(): void {
-    let occluded: boolean | null = null
+    let anyOccluder: boolean | null = null
     let visibleCount = 0
     const visiblePanels: string[] = []
+    const wantStill = new Set<string>()
 
     for (const { kind, lastVisible } of this.kinds) {
       const views = kind.liveViews()
@@ -317,13 +229,21 @@ class OverlayGuardService implements IOverlayGuard {
       }
       if (views.length === 0) continue
 
-      occluded ??= this.deps.isOccluded()
+      anyOccluder ??= this.deps.isOccluded()
       for (const { viewId, panelId } of views) {
         // The gate is per PANEL: a band waiting on one preview must not blank a
         // second view in a split, which routing it through the global occluder
         // store would have done.
         const gate = kind.getGate(panelId)
         const active = this.activeTabId === panelId
+        const covered = anyOccluder && overlayCovers(this.deps.occlusionGeometry, panelId)
+        let occluded = covered
+        // A covered still-backed view keeps its place in the set while its own
+        // picture covers it (gate `covered`), or releasing would lift it again.
+        if (covered && active && gate !== 'collapsed' && kind.occlusionStill !== undefined) {
+          wantStill.add(viewId)
+          occluded = this.stillWaits.settled(kind.occlusionStill, viewId)
+        }
         const visible = active && !occluded && gate === null
         if (visible) {
           visibleCount += 1
@@ -346,6 +266,9 @@ class OverlayGuardService implements IOverlayGuard {
         visiblePanels
       })
     }
+
+    // Last, after every send, so an occlusion listener sees a settled guard.
+    this.stillWaits.update(wantStill)
   }
 }
 
@@ -447,6 +370,8 @@ function readLivePreviewPanelIds(): readonly string[] {
 }
 
 let singleton: IOverlayGuard | null = null
+/** Detaches the browser's occlusion-still subscriber from the singleton. */
+let disconnectOcclusionStill: (() => void) | null = null
 
 /**
  * The production overlay-guard singleton, wired to the real occluder + preview
@@ -473,21 +398,52 @@ export function getOverlayGuard(): IOverlayGuard {
       previewGateway.onVisibilityApplied((payload) =>
         listener(payload.panelId, payload.visible)
       ),
+    occlusionGeometry: OCCLUSION_GEOMETRY,
     otherKinds: [
       // A browser panel's collapsed flag is written by its own bounds hook,
       // keyed by its own panel id, so it never meets a preview's flag; its
-      // page is covered while Erfana's DOM fills the page area.
-      createBrowserViewKind(browserViewBounds, {
-        isCollapsed: (panelId) => usePreviewCollapsedStore.getState().isCollapsed(panelId),
-        isCovered: (panelId) => useBrowserTabStore.getState().coversPage(panelId),
-        subscribe: (listener) => {
-          const off = [usePreviewCollapsedStore.subscribe(listener), useBrowserTabStore.subscribe(listener)]
-          return () => off.forEach((unsubscribe) => unsubscribe())
-        }
-      })
+      // page is covered while Erfana's DOM fills the page area. Its occlusion
+      // goes through the still picture (#530 slice 3, UAT 6).
+      {
+        ...createBrowserViewKind(browserViewBounds, {
+          isCollapsed: (panelId) => usePreviewCollapsedStore.getState().isCollapsed(panelId),
+          isCovered: (panelId) => useBrowserTabStore.getState().coversPage(panelId),
+          subscribe: (listener) => {
+            const off = [usePreviewCollapsedStore.subscribe(listener), useBrowserTabStore.subscribe(listener)]
+            return () => off.forEach((unsubscribe) => unsubscribe())
+          }
+        }),
+        occlusionStill: browserOcclusionStill
+      }
     ]
   })
+  disconnectOcclusionStill = browserOcclusionStill.connect(singleton)
   return singleton
+}
+
+/**
+ * Whether an overlay covers the native view hosted by `panelId` now – the
+ * guard's own per-panel rule ({@link overlayCovers}) on the production reads,
+ * so a panel's hidden term agrees with what the guard sends (QG-6 M2): a menu
+ * elsewhere in the window does not hide this panel's page.
+ *
+ * @param panelId - The view's hosting panel
+ * @returns `true` while the view counts as occluded
+ */
+export function isPanelOccluded(panelId: string): boolean {
+  return useOverlayOccluderStore.getState().isOccluded() && overlayCovers(OCCLUSION_GEOMETRY, panelId)
+}
+
+/**
+ * Hear every change that can change {@link isPanelOccluded}: an occluder
+ * registered, moved or gone, and a native view placed, moved or gone.
+ *
+ * @param listener - Called on each change
+ * @returns An unsubscribe function
+ */
+export function subscribePanelOcclusion(listener: () => void): () => void {
+  const offs = [useOverlayOccluderStore.subscribe(listener), OCCLUSION_GEOMETRY.subscribe(listener)]
+  return () => offs.forEach((off) => off())
 }
 
 /**
@@ -497,4 +453,6 @@ export function getOverlayGuard(): IOverlayGuard {
 export function resetOverlayGuard(): void {
   singleton?.dispose()
   singleton = null
+  disconnectOcclusionStill?.()
+  disconnectOcclusionStill = null
 }

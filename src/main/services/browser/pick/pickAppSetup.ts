@@ -32,6 +32,16 @@ import type { PickCdp } from './pickCdp'
 import { BrowserPicks } from './BrowserPicks'
 import type { BandHostEvents, BandSurface } from './pickBand'
 import { canPlaceBandWindow, openBandWindow } from './pickBandWindow'
+import { registerSelectLabelHandler } from '../../../ipc/browserTab/label-handlers'
+import { findLayerOfWindow, labelOverPageSupported, menuLayerOfWindow } from '../../menuLayer/menuLayerWindows'
+import type { Box } from './pickGeometry'
+import { mainClock } from '../../../utils/mainClock'
+import { openLabelWindow } from './pickLabelWindow'
+import { SelectLabels } from './selectLabels'
+import { BrowserComments, type BrowserCommentAccess } from '../comments/BrowserComments'
+import type { DisplayAddress } from '../comments/browserCommentFile'
+import { registerBrowserTabCommentHandler } from '../../../ipc/browserTab/comment-handlers'
+import { sharedHtmlCommentParseClient } from '../../preview/comments/htmlCommentParseClient'
 
 const sessions = new WeakMap<object, PickCdp>()
 
@@ -67,6 +77,34 @@ export function bandOpener(): ((hostId: number, events: BandHostEvents) => BandS
     const host = BrowserWindow.fromId(hostId)
     return host === null || host.isDestroyed() ? null : openBandWindow(host, events)
   }
+}
+
+/**
+ * The layer surfaces drawn over a window's pages – the open menu (UAT U12) and the find bar (UAT U15) – in the
+ * window's content area (DIP). The Select outline, its bubble and the Select label float above the whole window
+ * in child windows, so they keep off these instead.
+ */
+const windowCovers = {
+  bounds: (hostId: number): Box[] => {
+    const window = BrowserWindow.fromId(hostId)
+    const covers = [menuLayerOfWindow(window)?.menuBounds() ?? null, findLayerOfWindow(window)?.findBounds() ?? null]
+    return covers.filter((cover) => cover !== null)
+  },
+  watch: (hostId: number, listener: () => void): (() => void) => {
+    const window = BrowserWindow.fromId(hostId)
+    const offs = [menuLayerOfWindow(window)?.watchMenuBounds(listener), findLayerOfWindow(window)?.watchFindBounds(listener)]
+    return () => {
+      for (const off of offs) off?.()
+    }
+  }
+}
+
+/** `hostId`'s covers ({@link windowCovers}) in screen DIP. */
+function screenCovers(hostId: number): Box[] {
+  const host = BrowserWindow.fromId(hostId)
+  if (host === null || host.isDestroyed()) return []
+  const content = host.getContentBounds()
+  return windowCovers.bounds(hostId).map((cover) => ({ ...cover, x: content.x + cover.x, y: content.y + cover.y }))
 }
 
 /**
@@ -106,6 +144,10 @@ export interface BrowserPicksSetupDeps {
   readonly teardown: Pick<BrowserProjectTeardown, 'onStage'>
   /** A test seam. */
   readonly registerHandlers?: typeof registerBrowserTabPickHandlers
+  /** `LocalFileServers.displayAddress`: which project file a tab shows (#530 slice 13); absent – Add comment never shows. */
+  readonly displayAddress?: DisplayAddress
+  /** What Add comment writes with; null – its item greys out on every project page. */
+  readonly commentAccess?: BrowserCommentAccess | null
 }
 
 /** Send `event` to the window that owns `tab`, checked against its schema. */
@@ -120,8 +162,43 @@ function sendToOwner(tab: BrowserTab, event: PickEvent): void {
   target.send(BROWSER_TAB_EVENTS.pick, event)
 }
 
+/**
+ * The Select-mode labels over browser pages (#530 slice 12 step 10): a label window per tab where the layer runs
+ * and a child window can be placed; elsewhere nothing opens (the renderer keeps its row above the page).
+ */
+let installedLabels: SelectLabels<BrowserTab> | null = null
+
+/** The labels over the pages, for the test hook; `null` before the picks are installed. */
+export function selectLabelsForTests(): SelectLabels<BrowserTab> | null {
+  return installedLabels
+}
+
+function selectLabels(): SelectLabels<BrowserTab> {
+  const supported = labelOverPageSupported()
+  installedLabels = new SelectLabels<BrowserTab>({
+    open: (tab, closed) => {
+      const host = supported ? BrowserWindow.fromId(tab.windowId) : null
+      return host === null || host.isDestroyed() ? null : openLabelWindow(host, { clock: mainClock, closed })
+    },
+    pageArea: (tab) => {
+      const placed = tab.viewFrame.placement()
+      const host = BrowserWindow.fromId(tab.windowId)
+      if (placed === null || host === null || host.isDestroyed()) return null
+      const content = host.getContentBounds()
+      return { x: content.x + placed.clip.x, y: content.y + placed.clip.y, width: placed.clip.width, height: placed.clip.height }
+    },
+    watch: (tab, moved) => tab.viewFrame.watchPlacement(moved),
+    covered: (tab) => screenCovers(tab.windowId),
+    watchCovered: (tab, moved) => windowCovers.watch(tab.windowId, moved)
+  })
+  return installedLabels
+}
+
 /** Build the pick service, register its channels and start capture expiry. Run once, after ready. */
 export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSetup {
+  const displayAddress = deps.displayAddress
+  const comments =
+    displayAddress === undefined ? undefined : new BrowserComments({ displayAddress, jobs: sharedHtmlCommentParseClient(), access: deps.commentAccess ?? null })
   const picks = new BrowserPicks({
     clock: deps.clock,
     encodePng,
@@ -129,7 +206,9 @@ export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSe
     terminals: deps.terminals,
     sessionOf: (contents) => sessions.get(contents) ?? null,
     openBand: bandOpener(),
-    forcedHighlight
+    covers: windowCovers,
+    forcedHighlight,
+    ...(comments === undefined ? {} : { comments })
   })
   // The tab service is built after this (it takes `withPicks`), so it is reached lazily.
   const tabs: Pick<BrowserTabService, 'inputFor' | 'tabOf'> = {
@@ -137,6 +216,8 @@ export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSe
     inputFor: (tab) => deps.tabs().inputFor(tab)
   }
   ;(deps.registerHandlers ?? registerBrowserTabPickHandlers)({ tabs, picks })
+  if (deps.registerHandlers === undefined) registerSelectLabelHandler({ tabOf: tabs.tabOf, labels: selectLabels() })
+  if (deps.registerHandlers === undefined && comments !== undefined) registerBrowserTabCommentHandler({ tabOf: tabs.tabOf, picks, comments })
   picks.registerTeardown(deps.teardown)
   const expiry = new CaptureExpiry(picks.store, deps.clock)
   expiry.attach(deps.projectSession)

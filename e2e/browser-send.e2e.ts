@@ -51,7 +51,7 @@ test.describe('built-in browser send through the template path', () => {
 
     // Explain: no dialog; the first send in the project offers the deny rule.
     await send.pickElement('#save-label', 'span#save-label ')
-    await send.pick.action('Explain').click()
+    await send.pick.chooseAction('Explain')
     const explain = await agent.waitForSubmitted()
     expect(maskCaptureRefs(explain)).toBe(await golden('browser-explain'))
     await expect(denyOffer).toHaveCount(1)
@@ -112,11 +112,27 @@ async function expectNothingSent(send: BrowserSendUi, agent: StubAgent, reason: 
   expect((await send.pickState()).active).toBe(true)
 }
 
+/**
+ * What a failed send from the dialog leaves (#530 slice 6, #dialog-send-error): the reason under the field with the
+ * retry words and no toast, the dialog open with its text, nothing typed, no capture file, pick mode on.
+ */
+async function expectNothingSentInDialog(send: BrowserSendUi, agent: StubAgent, reason: RegExp, text: string, toastsBefore: number): Promise<void> {
+  await expect(send.pick.dialogSendError).toHaveText(reason, { timeout: SEND_WAIT_MS })
+  await expect(send.pick.dialogSendError).toContainText('Press Send to try again.')
+  await expect(send.pick.dialog).toBeVisible()
+  await expect(send.dialogField).toHaveValue(text)
+  // No new toast: the failure toasts are still the earlier ones.
+  expect((await send.toastLog()).filter((t) => t.type === 'error' && t.text.includes("Couldn't send to your agent"))).toHaveLength(toastsBefore)
+  expect(await agent.received()).toBe('')
+  expect(await send.captureFiles()).toEqual([])
+  expect((await send.pickState()).active).toBe(true)
+}
+
 test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell; a read-only folder is a POSIX mode')
 
   for (const fault of ['read-only folder', 'forced write failure'] as const) {
-    test(`with a ${fault}, Explain reopens the menu and Change keeps the dialog with its text; the retry sends the capture held in memory`, async ({
+    test(`with a ${fault}, Explain reopens the menu and Change keeps the dialog with its text and the reason under the field; the retry sends the capture held in memory`, async ({
       appWithTestProject,
       windowWithTestProject,
       browserServers,
@@ -126,6 +142,9 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
       const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
       await send.recordToasts()
       await send.load(browserServers.sites.static.url('/elements.html'))
+      // A Linux host without a keyring adds its own row above the page after the load; its coming and going moves
+      // the page under the pick and starts the click guard (025-FR-047). Gone first, as on a host with a keyring.
+      await send.panel.dismissHostRows()
       const captures = path.join(testProject.path, CAPTURES_REL)
       const arm = async (): Promise<void> => {
         if (fault === 'read-only folder') {
@@ -148,14 +167,14 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
         await send.pickElement('#save-label', 'span#save-label ')
         const explainCapture = (await send.pickState()).capture!.id
         await arm()
-        await send.pick.action('Explain').click()
+        await send.pick.chooseAction('Explain')
         await expectNothingSent(send, agent, reason, 0)
         await expect(send.pick.actions).toBeVisible()
-        await expect(send.pick.chip).toContainText('span#save-label, ')
+        await expect(send.pick.actions).toHaveAccessibleName(/^span#save-label, /)
         // The folder is fixed: the retry sends the same capture, not a new one.
         await disarm()
         expect((await send.pickState()).capture?.id).toBe(explainCapture)
-        await send.pick.action('Explain').click()
+        await send.pick.chooseAction('Explain')
         expect(await agent.waitForSubmitted()).toContain('Explain the element the user picked')
         await expect(send.pick.actions).toHaveCount(0)
         expect(await send.captureFiles()).toHaveLength(3)
@@ -168,9 +187,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
         await send.openDialog('Change', 'label cut off')
         await arm()
         await send.dialogSend.click()
-        await expectNothingSent(send, agent, reason, 1)
-        await expect(send.pick.dialog).toBeVisible()
-        await expect(send.dialogField).toHaveValue('label cut off')
+        await expectNothingSentInDialog(send, agent, reason, 'label cut off', 1)
         await disarm()
         expect((await send.pickState()).capture?.id).toBe(changeCapture)
         await send.dialogSend.click()
@@ -192,18 +209,25 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
       await send.recordToasts()
     await send.load(browserServers.sites.static.url('/elements.html'))
+    // A Linux host without a keyring adds its own row above the page after the load; its coming and going moves the
+    // page under the pick and starts the click guard (025-FR-047). Gone first, as on a host with a keyring.
+    await send.panel.dismissHostRows()
     const driver = await send.driver()
     // Ctrl/Cmd+E starts picking; with the pointer on the element, Ctrl/Cmd+E again picks it and freezes the page.
     await driver.key('e', [MOD])
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
     await driver.hoverSelector('#save-label', 'span#save-label ')
+    // Without the menu layer the Select label row takes room above the page as pick mode starts, so the page moved
+    // under the pointer and a confirm inside the click guard is dropped (025-FR-047). The hover re-reads the box
+    // after that move: step main's clock past the guard rather than wait it out.
+    await send.passClickGuard()
     await driver.key('e', [MOD])
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     try {
       // The menu (Explain), then the dialog (Change): each failure leaves the page frozen.
       await send.fault('armWriteFailures', 1)
-      await send.pick.action('Explain').click()
+      await send.pick.chooseAction('Explain')
       await expectNothingSent(send, agent, /forced write failure/, 0)
       await expect(send.pick.actions).toBeVisible()
       expect((await send.pickState()).frozen).toBe(true)
@@ -211,9 +235,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
       await send.openDialog('Change', 'label cut off')
       await send.fault('armWriteFailures', 1)
       await send.dialogSend.click()
-      await expectNothingSent(send, agent, /forced write failure/, 1)
-      await expect(send.pick.dialog).toBeVisible()
-      await expect(send.dialogField).toHaveValue('label cut off')
+      await expectNothingSentInDialog(send, agent, /forced write failure/, 'label cut off', 1)
       expect((await send.pickState()).frozen).toBe(true)
     } finally {
       await send.fault('resetFaults')
@@ -238,11 +260,11 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     await send.load(browserServers.sites.static.url('/elements.html'))
     await send.pickElement('#save-label', 'span#save-label ')
     await send.failNextTerminalPaste()
-    await send.pick.action('Explain').click()
+    await send.pick.chooseAction('Explain')
     await expectNothingSent(send, agent, /Erfana couldn't type into Terminal/, 0)
     await expect(send.pick.actions).toBeVisible()
     // The retry goes through.
-    await send.pick.action('Explain').click()
+    await send.pick.chooseAction('Explain')
     expect(await agent.waitForSubmitted()).toContain('Explain the element the user picked')
     expect(await send.captureFiles()).toHaveLength(3)
   })
@@ -258,6 +280,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     await send.pick.pickButton.click()
     const driver = await send.driver()
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+    await send.pick.settle()
     try {
       // The first try and its retry both fail.
       await send.fault('armCaptureFailures', 2)
@@ -294,13 +317,13 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await send.pickElement('#save-label', 'span#save-label ')
     await send.parkPointer()
     await expect(send.pick.action('Explain')).toBeFocused()
-    await window.keyboard.press('Enter')
+    await send.pick.pressInMenu('Enter')
     await agent.waitForSubmitted()
     await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
     // The renderer's timers on Playwright's clock: well past the old notice's 5 s, nothing turns up.
     await window.clock.install()
     await window.clock.runFor(10_000)
-    await expect(send.pick.status).not.toContainText('Sent')
+    await send.pick.expectNoStatusText('Sent')
     for (const name of ['Show terminal', 'Open capture']) await expect(send.panel.root.getByRole('button', { name, exact: true })).toHaveCount(0)
     await expect(send.pick.actions).toHaveCount(0)
     expect(await send.toastsBesidesProfileOffer()).toEqual([])
@@ -309,7 +332,7 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await window.clock.resume()
   })
 
-  test('a send with the terminal collapsed reveals it, keeps focus in the browser tab and draws no outline flash (plan D24); More › Open last capture opens the context file', async ({
+  test('a send with the terminal collapsed reveals it, keeps focus in the browser tab and draws no outline flash (plan D24); Open last capture opens the context file', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -326,7 +349,7 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     const driver = await send.driver()
     await send.parkPointer()
     await expect(send.pick.action('Explain')).toBeFocused()
-    await windowWithTestProject.keyboard.press('Enter')
+    await send.pick.pressInMenu('Enter')
     await agent.waitForSubmitted()
     await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
     // No flash (plan D24: the post-send flash is gone): with the pointer parked off the page, the sent element is
@@ -340,9 +363,9 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await expect.poll(() => send.routingFocus(), { timeout: SEND_WAIT_MS }).toBe('page')
     await expect(send.terminalInstance.locator('textarea')).not.toBeFocused()
 
-    // There is no send notice (plan D24): the last capture opens from More (M16).
+    // There is no send notice (plan D24): the last capture opens from the second row (M16, #530).
     const contextPath = (await send.captureFiles()).find((name) => name.endsWith('.md'))!
-    await send.panel.chooseMore(/^Open last capture/)
+    await send.panel.runAction('Open last capture')
     await expect(send.editorTab(contextPath)).toBeVisible({ timeout: SEND_WAIT_MS })
   })
 })

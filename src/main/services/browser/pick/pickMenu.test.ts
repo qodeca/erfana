@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { chain, entry } from '../capture/__test-helpers__/captureFixtures'
 import * as pickMenu from './pickMenu'
 import { closeEvent, liveStep, navigationKind } from './pickMenu'
+import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 
 const top = (id: number) => ({ sessionKey: '', backendNodeId: id, frameId: 'top' })
 
@@ -15,14 +16,14 @@ describe('the held capture is never refined (plan D34, M30)', () => {
 
 describe('closeEvent', () => {
   it('maps each closePick reason to its routing event', () => {
-    expect(closeEvent('sent', 'menu')).toEqual({ type: 'sent' })
-    expect(closeEvent('tabHidden', 'menu')).toEqual({ type: 'endSilently' })
-    expect(closeEvent('focusLeft', 'dialog')).toEqual({ type: 'focusOut' })
-    expect(closeEvent('esc', 'dialog')).toEqual({ type: 'dialogClose' })
-    expect(closeEvent('cancel', 'dialog')).toEqual({ type: 'dialogClose' })
-    expect(closeEvent('esc', 'menu')).toEqual({ type: 'menuClose', reason: 'esc' })
-    expect(closeEvent('clickOutside', 'menu')).toEqual({ type: 'menuClose', reason: 'esc' })
-    expect(closeEvent('toolbar', 'menu')).toEqual({ type: 'menuClose', reason: 'toolbarClick' })
+    expect(closeEvent('sent', 'menu', 1234)).toEqual({ type: 'sent', now: 1234, doubleClickMs: DEFAULT_DOUBLE_CLICK_MS })
+    expect(closeEvent('tabHidden', 'menu', 1234)).toEqual({ type: 'endSilently' })
+    expect(closeEvent('focusLeft', 'dialog', 1234)).toEqual({ type: 'focusOut' })
+    expect(closeEvent('esc', 'dialog', 1234)).toEqual({ type: 'dialogClose' })
+    expect(closeEvent('cancel', 'dialog', 1234)).toEqual({ type: 'dialogClose' })
+    expect(closeEvent('esc', 'menu', 1234)).toEqual({ type: 'menuClose', reason: 'esc' })
+    expect(closeEvent('clickOutside', 'menu', 1234)).toEqual({ type: 'menuClose', reason: 'esc' })
+    expect(closeEvent('toolbar', 'menu', 1234)).toEqual({ type: 'menuClose', reason: 'toolbarClick' })
   })
 })
 

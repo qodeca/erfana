@@ -28,8 +28,8 @@
  *
  * E-008 is the unsaved-source guard (decision 13): with the page's file open
  * "as source" and edited, the new-comment window blocks Save behind the
- * warning banner; "Save {file}" writes the tab and the banner turns into
- * "Saved. You can add your comment now."; "Go to tab" closes the window and
+ * warning banner; "Save {file}" writes the tab, the banner goes and a toast
+ * says "Saved – You can add your comment now." (#530 T7); "Go to tab" closes the window and
  * leaves focus in the editor. Autosave writes 2 s after the last keystroke,
  * so each dirty-then-open step is retried with a fresh edit when autosave
  * got there first (the pattern of html-preview-same-tab.history.e2e.ts).
@@ -65,6 +65,7 @@ import { test, expect, OS_FOCUS_TAG } from './fixtures/index'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { byTestId } from './utils/locators'
 import { runGit } from './utils/git-helpers'
+import { toastOfType } from './utils/toast'
 import {
   CommentChrome,
   clickElement,
@@ -84,6 +85,7 @@ import {
   waitForOverlay,
   waitForViewShown
 } from './pages/html-preview.comments-ui'
+import { expectCentredInWindow } from './pages/dialog.page'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { bringAppToFront, focusState } from './pages/html-preview.focus'
 import { dismissAllToasts } from './pages/html-preview.browser'
@@ -247,15 +249,17 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
 
     // Hover, then right-click the paragraph: in Select mode Erfana's menu is the
     // Select menu (#509 D17) – Add comment (R-001), then the html-preview prompts,
-    // and no Copy selection (PreviewCommentsLayer: that item is the menu outside
-    // Select mode's).
+    // and no Copy (PreviewCommentsLayer: Copy is the basic menu's, outside
+    // Select mode – #530 A6).
     const target = HtmlPreviewPage.target(PAGE)
     expect(await rightClickAt(app, 'target', target), '#target not found').toBe(true)
-    const menu = page.getByTestId('comment-context-menu')
+    // In the window, or in the menu layer over the live page (#530 D14).
+    const chrome = new CommentChrome(page, preview, path.basename(PAGE))
+    const menu = chrome.menu()
     await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await expect(menu.getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask…', 'Change…', 'Prompt…'])
-    await expect(menu.getByRole('menuitem', { name: /^Copy selection/ })).toHaveCount(0)
-    await menu.getByTestId('comment-menu-add').click()
+    await expect(menu.getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt'])
+    await expect(menu.getByRole('menuitem', { name: /^Copy/ })).toHaveCount(0)
+    await chrome.chooseMenuItem(menu.getByTestId('comment-menu-add'))
 
     // The identity is unset, so the first comment asks for a name first,
     // with the visibility notice (R-008).
@@ -370,11 +374,16 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
 
     // Edit from the message's … menu, all by keyboard.
     const actions = commentWindow.getByTestId('comment-message-actions').first()
+    // The menu is drawn in the window or, over the live page, in the menu layer (#530 D14), which then holds the keys.
+    // With the drawer open no preview is on screen to cross, so it is drawn in the window; it is looked up where it
+    // shows, and the wait for the keys runs only after the layer had them.
+    const chrome = new CommentChrome(page, preview, path.basename(REVIEW))
     const startEdit = async (): Promise<void> => {
       await actions.focus()
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
-      await page.keyboard.press('Enter')
+      await expect(await chrome.shownMenuItem('Edit')).toBeFocused()
+      await chrome.pressInMenu('Enter')
+      await chrome.waitForKeysInWindow()
     }
     await startEdit()
     const edit = commentWindow.getByTestId('comment-edit-field')
@@ -412,6 +421,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     const preview = new HtmlPreviewPage(page, app)
     const tree = new ProjectTreePage(page)
     const tabs = new TabBarPage(page)
+    const chrome = new CommentChrome(page, preview, path.basename(PAGE))
     const file = path.join(testProject.path, PAGE)
     const target = HtmlPreviewPage.target(PAGE)
     const commentWindow = page.getByTestId('comment-window')
@@ -451,7 +461,8 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
         await expect
           .poll(() => rightClickAt(app, 'target', target), { timeout: PREVIEW_BUDGET_MS })
           .toBe(true)
-        await page.getByTestId('comment-menu-add').click()
+        // The Select menu, in the window or in the menu layer over the live page (#530 D14).
+        await chrome.chooseAddComment()
         // The identity is unset on the first comment only.
         await expect(commentWindow).toHaveAttribute('data-view', /identity|new/)
         if ((await commentWindow.getAttribute('data-view')) === 'identity') {
@@ -473,12 +484,11 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
       await expect(page.getByTestId('comment-save')).toHaveAttribute('aria-disabled', 'true')
       await page.getByTestId('comment-unsaved-save').click({ timeout: 1000 })
     })
-    const cleared = page.getByTestId('comment-unsaved-cleared')
-    await expect(cleared).toHaveText('Saved. You can add your comment now.', { timeout: PREVIEW_BUDGET_MS })
-    // Said out loud from inside the window, too (H1).
-    await expect(page.getByTestId('comment-window-alert')).toHaveText(
-      'Saved. You can add your comment now.'
-    )
+    // #530 T7: the all-clear is a toast, not a line inside the dialog. Matched with case: a string `hasText` ignores
+    // it, and "No unsaved changes" – the toast of an attempt that autosave overtook – would match "Saved" too.
+    const cleared = page.getByTestId('toast-info').filter({ hasText: /Saved/ })
+    await expect(cleared).toContainText('You can add your comment now.', { timeout: PREVIEW_BUDGET_MS })
+    await expect(commentWindow).not.toContainText('You can add your comment now.')
     await expect(tabs.dirtyDot('e001.html')).toHaveCount(0)
     await expect(page.getByTestId('comment-host-paused')).toHaveCount(0)
     expect(await fsp.readFile(file, 'utf-8')).toContain(marker)
@@ -539,7 +549,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // #509 D17 (replaces decision 19): the Select menu – comment items, then the html-preview prompts – and no window yet.
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toHaveCount(0)
-    await expect(chrome.menu().getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask…', 'Change…', 'Prompt…'])
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt'])
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toContainText(`${STATIC}, line `)
@@ -622,9 +632,11 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // Changed expectation under code review M-B (2026-10-30): the step counts the thread just resolved
     // as resolved, so one open comment is left – "1 of 1", not the stale "1 of 2".
     await expect(win.getByTestId('comment-window-polite')).toHaveText(/^Comment 1 of 1, on section, line \d+\.$/, { timeout: PREVIEW_BUDGET_MS })
-    await expect(win.getByRole('heading', { level: 2 })).toHaveText('Comment on section') // A-02: the plain kind word
+    // #530: the title is the action; the context box names the target with the plain kind word (A-02).
+    await expect(win.getByTestId('comment-window-title')).toHaveText('Comment thread')
+    await expect(win.getByTestId('dialog-context-box')).toContainText('Section')
     await expect.poll(async () => (await fsp.readFile(file, 'utf-8')).split('"status":"resolved"').length - 1, { timeout: PREVIEW_BUDGET_MS }).toBe(2)
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(win).toHaveCount(0)
     await expectPin(app, 'cta', false, target)
 
@@ -644,7 +656,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // C-19.4: the status action is spelled "Reopen".
     await expect(chrome.announce()).toHaveText('Comment reopened.', { timeout: PREVIEW_BUDGET_MS })
     await expect(page.getByTestId('comment-reply-field')).toBeFocused({ timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(win).toHaveCount(0)
     await expect(chrome.filter('resolved')).toContainText('Resolved 1', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.filter('open')).toContainText('Open 2')
@@ -686,7 +698,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     // Delete the only message: the thread goes, the window closes, and the
     // file is the original again – every byte (decision 24).
-    await chrome.messageAction(0, 'Delete…')
+    await chrome.messageAction(0, 'Delete')
     await expect(page.getByTestId('comment-delete-cancel')).toBeFocused()
     await page.getByTestId('comment-delete-confirm').click()
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
@@ -748,7 +760,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     expect(mid.toString('utf-8').replace(/\r\n/g, '')).not.toMatch(/[\r\n]/)
 
     // Delete the thread (first message, with a reply): the original bytes.
-    await chrome.messageAction(0, 'Delete…')
+    await chrome.messageAction(0, 'Delete')
     await expect(page.getByTestId('comment-delete-confirm')).toHaveText('Delete conversation')
     await page.getByTestId('comment-delete-confirm').click()
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
@@ -773,7 +785,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(win).toHaveCount(0)
     expect(await preview.eval('String(window.__clicks ?? 0)', STATIC_TARGET)).toBe('0')
-    await page.keyboard.press('Escape')
+    await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
 
     // The picker starts on the hovered element. Hover it now, with the window
@@ -897,13 +909,15 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.announce()).toHaveText('Button, line 25: “Buy now”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
     expect(await pressInPage(app, 'Enter', [], STATIC_TARGET)).toBe(true)
     await expect(chrome.menu().getByTestId('comment-menu-add')).toBeFocused({ timeout: PREVIEW_BUDGET_MS })
-    await page.keyboard.press('Enter')
+    await chrome.pressInMenu('Enter')
     const win = chrome.window()
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(win).toContainText(`${STATIC}, line `)
     await expect(win.locator(`[data-target="button#buy.cta"]`)).toHaveCount(1)
     const field = page.getByTestId('comment-new-field')
     await expect(field).toBeFocused()
+    // Opened from a menu item: in the menu layer, once the window has the keys back (QG A9).
+    await chrome.waitForKeysInWindow()
     await page.keyboard.type(TYPED)
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
@@ -1008,12 +1022,14 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     expect(await pressInPage(app, 'F10', ['shift'], target)).toBe(true)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await expect(chrome.menu()).toContainText('Comment on section')
-    await page.keyboard.press('Escape')
+    // #530 A6: outside Select mode the menu is the basic one – Copy, no comment item.
+    await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
+    await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   })
 
-  test('C-22 a window opened from a drawer row offers New comment, on that thread\'s target', async ({
+  test('C-22 #530 a window opened from a drawer row is the centred dialog and offers no New comment: a new comment starts from the Select menu', async ({
     windowWithTestProject,
     appWithTestProject
   }) => {
@@ -1034,9 +1050,13 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await chrome.openDrawer()
     await chrome.drawerRows().first().getByTestId('comment-drawer-row-main').click()
     await expect(chrome.window()).toHaveAttribute('data-view', 'threads', { timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT).click()
-    await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toContainText(`${STATIC}, line `)
+    // #530 A8: the centred modal dialog – in the middle of the app window (±1 px) and wholly inside it.
+    const dialog = page.getByRole('dialog', { name: 'Comment thread' })
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+    await expectCentredInWindow(page, dialog)
+    await expect(chrome.window().getByRole('button', { name: /^New comment/ })).toHaveCount(0)
+    await expect(chrome.window().getByRole('button', { name: 'More actions' })).toHaveCount(0)
   })
 
   test('E-016c a pick made with the page holding the keyboard opens the window with the keyboard in its field; Ctrl/Cmd+Enter saves', { tag: OS_FOCUS_TAG }, async ({
@@ -1087,6 +1107,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // … and the window put it in the field: no click before typing.
     const field = page.getByTestId('comment-new-field')
     await expect(field).toBeFocused()
+    // Opened from a menu item: in the menu layer, once the window has the keys back (QG A9).
+    await chrome.waitForKeysInWindow()
     await page.keyboard.type(TYPED)
     await expect(field).toHaveValue(TYPED)
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
@@ -1159,7 +1181,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
         await chrome.chooseAddComment()
         await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: 3_000 })
       } catch (error) {
-        await page.keyboard.press('Escape')
+        await chrome.pressInMenu('Escape')
         throw error
       }
     }).toPass({ timeout: PREVIEW_BUDGET_MS })
@@ -1231,7 +1253,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     runGit(repo, 'commit', '-am', 'edit comment')
 
     // Delete: only removed lines – the block goes, the target line stays.
-    await chrome.messageAction(0, 'Delete…')
+    await chrome.messageAction(0, 'Delete')
     await page.getByTestId('comment-delete-confirm').click()
     await expect(chrome.window()).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
     await expect.poll(() => changedLines(repo, STATIC).length, { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(0)
@@ -1360,8 +1382,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     // A reply typed, then Open in file: the window is gone and the editor shows the element's line.
     await page.getByTestId('comment-reply-field').fill(DRAFT)
-    // C-13 / C-19: with the stepper shown, Open in file is under More actions.
-    await chrome.moreAction('comment-open-in-source')
+    // #530 slice 7: Open in file is at the footer start, with the stepper shown or not.
+    await chrome.footerAction('comment-open-in-source')
     await expect(win).toHaveCount(0)
     await tabs.waitForTab('e002.html')
     await tabs.expectActive('e002.html')
@@ -1385,7 +1407,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(win).toHaveCount(0)
     await preview.tab('e002.html').click()
     await expect(win).toHaveAttribute('data-view', 'threads', { timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(win).toHaveCount(0)
   })
 })
@@ -1491,7 +1513,7 @@ test.describe('HTML Preview comments – the pin at the page edge (§19 Rev 4 ow
     // And a real click there opens its thread.
     await clickPin(app, 'doc', target)
     await expect(chrome.window()).toHaveAttribute('data-view', 'threads', { timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-close').click()
+    await page.getByTestId('comment-cancel').click()
     await expect(chrome.window()).toHaveCount(0)
   })
 })
@@ -1533,7 +1555,8 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
 
     await action.click()
     await chrome.drawer().getByTestId(TEST_IDS.COMMENT_BULK_CONFIRM).click()
-    await expect(chrome.drawer().getByTestId(TEST_IDS.COMMENT_BULK_OUTCOME)).toHaveText('Resolved 1 comment.', { timeout: PREVIEW_BUDGET_MS })
+    // #530 A24: the result is a toast (T3 / T5), not a note in the drawer.
+    await expect(toastOfType(page, 'success').filter({ hasText: 'Resolved 1 comment.' })).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect.poll(async () => (await fsp.readFile(file, 'utf-8')).match(/status: resolved/g)?.length).toBe(2)
     expect((await fsp.readFile(file, 'utf-8')).match(/status: open/g)?.length).toBe(1)
 
@@ -1543,7 +1566,8 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
     await remove.click()
     await expect(chrome.drawer().getByTestId(TEST_IDS.COMMENT_BULK_ITEM)).toHaveCount(2)
     await chrome.drawer().getByTestId(TEST_IDS.COMMENT_BULK_CONFIRM).click()
-    await expect(chrome.drawer().getByTestId(TEST_IDS.COMMENT_BULK_OUTCOME)).toHaveText('Deleted 2 comments.', { timeout: PREVIEW_BUDGET_MS })
+    // #530 A24: the result is a toast (T3 / T5), not a note in the drawer.
+    await expect(toastOfType(page, 'success').filter({ hasText: 'Deleted 2 comments.' })).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect.poll(async () => (await fsp.readFile(file, 'utf-8')).match(/erfana:comment/g)?.length).toBe(1)
     expect(await fsp.readFile(file, 'utf-8')).toContain('status: open')
   })
@@ -1564,7 +1588,7 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
     const text = win.getByTestId(TEST_IDS.COMMENT_MESSAGE_TEXT).first()
     await expect(text).toHaveCSS('user-select', 'text')
     await win.getByTestId(TEST_IDS.COMMENT_MESSAGE_ACTIONS).first().click()
-    await page.getByRole('menuitem', { name: 'Copy text' }).click()
+    await chrome.chooseMenuItem(chrome.menuItem('Copy text'))
     const shown = await text.textContent()
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(shown)
   })

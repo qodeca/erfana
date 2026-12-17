@@ -1,49 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The browser's mode label and its short forms (#508 "Narrow tabs"; design
- * § Mode label by place, UX-02).
+ * The browser's mode label (#508; #530 "The violet label"). The browser's
+ * prompt dialog is the modal dialog every tab uses (#530 slice 6), so a dialog
+ * has no label; focus on the toolbar reads as "out" (QG M6). The short forms
+ * are `selectLabelShortenings`' (`selectLabelFit.test.ts`).
  */
 import { describe, expect, it } from 'vitest'
-import { browserSelectLabel, selectModeLabel, selectModeShortLabel, type BrowserSelectPlace } from './selectModeCopy'
+import { browserSelectLabel, selectLabelShortenings, selectModeLabel, type BrowserSelectPlace } from './selectModeCopy'
 
-const PLACES: readonly BrowserSelectPlace[] = ['page', 'menu', 'dialog', 'toolbar', 'toolbarDialog', 'out']
+const PLACES: readonly BrowserSelectPlace[] = ['page', 'menu', 'dialog', 'out', 'note']
 
 describe('browserSelectLabel', () => {
   it('words the shared places through selectModeLabel, so the tabs cannot drift apart', () => {
-    for (const place of ['page', 'menu', 'dialog', 'toolbar', 'out'] as const) {
-      expect(browserSelectLabel(place)).toBe(selectModeLabel(place))
+    for (const place of PLACES) {
+      expect(browserSelectLabel(place)).toBe(selectModeLabel(place, null, { surface: 'browser' }))
     }
   })
 
-  it('says Esc returns to the dialog from the toolbar while the browser dialog stays open (UX-02)', () => {
-    expect(browserSelectLabel('toolbarDialog')).toBe('Esc returns to the dialog')
-  })
-})
-
-describe('selectModeShortLabel', () => {
-  it('gives every place the short form the design fixes', () => {
-    expect(PLACES.map(selectModeShortLabel)).toEqual([
-      'Select · Esc',
-      'Esc closes menu',
-      'Esc closes dialog',
-      'Esc to page',
-      'Esc to dialog',
-      'Select · click page'
-    ])
+  it('#530: a dialog has no label, and focus elsewhere asks for a click on the page', () => {
+    expect(browserSelectLabel('dialog')).toBeNull()
+    expect(browserSelectLabel('out')).toBe('Select mode · click the page to continue')
   })
 
-  it('is shorter than the full form at every place, and names a key only where keys reach the tab', () => {
+  it('uses none of the retired pick words, full or short', () => {
     for (const place of PLACES) {
-      expect(selectModeShortLabel(place).length).toBeLessThan(browserSelectLabel(place).length)
-    }
-    expect(selectModeShortLabel('out')).not.toMatch(/Esc|Enter|⌘|Ctrl/)
-  })
-
-  it('uses none of the retired pick words', () => {
-    for (const place of PLACES) {
-      expect(browserSelectLabel(place)).not.toMatch(/Pick|pick/)
-      expect(selectModeShortLabel(place)).not.toMatch(/Pick|pick/)
+      for (const form of selectLabelShortenings({ place, surface: 'browser' })) expect(form).not.toMatch(/Pick|pick/)
     }
   })
 })

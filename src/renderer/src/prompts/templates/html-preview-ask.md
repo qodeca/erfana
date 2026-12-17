@@ -1,13 +1,13 @@
 ---
 id: html-preview-ask
 area: html-preview
-name: Ask…
-icon: help-circle
+name: Ask
+icon: message-circle-question-mark
 targetPanel: terminal
-autoExecute: false
+autoExecute: true
 requiresInput: true
 inputLabel: What would you like to know about this element?
-order: 1
+order: 2
 enabled: true
 mutatesDocument: false
 htmlPreviewCapture: true

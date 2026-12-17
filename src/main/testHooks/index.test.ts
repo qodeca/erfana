@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 // The default dependencies load the browser hook, which imports Electron; these tests pass their own.
 vi.mock('./browserHook', () => ({ createBrowserTestHook: vi.fn() }))
 vi.mock('../services/browser/browserAppSetup', () => ({ getBrowserRuntime: vi.fn() }))
+vi.mock('./menuLayerHook', () => ({ createMenuLayerTestHook: vi.fn() }))
 import type { ClockTestHook } from './clockHook'
 import type { BrowserTestHook } from './browserHook'
 import type { TrashTestHook } from './trashHook'

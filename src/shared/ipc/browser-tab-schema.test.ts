@@ -71,10 +71,10 @@ describe('browser-tab request schemas', () => {
     expect(NavigateRequestSchema.safeParse({ tabId: 'terminal-1', input: 'x', source: 'address' }).success).toBe(false)
   })
 
-  it('carries terminalId on writeCapture, and sendAnyway only as true', () => {
+  it('carries terminalId on writeCapture, and refuses the retired sendAnyway field (#530 N2)', () => {
     const base = { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-3' }
     expect(WriteCaptureRequestSchema.safeParse(base).success).toBe(true)
-    expect(WriteCaptureRequestSchema.safeParse({ ...base, sendAnyway: true }).success).toBe(true)
+    expect(WriteCaptureRequestSchema.safeParse({ ...base, sendAnyway: true }).success).toBe(false)
     expect(WriteCaptureRequestSchema.safeParse({ ...base, sendAnyway: false }).success).toBe(false)
     expect(WriteCaptureRequestSchema.safeParse({ tabId: TAB, captureId: CAPTURE }).success).toBe(false)
     expect(WriteCaptureRequestSchema.safeParse({ ...base, captureId: 'ABC' }).success).toBe(false)
@@ -85,16 +85,16 @@ describe('browser-tab request schemas', () => {
     expect(WriteCaptureResponseSchema.safeParse({ paths }).success).toBe(true)
     expect(WriteCaptureResponseSchema.safeParse({ guard: { kind: 'shell', process: 'zsh' } }).success).toBe(true)
     expect(WriteCaptureResponseSchema.safeParse({ guard: { kind: 'agent', process: 'claude' } }).success).toBe(false)
+    // Only a bare shell or no terminal refuses now (#530): a wrapper or unknown guard is not a valid answer
+    expect(WriteCaptureResponseSchema.safeParse({ guard: { kind: 'wrapper', process: 'ssh' } }).success).toBe(false)
+    expect(WriteCaptureResponseSchema.safeParse({ guard: { kind: 'unknown', process: null } }).success).toBe(false)
     expect(WriteCaptureResponseSchema.safeParse({ error: 'disk full' }).success).toBe(true)
     expect(TargetStatusResponseSchema.safeParse({ kind: 'wrapper', process: 'ssh', fresh: true }).success).toBe(true)
   })
 
-  it('QG-7 SEC-1: a target status request may ask for the send-time read with atSend true, and nothing else', () => {
+  it('a target status request names the terminal only: the send-time read is main\'s, never asked for', () => {
     expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1' }).success).toBe(true)
-    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: true }).success).toBe(true)
-    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: false }).success).toBe(false)
-    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: 'yes' }).success).toBe(false)
-    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: true, fresh: true }).success).toBe(false)
+    expect(TargetStatusRequestSchema.safeParse({ terminalId: 'terminal-1', atSend: true }).success).toBe(false)
   })
 
   it('requires a bounds rect, seq, ack, visible and clip', () => {

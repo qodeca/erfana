@@ -27,9 +27,10 @@ import type { ContextMenuItem } from '../../ContextMenu/ContextMenu'
  * @returns The same items for `ContextMenu`, shortcut hints included
  */
 export function toContextMenuItems(items: readonly IMenuItem[]): ContextMenuItem[] {
-  return items.map(({ label, icon, danger, separator, shortcut, execute }) => ({
+  return items.map(({ label, icon, iconName, danger, separator, shortcut, execute }) => ({
     label,
     icon,
+    ...(iconName === undefined ? {} : { iconName }),
     danger,
     separator,
     shortcut,

@@ -646,7 +646,7 @@ export function MarkdownEditorPanel(
               onViewModeChange={setViewMode}
               onExportPdf={handleExportPdf}
               onExportDocx={handleExportDocx}
-              commentTools={comments.tools}
+              commentTools={comments.tools} selectModeTool={comments.modeTool} selectModeOn={comments.selectMode}
             />
           </EditorErrorBoundary>
           {comments.band}

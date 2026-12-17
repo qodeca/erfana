@@ -60,16 +60,17 @@ The preview Select-mode keys are one table for both previews; the browser's are 
 
 | Key | Where | What it does | Source |
 | --- | --- | --- | --- |
-| Tab, Shift+Tab | Select mode | Next or previous part at the same level; stops at either end and says so | `pickerStepOf` in `src/shared/comments/overlayCore/pickerKeys.ts` |
-| Alt+Up, Alt+Down | Select mode | Parent; back the way Alt+Up came, else the first child | `pickerStepOf` |
-| Enter | Select mode | Opens the Select menu for the outlined part (its **Add comment** opens the comment window) | `pickerStepOf` |
+| Left, Right; Tab, Shift+Tab | Select mode | Previous or next part at the same level; stops at either end and says so. Bare Left and Right only (#530): Alt+Left / Alt+Right stay Back and Forward, Shift extends a selection | `pickerStepOf` in `src/shared/comments/overlayCore/pickerKeys.ts` |
+| Up, Down (Alt+Up, Alt+Down kept as aliases for one release) | Select mode | Parent; back the way Up came, else the first child | `pickerStepOf` |
+| Enter | Select mode | Opens the Select menu for the outlined part (its **Add comment** opens the centred comment dialog) | `pickerStepOf` |
 | Cmd/Ctrl+E | Select mode on | Opens the Select menu for the outlined or hovered part | `selectModeKey.ts` |
-| Esc | Select mode | Leaves the mode | `pickerStepOf` |
-| Shift+F10 or the Menu key | Select mode, or focus on the preview outside it | Opens the Select menu; outside the mode, the comment menu | `pickerStepOf`; [outside the mode](#dialog-shortcuts) |
+| Esc | Select mode | Closes an open menu first, then leaves the mode | `pickerStepOf` |
+| Shift+F10 or the Menu key | Select mode, or focus on the preview outside it | Opens the Select menu; outside the mode, the basic menu – Copy, Select all (#530 A6) | `pickerStepOf`; [outside the mode](#dialog-shortcuts) |
 | Alt+F9, Alt+Shift+F9 | Anywhere in the panel | Next or previous open comment; matched on the physical key | `src/shared/commentStepKey.ts` |
-| F6 | Comment window and preview, Markdown only | Moves focus between them. The HTML window is modal (differences table D-01), so it has no dock and F6 does nothing | `CommentWindowShell.tsx` |
 
-In the built-in browser, **Shift+F10** and the **Menu key** are the pick `menu` action (`PICK_KEYS` in `browserKeys.ts`) and confirm like Enter; Up and Down refine the outline only before the menu opens, and inside the open menu they move between its items (plan D34).
+The comment dialogs – new comment, reply and thread – are the centred modal `BaseDialog` in both previews (#530 slice 7), so there is no F6 hand-off between a comment window and the preview any more.
+
+In the built-in browser, **Shift+F10** and the **Menu key** are the pick `menu` action (`PICK_KEYS` in `browserKeys.ts`) and confirm like Enter; Up and Down refine the outline and Left and Right move to the previous and next sibling (`previous`, `next`) only before the menu opens, and inside the open menu Up and Down move between its items (plan D34). Tab leaves the page for the next part of the window. **F6** cycles the toolbar (both rows), the strip, the find row and the page, and wraps; there is no status-bar stop (#530).
 
 ## Image viewer
 
@@ -79,7 +80,7 @@ The image panel handles its own keys in `imageViewer.logic.ts`; the [user-facing
 
 `BaseDialog` owns Escape and focus trapping where enabled. Native focus determines what Enter activates, so a focused Cancel button cancels. `CameraDialog` keeps shutter-on-Enter only when focus is outside a button, select or input; it checks that target before calling `preventDefault()`. `PromptDialog` submits on `Cmd/Ctrl+Enter`, leaving plain Enter for textarea newlines. `FilePickerDialog` handles arrows, Enter, Escape and copying the selected path; `ChatBubble` uses `Cmd/Ctrl+Enter` to send. User bindings are in the [dialog shortcut reference](./user-guide/reference/keyboard-shortcuts.md#dialogs-and-file-picker).
 
-**Shift+F10** or the **Menu key** outside Select mode, focus in the HTML preview's page, opens Erfana's comment menu on the selected words, the focused element, or the element at the middle of the view. The page's preload handles the key, because macOS fires no `contextmenu` for it, and main accepts the menu only within a second of a real press it recorded in `before-input-event`. The page keeps the key: if it cancels the key or the `contextmenu`, no menu opens ([security](security.md)).
+**Shift+F10** or the **Menu key** outside Select mode, focus in the HTML preview's page, opens Erfana's basic menu (Copy, Select all; #530 A6) for the selected words, the focused element, or the element at the middle of the view. The page's preload handles the key, because macOS fires no `contextmenu` for it, and main accepts the menu only within a second of a real press it recorded in `before-input-event`. The page keeps the key: if it cancels the key or the `contextmenu`, no menu opens ([security](security.md)).
 
 ## Context menus
 

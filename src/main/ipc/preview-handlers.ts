@@ -50,6 +50,7 @@ import { isTrustedPreviewSender } from './preview/isTrustedPreviewSender'
 import type { ProjectSession } from '../services/session/ProjectSession'
 import { registerFileComments } from './comments/file-comments'
 import { logger } from '../services/LoggingService'
+import type { BrowserCommentAccess } from '../services/browser/comments/BrowserComments'
 import { redactedLogError } from '../utils/redactUserInput'
 
 /** The global-settings surface the composition root subscribes to. */
@@ -101,6 +102,13 @@ export interface PreviewHandlerBundle {
    * a window event, where a throw is an uncaught main-process exception.
    */
   setResizeHold(windowId: number, held: boolean): void
+  /**
+   * What the built-in browser's Add comment writes with (#530 slice 13): this
+   * graph's unsaved-editor record, reviewer and Settings switch, so a browser
+   * save is refused under the same edits as an HTML Preview save. Null when the
+   * graph has no comments.
+   */
+  readonly commentAccess: BrowserCommentAccess | null
   dispose: () => Promise<void>
 }
 
@@ -189,6 +197,8 @@ export function registerPreviewHandlers(deps: PreviewHandlerDeps): PreviewHandle
     // must not reach up into the app shell, and doing so also dragged the real
     // `electron` module into every test that loads this file.
     zoomFocused: (step: number): Promise<boolean> => graph.service.zoomFocused(step),
+
+    commentAccess: comments === undefined ? null : { unsaved: comments.unsaved, identity: comments.identity, isEnabled: comments.isEnabled },
 
     closeWindow: (windowId: number): Promise<void> => graph.service.closeWindow(windowId),
 

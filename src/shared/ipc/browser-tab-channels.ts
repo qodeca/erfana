@@ -45,7 +45,11 @@ export const BROWSER_TAB_CHANNELS = {
   pickSurface: 'browser-tab:pickSurface',
   /** The page as a still image, for a surface over the page area (ADR 0011, commit 19). */
   still: 'browser-tab:still',
+  /** `send`: the Select-mode label to draw over the page, or `null` for none (#530 slice 12, `pickLabelWindow.ts`). */
+  selectLabel: 'browser-tab:selectLabel',
   writeCapture: 'browser-tab:writeCapture',
+  /** Add comment on the held capture's element of a project page (#530 slice 13, `browser-tab-comment-schema.ts`). */
+  addComment: 'browser-tab:addComment',
   discardCaptureFiles: 'browser-tab:discardCaptureFiles',
   targetStatus: 'browser-tab:targetStatus',
   answerStrip: 'browser-tab:answerStrip',

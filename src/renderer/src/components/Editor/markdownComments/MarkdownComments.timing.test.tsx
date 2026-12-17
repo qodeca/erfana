@@ -44,6 +44,7 @@ function LoadingPanel({ mode, onLoad }: { mode: ViewMode; onLoad: (load: () => v
     <ToastProvider>
       <DialogProvider>
         <div role="toolbar" aria-label="Markdown formatting">
+          {comments.modeTool}
           {comments.tools}
         </div>
         {file !== null && (

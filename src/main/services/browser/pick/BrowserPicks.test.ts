@@ -66,7 +66,10 @@ describe('BrowserPicks', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  function setup(over: { terminals?: TargetTerminals | null } = {}) {
+  /** The tab's document address: what Add comment keys on, not the page's `getURL()` (QG-7 S4). */
+  const DOCUMENT_URL = 'http://127.0.0.1:4100/tok/page.html'
+
+  function setup(over: { terminals?: TargetTerminals | null; comments?: { target: (input: unknown) => Promise<null> } } = {}) {
     const page = samplePage({ crossSite: false })
     const contents = new FakePickContents()
     const tab = {
@@ -75,6 +78,7 @@ describe('BrowserPicks', () => {
       projectRoot: root,
       caseSensitive: true,
       windowId: 1,
+      documentAddress: { current: () => DOCUMENT_URL },
       deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
     } as unknown as BrowserTab
     const host = { isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
@@ -83,7 +87,8 @@ describe('BrowserPicks', () => {
       clock,
       encodePng,
       terminals: over.terminals === null ? undefined : () => over.terminals ?? terminals(),
-      sessionOf: (c) => (c === contents ? page.cdp : null)
+      sessionOf: (c) => (c === contents ? page.cdp : null),
+      ...(over.comments === undefined ? {} : { comments: over.comments as never })
     })
     const routing = input()
     const events: PickEvent[] = []
@@ -402,7 +407,7 @@ describe('BrowserPicks', () => {
       const id = await held(s)
       expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-2' })).toEqual({ guard: { kind: 'noTerminal', process: null } })
       expect(await s.picks.writeCapture(s.tab, s.pick, 7, { captureId: id, terminalId: 'terminal-1' })).toEqual({ guard: { kind: 'noTerminal', process: null } })
-      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1', sendAnyway: true })).toEqual({ guard: { kind: 'shell', process: null } })
+      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' })).toEqual({ guard: { kind: 'shell', process: null } })
       expect(await readdir(root)).toEqual([])
       const none = setup({ terminals: null })
       const noneId = await held(none)
@@ -420,6 +425,14 @@ describe('BrowserPicks', () => {
       expect(text).toContain('<span></span>')
       expect(s.pick.capture?.written).toHaveLength(3)
       expect(s.picks.bench.read('send')).toHaveLength(1)
+    })
+
+    it('writes the files toward a wrapper and an unknown foreground: no Send anyway any more (#530, SEC-2)', async () => {
+      for (const foreground of [{ kind: 'program', name: 'tmux' } as const, { kind: 'unknown', fresh: true } as const]) {
+        const s = setup({ terminals: { ...terminals('agent'), getForegroundAtSend: async () => foreground } })
+        const id = await held(s)
+        expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' })).toHaveProperty('paths')
+      }
     })
 
     it('two tabs writing at the same moment each write their own capture (025-FR-053)', async () => {
@@ -505,7 +518,7 @@ describe('BrowserPicks', () => {
       const s = setup({ terminals: terminals('shell') })
       const id = await held(s)
       s.pick.capture!.afterNavigation = 'elsewhere'
-      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1', sendAnyway: true })).toEqual({
+      expect(await s.picks.writeCapture(s.tab, s.pick, OWNER, { captureId: id, terminalId: 'terminal-1' })).toEqual({
         error: 'The page changed – select the element again'
       })
       expect(await readdir(root)).toEqual([])
@@ -717,18 +730,17 @@ describe('BrowserPicks', () => {
     expect(s.pick.capture?.written).toEqual([])
   })
 
+  it('#530 QG-7 S4: asks Add comment\'s target with the tab\'s document address, not getURL()', async () => {
+    const target = vi.fn(async (_input: unknown) => null)
+    const s = setup({ comments: { target } })
+    await held(s)
+    expect(target).toHaveBeenCalledOnce()
+    expect(target.mock.calls[0][0]).toMatchObject({ url: DOCUMENT_URL, shownUrl: s.contents.getURL() })
+  })
+
   it('answers the target status, unknown and not fresh without a terminal service', () => {
     expect(setup().picks.targetStatus(OWNER, 'terminal-1')).toEqual({ kind: 'agent', process: null, fresh: true })
     expect(setup({ terminals: null }).picks.targetStatus(OWNER, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: false })
-  })
-
-  it('QG-7 SEC-1: answers the send-time status, refreshing a stale snapshot; unknown without a terminal service or another window\'s terminal', async () => {
-    const s = setup({
-      terminals: { ...terminals('agent'), getForeground: () => ({ kind: 'unknown', fresh: false }), getForegroundAtSend: async () => ({ kind: 'program', name: 'pwsh.exe' }) }
-    })
-    expect(await s.picks.targetStatusAtSend(OWNER, 'terminal-1')).toEqual({ kind: 'shell', process: 'pwsh', fresh: true })
-    expect(await s.picks.targetStatusAtSend(OWNER + 1, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: true })
-    expect(await setup({ terminals: null }).picks.targetStatusAtSend(OWNER, 'terminal-1')).toEqual({ kind: 'unknown', process: null, fresh: false })
   })
 
   it('routes Pick this element to the tab, logging a failure; an unknown tab is ignored', async () => {

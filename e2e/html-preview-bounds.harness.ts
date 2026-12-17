@@ -198,7 +198,11 @@ export class BoundsHarness {
     return { view: await this.preview.viewBounds(), placeholder, zoom, findOpen }
   }
 
-  /** Poll until two reads 100 ms apart agree (and, if `shown`, the view is visible). */
+  /**
+   * Poll until two reads 100 ms apart agree (and, if `shown`, the view is visible and placed). A view with no area
+   * has not had its first rect from main yet – right after opening it is attached at 0×0 and, under load, stays so
+   * for longer than 100 ms – so two equal reads of it are not a settled view (#530 round 8).
+   */
   async settled(shown = true): Promise<BoundsRead> {
     let previous = ''
     let last: BoundsRead | null = null
@@ -207,7 +211,9 @@ export class BoundsHarness {
         async () => {
           last = await this.read()
           const key = JSON.stringify(last)
-          const same = key === previous && (!shown || last.view?.visible === true)
+          const view = last.view
+          const placed = view !== null && view.visible && view.width > 0 && view.height > 0
+          const same = key === previous && (!shown || placed)
           previous = key
           return same
         },

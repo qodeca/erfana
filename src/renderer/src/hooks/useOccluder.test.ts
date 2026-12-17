@@ -60,4 +60,57 @@ describe('useOccluder', () => {
     unmount()
     expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
   })
+
+  describe('with a rect (#530 slice 3)', () => {
+    const RECT = { left: 10, top: 20, width: 200, height: 120 }
+
+    it('registers the rect, not a whole-window occluder', () => {
+      renderHook(() => useOccluder('menu', true, RECT))
+      expect(useOverlayOccluderStore.getState().hasRectlessOccluder()).toBe(false)
+      expect(useOverlayOccluderStore.getState().occluderRects()).toEqual([RECT])
+    })
+
+    it('moves the entry in place when the rect changes, without releasing it', async () => {
+      const { rerender } = renderHook(({ rect }) => useOccluder('menu', true, rect), {
+        initialProps: { rect: RECT }
+      })
+      await flushMicrotasks()
+      const observed: boolean[] = []
+      const unsub = useOverlayOccluderStore.subscribe(() => {
+        observed.push(useOverlayOccluderStore.getState().isOccluded())
+      })
+
+      const moved = { ...RECT, left: 500 }
+      rerender({ rect: moved })
+      await flushMicrotasks()
+      expect(useOverlayOccluderStore.getState().occluderRects()).toEqual([moved])
+      expect(useOverlayOccluderStore.getState().counts).toEqual({ menu: 1 })
+      // One notification, never a released (false) state in between.
+      expect(observed).toEqual([true])
+      unsub()
+    })
+
+    it('becomes whole-window when the rect goes away, and carries the rect after an active toggle', () => {
+      const { rerender } = renderHook(
+        ({ active, rect }: { active: boolean; rect?: typeof RECT }) => useOccluder('menu', active, rect),
+        { initialProps: { active: true, rect: RECT as typeof RECT | undefined } }
+      )
+      rerender({ active: true, rect: undefined })
+      expect(useOverlayOccluderStore.getState().hasRectlessOccluder()).toBe(true)
+
+      rerender({ active: false, rect: RECT })
+      expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
+      rerender({ active: true, rect: RECT })
+      expect(useOverlayOccluderStore.getState().hasRectlessOccluder()).toBe(false)
+      expect(useOverlayOccluderStore.getState().occluderRects()).toEqual([RECT])
+    })
+
+    it('releases the rect entry on unmount', () => {
+      const { unmount } = renderHook(() => useOccluder('menu', true, RECT))
+      unmount()
+      expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
+      expect(useOverlayOccluderStore.getState().occluderRects()).toEqual([])
+    })
+  })
 })
+

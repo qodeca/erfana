@@ -23,13 +23,24 @@
  */
 // deviates: docs/design-system/system/foundations/focus.html – the Select mode outline is a violet-active
 // line with a muted fill, not the focus ring: it marks the element Select mode acts on (issue #507).
-import { intersect, type Box } from './pickGeometry'
+import { bubbleRects, BUBBLE_STRIP_COUNT, placeBubble } from './pickBubble'
+import { intersect, subtract, type Box } from './pickGeometry'
 import type { OutlineColours } from './pickOutlineColours'
 
 /** The line's width, DIP, just outside the border box (`--border-width-thick`). */
 export const BAND_LINE_PX = 2
 /** One fill strip, then four line strips. */
 export const BAND_STRIP_COUNT = 5
+/** The strips of a {@link BandMark}: the selected element's four line strips, then the bubble's. */
+export const BAND_MARK_STRIP_COUNT = 4 + BUBBLE_STRIP_COUNT
+/** The most covering surfaces cut out at once ({@link OutlineBandDeps.covered}): the open menu and the find bar. */
+export const BAND_COVER_COUNT = 2
+/**
+ * The most strips drawn once the covering surfaces are cut out ({@link OutlineBandDeps.covered}): a strip less one
+ * hole leaves at most four pieces, and each further disjoint hole adds at most three more. The band's surface holds
+ * this many views; a rarer split past it drops the last pieces.
+ */
+export const BAND_PIECE_COUNT = (BAND_STRIP_COUNT + BAND_MARK_STRIP_COUNT) * (1 + 3 * BAND_COVER_COUNT)
 
 /** `fill`: the translucent rect over the border box; `line`: one side of the line around it. */
 export type BandTone = 'line' | 'fill'
@@ -38,6 +49,26 @@ export type BandTone = 'line' | 'fill'
 export interface BandStrip {
   readonly tone: BandTone
   readonly rect: Box
+  /** The strip's own colour (`#rrggbb`), instead of its tone's: a mark's line, the bubble's body and dots. */
+  readonly colour?: string
+}
+
+/**
+ * What stays drawn beside the hover outline (owner decisions 2026-12-16): the selected element's line and the "…"
+ * bubble that opens the Select menu (`pickBubble.ts`) – while the page cannot draw them itself (`pickPageMark.ts`).
+ * Boxes are in the top-level viewport, CSS px.
+ */
+export interface BandMark {
+  /** The selected element's box, outlined with the line only; null for selected words (the page shows those itself). */
+  readonly outline: Box | null
+  /** What the bubble sits beside: the element's box, or the selected words' last line. */
+  readonly anchor: Box
+  /** The anchor is a last line of words: the bubble goes just after its end, not outside a corner. */
+  readonly after: boolean
+  /** The outline's line colour, `#rrggbb`. */
+  readonly line: string
+  /** The bubble's body and dots, `#rrggbb`. */
+  readonly bubble: { readonly body: string; readonly ink: string }
 }
 
 /** Where the page is now, in screen DIP, and its zoom. */
@@ -137,6 +168,14 @@ export interface OutlineBandDeps {
    * times the 025-AC-049 bench's end mark on; must not throw.
    */
   readonly onDrawn?: (box: Box, state: BandState) => void
+  /**
+   * The Erfana surfaces drawn over the page in the page's own window – the menu layer's open menu (UAT U12), the
+   * find bar (UAT U15) – in screen DIP. The band's child window floats above the whole window, so they are cut out
+   * of the strips instead, and the bubble moves to a spot they leave clear; the band never draws over them.
+   */
+  readonly covered?: () => readonly Box[]
+  /** Subscribe to {@link covered} changing; returns the unsubscribe. */
+  readonly watchCovered?: (listener: () => void) => () => void
 }
 
 /**
@@ -149,11 +188,15 @@ export class OutlineBand {
   /** `undefined` until the first draw opens it; `null` when it could not be opened or is gone. */
   private surface: BandSurface | null | undefined
   private wanted: { readonly box: Box; readonly colours: OutlineColours } | null = null
+  private marked: BandMark | null = null
   private drawn: BandState | null = null
-  private readonly unwatch: (() => void) | null
+  /** Where the mark's bubble is drawn now, in page view DIP (as the pointer reports it), or null. */
+  private bubbleInView: Box | null = null
+  private readonly unwatch: Array<() => void>
 
   constructor(private readonly deps: OutlineBandDeps) {
-    this.unwatch = deps.watchPlacement?.(() => this.redraw()) ?? null
+    const redraw = (): void => this.redraw()
+    this.unwatch = [deps.watchPlacement?.(redraw), deps.watchCovered?.(redraw)].filter((off) => off !== undefined)
   }
 
   /** Whether the band can draw: its surface opens (or is open). False on a platform that cannot place it. */
@@ -166,6 +209,19 @@ export class OutlineBand {
     return this.drawn
   }
 
+  /** Where the "…" bubble is drawn now, in page view DIP – what a press is tested against – or null while none shows. */
+  get bubble(): Box | null {
+    return this.bubbleInView
+  }
+
+  /** Keep `mark` drawn beside whatever is outlined, until `null` takes it away. */
+  mark(mark: BandMark | null): void {
+    if (mark === null && this.marked === null) return
+    this.marked = mark
+    if (mark === null && this.wanted === null) return this.suspend()
+    this.redraw()
+  }
+
   /** Outline `box` (top-level viewport, CSS px) in `colours`. */
   show(box: Box, colours: OutlineColours): void {
     this.wanted = { box, colours }
@@ -176,24 +232,34 @@ export class OutlineBand {
   redraw(): void {
     // Nothing outlined: a placement change must not open the native window (round-3 architecture review).
     const wanted = this.wanted
-    if (wanted === null) return
+    const marked = this.marked
+    if (wanted === null && marked === null) return
     const surface = this.open()
     if (surface === null) return
     const placement = this.deps.placement()
-    const strips = placement === null ? [] : bandStrips(inSurface(wanted.box, placement), placement.clip)
-    if (placement === null || strips.length === 0) return this.suspend()
-    const drawn: BandState = { bounds: roundBox(placement.clip), strips, colours: wanted.colours }
+    const bounds = placement === null ? null : roundBox(placement.clip)
+    if (placement === null || bounds === null) return this.suspend()
+    const holes = this.holes(bounds)
+    const mark = marked === null ? null : markStrips(marked, placement, holes)
+    const hover = wanted === null ? [] : bandStrips(inSurface(wanted.box, placement), placement.clip)
+    // The selected element's line beneath the hover outline, the bubble above both.
+    const strips = uncovered([...(mark?.outline ?? []), ...hover, ...(mark?.bubble ?? [])], holes)
+    if (strips.length === 0) return this.suspend()
+    const colours = wanted?.colours ?? { line: marked?.line ?? '', fill: null }
+    const drawn: BandState = { bounds, strips, colours }
     try {
-      surface.draw(drawn.bounds, strips, wanted.colours)
+      surface.draw(drawn.bounds, strips, colours)
       this.drawn = drawn
+      this.bubbleInView = mark?.bubbleInView ?? null
     } catch (error) {
       return this.fail(error)
     }
-    this.deps.onDrawn?.(wanted.box, drawn)
+    if (wanted !== null) this.deps.onDrawn?.(wanted.box, drawn)
   }
 
   /** Hide the band but keep what it outlines (the page scrolls, the window is hidden). */
   suspend(): void {
+    this.bubbleInView = null
     if (this.drawn === null) return
     this.drawn = null
     try {
@@ -203,16 +269,19 @@ export class OutlineBand {
     }
   }
 
-  /** Hide the band and forget what it outlined. */
+  /** Hide the outline and forget what it outlined; a {@link mark} stays drawn. */
   hide(): void {
     this.wanted = null
-    this.suspend()
+    if (this.marked !== null) this.redraw()
+    else this.suspend()
   }
 
   /** Close the surface for good (the tab is closing). */
   dispose(): void {
-    this.unwatch?.()
+    for (const off of this.unwatch.splice(0)) off()
     this.wanted = null
+    this.marked = null
+    this.bubbleInView = null
     this.drawn = null
     const surface = this.surface
     this.surface = null
@@ -221,6 +290,12 @@ export class OutlineBand {
     } catch {
       // The window is already gone.
     }
+  }
+
+  /** The covering surfaces in the coordinates of a surface at `bounds` on screen (DIP). */
+  private holes(bounds: Box): Box[] {
+    const covers = this.deps.covered?.() ?? []
+    return covers.map((cover) => ({ x: cover.x - bounds.x, y: cover.y - bounds.y, width: cover.width, height: cover.height }))
   }
 
   private open(): BandSurface | null {
@@ -238,12 +313,21 @@ export class OutlineBand {
   private gone(): void {
     this.surface = null
     this.drawn = null
+    this.bubbleInView = null
   }
 
   private fail(error: unknown): void {
     this.deps.onError?.(error)
     this.dispose()
   }
+}
+
+/** `strips` (surface DIP) with every hole cut out, in order. */
+function uncovered(strips: BandStrip[], holes: readonly Box[]): BandStrip[] {
+  return holes.reduce(
+    (pieces, hole) => pieces.flatMap((strip) => subtract(strip.rect, hole).map((rect) => ({ ...strip, rect }))),
+    strips
+  )
 }
 
 /** `box` (top-level viewport, CSS px) in the surface's coordinates (DIP). */
@@ -256,6 +340,31 @@ function inSurface(box: Box, placement: BandPlacement): Box {
     width: box.width * zoom,
     height: box.height * zoom
   }
+}
+
+/**
+ * A mark's strips on a surface placed at `placement` (surface DIP): the selected element's line, and the bubble
+ * inside the visible part of the page view and off the `holes` – with where that bubble is in page view DIP, for
+ * the press test.
+ */
+function markStrips(mark: BandMark, placement: BandPlacement, holes: readonly Box[]): { outline: BandStrip[]; bubble: BandStrip[]; bubbleInView: Box | null } {
+  const size = { width: placement.clip.width, height: placement.clip.height }
+  const outline =
+    mark.outline === null
+      ? []
+      : bandStrips(inSurface(mark.outline, placement), size)
+          .filter((strip) => strip.tone === 'line')
+          .map((strip) => ({ ...strip, colour: mark.line }))
+  const origin = { x: placement.view.x - placement.clip.x, y: placement.view.y - placement.clip.y }
+  const visible = intersect({ ...origin, width: placement.view.width, height: placement.view.height }, { x: 0, y: 0, ...size })
+  const box = visible === null ? null : placeBubble(inSurface(mark.anchor, placement), visible, mark.after, holes)
+  if (box === null) return { outline, bubble: [], bubbleInView: null }
+  const rects = bubbleRects(box)
+  const bubble: BandStrip[] = [
+    { tone: 'line', rect: rects.body, colour: mark.bubble.body },
+    ...rects.dots.map((rect): BandStrip => ({ tone: 'line', rect, colour: mark.bubble.ink }))
+  ]
+  return { outline, bubble, bubbleInView: { ...box, x: box.x - origin.x, y: box.y - origin.y } }
 }
 
 function roundBox(box: Box): Box {

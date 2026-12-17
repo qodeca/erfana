@@ -20,8 +20,9 @@
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLatestRef } from '../../hooks/useLatestRef'
-import { COMMENT_MAX_CHARS, counterState, type CounterState } from './commentFormat'
-import { WINDOW_COPY } from './commentWindowCopy'
+import { showGlobalToast } from '../Toast/toastService'
+import type { CommentDirtyGuard } from '../../hooks/useCommentDirtyGuard'
+import { COMMENT_TOAST_COPY } from './commentCopy'
 
 /**
  * Text for an always-mounted live region, set clear-then-text.
@@ -85,32 +86,6 @@ export function useInnerStep(active: boolean, cancel: () => void): void {
   }, [active, register, latest])
 }
 
-/** The counter's states, lowest first. */
-const RANK: Readonly<Record<CounterState, number>> = { ok: 0, near: 1, over: 2 }
-
-/**
- * C-19.5: what the counter's polite region says – once per crossing. Going up
- * into the warning band says how many characters are left ("400 characters
- * left"), going over says by how much ("Over the limit by 3"); a move back down
- * says nothing and empties the region. A field that opens already past a line
- * (a restored draft) has crossed nothing.
- *
- * @param count - Characters in the field (code points).
- * @returns The region's text.
- */
-export function useCounterCrossing(count: number): string {
-  const state = counterState(count)
-  const [last, setLast] = useState<CounterState>(state)
-  const [said, setSaid] = useState('')
-  // "State from the previous render": compared and set during render, no effect.
-  if (state !== last) {
-    setLast(state)
-    const up = RANK[state] > RANK[last]
-    setSaid(!up ? '' : state === 'over' ? WINDOW_COPY.overBy(count - COMMENT_MAX_CHARS) : WINDOW_COPY.charsLeft(COMMENT_MAX_CHARS - count))
-  }
-  return said
-}
-
 /**
  * The window's failure announcer.
  *
@@ -141,3 +116,23 @@ export const editDraftKey = (
   threadKey: string,
   messageId: string
 ): string => ['edit', panelId, fileKey, threadKey, messageId].join('|')
+
+/**
+ * T7 / T8 (#530 A26): the unsaved-source banner went because the other tab is
+ * clean – a toast says why, once per clearing, and nothing is added inside the
+ * dialog. "Saved" when our Save wrote the tab, "No unsaved changes" when it
+ * became clean some other way (its changes were discarded).
+ *
+ * @param cleared - How the tab became clean, or `null` (`useCommentDirtyGuard`).
+ * @param unsaved - The tab still holds unsaved changes: no toast yet.
+ */
+export function useClearedToast(cleared: CommentDirtyGuard['cleared'], unsaved: boolean): void {
+  useEffect(() => {
+    if (cleared === null || unsaved) return
+    showGlobalToast(
+      cleared === 'saved'
+        ? { type: 'info', title: COMMENT_TOAST_COPY.savedTitle, message: COMMENT_TOAST_COPY.savedMessage }
+        : { type: 'info', title: COMMENT_TOAST_COPY.noUnsavedTitle, message: COMMENT_TOAST_COPY.noUnsavedMessage }
+    )
+  }, [cleared, unsaved])
+}

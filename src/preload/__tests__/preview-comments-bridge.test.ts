@@ -28,13 +28,6 @@ describeBridge('previewComments bridge', previewCommentsBridge, {
       wire: [{ panelId: 'preview-a', command: 'reveal', threadKey: 'tkey' }]
     },
     {
-      // C-22: a new comment on a listed thread's target rides the same channel.
-      method: 'newOnThread',
-      args: ['preview-a', 'tkey'],
-      channel: 'preview:commentCommand',
-      wire: [{ panelId: 'preview-a', command: 'new-on-thread', threadKey: 'tkey' }]
-    },
-    {
       // C-14 (HTML): the draft keep-alive rides the same sender-gated command channel.
       method: 'keepDraft',
       args: ['preview-a', 'a'.repeat(32)],
@@ -47,6 +40,19 @@ describeBridge('previewComments bridge', previewCommentsBridge, {
       args: ['preview-a'],
       channel: 'preview:commentCommand',
       wire: [{ panelId: 'preview-a', command: 'select-menu' }]
+    },
+    {
+      // #530 QG F14: the label forms for a place the window knows, a copy of the list; null gives the label back.
+      method: 'setLabel',
+      args: ['preview-a', ['Select mode · click the preview to continue']],
+      channel: 'preview:commentCommand',
+      wire: [{ panelId: 'preview-a', command: 'label', labelShortenings: ['Select mode · click the preview to continue'] }]
+    },
+    {
+      method: 'setLabel',
+      args: ['preview-a', null],
+      channel: 'preview:commentCommand',
+      wire: [{ panelId: 'preview-a', command: 'label', labelShortenings: null }]
     },
     { method: 'save', args: [save], channel: 'preview:commentSave', wire: [save] },
     { method: 'bulk', args: [bulk], channel: 'preview:commentBulk', wire: [bulk] },

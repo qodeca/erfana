@@ -26,8 +26,10 @@
  */
 
 import { test, expect, _electron as electron, type Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import * as path from 'path'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
+import { MarkdownCommentsPage } from './pages/markdown-comments.page'
 import { TerminalPage } from './pages/terminal.page'
 import {
   TEST_IDS,
@@ -59,7 +61,7 @@ const AGENT_SCRIPT = path.join(__dirname, 'fixtures', 'pasteSubmitAgent.cjs').re
 /** Long enough for a paste of this size on a loaded Windows host. */
 const SUBMIT_TIMEOUT_MS = 30_000
 
-/** The fixed Enter delay before #449 (ENTER_MIN_DELAY_MS in terminalInputSettle.ts). */
+/** The fixed Enter delay before #449 (ENTER_MIN_DELAY_MS in src/shared/terminal/inputSettle.ts). */
 const OLD_FIXED_ENTER_DELAY_MS = 200
 
 /** `AGENT-SUBMIT <characters> took=<ms>` – see pasteSubmitAgent.cjs. */
@@ -111,7 +113,7 @@ test.describe('Prompt commands submit by themselves (#449)', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await waitForTestId(window, TEST_IDS.PROJECT_TREE, { timeout: 10_000 })
@@ -126,6 +128,8 @@ test.describe('Prompt commands submit by themselves (#449)', () => {
       const paragraph = byTestId(window, TEST_IDS.EDITOR_PREVIEW).locator('.markdown-preview-content p').first()
       await expect(paragraph).toBeVisible({ timeout: 10_000 })
 
+      // The prompts are on the Select menu: outside Select mode the preview's menu is Copy and Select all (#530 A6).
+      await new MarkdownCommentsPage(window).modeOn()
       await selectParagraphAndOpenMenu(window)
       const menu = byTestId(window, TEST_IDS.CONTEXT_MENU_PREVIEW)
       await expect(menu).toBeVisible({ timeout: 3000 })

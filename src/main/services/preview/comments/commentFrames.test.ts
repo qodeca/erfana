@@ -185,6 +185,17 @@ describe('commentFrameBroadcaster', () => {
     })
   })
 
+  it('#530 QG F14 the window’s label forms ride on every state while it has any; absent otherwise', async () => {
+    const forms = ['Select mode · click the preview to continue', 'Select · click the preview to continue']
+    const b = await bound({ labelShortenings: forms })
+    expect(b.broadcaster.stateFor(b.top)).toMatchObject({ labelShortenings: forms })
+    expect(b.broadcaster.stateFor(b.blank)).toMatchObject({ labelShortenings: forms })
+    b.view.labelShortenings = []
+    expect(b.broadcaster.stateFor(b.top)).toMatchObject({ labelShortenings: [] })
+    b.view.labelShortenings = undefined
+    expect(b.broadcaster.stateFor(b.top)).not.toHaveProperty('labelShortenings')
+  })
+
   it('#507 M24 selectMenu is one-shot: sendAll puts it on one send to every live frame of this view, and the next state has none', async () => {
     const b = await bound()
     b.broadcaster.sendAll({ selectMenu: true })

@@ -39,15 +39,25 @@ import { KEY_MOVE_END_TEXT } from '../selectMode/selectModeCopy'
 /** Page clicks are ignored this long after a row above the page appears or goes (025-FR-047). */
 export const CLICK_GUARD_MS = 500
 
+/**
+ * The double-click interval when the operating system's is not known.
+ * Electron does not expose the system setting; 500 ms is the Windows default
+ * and longer than the macOS and GNOME defaults, so a real double-click is
+ * always inside it.
+ */
+export const DEFAULT_DOUBLE_CLICK_MS = 500
+
 /** Fixed status-slot notes, with how long each shows (025-FR-025 to 025-FR-027, 025-FR-048). */
 export const STATUS_NOTES = Object.freeze({
   loadAPage: { text: 'Load a page to use Select mode', ms: 4000 },
   /** Only when no keyboard start target exists either (plan D29). */
   moveTheMouse: { text: 'Nothing to select here yet – move the mouse over the page', ms: 4000 },
-  pageMoved: { text: 'The page moved – click again', ms: 2000 },
-  topOfPage: { text: KEY_MOVE_END_TEXT.topOfPage, ms: 2000 },
-  backAtStart: { text: KEY_MOVE_END_TEXT.backAtStart, ms: 2000 },
-  elementGone: { text: 'That element is gone – select again', ms: 2000 }
+  pageMoved: { text: 'The page moved – click again', ms: 4000 },
+  topOfPage: { text: KEY_MOVE_END_TEXT.topOfPage, ms: 4000 },
+  backAtStart: { text: KEY_MOVE_END_TEXT.backAtStart, ms: 4000 },
+  firstSibling: { text: KEY_MOVE_END_TEXT.firstSibling, ms: 4000 },
+  lastSibling: { text: KEY_MOVE_END_TEXT.lastSibling, ms: 4000 },
+  elementGone: { text: 'That element is gone – select again', ms: 4000 }
 } as const)
 export type StatusNote = keyof typeof STATUS_NOTES
 
@@ -78,6 +88,11 @@ export interface RoutingState {
   readonly clickGuardUntil: number
   /** Clicks before this time are the rest of the double-click that confirmed a pick (025-FR-049). */
   readonly ignoreClicksUntil: number
+  /**
+   * Key confirms before this time are the rest of a double press that sent (025-FR-049, 025-FR-060); a new outline
+   * (the pointer moved onto an element) ends it, so a deliberate pick right after a send confirms.
+   */
+  readonly ignoreKeyConfirmsUntil: number
   /** The page navigated while the dialog was open (025-FR-053): the dialog stays, pick mode is off. */
   readonly dialogAfterReload: boolean
 }
@@ -94,6 +109,7 @@ export const INITIAL_ROUTING_STATE: RoutingState = Object.freeze({
   firstClickOnlyFocuses: false,
   clickGuardUntil: 0,
   ignoreClicksUntil: 0,
+  ignoreKeyConfirmsUntil: 0,
   dialogAfterReload: false
 })
 
@@ -104,15 +120,23 @@ export type RoutingEvent =
   | { readonly type: 'focusOut' }
   /** The **Select mode** toggle. */
   | { readonly type: 'pickButton' }
-  /** Ctrl/Cmd+E with page focus: starts pick mode, or picks at once (025-FR-028). */
-  | { readonly type: 'pickShortcut'; readonly now: number }
+  /** Ctrl/Cmd+E with page focus: starts pick mode, or picks at once (025-FR-028); `select` as for `enter`. */
+  | { readonly type: 'pickShortcut'; readonly now: number; readonly select?: boolean }
   /** Esc with page focus in pick mode. */
   | { readonly type: 'pickEsc' }
   | { readonly type: 'hover'; readonly element: boolean }
-  /** Enter in pick mode. */
-  | { readonly type: 'enter'; readonly now: number }
-  /** A primary click on the page area; `doubleClickMs` is the OS double-click interval. */
-  | { readonly type: 'pageClick'; readonly now: number; readonly doubleClickMs: number }
+  /**
+   * Enter in pick mode. With `select` (the tab draws the "…" bubble, owner decisions 2026-12-16) it only selects the
+   * outlined element; without, it confirms at once – the tab cannot draw a bubble (Wayland).
+   */
+  | { readonly type: 'enter'; readonly now: number; readonly select?: boolean }
+  /** A primary click on the page area; `doubleClickMs` is the OS double-click interval; `select` as for `enter`. */
+  | { readonly type: 'pageClick'; readonly now: number; readonly doubleClickMs: number; readonly select?: boolean }
+  /**
+   * Open the Select menu for what is selected: a click on the "…" bubble (`doubleClickMs` given – the rest of a
+   * double-click must not close the menu), or a key (Enter on the selected element, Shift+F10, the Menu key).
+   */
+  | { readonly type: 'openMenu'; readonly now: number; readonly doubleClickMs?: number }
   /** **Select this element** from a pointer right-click: selects at once (025-FR-057). */
   | { readonly type: 'contextMenuPick' }
   | { readonly type: 'captureReady' }
@@ -122,7 +146,8 @@ export type RoutingEvent =
   | { readonly type: 'menuClose'; readonly reason: 'esc' | 'toolbarClick' | 'focusAddress' | 'f6' | 'shiftF6' }
   | { readonly type: 'dialogOpen' }
   | { readonly type: 'dialogClose' }
-  | { readonly type: 'sent' }
+  /** The capture was sent; `doubleClickMs` is the double-press interval a stray second confirm falls in. */
+  | { readonly type: 'sent'; readonly now: number; readonly doubleClickMs: number }
   /** The page committed a new document by itself (script, link, redirect). */
   | { readonly type: 'pageNavigated' }
   /** A browser key navigated or closed the tab, the tab was hidden, or the page crashed or hung. */
@@ -133,14 +158,19 @@ export type RoutingEvent =
 export type FocusTarget = 'page' | 'address' | 'pickButton' | 'previousZoneLast'
 
 export type RoutingEffect =
-  /** Confirm: take the capture; main freezes the page after its reads (plan D10). */
-  | { readonly type: 'startCapture' }
+  /**
+   * Confirm: take the capture; main freezes the page after its reads (plan D10). `forSelected`: for what is selected
+   * (`openMenu`) – the selected element or words, not whatever is under the press.
+   */
+  | { readonly type: 'startCapture'; readonly forSelected?: boolean }
   /**
    * A key confirm with nothing outlined: main outlines the keyboard start
    * target (the focused element, else the first one in view) and confirms it,
    * or shows the `moveTheMouse` note when there is none (plan D29).
    */
   | { readonly type: 'seedThenConfirm' }
+  /** Select the element clicked, or the outlined one for a key: its outline stays and the "…" bubble shows; no capture. */
+  | { readonly type: 'select' }
   | { readonly type: 'discardCapture' }
   | { readonly type: 'unfreeze' }
   | { readonly type: 'pickMode'; readonly on: boolean }
@@ -191,21 +221,57 @@ function startPick(s: RoutingState): RoutingResult {
  * second Ctrl/Cmd+E (S-29: the click guard applies). With nothing outlined,
  * main seeds the keyboard start target and confirms it (plan D29).
  */
-function confirmByKey(s: RoutingState, now: number): RoutingResult {
+function confirmByKey(s: RoutingState, now: number, select = false): RoutingResult {
   if (s.capturing) return result(s)
+  // The second Enter of a double press that sent (Explain pressed twice): like the second press of a double-click
+  // that confirmed a pick (025-FR-049), it is the same act – nothing new outlined since – so it is dropped silently;
+  // it would otherwise start a new capture where the send left nothing to see (025-FR-060).
+  if (now < s.ignoreKeyConfirmsUntil) return result(s)
   if (now < s.clickGuardUntil) return result(s, { type: 'note', note: 'pageMoved' })
   if (!s.highlighted) return result(s, { type: 'seedThenConfirm' })
+  if (select) return result(s, { type: 'select' })
   return result({ ...s, capturing: true }, { type: 'startCapture' })
 }
 
-function pageClick(s: RoutingState, now: number, doubleClickMs: number): RoutingResult {
+/**
+ * Open the Select menu for what is selected (owner decisions 2026-12-16): the same guards as a confirm – a capture
+ * already being taken, the after-send double press (keys), the click guard – then the capture starts. A bubble click
+ * gives the page focus, as a page click does, and starts the double-click window that keeps its second press from
+ * closing the menu.
+ */
+function openMenu(s: RoutingState, now: number, doubleClickMs: number | undefined): RoutingResult {
+  if (!s.pick || s.surface !== 'none' || s.focus === 'out' || s.capturing) return result(s)
+  if (doubleClickMs === undefined) {
+    if (s.focus !== 'page' || now < s.ignoreKeyConfirmsUntil) return result(s)
+    if (now < s.clickGuardUntil) return result(s, { type: 'note', note: 'pageMoved' })
+    return result({ ...s, capturing: true }, { type: 'startCapture', forSelected: true })
+  }
+  const focused = { ...s, focus: 'page' as const, firstClickOnlyFocuses: false }
+  if (now < s.clickGuardUntil) return result(focused, { type: 'note', note: 'pageMoved' })
+  return result({ ...focused, capturing: true, ignoreClicksUntil: now + doubleClickMs }, { type: 'startCapture', forSelected: true })
+}
+
+/**
+ * Whether a primary press now would confirm a pick – Select mode on, no menu
+ * or dialog, focus not outside the tab, and no first-click rule, click guard,
+ * double-click window or capture in the way ({@link pageClick}'s confirm
+ * branch). The mouse router holds such a press until it knows whether it is
+ * a click or a drag that selects text (#530 "Click and selection").
+ */
+export function pressConfirms(s: RoutingState, now: number): boolean {
+  const mode = routingMode(s)
+  if (!s.pick || mode === 'out' || mode === 'menu' || mode === 'dialog' || s.firstClickOnlyFocuses) return false
+  return now >= s.clickGuardUntil && now >= s.ignoreClicksUntil && !s.capturing
+}
+
+function pageClick(s: RoutingState, now: number, doubleClickMs: number, select = false): RoutingResult {
   const mode = routingMode(s)
   if (mode === 'dialog') return result(s)
   if (mode === 'out') {
     // A click from outside the tab only gives the page focus in pick mode (025-FR-048).
     const back = { ...s, focus: 'page' as const, outReason: 'none' as const, firstClickOnlyFocuses: false }
     if (s.surface === 'dialog') return result({ ...s, focus: 'page', outReason: 'none' })
-    return s.pick ? result(back) : pageClick(back, now, doubleClickMs)
+    return s.pick ? result(back) : pageClick(back, now, doubleClickMs, select)
   }
   if (mode === 'menu') {
     if (now < s.ignoreClicksUntil) return result(s)
@@ -217,6 +283,8 @@ function pageClick(s: RoutingState, now: number, doubleClickMs: number): Routing
   if (s.firstClickOnlyFocuses) return result({ ...focused, firstClickOnlyFocuses: false })
   if (now < s.clickGuardUntil) return result(focused, { type: 'note', note: 'pageMoved' })
   if (now < s.ignoreClicksUntil || s.capturing) return result(focused)
+  // The click only selects: no capture and no menu until the bubble is clicked.
+  if (select) return result(focused, { type: 'select' })
   return result({ ...focused, capturing: true, ignoreClicksUntil: now + doubleClickMs }, { type: 'startCapture' })
 }
 
@@ -271,15 +339,18 @@ export function reduceRouting(s: RoutingState, e: RoutingEvent): RoutingResult {
       return s.pick ? endPick(s) : startPick(s)
     case 'pickShortcut':
       if (routingMode(s) === 'browse') return startPick(s)
-      return routingMode(s) === 'pick' ? confirmByKey(s, e.now) : result(s)
+      return routingMode(s) === 'pick' ? confirmByKey(s, e.now, e.select === true) : result(s)
     case 'pickEsc':
       return routingMode(s) === 'pick' ? endPick(s) : result(s)
     case 'hover':
-      return result({ ...s, highlighted: s.pick && e.element })
+      // Accepted (#530 L4): a pointer jitter that outlines the element again also ends the interval – 500 ms is short.
+      return result({ ...s, highlighted: s.pick && e.element, ignoreKeyConfirmsUntil: e.element ? 0 : s.ignoreKeyConfirmsUntil })
     case 'enter':
-      return routingMode(s) === 'pick' ? confirmByKey(s, e.now) : result(s)
+      return routingMode(s) === 'pick' ? confirmByKey(s, e.now, e.select === true) : result(s)
     case 'pageClick':
-      return pageClick(s, e.now, e.doubleClickMs)
+      return pageClick(s, e.now, e.doubleClickMs, e.select === true)
+    case 'openMenu':
+      return openMenu(s, e.now, e.doubleClickMs)
     case 'contextMenuPick':
       if (!s.pageLoaded || s.capturing || s.surface !== 'none') return result(s)
       return result(
@@ -305,7 +376,9 @@ export function reduceRouting(s: RoutingState, e: RoutingEvent): RoutingResult {
     case 'sent': {
       // Select mode stays on after a send (#509, plan D24); only the page resumes.
       const effects: RoutingEffect[] = s.frozen ? [{ type: 'unfreeze' }] : []
-      const state = { ...s, surface: 'none' as const, frozen: false, highlighted: false, dialogAfterReload: false }
+      // Accepted (#530 L5): an element outlined before a late `sent` lands takes no Enter for up to 500 ms – it is short.
+      const ignoreKeyConfirmsUntil = e.now + e.doubleClickMs
+      const state = { ...s, surface: 'none' as const, frozen: false, highlighted: false, dialogAfterReload: false, ignoreKeyConfirmsUntil }
       return { state, effects }
     }
     case 'pageNavigated':

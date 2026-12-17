@@ -17,7 +17,7 @@
  *   Resolve leads there – primary, and focused unless the page opened the
  *   window outside comment mode (S-03 – S-05, `useWindowFirstFocus`).
  * - **Damaged** blocks are read-only and never overwritten (decision 12,
- *   `DamagedBlockView`, with Repair comment… – OD-05); **newer format**
+ *   `DamagedBlockView`, with Repair comment – OD-05); **newer format**
  *   blocks are shown, never changed.
  * - **Hidden on the page** (decision 30) is a banner, the thread still usable.
  * - A **read-only file** or **paused** comments state their reason up front
@@ -26,23 +26,30 @@
  *   typed text once the file is saved.
  * - **Updated from the file** (W-03): an info strip, and a "New since you
  *   opened" divider above messages that arrived meanwhile.
+ * - **The dialog's shape** (#530 slice 7, #dialog-thread): the comments sit in
+ *   a named scroll region that takes keyboard focus; with ONE open thread its
+ *   reply field is under that region and the footer carries Open in file and
+ *   Resolve at its start, the "⌘Enter to reply" hint, then Cancel and Reply
+ *   (`ThreadReplyDialog`). With the stepper Resolve is "Resolve and next"
+ *   (C-13, R-06). With several open threads each keeps its own reply box and
+ *   Resolve (R-21); the footer is Open in file and Cancel. There is no "New
+ *   comment": a new comment starts from the Select menu, the one way to add.
  * - **Removed while open** (W-04): the last thread shown stays, read-only,
- *   with Copy text and New comment on this {kind}.
- * - **Stepper foot** (C-13, R-06): with the stepper and one open thread the
- *   foot is Close, then Resolve and next; with several open threads Close
- *   only, each thread keeping its own Resolve (R-21). Open in file and New
- *   comment are then in the head's More actions (the window draws the head).
- * - **All done** (W-11): "All open comments are resolved", Close focused.
+ *   with Copy text.
+ * - **All done** (W-11): the toast T6 "All open comments are resolved"
+ *   (bottom left, #530 A25), and Cancel takes focus.
  *
  * @module HtmlPreviewPanel/comments/ThreadsView
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   CommentFileView,
   CommentThreadView
 } from '../../../../shared/ipc/preview-comment-schema'
 import { commentDrafts } from '../../stores/usePreviewCommentStore'
-import { COPY, readErrorText, type SaveFailureCopy } from './commentCopy'
+import { COMMENT_TOAST_COPY, COPY, readErrorText, type SaveFailureCopy } from './commentCopy'
+import { showGlobalToast } from '../Toast/toastService'
+import { ThreadReplyDialog } from './ThreadReplyDialog'
 import { useCommentWords } from './commentWords'
 import { visibleString } from './commentFormat'
 import { replyDraftKey } from './commentLive'
@@ -133,8 +140,6 @@ export interface ThreadsViewProps {
   readonly onCopy: (text: string) => void
   readonly onOpenInSource: (line: number) => void
   readonly onClose: () => void
-  /** An icon's draft is there: "New comment" adds a thread on the same target. */
-  readonly onNewComment?: () => void
   /**
    * Comments are paused (unsaved editor edits – 024-FR-015, F-02): every
    * write is off, as for a read-only file, and this sentence says why.
@@ -146,7 +151,7 @@ export interface ThreadsViewProps {
   readonly session?: ThreadsSessionView
   /** "Resolve and next" (C-13): the window resolves the thread and steps on. */
   readonly onResolveAndNext?: (thread: CommentThreadView) => void
-  /** Takes the control the window focuses first: the leading Resolve, or Close when all is done. */
+  /** Takes the control the window focuses first: the leading Resolve, or Cancel when all is done. */
   readonly leadRef?: React.Ref<HTMLButtonElement>
 }
 
@@ -191,6 +196,23 @@ function NewerBlockView({ block, onOpenInSource }: { readonly block: NewerBlock;
   )
 }
 
+/**
+ * T6 (#530 A25): every open comment here is resolved – a toast, once per
+ * time it becomes true, instead of a line inside the dialog.
+ */
+function useAllResolvedToast(allDone: boolean): void {
+  const shown = useRef(false)
+  useEffect(() => {
+    if (!allDone) {
+      shown.current = false
+      return
+    }
+    if (shown.current) return
+    shown.current = true
+    showGlobalToast({ type: 'success', title: COMMENT_TOAST_COPY.allResolvedTitle, message: '' })
+  }, [allDone])
+}
+
 /** The text W-04's Copy text puts on the clipboard: the typed reply, else the thread's messages. */
 function removedText(panelId: string, file: CommentFileView, threads: readonly CommentThreadView[]): string {
   const replies = threads.map(t => commentDrafts.get(replyDraftKey(panelId, file.fileKey, t.threadKey))).filter(text => text !== '')
@@ -205,7 +227,7 @@ function removedText(panelId: string, file: CommentFileView, threads: readonly C
  * @returns The threads, blocks and banners.
  */
 export function ThreadsView(props: ThreadsViewProps): React.JSX.Element {
-  const { selection, panelId, notVisible, now, locale, run, failure, onCopy, onOpenInSource, onClose, onNewComment, session } = props
+  const { selection, panelId, notVisible, now, locale, run, failure, onCopy, onOpenInSource, onClose, session } = props
   const pausedText = props.pausedText ?? null
   const words = useCommentWords()
   const { file, threads, damaged, newer } = selection
@@ -243,7 +265,6 @@ export function ThreadsView(props: ThreadsViewProps): React.JSX.Element {
     onCopyText: props.onCopy,
     focusAfter,
     setFocusAfter,
-    stepFoot,
     seen: session?.seen,
     updated: session?.updated
   }
@@ -254,127 +275,124 @@ export function ThreadsView(props: ThreadsViewProps): React.JSX.Element {
   const anyNotVisible = states.some(state => state === 'not-visible')
   const single = open[0]
   const singleLeads = single !== undefined && resolveLeads(threadStateOf(single, notVisible))
+  const allDone = session?.allDone === true
+  useAllResolvedToast(allDone)
 
+  const banners = (
+    <>
+      {failure !== null && (
+        <CommentBanner kind={failure.action === 'pending' || failure.action === 'notice' ? 'info' : 'error'} testId={TEST_IDS.COMMENT_SAVE_ERROR}>
+          {failure.text}
+        </CommentBanner>
+      )}
+      {removed && (
+        <CommentBanner kind="info" testId={TEST_IDS.COMMENT_REMOVED}>
+          {WINDOW_COPY.removed(fileName)}
+        </CommentBanner>
+      )}
+      {!removed && (!file.writable || pausedText !== null) && (
+        <CommentBanner
+          kind={file.writable && props.unsaved?.conflict === true ? 'warning' : 'info'}
+          testId={TEST_IDS.COMMENT_READ_ONLY}
+          actions={file.writable && props.unsaved !== undefined ? <CommentUnsavedActions file={fileName} {...props.unsaved} /> : undefined}
+        >
+          {pausedText ?? words.reasonText(file.readOnlyReason ?? 'read-only', fileName)}
+        </CommentBanner>
+      )}
+      {session?.updated === true && !removed && (
+        <div role="status" data-testid={TEST_IDS.COMMENT_UPDATED}>
+          <CommentBanner kind="info">{WINDOW_COPY.updated(fileName)}</CommentBanner>
+        </div>
+      )}
+      {anyNotVisible && (
+        <CommentBanner kind="info" testId={TEST_IDS.COMMENT_NOT_VISIBLE}>
+          {words.notVisibleText(threads[states.indexOf('not-visible')] ?? '')}
+        </CommentBanner>
+      )}
+    </>
+  )
+  // With one open thread its reply is the dialog's own: field under the list, buttons in the footer.
+  const replyThread = !ctx.readOnly && open.length === 1 ? single : undefined
+  const list = (
+    <div
+      className="erf-comment-thread-list"
+      role="region"
+      aria-label={WINDOW_COPY.threadList}
+      // A named scroll region takes keyboard focus (§ Dialogs).
+      tabIndex={0}
+      data-testid={TEST_IDS.COMMENT_THREAD_LIST}
+    >
+      {threads.map((thread, i) => (
+        <div key={thread.threadKey}>
+          <ThreadStatus
+            thread={thread}
+            state={states[i]}
+            fileName={fileName}
+            hidden={thread.notVisible || notVisible.has(thread.threadKey)}
+          />
+          {thread.status === 'resolved' ? (
+            <ResolvedThread ctx={ctx} thread={thread} />
+          ) : (
+            <CommentThread
+              ctx={ctx}
+              thread={thread}
+              resolveLeads={resolveLeads(states[i])}
+              resolveRef={i === leadAt && replyThread === undefined ? props.leadRef : undefined}
+              replyInFoot={thread === replyThread}
+            />
+          )}
+        </div>
+      ))}
+      {damaged.map(block => (
+        <DamagedBlockView key={block.blockKey} block={block} file={pausedText === null ? file : { ...file, writable: false }} panelId={panelId} run={run} onCopy={onCopy} onOpenInSource={onOpenInSource} />
+      ))}
+      {newer.map(block => (
+        <NewerBlockView key={block.blockKey} block={block} onOpenInSource={onOpenInSource} />
+      ))}
+    </div>
+  )
+  const openInFile = (
+    <DialogButton variant="secondary" onClick={() => onOpenInSource(firstLine)} testId={TEST_IDS.COMMENT_OPEN_IN_SOURCE}>
+      {COPY.openInSource}
+    </DialogButton>
+  )
+  const cancel = (
+    <DialogButton variant="secondary" buttonRef={allDone ? props.leadRef : undefined} onClick={onClose} testId={TEST_IDS.COMMENT_CANCEL}>
+      {COPY.cancel}
+    </DialogButton>
+  )
+  if (replyThread !== undefined) {
+    return (
+      <ThreadReplyDialog
+        ctx={ctx}
+        thread={replyThread}
+        banners={banners}
+        list={list}
+        openInFile={openInFile}
+        cancel={cancel}
+        leads={singleLeads}
+        leadRef={props.leadRef}
+        onResolveAndNext={stepFoot && props.onResolveAndNext !== undefined ? props.onResolveAndNext : undefined}
+      />
+    )
+  }
   return (
     <>
       <div className="erf-comment-window__body">
-        {failure !== null && (
-          <CommentBanner kind={failure.action === 'pending' || failure.action === 'notice' ? 'info' : 'error'} testId={TEST_IDS.COMMENT_SAVE_ERROR}>
-            {failure.text}
-          </CommentBanner>
-        )}
-        {removed && (
-          <CommentBanner kind="info" testId={TEST_IDS.COMMENT_REMOVED}>
-            {WINDOW_COPY.removed(fileName)}
-          </CommentBanner>
-        )}
-        {!removed && (!file.writable || pausedText !== null) && (
-          <CommentBanner
-            kind={file.writable && props.unsaved?.conflict === true ? 'warning' : 'info'}
-            testId={TEST_IDS.COMMENT_READ_ONLY}
-            actions={file.writable && props.unsaved !== undefined ? <CommentUnsavedActions file={fileName} {...props.unsaved} /> : undefined}
-          >
-            {pausedText ?? words.reasonText(file.readOnlyReason ?? 'read-only', fileName)}
-          </CommentBanner>
-        )}
-        {session?.updated === true && !removed && (
-          <div role="status" data-testid={TEST_IDS.COMMENT_UPDATED}>
-            <CommentBanner kind="info">{WINDOW_COPY.updated(fileName)}</CommentBanner>
-          </div>
-        )}
-        {anyNotVisible && (
-          <CommentBanner kind="info" testId={TEST_IDS.COMMENT_NOT_VISIBLE}>
-            {words.notVisibleText(threads[states.indexOf('not-visible')] ?? '')}
-          </CommentBanner>
-        )}
-        {threads.map((thread, i) => (
-          <div key={thread.threadKey}>
-            <ThreadStatus
-              thread={thread}
-              state={states[i]}
-              fileName={fileName}
-              hidden={thread.notVisible || notVisible.has(thread.threadKey)}
-            />
-            {thread.status === 'resolved' ? (
-              <ResolvedThread ctx={ctx} thread={thread} />
-            ) : (
-              <CommentThread
-                ctx={ctx}
-                thread={thread}
-                resolveLeads={resolveLeads(states[i])}
-                resolveRef={i === leadAt && !stepFoot ? props.leadRef : undefined}
-              />
-            )}
-          </div>
-        ))}
-        {damaged.map(block => (
-          <DamagedBlockView key={block.blockKey} block={block} file={pausedText === null ? file : { ...file, writable: false }} panelId={panelId} run={run} onCopy={onCopy} onOpenInSource={onOpenInSource} />
-        ))}
-        {newer.map(block => (
-          <NewerBlockView key={block.blockKey} block={block} onOpenInSource={onOpenInSource} />
-        ))}
-        {session?.allDone === true && (
-          <p className="erf-comment-done" role="status" data-testid={TEST_IDS.COMMENT_ALL_DONE}>
-            {WINDOW_COPY.allDone}
-          </p>
-        )}
+        {banners}
+        {list}
       </div>
       <div className="erf-comment-window__foot">
-        {removed ? (
-          <span className="erf-comment-window__foot-end">
+        <span className="erf-comment-window__foot-start">
+          {removed ? (
             <DialogButton variant="secondary" onClick={() => onCopy(removedText(panelId, file, threads))} testId={TEST_IDS.COMMENT_COPY_TEXT}>
               {WINDOW_COPY.copyText}
             </DialogButton>
-            {onNewComment !== undefined && (
-              <DialogButton variant="secondary" onClick={onNewComment} testId={TEST_IDS.COMMENT_NEW_ON_ELEMENT}>
-                {WINDOW_COPY.newCommentOn(words.noun(threads[0] ?? ''))}
-              </DialogButton>
-            )}
-            <DialogButton variant="secondary" onClick={onClose} testId={TEST_IDS.COMMENT_CLOSE}>
-              {COPY.close}
-            </DialogButton>
-          </span>
-        ) : step !== null ? (
-          <span className="erf-comment-window__foot-end">
-            <DialogButton variant="secondary" onClick={onClose} testId={TEST_IDS.COMMENT_CLOSE}>
-              {COPY.close}
-            </DialogButton>
-            {stepFoot && !ctx.readOnly && single !== undefined && props.onResolveAndNext !== undefined && (
-              <DialogButton
-                variant={singleLeads ? 'primary' : 'secondary'}
-                buttonRef={singleLeads ? props.leadRef : undefined}
-                onClick={() => props.onResolveAndNext?.(single)}
-                testId={TEST_IDS.COMMENT_RESOLVE_NEXT}
-              >
-                {WINDOW_COPY.resolveAndNext}
-              </DialogButton>
-            )}
-          </span>
-        ) : (
-          <>
-            <span className="erf-comment-window__foot-start">
-              <DialogButton variant="secondary" onClick={() => onOpenInSource(firstLine)} testId={TEST_IDS.COMMENT_OPEN_IN_SOURCE}>
-                {COPY.openInSource}
-              </DialogButton>
-            </span>
-            {/* One group, so a narrow window wraps it whole onto a second row rather than strand Close alone. */}
-            <span className="erf-comment-window__foot-end">
-              {onNewComment !== undefined && session?.allDone !== true && (
-                <DialogButton variant="secondary" onClick={onNewComment} testId={TEST_IDS.COMMENT_NEW_ON_ELEMENT}>
-                  {COPY.newComment}
-                </DialogButton>
-              )}
-              <DialogButton
-                variant="secondary"
-                buttonRef={session?.allDone === true ? props.leadRef : undefined}
-                onClick={onClose}
-                testId={TEST_IDS.COMMENT_CLOSE}
-              >
-                {COPY.close}
-              </DialogButton>
-            </span>
-          </>
-        )}
+          ) : (
+            openInFile
+          )}
+        </span>
+        {cancel}
       </div>
     </>
   )

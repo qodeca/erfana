@@ -39,7 +39,10 @@ export interface FreezeAudio {
 const isFrame = (t: CdpTargetInfo): boolean => t.sessionKey === TOP_SESSION || t.type === 'iframe'
 
 export class PickFreeze {
+  /** A freeze was asked for: from here no page function goes out, as a pause may be pending (ADR 0008 decision 3). */
   private frozen = false
+  /** Every frame answered its pause: no page script runs until {@link unfreeze} – the page is frozen. */
+  private paused = false
   /** Erfana's own resume is in flight: its `Debugger.resumed` events are expected. */
   private resuming = false
   private mutedByUs = false
@@ -63,8 +66,17 @@ export class PickFreeze {
     )
   }
 
+  /** A freeze was asked for and not yet undone – its pauses may still be on their way (see {@link isPaused}). */
   get isFrozen(): boolean {
     return this.frozen
+  }
+
+  /**
+   * Every frame target answered its `Debugger.pause`, and the page has not been resumed since. Only from here is the
+   * page frozen: {@link isFrozen} turns true before the pauses are sent, so a timer due meanwhile still runs.
+   */
+  get isPaused(): boolean {
+    return this.paused
   }
 
   /** Pause every frame target; resolves when each has answered (or failed). */
@@ -77,6 +89,8 @@ export class PickFreeze {
       this.mutedByUs = true
     }
     await Promise.all(this.cdp.attachedTargets().filter(isFrame).map((t) => this.pauseTarget(t.sessionKey)))
+    // Not when an unfreeze came first: its resume went out after these pauses.
+    if (this.frozen && !this.resuming) this.paused = true
   }
 
   /** Resume every frame target. Idempotent; never rejects. */
@@ -93,6 +107,7 @@ export class PickFreeze {
       )
     } finally {
       this.frozen = false
+      this.paused = false
       this.resuming = false
       this.cdp.hangProbe.resume('frozen')
       if (this.mutedByUs && !this.audio.isDestroyed()) this.audio.setAudioMuted(false)

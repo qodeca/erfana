@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COMMENT_PICK_CHANNEL, TOKEN_ATTRIBUTE } from './constants'
-import { byId, createHarness, dispatchTrusted, drawnText, lastStep, microtasks, mount, token, userKey, userMouse, userMove, userUp, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, dispatchTrusted, drawnText, lastStep, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
 
 const T = TOKEN_ATTRIBUTE
 const PAGE = [
@@ -44,91 +44,83 @@ afterEach(() => {
   h.dispose()
 })
 
-const label = (): string | undefined => drawnText(h.root()?.querySelector('.erf-hpc-label'))
+/** The outlined target's words, as the mode tab names them (#530: the one label). */
+const label = (): string | undefined => {
+  const tab = h.root()?.querySelector('.erf-hpc-tab')
+  if (tab === null || tab === undefined || tab.classList.contains('erf-hpc-hidden')) return undefined
+  return drawnText(tab)?.replace(/^Select( mode)? · /, '').replace(/ · Esc to leave$/, '')
+}
+/** The outline's top, while it shows. */
+const outlineTop = (): string | undefined => {
+  const outline = h.root()?.querySelector('.erf-hpc-outline') as HTMLElement | null | undefined
+  return outline === null || outline === undefined || outline.classList.contains('erf-hpc-hidden') ? undefined : outline.style.top
+}
 /** What the window's live region is told to say, through main – the page holds no screen-reader text. */
 const spoken = (): string | undefined => lastStep(h, COMMENT_PICK_CHANNEL)
 const picks = (): Array<Record<string, unknown>> =>
   (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
 
-describe('C-21 (HTML) the floating label', () => {
-  const part = (cls: string): Element | null | undefined => h.root()?.querySelector(cls)
+describe('#530 one label: the mode tab names the outlined target (J-001)', () => {
+  const part = (cls: string): HTMLElement => h.root()?.querySelector(cls) as HTMLElement
 
-  it('024-AC-019 C-21 (HTML) D-03 D-05 drops the code and the pixel size unless Alt is held', () => {
+  it('J-001 outlines the element under the pointer and names it in the mode tab – never in a label on the element', () => {
     userMove(10, 60)
     h.controller.renderNow()
-    expect(part('.erf-hpc-label__size')).toHaveClass('erf-hpc-hidden')
-    expect(part('.erf-hpc-label__code')).toHaveClass('erf-hpc-hidden')
-    userKey({ key: 'Alt', code: 'AltLeft', altKey: true })
-    expect(part('.erf-hpc-label__size')).not.toHaveClass('erf-hpc-hidden')
-    expect(part('.erf-hpc-label__code')).not.toHaveClass('erf-hpc-hidden')
-    expect(drawnText(part('.erf-hpc-label__size'))).toBe('800×40')
-    expect(drawnText(part('.erf-hpc-label__code'))).toBe('li#one')
-    userUp({ key: 'Alt', code: 'AltLeft', altKey: false })
-    expect(part('.erf-hpc-label__size')).toHaveClass('erf-hpc-hidden')
-    expect(part('.erf-hpc-label__code')).toHaveClass('erf-hpc-hidden')
-  })
-
-  it('024-AC-019 C-21 (HTML) Alt held is said by the page’s keys only: an untrusted event changes nothing', () => {
-    userMove(10, 60)
-    h.controller.renderNow()
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', code: 'AltLeft', altKey: true, bubbles: true }))
-    expect(part('.erf-hpc-label__size')).toHaveClass('erf-hpc-hidden')
-  })
-
-  it('024-AC-019 C-21 (HTML) with a container above, the label sits above the outline', () => {
-    userMove(10, 60) // li#one: right above it is the main element, which holds it
-    h.controller.renderNow()
-    expect(part('.erf-hpc-label')).not.toHaveClass('erf-hpc-label--inside')
-  })
-
-  it('024-AC-019 C-21 (HTML) when other content touches the outline’s top, the label moves inside its top-left corner', () => {
-    userMove(10, 100) // li#two: li#one ends where it starts
-    h.controller.renderNow()
-    const label = part('.erf-hpc-label') as HTMLElement
-    expect(label).toHaveClass('erf-hpc-label--inside')
-    const outline = part('.erf-hpc-outline') as HTMLElement
-    expect(label.style.top).toBe(outline.style.top)
-  })
-})
-
-describe('hover label (J-001)', () => {
-  it('J-001 outlines the element under the pointer and labels it with its size', () => {
-    userMove(10, 60)
-    h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
-    const outline = h.root()?.querySelector('.erf-hpc-outline') as HTMLElement
+    expect(label()).toBe('List item “one”')
+    expect(drawnText(part('.erf-hpc-tab'))).toBe('Select mode · List item “one” · Esc to leave')
+    expect(h.root()?.querySelector('[class*="erf-hpc-label"]')).toBeNull()
+    const outline = part('.erf-hpc-outline')
     expect(outline.style.left).toBe('0px')
     expect(outline.style.top).toBe('50px')
     expect(outline.style.width).toBe('800px')
   })
 
-  it('J-001 adds “ · script” for a JS-built element and the comment count of its pin', () => {
+  it('J-001 adds “ · script” for a JS-built element and the comment count of its pin; never the code or the size', () => {
     const built = document.createElement('span')
     built.id = 'built'
     byId('last').append(built)
     h.doubles.setBox(built, { left: 10, top: 305, width: 50, height: 20 })
     userMove(20, 310)
     h.controller.renderNow()
-    expect(label()).toBe('Section · scriptspan#built50×20')
+    expect(label()).toBe('Section · script')
 
     h.state({ mode: true, showIcons: true, icons: [{ key: 'k', token: token(4), count: 2, status: 'open' }] })
     userMove(10, 60)
+    userKey({ key: 'Alt', code: 'AltLeft', altKey: true })
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one” · 2 commentsli#one800×40')
+    expect(label()).toBe('List item “one” · 2 comments')
+    expect(drawnText(part('.erf-hpc-tab'))).not.toContain('800×40')
   })
 
-  it('places the label above the element, below it at the viewport top, and inside a huge one', () => {
-    userMove(10, 310)
+  it('nothing outlined: the tab says the mode alone', () => {
     h.controller.renderNow()
-    const el = h.root()?.querySelector('.erf-hpc-label') as HTMLElement
-    const height = 11 * 1.4 + 2
-    expect(el.style.top).toBe(`${300 - height - 2}px`)
-    userMove(10, 10)
+    expect(drawnText(part('.erf-hpc-tab'))).toBe('Select mode · Esc to leave')
+  })
+
+  it('QG F14 draws the first of the window’s forms that fits the tab, measured in the page', () => {
+    const forms = ['Select mode · click the preview to continue', 'Select · click the preview to continue']
+    const tab = part('.erf-hpc-tab')
+    vi.spyOn(tab, 'clientWidth', 'get').mockReturnValue(300)
+    vi.spyOn(tab, 'scrollWidth', 'get').mockImplementation(() => ((tab.getAttribute('data-text') ?? '').length > 40 ? 320 : 280))
+    h.state({ mode: true, labelShortenings: forms })
     h.controller.renderNow()
-    expect(el.style.top).toBe('42px')
-    h.doubles.setBox(byId('main'), { left: 0, top: -50, width: 800, height: 5000 })
-    userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
-    expect(el.style.top).toBe('2px')
+    expect(drawnText(tab)).toBe(forms[1])
+  })
+
+  it('QG F14 nothing fits: the shortest form, which the tab’s ellipsis ends', () => {
+    const tab = part('.erf-hpc-tab')
+    vi.spyOn(tab, 'clientWidth', 'get').mockReturnValue(10)
+    vi.spyOn(tab, 'scrollWidth', 'get').mockReturnValue(500)
+    userMove(10, 60)
+    h.controller.renderNow()
+    expect(drawnText(tab)).toBe('Select · List item “one” · Esc to leave')
+  })
+
+  it('QG M7 an empty list from the window (a dialog): the frame with no label', () => {
+    h.state({ mode: true, labelShortenings: [] })
+    h.controller.renderNow()
+    expect(part('.erf-hpc-frame')).not.toHaveClass('erf-hpc-hidden')
+    expect(part('.erf-hpc-tab')).toHaveClass('erf-hpc-hidden')
   })
 })
 
@@ -286,12 +278,12 @@ describe('picker edges', () => {
     userKey({ key: 'Tab' })
     dispatchTrusted(document, new MouseEvent('pointerout', { bubbles: true, relatedTarget: null }))
     h.controller.renderNow()
-    expect(label()).toBe('Section · “two”li#two800×40')
+    expect(label()).toBe('List item “two”')
 
     userMove(10, 305)
     dispatchTrusted(document, new MouseEvent('pointerout', { bubbles: true, relatedTarget: null }))
     h.controller.renderNow()
-    expect(h.root()?.querySelector('.erf-hpc-label')?.classList.contains('erf-hpc-hidden')).toBe(true)
+    expect(outlineTop()).toBeUndefined()
   })
 
   it('a pin under the pointer stands for its element', () => {
@@ -299,7 +291,7 @@ describe('picker edges', () => {
     const pin = h.root()?.querySelector('.erf-hpc-pin') as HTMLElement
     userMove(Number.parseFloat(pin.style.left) + 12, Number.parseFloat(pin.style.top) + 12, h.host() as HTMLElement)
     h.controller.renderNow()
-    expect(label()).toBe('Section · “last” · 1 commentp#last800×40')
+    expect(label()).toBe('Paragraph “last” · 1 comment')
   })
 
   it('starts at the viewport centre when nothing is under the pointer', () => {
@@ -353,7 +345,7 @@ describe('picker edges', () => {
     userMove(10, 60)
     document.body.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 305 }))
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
+    expect(label()).toBe('List item “one”')
   })
 })
 
@@ -366,7 +358,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     else delete (document as unknown as Record<string, unknown>).visibilityState
     dispatchTrusted(document, new Event('visibilitychange'))
   }
-  const outlineGone = (): boolean => h.root()?.querySelector('.erf-hpc-label')?.classList.contains('erf-hpc-hidden') === true
+  const outlineGone = (): boolean => outlineTop() === undefined
   const altUp = (): void => void userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
 
   afterEach(() => {
@@ -384,8 +376,12 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     pageHidden(true)
     leave()
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
+    expect(outlineTop()).toBe('50px')
+    // N1: main's still is captured with no tab in it – the window draws the one label over it.
+    expect(label()).toBeUndefined()
     pageHidden(false)
+    h.controller.renderNow()
+    expect(label()).toBe('List item “one”')
     altUp()
     expect(spoken()).toBe('showing ul#list')
   })
@@ -399,7 +395,8 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     leave()
     pageHidden(false)
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
+    expect(outlineTop()).toBe('50px')
+    expect(label()).toBe('List item “one”')
     altUp()
     expect(spoken()).toBe('showing ul#list')
   })
@@ -422,7 +419,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     leave()
     pageHidden(false)
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
+    expect(label()).toBe('List item “one”')
     altUp()
     expect(spoken()).toBe('showing ul#list')
   })
@@ -437,6 +434,6 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     userMove(12, 62)
     leave()
     h.controller.renderNow()
-    expect(label()).toBe('Section · “one”li#one800×40')
+    expect(outlineTop()).toBe('50px')
   })
 })

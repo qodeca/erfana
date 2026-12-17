@@ -118,6 +118,7 @@ describe('channel names', () => {
           "kill": "terminal:kill",
           "list": "terminal:list",
           "resize": "terminal:resize",
+          "sendPrompt": "terminal:sendPrompt",
           "write": "terminal:write",
         },
         "TERMINAL_EVENTS": {
@@ -283,6 +284,13 @@ describe('terminal bridge', () => {
       channel: TERMINAL_CHANNELS.write,
       args: ['t', 'ls'],
       wire: [{ terminalId: 't', data: 'ls' }]
+    },
+    {
+      method: 'sendPrompt',
+      channel: TERMINAL_CHANNELS.sendPrompt,
+      // Only the three schema fields go on the wire, whatever else the caller's object carries
+      args: [{ terminalId: 't', text: 'Explain', submit: true, extra: 'dropped' }],
+      wire: [{ terminalId: 't', text: 'Explain', submit: true }]
     },
     { method: 'kill', channel: TERMINAL_CHANNELS.kill, args: ['t'], wire: ['t'] },
     { method: 'getInfo', channel: TERMINAL_CHANNELS.getInfo, args: ['t'], wire: ['t'] },

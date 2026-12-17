@@ -21,25 +21,23 @@ export const BROWSER_TEST_IDS = {
   STRIP_ANNOUNCER: 'browser-strip-announcer',
   /** The find row. */
   FIND_ROW: 'browser-find-row',
-  /** The address bar's chips. */
   /** A browser popup's origin strip (its own window). */
   POPUP_STRIP: 'browser-popup-strip',
-  /** The pick row under the navigation row. */
+  /** The second toolbar row – Select mode and every page action (#530). */
   PICK_ROW: 'browser-pick-row',
-  /** The status bar at the bottom of the tab (#508); each item carries `data-status-item`. */
-  STATUS_BAR: 'browser-status-bar',
-  /** The tab's one `role="toolbar"`: the navigation row and the pick row (#508). */
+  /** Select mode's violet label, in its row above the page area (#530); present only while Select mode is on. */
+  SELECT_LABEL: 'browser-select-label',
+  /** The violet label's row above the page area (#530): there whenever Select mode is on or a capture is held; it moves the page down. */
+  SELECT_LABEL_ROW: 'browser-select-label-row',
+  /** The tab's one `role="toolbar"`: the navigation row and the second row (#508, #530). */
   TOOLBAR: 'browser-toolbar',
   /** The tab's hidden polite region for pick and send (design § Announcements, M-45). */
   PICK_ANNOUNCER: 'browser-pick-announcer',
   /** The tab's hidden polite region for page-width changes (design § Announcements, #499 addition). */
   WIDTH_ANNOUNCER: 'browser-width-announcer',
-  /** A toolbar or status-bar tooltip, drawn inside the pick row's or the status bar's band (025-AC-065). */
-  TOOLBAR_TOOLTIP: 'browser-toolbar-tooltip',
   /** The page's still image in the page area. */
   STILL: 'browser-still-image',
   /** The Select menu (#509); each item is `browser-select-menu-{action}`. */
-  SELECT_MENU: 'browser-select-menu',
-  /** The in-panel prompt dialog of Ask…, Change…, Prompt… and a guard after Explain (#509, plan D9). */
-  SELECT_DIALOG: 'browser-select-dialog'
+  SELECT_MENU: 'browser-select-menu'
+  // Ask…, Change… and Prompt… open the shared modal prompt dialog (`TEST_IDS.DIALOG_PROMPT`, #530 slice 6).
 } as const

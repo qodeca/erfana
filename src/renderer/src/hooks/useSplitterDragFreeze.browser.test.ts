@@ -43,6 +43,8 @@ const frame = (): void => {
 }
 
 const setBounds = vi.fn()
+// No picture can be taken here: the occlusion still fails, so the guard hides without waiting (#530 slice 3).
+const still = vi.fn(async () => ({ error: 'The page could not be captured' }))
 const lastVisible = (): boolean | undefined => (setBounds.mock.lastCall?.[0] as BoundsRequest | undefined)?.visible
 
 let sash: HTMLElement
@@ -69,12 +71,13 @@ beforeEach(() => {
     queued.delete(id)
   })
   setBounds.mockClear()
+  still.mockClear()
   for (const fn of Object.values(log)) fn.mockClear()
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: {
       preview: { setVisibility: vi.fn(), onVisibilityApplied: () => () => {} },
-      browserTab: { setBounds, onBoundsApplied: () => () => undefined }
+      browserTab: { setBounds, still, onBoundsApplied: () => () => undefined }
     }
   })
   sash = document.createElement('div')
@@ -117,15 +120,16 @@ afterEach(() => {
 })
 
 describe('useSplitterDragFreeze – browser tab views', () => {
-  it('hides the shown browser page through the guard', async () => {
+  it('hides the shown browser page through the guard, once its still settles', async () => {
     renderHook(() => useSplitterDragFreeze())
     expect(lastVisible()).toBe(true)
     expect(getOverlayGuard().visiblePanelId()).toBe(PANEL)
 
     dragStart()
     expect(useOverlayOccluderStore.getState().isOccluded()).toBe(true)
-    await flushMicrotasks()
-    expect(lastVisible()).toBe(false)
+    // #530 slice 3: the page's still picture is asked for first; here it fails, so the page goes (fail-closed).
+    await vi.waitFor(() => expect(lastVisible()).toBe(false))
+    expect(still).toHaveBeenCalledWith(TAB)
   })
 
   it('holds moves until main confirms the hide, then pushes bounds before the page returns', async () => {

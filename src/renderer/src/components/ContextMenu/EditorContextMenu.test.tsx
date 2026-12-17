@@ -44,26 +44,26 @@ vi.mock('../../prompts/registry', async (importOriginal) => {
     'editor-explain': {
       id: 'editor-explain',
       label: 'Explain',
-      icon: 'maximize2',
-      targetPanel: 'terminal',
-      autoExecute: true,
-      template: 'Test template',
-      area: 'code-editor',
-      subArea: 'context-menu',
-      order: 0,
-      enabled: true,
-      requiresInput: false
-    },
-    'editor-modify': {
-      id: 'editor-modify',
-      label: 'Modify',
-      icon: 'edit-3',
+      icon: 'lightbulb',
       targetPanel: 'terminal',
       autoExecute: true,
       template: 'Test template',
       area: 'code-editor',
       subArea: 'context-menu',
       order: 1,
+      enabled: true,
+      requiresInput: false
+    },
+    'editor-modify': {
+      id: 'editor-modify',
+      label: 'Change',
+      icon: 'pencil',
+      targetPanel: 'terminal',
+      autoExecute: true,
+      template: 'Test template',
+      area: 'code-editor',
+      subArea: 'context-menu',
+      order: 3,
       enabled: true,
       requiresInput: true,
       inputLabel: 'How should this be modified?',
@@ -72,7 +72,7 @@ vi.mock('../../prompts/registry', async (importOriginal) => {
     'editor-ask': {
       id: 'editor-ask',
       label: 'Ask',
-      icon: 'help-circle',
+      icon: 'message-circle-question-mark',
       targetPanel: 'terminal',
       autoExecute: true,
       template: 'Test template',
@@ -87,13 +87,13 @@ vi.mock('../../prompts/registry', async (importOriginal) => {
     'editor-visualize': {
       id: 'editor-visualize',
       label: 'Visualize',
-      icon: 'layout-grid',
+      icon: 'chart-network',
       targetPanel: 'terminal',
       autoExecute: true,
       template: 'Test template',
       area: 'code-editor',
       subArea: 'context-menu',
-      order: 3,
+      order: 5,
       enabled: true,
       requiresInput: true,
       textareaOptional: true,
@@ -109,7 +109,7 @@ vi.mock('../../prompts/registry', async (importOriginal) => {
     'editor-prompt': {
       id: 'editor-prompt',
       label: 'Prompt',
-      icon: 'sparkles',
+      icon: 'square-terminal',
       targetPanel: 'terminal',
       autoExecute: true,
       template: 'Test template',
@@ -178,6 +178,18 @@ describe('EditorContextMenu Component', () => {
 
   const mockShowPrompt = vi.fn()
 
+  /**
+   * The user types `text` and presses Send: the dialog runs the config's own
+   * send (#530 slice 6) and closes with the text when it answers `null`.
+   */
+  const answerWith = (text: string): void => {
+    mockShowPrompt.mockImplementation(async (config: { send?: (value: string) => Promise<unknown> }) => {
+      if (text === '') return null
+      const answer = config.send === undefined ? null : await config.send(text)
+      return answer === null ? text : null
+    })
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
 
@@ -230,7 +242,7 @@ describe('EditorContextMenu Component', () => {
       expect(screen.getByText('Paste')).toBeInTheDocument()
     })
 
-    it('should render menu items with prompts first, then separator, then clipboard actions', () => {
+    it('renders the editing actions first, then a separator, then the prompts in the shared order (#530)', () => {
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
       // Find portal-root since context menu renders there
@@ -241,11 +253,14 @@ describe('EditorContextMenu Component', () => {
       // The label alone: the shortcut hint is its own span (#463)
       const labels = Array.from(menuItems).map((item) => item.querySelector('.context-menu-label')?.textContent)
 
-      // Last 4 items should be Cut, Copy, Paste, Delete (#463)
-      expect(labels.slice(-4)).toEqual(['Cut', 'Copy', 'Paste', 'Delete'])
-
-      // Should have at least Ask prompt + Cut/Copy/Paste/Delete
-      expect(labels.length).toBeGreaterThanOrEqual(5)
+      // Cut, Copy, Paste, Delete (#463), then Explain, Ask, Change, Prompt, Visualize (#530, design #menu-editor)
+      expect(labels).toEqual(['Cut', 'Copy', 'Paste', 'Delete', 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
+      // #530 D8: no item asks for more with "…"
+      expect(labels.filter(label => label?.endsWith('…'))).toEqual([])
+      // The one separator sits between Delete and Explain
+      const rows = Array.from(portalRoot!.querySelectorAll('[role="menuitem"], .context-menu-separator'))
+      const separatorAt = rows.findIndex(row => row.classList.contains('context-menu-separator'))
+      expect(separatorAt).toBe(4)
     })
 
     it('should render icons for each menu item', () => {
@@ -283,13 +298,20 @@ describe('EditorContextMenu Component', () => {
   })
 
   describe('Icon Mapping', () => {
-    it('should render HelpCircle icon for Ask', () => {
+    // #530: the same icon for one action in every menu that offers it
+    it.each([
+      ['Explain', 'lucide-lightbulb'],
+      ['Ask', 'lucide-message-circle-question-mark'],
+      ['Change', 'lucide-pencil'],
+      ['Prompt', 'lucide-square-terminal'],
+      ['Visualize', 'lucide-chart-network']
+    ])('%s draws %s, hidden from assistive technology', (label, icon) => {
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
-      const askItem = screen.getByText('Ask').closest('.context-menu-item')
-      const icon = askItem?.querySelector('svg')
-      expect(icon).toBeTruthy()
-      expect(icon?.classList.toString()).toContain('lucide')
+      const svg = screen.getByText(label).closest('.context-menu-item')?.querySelector('svg')
+      expect(svg).toBeTruthy()
+      expect(svg?.classList.contains(icon)).toBe(true)
+      expect(svg).toHaveAttribute('aria-hidden', 'true')
     })
 
     it('should render icons for clipboard actions', () => {
@@ -329,10 +351,19 @@ describe('EditorContextMenu Component', () => {
       await waitFor(() => {
         expect(mockShowPrompt).toHaveBeenCalled()
         const promptConfig = mockShowPrompt.mock.calls[0][0]
-        expect(promptConfig.title).toContain('know')
-        expect(promptConfig.selectedText).toContain('const foo = "bar"')
-        expect(promptConfig.minLength).toBe(3)
-        expect(promptConfig.maxLength).toBe(2000)
+        // #530 slice 6: the action's title and icon, its own field words, the selection in the context box.
+        expect(promptConfig).toMatchObject({
+          title: 'Ask',
+          icon: 'message-circle-question-mark',
+          inputLabel: 'Your question',
+          submitLabel: 'Send',
+          emptyError: 'Type an instruction first.',
+          minLength: 1,
+          maxLength: 4000,
+          context: { picture: null, name: 'const foo = "bar"', place: 'code.ts, line 1', sendsToTerminal: true }
+        })
+        expect(promptConfig.draftKey).toMatch(/\|1-1\|editor-ask$/)
+        expect(promptConfig.send).toEqual(expect.any(Function))
       })
 
       // Should close context menu immediately
@@ -343,7 +374,7 @@ describe('EditorContextMenu Component', () => {
       const user = userEvent.setup()
 
       // Mock showPrompt to return user input
-      mockShowPrompt.mockResolvedValue('What does this do?')
+      answerWith('What does this do?')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -365,13 +396,13 @@ describe('EditorContextMenu Component', () => {
         fileRef: '@/test/code.ts:1',
         userInput: 'What does this do?',
         diagramType: undefined
-      })
+      }, { showToast: false })
     })
 
     it('should include line range in variables when provided', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('Why this range?')
+      answerWith('Why this range?')
 
       renderWithProvider(
         <EditorContextMenu {...defaultProps} startLine={5} endLine={10} />
@@ -388,7 +419,7 @@ describe('EditorContextMenu Component', () => {
             endLine: 10,
             lineRange: 'lines 5-10',
             fileRef: '@/test/code.ts:5-10'
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -396,7 +427,7 @@ describe('EditorContextMenu Component', () => {
     it('should handle single line selection correctly', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('What is line 7?')
+      answerWith('What is line 7?')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} startLine={7} endLine={7} />)
 
@@ -409,7 +440,7 @@ describe('EditorContextMenu Component', () => {
           expect.objectContaining({
             lineRange: 'line 7',
             fileRef: '@/test/code.ts:7'
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -440,7 +471,7 @@ describe('EditorContextMenu Component', () => {
     it('should handle plain text input', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('Plain text input')
+      answerWith('Plain text input')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -453,7 +484,7 @@ describe('EditorContextMenu Component', () => {
           expect.objectContaining({
             userInput: 'Plain text input',
             diagramType: undefined
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -462,7 +493,7 @@ describe('EditorContextMenu Component', () => {
       const user = userEvent.setup()
 
       // Mock empty response (treated as cancellation)
-      mockShowPrompt.mockResolvedValue('')
+      answerWith('')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -481,8 +512,8 @@ describe('EditorContextMenu Component', () => {
     it('should handle very long user input', async () => {
       const user = userEvent.setup()
 
-      const longInput = 'A'.repeat(2000) // Max length
-      mockShowPrompt.mockResolvedValue(longInput)
+      const longInput = 'A'.repeat(4000) // Max length
+      answerWith(longInput)
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -494,7 +525,7 @@ describe('EditorContextMenu Component', () => {
           'editor-ask',
           expect.objectContaining({
             userInput: longInput
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -581,6 +612,21 @@ describe('EditorContextMenu Component', () => {
   })
 
   describe('Error Handling', () => {
+    it('#dialog-send-error: a refused send is the dialog\'s inline error, and the dialog sends without a toast', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(panelUtils, 'executePromptTemplate').mockResolvedValue({ success: false, outcome: 'refusedShell' })
+      let answer: unknown = 'not sent yet'
+      mockShowPrompt.mockImplementation(async (config: { send: (value: string) => Promise<unknown> }) => {
+        answer = await config.send('why?')
+        return null
+      })
+      renderWithProvider(<EditorContextMenu {...defaultProps} />)
+      await user.click(screen.getByText('Ask'))
+      await waitFor(() => expect(answer).not.toBe('not sent yet'))
+      expect(answer).toEqual({ error: 'Prompt not sent. Terminal shows a shell with nothing running. Start your agent there, then send again.' })
+      expect(panelUtils.executePromptTemplate).toHaveBeenCalledWith('editor-ask', expect.objectContaining({ userInput: 'why?' }), { showToast: false })
+    })
+
     it('should handle prompt execution failure gracefully', async () => {
       const user = userEvent.setup()
       mockLogger.error.mockClear()
@@ -591,7 +637,7 @@ describe('EditorContextMenu Component', () => {
       )
 
       // Mock showPrompt to return user input
-      mockShowPrompt.mockResolvedValue('User input')
+      answerWith('User input')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -616,7 +662,7 @@ describe('EditorContextMenu Component', () => {
       const user = userEvent.setup()
       mockLogger.error.mockClear()
 
-      mockShowPrompt.mockResolvedValue('Test question')
+      answerWith('Test question')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
@@ -652,7 +698,7 @@ describe('EditorContextMenu Component', () => {
     it('should build correct file reference for multi-line selection', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('What is this?')
+      answerWith('What is this?')
 
       renderWithProvider(
         <EditorContextMenu {...defaultProps} startLine={10} endLine={20} />
@@ -666,7 +712,7 @@ describe('EditorContextMenu Component', () => {
           'editor-ask',
           expect.objectContaining({
             fileRef: '@/test/code.ts:10-20'
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -674,7 +720,7 @@ describe('EditorContextMenu Component', () => {
     it('should build correct file reference for single-line selection', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('Explain line 15')
+      answerWith('Explain line 15')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} startLine={15} endLine={15} />)
 
@@ -686,7 +732,7 @@ describe('EditorContextMenu Component', () => {
           'editor-ask',
           expect.objectContaining({
             fileRef: '@/test/code.ts:15'
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -695,7 +741,7 @@ describe('EditorContextMenu Component', () => {
       const user = userEvent.setup()
       const fullDoc = 'const x = 1\nconst y = 2\nconst z = 3'
 
-      mockShowPrompt.mockResolvedValue('What does this do?')
+      answerWith('What does this do?')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} fullDocument={fullDoc} />)
 
@@ -707,7 +753,7 @@ describe('EditorContextMenu Component', () => {
           'editor-ask',
           expect.objectContaining({
             fullDocument: fullDoc
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -755,7 +801,7 @@ describe('EditorContextMenu Component', () => {
       const user = userEvent.setup()
       const longPath = '/very/long/path/to/some/deep/nested/directory/structure/file.ts'
 
-      mockShowPrompt.mockResolvedValue('Explain')
+      answerWith('Explain')
 
       renderWithProvider(<EditorContextMenu {...defaultProps} filePath={longPath} />)
 
@@ -768,7 +814,7 @@ describe('EditorContextMenu Component', () => {
           expect.objectContaining({
             filePath: longPath,
             fileRef: `@${longPath}:1`
-          })
+          }), { showToast: false }
         )
       })
     })
@@ -776,7 +822,7 @@ describe('EditorContextMenu Component', () => {
     it('should handle large line numbers', async () => {
       const user = userEvent.setup()
 
-      mockShowPrompt.mockResolvedValue('What is this range?')
+      answerWith('What is this range?')
 
       renderWithProvider(
         <EditorContextMenu {...defaultProps} startLine={9999} endLine={10005} />
@@ -791,7 +837,7 @@ describe('EditorContextMenu Component', () => {
           expect.objectContaining({
             lineRange: 'lines 9999-10005',
             fileRef: '@/test/code.ts:9999-10005'
-          })
+          }), { showToast: false }
         )
       })
     })

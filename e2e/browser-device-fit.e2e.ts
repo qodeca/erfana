@@ -141,11 +141,11 @@ test.describe('#499 device fit', () => {
   /**
    * The clip gate (#499 addition, plan-landscape § 1.3), for the icon-only toolbar (#508): with the longest
    * preset, "Tablet landscape, 1024px", scaled and width only, the width preset is an icon whose name carries
-   * all of it, and the words move to the status bar. The agent still runs under a 15-character program name (the
-   * kernel's process-name limit on Linux), as before. At 700, 701 and 800 px no pick-row child cuts its content or
-   * leaves the row, and the status bar cuts no word.
+   * all of it, and the words are in its tooltip (#530: no status bar). The agent still runs under a 15-character
+   * program name (the kernel's process-name limit on Linux), as before. At 700, 701 and 800 px no second-row child
+   * cuts its content or leaves the row, and the row does not scroll.
    */
-  test('the pick row never clips at 700, 701 and 800 px with Tablet landscape scaled and width only; the words are in the status bar', async ({
+  test('the second row never clips at 700, 701 and 800 px with Tablet landscape scaled and width only; the words are in the tooltip', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -165,16 +165,15 @@ test.describe('#499 device fit', () => {
     )
     const width = send.pick.row.getByRole('button', { name: /^Page width: Tablet landscape, 1024px, \d+%, width only$/ })
     await expect(width).toBeVisible({ timeout: WAIT_MS })
-    // Icon only (#508): the button draws no words; the status bar shows them.
+    // Icon only (#508): the button draws no words; its tooltip says them (#530 – the status bar is gone).
     await expect(width).toHaveText('')
     for (const panelWidth of [700, 701, 800]) {
       await setRowWidth(send, panelWidth)
       await expect(width).toBeVisible()
-      await expect(send.pick.statusItem('widthOnly')).toHaveText('Width only')
-      await expect(send.pick.statusItem('preset')).toHaveText('Tablet landscape, 1024px')
-      await expect.poll(() => clippedChildren(send.pick.row), { timeout: WAIT_MS, message: `no pick-row child clips at ${panelWidth} px` }).toEqual([])
-      const bar = await send.pick.status.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
-      expect(bar.scroll, `the status bar fits at ${panelWidth} px`).toBeLessThanOrEqual(bar.client)
+      await expect(width).toHaveAttribute('data-tip', /^Page width: Tablet landscape, 1024px · scaled to \d+% · Width only\n/)
+      await expect.poll(() => clippedChildren(send.pick.row), { timeout: WAIT_MS, message: `no second-row child clips at ${panelWidth} px` }).toEqual([])
+      const row = await send.pick.row.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+      expect(row.scroll, `the second row fits at ${panelWidth} px`).toBeLessThanOrEqual(row.client)
     }
   })
 })

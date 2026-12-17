@@ -26,6 +26,7 @@ import { resetCommentPendingWrites } from './commentPendingWrites'
 import { useDrawerFilterState } from './commentDrawerFilter'
 import { stepOpenWindow } from './commentStepKeys'
 import { WINDOW_COPY } from './commentWindowCopy'
+import { subscribeGlobalToasts, type GlobalToastPayload } from '../Toast/toastService'
 import { CommentWordsContext } from './commentWords'
 
 const ready = (files: CommentFileView[], generation = 1): CommentListState => ({ status: 'ready', files, generation })
@@ -37,7 +38,6 @@ function propsOf(patch: Partial<CommentWindowProps>): CommentWindowProps {
     list: ready([fileView({ threads: [thread(1)] })]),
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -52,7 +52,7 @@ function propsOf(patch: Partial<CommentWindowProps>): CommentWindowProps {
   }
 }
 
-/** The window in the HTML Preview (modal), or – `markdown` – in the Markdown Preview (docked, C-18). */
+/** The window with the HTML Preview's words, or – `markdown` – the Markdown Preview's; one centred dialog in both (#530 slice 7). */
 function setup(patch: Partial<CommentWindowProps> = {}, markdown = false) {
   const props = propsOf(patch)
   const wrap = (p: CommentWindowProps) =>
@@ -153,9 +153,10 @@ describe('CommentWindow – v2 thread states', () => {
   })
 
   // ---- C-03 (window) ----
-  it('C-03 (window) a Markdown heading thread is titled with its text', () => {
+  it('C-03 (window) a Markdown heading thread is named with its text in the context box', () => {
     setup({ list: ready([fileView({ displayPath: 'notes.md', threads: [thread(1, { tag: 'h2', quote: 'Next steps' })] })]) }, true)
-    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment on H2 heading “Next steps”')
+    expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment thread')
+    expect(screen.getByTestId('dialog-context-box')).toHaveTextContent('H2 heading “Next steps”')
   })
 
   // ---- C-19 ----
@@ -219,7 +220,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
   const blockRequest = (key: string) => threadsRequest({ threadKeys: [], blockKeys: [key] })
   const primaries = () => document.querySelectorAll('.dialog-btn-primary')
 
-  it('S-07 (Markdown) a damaged comment: the warning sentence, read-only raw text, Copy comment text, Open in file, Delete damaged comment…, and no main button', () => {
+  it('S-07 (Markdown) a damaged comment: the warning sentence, read-only raw text, Copy comment text, Open in file, Delete damaged comment, and no main button', () => {
     setup({ request: blockRequest('b1'), list: ready([fileView({ damaged: [damaged(1)] })]) }, true)
     const view = screen.getByTestId('comment-damaged')
     expect(view).toHaveTextContent("This comment is damaged, so Erfana can't read it. You can delete it, or fix it in the file.")
@@ -227,8 +228,8 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     expect(screen.getByTestId('comment-damaged-raw')).toHaveTextContent('<!-- erfana:comment {not json -->')
     expect(within(view).getByRole('button', { name: COPY.copyRaw })).toBeVisible()
     expect(within(view).getByRole('button', { name: COPY.openInSource })).toBeVisible()
-    expect(screen.getByTestId('comment-delete-block')).toHaveTextContent('Delete damaged comment…')
-    // Repair comment… only for readable-mismatch / id-mismatch with valid @data (OD-05).
+    expect(screen.getByTestId('comment-delete-block')).toHaveTextContent('Delete damaged comment')
+    // Repair comment only for readable-mismatch / id-mismatch with valid @data (OD-05).
     expect(screen.queryByTestId('comment-rebuild')).toBeNull()
     expect(primaries()).toHaveLength(0)
   })
@@ -469,37 +470,25 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     expect(screen.getByTestId('comment-reply-resolve')).toBeInTheDocument()
   })
 
-  it('C-13 the head keeps New comment and Open in file under More actions', async () => {
-    const user = userEvent.setup()
-    setup({ list: ready([three()]) })
-    await user.click(screen.getByTestId('comment-more-actions'))
-    expect(await screen.findByText(COPY.openInSource)).toBeInTheDocument()
-  })
-
-  it('C-13 More actions › Open in file opens the shown comment\'s file at its line', async () => {
+  it('C-13 #530 Open in file sits at the footer start – no More actions menu – and opens the shown comment\'s file at its line', async () => {
     const user = userEvent.setup()
     const { props } = setup({ list: ready([three()]) })
-    await user.click(screen.getByTestId('comment-more-actions'))
-    await user.click(await screen.findByText(COPY.openInSource))
+    expect(screen.queryByRole('button', { name: /more actions/i })).toBeNull()
+    const open = screen.getByTestId('comment-open-in-source')
+    expect(open.parentElement).toHaveClass('erf-comment-window__foot-start')
+    await user.click(open)
     expect(props.onOpenInSource).toHaveBeenCalledExactlyOnceWith('/project/index.html', thread(1).line)
   })
 
-  it('C-13 More actions › New comment starts a new comment on the pin\'s element', async () => {
-    const user = userEvent.setup()
-    const onNewComment = vi.fn()
-    const request = threadsRequest({
-      draftToken: 'b'.repeat(32),
-      draftKey: 'e'.repeat(32),
-      file: { fileKey: 'f1', displayPath: 'index.html', filePath: '/project/index.html', frame: false },
-      target: { tag: 'button', elementId: 'buy', classes: ['cta'], line: 12, excerpt: 'Buy now' }
-    })
-    setup({ list: ready([three()]), request, onNewComment })
-    await user.click(screen.getByTestId('comment-more-actions'))
-    await user.click(await screen.findByText(COPY.newComment))
-    expect(onNewComment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'new', draftToken: 'b'.repeat(32) }))
+  it('C-13 #530 a stepped thread\'s footer reads Open in file, Resolve and next, Cancel, Reply', () => {
+    setup({ list: ready([three()]) })
+    const foot = screen.getByTestId('comment-window').querySelector('.erf-comment-window__foot') as HTMLElement
+    expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([COPY.openInSource, WINDOW_COPY.resolveAndNext, COPY.cancel, COPY.reply])
   })
 
-  it('W-11 once every comment is resolved the window says so and Close takes focus', async () => {
+  it('W-11 T6 once every comment is resolved a toast says so, once, and Cancel takes focus', async () => {
+    const toasts: GlobalToastPayload[] = []
+    const stop = subscribeGlobalToasts(toast => toasts.push(toast))
     const { rerenderWith } = setup({ list: ready([three()]) })
     // The window's own first focus lands on a timer: the list changes after it, as in use.
     await waitFor(() => expect(screen.getByTestId('comment-window-title')).toHaveFocus())
@@ -507,9 +496,15 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     rerenderWith({
       list: ready([fileView({ threads: [thread(1, resolved), thread(2, resolved), thread(3, resolved)] })], 2)
     })
-    expect(await screen.findByTestId('comment-all-done')).toHaveTextContent(WINDOW_COPY.allDone)
+    await waitFor(() => expect(toasts).toEqual([{ type: 'success', title: 'All open comments are resolved', message: '' }]))
+    expect(screen.getByTestId('comment-window')).not.toHaveTextContent('All open comments are resolved')
     expect(screen.queryByTestId('comment-stepper')).toBeNull()
-    await waitFor(() => expect(screen.getByTestId('comment-close')).toHaveFocus())
+    await waitFor(() => expect(screen.getByTestId('comment-cancel')).toHaveFocus())
+    rerenderWith({
+      list: ready([fileView({ threads: [thread(1, resolved), thread(2, resolved), thread(3, resolved)] })], 3)
+    })
+    expect(toasts).toHaveLength(1)
+    stop()
   })
 })
 
@@ -558,21 +553,18 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(props.onCopyRaw).toHaveBeenCalledWith('Half a reply')
   })
 
-  it('C-14 W-04 removed outside Erfana: the window offers a new comment on the same element', async () => {
-    const user = userEvent.setup()
-    const onNewComment = vi.fn()
-    // A pin's request: it carries a draft on the element, so a new comment can start there.
+  it('C-14 W-04 #530 removed outside Erfana: the footer is Copy text and Cancel – no New comment', () => {
     const request = threadsRequest({
       draftToken: 'b'.repeat(32),
       draftKey: 'e'.repeat(32),
       file: { fileKey: 'f1', displayPath: 'index.html', filePath: '/project/index.html', frame: false },
       target: { tag: 'button', elementId: 'buy', classes: ['cta'], line: 12, excerpt: 'Buy now' }
     })
-    const { rerenderWith } = setup({ onNewComment, request })
+    const { rerenderWith } = setup({ request })
     rerenderWith({ list: ready([fileView({ threads: [] })], 2) })
     expect(screen.getByTestId('comment-removed')).toBeInTheDocument()
-    await user.click(screen.getByTestId('comment-new-on-element'))
-    expect(onNewComment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'new' }))
+    const foot = screen.getByTestId('comment-window').querySelector('.erf-comment-window__foot') as HTMLElement
+    expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([WINDOW_COPY.copyText, COPY.cancel])
   })
 
   it('C-14 W-04 with no typed reply Copy text copies the thread', async () => {
@@ -655,7 +647,7 @@ describe('CommentWindow – v2 Rebuild from data (OD-05)', () => {
   })
 })
 
-describe('CommentWindow – v2 docked in the Markdown Preview (C-18)', () => {
+describe('CommentWindow – v2 one centred dialog in both previews (#530 slice 7, replaces C-18 docking)', () => {
   let portalRoot: HTMLDivElement
   beforeEach(() => {
     portalRoot = document.createElement('div')
@@ -670,61 +662,32 @@ describe('CommentWindow – v2 docked in the Markdown Preview (C-18)', () => {
 
   const mdList = () => ready([fileView({ displayPath: 'notes.md', threads: [thread(1, { tag: 'p' })] })])
 
-  it('C-18 (Markdown) the window is a non-modal dialog: no aria-modal, an outside click keeps it', async () => {
-    const user = userEvent.setup()
-    const outside = document.createElement('button')
-    document.body.appendChild(outside)
-    const { props } = setup({ list: mdList() }, true)
-    const win = screen.getByRole('dialog')
-    expect(win).not.toHaveAttribute('aria-modal')
-    expect(win).toHaveClass('erf-comment-window--docked')
-    await user.click(outside)
-    expect(props.onClose).not.toHaveBeenCalled()
-    outside.remove()
+  it.each([
+    ['HTML', false],
+    ['Markdown', true]
+  ])('(%s) the window is the modal prompt dialog: aria-modal, centred, never docked', (_name, markdown) => {
+    setup(markdown ? { list: mdList() } : {}, markdown)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveClass('dialog-prompt')
+    expect(document.querySelector('.erf-comment-window--docked')).toBeNull()
   })
 
-  it('C-18 (Markdown) Esc closes the docked window', async () => {
+  it('(Markdown) Esc closes the window', async () => {
     const { props } = setup({ list: mdList() }, true)
     await waitFor(() => expect(screen.getByTestId('comment-window-title')).toHaveFocus())
     fireEvent.keyDown(screen.getByTestId('comment-window-title'), { key: 'Escape' })
     expect(props.onClose).toHaveBeenCalled()
   })
 
-  it('C-18 (Markdown) F6 moves focus between the window and the preview', async () => {
+  it('(Markdown) A9 a close that leaves focus nowhere hands it to the page the window was opened from', async () => {
     const preview = document.createElement('div')
     preview.tabIndex = 0
     document.body.appendChild(preview)
-    setup({ list: mdList(), dock: { anchor: () => null, preview: () => preview } }, true)
-    const title = screen.getByTestId('comment-window-title')
-    await waitFor(() => expect(title).toHaveFocus())
-    fireEvent.keyDown(title, { key: 'F6' })
-    expect(preview).toHaveFocus()
-    fireEvent.keyDown(preview, { key: 'F6' })
-    expect(title).toHaveFocus()
+    const { unmount } = setup({ list: mdList(), page: { home: () => preview } }, true)
+    await waitFor(() => expect(screen.getByTestId('comment-window-title')).toHaveFocus())
+    unmount()
+    await waitFor(() => expect(preview).toHaveFocus())
     preview.remove()
-  })
-
-  it('C-18 (Markdown) inside dockview (`contain: layout`) the docked window is placed in the grid box, not the viewport', () => {
-    const leftOf = () => Number.parseFloat(screen.getByTestId('comment-window').style.left)
-    const first = setup({ list: mdList() }, true)
-    const inViewport = leftOf()
-    first.unmount()
-    // The probe is the box `position: fixed` resolves against: dockview's grid, 477px in from the viewport.
-    const real = HTMLElement.prototype.getBoundingClientRect
-    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return this.dataset.testid === 'comment-window-frame' ? new DOMRect(477, 20, 900, 700) : real.call(this)
-    })
-    try {
-      setup({ list: mdList() }, true)
-      expect(screen.getByTestId('comment-window')).toHaveAttribute('data-placement', 'float')
-      expect(leftOf()).toBe(inViewport - 477)
-    } finally {
-      spy.mockRestore()
-    }
-  })
-
-  it('C-18 (HTML) the window stays modal over the still page', () => {
-    setup()
-    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
   })
 })

@@ -1,19 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Overlay occluder store (Issue #74, work item 61).
+ * Overlay occluder store (Issue #74, work item 61; rects: #530 slice 3).
  *
- * Tracks how many overlays of each {@link OccluderKind} are currently on screen
- * and exposes a single boolean — {@link OverlayOccluderState.isOccluded} — that
- * the preview `OverlayGuardService` (item 69) consumes to decide whether the
- * live `WebContentsView` must hide behind a still frame (design §1.8, §5(d)).
+ * Tracks every overlay currently on screen as an ENTRY – its
+ * {@link OccluderKind} and, optionally, the rect it covers – and exposes
+ * {@link OverlayOccluderState.isOccluded} plus the two rect reads the
+ * native-view guard (`OverlayGuardService`) consumes to decide which live
+ * `WebContentsView`s must hide (design §1.8, §5(d)):
  *
- * Two views of the same counts exist on purpose:
+ * - {@link OverlayOccluderState.hasRectlessOccluder} – an entry without a rect
+ *   (a dialog, settings, a full-screen overlay, a drag) covers EVERY view;
+ * - {@link OverlayOccluderState.occluderRects} – an entry with a rect (a
+ *   context menu) covers only the views that rect overlaps (#530 UAT 6: the
+ *   project-tree menu blanked a browser page it never reached).
  *
- * 1. **Live counts** — a module-private object mutated *synchronously* by
- *    {@link OverlayOccluderState.register}/{@link OverlayOccluderState.unregister}.
- *    `isOccluded()` reads these, so a caller that just registered sees the truth
- *    immediately (needed by the dev assertion).
+ * With no rects anywhere the behaviour is the old counting store's.
+ *
+ * Two views of the same entries exist on purpose:
+ *
+ * 1. **Live entries** — a module-private map mutated *synchronously* by
+ *    register/release/unregister/setRect. The getters read these, so a caller
+ *    that just registered sees the truth immediately (needed by the dev
+ *    assertion).
  * 2. **Published snapshot** — the `counts`/`version` fields on the store, written
  *    only inside a `queueMicrotask` flush. Subscribers are notified from here.
  *
@@ -23,9 +32,10 @@
  * then body (register → 1) inside one React commit. Publishing on every
  * synchronous mutation would emit a spurious `0` between the two — a hide/show
  * flap, a wasted `capturePage` and a visible flash. By deferring the publish to
- * a single microtask that reads the *final* live counts, a synchronous
+ * a single microtask that reads the *final* live entries, a synchronous
  * unregister→register pair collapses to exactly one notification carrying the
- * settled value, and the intermediate `0` is never observed.
+ * settled value, and the intermediate `0` is never observed. A rect change
+ * publishes the same way (the `version` bump), so a moved menu is re-read.
  */
 
 import { create } from 'zustand'
@@ -49,6 +59,28 @@ import { create } from 'zustand'
 export type OccluderKind = 'dialog' | 'settings' | 'toast' | 'menu' | 'overlay' | 'drag'
 
 /**
+ * The window area an occluder covers, in CSS pixels, viewport-relative – what
+ * `getBoundingClientRect()` reports. Structurally the geometry module's
+ * `DOMRectLike`; declared here so the store imports nothing from `services/`.
+ */
+export interface OccluderRect {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** Handle of one registered occluder, for {@link OverlayOccluderState.setRect} and {@link OverlayOccluderState.release}. */
+export type OccluderId = number
+
+/** One overlay on screen: its kind and, when it covers only part of the window, where. */
+interface OccluderEntry {
+  readonly kind: OccluderKind
+  /** `null` covers the whole window (every native view). */
+  rect: OccluderRect | null
+}
+
+/**
  * Z-index at or above which an element is assumed to occlude the preview.
  *
  * Mirrors `--z-modal` (1000) from `styles/design-tokens.css`; kept as a numeric
@@ -59,13 +91,17 @@ export type OccluderKind = 'dialog' | 'settings' | 'toast' | 'menu' | 'overlay' 
 export const OVERLAY_BASE_ZINDEX = 1000
 
 /**
- * Live per-kind counts, mutated synchronously by register/unregister.
+ * Live entries by id, mutated synchronously by register/release/unregister/setRect.
  *
  * Module-private (not stored on the zustand state) precisely so that mutating
  * it does NOT notify subscribers — notification is deferred to the microtask
- * flush that reads this object's settled value.
+ * flush that reads this map's settled value. Insertion order is registration
+ * order, which {@link OverlayOccluderState.unregister} relies on.
  */
-const liveCounts: Partial<Record<OccluderKind, number>> = {}
+const liveEntries = new Map<OccluderId, OccluderEntry>()
+
+/** The next {@link OccluderId}; never reused within a session. */
+let nextId: OccluderId = 1
 
 /** Guards against scheduling more than one microtask flush per tick. */
 let flushScheduled = false
@@ -78,57 +114,108 @@ let flushScheduled = false
  * `counts` directly.
  */
 export interface OverlayOccluderState {
-  /** Published copy of the live counts, replaced on each microtask flush. */
+  /** Published per-kind counts of the live entries, replaced on each microtask flush. */
   counts: Readonly<Partial<Record<OccluderKind, number>>>
   /** Bumped on every flush so store-level subscribers fire exactly once per tick. */
   version: number
   /**
-   * Increments the live count for `kind` and schedules a coalesced publish.
+   * Adds an occluder of `kind` and schedules a coalesced publish.
    * @param kind - The overlay class being shown.
+   * @param rect - Where it covers; omitted (or `null`) covers the whole window.
+   * @returns The entry's id, for {@link setRect} and {@link release}.
    */
-  register: (kind: OccluderKind) => void
+  register: (kind: OccluderKind, rect?: OccluderRect | null) => OccluderId
   /**
-   * Decrements the live count for `kind` (clamped at 0) and schedules a
-   * coalesced publish. Safe to call when the count is already 0.
+   * Removes the entry `id` and schedules a coalesced publish. Safe to call for
+   * an id already gone.
+   * @param id - What {@link register} returned.
+   */
+  release: (id: OccluderId) => void
+  /**
+   * Removes the most recently registered entry of `kind`, preferring one
+   * without a rect – the counting API's callers (`register(kind)` /
+   * `unregister(kind)` pairs) never own a rect entry. Safe to call when no
+   * entry of `kind` exists.
    * @param kind - The overlay class being hidden.
    */
   unregister: (kind: OccluderKind) => void
   /**
-   * @returns `true` while any kind has a live count greater than 0.
-   * Reads the *live* counts, so it reflects synchronous register/unregister
-   * calls made in the same tick before the microtask flush.
+   * Moves (or widens to the whole window, with `null`) the entry `id` and
+   * schedules a coalesced publish; nothing happens for an unknown id or an
+   * unchanged rect.
+   * @param id - What {@link register} returned.
+   * @param rect - The new area, or `null` for the whole window.
+   */
+  setRect: (id: OccluderId, rect: OccluderRect | null) => void
+  /**
+   * @returns `true` while any occluder is registered.
+   * Reads the *live* entries, so it reflects synchronous calls made in the
+   * same tick before the microtask flush.
    */
   isOccluded: () => boolean
+  /** @returns `true` while an occluder without a rect – covering every view – is registered (live). */
+  hasRectlessOccluder: () => boolean
+  /** @returns The rects of the occluders that carry one (live), in registration order. */
+  occluderRects: () => readonly OccluderRect[]
   /**
-   * Resets live and published counts to empty. Intended for tests and hard
-   * teardown; production code manages counts via register/unregister only.
+   * Removes every entry and resets the published snapshot. Intended for tests
+   * and hard teardown; production code manages entries via the calls above.
    */
   reset: () => void
 }
 
 /**
- * Recomputes whether any live count is positive.
- * @returns `true` if at least one kind is currently registered.
+ * Whether any occluder is registered.
+ * @returns `true` if at least one entry is live.
  */
 function computeOccluded(): boolean {
-  for (const kind in liveCounts) {
-    if ((liveCounts[kind as OccluderKind] ?? 0) > 0) return true
-  }
-  return false
+  return liveEntries.size > 0
+}
+
+/**
+ * Per-kind counts of the live entries, the published shape.
+ * @returns A fresh counts object; kinds with no entry are absent.
+ */
+function countByKind(): Partial<Record<OccluderKind, number>> {
+  const counts: Partial<Record<OccluderKind, number>> = {}
+  for (const { kind } of liveEntries.values()) counts[kind] = (counts[kind] ?? 0) + 1
+  return counts
+}
+
+/**
+ * Whether two rects (either may be the whole window) are the same area.
+ * @param a - One rect, or `null`
+ * @param b - The other rect, or `null`
+ * @returns `true` when they cover the same area
+ */
+function sameRect(a: OccluderRect | null, b: OccluderRect | null): boolean {
+  if (a === null || b === null) return a === b
+  return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
+}
+
+/**
+ * A frozen copy, so a caller mutating the rect it passed cannot move an entry
+ * without a publish.
+ * @param rect - The caller's rect, or `null`/`undefined`
+ * @returns The copy, or `null`
+ */
+function copyRect(rect: OccluderRect | null | undefined): OccluderRect | null {
+  if (rect === null || rect === undefined) return null
+  return Object.freeze({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
 }
 
 export const useOverlayOccluderStore = create<OverlayOccluderState>((set) => {
   /**
-   * Publishes the settled live counts to subscribers, at most once per tick.
-   * Reads `liveCounts` at flush time, so any number of synchronous mutations in
-   * the same tick collapse to a single notification with the final value.
+   * Publishes the settled live entries to subscribers, at most once per tick.
+   * Reads `liveEntries` at flush time, so any number of synchronous mutations
+   * in the same tick collapse to a single notification with the final value.
    */
   const scheduleFlush = (): void => {
     if (flushScheduled) return
     flushScheduled = true
     queueMicrotask(() => {
       flushScheduled = false
-      set((state) => ({ counts: { ...liveCounts }, version: state.version + 1 }))
+      set((state) => ({ counts: countByKind(), version: state.version + 1 }))
     })
   }
 
@@ -136,27 +223,55 @@ export const useOverlayOccluderStore = create<OverlayOccluderState>((set) => {
     counts: {},
     version: 0,
 
-    register: (kind) => {
-      liveCounts[kind] = (liveCounts[kind] ?? 0) + 1
+    register: (kind, rect) => {
+      const id = nextId++
+      liveEntries.set(id, { kind, rect: copyRect(rect) })
+      scheduleFlush()
+      return id
+    },
+
+    release: (id) => {
+      if (!liveEntries.delete(id)) return
       scheduleFlush()
     },
 
     unregister: (kind) => {
-      const next = (liveCounts[kind] ?? 0) - 1
-      if (next <= 0) {
-        delete liveCounts[kind]
-      } else {
-        liveCounts[kind] = next
+      let latestRectless: OccluderId | null = null
+      let latest: OccluderId | null = null
+      for (const [id, entry] of liveEntries) {
+        if (entry.kind !== kind) continue
+        latest = id
+        if (entry.rect === null) latestRectless = id
       }
+      const found = latestRectless ?? latest
+      if (found !== null) liveEntries.delete(found)
+      // Published even when nothing was removed, as the counting store did.
+      scheduleFlush()
+    },
+
+    setRect: (id, rect) => {
+      const entry = liveEntries.get(id)
+      const next = copyRect(rect)
+      if (entry === undefined || sameRect(entry.rect, next)) return
+      entry.rect = next
       scheduleFlush()
     },
 
     isOccluded: () => computeOccluded(),
 
+    hasRectlessOccluder: () => {
+      for (const { rect } of liveEntries.values()) if (rect === null) return true
+      return false
+    },
+
+    occluderRects: () => {
+      const rects: OccluderRect[] = []
+      for (const { rect } of liveEntries.values()) if (rect !== null) rects.push(rect)
+      return rects
+    },
+
     reset: () => {
-      for (const kind in liveCounts) {
-        delete liveCounts[kind as OccluderKind]
-      }
+      liveEntries.clear()
       flushScheduled = false
       set({ counts: {}, version: 0 })
     }

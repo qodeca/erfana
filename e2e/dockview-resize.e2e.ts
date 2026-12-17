@@ -18,6 +18,7 @@
  */
 
 import { expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import * as path from 'path'
@@ -52,7 +53,7 @@ test.describe('Dockview drag-to-resize (#211 AC #7 regression guard)', () => {
     })
 
     try {
-      const window = await electronApp.firstWindow()
+      const window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await waitForTestId(window, TEST_IDS.PROJECT_TREE, { timeout: 10_000 })

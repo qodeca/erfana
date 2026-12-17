@@ -32,6 +32,7 @@
 import * as fsp from 'fs/promises'
 import { expect } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import { layerMenuPageOf, MenuLayerPage } from './menu-layer.page'
 
 import {
   EXEC_READ_CAP_MS,
@@ -165,6 +166,9 @@ export class CommentChrome {
     private readonly basename: string
   ) {}
 
+  /** The last menu key or choice went into the menu layer, which then held the keys. */
+  private keysInLayer = false
+
   private panel(): Locator {
     return this.preview.panel(this.basename)
   }
@@ -198,9 +202,84 @@ export class CommentChrome {
     return this.panel().getByTestId('comment-announce')
   }
 
-  /** The element menu (a portal: one at a time in the window). */
+  /**
+   * Where a menu over the preview is drawn: the window, or – where the window has a menu layer (#530 D14) – the
+   * layer's page, since the preview is a live page and a menu at an element (or at a control over the page) crosses it.
+   */
+  private menuPage(): Page {
+    return layerMenuPageOf(this.page) ?? this.page
+  }
+
+  /** The element menu (a portal: one at a time in the window, or in the menu layer). */
   menu(): Locator {
-    return this.page.getByTestId('comment-context-menu')
+    return this.menuPage().getByTestId('comment-context-menu')
+  }
+
+  /** An item of the open menu, by its accessible name (the comment window's `…` menu has no test id of its own). */
+  menuItem(name: string): Locator {
+    return this.menuPage().getByRole('menuitem', { name })
+  }
+
+  /**
+   * The item `name` of the menu now open, wherever it is drawn: in the menu layer over a live page, or in the window
+   * when nothing live is under it – a menu inside the comment window while the window covers the preview takes the
+   * DOM path (`ContextMenu`'s host choice). Waits until one of them shows it.
+   */
+  async shownMenuItem(name: string): Promise<Locator> {
+    const inWindow = this.page.getByRole('menuitem', { name })
+    const layer = layerMenuPageOf(this.page)
+    if (layer === null) return inWindow
+    const inLayer = layer.getByRole('menuitem', { name })
+    const hit: { item: Locator | null } = { item: null }
+    await expect
+      .poll(
+        async () => {
+          if (await inWindow.isVisible()) hit.item = inWindow
+          else if (await inLayer.isVisible()) hit.item = inLayer
+          return hit.item !== null
+        },
+        { timeout: PREVIEW_BUDGET_MS, message: `the menu item "${name}" is shown` }
+      )
+      .toBe(true)
+    return hit.item ?? inWindow
+  }
+
+  /**
+   * Choose `item` of an open menu, as a user clicks it. In the menu layer the layer's pointer guard is waited out
+   * first, so the click is the user's (`MenuLayerPage.chooseItem`); in the window a plain click.
+   */
+  async chooseMenuItem(item: Locator): Promise<void> {
+    this.keysInLayer = item.page() !== this.page
+    if (!this.keysInLayer) await item.click()
+    else await new MenuLayerPage(this.preview.electronApp).chooseItem(item, item.toString())
+  }
+
+  /**
+   * A key while a menu is open, as the keyboard sends it: into the menu layer's view while the layer shows a menu
+   * (it holds the keys), else to the window. With no menu open it is the window's key, as for a user.
+   */
+  async pressInMenu(key: string): Promise<void> {
+    if (this.menuPage() !== this.page) {
+      const layer = new MenuLayerPage(this.preview.electronApp)
+      if ((await layer.state()).menuOpen) {
+        this.keysInLayer = true
+        await layer.press(key)
+        return
+      }
+    }
+    this.keysInLayer = false
+    await this.page.keyboard.press(key)
+  }
+
+  /**
+   * Before typing key by key into what a menu item opened: when the menu was in the menu layer, until the window has
+   * the keys back (`MenuLayerPage.waitForWindowKeys`). A no-op when the menu was drawn in the window – the keys never
+   * left it – and without the layer.
+   */
+  async waitForKeysInWindow(): Promise<void> {
+    if (!this.keysInLayer) return
+    this.keysInLayer = false
+    await new MenuLayerPage(this.preview.electronApp).waitForWindowKeys(this.page)
   }
 
   /** The comment window (a portal: one at a time in the window). */
@@ -237,19 +316,19 @@ export class CommentChrome {
   async chooseAddComment(): Promise<void> {
     const menu = this.menu()
     await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await menu.getByTestId('comment-menu-add').click()
+    await this.chooseMenuItem(menu.getByTestId('comment-menu-add'))
     await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   }
 
   /**
-   * In the open Selection menu (Select mode, words selected): choose "Comment on selection" – the comment window
-   * opens only from the menu (#509 D17).
+   * In the open Selection menu (Select mode, words selected): choose its one "Add comment", which takes the words
+   * (#530 T14) – the comment window opens only from the menu (#509 D17).
    */
-  async chooseCommentOnSelection(): Promise<void> {
+  async chooseAddCommentOnSelection(): Promise<void> {
     const menu = this.menu()
     await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(menu).toHaveAttribute('aria-label', 'Selection')
-    await menu.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    await this.chooseMenuItem(menu.getByTestId(TEST_IDS.COMMENT_MENU_ADD))
     await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   }
 
@@ -280,18 +359,18 @@ export class CommentChrome {
   }
 
   /**
-   * A window action in the header's "More actions" menu (C-13, C-19: with the
-   * comment stepper the foot keeps Close and Resolve and next only).
+   * A footer action of the comment dialog (#530 slice 7, #dialog-thread):
+   * every action is in the footer – Open in file and Resolve at its start,
+   * Cancel and Reply at its end. There is no More actions menu.
    */
-  async moreAction(testId: string): Promise<void> {
-    await this.window().getByTestId('comment-more-actions').click()
-    await this.page.getByTestId(testId).click()
+  async footerAction(testId: string): Promise<void> {
+    await this.window().locator('.erf-comment-window__foot').getByTestId(testId).click()
   }
 
-  /** Open a message's `…` menu in the window and choose `item` ("Edit" or "Delete…"). */
-  async messageAction(index: number, item: 'Edit' | 'Delete…'): Promise<void> {
+  /** Open a message's `…` menu in the window and choose `item` ("Edit" or "Delete"). */
+  async messageAction(index: number, item: 'Edit' | 'Delete'): Promise<void> {
     await this.window().getByTestId('comment-message-actions').nth(index).click()
-    await this.page.getByRole('menuitem', { name: item }).click()
+    await this.chooseMenuItem(await this.shownMenuItem(item))
   }
 }
 
@@ -792,6 +871,43 @@ export async function accentInStill(
     }
     return count
   }, { url: dataUrl, b: box, rgb: [...SELECT_LINE_RGB] })
+}
+
+/**
+ * How many outline-line pixels the live preview view itself shows inside `box` grown by 4 CSS px – what
+ * {@link accentInStill} reads from the still, read from the page when nothing covers it (a menu drawn in the menu
+ * layer above the live page, #530 D14). `null` while the view cannot be captured.
+ */
+export async function accentInView(app: ElectronApplication, box: ElementBox, target: PreviewTarget = {}): Promise<number | null> {
+  return app.evaluate(async ({ webContents }, { b, rgb, urlIncludes }) => {
+    const wc = webContents.getAllWebContents().find((c) => {
+      try {
+        const url = c.getURL()
+        return url.startsWith('erfana-preview://') && (urlIncludes === undefined || url.includes(urlIncludes))
+      } catch {
+        return false
+      }
+    })
+    if (!wc) return null
+    const image = await wc.capturePage().catch(() => null)
+    if (image === null || image.isEmpty()) return null
+    const size = image.getSize()
+    const zoom = b.viewportWidth > 0 ? size.width / b.viewportWidth : 1
+    const left = Math.max(0, Math.floor((b.left - 4) * zoom))
+    const top = Math.max(0, Math.floor((b.top - 4) * zoom))
+    const width = Math.min(size.width - left, Math.ceil((b.width + 8) * zoom))
+    const height = Math.min(size.height - top, Math.ceil((b.height + 8) * zoom))
+    if (width <= 0 || height <= 0) return 0
+    const bitmap = image.crop({ x: left, y: top, width, height }).toBitmap()
+    const near = (a: number, c: number): boolean => Math.abs(a - c) <= 24
+    let count = 0
+    for (let i = 0; i + 3 < bitmap.length; i += 4) {
+      const bgra = near(bitmap[i], rgb[2]) && near(bitmap[i + 1], rgb[1]) && near(bitmap[i + 2], rgb[0])
+      const rgba = near(bitmap[i], rgb[0]) && near(bitmap[i + 1], rgb[1]) && near(bitmap[i + 2], rgb[2])
+      if (bgra || rgba) count += 1
+    }
+    return count
+  }, { b: box, rgb: [...SELECT_LINE_RGB], urlIncludes: target.urlIncludes })
 }
 
 // ---------------------------------------------------------------------------

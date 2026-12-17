@@ -8,6 +8,7 @@
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
 # .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 4 shards. Unset: the whole run.
+# ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
 #
 # The repo is bind-mounted read-write, but node_modules and out/ live in named Docker
 # volumes so the host's macOS copies are never overwritten. The npm download cache has
@@ -96,6 +97,7 @@ docker run --rm \
   -e ERFANA_E2E_BENCH="${ERFANA_E2E_BENCH:-}" \
   -e ERFANA_BENCH_LABEL="${ERFANA_BENCH_LABEL:-}" \
   -e ERFANA_E2E_SHARD="$SHARD" \
+  -e ERFANA_E2E_MENU_LAYER="${ERFANA_E2E_MENU_LAYER:-}" \
   -e REPORT_DIR="$REPORT_DIR" \
   -v "$ROOT":/work \
   -v "$NM_VOLUME":/work/node_modules \

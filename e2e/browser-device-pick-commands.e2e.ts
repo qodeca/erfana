@@ -2,15 +2,16 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Every command offered after a pick, end to end, at Phone, Phone landscape, Tablet and Full width (UAT,
- * 2026-12-07: at Phone, Ask… and Explain answered "The capture is no longer held"):
+ * 2026-12-07: at Phone, Ask and Explain answered "The capture is no longer held"):
  *
- * - **To the stub agent**: Explain, Ask…, Change…, Prompt…, Cancel then a new pick and Explain, Up and Down
+ * - **To the stub agent**: Explain, Ask, Change, Prompt, Cancel then a new pick and Explain, Up and Down
  *   in the Select menu (which never refine, plan D34) then Explain – the prompt arrives as one paste and
  *   Enter, and the three capture files are written.
- * - **To a wrapper** (`ssh` stand-in): Explain and Ask… show "Send anyway?", and Send anyway sends.
- * - **To a shell-only terminal**: Explain, Ask…, Change…, Prompt… meet the shell guard in the prompt dialog
- *   (its field-less form after Explain, plan D31) and write nothing; Show terminal keeps the pick; Cancel,
- *   Tab and Esc close it.
+ * - **To a wrapper** (`ssh` stand-in): Explain and Ask send like they do to an agent – no question asked
+ *   (#530: only a bare shell or no terminal refuses).
+ * - **To a shell-only terminal**: Explain meets the shell guard as the "Prompt not sent" toast, with the
+ *   menu and the pick kept; Ask, Change and Prompt meet it in the modal prompt dialog, under the field, the
+ *   words kept (#530 slice 6, #dialog-send-error); nothing is written. Cancel, Tab and Esc close it.
  *
  * No command may answer "The capture is no longer held": the capture never expires while its menu or dialog
  * is open. The pick is confirmed with a click on the page, as the user does it, and Erfana's window runs
@@ -29,7 +30,7 @@ import { cssToDip, rectOf, sendMouse } from './pages/browser-device-input.page'
 const WAIT_MS = 15_000
 const PRESETS = ['phone', 'phoneLandscape', 'tablet', 'full'] as const satisfies readonly Preset[]
 const NOT_HELD = /no longer held/
-const REFUSAL = /^No agent is running in Terminal – start your agent there, then send again\.$/
+const REFUSAL = 'Terminal shows a shell with nothing running. Start your agent there, then send again.'
 const CAPTURE_REF = '@.erfana/browser/captures/'
 
 type Terminal = 'agent' | 'shell' | 'wrapper'
@@ -84,16 +85,16 @@ async function confirmByClick(send: BrowserSendUi, page: BrowserPagePage, preset
   await sendMouse(app, page.tabId, 'mouseDown', at)
   await sendMouse(app, page.tabId, 'mouseUp', at)
   await expect(send.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-  await expect(send.pick.chip).toHaveText(/^div#target, /)
+  await expect(send.pick.actions).toHaveAccessibleName(/^div#target, /)
   // The still image takes the page out of the window and the keyboard moves to Erfana's: wait for that hand-over.
   await expect
     .poll(async () => (await mainHook<{ focus: string }>(app, 'browserInput', 'routingState', page.tabId)).focus, { timeout: PICK_WAIT_MS, message: 'focus left the page' })
     .not.toBe('page')
 }
 
-/** No toast said the capture was gone, and none was an error. */
-async function expectNoSendError(send: BrowserSendUi): Promise<void> {
-  const toasts = await send.toastLog()
+/** No toast said the capture was gone, and none was an error – of all toasts, or of those after the first `since`. */
+async function expectNoSendError(send: BrowserSendUi, since = 0): Promise<void> {
+  const toasts = (await send.toastLog()).slice(since)
   expect(toasts.map((t) => t.text).join('\n'), 'a "no longer held" toast').not.toMatch(NOT_HELD)
   expect(toasts.filter((t) => t.type === 'error'), 'error toasts').toEqual([])
 }
@@ -108,19 +109,32 @@ async function expectSent(send: BrowserSendUi, agent: StubAgent | null, text: st
   await expectNoSendError(send)
 }
 
-/**
- * The shell guard answered in the prompt dialog – its field-less form after Explain (`fieldless`, plan D31) –
- * with Show terminal focused; nothing was written and the capture is still held.
- */
-async function expectShellGuard(send: BrowserSendUi, form: 'fieldless' | 'field'): Promise<void> {
-  const root = send.pick.dialog
-  await expect(root.getByRole('alert').locator('.erf-brw-banner__text')).toHaveText(REFUSAL, { timeout: WAIT_MS })
-  await expect(root.getByRole('button', { name: 'Show terminal', exact: true })).toBeFocused()
-  await expect(root.getByRole('textbox')).toHaveCount(form === 'fieldless' ? 0 : 1)
-  await expect(send.pick.actions).toHaveCount(0)
+/** Nothing was written and the capture is still held. */
+async function expectHeldNothingWritten(send: BrowserSendUi): Promise<void> {
   expect(await send.captureFiles()).toEqual([])
   expect((await send.pickState()).capture).not.toBeNull()
-  await expectNoSendError(send)
+}
+
+/**
+ * The shell guard answered in the dialog, under the field (#dialog-send-error), with no toast of its own – none
+ * after the first `since` toasts; nothing written, the pick held.
+ */
+async function expectShellGuardInDialog(send: BrowserSendUi, since = 0): Promise<void> {
+  await expect(send.pick.dialogSendError).toHaveText(`Prompt not sent. ${REFUSAL}`, { timeout: WAIT_MS })
+  await expect(send.pick.actions).toHaveCount(0)
+  await expectHeldNothingWritten(send)
+  await expectNoSendError(send, since)
+}
+
+/** The shell guard after Explain: the "Prompt not sent" toast; no dialog opens, the menu stays; nothing written, the pick held. */
+async function expectShellGuardFromMenu(send: BrowserSendUi): Promise<void> {
+  await expect
+    .poll(async () => (await send.toastLog()).filter((t) => t.type === 'error').map((t) => t.text).join('\n'), { timeout: WAIT_MS, message: 'the guard toast' })
+    .toContain(REFUSAL)
+  await expect(send.pick.dialog).toHaveCount(0)
+  await expect(send.pick.actions).toBeVisible()
+  await expectHeldNothingWritten(send)
+  expect((await send.toastLog()).map((t) => t.text).join('\n'), 'a "no longer held" toast').not.toMatch(NOT_HELD)
 }
 
 /** The pick closed with nothing sent and no error. */
@@ -146,34 +160,34 @@ for (const preset of PRESETS) {
 
     test(`${preset}: Explain sends to the agent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send, agent } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'agent')
-      await send.pick.action('Explain').click()
+      await send.pick.chooseAction('Explain')
       await expectSent(send, agent, 'Explain')
     })
 
     for (const [action, text] of DIALOGS) {
-      test(`${preset}: ${action}… then Send sends to the agent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+      test(`${preset}: ${action} then Send sends to the agent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
         const { send, agent } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'agent')
         await send.openDialog(action, text)
         await send.dialogSend.click()
         await expectSent(send, agent, text)
       })
 
-      test(`${preset}: ${action}… then Send to a shell-only terminal meets the shell guard`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+      test(`${preset}: ${action} then Send to a shell-only terminal meets the shell guard`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
         const { send } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'shell')
         await send.openDialog(action, text)
         await send.dialogSend.click()
-        await expectShellGuard(send, 'field')
+        await expectShellGuardInDialog(send)
         await expect(send.dialogField).toHaveValue(text)
       })
     }
 
-    test(`${preset}: Cancel in Ask…, then a new pick and Explain sends to the agent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+    test(`${preset}: Cancel in Ask, then a new pick and Explain sends to the agent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send, agent } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'agent')
       await send.openDialog('Ask', 'not this one')
       await send.pick.dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
       await expect(send.pick.dialog).toHaveCount(0)
       await confirmByClick(send, await send.panel.page(), preset)
-      await send.pick.action('Explain').click()
+      await send.pick.chooseAction('Explain')
       await expectSent(send, agent, 'Explain')
     })
 
@@ -181,57 +195,56 @@ for (const preset of PRESETS) {
       const { send, agent } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'agent')
       const captureId = (await send.pickState()).capture!.id
       await expect(send.pick.action('Explain')).toBeFocused()
-      await send.window.keyboard.press('ArrowUp')
+      await send.pick.pressInMenu('ArrowUp')
       await expect(send.pick.action('Prompt')).toBeFocused()
-      await send.window.keyboard.press('ArrowDown')
+      await send.pick.pressInMenu('ArrowDown')
       await expect(send.pick.action('Explain')).toBeFocused()
-      await expect(send.pick.chip).toHaveText(/^div#target, /)
+      await expect(send.pick.actions).toHaveAccessibleName(/^div#target, /)
       expect((await send.pickState()).capture?.id).toBe(captureId)
-      await send.pick.action('Explain').click()
+      await send.pick.chooseAction('Explain')
       await expectSent(send, agent, 'Explain')
       expect((await send.captureFiles()).length).toBe(3)
     })
 
-    test(`${preset}: Explain and Ask… to a wrapper ask Send anyway?, which sends`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+    test(`${preset}: Explain and Ask to a wrapper send like they do to an agent – paste and Enter, no question (#530)`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send, agent } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'wrapper')
-      await send.pick.action('Explain').click()
-      // The field-less dialog after Explain (plan D31): the question, Send anyway its primary button.
-      const fieldless = send.pick.dialog.getByRole('alert').filter({ hasText: 'Send anyway?' })
-      await expect(fieldless).toContainText('Terminal is running ssh – it may not be your agent. Send anyway?')
-      expect(await send.captureFiles()).toEqual([])
-      await send.pick.dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await send.pick.chooseAction('Explain')
+      await expectSent(send, agent, 'Explain')
       await expect(send.pick.dialog).toHaveCount(0)
+      await agent!.reset()
       await confirmByClick(send, await send.panel.page(), preset)
       await send.openDialog('Ask', 'through ssh')
+      await expect(send.pick.dialog.getByRole('alert')).toHaveCount(0)
       await send.dialogSend.click()
-      const dialogBanner = send.pick.dialog.getByRole('alert').filter({ hasText: 'Send anyway?' })
-      await expect(dialogBanner).toContainText('Send anyway?')
-      await dialogBanner.getByRole('button', { name: 'Send anyway', exact: true }).click()
-      await expectSent(send, agent, 'through ssh')
+      const prompt = await agent!.waitForSubmitted()
+      expect(prompt).toContain('through ssh')
+      expect(prompt).toContain(CAPTURE_REF)
+      expect(await send.waitForCaptureCount(6)).toHaveLength(6)
+      await expect(send.window.getByRole('button', { name: 'Send anyway' })).toHaveCount(0)
     })
 
-    test(`${preset}: Explain to a shell-only terminal meets the shell guard; Show terminal keeps the pick`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+    test(`${preset}: Explain to a shell-only terminal meets the shell guard as a toast; the menu and the pick stay`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'shell')
-      await send.pick.action('Explain').click()
-      await expectShellGuard(send, 'fieldless')
-      await send.pick.dialog.getByRole('button', { name: 'Show terminal', exact: true }).click()
-      await expect(send.terminalInstance).toBeVisible({ timeout: WAIT_MS })
-      await expect(send.pick.dialog.getByRole('alert').locator('.erf-brw-banner__text')).toHaveText(REFUSAL)
-      // The pick is still held: Send meets the guard again, never "no longer held".
-      await send.pick.dialog.getByRole('button', { name: 'Send', exact: true }).click()
-      await expectShellGuard(send, 'fieldless')
+      await send.pick.chooseAction('Explain')
+      await expectShellGuardFromMenu(send)
+      // The pick is still held: Ask from the same menu meets the guard in its dialog, never "no longer held" –
+      // and adds no toast to Explain's.
+      const toastsBefore = (await send.toastLog()).length
+      await send.openDialog('Ask', 'kept')
+      await send.dialogSend.click()
+      await expectShellGuardInDialog(send, toastsBefore)
+      await expect(send.dialogField).toHaveValue('kept')
     })
 
-    test(`${preset}: the Ask… pre-warning's Show terminal keeps the pick`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+    test(`${preset}: the Ask dialog warns before Send that the terminal runs a shell, and keeps the pick`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'shell')
       await send.openDialog('Ask', 'kept')
-      const warning = send.pick.dialog.getByRole('status').filter({ hasText: 'not an agent' })
-      await warning.getByRole('button', { name: 'Show terminal', exact: true }).click()
+      await expect(send.pick.dialogContext).toContainText('not an agent', { timeout: WAIT_MS })
       await expect(send.pick.dialog).toBeVisible()
       await expect(send.dialogField).toHaveValue('kept')
       expect((await send.pickState()).capture).not.toBeNull()
       await send.dialogSend.click()
-      await expectShellGuard(send, 'field')
+      await expectShellGuardInDialog(send)
     })
 
     test(`${preset}: Cancel in the dialog closes the pick with nothing sent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
@@ -244,14 +257,14 @@ for (const preset of PRESETS) {
     test(`${preset}: Tab closes the menu with nothing sent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'shell')
       await send.pick.action('Explain').focus()
-      await send.window.keyboard.press('Tab')
+      await send.pick.pressInMenu('Tab')
       await expectClosed(send)
     })
 
     test(`${preset}: Esc closes the menu with nothing sent`, async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const { send } = await pickAt({ appWithTestProject, windowWithTestProject, browserServers, testProject }, preset, 'shell')
       await send.pick.action('Explain').focus()
-      await send.window.keyboard.press('Escape')
+      await send.pick.pressInMenu('Escape')
       await expectClosed(send)
     })
   })

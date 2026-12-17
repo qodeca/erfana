@@ -77,6 +77,7 @@ describe('preload surface', () => {
     'preview',
     'previewComments',
     'fileComments',
+    'menuLayer',
     'claudeStatus',
     'screenshot',
     'utils'

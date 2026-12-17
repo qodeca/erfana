@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One shared Windows process snapshot (spec 025 solution design § 9.4, Q8).
+ * One shared Windows process snapshot (spec 025 solution design § 9.4, Q8),
+ * and the same cache over `ps` on macOS and Linux ({@link posixQuery}, #530
+ * slice 4) for the send guard's launcher check.
  *
  * The Claude-status detector (`WinClaudeProcessDetector`) and the browser's
  * send guard (`terminalForegroundRead.ts`) both need the Windows process tree,
@@ -30,6 +32,7 @@
  * @see docs/designs/context-meter/216-claude-status-bar.md §10
  */
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 // Windows paths on any host, so the path logic is unit-testable off Windows.
 import { win32 as winPath } from 'node:path'
@@ -62,13 +65,20 @@ const EXEC_MAX_BUFFER = 16 * 1024 * 1024
 export const PS_QUERY =
   "ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{N='StartMs';E={try{if($_.CreationDate){[long]([datetimeoffset]$_.CreationDate.ToUniversalTime()).ToUnixTimeMilliseconds()}else{$null}}catch{$null}}})"
 
-/** A normalised `Win32_Process` row. `startMs` is omitted when unparseable. */
+/**
+ * A normalised process row: a `Win32_Process` row on Windows, a `ps` row on
+ * macOS and Linux. `startMs` is omitted when unparseable; `pgid` and `tpgid`
+ * (the process group, and the foreground group of its controlling terminal)
+ * come only from `ps`.
+ */
 export interface WinProcRow {
   pid: number
   ppid: number
   name: string
   commandLine: string
   startMs?: number
+  pgid?: number
+  tpgid?: number
 }
 
 /** One completed snapshot and the moment its query started. */
@@ -77,13 +87,67 @@ export interface ProcessSnapshotReading {
   readonly takenAtMs: number
 }
 
-/** PowerShell cannot be located on this host (no `%SystemRoot%` / `%windir%`): a stable condition, not a transient failure. */
+/** The query program cannot be located on this host (PowerShell without `%SystemRoot%` / `%windir%`, or no `ps`): a stable condition, not a transient failure. */
 export class ProcessSnapshotUnavailable extends Error {
-  constructor() {
-    super('PowerShell is not available: %SystemRoot% and %windir% are unset')
+  constructor(message = 'PowerShell is not available: %SystemRoot% and %windir% are unset') {
+    super(message)
     this.name = 'ProcessSnapshotUnavailable'
   }
 }
+
+/** Runs one query: the rows and the moment it started. Throws {@link ProcessSnapshotUnavailable} when its program is missing. */
+export type SnapshotQuery = (exec: ExecLike, now: () => number) => Promise<ProcessSnapshotReading>
+
+/** The Windows query: {@link PS_QUERY} through `powershell.exe`. */
+export const windowsQuery: SnapshotQuery = async (exec, now) => {
+  const powershell = resolvePowershell()
+  if (powershell === undefined) throw new ProcessSnapshotUnavailable()
+  const takenAtMs = now()
+  const { stdout } = await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', PS_QUERY], {
+    timeout: EXEC_TIMEOUT_MS,
+    maxBuffer: EXEC_MAX_BUFFER,
+    cwd: winPath.dirname(powershell)
+  })
+  return { rows: parseWin32Processes(stdout), takenAtMs }
+}
+
+/** Where `ps` lives on macOS (`/bin/ps`) and Linux (`/bin/ps` or `/usr/bin/ps`); never looked up on PATH. */
+const PS_PATHS = ['/bin/ps', '/usr/bin/ps'] as const
+
+/**
+ * Static `ps` arguments – no runtime value in them. Every process, with its
+ * parent, its group, its terminal's foreground group, and its command name
+ * last (a macOS command name is a path and may hold spaces).
+ */
+export const PS_ARGS = ['-A', '-o', 'pid=,ppid=,pgid=,tpgid=,comm='] as const
+
+/**
+ * The Linux form of {@link PS_ARGS}: the command line in place of the command
+ * name. Linux's `comm` is the main thread's name, which a program may rename –
+ * Node names its main thread `MainThread` – and which the kernel cuts to 15
+ * characters; node-pty names the foreground by argv[0] of
+ * `/proc/<pgrp>/cmdline`, so the snapshot names it the same way.
+ */
+export const PS_ARGS_LINUX = ['-A', '-o', 'pid=,ppid=,pgid=,tpgid=,args='] as const
+
+/**
+ * The macOS and Linux query for `platform` (#530 slice 4, SEC-4): one `ps`
+ * run, used to tell a launcher script that keeps a shell in front from a bare
+ * shell (`terminalForegroundRead.ts`).
+ */
+export function posixQueryFor(platform: NodeJS.Platform): SnapshotQuery {
+  const linux = platform === 'linux'
+  return async (exec, now) => {
+    const ps = PS_PATHS.find((candidate) => existsSync(candidate))
+    if (ps === undefined) throw new ProcessSnapshotUnavailable('ps is not available at /bin/ps or /usr/bin/ps')
+    const takenAtMs = now()
+    const { stdout } = await exec(ps, [...(linux ? PS_ARGS_LINUX : PS_ARGS)], { timeout: EXEC_TIMEOUT_MS, maxBuffer: EXEC_MAX_BUFFER, cwd: '/' })
+    return { rows: parsePsProcesses(stdout, linux ? 'args' : 'comm'), takenAtMs }
+  }
+}
+
+/** {@link posixQueryFor} this host. */
+export const posixQuery: SnapshotQuery = posixQueryFor(process.platform)
 
 /**
  * The absolute `powershell.exe` path off `%SystemRoot%` (or `%windir%`), or
@@ -106,7 +170,8 @@ export class ProcessSnapshot {
    */
   constructor(
     private readonly exec: ExecLike = defaultExecFile,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    private readonly source: SnapshotQuery = windowsQuery
   ) {}
 
   /** The last snapshot when its age is below `maxAgeMs`, else null. Never starts a query. */
@@ -133,16 +198,8 @@ export class ProcessSnapshot {
   }
 
   private async query(): Promise<ProcessSnapshotReading> {
-    const powershell = resolvePowershell()
-    if (powershell === undefined) throw new ProcessSnapshotUnavailable()
-    const takenAtMs = this.now()
-    const { stdout } = await this.exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', PS_QUERY], {
-      timeout: EXEC_TIMEOUT_MS,
-      maxBuffer: EXEC_MAX_BUFFER,
-      cwd: winPath.dirname(powershell)
-    })
     // Queries never overlap (one in flight), so this one is always the newest.
-    this.last = { rows: parseWin32Processes(stdout), takenAtMs }
+    this.last = await this.source(this.exec, this.now)
     return this.last
   }
 }
@@ -153,6 +210,39 @@ let shared: ProcessSnapshot | null = null
 export function sharedProcessSnapshot(): ProcessSnapshot {
   shared ??= new ProcessSnapshot()
   return shared
+}
+
+let sharedPosix: ProcessSnapshot | null = null
+
+/** The process-wide `ps` snapshot of macOS and Linux (created on first use; the send guard's launcher check). */
+export function sharedPosixProcessSnapshot(): ProcessSnapshot {
+  sharedPosix ??= new ProcessSnapshot(defaultExecFile, Date.now, posixQuery)
+  return sharedPosix
+}
+
+/** One `ps` line: pid, ppid, pgid, tpgid, then the command name (or command line) to the end of the line. */
+const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(-?\d+)\s+(.+?)\s*$/
+
+/**
+ * Parse {@link PS_ARGS} output (`from` `comm`, the default) or
+ * {@link PS_ARGS_LINUX} output (`from` `args`) into rows. From `args` the name
+ * is argv[0] – the line's first word: `ps` joins the arguments with spaces, so
+ * an argv[0] path that itself holds a space is cut there and misnamed; the
+ * launcher check therefore never lets a childless group leader's snapshot
+ * name override node-pty's read (`launchedProgram`, fails closed) – and the
+ * whole line is the command line. Tolerant: a line that does not match is
+ * dropped, never thrown on.
+ */
+export function parsePsProcesses(stdout: string, from: 'comm' | 'args' = 'comm'): WinProcRow[] {
+  const rows: WinProcRow[] = []
+  for (const line of stdout.split('\n')) {
+    const match = PS_LINE.exec(line)
+    if (match === null) continue
+    const [, pid, ppid, pgid, tpgid, rest] = match
+    const name = from === 'args' ? rest.split(/\s/, 1)[0] : rest
+    rows.push({ pid: Number(pid), ppid: Number(ppid), pgid: Number(pgid), tpgid: Number(tpgid), name, commandLine: from === 'args' ? rest : '' })
+  }
+  return rows
 }
 
 /**

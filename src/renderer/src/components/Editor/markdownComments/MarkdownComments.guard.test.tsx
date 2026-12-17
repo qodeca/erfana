@@ -8,23 +8,23 @@
  * (`MarkdownComments.overlay.conformance.test.tsx`); these cases pin the
  * preview's own handlers and Erfana's listeners around it.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { MARKDOWN_WORDS, MD_SURFACE_COPY } from '../../Comments/commentCopyWords'
+import { MARKDOWN_WORDS, MD_SURFACE_COPY, SELECTION_COPY } from '../../Comments/commentCopyWords'
 import { TABINDEX_MARKER } from '../../Comments/overlay/commentContentAttrs'
-import { SELECTION_BUTTON_DELAY_MS } from '../../Comments/overlay/useSelectionComments'
+import { SELECTION_BUTTON_DELAY_MS } from '../../../../../shared/comments/overlayCore/selectionRules'
 import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const SITE = 'https://example.com/'
 const DOC = ['# Plan', '', `Read [the brief](${SITE}) first.`, '', '- Freeze the API.', '- Run the load test.', ''].join('\n')
 
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="3"]')!
 const link = (): HTMLElement => content().querySelector<HTMLElement>(`a[href="${SITE}"]`)!
 
@@ -94,7 +94,7 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
     expect(screen.queryByTestId('comment-window')).toBeNull()
   })
 
-  it('024-FR-004: in comment mode a drag that selects words still shows the Comment button (Erfana’s mouse-up runs)', async () => {
+  it('024-FR-004 #530: in Select mode a drag that selects words keeps them and opens nothing – no Comment chip; Enter then opens the Selection menu', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
     vi.spyOn(Range.prototype, 'getClientRects').mockReturnValue([new DOMRect(100, 200, 80, 20)] as unknown as DOMRectList)
     const user = await ready()
@@ -107,7 +107,14 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
     window.getSelection()!.removeAllRanges()
     window.getSelection()!.addRange(range)
     fireEvent.mouseUp(paragraph(), { button: 0, clientX: 80, clientY: 10 })
-    expect(await screen.findByTestId(TEST_IDS.COMMENT_SELECTION_BUTTON, {}, { timeout: SELECTION_BUTTON_DELAY_MS * 10 })).toBeVisible()
+    fireEvent.click(paragraph(), { button: 0, clientX: 80, clientY: 10, detail: 1 })
+    await act(() => new Promise(resolve => setTimeout(resolve, SELECTION_BUTTON_DELAY_MS * 3)))
+    expect(window.getSelection()?.toString()).not.toBe('')
+    expect(screen.queryByRole('button', { name: 'Comment' })).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+    // Enter in the preview (jsdom's focus() would collapse the selection, which Chromium's does not).
+    fireEvent.keyDown(paragraph().closest('.markdown-preview')!, { key: 'Enter', code: 'Enter' })
+    expect(await screen.findByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
   })
 
   it('OVL-G-01 / D-06: a pointer pick is the pick – the block takes the host’s tabindex and focus, and gets it back when the window closes', async () => {

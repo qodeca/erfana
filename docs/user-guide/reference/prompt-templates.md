@@ -5,12 +5,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Use prompt templates
 
-A prompt template formats selected text or a dialog instruction and sends it to the CLI agent running in Erfana's terminal. Every shipped template is submitted and executed immediately; check the agent's result before accepting file edits. **Ask**, **Modify**, **Prompt**, and **Visualize** open a dialog for your input first; the other templates send at once.
+A prompt template formats selected text or a dialog instruction and sends it to the CLI agent running in Erfana's terminal. Every shipped template is submitted and executed immediately; check the agent's result before accepting file edits. **Ask**, **Change**, **Prompt**, and **Visualize** open a dialog for your input first; the other templates send at once.
 
 **On this page**
 
 - [Explain](#explain)
-- [Modify](#modify)
+- [Change](#change)
 - [Ask](#ask)
 - [Visualize](#visualize)
 - [Prompt](#prompt)
@@ -20,21 +20,21 @@ A prompt template formats selected text or a dialog instruction and sends it to 
 - [Organize import](#organize-import)
 
 > [!WARNING]
-> **Modify**, **Visualize**, **Mermaid bug report**, **Change Mermaid direction**, and **Diagram chat** ask an agent to edit the document. **Organize Import** can move, rename, or delete an imported file after asking you. Erfana opens the terminal for these prompts even when it was closed; without an agent running, the shell receives the prompt as a command. Start and check your agent before using a template, then review its changes.
+> **Change**, **Visualize**, **Mermaid bug report**, **Change Mermaid direction**, and **Diagram chat** ask an agent to edit the document. **Organize Import** can move, rename, or delete an imported file after asking you. Erfana opens the terminal for these prompts even when it was closed. When the terminal shows a bare shell with nothing running, Erfana sends nothing and says **Prompt not sent**; any other running program receives the prompt, including one that runs inside tmux, ssh or sudo. Start and check your agent before using a template, then review its changes.
 
 | Template | Changes the file? |
 | --- | --- |
 | **Explain**, **Ask**, **Prompt** | No edit requested |
-| **Modify**, **Visualize**, **Mermaid bug report**, **Change Mermaid direction**, **Diagram chat** | Yes, the agent may edit the document |
+| **Change**, **Visualize**, **Mermaid bug report**, **Change Mermaid direction**, **Diagram chat** | Yes, the agent may edit the document |
 | **Organize Import** | Can move, rename, or delete the imported file after your decisions |
 
 ## Explain
 
-**What it does:** Asks the agent to explain selected text, with no dialog; it does not request a file change. **How to reach it:** right-click selected text in the editor or Markdown Preview and select **Explain**.
+**What it does:** Asks the agent to explain selected text, with no dialog; it does not request a file change. **How to reach it:** right-click selected text in the editor and select **Explain**, or pick an element in Select mode in a preview or the built-in browser.
 
-## Modify
+## Change
 
-**What it does:** Opens an instruction dialog and asks the agent to rewrite the selected passage. It can change the file. **How to reach it:** selection context menu > **Modify**; describe the change and submit with <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>.
+**What it does:** Opens an instruction dialog and asks the agent to rewrite the selected passage. It can change the file. It was called **Modify** in earlier versions. **How to reach it:** selection context menu > **Change**; describe the change and submit with <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>.
 
 ## Ask
 
@@ -50,7 +50,7 @@ A prompt template formats selected text or a dialog instruction and sends it to 
 
 ## Mermaid bug report
 
-**What it does:** Sends a diagram error and source context with instructions to repair the document in place. **How to reach it:** in a Mermaid error box, select the bug button (**Report this error to Claude Code**). Check that an agent is running first; a bare shell receives the submitted prompt too.
+**What it does:** Sends a diagram error and source context with instructions to repair the document in place. **How to reach it:** in a Mermaid error box, select the bug button (**Report this error to Claude Code**). Check that an agent is running first; on a bare shell Erfana sends nothing and says so.
 
 ## Change Mermaid direction
 

@@ -39,6 +39,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { test, expect, _electron as electron } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 
 import {
   waitForAppReady,
@@ -148,7 +149,7 @@ test.describe('terminal output flood benchmark', () => {
             ERFANA_E2E_TEST_HOOKS: '1'
           }
         })
-        page = await app.firstWindow()
+        page = await appWindow(app)
         await waitForAppReady(page)
         await openProject(page, projectPath)
         await terminal.open(page)

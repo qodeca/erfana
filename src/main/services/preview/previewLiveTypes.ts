@@ -67,6 +67,11 @@ export interface PreviewWindowLike {
   }
   getContentBounds(): { x: number; y: number; width: number; height: number }
   /**
+   * Whether the window is the active one. Optional, and it fails closed: without it the load focus guard never hands
+   * focus back, since `webContents.focus()` would raise the window (`previewLoadFocusGuard.ts`).
+   */
+  isFocused?(): boolean
+  /**
    * The host window's own page, read for its zoom factor: every view is sized
    * with its own window's zoom (issue #124, part 1 §1.4 C3), and the M10
    * tripwire compares against it (§1.2). REQUIRED for the same reason as

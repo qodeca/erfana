@@ -24,6 +24,7 @@ import {
 import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { useBrowserStillStore } from '../../stores/useBrowserStillStore'
+import { usePromptDraftStore } from '../../stores/usePromptDraftStore'
 import { browserStill, PICK_STILL_HOLDER } from './browserStill'
 import { logger } from '../../utils/logger'
 
@@ -115,6 +116,15 @@ describe('closeBrowserTab', () => {
     closeBrowserTab('browser-panel-1')
     expect(browserStill.holds('browser-tab-1', PICK_STILL_HOLDER)).toBe(false)
     expect(useBrowserStillStore.getState().byTab.has('browser-tab-1')).toBe(false)
+  })
+
+  it('#530 F11: forgets the tab\'s prompt drafts, and no other tab\'s', async () => {
+    await ensureBrowserTab('browser-panel-1')
+    usePromptDraftStore.getState().set('browser-tab-1|html > body|browser-ask', 'why?')
+    usePromptDraftStore.getState().set('browser-tab-2|html > body|browser-ask', 'kept')
+    closeBrowserTab('browser-panel-1')
+    expect([...usePromptDraftStore.getState().drafts.keys()]).toEqual(['browser-tab-2|html > body|browser-ask'])
+    usePromptDraftStore.setState({ drafts: new Map() })
   })
 
   it('ignores a panel that hosts nothing', () => {

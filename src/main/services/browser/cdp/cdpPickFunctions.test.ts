@@ -12,10 +12,17 @@ import { CDP_PAGE_FUNCTIONS, type CdpPageFunction } from './cdpPinned'
 import {
   COMPUTED_STYLE_NAMES,
   PICK_ANCESTOR,
+  PICK_ANCHOR_FACTS,
+  PICK_ANCHOR_SIBLINGS_MAX,
   PICK_CHAIN,
   PICK_CHAIN_MAX,
   PICK_FOCUSED,
   PICK_PAGE_FUNCTIONS,
+  PICK_PATH,
+  PICK_SELECTION,
+  PICK_SELECTION_RECTS_MAX,
+  PICK_SELECTION_TEXT_MAX,
+  PICK_SIBLING,
   PICK_STRING_MAX,
   PICK_STYLES,
   REACT_DEBUG_STACK,
@@ -52,7 +59,7 @@ describe('pinned pick functions', () => {
   })
 
   it('are all registered in the pinned registry, read-only', () => {
-    expect(PICK_PAGE_FUNCTIONS).toEqual([PICK_CHAIN, PICK_ANCESTOR, PICK_STYLES, REACT_LOOKUP, REACT_DEBUG_STACK, PICK_FOCUSED])
+    expect(PICK_PAGE_FUNCTIONS).toEqual([PICK_CHAIN, PICK_ANCESTOR, PICK_STYLES, REACT_LOOKUP, REACT_DEBUG_STACK, PICK_FOCUSED, PICK_SIBLING, PICK_ANCHOR_FACTS, PICK_PATH])
     for (const fn of PICK_PAGE_FUNCTIONS) {
       expect(CDP_PAGE_FUNCTIONS).toContain(fn)
       expect(fn.throwOnSideEffect).toBe(true)
@@ -232,6 +239,151 @@ describe('pinned pick functions', () => {
     it('is pinned read-only, by its exact source', () => {
       expect(PICK_FOCUSED.throwOnSideEffect).toBe(true)
       expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_FOCUSED.source)).toEqual([PICK_FOCUSED])
+    })
+  })
+  describe('pickSibling (Left and Right, #530 "Keys")', () => {
+    const sibling = (on: unknown, forward: boolean) => compile(PICK_SIBLING).call(on, forward)
+    const drawn = (el: Element, size: number): void => {
+      el.getBoundingClientRect = () => ({ x: 0, y: 0, width: size, height: size, top: 0, left: 0, right: size, bottom: size, toJSON: () => ({}) })
+    }
+
+    beforeEach(() => {
+      document.body.innerHTML = '<div id="row"><p id="a">a</p><script id="s"></script><p id="hidden"></p><p id="b">b</p><p id="c">c</p></div>'
+      for (const id of ['a', 'b', 'c', 's']) drawn(byId(id), 10)
+      drawn(byId('hidden'), 0)
+    })
+
+    it('answers the next and previous drawn element at the same level, by reference', () => {
+      expect(sibling(byId('a'), true)).toBe(byId('b'))
+      expect(sibling(byId('b'), true)).toBe(byId('c'))
+      expect(sibling(byId('c'), false)).toBe(byId('b'))
+      // A script and an element with no box are stepped over.
+      expect(sibling(byId('b'), false)).toBe(byId('a'))
+    })
+
+    it('answers null at either end of the level; it never climbs', () => {
+      expect(sibling(byId('c'), true)).toBeNull()
+      expect(sibling(byId('a'), false)).toBeNull()
+    })
+
+    it('is pinned read-only, by its exact source', () => {
+      expect(PICK_SIBLING.throwOnSideEffect).toBe(true)
+      expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_SIBLING.source)).toEqual([PICK_SIBLING])
+    })
+  })
+
+  describe('pickAnchorFacts (#530 slice 13, QG A7)', () => {
+    type Facts = { steps: Array<{ tag: string; nth: number; id: string; cls: string }>; shadow: boolean; complete: boolean; connected: boolean }
+    const facts = (on: unknown) => compile(PICK_ANCHOR_FACTS).call(on) as Facts
+
+    it('lists the document element down to the element, with each place among same-tag siblings', () => {
+      const value = facts(byId('save'))
+      expect(value.steps.map((s) => `${s.tag}:${s.nth}`)).toEqual(['html:1', 'body:1', 'main:1', 'ul:1', 'li:2', 'button:1'])
+      expect(value.steps.at(-1)).toEqual({ tag: 'button', nth: 1, id: 'save', cls: 'btn primary extra more' })
+      expect(value).toMatchObject({ shadow: false, complete: true, connected: true })
+      expect(facts(document.querySelectorAll('.dup')[1]).steps.at(-1)).toMatchObject({ tag: 'div', nth: 3, id: '', cls: 'dup' })
+    })
+
+    it('says an element in a shadow root is in one, and stops at its root', () => {
+      const root = byId('host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<p><b id="deep">x</b></p>'
+      const value = facts(root.getElementById('deep'))
+      expect(value.shadow).toBe(true)
+      expect(value.steps.map((s) => s.tag)).toEqual(['p', 'b'])
+    })
+
+    it('cuts ids and classes, and gives up past its sibling bound', () => {
+      byId('save').setAttribute('id', 'x'.repeat(PICK_STRING_MAX + 20))
+      expect(facts(document.querySelector('button')).steps.at(-1)?.id).toHaveLength(PICK_STRING_MAX)
+      let previous: { localName: string; previousElementSibling: unknown } | null = null
+      for (let i = 0; i <= PICK_ANCHOR_SIBLINGS_MAX; i++) previous = { localName: 'p', previousElementSibling: previous }
+      const far = { localName: 'p', previousElementSibling: previous, parentElement: null, parentNode: null, getAttribute: () => null, isConnected: true }
+      expect(facts(far).complete).toBe(false)
+    })
+
+    it('is pinned read-only, by its exact source', () => {
+      expect(PICK_ANCHOR_FACTS.throwOnSideEffect).toBe(true)
+      expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_ANCHOR_FACTS.source)).toEqual([PICK_ANCHOR_FACTS])
+    })
+  })
+
+  describe('pickPath (owner UAT 2026-12-16, the in-page selected mark)', () => {
+    const path = (on: unknown) => compile(PICK_PATH).call(on) as number[] | null
+    /** The walk `pickPageMarkScript.ts` makes from the document element. */
+    const walk = (steps: number[]): Element | null => {
+      let el: Element | null = document.documentElement
+      for (const step of steps) {
+        const parent: ParentNode | null = step < 0 ? (el?.shadowRoot ?? null) : el
+        el = parent?.children[step < 0 ? -step - 1 : step] ?? null
+      }
+      return el
+    }
+
+    it('gives the child indexes from the document element down, which lead back to the element', () => {
+      expect(path(byId('save'))).toEqual([1, 0, 0, 1, 0])
+      expect(walk(path(byId('save'))!)).toBe(byId('save'))
+      expect(path(document.documentElement)).toEqual([])
+    })
+
+    it('marks a step into an open shadow root, and gives none for a closed one or a detached element', () => {
+      const root = byId('host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<i></i><p><b id="deep">x</b></p>'
+      const deep = root.getElementById('deep')!
+      expect(path(deep)!.slice(-2)).toEqual([-2, 0])
+      expect(walk(path(deep)!)).toBe(deep)
+      const closed = byId('closed-host').attachShadow({ mode: 'closed' })
+      closed.innerHTML = '<p>x</p>'
+      expect(path(closed.querySelector('p'))).toBeNull()
+      expect(path(document.createElement('div'))).toBeNull()
+    })
+
+    it('is pinned read-only, by its exact source', () => {
+      expect(PICK_PATH.throwOnSideEffect).toBe(true)
+      expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_PATH.source)).toEqual([PICK_PATH])
+    })
+  })
+
+  describe('pickSelection (#530 "Click and selection", plan T23)', () => {
+    const read = (on: unknown) => compile(PICK_SELECTION).call(on) as { text: string; rects: Array<{ x: number; y: number; w: number; h: number }> } | null
+    const rect = (x: number, w = 10) => ({ x, y: 2, width: w, height: 8 })
+    const docWith = (selection: unknown) => ({ nodeType: 9, getSelection: () => selection })
+    const selectionOf = (text: string, ranges: Array<Array<ReturnType<typeof rect>>>) => ({
+      isCollapsed: false,
+      rangeCount: ranges.length,
+      toString: () => text,
+      getRangeAt: (i: number) => ({ getClientRects: () => ranges[i] })
+    })
+
+    it('answers the selected text and its drawn line boxes, from the document or any node of it', () => {
+      const doc = docWith(selectionOf('Dark mode', [[rect(1), rect(5, 0)], [rect(20)]]))
+      expect(read(doc)).toEqual({ text: 'Dark mode', rects: [{ x: 1, y: 2, w: 10, h: 8 }, { x: 20, y: 2, w: 10, h: 8 }] })
+      expect(read({ nodeType: 1, ownerDocument: doc })).toEqual(read(doc))
+    })
+
+    it('answers null for no selection, a collapsed one, or one with no range', () => {
+      expect(read(docWith(null))).toBeNull()
+      expect(read(docWith({ ...selectionOf('x', [[rect(1)]]), isCollapsed: true }))).toBeNull()
+      expect(read(docWith({ ...selectionOf('x', []), rangeCount: 0 }))).toBeNull()
+    })
+
+    it('cuts the text and the line boxes in the page', () => {
+      const many = Array.from({ length: PICK_SELECTION_RECTS_MAX + 10 }, (_, i) => rect(i))
+      const value = read(docWith(selectionOf('x'.repeat(PICK_SELECTION_TEXT_MAX + 50), [many, many])))
+      expect(value?.text).toHaveLength(PICK_SELECTION_TEXT_MAX)
+      expect(value?.rects).toHaveLength(PICK_SELECTION_RECTS_MAX)
+    })
+
+    it('reads a real jsdom selection', () => {
+      const range = document.createRange()
+      range.selectNodeContents(byId('save'))
+      document.getSelection()?.removeAllRanges()
+      document.getSelection()?.addRange(range)
+      if (typeof Range.prototype.getClientRects !== 'function') Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+      expect(read(document)).toEqual({ text: 'Save', rects: [] })
+    })
+
+    it('is not pinned: CDP never runs it (the side-effect check rejects the Selection API); pickSelection.ts runs it in the isolated world', () => {
+      expect(CDP_PAGE_FUNCTIONS.filter((fn) => fn.source === PICK_SELECTION.source)).toEqual([])
     })
   })
 })

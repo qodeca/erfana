@@ -3,7 +3,8 @@
 /**
  * Built-in browser Select mode and send, renderer UI (spec 025; #509): the
  * pick row and its toggle, the Select menu over the page's still image, Esc,
- * the prompt dialog, the shell guard's banner in it, More's Open last
+ * the shared modal prompt dialog (#530 slice 6), the shell guard's toast
+ * after Explain, More's Open last
  * capture, and the still image under More and the address suggestions
  * (ADR 0011).
  *
@@ -56,16 +57,17 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await expect(pick.pickButton).not.toHaveAttribute('aria-disabled', 'true')
     await pick.pickButton.click()
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'true')
-    await expect(pick.statusItem('select')).toHaveText('Select mode · Esc to leave')
+    await expect(pick.label).toHaveText(/^Select mode · (.+ · )?Esc to leave$/)
     await shot(windowWithTestProject, 'pick-row-on')
 
     await pick.confirm('#save-label', 'span#save-label ')
-    await expect(pick.still).toBeVisible()
-    await expect(pick.chip).toContainText('span#save-label, ')
+    // Under the menu: the page's still image, or – in the menu layer (#530 D14) – the frozen page itself.
+    await pick.expectPageAreaUnderMenu()
+    await expect(pick.actions).toHaveAccessibleName(/^span#save-label, /)
     await expect(pick.action('Explain')).toBeFocused()
     await shot(windowWithTestProject, 'select-menu-over-still')
 
-    await windowWithTestProject.keyboard.press('Escape')
+    await pick.pressInMenu('Escape')
     await expect(pick.actions).toHaveCount(0, { timeout: WAIT_MS })
     await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'true')
@@ -73,7 +75,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('Ask… opens the dialog in place of the menu; More lists Open last capture, disabled before a send; Explain toward a non-agent opens the field-less guard dialog', async ({
+  test('Ask opens the dialog in place of the menu; Open last capture on the second row is disabled with its reason before a send; Explain toward a non-agent is the "Prompt not sent" toast, with no dialog', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -83,41 +85,49 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     const pick = new BrowserPickUi(panel, appWithTestProject)
     await loadPage(panel, browserServers.sites.static.url('/elements.html'))
 
-    await panel.tool('More').click()
-    const menu = panel.menu('More')
-    await expect(menu).toBeVisible()
-    await expect(menu.getByRole('menuitem', { name: /^Open last capture/ })).toHaveAttribute('aria-disabled', 'true')
-    await expect(menu).toContainText('Nothing sent from this browser tab yet')
-    await windowWithTestProject.keyboard.press('Escape')
-    await expect(menu).toHaveCount(0)
+    // Reached by the keyboard, it says why it waits (aria-disabled, its reason in the tooltip), and a press does nothing.
+    const lastCapture = panel.rowButton('Open last capture')
+    await expect(lastCapture).toHaveAttribute('aria-disabled', 'true')
+    await expect(lastCapture).toHaveAccessibleDescription(/Nothing sent from this browser tab yet$/)
+    await lastCapture.focus()
+    await expect(windowWithTestProject.getByRole('tooltip')).toContainText('Nothing sent from this browser tab yet')
+    // aria-disabled, not disabled: the press lands (force skips Playwright's enabled check) and opens nothing.
+    await lastCapture.click({ force: true })
+    await expect(ui.editorTabs).toHaveCount(1)
     await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
 
     await pick.pickButton.click()
     await pick.confirm('#save-label', 'span#save-label ')
-    await pick.action('Ask').click()
+    await pick.chooseAction('Ask')
     await expect(pick.dialog).toBeVisible()
     await expect(pick.actions).toHaveCount(0)
-    // Non-modal (plan D9): no aria-modal.
-    await expect(pick.dialog).not.toHaveAttribute('aria-modal')
+    // The shared modal prompt dialog (#530 slice 6): aria-modal, the action as its title, the element in its context box.
+    await expect(windowWithTestProject.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('aria-modal', 'true')
+    await expect(pick.dialogContext).toContainText('span#save-label')
     const field = pick.dialog.getByRole('textbox', { name: 'Your question' })
     await expect(field).toBeFocused()
     await pick.dialog.getByRole('button', { name: 'Send' }).click()
-    await expect(pick.dialog.getByRole('alert')).toHaveText('Type your question before sending.')
+    await expect(pick.dialog.locator('.erf-field__error')).toHaveText('Type an instruction first.')
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
     await shot(windowWithTestProject, 'select-dialog-empty')
     await pick.dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(pick.dialog).toHaveCount(0)
 
-    // The app's terminal (or none) runs no agent: main's guard refuses, and the field-less dialog says so (plan D31).
+    // The app's terminal (or none) runs no agent: main's guard refuses, and the "Prompt not sent" toast says so in
+    // slice 4's words (T1 a bare shell, T2 no terminal); no dialog opens and the menu stays (#530 slice 6).
     await pick.confirm('#save-label', 'span#save-label ')
-    await pick.action('Explain').click()
-    await expect(pick.dialog.getByRole('alert')).toContainText(/^No (agent is running|terminal)/, { timeout: WAIT_MS })
-    await expect(pick.dialog.getByRole('textbox')).toHaveCount(0)
+    await pick.chooseAction('Explain')
+    await expect(windowWithTestProject.getByRole('alert').filter({ hasText: 'Prompt not sent' })).toContainText(
+      /Terminal shows a shell with nothing running|No terminal is open/,
+      { timeout: WAIT_MS }
+    )
+    await expect(pick.dialog).toHaveCount(0)
     await shot(windowWithTestProject, 'select-guard')
-    await windowWithTestProject.keyboard.press('Escape')
-    await expect(pick.dialog).toHaveCount(0, { timeout: WAIT_MS })
+    await pick.pressInMenu('Escape')
+    await expect(pick.actions).toHaveCount(0, { timeout: WAIT_MS })
   })
 
-  test('More and the address suggestions open over the page\'s still image, which goes when they close', async ({
+  test('the Page width and Clear data dropdowns (over the page\'s still image, or the live page in the menu layer) and the address suggestions (over the still image) open, and the still image goes when they close', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -127,14 +137,22 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     const pick = new BrowserPickUi(panel, appWithTestProject)
     await loadPage(panel, browserServers.sites.static.url('/elements.html'))
 
-    await panel.tool('More').click()
-    await expect(panel.menu('More')).toBeVisible()
-    await expect(pick.still).toBeVisible()
-    await expect(panel.menu('More')).toHaveCSS('opacity', '1')
-    await shot(windowWithTestProject, 'more-over-still')
-    await windowWithTestProject.keyboard.press('Escape')
-    await expect(panel.menu('More')).toHaveCount(0)
-    await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
+    for (const [button, name] of [
+      [pick.widthButton, 'Page width'],
+      [panel.rowButton('Clear data'), 'Clear data']
+    ] as const) {
+      await button.click()
+      // Drawn in the menu layer where it crosses the live page, else in the window (#530 D14).
+      const menu = await panel.openMenu(name)
+      pick.follow(menu)
+      // Under the dropdown: the page's still image, or – in the menu layer (#530 D14) – the live page itself.
+      await pick.expectPageAreaUnderMenu()
+      await expect(menu).toHaveCSS('opacity', '1')
+      await shot(windowWithTestProject, `${await menu.getAttribute('aria-label')}-over-still`.replace(/\s+/g, '-').toLowerCase())
+      await pick.pressInMenu('Escape')
+      await expect(menu).toHaveCount(0)
+      await expect(pick.still).toHaveCount(0, { timeout: WAIT_MS })
+    }
 
     await panel.addressBar.click()
     await panel.addressBar.fill('how to pick an element')

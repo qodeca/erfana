@@ -36,7 +36,7 @@
 
 /* ---------- navigation row ---------- */
 
-/* The toolbar (#508): the navigation row and the pick row as one role="toolbar", stacked and never shrunk. */
+/* The toolbar (#508): the navigation row and the second row as one role="toolbar", stacked and never shrunk. */
 .erf-brw-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -53,6 +53,23 @@
   border-bottom: var(--border-width) solid var(--color-border-default);
   background: var(--color-bg-primary);
   user-select: none;
+  container: erf-brw-nav / inline-size;
+}
+
+/*
+ * A narrow tab (#530 removed the measured fold steps with More): the registrable domain must stay whole in the
+ * address (Security rule 2, issue #448), so below the design's narrow frame (#browser-narrow, 400px) row 1 hands the
+ * address back its outer margins and the badge keeps only its icon. The word is still the field's description and the
+ * badge's hover title. A container query cannot read a token, hence the literal width.
+ */
+@container erf-brw-nav (max-width: 380px) {
+  .erf-brw-address {
+    margin-inline: var(--space-2);
+  }
+
+  .erf-brw-address__badge-word {
+    display: none;
+  }
 }
 
 .erf-brw-tool {
@@ -96,28 +113,6 @@
   outline-offset: var(--space-1);
 }
 
-/*
- * Fold steps 3–7 (design § States › Tiers; NavigationRow, useNavFold): the
- * row lists the steps taken in `data-fold`. A folded part leaves the flow
- * and is hidden – not focusable, not in the accessibility tree – but stays
- * measurable, so the row knows the room it would give back.
- */
-.erf-brw-nav[data-fold~='3'] [data-fold-step='3'],
-.erf-brw-nav[data-fold~='4'] [data-fold-step='4'],
-.erf-brw-nav[data-fold~='6'] [data-fold-step='6'],
-.erf-brw-nav[data-fold~='7'] [data-fold-step='7'] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* Step 5: the address bar's margins shrink to --space-2. */
-.erf-brw-nav[data-fold~='5'] .erf-brw-address {
-  margin-inline: var(--space-2);
-}
-
 /* ---------- address bar (Origin field card, proposed) ---------- */
 
 .erf-brw-address {
@@ -139,11 +134,7 @@
   border-color: var(--color-gray-500);
 }
 
-/* The ring belongs to the text field, outward (Focus card). */
-.erf-brw-address:has(.erf-brw-address__input:focus-visible) {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
-}
+/* UAT U2 (owner, 2026-12-16): no focus ring on the address field – TODO card update. */
 
 .erf-brw-address--invalid {
   border-color: var(--color-error);
@@ -265,10 +256,8 @@
   border: var(--border-width-thick) solid transparent;
 }
 
-/* Page focus (key state Browse): the violet ring in the gutter outside the page. */
-.erf-brw-frame--focused {
-  border-color: var(--color-border-focus);
-}
+/* UAT U10 (owner, 2026-12-16): no page-focus ring – a violet frame means Select mode only.
+   TODO polish: Focus card entry + any test reading the focused frame. */
 
 .erf-brw-frame__view {
   width: 100%;

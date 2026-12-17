@@ -8,7 +8,6 @@
  * layout rules:
  *   src/renderer/src/components/Editor/MarkdownEditorPanel/components/MarkdownToolbar.css
  *   src/renderer/src/components/Editor/MermaidToolbar/MermaidToolbar.css
- *   src/renderer/src/components/Panels/TerminalPanel/components/TerminalToolbar.css
  *   src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css
  * This file owns the ROW only. The icon button and the toggle inside it are
  * the Buttons card's button.css, and are never restyled here – except their

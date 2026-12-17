@@ -37,6 +37,7 @@
  */
 
 import { expect, _electron as electron, type Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import type { ElectronApplication } from 'playwright'
@@ -95,7 +96,7 @@ async function withApp(
     }
   })
   try {
-    const window = await app.firstWindow()
+    const window = await appWindow(app)
     await window.waitForLoadState('domcontentloaded')
     await waitForTestId(window, TEST_IDS.ACTIVITY_BAR, { timeout: 15_000 })
     await body(window, app)

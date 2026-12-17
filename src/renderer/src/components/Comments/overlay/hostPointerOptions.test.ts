@@ -23,7 +23,7 @@ function parts(over: Partial<HostPointerParts> = {}): HostPointerParts {
     placements: [],
     file: null as unknown as HostPointerParts['file'],
     markOwner: 'marks-x',
-    selection: { read: () => null, readInView: () => null, hideButton: vi.fn() },
+    selection: { read: () => null, readInView: () => null },
     setMode: vi.fn(),
     modeButton: () => null,
     openThreads: vi.fn(),
@@ -39,7 +39,8 @@ describe('hostPointerOptions (#445)', () => {
     expect(o.onWindowEscape).toBe(p.onWindowEscape)
     expect(o.onMenu).toBe(p.onMenu)
     expect(o.onScroll).toBe(p.onScroll)
-    expect(o.onKeyMove).toBe(p.selection.hideButton)
+    // #530: no Comment chip, so a picker move has nothing of the selection's to hide.
+    expect(o).not.toHaveProperty('onKeyMove')
     expect(o.scrollerLabel).toBe('Preview')
   })
 
@@ -75,7 +76,7 @@ describe('hostPointerOptions (#445)', () => {
     const readInView = (() => ({
       target
     })) as unknown as HostPointerParts['selection']['readInView']
-    const o = hostPointerOptions(parts({ selection: { read, readInView, hideButton: vi.fn() } }))
+    const o = hostPointerOptions(parts({ selection: { read, readInView } }))
     expect(o.selectionRect()).toBe(rect)
     expect(o.selectionTarget()).toBe(target)
   })

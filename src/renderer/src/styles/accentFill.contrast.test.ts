@@ -62,6 +62,8 @@ const NO_TEXT: Record<string, string> = {
     'checkmark is a data-URI SVG stroked in brand black (#161312), not a CSS colour',
   'src/renderer/src/components/Settings/SettingsOverlay.css :: .settings-checkbox:checked:hover:not(:disabled)':
     'same checkbox, same SVG checkmark',
+  'src/renderer/src/styles/form.css :: .erf-checkbox:checked':
+    'adopted Form controls card checkbox (#530): the tick is the ::after border in --color-brand-black, not text',
   'src/renderer/src/components/DocumentImport/DocumentImportDialog.css :: .doc-import-progress-fill':
     'progress bar fill, no content',
   'src/renderer/src/components/Transcription/TranscriptionDialog.css :: .transcription-progress-fill':

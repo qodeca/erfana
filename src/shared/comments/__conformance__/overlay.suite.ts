@@ -202,12 +202,14 @@ export function runOverlaySuite(
         expect(d.picks()).toEqual([])
       })
 
-      caseIt('OVL-G-08 024-FR-004 a click that ends with a non-collapsed selection keeps it and picks nothing', () => {
+      // #530 "Click and selection": a click off selected words lets go of them (its press clears them in the browser) and
+      // outlines what it hit – it opens nothing.
+      caseIt('OVL-G-08 024-FR-004 #530 a click off a selection picks nothing and outlines what it hit', () => {
         d.selectText('second')
         expect(d.selectedText()).not.toBe('')
         d.click('inner')
         expect(d.picks()).toEqual([])
-        expect(d.selectedText()).not.toBe('')
+        expect(d.outlinedTarget()).toBe('inner')
       })
 
       caseIt('OVL-G-09 Shift+click picks like a click (v0.23.1)', () => {

@@ -11,7 +11,7 @@ A browser tab shows a web page, your dev server or a project HTML file inside Er
 
 - [Opening a browser tab](#opening-a-browser-tab)
 - [Address bar](#address-bar)
-- [Navigation and the More menu](#navigation-and-the-more-menu)
+- [Navigation and the page tools](#navigation-and-the-page-tools)
 - [Select mode and send](#select-mode-and-send)
 - [Page width presets](#page-width-presets)
 - [Permissions and sign-in](#permissions-and-sign-in)
@@ -40,31 +40,35 @@ Other kinds of address, such as `javascript:`, `chrome:` or a Windows path like 
 
 A local file shows as a `file://` address. Erfana serves it from your computer only, to that tab, and the page may load images, styles and scripts from its own folder and the folders below it. A file in a folder or with a name that starts with a dot is refused.
 
-## Navigation and the More menu
+## Navigation and the page tools
 
-**What it does:** **Back**, **Forward** and **Reload** work as in other browsers; **Reload** becomes **Stop loading** while a page loads. **More** holds **Zoom in**, **Zoom out**, **Find in page…**, **Open in system browser**, **DevTools**, **Clear browsing data…** and **Forget this project's browser data…**. **How to reach it:** the navigation row above the page.
+**What it does:** The toolbar has two rows of icon buttons; each button's name shows in a tooltip when you point at it or reach it with the keyboard. The first row holds **Back**, **Forward**, **Reload** and the address field. **Back**, **Forward** and **Reload** work as in other browsers; **Reload** becomes **Stop loading** while a page loads. The second row holds the page tools: **Select mode**, **Find in page**, **Page width**, **Open last capture**, **DevTools**, **Open in system browser**, and **Clear browsing data** with **Forget this project's browser data** under it. **Zoom out**, the zoom level and **Zoom in** sit at the right end of the row. **How to reach it:** the two rows above the page. In a narrow tab the second row puts the actions that do not fit under a **More actions** button; zoom always stays.
 
-Zoom steps from 25% to 500% and is kept per site in the project, as in Chrome. **Find in page…** highlights every match and moves with <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd>.
+There is no status bar under the page. Zoom steps from 25% to 500% and is kept per site in the project, as in Chrome; select the zoom level to reset it to 100%. **Find in page** highlights every match and moves with <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd>.
 
 ## Select mode and send
 
 **What it does:** Sends one element of the page to the agent in a terminal, with a screenshot and a context file. **How to reach it:** **Select mode** (the pointer-in-a-square icon) in the toolbar, or <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>. The same mode, with the same keys and words, is in the [Markdown preview](markdown-preview.md#comments) and the [HTML preview](html-preview.md#comments).
 
-1. Select **Select mode**. The element under the pointer gets a violet outline, and the status bar under the page reads **Select mode · Esc to leave**. The pointer stays the normal arrow.
-2. Select the element, right-click it, or press <kbd>Enter</kbd>. Erfana holds a still image of the page and opens the **Select menu** at the element; its header names the element and its size.
-3. Choose an action. **Explain** sends at once. **Ask…**, **Change…** and **Prompt…** open a box for your instruction first; **Send** (or <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>) sends it, **Cancel** or <kbd>Esc</kbd> closes it.
+1. Select **Select mode**, the first button of the second row. A solid violet frame goes round the page, and a violet label at the top of the page reads **Select mode · Esc to leave**, with the outlined element's tag and size in the middle. The element under the pointer gets a violet outline. The pointer stays the normal arrow.
+2. Select the element, right-click it, or press <kbd>Enter</kbd>. Selecting an element in Select mode never follows a link. Erfana opens the **Select menu** at the element, over the page, which stays on screen but is paused. The menu holds only actions: **Add comment** (on a project file only, see below), then **Explain**, **Ask**, **Change** and **Prompt**.
+3. Choose an action. **Explain** sends at once. **Ask**, **Change** and **Prompt** open a dialog in the middle of the window. It shows a picture of the element, its name, the page, and the terminal the prompt goes to, above a field for your words. **Send** (or <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>) sends it, **Cancel** or <kbd>Esc</kbd> closes it. What you typed is kept for that action until you send.
 
-After a send, nothing new appears on the page: a screen reader hears **Sent** and the action and terminal names, and Select mode stays on for the next element. **More > Open last capture** opens the context file of the tab's last send. <kbd>Esc</kbd> closes the menu or the box first; pressed again on the page, it leaves Select mode, as does the **Select mode** button. While Select mode is on, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> opens the Select menu instead of turning the mode off.
+Every prompt is pasted into the terminal and sent with <kbd>Enter</kbd>. After a send, nothing new appears on the page: a screen reader hears **Sent** and the action and terminal names, and Select mode stays on for the next element. **Open last capture** in the second row opens the context file of the tab's last send. <kbd>Esc</kbd> closes the menu or the dialog first; pressed again on the page, it leaves Select mode, as do the **Select mode** button, leaving the tab and loading another page. While Select mode is on, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> opens the Select menu instead of turning the mode off.
 
-**With the keyboard only.** With nothing outlined, <kbd>↓</kbd> or <kbd>↑</kbd> outlines the element that has focus in the page, or else the first element in view; then <kbd>↑</kbd> moves the outline to the parent element and <kbd>↓</kbd> back. A screen reader hears each element the keys move to. <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, the Menu key or a second <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> opens the Select menu for it. Inside the open menu the arrow keys move between its items.
+**Text on the page.** In Select mode a drag selects text and opens nothing. Selecting a point inside the highlighted text opens the Select menu for it; selecting outside it clears the highlight and outlines the element.
 
-Starting Select mode keeps hover content open, whether you start it with the button or with <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>: a menu or tooltip the pointer is over stays shown, so you can hover it open and select the item. While the Select menu or the box is open, the page is paused so it cannot change under you; it runs again when you send or cancel.
+**Add comment on a project file.** On a `file://` page from your project, the Select menu starts with **Add comment**, and the comment is saved into that HTML file, as in the [HTML preview](html-preview.md#comments). When the element is not in the file as written – a script built it – **Add comment** is greyed out. On any other page the menu starts with **Explain**.
 
-**Which terminal.** The prompt goes to the terminal you used last. With no terminal open, Erfana says so and sends nothing. When no agent seems to run there, Erfana stops before sending and says so; when it sees another program or cannot tell, it asks whether to **Send anyway**. The check looks only at which program runs in front in the terminal: any program that is not a shell counts as an agent, even a dev server, and Erfana does not notice an agent that is busy or waiting on a permission question – select the terminal where your agent waits for input before you send.
+**With the keyboard only.** With nothing outlined, <kbd>↓</kbd> or <kbd>↑</kbd> outlines the element that has focus in the page, or else the first element in view. Then <kbd>↑</kbd> moves the outline to the parent element and <kbd>↓</kbd> back, and <kbd>←</kbd> and <kbd>→</kbd> move it to the previous and next sibling. A screen reader hears each element the keys move to. <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, the Menu key or a second <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> opens the Select menu for it. Inside the open menu the arrow keys move between its items. <kbd>Tab</kbd> takes focus out of the page to the next part of the window.
 
-**Status bar.** The bar under the page shows, from left to right, the Select mode label (it follows where focus is, for example **Esc closes the menu** while the menu is open), short notes, the outlined element, **Page paused** while the page is held, waiting site requests, the page width preset with its scale and **Width only**, the zoom when it is not 100% – select it to reset – and **Pop-up blocked** – select it to go to the pop-up row. In a narrow tab the bar first shortens the outlined element's classes, then drops **Width only**, the scale, the zoom, the preset and the waiting requests, in that order; it never cuts a word, and the Select mode label, errors, **Page paused** and **Capturing…** always stay. <kbd>F6</kbd> reaches the bar's buttons after the page.
+Starting Select mode keeps hover content open, whether you start it with the button or with <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>: a menu or tooltip the pointer is over stays shown, so you can hover it open and select the item. While the Select menu or the dialog is open, the page is paused so it cannot change under you; it runs again when you send or cancel.
 
-The **Page width** button in the toolbar sets the page to **Phone width (390px)**, **Phone landscape (844px)**, **Tablet width (768px)**, **Tablet landscape (1024px)** or **Full width**, so you can select in that layout. Phone and Tablet copy Chrome's device mode – see [Page width presets](#page-width-presets).
+**The violet label.** It shows only in Select mode and follows where you are: **Esc closes the menu** while the menu is open, a short note such as **the page moved – click again** for 4 seconds, and **Select mode · click the page to continue** while focus is in another panel. A dialog hides it. In a narrow tab it first drops the element's classes and id; it never cuts a word and always keeps **Esc to leave**. Outside Select mode there is no label: the page width shows on the **Page width** button, the zoom on its own control, and pop-ups and site requests in their rows above the page.
+
+**Which terminal.** The prompt goes to the terminal you used last. Erfana stops only when that terminal shows a bare shell – such as zsh, bash or fish with nothing running – because the shell would run your prompt as commands. Then nothing is pasted, and a message in the bottom-left corner says **Prompt not sent** and how to start your agent. With no terminal open, the message says so and offers to open one. Any running program gets the prompt: Claude Code, Qwen Code, Codex or anything else, including a program that runs your agent inside tmux, ssh or sudo, where Erfana cannot see what runs. In a prompt dialog, the line that says where **Send** goes shows a warning while such a program is in front – tmux, ssh, sudo, a container shell such as `docker exec`, and similar – so check your agent is there before you send. Erfana does not notice an agent that is busy or waiting on a permission question – select the terminal where your agent waits for input before you send. If the prompt reached the terminal but <kbd>Enter</kbd> did not, the message says **Prompt pasted, not sent**: press <kbd>Enter</kbd> in the terminal yourself.
+
+The **Page width** button in the second row sets the page to **Phone width (390px)**, **Phone landscape (844px)**, **Tablet width (768px)**, **Tablet landscape (1024px)** or **Full width**, so you can select in that layout. Phone and Tablet copy Chrome's device mode – see [Page width presets](#page-width-presets).
 
 The text of a page goes to the agent as data, inside a fenced block, never as part of your instruction. A page can still carry hidden instructions – see [browser data handling](browser-data-handling.md#risks).
 
@@ -87,7 +91,7 @@ Switching between Phone width and Phone landscape, or between the two Tablet pre
 
 New tabs and pop-ups opened from the page start at **Full width**, and presets are not kept when you restart Erfana.
 
-**Fit to the panel.** When the panel is smaller than the device, Erfana draws the whole device smaller to fit and shows the scale in percent next to the preset. The page still sees the full device size. Resizing the panel changes only the scale and does not reload the page.
+**Fit to the panel.** When the panel is smaller than the device, Erfana draws the whole device smaller to fit, and the **Page width** button's tooltip shows the scale in percent. The page still sees the full device size. Resizing the panel changes only the scale and does not reload the page.
 
 **Full width** removes the emulation, goes back to Erfana's normal browser identity and reloads once. A site that sent the phone to a mobile address (for example one starting with `m.`) keeps you there – open the desktop address yourself.
 
@@ -112,7 +116,7 @@ New tabs and pop-ups opened from the page start at **Full width**, and presets a
 
 **DevTools device mode.** If you turn on DevTools device mode with a different device, the context file records the preset as `none`. The same device turned in DevTools is recorded as its other preset – iPhone 12 Pro turned sideways at Phone width records **Phone landscape**. When you close DevTools, Erfana sets its preset again.
 
-**Width only.** If Erfana cannot start device mode, the page is shown at the preset's width only, scaled to the panel as before, and the status bar shows **Width only**. The note clears at the next page load once device mode works. If the debugger connection was lost, it stays for the life of the tab; open a new tab to get device mode back.
+**Width only.** If Erfana cannot start device mode, the page is shown at the preset's width only, scaled to the panel as before, and the **Page width** button's tooltip shows **Width only**. The note clears at the next page load once device mode works. If the debugger connection was lost, it stays for the life of the tab; open a new tab to get device mode back.
 
 ## Permissions and sign-in
 
@@ -143,7 +147,7 @@ If the keyring changes and stored cookies can no longer be read, the tab says on
 
 ## Clear and forget browsing data
 
-**What it does:** **Clear browsing data…** opens a dialog with five kinds of data for this project: **Cookies and other site data**, **Cached files**, **Site permissions, certificate exceptions and pop-up exceptions**, **Saved sign-in credentials** and **Captures**. **Clear** removes the ticked kinds and reloads this project's browser tabs; kinds you did not tick are left alone. **Forget this project's browser data…** closes the project's browser tabs and deletes the `.erfana/browser` folder and the project's cookies, storage and cache in Erfana's data folder (see [Browser data handling](./browser-data-handling.md#where-data-goes)), after you confirm with **Forget browser data**; the button reads **Forgetting…** until it is done. **How to reach it:** **More** in the navigation row.
+**What it does:** **Clear browsing data** opens a dialog with five kinds of data for this project: **Cookies and other site data**, **Cached files**, **Site permissions, certificate exceptions and pop-up exceptions**, **Saved sign-in credentials** and **Captures**. **Clear** removes the ticked kinds and reloads this project's browser tabs; kinds you did not tick are left alone. **Forget this project's browser data** closes the project's browser tabs and deletes the `.erfana/browser` folder and the project's cookies, storage and cache in Erfana's data folder (see [Browser data handling](./browser-data-handling.md#where-data-goes)), after you confirm with **Forget browser data**; the button reads **Forgetting…** until it is done. **How to reach it:** **Clear browsing data** (the eraser) in the second row.
 
 ## Keyboard shortcuts
 
@@ -160,6 +164,7 @@ These work while a browser tab is active, including while the page has focus.
 | Select mode on or off; the Select menu for the outlined element | <kbd>⌘E</kbd> | <kbd>Ctrl+E</kbd> |
 | In Select mode: the Select menu | <kbd>Enter</kbd>, <kbd>⇧F10</kbd> | <kbd>Enter</kbd>, <kbd>Shift+F10</kbd> or the Menu key |
 | In Select mode, before the menu: parent element; back | <kbd>↑</kbd>; <kbd>↓</kbd> | <kbd>↑</kbd>; <kbd>↓</kbd> |
+| In Select mode, before the menu: previous and next sibling | <kbd>←</kbd>, <kbd>→</kbd> | <kbd>←</kbd>, <kbd>→</kbd> |
 | Find in page | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
 | Zoom in, out, reset | <kbd>⌘+</kbd>, <kbd>⌘-</kbd>, <kbd>⌘0</kbd> | <kbd>Ctrl++</kbd>, <kbd>Ctrl+-</kbd>, <kbd>Ctrl+0</kbd> |
 | DevTools | <kbd>F12</kbd> | <kbd>F12</kbd> |

@@ -3,7 +3,8 @@
 /**
  * The built-in browser's renderer UI (spec 025, commits 17–18): the New
  * browser tab tool, the browser editor tabs, the navigation row, the address
- * bar and its chips, the strip rows, the find row, More, the page menu, the
+ * bar, the second toolbar row (every page action, its "…" menu when narrow and
+ * the zoom trio, #530), the strip rows, the find row, the page menu, the
  * Erfana pages and the page area – driven the way a user drives them, through
  * Erfana's DOM. Controls are found by role and accessible name; the panel,
  * the page placeholder and the editor tab by `BROWSER_TEST_IDS`.
@@ -22,6 +23,7 @@ import { expect, type ElectronApplication, type Locator, type Page } from '@play
 import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { BrowserTabPage } from './browser-tab.page'
 import { BrowserPagePage, testHook, type HookTab } from './browser-page.page'
+import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
 
 const UI_WAIT_MS = 15_000
 
@@ -135,9 +137,27 @@ export class BrowserPanelUi {
     if (clickGuardUntil >= now) await testHook(this.tabs.app, 'clock', 'advance', clickGuardUntil - now + 1)
   }
 
-  /** The status bar under the page (#508): it holds the zoom and pop-up blocked buttons the address chips used to. */
-  get statusBar(): Locator {
-    return this.root.getByTestId(BROWSER_TEST_IDS.STATUS_BAR)
+  /**
+   * The toolbar's second row (#530 slice 10): Select mode, Find, Page width ▾, Open last capture, DevTools, Open in
+   * system browser, Clear data ▾ and the zoom trio pinned at its end. There is no status bar and no More.
+   */
+  get rowTwo(): Locator {
+    return this.root.getByTestId(BROWSER_TEST_IDS.PICK_ROW)
+  }
+
+  /** A button on the second row, by its exact accessible name. */
+  rowButton(name: string): Locator {
+    return this.rowTwo.getByRole('button', { name, exact: true })
+  }
+
+  /** The second row's "…" button: shown only when the row is too narrow for every action (Toolbar overflow card). */
+  get overflowButton(): Locator {
+    return this.rowTwo.getByRole('button', { name: 'More actions', exact: true })
+  }
+
+  /** The zoom percent on the second row: shows the zoom and resets it to 100% (#530; disabled at 100%). */
+  get zoomPercent(): Locator {
+    return this.rowTwo.getByRole('button', { name: /% zoom, reset to 100%$/ })
   }
 
   /** The find row and its field. */
@@ -154,7 +174,7 @@ export class BrowserPanelUi {
     return this.findRow.locator('.erf-brw-find__count')
   }
 
-  /** A toolbar control anywhere on the navigation row (More and Open in system browser sit outside the group). */
+  /** A toolbar control anywhere in the tab's toolbar, by its exact name (row 1 or row 2). */
   tool(name: string): Locator {
     return this.root.getByRole('button', { name, exact: true })
   }
@@ -164,15 +184,105 @@ export class BrowserPanelUi {
     return this.root.getByRole('heading', { level: 2 })
   }
 
-  /** A menu drawn by Erfana (portal: outside the panel), by its accessible name. */
-  menu(name: string): Locator {
-    return this.window.getByRole('menu', { name, exact: true })
+  /**
+   * A menu drawn by Erfana, by its accessible name: outside the panel – in the window's menu layer where it runs
+   * (#530 D14: the tab's menus and toolbar dropdowns open over its live page, so the layer draws them), else the
+   * window's portal root.
+   */
+  menu(name: string | RegExp): Locator {
+    return this.menuIn(layerMenuPage(this.tabs.app) ?? this.window, name)
   }
 
-  /** Open **More** and choose `item`. */
-  async chooseMore(item: string | RegExp): Promise<void> {
-    await this.tool('More').click()
-    await this.menu('More').getByRole('menuitem', { name: item }).click()
+  private menuIn(page: Page, name: string | RegExp): Locator {
+    return page.getByRole('menu', typeof name === 'string' ? { name, exact: true } : { name })
+  }
+
+  /**
+   * Wait until the menu `name` is shown and answer it where it is drawn. Where the menu layer runs, a menu goes there
+   * only when it crosses the live page; one that fits above it (a strip row can push the page down) is drawn in the
+   * window's DOM (`ContextMenu.tsx`, the `dom` route) – so both are looked in.
+   *
+   * @param name - The menu's accessible name
+   * @returns The shown menu, on the page that draws it
+   */
+  async openMenu(name: string | RegExp): Promise<Locator> {
+    const layer = layerMenuPage(this.tabs.app)
+    const pages = layer === null ? [this.window] : [layer, this.window]
+    let found: Locator | null = null
+    await expect
+      .poll(
+        async () => {
+          for (const page of pages) {
+            const menu = this.menuIn(page, name)
+            if (await menu.isVisible()) {
+              found = menu
+              return true
+            }
+          }
+          return false
+        },
+        { timeout: UI_WAIT_MS, message: `the menu ${String(name)} is shown` }
+      )
+      .toBe(true)
+    return found!
+  }
+
+  /**
+   * The box of an open {@link menu} in the app window's CSS px, or `null` while none is drawn: in the menu layer the
+   * box inside the layer page offset by the layer view's place in the window (#530 D14), else the box in the window.
+   *
+   * @param menu - A {@link menu} locator
+   */
+  async menuBoxInWindow(menu: Locator): Promise<{ x: number; y: number; width: number; height: number } | null> {
+    const inPage = await menu.boundingBox()
+    if (inPage === null || menu.page() !== layerMenuPage(this.tabs.app)) return inPage
+    return new MenuLayerPage(this.tabs.app).inWindow(inPage)
+  }
+
+  /**
+   * Wait until a press on an open {@link menu} counts: in the menu layer, until its pointer guard ended (QG SEC-6 –
+   * a press inside it is dropped); at once without the layer.
+   */
+  async waitOutMenuGuard(): Promise<void> {
+    if (layerMenuPage(this.tabs.app) !== null) await new MenuLayerPage(this.tabs.app).waitOutPointerGuard()
+  }
+
+  /**
+   * Choose `item` of an open {@link menu} by pointer, as a user does. In the menu layer the layer's pointer guard
+   * is passed first and the press is checked to have counted (`MenuLayerPage.chooseItem`); else a plain click.
+   *
+   * @param item - The item, located inside {@link menu}
+   */
+  async chooseMenuItem(item: Locator): Promise<void> {
+    // Decided by where the item is drawn: a menu that does not cross the page stays in the window's DOM.
+    if (item.page() !== layerMenuPage(this.tabs.app)) await item.click()
+    else await new MenuLayerPage(this.tabs.app).chooseItem(item, item.toString())
+  }
+
+  /**
+   * Run the second row's action `name` the way a user can at the current width: its button when it is on the row,
+   * otherwise the same item in the row's "…" menu (Toolbar overflow card).
+   */
+  async runAction(name: string): Promise<void> {
+    const button = this.rowButton(name)
+    if (await button.isVisible()) {
+      await button.click()
+      return
+    }
+    await this.overflowButton.click()
+    await this.chooseMenuItem(this.menu('Page tools').getByRole('menuitem', { name, exact: true }))
+  }
+
+  /** Open the **Clear data** dropdown (or the "…" menu, when the row is narrow) and choose `item`. */
+  async chooseClearData(item: string): Promise<void> {
+    const button = this.rowButton('Clear data')
+    if (await button.isVisible()) {
+      await button.click()
+      await this.chooseMenuItem((await this.openMenu('Clear data')).getByRole('menuitem', { name: item, exact: true }))
+      return
+    }
+    await this.overflowButton.click()
+    await this.chooseMenuItem((await this.openMenu('Page tools')).getByRole('menuitem', { name: item, exact: true }))
   }
 
   /** Type `text` into the address bar and press Enter. */

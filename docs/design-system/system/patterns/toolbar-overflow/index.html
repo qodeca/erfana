@@ -492,9 +492,8 @@ exempt from contrast (SC 1.4.3) – the Menu card's rule.</p>
 <p class="ds-muted">Every panel toolbar. Found in <code>src/renderer</code> on this card's date. The shared component is
 <code>components/ToolbarOverflow/ToolbarOverflow.tsx</code>; the first three rows below ship it (#451):</p>
 <ul class="ds-muted">
-  <li>The terminal header – <code>TerminalPanel.tsx</code>. (<code>TerminalToolbar.tsx</code> holds an older copy of
-    the same buttons, without Capture photo and Maximize; it is exported but not rendered – inferred from its
-    imports.)</li>
+  <li>The terminal header – <code>TerminalPanel.tsx</code>. (An older, unrendered copy of the same buttons,
+    <code>TerminalToolbar.tsx</code>, was removed in #530.)</li>
   <li>The project header and the project row – <code>ProjectPanel.tsx</code>, <code>ProjectTree.tsx</code>.</li>
   <li>The Markdown, Mermaid and image viewer toolbars and the HTML preview band's bar – the
     <a href="../../components/toolbar/index.html">Toolbar</a> card lists them. The image viewer scrolls instead (#73,
@@ -566,6 +565,21 @@ the view modes and the diagram directions are radio items in the menu.</p>
       <td>The comment tools stay in the row at every width. They are a component of their own – two stateful buttons
         with a count, a busy label and a drawer – not one action a menu item can stand for, so the buttons around them
         move instead. The live status region and the modified dot also stay, but they are not actions.</td>
+    </tr>
+    <tr>
+      <td><code>PickRow.tsx</code></td>
+      <td>Rule 4 – nothing is pinned</td>
+      <td>The built-in browser's second row pins the zoom trio (<code>−</code>, the percent, <code>+</code>) at its end at
+        every width (#530, owner UAT D8). The percent is the only place the page's zoom is shown now that the status bar
+        is gone, so it never moves into “…”; the three are one group whose percent resets the zoom.</td>
+    </tr>
+    <tr>
+      <td><code>PickRow.tsx</code></td>
+      <td>Rule 2 – … sits at the inline end of the row</td>
+      <td>On that row “…” follows the last action that is still on the row – before the flexible gap and the pinned zoom
+        trio, not after them (#530, design frame <code>#browser-narrow</code>), so the actions it holds read as the
+        continuation of the row and zoom keeps its place at the end. Its menu still opens under “…” with its inline-end
+        edge on the button's.</td>
     </tr>
   </tbody>
 </table>

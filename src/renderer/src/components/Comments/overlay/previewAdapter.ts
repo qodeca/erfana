@@ -66,7 +66,7 @@ export interface PreviewCommentAdapter {
   renderedOf?(placement: ThreadPlacement): HTMLElement | null
   /** Open every closed section hiding `target` (I-6). Absent: the preview folds nothing. */
   openFolds?(target: HTMLElement): void
-  /** The rendered text column (C-18: a docked window sits in the margin beside it); `null` when unmounted. */
+  /** The rendered text column; `null` when unmounted. */
   root?(): HTMLElement | null
 }
 

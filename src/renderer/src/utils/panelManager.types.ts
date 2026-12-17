@@ -5,6 +5,8 @@
  * Enables dependency injection and testability for panelUtils
  */
 
+import type { SendPromptResponse } from '../../../shared/ipc/terminal-schema'
+
 /**
  * Interface for panel management operations
  * Abstracts the activity bar store's panel control
@@ -38,17 +40,20 @@ export interface ITerminalManager {
   sendToTerminal(content: string, autoExecute?: boolean): Promise<boolean>
 
   /**
-   * Send text to a named terminal, whether or not it is the active one: the
-   * text is stripped of control characters except line breaks, sent as one
-   * bracketed paste, then submitted with Enter unless `options.submit` is false.
-   * Optional so managers that predate it still type-check; a send that names a
-   * terminal fails when it is missing.
+   * Type a prompt into a named terminal, whether or not it is the active one,
+   * through main's guarded `terminal:sendPrompt` (#530 slice 4): a bare shell
+   * or no terminal refuses with nothing written; otherwise one bracketed paste,
+   * then Enter unless `options.submit` is false. Optional so managers that
+   * predate it still type-check; a prompt send fails when it is missing.
    * @param terminalId - The terminal to type into
    * @param content - Text to send
    * @param options - `submit: false` pastes without pressing Enter (default true)
-   * @returns Promise resolving to success status
+   * @returns How main's send ended
    */
-  sendToTerminalId?(terminalId: string, content: string, options?: { submit?: boolean }): Promise<boolean>
+  sendToTerminalId?(terminalId: string, content: string, options?: { submit?: boolean }): Promise<SendPromptResponse>
+
+  /** The active terminal's id, or null; a prompt to the active terminal goes through {@link sendToTerminalId}. */
+  getActiveTerminalId?(): string | null
 
   /**
    * Wait for terminal to become ready using events (not polling)

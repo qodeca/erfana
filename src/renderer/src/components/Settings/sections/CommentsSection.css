@@ -21,6 +21,6 @@
   padding: var(--space-6) 0;
 }
 
-.erf-comment-settings__fields .erf-comment-field + .erf-comment-field {
+.erf-comment-settings__fields .erf-field + .erf-field {
   margin-block-start: 0;
 }

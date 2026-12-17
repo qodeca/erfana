@@ -13,13 +13,15 @@
  *
  * Both render the band's `erf-band__tool` / `erf-band__separator` classes, so
  * every rule for their look stays in `PreviewChromeBand.css` and the
- * permission-band card.
+ * permission-band card. Their descriptions are app tooltips (`data-tip`,
+ * #530), drawn by the band, never a native `title`.
  *
  * @module HtmlPreviewPanel/components/PreviewToolbarTools
  * @see docs/design-system/system/components/permission-band/index.html - status="decided"
  */
 import { AppWindow, ExternalLink, FileDown, Search } from 'lucide-react'
 import { formatShortcut } from '../../../../utils/shortcutLabel'
+import { tooltipFor } from '../../../Tooltip/tooltipProps'
 
 /** Props for {@link PreviewFindTool}. */
 export interface PreviewFindToolProps {
@@ -59,7 +61,7 @@ export function PreviewFindTool({ onFind }: PreviewFindToolProps): React.JSX.Ele
       type="button"
       className="erf-band__tool"
       aria-label="Find"
-      title={`Find (${formatShortcut('F', { mod: true })})`}
+      {...tooltipFor(`Find (${formatShortcut('F', { mod: true })})`, 'Find')}
       data-testid="preview-band-find"
       onClick={onFind}
     >
@@ -128,7 +130,7 @@ function PreviewOpenInBrowserTool({
       type="button"
       className="erf-band__tool"
       aria-label="Open in default browser"
-      title="Open in default browser"
+      {...tooltipFor('Open in default browser', 'Open in default browser')}
       aria-disabled={busy ? 'true' : undefined}
       data-testid="preview-band-open-in-browser"
       onClick={() => {
@@ -162,7 +164,7 @@ function PreviewOpenInBrowserTabTool({
       type="button"
       className="erf-band__tool"
       aria-label={label}
-      title={label}
+      {...tooltipFor(label, label)}
       data-testid="preview-band-open-in-browser-tab"
       onClick={onOpen}
     >
@@ -227,7 +229,7 @@ export function PreviewToolbarTools({
           type="button"
           className="erf-band__tool"
           aria-label="Export to PDF"
-          title="Export to PDF"
+          {...tooltipFor('Export to PDF', 'Export to PDF')}
           data-testid="preview-band-export-pdf"
           /* deviates: docs/design-system/system/components/permission-band/index.html — the card
              makes a tool that cannot act aria-disabled; Export still takes disabled,

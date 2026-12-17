@@ -65,16 +65,17 @@ describe('electron.vite.design-tokens (the build-time resolution)', () => {
     expect(mainDesignTokenDefines()).toEqual({
       __ERFANA_ACCENT_PRIMARY__: JSON.stringify(tokenHex(OUTLINE_TOKEN).toLowerCase()),
       __ERFANA_OUTLINE_LINE__: JSON.stringify(tokenHex('--color-brand-violet-active').toLowerCase()),
-      __ERFANA_OUTLINE_FILL__: JSON.stringify('#33a0a8ff')
+      __ERFANA_OUTLINE_FILL__: JSON.stringify('#33a0a8ff'),
+      __ERFANA_BUBBLE_INK__: JSON.stringify(tokenHex('--color-brand-black').toLowerCase())
     })
     expect(tokenHex('--color-brand-violet-muted')).toBe('rgba(160, 168, 255, 0.2)')
     expect(__ERFANA_OUTLINE_LINE__).toBe(tokenHex('--color-brand-violet-active').toLowerCase())
     expect(__ERFANA_OUTLINE_FILL__).toBe('#33a0a8ff')
     expect(
       mainDesignTokenDefines(
-        ':root { --color-brand-x: #010203; --color-accent-primary: var(--color-brand-x); --color-brand-violet-active: #0A0B0C; --color-brand-violet-muted: rgba(1, 2, 3, 0.5); }'
+        ':root { --color-brand-x: #010203; --color-accent-primary: var(--color-brand-x); --color-brand-violet-active: #0A0B0C; --color-brand-violet-muted: rgba(1, 2, 3, 0.5); --color-brand-black: #161312; }'
       )
-    ).toEqual({ __ERFANA_ACCENT_PRIMARY__: '"#010203"', __ERFANA_OUTLINE_LINE__: '"#0a0b0c"', __ERFANA_OUTLINE_FILL__: '"#80010203"' })
+    ).toEqual({ __ERFANA_ACCENT_PRIMARY__: '"#010203"', __ERFANA_OUTLINE_LINE__: '"#0a0b0c"', __ERFANA_OUTLINE_FILL__: '"#80010203"', __ERFANA_BUBBLE_INK__: '"#161312"' })
     // Without either token the build fails rather than inline a colour it cannot draw.
     expect(() => mainDesignTokenDefines(':root { --color-accent-primary: #010203; --color-brand-violet-muted: rgba(1, 2, 3, 0.5); }')).toThrow(
       /--color-brand-violet-active is not declared/

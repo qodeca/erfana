@@ -17,6 +17,7 @@
  */
 
 import { test, expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import * as path from 'path'
 import type { Api } from '../src/preload/index'
 import * as fs from 'fs'
@@ -106,7 +107,7 @@ test.describe('Audio transcription', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
 

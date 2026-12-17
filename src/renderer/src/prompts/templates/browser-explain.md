@@ -2,27 +2,33 @@
 id: browser-explain
 area: browser
 name: Explain
-icon: maximize2
+icon: lightbulb
 targetPanel: terminal
 autoExecute: true
-order: 0
+order: 1
 enabled: true
 mutatesDocument: false
 browserCapture: true
 ---
 <context>
-Context file: {{contextRef}}
-Screenshot: {{screenshotRef}}
-{{#if cropRef}}Element crop: {{cropRef}}
-{{/if}}</context>
+The user picked an element on a web page in Erfana's built-in browser.
+Screenshot of the visible page, with the picked element outlined in violet: {{screenshotRef}}
+{{#if cropRef}}Close-up crop of the element: {{cropRef}}
+{{/if}}Context file (element facts, styles, page logs): {{contextRef}}
+</context>
+{{#if browserWhere}}
+<where_to_look>
+{{browserWhere}}
+</where_to_look>
+{{/if}}
 
 <task>
 Explain the element the user picked on this web page: what it is, what it does and how it fits into the page. Do NOT edit any file.
 </task>
 
 <instructions>
-- Read the context file first: it describes the picked element, the page and the capture, and may name the project file that renders the element
-- Use the screenshot to see the element in place (it is outlined) and the crop to see it up close
+- Start from the page URL and the element in <where_to_look>; the context file has the full facts and may name the project file that renders the element
+- Open the screenshot to see the element in place (outlined in violet) and the crop to see it up close
 - If a file in this project renders the element, name it
 </instructions>
 

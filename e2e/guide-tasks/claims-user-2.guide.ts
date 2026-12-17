@@ -11,6 +11,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { _electron as electron } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from '../fixtures/appWindow'
 import { stubDialog } from 'electron-playwright-helpers'
 import { test, expect } from '../fixtures'
 import { appLogsDir, buildAppEnv, closeAppAndWait, E2E_CHROMIUM_ARGS } from '../fixtures/isolation'
@@ -170,7 +171,7 @@ test.describe('Guide claims: files Erfana keeps – project lock', () => {
       env: buildAppEnv({ homeDir })
     })
     try {
-      const windowB = await appB.firstWindow()
+      const windowB = await appWindow(appB)
       await stubDialog(appB, 'showOpenDialog', { filePaths: [testProject.path], canceled: false })
       const openProject = windowB
         .getByRole('button', { name: 'Open project', exact: true })

@@ -152,6 +152,12 @@
   margin-inline-start: var(--space-4);
 }
 
+/* The Select mode toggle is the band's first tool (#530 UAT 7, the same place
+   as row 2's first icon in the browser): the group gap after it. */
+.erf-band .erf-band__tool.erf-band__tool--select-lead {
+  margin-inline-end: var(--space-4);
+}
+
 /* The Comments list: the icon and the open count (C-15), so wider than a
    32px tool - the count is the information (card Exceptions). Same height,
    colours and inset ring as every band tool; the band's sans text. */

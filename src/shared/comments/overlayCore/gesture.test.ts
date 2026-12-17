@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
-import { SELECT_DRAG_MIN_PX, classifyGesture, selectsOutsideMode, type GesturePoint } from './gesture'
+import { SELECT_DRAG_MIN_PX, classifyGesture, selectModeClick, selectsOutsideMode, type GesturePoint } from './gesture'
 
 const ORIGIN = { x: 100, y: 100 }
 
@@ -61,5 +61,32 @@ describe('selectsOutsideMode (differences table D-10)', () => {
 
   it('a coordinate that is not a number makes no distance', () => {
     expect(selectsOutsideMode({ down: at(Number.NaN), up: at(50), clicks: 1 })).toBe(false)
+  })
+})
+
+describe('selectModeClick (#530 "Click and selection")', () => {
+  const at = { x: 10, y: 10 }
+  const base = { down: at, up: at, selectionCollapsed: true, selectedAtPress: false, pressedOnSelection: false }
+
+  it('a drag selects and opens nothing, with or without words selected before', () => {
+    expect(selectModeClick({ ...base, up: { x: 14, y: 10 } })).toBe('select')
+    expect(selectModeClick({ ...base, up: { x: 14, y: 10 }, selectedAtPress: true, pressedOnSelection: true })).toBe('select')
+  })
+
+  it('a click with nothing selected opens the menu for the element', () => {
+    expect(selectModeClick(base)).toBe('menu')
+    expect(selectModeClick({ ...base, up: { x: 13, y: 10 } })).toBe('menu')
+  })
+
+  it('a click inside the selection opens the menu for the selection', () => {
+    expect(selectModeClick({ ...base, selectedAtPress: true, pressedOnSelection: true, selectionCollapsed: false })).toBe('selection-menu')
+  })
+
+  it('a click outside the selection clears it and outlines the element – no menu', () => {
+    expect(selectModeClick({ ...base, selectedAtPress: true, pressedOnSelection: false })).toBe('clear')
+  })
+
+  it('a double-click that selects a word selects', () => {
+    expect(selectModeClick({ ...base, selectionCollapsed: false })).toBe('select')
   })
 })

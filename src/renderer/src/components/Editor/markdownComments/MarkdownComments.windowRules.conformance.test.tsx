@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The Markdown Preview's docked comment window, against the shared window rules. */
+/** The Markdown Preview's comment window – the centred dialog (#530 slice 7) – against the shared window rules. */
 import { afterEach, beforeEach, vi } from 'vitest'
 import { runFocusTableSuite, runWindowRulesSuite } from '../../../../../shared/comments/__conformance__/windowRules.suite'
 import type { CommentDirtyGuard } from '../../../hooks/useCommentDirtyGuard'
@@ -17,13 +17,12 @@ const FILE = 'index.html'
 const MARKDOWN_HOST: WindowRulesHost = {
   host: 'Markdown',
   seesOtherWindows: true,
-  onTarget: { props: { newOnThread: () => () => {} } },
+  onTarget: {},
   mount: (props, editor, preview) => (
     <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
       <CommentWindow
         {...props}
-        modal={false}
-        dock={{ anchor: () => null, ...(preview === undefined ? {} : { preview }) }}
+        page={preview === undefined ? undefined : { home: preview }}
         pausedText={editor === 'clean' ? null : editor === 'conflict' ? MD_SURFACE_COPY.pausedConflictReason(FILE) : MD_SURFACE_COPY.paused(FILE)}
       />
     </CommentWordsContext.Provider>

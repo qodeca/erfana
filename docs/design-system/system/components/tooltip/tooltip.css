@@ -3,15 +3,22 @@
 /**
  * The tooltip – a short description that appears on hover AND keyboard focus.
  *
- * PROPOSED – not adopted. Its shape is drawn from the two tooltips that ship,
- * which disagree with each other:
+ * ADOPTED (#530) – SOURCE OF TRUTH. This file lives in
+ * src/renderer/src/components/Tooltip/tooltip.css; scripts/design-sync.mjs
+ * copies it to docs/design-system/system/components/tooltip/tooltip.css so the
+ * Tooltip card renders what ships, and `npm run design -- --check` fails CI on
+ * drift. Edit the src/ copy; never the one under docs/design-system/.
+ *
+ * Its shape is drawn from the two tooltips that ship, which disagree with each
+ * other:
  *   .dialog-tooltip  src/renderer/src/components/Dialog/Dialog.css
  *                    (--color-bg-secondary fill, --color-border-default edge)
  *   .chat-tooltip    src/renderer/src/components/Editor/DiagramViewer/ChatBubble.css
  *                    (--color-gray-800 fill, --color-border-subtle edge)
  * This file takes the chat tooltip's fill and edge – the dialog one uses
  * --color-bg-secondary, which shows inside a dialog but vanishes over any
- * panel – and the dialog tooltip's padding. Adopting it is a MOVE: both app copies are replaced by this one.
+ * panel – and the dialog tooltip's padding. Those two app copies are still to
+ * be replaced by this one; the app tooltip (AppTooltip.tsx) is its first user.
  *
  * What it fixes against both: neither ships `pointer-events: none` here, so the
  * pointer can travel onto the tooltip without it vanishing (WCAG 1.4.13,
@@ -86,6 +93,21 @@
 .erf-tooltip--end {
   inset-inline-start: auto;
   inset-inline-end: 0;
+}
+
+/* Floating: the app tooltip (AppTooltip.tsx), drawn once in #portal-root at
+   fixed coordinates the script computes (inline left/top), because toolbar rows
+   clip anything absolutely placed inside them. It shows only once placed
+   ([data-open]); unplaced, it is laid out hidden so it can be measured. With
+   --below it opens under its trigger, and the bridge flips with it. */
+.erf-tooltip--floating {
+  position: fixed;
+  inset: auto;
+}
+
+.erf-tooltip--floating[data-open] {
+  visibility: visible;
+  opacity: 1;
 }
 
 /* ---------- content ---------- */

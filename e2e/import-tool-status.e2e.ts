@@ -9,6 +9,7 @@
  * machine, so the spec asserts that the Office row settles on a state, that a
  * missing LibreOffice shows an install hint and a ready one does not, and that
  * the recheck round-trip and its rate limit behave – not which tools exist.
+ * Their results are toasts (T10–T13, #530 A28), never a line in Settings.
  * PDF and images are built in (LiteParse reads them natively) and always ready.
  */
 
@@ -66,27 +67,36 @@ test.describe('Settings – Import tools', () => {
 
     // Startup detection may have run under 3 s ago, so the first press can be
     // throttled; retry the press until a real probe has run.
+    const complete = tools.resultToast('Check complete', /^LibreOffice (found|not found|found in an unsafe location)\.$/)
     await expect(async () => {
+      await tools.dismissToasts()
       await tools.checkAgain()
-      await expect(tools.liveRegion()).toHaveText(/^Check complete – LibreOffice (found|not found|found in an unsafe location)\.$/, { timeout: 1_000 })
+      await expect(complete).toBeVisible({ timeout: 1_000 })
     }).toPass({ timeout: 20_000, intervals: [1_000] })
     // Same machine, same tools: a fresh probe agrees with the startup result.
     expect(await tools.waitForSettled('office')).toBe(before)
+    // A found LibreOffice is a success toast; not found or unsafe a warning (T10–T12).
+    await expect(complete).toHaveAttribute('data-testid', before === 'ready' ? 'toast-success' : 'toast-warning')
 
+    await tools.dismissToasts()
     await tools.checkAgain()
-    await expect(tools.liveRegion()).toHaveText('Checked a moment ago – try again in a few seconds.')
+    await expect(tools.resultToast('Checked a moment ago', 'Try again in a few seconds.')).toBeVisible()
+    await expect(tools.resultToast('Checked a moment ago')).toHaveAttribute('data-testid', 'toast-info')
+    // No line under the buttons any more.
+    await expect(tools.section()).not.toContainText(/Check complete|Checked a moment ago/)
   })
 
   test('Check again is reachable and operable from the keyboard', async ({ window }) => {
     await openSettings(window)
     const tools = new ImportToolsPage(window)
     await tools.waitForSettled('office')
+    await tools.dismissToasts()
 
     await tools.recheckButton().focus()
     await expect(tools.recheckButton()).toBeFocused()
     await window.keyboard.press('Enter')
 
-    await expect(tools.liveRegion()).toHaveText(/Check complete – |Checked a moment ago/, { timeout: 15_000 })
+    await expect(tools.resultToast('Check complete').or(tools.resultToast('Checked a moment ago'))).toBeVisible({ timeout: 15_000 })
     // aria-disabled, not disabled: focus never leaves the button during or after the check.
     await expect(tools.recheckButton()).toBeFocused()
     await expect(tools.recheckButton()).toHaveAttribute('aria-disabled', 'false')

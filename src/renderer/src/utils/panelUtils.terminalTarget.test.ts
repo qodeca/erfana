@@ -12,6 +12,7 @@ import { ErrorCode } from '../../../shared/errors'
 import { BROWSER_CAPTURE_FOOTER } from '../prompts/browserCaptureFooter'
 import { MUTATE_DOCUMENT_FOOTER } from '../prompts/applyFooter'
 import { showErrorToast } from './toastHelpers'
+import { showSendProblem } from '../services/prompts/sendToast'
 
 const { mockLogger } = vi.hoisted(() => ({
   mockLogger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }
@@ -19,11 +20,17 @@ const { mockLogger } = vi.hoisted(() => ({
 
 vi.mock('./logger', () => ({ logger: mockLogger }))
 vi.mock('./toastHelpers', () => ({ showErrorToast: vi.fn() }))
+vi.mock('../services/prompts/sendToast', () => ({ showSendProblem: vi.fn() }))
+
+/** What main answers for a prompt typed and submitted, and for one it could not type. */
+const SENT = { outcome: 'sent', process: 'claude' } as const
+const FAILED = { outcome: 'failed', process: null } as const
 
 type MockManagers = {
   panelManager: IPanelManager & { setActivePanel: Mock }
   terminalManager: ITerminalManager & {
     isReady: Mock
+    getActiveTerminalId: Mock
     sendToTerminal: Mock
     sendToTerminalId: Mock
     waitForReady: Mock
@@ -35,8 +42,9 @@ function createMockManagers(): MockManagers {
     panelManager: { setActivePanel: vi.fn() },
     terminalManager: {
       isReady: vi.fn().mockReturnValue(true),
+      getActiveTerminalId: vi.fn().mockReturnValue('term-1'),
       sendToTerminal: vi.fn().mockResolvedValue(true),
-      sendToTerminalId: vi.fn().mockResolvedValue(true),
+      sendToTerminalId: vi.fn().mockResolvedValue(SENT),
       waitForReady: vi.fn().mockResolvedValue(true)
     }
   }
@@ -77,8 +85,9 @@ describe('executePromptTemplate terminal-target options', () => {
       expect(result.success).toBe(true)
       expect(managers.panelManager.setActivePanel).toHaveBeenCalledWith('terminal', 'right')
       expect(managers.terminalManager.waitForReady).toHaveBeenCalled()
-      expect(managers.terminalManager.sendToTerminal).toHaveBeenCalledWith(expect.any(String), true)
-      expect(managers.terminalManager.sendToTerminalId).not.toHaveBeenCalled()
+      // #530: a prompt goes to the active terminal through main's guarded send
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-1', expect.any(String), { submit: true })
+      expect(managers.terminalManager.sendToTerminal).not.toHaveBeenCalled()
     })
 
     it('keeps the apply footer for a mutation template', async () => {
@@ -86,7 +95,7 @@ describe('executePromptTemplate terminal-target options', () => {
 
       await executePromptTemplate('modify', MARKDOWN_VARIABLES, { managers, showToast: false })
 
-      const [content] = managers.terminalManager.sendToTerminal.mock.calls[0]
+      const [, content] = managers.terminalManager.sendToTerminalId.mock.calls[0]
       expect(content).toContain(MUTATE_DOCUMENT_FOOTER.replaceAll('{{fileRef}}', '@/project/doc.md:1'))
       expect(content).not.toContain(BROWSER_CAPTURE_FOOTER)
     })
@@ -97,7 +106,7 @@ describe('executePromptTemplate terminal-target options', () => {
       await executePromptTemplate('explain', MARKDOWN_VARIABLES, { managers, showToast: false, openPanel: true })
 
       expect(managers.terminalManager.waitForReady).toHaveBeenCalled()
-      expect(managers.terminalManager.sendToTerminal).toHaveBeenCalled()
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-1', expect.any(String), { submit: true })
     })
   })
 
@@ -150,7 +159,7 @@ describe('executePromptTemplate terminal-target options', () => {
       managers.panelManager.setActivePanel.mockImplementation(() => order.push('open'))
       managers.terminalManager.sendToTerminalId.mockImplementation(async () => {
         order.push('send')
-        return true
+        return SENT
       })
 
       await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, terminalId: 'term-7' })
@@ -161,21 +170,38 @@ describe('executePromptTemplate terminal-target options', () => {
 
     it('fails with PROMPT_SEND_FAILED and the send toast when the send fails', async () => {
       const managers = createMockManagers()
-      managers.terminalManager.sendToTerminalId.mockResolvedValue(false)
+      managers.terminalManager.sendToTerminalId.mockResolvedValue(FAILED)
 
       const result = await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS })
 
       expect(result.success).toBe(false)
+      expect(result.outcome).toBe('failed')
       expect(result.error?.code).toBe(ErrorCode.PROMPT_SEND_FAILED)
-      expect(showErrorToast).toHaveBeenCalledWith('Terminal Error', expect.any(String))
+      expect(showSendProblem).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', title: 'Prompt not sent' }))
+    })
+
+    it.each([
+      ['refusedShell', 'zsh', 'error', 'Prompt not sent'],
+      ['noTerminal', null, 'error', 'Prompt not sent'],
+      ['pastedEnterFailed', 'node', 'warning', 'Prompt pasted, not sent']
+    ] as const)('passes main\'s %s on, with its toast in the send words (#530 T1, T2, L3)', async (outcome, process, type, title) => {
+      const managers = createMockManagers()
+      managers.terminalManager.sendToTerminalId.mockResolvedValue({ outcome, process })
+
+      const result = await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS })
+
+      expect(result).toMatchObject({ success: false, outcome, process })
+      expect(showSendProblem).toHaveBeenCalledWith(expect.objectContaining({ type, title }))
+      expect(showErrorToast).not.toHaveBeenCalled()
     })
 
     it('shows no toast on failure when showToast is false', async () => {
       const managers = createMockManagers()
-      managers.terminalManager.sendToTerminalId.mockResolvedValue(false)
+      managers.terminalManager.sendToTerminalId.mockResolvedValue(FAILED)
 
       await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS, showToast: false })
 
+      expect(showSendProblem).not.toHaveBeenCalled()
       expect(showErrorToast).not.toHaveBeenCalled()
     })
 
@@ -281,21 +307,21 @@ describe('executePromptTemplate terminal-target options', () => {
       expect(content).toContain(HTML_VARIABLES.domPath)
     })
 
-    it('never submits a page-text prompt, even when the caller asks for Enter (QG-7 SEC-2, D33)', async () => {
+    it('submits a page-text prompt by default, like every prompt (#530 UAT 9: D33 retired)', async () => {
       const managers = createMockManagers()
 
-      const result = await executePromptTemplate('html-preview-ask', HTML_VARIABLES, { managers, ...BROWSER_OPTIONS, submit: true })
+      const result = await executePromptTemplate('html-preview-ask', HTML_VARIABLES, { managers, ...BROWSER_OPTIONS })
 
       expect(result.success).toBe(true)
-      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-7', expect.any(String), { submit: false })
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-7', expect.any(String), { submit: true })
     })
 
-    it('never auto-executes a page-text prompt on the open-panel path either (QG-7 SEC-2)', async () => {
+    it('submits a page-text prompt on the open-panel path too, to the active terminal', async () => {
       const managers = createMockManagers()
 
       await executePromptTemplate('html-preview-explain', HTML_VARIABLES, { managers, showToast: false })
 
-      expect(managers.terminalManager.sendToTerminal).toHaveBeenCalledWith(expect.any(String), false)
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-1', expect.any(String), { submit: true })
     })
 
     it('sends nothing without a DOM path', async () => {
@@ -315,7 +341,7 @@ describe('executePromptTemplate terminal-target options', () => {
       managers.panelManager.setActivePanel.mockImplementation(() => order.push('reveal'))
       managers.terminalManager.sendToTerminalId.mockImplementation(async () => {
         order.push('send')
-        return true
+        return SENT
       })
 
       await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS })
@@ -326,11 +352,20 @@ describe('executePromptTemplate terminal-target options', () => {
 
     it('does not reveal after a failed send', async () => {
       const managers = createMockManagers()
-      managers.terminalManager.sendToTerminalId.mockResolvedValue(false)
+      managers.terminalManager.sendToTerminalId.mockResolvedValue(FAILED)
 
       await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS, showToast: false })
 
       expect(managers.panelManager.setActivePanel).not.toHaveBeenCalled()
+    })
+
+    it('reveals after a paste whose Enter was held back: the prompt is in the terminal (QG L3)', async () => {
+      const managers = createMockManagers()
+      managers.terminalManager.sendToTerminalId.mockResolvedValue({ outcome: 'pastedEnterFailed', process: 'node' })
+
+      await executePromptTemplate('browser-explain', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS, showToast: false })
+
+      expect(managers.panelManager.setActivePanel).toHaveBeenCalledWith('terminal', 'right')
     })
   })
 
@@ -343,17 +378,18 @@ describe('executePromptTemplate terminal-target options', () => {
       expect(result.success).toBe(true)
       expect(managers.panelManager.setActivePanel).not.toHaveBeenCalled()
       expect(managers.terminalManager.waitForReady).not.toHaveBeenCalled()
-      expect(managers.terminalManager.sendToTerminal).toHaveBeenCalledWith(expect.any(String), true)
+      expect(managers.terminalManager.sendToTerminalId).toHaveBeenCalledWith('term-1', expect.any(String), { submit: true })
     })
 
-    it('fails when there is no active terminal to send to', async () => {
+    it('fails with noTerminal when there is no active terminal to send to, and asks main nothing', async () => {
       const managers = createMockManagers()
-      managers.terminalManager.sendToTerminal.mockResolvedValue(false)
+      managers.terminalManager.getActiveTerminalId.mockReturnValue(null)
 
       const result = await executePromptTemplate('explain', MARKDOWN_VARIABLES, { managers, openPanel: false, showToast: false })
 
-      expect(result.success).toBe(false)
+      expect(result).toMatchObject({ success: false, outcome: 'noTerminal' })
       expect(result.error?.code).toBe(ErrorCode.PROMPT_SEND_FAILED)
+      expect(managers.terminalManager.sendToTerminalId).not.toHaveBeenCalled()
     })
   })
 })

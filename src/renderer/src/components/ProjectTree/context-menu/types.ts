@@ -17,6 +17,7 @@
  */
 
 import type { ReactNode } from 'react'
+import type { MenuIconName } from '../../../../../shared/menuLayer/menuIconNames'
 import type { FileNode as PreloadFileNode } from '../../../../../shared/ipc/file-schema'
 import type { IProjectTreeApi } from '../../../interfaces/IProjectTreeApi'
 
@@ -133,6 +134,8 @@ export interface MenuContext {
 export interface IMenuItem {
   label: string
   icon?: ReactNode
+  /** The icon's registry name, for the menu drawn in the menu layer over a live page (#530 slice 12) */
+  iconName?: MenuIconName
   danger?: boolean
   separator?: boolean
   /** Shortcut hint shown beside the label, e.g. `⌘C` (#463) */

@@ -2,14 +2,14 @@
 id: editor-modify
 area: code-editor
 subArea: context-menu
-name: Modify
-icon: edit-3
+name: Change
+icon: pencil
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 inputLabel: How should this be modified?
 inputPlaceholder: e.g., refactor to use async/await, add error handling, simplify logic...
-order: 1
+order: 3
 enabled: true
 mutatesDocument: true
 ---

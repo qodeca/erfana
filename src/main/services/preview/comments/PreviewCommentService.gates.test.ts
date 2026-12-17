@@ -105,7 +105,7 @@ describe('PreviewCommentService real input', () => {
 })
 
 describe('PreviewCommentService with comments off', () => {
-  it('D refuses reveal, new-on-thread, keep-draft and save, and a pick opens nothing', async () => {
+  it('D refuses reveal, keep-draft and save, and a pick opens nothing', async () => {
     f = await commentServiceFixture(commentedPage().text)
     const load = await f.loadPage()
     await f.service.setMode(true, true)
@@ -118,7 +118,6 @@ describe('PreviewCommentService with comments off', () => {
 
     f.setEnabled(false)
     expect(f.service.reveal(threadKey)).toEqual(REFUSED)
-    expect(await f.service.newOnThread(threadKey)).toEqual(REFUSED)
     expect(f.service.keepDraft(draftToken)).toEqual(REFUSED)
     expect(await f.service.save({ panelId: 'html-preview-index', op: 'add', draftToken, text: 'Late' })).toEqual(REFUSED)
     await f.pick(f.top, menuOn(tokenOfTag(load.doc, 'button')))

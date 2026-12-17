@@ -73,6 +73,13 @@ export interface PromptVariables {
   cropRef?: string
 
   /**
+   * Browser capture: the fenced "where to look" block (page URL, element, position),
+   * built by `browserCaptureWhere.ts` from main's answer. Page-derived, so it is
+   * only ever the fenced untrusted block.
+   */
+  browserWhere?: string
+
+  /**
    * HTML preview pick: the element's DOM path (`tag:nth-of-type(n)` steps with
    * escaped id and classes). Page-derived: rendered only inside the untrusted block.
    */

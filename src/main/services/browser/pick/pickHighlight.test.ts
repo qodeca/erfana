@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
-import { createManualClock } from '../../../../shared/clock'
 import { NO_FILL, PICK_OUTLINE_COLOUR, pickOutlineParams } from '../cdp/cdpPinned'
 import { PickReader } from './pickCdp'
 import { PickFrames } from './pickFrames'
 import { OutlineBand, type BandStrip, type BandSurface } from './pickBand'
 import type { Box } from './pickGeometry'
 import { OUTLINE_COLOURS, type OutlineColours } from './pickOutlineColours'
-import { PickHighlight, SCROLL_SETTLE_MS } from './pickHighlight'
+import { PickHighlight } from './pickHighlight'
 import type { FaultPair } from './pickSupport'
 import { samplePage } from './__test-helpers__/samplePage'
 
@@ -159,16 +158,15 @@ describe('PickHighlight', () => {
 
     function withBand(testColours: () => FaultPair | null = () => null) {
       const surface = new Surface()
-      const clock = createManualClock()
       const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
       let highlight: PickHighlight | undefined
       const page = samplePage({
         beforeFrames: (p) => {
           const reader = new PickReader(p.cdp)
-          highlight = new PickHighlight(reader, new PickFrames(p.cdp, reader), { band, clock, testColours })
+          highlight = new PickHighlight(reader, new PickFrames(p.cdp, reader), { band, testColours })
         }
       })
-      return { page, highlight: highlight!, surface, clock }
+      return { page, highlight: highlight!, surface }
     }
 
     it('#507 draws the fill over the top-level box and a 2 DIP line outside it in the product colours, and sends no engine outline', async () => {
@@ -204,7 +202,7 @@ describe('PickHighlight', () => {
       samplePage({
         beforeFrames: (p) => {
           const reader = new PickReader(p.cdp)
-          highlight = new PickHighlight(reader, new PickFrames(p.cdp, reader), { band, clock: createManualClock(), forcedHighlight: () => forced })
+          highlight = new PickHighlight(reader, new PickFrames(p.cdp, reader), { band, forcedHighlight: () => forced })
         }
       })
       await highlight!.show(top(4))
@@ -261,60 +259,6 @@ describe('PickHighlight', () => {
       expect(page.cdp.calls('Overlay.hideHighlight')).toHaveLength(1)
     })
 
-    it('follows a scroll: hidden at the wheel, drawn again at the new box once the wheel is still', async () => {
-      const { page, highlight, surface, clock } = withBand()
-      await highlight.show(top(4))
-      highlight.scrolled()
-      expect(surface.hides).toBe(1)
-      // The page scrolled by 15 px.
-      page.remove(4)
-      page.add({ id: 4, tag: 'button', parent: 3, attrs: { id: 'save' }, box: [20, 5, 100, 30] })
-      clock.advance(SCROLL_SETTLE_MS - 1)
-      highlight.scrolled()
-      clock.advance(SCROLL_SETTLE_MS - 1)
-      await settled()
-      expect(surface.draws).toHaveLength(1)
-      clock.advance(1)
-      await settled()
-      expect(surface.draws).toHaveLength(2)
-      expect(surface.draws[1].strips[0]).toEqual({ tone: 'fill', rect: { x: 20, y: 5, width: 100, height: 30 } })
-      expect(highlight.record?.box).toEqual({ x: 20, y: 5, width: 100, height: 30 })
-    })
-
-    it('a scroll that loses the box hides the band; a new show or a hide during the settle wins over it', async () => {
-      const { page, highlight, surface, clock } = withBand()
-      await highlight.show(top(4))
-      highlight.scrolled()
-      page.remove(4)
-      page.add({ id: 4, tag: 'button', parent: 3, attrs: { id: 'save' } })
-      clock.advance(SCROLL_SETTLE_MS)
-      await settled()
-      expect(highlight.band).toBeNull()
-      expect(surface.draws).toHaveLength(1)
-
-      await highlight.show(top(5))
-      highlight.scrolled()
-      await highlight.show(top(5))
-      clock.advance(SCROLL_SETTLE_MS)
-      await settled()
-      expect(surface.draws).toHaveLength(3)
-      highlight.scrolled()
-      await highlight.hide()
-      clock.advance(SCROLL_SETTLE_MS)
-      await settled()
-      expect(surface.draws).toHaveLength(3)
-    })
-
-    it('ignores a scroll with nothing outlined, or with no band', async () => {
-      const { highlight, surface } = withBand()
-      highlight.scrolled()
-      expect(surface.hides).toBe(0)
-      const { page, highlight: engine } = setup()
-      await engine.show(top(4))
-      engine.scrolled()
-      expect(page.cdp.calls('Overlay.hideHighlight')).toEqual([])
-    })
-
     it('dispose closes the band’s surface', async () => {
       const { highlight, surface } = withBand()
       await highlight.show(top(4))
@@ -324,7 +268,3 @@ describe('PickHighlight', () => {
     })
   })
 })
-
-async function settled(): Promise<void> {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r))
-}

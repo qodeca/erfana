@@ -10,13 +10,14 @@
  * prompt renders them only inside its fenced untrusted block. Sent on menu
  * picks only.
  */
+import { domPathOf as sharedDomPathOf, type CssEscape as SharedCssEscape, type DomPathRules } from '../../shared/comments/overlayCore/htmlAnchor'
 import {
   DOM_PATH_PATTERN,
   DOM_PATH_STEP_PATTERN,
   PROMPT_FACTS_DOM_PATH_MAX_CHARS,
   PROMPT_FACTS_OUTER_HTML_MAX_CHARS
 } from './constants'
-import { nthOfType } from './domPath'
+import { anchorStepsOf } from './domPath'
 
 /** What a menu pick says for the prompts. */
 export interface PromptFacts {
@@ -29,9 +30,14 @@ export interface PromptFacts {
 }
 
 /** `CSS.escape`. */
-export type CssEscape = (ident: string) => string
+export type CssEscape = SharedCssEscape
 
-const STEP_SEPARATOR = ' > '
+/** The DOM path's pattern and cap, as main checks them. */
+const RULES: DomPathRules = {
+  maxChars: PROMPT_FACTS_DOM_PATH_MAX_CHARS,
+  isStep: step => DOM_PATH_STEP_PATTERN.test(step),
+  isPath: path => DOM_PATH_PATTERN.test(path)
+}
 
 /** At most `max` UTF-16 units of `text` from the start, never splitting a surrogate pair. */
 function cutAt(text: string, max: number): string {
@@ -46,53 +52,18 @@ function frameEscape(element: Element): CssEscape | null {
   return typeof css?.escape === 'function' ? (ident: string) => css.escape(ident) : null
 }
 
-/** A step with only the tag and its place: the fallback when an id or a class would not pass the pattern. */
-function bareStep(element: Element): string {
-  return `${element.localName}:nth-of-type(${nthOfType(element)})`
-}
-
-/** A step with the `CSS.escape`d id and classes, or the bare step when that would not pass the pattern. */
-function fullStep(element: Element, escape: CssEscape | null): string {
-  if (escape === null) return bareStep(element)
-  const id = element.id === '' ? '' : `#${escape(element.id)}`
-  const classes = Array.from(element.classList, name => `.${escape(name)}`).join('')
-  const step = `${element.localName}${id}${classes}:nth-of-type(${nthOfType(element)})`
-  return DOM_PATH_STEP_PATTERN.test(step) ? step : bareStep(element)
-}
-
-/** The element and its ancestors up to the document element, outermost first. */
-function chainOf(element: Element): Element[] {
-  const chain: Element[] = []
-  for (let cur: Element | null = element; cur !== null; cur = cur.parentElement) chain.unshift(cur)
-  return chain
-}
-
-/**
- * Fit the steps in {@link PROMPT_FACTS_DOM_PATH_MAX_CHARS}: first the
- * ancestors lose their ids and classes, outermost first; then the outermost
- * steps go; last, the element itself loses its id and classes.
- */
-function fitSteps(chain: readonly Element[], escape: CssEscape | null): string[] {
-  const steps = chain.map(element => fullStep(element, escape))
-  const fits = (): boolean => steps.join(STEP_SEPARATOR).length <= PROMPT_FACTS_DOM_PATH_MAX_CHARS
-  for (let i = 0; i < steps.length - 1 && !fits(); i++) steps[i] = bareStep(chain[i])
-  while (steps.length > 1 && !fits()) steps.shift()
-  if (!fits()) steps[0] = bareStep(chain[chain.length - 1])
-  return steps
-}
-
 /**
  * The DOM path of `element` (M22), or `undefined` when no path that main
  * accepts can name it (a tag outside `[A-Za-z][A-Za-z0-9-]*`, e.g. a
- * namespaced one).
+ * namespaced one). The facts are read here; the path is the shared anchor
+ * algorithm's (`overlayCore/htmlAnchor.ts`, #530 QG A7).
  *
  * @param element - The picked element.
  * @param escape - `CSS.escape`; the frame's own by default. With `null` (a
  *   frame that has none) the steps carry no id or classes.
  */
 export function domPathOf(element: Element, escape: CssEscape | null = frameEscape(element)): string | undefined {
-  const path = fitSteps(chainOf(element), escape).join(STEP_SEPARATOR)
-  return path.length <= PROMPT_FACTS_DOM_PATH_MAX_CHARS && DOM_PATH_PATTERN.test(path) ? path : undefined
+  return sharedDomPathOf(anchorStepsOf(element) ?? [], escape, RULES) ?? undefined
 }
 
 /**

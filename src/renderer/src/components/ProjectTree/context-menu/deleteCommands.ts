@@ -7,7 +7,8 @@
  */
 import type { FileNodeDirectory, FileNodeFile } from './types'
 import { CommandBase } from './commands'
-import { clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
+import { CLIPBOARD_ICON_NAMES, clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
+import type { MenuIconName } from '../../../../../shared/menuLayer/menuIconNames'
 import { TreeItemInUseError, confirmAndDeleteTreeItem, type TreeDeleteKind } from './treeDelete'
 import type { DeleteEntryResult } from '../../../../../shared/ipc/file-schema'
 
@@ -16,6 +17,7 @@ abstract class DeleteCommandBase<T extends FileNodeFile | FileNodeDirectory> ext
   label = 'Delete'
   danger = true
   icon = clipboardIcon('delete')
+  iconName: MenuIconName = CLIPBOARD_ICON_NAMES.delete
   shortcut = clipboardShortcut('delete', 'item')
   protected abstract confirmTitle: string
   protected abstract kind: TreeDeleteKind

@@ -10,6 +10,7 @@
  */
 
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { appWindow } from '../fixtures/appWindow'
 import * as fs from 'fs'
 import * as path from 'path'
 import { stubDialog } from 'electron-playwright-helpers'
@@ -56,7 +57,7 @@ test.describe('Guide: export to PDF or Word', () => {
         env: buildAppEnv({ homeDir })
       })
       const app = electronApp
-      const window: Page = await app.firstWindow()
+      const window: Page = await appWindow(app)
       await waitForAppReady(window)
 
       await test.step('Setup (harness): open a project holding one Markdown file', async () => {

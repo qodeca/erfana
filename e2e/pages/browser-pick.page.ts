@@ -13,7 +13,7 @@
  * Pointer and keys go through main-side `sendInputEvent` (S-27).
  * Condition-based waits only.
  */
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { expect } from '../fixtures/browserHarness'
 import { browserHook, type BrowserPagePage } from './browser-page.page'
 import type { BrowserTabPage } from './browser-tab.page'
@@ -83,7 +83,7 @@ interface Recorder {
       onPick(cb: (e: PickEventRecord) => void): () => void
       pickMode(tabId: string, on: boolean): Promise<{ ok: boolean }>
       closePick(request: { tabId: string; captureId: string; reason: string }): Promise<{ ok: boolean }>
-      writeCapture(request: { tabId: string; captureId: string; terminalId: string; sendAnyway?: true }): Promise<WriteCaptureAnswer>
+      writeCapture(request: { tabId: string; captureId: string; terminalId: string }): Promise<WriteCaptureAnswer>
       discardCaptureFiles(tabId: string, captureId: string): Promise<{ ok: boolean }>
       targetStatus(terminalId: string): Promise<{ kind: string; process: string | null; fresh: boolean }>
     }
@@ -101,6 +101,68 @@ export async function mainHook<T>(app: ElectronApplication, hook: string, name: 
     },
     [hook, name, args] as const
   )) as T
+}
+
+/**
+ * The window-space top (DIP) of the page view's outermost view in main – the clip Erfana always puts it in, whose
+ * top is the page area's – and the host window's zoom factor; null while the page is not in a window (a hidden
+ * editor tab).
+ */
+async function pageViewTop(app: ElectronApplication, webContentsId: number): Promise<{ top: number; zoom: number } | null> {
+  return app.evaluate(({ BrowserWindow }, id) => {
+    type AnyView = { getBounds(): { y: number }; children?: AnyView[]; webContents?: { id: number } }
+    const holds = (view: AnyView): boolean => view.webContents?.id === id || (view.children ?? []).some(holds)
+    for (const win of BrowserWindow.getAllWindows()) {
+      const outer = (win.contentView.children as unknown as AnyView[]).find(holds)
+      if (outer !== undefined) return { top: outer.getBounds().y, zoom: win.webContents.getZoomFactor() }
+    }
+    return null
+  }, webContentsId)
+}
+
+/** The browser tab whose page {@link settleSelectMode} waits for. */
+export interface BrowserSettleTarget {
+  readonly app: ElectronApplication
+  readonly tabId: string
+  readonly webContentsId: number
+  /** The tab's violet label row (`BROWSER_TEST_IDS.SELECT_LABEL_ROW`). */
+  readonly labelRow: Locator
+  /** The tab's page area (`BROWSER_TEST_IDS.PAGE_PLACEHOLDER`). */
+  readonly pageArea: Locator
+}
+
+/**
+ * Wait until turning Select mode on (`on` true) or off has finished moving the page, then pass the click guard
+ * that move armed.
+ *
+ * Main reports Select mode on or off before the renderer draws or removes the violet label's row above the page
+ * (#530 slice 9, plan M5) – where the label is drawn over the page instead (slice 12), the row has no height and
+ * nothing moves; otherwise the row moves the page view, and with the pointer over the page main arms the click
+ * guard (025-FR-047) – a confirm inside it says "The page moved – click again" and opens nothing, a plain click
+ * inside it is dropped. So: the row shows (or goes), main's page view sits at the page area's new top, then main's
+ * test clock moves past the guard (as `PickFlow.passClickWindows` does). Condition-based; a page that is not in
+ * the window has nothing to move.
+ */
+export async function settleSelectMode(tab: BrowserSettleTarget, on: boolean): Promise<void> {
+  if (on) {
+    // Over the page (#530 slice 12, D14 – macOS and Linux): the row stays only to fit the words, with no height and
+    // hidden, and main draws the label in a child window, so nothing moves; the DOM row is the fallback elsewhere.
+    await expect(tab.labelRow).toBeAttached({ timeout: PICK_WAIT_MS })
+    if ((await tab.labelRow.getAttribute('data-over-page')) === null) await expect(tab.labelRow).toBeVisible({ timeout: PICK_WAIT_MS })
+  } else await expect(tab.labelRow).toHaveCount(0, { timeout: PICK_WAIT_MS })
+  await expect
+    .poll(
+      async () => {
+        const [view, area] = await Promise.all([pageViewTop(tab.app, tab.webContentsId), tab.pageArea.boundingBox()])
+        return view === null || area === null || Math.abs(view.top - Math.round(area.y * view.zoom)) <= 1
+      },
+      { timeout: PICK_WAIT_MS, message: 'the page view sits at the top of the page area' }
+    )
+    .toBe(true)
+  const routing = await mainHook<{ clickGuardUntil: number; ignoreClicksUntil: number }>(tab.app, 'browserInput', 'routingState', tab.tabId)
+  const now = await mainHook<number>(tab.app, 'clock', 'now')
+  const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil)
+  if (until >= now) await mainHook(tab.app, 'clock', 'advance', until - now + 1)
 }
 
 async function installRecorder(appWindow: Page): Promise<void> {
@@ -153,16 +215,10 @@ export class PickDriver {
     )
   }
 
-  write(captureId: string, terminalId: string, sendAnyway = false): Promise<WriteCaptureAnswer> {
+  write(captureId: string, terminalId: string): Promise<WriteCaptureAnswer> {
     return this.window.evaluate(
-      ([id, cid, tid, anyway]) =>
-        (window as unknown as Recorder).api.browserTab.writeCapture({
-          tabId: id,
-          captureId: cid,
-          terminalId: tid,
-          ...(anyway ? { sendAnyway: true as const } : {})
-        }),
-      [this.tabId, captureId, terminalId, sendAnyway] as const
+      ([id, cid, tid]) => (window as unknown as Recorder).api.browserTab.writeCapture({ tabId: id, captureId: cid, terminalId: tid }),
+      [this.tabId, captureId, terminalId] as const
     )
   }
 

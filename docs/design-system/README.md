@@ -295,16 +295,17 @@ card should probably absorb.
 ### Component CSS: proposed or adopted
 
 **Proposed** – authored here, no home in `src/` yet: under `system/components/`, `badge/badge.css`,
-`button/button.css`, `feedback/feedback.css`, `form/form.css`, `menu/menu.css`, `origin-field/origin-field.css`, `row/row.css`,
-`segmented/segmented.css`, `splitter/splitter.css`, `status-bar/status-bar.css`, `tabs/tabs.css`, `toolbar/toolbar.css` and
-`tooltip/tooltip.css`; under `system/patterns/`, `dialog/dialog.css`, `drawer/drawer.css`, `picker/picker.css`,
+`button/button.css`, `feedback/feedback.css`, `menu/menu.css`, `origin-field/origin-field.css`, `row/row.css`,
+`segmented/segmented.css`, `splitter/splitter.css`, `status-bar/status-bar.css`, `tabs/tabs.css` and
+`toolbar/toolbar.css`; under `system/patterns/`, `dialog/dialog.css`, `drawer/drawer.css`, `picker/picker.css`,
 `site-prompts/site-prompts.css` and `states/states.css`. Each also sits in
 `PROPOSED_NOT_YET_ADOPTED` in `scripts/design-claims.test.mjs`, which fails on a stylesheet that is neither listed
 there nor synced. (`row.css` and `tabs.css` are *consolidations* when adopted: the app already ships their
 rules several times over, under several class names. Their headers carry the list.)
 
 **Adopted** – the file lives in `src/`, and `scripts/design-sync.mjs` (`COMPONENT_CSS`) copies it back here so
-the card renders what actually ships: `row/host.css`, `permission-band/band.css`, `permission-band/nav.css`.
+the card renders what actually ships: `row/host.css`, `permission-band/band.css`, `permission-band/nav.css`,
+`tooltip/tooltip.css` and `form/form.css` (both #530).
 Every adopted source path must also sit in the `erf-` override of `.stylelintrc.json`; a guard checks it.
 
 Adopting is a **move, not a copy**. A test refuses any component stylesheet that is neither synced nor
@@ -339,7 +340,7 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 | Control heights | The button heights and the field heights do not pair, so a button beside a field never lines up. Both scales are baked on their cards: [Buttons § heights](system/components/button/index.html#heights), [Form controls § sizes](system/components/form/index.html#sizes) | [Buttons](system/components/button/index.html), [Form controls](system/components/form/index.html) |
 | [#431](https://github.com/qodeca/erfana/issues/431) | Deleting a file or folder is permanent (`rm`), with no way back. The owner chose the system trash on 2026-10-28; the Dialog card keeps "deleted permanently" until the app changes | Dialog |
 | [#432](https://github.com/qodeca/erfana/issues/432) | Success and warning banners share an olive tint, because `--color-success` is the brand lime. The owner chose a distinct green on 2026-10-28; it needs a `design-tokens.css` change | Feedback |
-| Comment field against the Form card | The comment window keeps its own copy of the field rules (`erf-comment-*`); its hover darkens the border instead of brightening it and also reacts on read-only fields (`CommentWindow.css:300`); the too-long message types "4,000" instead of reading `COMMENT_MAX_CHARS` (`commentCopy.ts:279`) | [Form controls](system/components/form/index.html) |
+| Comment field against the Form card | The comment dialog's own copy of the field rules was replaced by the shared `styles/form.css` in #530, so the hover now brightens and read-only fields no longer react; the too-long message still types "4,000" instead of reading `COMMENT_MAX_CHARS` (`commentCopy.ts:278`) | [Form controls](system/components/form/index.html) |
 | Confirm inside the list clamp | `.erf-band__confirm` renders inside `.erf-band__scroll`, whose height is clamped (`PreviewChromeBand.css:215`). With one row and the question, the content is taller than the clamp, and at a narrower band Cancel and Confirm are cut and must be scrolled to – against "one question, on screen in full". The card's frames draw what ships and give the measurements | [Permission band](system/components/permission-band/index.html) |
 | Renamed folder dot | `.git-status-dot[data-git-status="renamed"]` paints `--color-git-renamed`, which fails 3:1 on the sidebar; the badge and the file name already use `--color-git-renamed-light` (`ProjectTree/ProjectTree.css:620`) | [Colours](system/foundations/colors.html) |
 | Tab height literals | `EditorTab.css:19` and `ImageTab.css:22` type a pixel height, and their close buttons type `border-radius: 0`, instead of reading `--tab-height` and the radius token as `HtmlPreviewTab.css` does | [Surfaces and elevation](system/foundations/surfaces.html), [Tabs](system/components/tabs/index.html) |
@@ -374,7 +375,7 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 |---|---|
 | [#90](https://github.com/qodeca/erfana/issues/90) | The context menu now implements the menu keyboard contract (closed, completed) |
 | [#91](https://github.com/qodeca/erfana/issues/91) | Dialogs claiming `aria-modal` now trap focus through `BaseDialog` (closed, completed) |
-| Menu item reason line | `ContextMenuItem` carries an optional `reason`, drawn as the Menu card's reason line with `aria-labelledby` and `aria-describedby` (`ContextMenu/ContextMenu.tsx`); the comment menus keep each item's action name, disabled with its reason (spec 024 menu matrix) – the old disabled "Can't comment here" with no reason is gone |
+| Menu item reason line | `ContextMenuItem` carries an optional `reason`, drawn as the Menu card's reason line with `aria-labelledby` and `aria-describedby` (`ContextMenu/ContextMenu.tsx`); the comment menus keep each item's action name (spec 024 menu matrix); since #530 the Select menu's **Add comment** that cannot be saved is greyed out with no reason line, by the owner's rule of 2026-12-14 (a recorded exception on the Menu card, `Comments/overlay/selectMenuItems.ts`) |
 
 **Say this plainly rather than letting the folder imply otherwise:** every open row still ships. A complete
 design system is not an accessible app – it is the specification an accessible app can be built against.

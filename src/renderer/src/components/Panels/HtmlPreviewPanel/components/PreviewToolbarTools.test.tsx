@@ -69,7 +69,7 @@ describe('PreviewToolbarTools', () => {
     expect(children[1]).toBe(tab)
     expect(children[2]).toBe(screen.getByTestId(OPEN))
     expect(tab).toHaveAccessibleName('Open index.html in a browser tab')
-    expect(tab).toHaveAttribute('title', 'Open index.html in a browser tab')
+    expect(tab).toHaveAttribute('data-tip', 'Open index.html in a browser tab')
     expect(tab).toHaveClass('erf-band__tool')
     await userEvent.click(tab)
     expect(onOpenInBrowserTab).toHaveBeenCalledTimes(1)
@@ -86,7 +86,7 @@ describe('PreviewToolbarTools', () => {
 
     const button = screen.getByTestId(OPEN)
     expect(button).toHaveAccessibleName('Open in default browser')
-    expect(button).toHaveAttribute('title', 'Open in default browser')
+    expect(button).toHaveAttribute('data-tip', 'Open in default browser')
     expect(button).toHaveClass('erf-band__tool')
     expect(button).not.toHaveAttribute('aria-disabled')
   })

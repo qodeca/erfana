@@ -142,6 +142,7 @@ const RENDERER_GATEWAY_FILES = [
   'src/renderer/src/services/screenshotGateway.ts',
   'src/renderer/src/services/utilsGateway.ts',
   'src/renderer/src/services/comments/fileCommentGateway.ts',
+  'src/renderer/src/services/menuLayer/menuLayerGateway.ts',
   'src/renderer/src/services/bridgePresence.ts'
 ]
 
@@ -273,6 +274,106 @@ const MAX_LINES_IGNORES = [
   '**/test-utils/**',
   '**/__fixtures__/**',
   '**/*.d.ts'
+]
+
+/**
+ * The main-process `no-restricted-syntax` selectors (openExternal through
+ * openExternalSafe, confinement, native realpath). Shared by two blocks below.
+ */
+const MAIN_RESTRICTED_SYNTAX = [
+        {
+          selector: "MemberExpression[property.name='openExternal'][object.name!='deps']",
+          message:
+            'Open external URLs through openExternalSafe() in src/main/utils/openExternalSafe.ts, the only module that calls openExternal. It checks the URL against the one allowlist first.'
+        },
+        {
+          selector: "MemberExpression[computed=true][property.value='openExternal']",
+          message:
+            'Open external URLs through openExternalSafe() in src/main/utils/openExternalSafe.ts, the only module that calls openExternal.'
+        },
+        {
+          selector: "ObjectPattern > Property[key.name='openExternal']",
+          message:
+            'Do not destructure openExternal. Use openExternalSafe() from src/main/utils/openExternalSafe.ts.'
+        },
+        {
+          selector: "ImportSpecifier[imported.name='shell'][local.name!='shell']",
+          message:
+            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
+        },
+        {
+          selector: "VariableDeclarator[init.name='shell']",
+          message:
+            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
+        },
+        {
+          selector: "VariableDeclarator > MemberExpression.init[property.name='shell']",
+          message:
+            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
+        },
+        // Paths are checked with src/main/ipc/confinement, never by a string prefix. The one
+        // permitted prefix test lives there and builds its argument from a variable.
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][arguments.0.type='MemberExpression'][arguments.0.property.name=/^(projectPath|projectRoot)$/]",
+          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][arguments.0.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
+          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][arguments.0.type='BinaryExpression'][arguments.0.left.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
+          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][arguments.0.type='BinaryExpression'][arguments.0.left.property.name=/^(projectPath|projectRoot)$/]",
+          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][arguments.0.type='TemplateLiteral'][arguments.0.expressions.0.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
+          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
+        },
+        // Only the native resolver: the plain JS `realpathSync` keeps `subst` drives, the
+        // typed letter case and UNC folder case on Windows, so a prefix compare on it fails.
+        // `fs.promises.realpath` and `realpathSync.native` are both native.
+        {
+          selector: "CallExpression[callee.name='realpathSync']",
+          message:
+            'Use fs.promises.realpath or realpathSync.native: the plain realpathSync does not canonicalise Windows paths.'
+        },
+        {
+          selector: "CallExpression[callee.property.name='realpathSync']",
+          message:
+            'Use fs.promises.realpath or realpathSync.native: the plain realpathSync does not canonicalise Windows paths.'
+        }
+]
+
+/**
+ * Every page-kind view add and remove on an app window goes through
+ * `WindowViewStack`, which keeps the menu layer on top (#530 plan slice 12,
+ * QG A5) – the same enforcement as `setVisibility` in the renderer.
+ */
+const WINDOW_VIEW_STACK_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.property.name=/^(addChildView|removeChildView)$/][callee.object.property.name='contentView']",
+    message:
+      "Add or remove a window's child views through windowViewStack(host) (src/main/services/windowViews/WindowViewStack.ts), which keeps the menu layer above every page (#530)."
+  }
+]
+
+/** Files that may call `contentView.addChildView` / `removeChildView` directly (not on an app window, or the stack itself). */
+const WINDOW_VIEW_STACK_EXEMPT = [
+  'src/main/services/windowViews/WindowViewStack.ts',
+  'src/main/services/browser/popups/BrowserPopupWindow.ts',
+  'src/main/services/browser/pick/pickBandWindow.ts',
+  'src/main/services/browser/pick/pickLabelWindow.ts',
+  'src/main/testHooks/**/*.ts'
 ]
 
 export default [
@@ -648,79 +749,19 @@ export default [
       'src/main/**/__test-helpers__/**'
     ],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[property.name='openExternal'][object.name!='deps']",
-          message:
-            'Open external URLs through openExternalSafe() in src/main/utils/openExternalSafe.ts, the only module that calls openExternal. It checks the URL against the one allowlist first.'
-        },
-        {
-          selector: "MemberExpression[computed=true][property.value='openExternal']",
-          message:
-            'Open external URLs through openExternalSafe() in src/main/utils/openExternalSafe.ts, the only module that calls openExternal.'
-        },
-        {
-          selector: "ObjectPattern > Property[key.name='openExternal']",
-          message:
-            'Do not destructure openExternal. Use openExternalSafe() from src/main/utils/openExternalSafe.ts.'
-        },
-        {
-          selector: "ImportSpecifier[imported.name='shell'][local.name!='shell']",
-          message:
-            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
-        },
-        {
-          selector: "VariableDeclarator[init.name='shell']",
-          message:
-            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
-        },
-        {
-          selector: "VariableDeclarator > MemberExpression.init[property.name='shell']",
-          message:
-            'Do not alias the electron shell. Use openExternalSafe() from src/main/utils/openExternalSafe.ts for external URLs.'
-        },
-        // Paths are checked with src/main/ipc/confinement, never by a string prefix. The one
-        // permitted prefix test lives there and builds its argument from a variable.
-        {
-          selector:
-            "CallExpression[callee.property.name='startsWith'][arguments.0.type='MemberExpression'][arguments.0.property.name=/^(projectPath|projectRoot)$/]",
-          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='startsWith'][arguments.0.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
-          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='startsWith'][arguments.0.type='BinaryExpression'][arguments.0.left.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
-          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='startsWith'][arguments.0.type='BinaryExpression'][arguments.0.left.property.name=/^(projectPath|projectRoot)$/]",
-          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='startsWith'][arguments.0.type='TemplateLiteral'][arguments.0.expressions.0.name=/^(projectPath|projectRoot|resolvedRoot|realRoot)$/]",
-          message: 'Confine paths with src/main/ipc/confinement, never a string prefix.'
-        },
-        // Only the native resolver: the plain JS `realpathSync` keeps `subst` drives, the
-        // typed letter case and UNC folder case on Windows, so a prefix compare on it fails.
-        // `fs.promises.realpath` and `realpathSync.native` are both native.
-        {
-          selector: "CallExpression[callee.name='realpathSync']",
-          message:
-            'Use fs.promises.realpath or realpathSync.native: the plain realpathSync does not canonicalise Windows paths.'
-        },
-        {
-          selector: "CallExpression[callee.property.name='realpathSync']",
-          message:
-            'Use fs.promises.realpath or realpathSync.native: the plain realpathSync does not canonicalise Windows paths.'
-        }
-      ]
+      'no-restricted-syntax': ['error', ...MAIN_RESTRICTED_SYNTAX, ...WINDOW_VIEW_STACK_SELECTORS]
+    }
+  },
+  // The files allowed to add or remove a child view on a window's `contentView`
+  // themselves (#530 plan slice 12, QG A5): the stack, and the modules that work
+  // on a window that is not an app window (a popup's own window, the pick band's
+  // and label's child windows) or outside services (test hooks). They keep every
+  // other main-process selector. Flat config replaces the rule, so this block
+  // restates the shared list without the view-stack selectors.
+  {
+    files: WINDOW_VIEW_STACK_EXEMPT,
+    rules: {
+      'no-restricted-syntax': ['error', ...MAIN_RESTRICTED_SYNTAX]
     }
   },
   // The same native-realpath rule for the main-process tests: on Windows the plain

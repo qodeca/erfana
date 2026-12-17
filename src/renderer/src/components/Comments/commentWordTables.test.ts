@@ -38,8 +38,6 @@ const FIELDS: { readonly [K in keyof CommentWords]: (words: CommentWords) => str
   noun: words => words.noun('p'),
   label: words => words.label(TARGET),
   code: () => 'D-03, asserted below',
-  newCommentTitle: words => words.newCommentTitle('p'),
-  threadsTitle: words => `${words.threadsTitle(TARGET, 1)} | ${words.threadsTitle(TARGET, 2)}`,
   context: words => words.context(TARGET, FILE),
   menuLabel: words => words.menuLabel('p'),
   showInPreview: words => words.showInPreview,
@@ -54,7 +52,7 @@ const FIELDS: { readonly [K in keyof CommentWords]: (words: CommentWords) => str
   deleteBlockText: words => words.deleteBlockText(FILE),
   notFoundText: words => words.notFoundText(FILE, 14),
   modeTooltip: words => `${words.modeTooltip(true)} | ${words.modeTooltip(false)}`,
-  noTarget: words => words.noTarget.reason,
+  noTarget: () => 'I-26, asserted below',
   pinsOff: words => words.pinsOff,
   modeOn: words => words.modeOn,
   modeOff: words => words.modeOff,
@@ -103,7 +101,7 @@ function wordTableStrings(words: CommentWords, noun: string): Array<[string, str
     ...CODES.map((code): [string, string] => [`saveFailure ${code}`, words.saveFailure(code, FILE, 'p').text]),
     ['notVisibleText', words.notVisibleText('p')],
     ['notFoundContext', headingFor(words, true).context ?? ''],
-    ['threads heading', headingFor(words, false).title],
+    ['threads heading', headingFor(words, false).name],
     ['commentOnWhole', SELECTION_COPY.commentOnWhole(noun)]
   ]
 }
@@ -166,15 +164,6 @@ describe('the two word tables', () => {
     expect(MARKDOWN_WORDS.unavailableText('too-large')).toBe("You can't comment on this file: it is too big or too complex. The size limit is 2 MB.")
   })
 
-  it('P-F03 P-F04 I-7 K-13 A-01 A-02 the plain kind word, as literal text', () => {
-    expect(HTML_WORDS.newCommentTitle('p')).toBe('New comment on section')
-    expect(MARKDOWN_WORDS.newCommentTitle('p')).toBe('New comment on paragraph')
-    expect(HTML_WORDS.threadsTitle(TARGET, 1)).toBe('Comment on section')
-    expect(HTML_WORDS.threadsTitle(TARGET, 2)).toBe('Comments on section')
-    expect(MARKDOWN_WORDS.threadsTitle(TARGET, 1)).toBe('Comment on paragraph')
-    expect(WINDOW_COPY.newCommentOn('section')).toBe('New comment on section')
-  })
-
   it('P-F19 K-17 D-03 an HTML label is plain words, and its code is apart, for hover', () => {
     expect(HTML_WORDS.label(TARGET)).toBe('Section · line 14')
     expect(MARKDOWN_WORDS.label(TARGET)).toBe('Paragraph · line 14')
@@ -211,9 +200,10 @@ describe('one sentence per reason (C-19)', () => {
     expect(MARKDOWN_WORDS.reasonText(reason, FILE)).toBe(sentence)
   })
 
-  it('I-26 no target: each preview in its own word, and the limit is named', () => {
-    expect(HTML_WORDS.noTarget.reason).toBe("You can't add a comment here. Try a nearby section.")
-    expect(MARKDOWN_WORDS.noTarget.reason).toBe("You can't add a comment here. Try a nearby paragraph.")
+  // #530: the menu off every target has a greyed-out Add comment with no reason line; only its name stays.
+  it('I-26 no target: each preview names the bare menu in its own word', () => {
+    expect(HTML_WORDS.noTarget).toEqual({ label: 'Section' })
+    expect(MARKDOWN_WORDS.noTarget).toEqual({ label: 'Preview' })
   })
 
   it('a reason from a later main still reads as a refusal', () => {

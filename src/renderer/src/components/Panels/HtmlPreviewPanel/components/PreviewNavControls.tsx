@@ -30,6 +30,7 @@ import type { PreviewPageTarget } from '../../../../../../shared/ipc/preview-typ
 import type { PreviewLinkMode } from '../../../../stores/usePreviewTabStore'
 import { getBasename } from '../../../../utils/fileUtils'
 import { renderIcon } from '../../../../utils/iconRegistry'
+import { tooltipFor } from '../../../Tooltip/tooltipProps'
 
 /** The toolbar's glyph size: lucide at 16px, stroke 2, like every band tool. */
 const TOOL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
@@ -59,7 +60,7 @@ export interface PreviewNavControlsProps {
  * @param canGoBack - Whether the tab has an earlier page
  * @param backTarget - That page, when main named it
  * @param platform - Picks the shortcut labels
- * @returns The `title` text, lines joined with `\n`
+ * @returns The app tooltip's text (`data-tip`), lines joined with `\n`
  *
  * @example
  * ```ts
@@ -84,7 +85,7 @@ export function backTooltip(
  * does now; the accessible name stays fixed.
  *
  * @param linkMode - The tab's current mode
- * @returns The `title` text
+ * @returns The app tooltip's text (`data-tip`)
  */
 export function linkModeTooltip(linkMode: PreviewLinkMode): string {
   return linkMode === 'same-tab'
@@ -128,7 +129,7 @@ export function PreviewNavControls({
         type="button"
         className="erf-band__tool"
         aria-label="Back"
-        title={backTooltip(canGoBack, backTarget, platform)}
+        {...tooltipFor(backTooltip(canGoBack, backTarget, platform), 'Back')}
         aria-keyshortcuts={previewNavKeyFor('back', platform).ariaKeyShortcuts}
         aria-disabled={backDisabled ? 'true' : undefined}
         data-preview-nav="back"
@@ -145,7 +146,7 @@ export function PreviewNavControls({
         className="erf-band__tool erf-band__tool--toggle"
         aria-label="Open links in this tab"
         aria-pressed={sameTab}
-        title={linkModeTooltip(linkMode)}
+        {...tooltipFor(linkModeTooltip(linkMode), 'Open links in this tab')}
         data-testid="preview-band-link-mode"
         onClick={() => onLinkModeChange(sameTab ? 'new-tab' : 'same-tab')}
       >

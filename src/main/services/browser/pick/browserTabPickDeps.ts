@@ -12,6 +12,7 @@ import type { RoutingEffect, RoutingEvent, RoutingState } from '../../../../shar
 import type { WidthPresetRecord } from '../../../../shared/browser/widthPresets'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { Bitmap } from '../capture/captureImage'
+import type { BrowserCommentTarget, BrowserCommentTargetInput } from '../comments/BrowserComments'
 import type { PageFetch } from '../capture/pageResourceFetch'
 import type { IsGitIgnored } from '../capture/sourceHints'
 import type { OutlineBand } from './pickBand'
@@ -20,6 +21,7 @@ import type { FreezeAudio } from './pickFreeze'
 import type { Point } from './pickGeometry'
 import type { PaintContents } from './pickPainted'
 import type { PickBench, PickFaults } from './pickSupport'
+import type { TabDocumentAddress } from '../page/tabDocumentAddress'
 
 export type Listener = (...args: unknown[]) => void
 
@@ -98,4 +100,15 @@ export interface BrowserTabPickDeps {
   readonly band?: OutlineBand | null
   /** The system highlight colour while forced colours are on, else null; the outline then takes it, with no fill (issue #507). */
   readonly forcedHighlight?: () => string | null
+  /**
+   * Add comment's target for a confirm (#530 slice 13, `BrowserComments.target`): null when the page is no project
+   * HTML file. Without it no capture has a comment item. Never rejects.
+   */
+  readonly commentTarget?: (input: BrowserCommentTargetInput) => Promise<BrowserCommentTarget | null>
+  /**
+   * The main frame's document address – its last cross-document navigation, never a `pushState` one
+   * (`BrowserTab.documentAddress`, #530 QG-7 S4): what Add comment's target is keyed on. Without it, or while
+   * it reads null, no capture has a comment item.
+   */
+  readonly documentAddress?: Pick<TabDocumentAddress, 'current'>
 }

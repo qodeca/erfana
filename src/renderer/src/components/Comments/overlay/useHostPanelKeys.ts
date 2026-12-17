@@ -9,13 +9,12 @@
  * @module components/Comments/overlay/useHostPanelKeys
  */
 import { useCallback } from 'react'
-import { useLiveText } from '../commentLive'
 import { takeFindEscape, takeModeEscape, type ModeEscapeKey } from '../commentModeEscape'
 import { dismissOpenWindow } from '../commentWindowDismiss'
 import { useHostStepKeys, type HostStepKey, type HostStepKeysOptions } from './useHostStepKeys'
 
 /** Options for {@link useHostPanelKeys}. */
-export interface HostPanelKeysOptions extends Omit<HostStepKeysOptions, 'announce'> {
+export interface HostPanelKeysOptions extends HostStepKeysOptions {
   readonly mode: boolean
   readonly windowOpen: boolean
   readonly menuOpen: boolean
@@ -33,8 +32,6 @@ export interface HostPanelKeys {
   readonly onPanelKeyCapture: (event: React.KeyboardEvent) => void
   /** Esc for the open window, from wherever focus is. */
   readonly dismissWindow: () => void
-  /** What the step keys said last. */
-  readonly stepSaid: string
 }
 
 /**
@@ -43,8 +40,8 @@ export interface HostPanelKeys {
  */
 export function useHostPanelKeys(options: HostPanelKeysOptions): HostPanelKeys {
   const { drawerId, mode, windowOpen, menuOpen, leaveMode, closeWindow } = options
-  const [stepSaid, sayStep] = useLiveText()
-  const stepKey = useHostStepKeys({ ...options, announce: sayStep })
+  // The step keys speak in the tab's one polite region (#530 "Announcements").
+  const stepKey = useHostStepKeys(options)
   const dismissWindow = (): void => {
     if (!dismissOpenWindow(drawerId)) closeWindow()
   }
@@ -54,5 +51,5 @@ export function useHostPanelKeys(options: HostPanelKeysOptions): HostPanelKeys {
     if (!stepKey(event)) takeModeEscape(event, mode && !menuOpen, leave)
   }
   const onPanelKeyCapture = useCallback((event: React.KeyboardEvent) => takeFindEscape(event, mode && !menuOpen, leave), [mode, menuOpen, leave])
-  return { onPanelKey, onPanelKeyCapture, dismissWindow, stepSaid }
+  return { onPanelKey, onPanelKeyCapture, dismissWindow }
 }

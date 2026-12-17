@@ -38,7 +38,6 @@ function propsOf(patch: Partial<CommentWindowProps>): CommentWindowProps {
     list: ready([fileView({ threads: [thread(1)] })]),
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),

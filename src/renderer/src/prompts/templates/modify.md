@@ -1,14 +1,15 @@
 ---
+id: modify
 area: markdown-preview
 subArea: context-menu
-name: Modify
-icon: edit-3
+name: Change
+icon: pencil
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 inputLabel: How should this be modified?
 inputPlaceholder: e.g., make more concise, add examples, use simpler language...
-order: 1
+order: 3
 mutatesDocument: true
 ---
 <context>

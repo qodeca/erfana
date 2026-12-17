@@ -116,6 +116,52 @@ describe('PageArea', () => {
     portalRoot.remove()
   })
 
+  it('#530 renders the surface over a live page with no still while the menu layer draws the Select menu', () => {
+    const surface = <p>select surface</p>
+    renderArea({ state: browserState(), overlayOverLive: true, overlay: surface })
+    expect(screen.getByText('select surface')).toBeInTheDocument()
+    expect(screen.queryByTestId('still')).toBeNull()
+    cleanup()
+    // Without the layer the surface waits for the still, as before: never drawn under the live page.
+    renderArea({ state: browserState(), overlay: surface })
+    expect(screen.queryByText('select surface')).not.toBeInTheDocument()
+    cleanup()
+    // Over an Erfana page there is no live page to draw over.
+    renderArea({ state: browserState({ erfanaPage: 'crashed' }), overlayOverLive: true, overlay: surface })
+    expect(screen.queryByText('select surface')).not.toBeInTheDocument()
+  })
+
+  it('#530 renders the surface once, over the still, when a still is up even with the layer ready', () => {
+    const image = { data: new Uint8Array(4), width: 1, height: 1 }
+    renderArea({ state: browserState(), still: { image, source: 'pick' }, overlayOverLive: true, overlay: <p>select surface</p> })
+    expect(screen.getAllByText('select surface')).toHaveLength(1)
+    expect(screen.getByTestId('still')).toBeInTheDocument()
+  })
+
+  it('#530 keeps the surface mounted when a still comes up or goes under it: an open dialog is never remounted mid-typing', () => {
+    const image = { data: new Uint8Array(4), width: 1, height: 1 }
+    const props = (still: PageAreaProps['still']): PageAreaProps => ({
+      tabId: 'browser-tab-1',
+      state: browserState(),
+      pageFocused: false,
+      placeholderRef: createRef(),
+      pageAreaRef: createRef(),
+      localAddresses: [],
+      onOpen: vi.fn(),
+      mayTakeFocus: () => false,
+      overlayOverLive: true,
+      still,
+      overlay: <textarea aria-label="What should change" />
+    })
+    const { rerender } = render(<PageArea {...props(null)} />)
+    const field = screen.getByRole('textbox', { name: 'What should change' })
+    // The dialog's occluder puts the page's still up while the dialog is open, then lets it go.
+    rerender(<PageArea {...props({ image, source: 'page' })} />)
+    expect(screen.getByRole('textbox', { name: 'What should change' })).toBe(field)
+    rerender(<PageArea {...props(null)} />)
+    expect(screen.getByRole('textbox', { name: 'What should change' })).toBe(field)
+  })
+
   it('outlines nothing on a menu still, and draws no still over an Erfana page', () => {
     const image = { data: new Uint8Array(4), width: 1, height: 1 }
     renderArea({ state: browserState(), still: { image, source: 'page' }, outline: { x: 0, y: 0, width: 1, height: 1 } })
@@ -125,13 +171,19 @@ describe('PageArea', () => {
     expect(screen.queryByTestId('still')).toBeNull()
   })
 
-  it('turns the frame lime in pick mode, dashed while focus is away, without the focus ring', () => {
+  it('#530 draws the one Select mode frame in both states – focus away changes nothing – without the focus ring', () => {
     const ref = createRef<HTMLDivElement>()
     renderArea({ state: browserState(), pageFocused: true, pickFrame: 'on', pageAreaRef: ref })
     expect(ref.current).toHaveClass('erf-brw-frame--pick')
     expect(ref.current).not.toHaveClass('erf-brw-frame--focused')
+    const onClasses = ref.current?.className
     cleanup()
     renderArea({ state: browserState(), pickFrame: 'away', pageAreaRef: ref })
-    expect(ref.current).toHaveClass('erf-brw-frame--pick-away')
+    expect(ref.current?.className).toBe(onClasses)
+    expect(ref.current).toHaveAttribute('data-pick-frame', 'away')
+    cleanup()
+    renderArea({ state: browserState(), pageFocused: true, pageAreaRef: ref })
+    expect(ref.current).not.toHaveClass('erf-brw-frame--pick')
+    expect(ref.current).not.toHaveAttribute('data-pick-frame')
   })
 })

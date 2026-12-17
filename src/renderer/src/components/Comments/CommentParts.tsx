@@ -15,8 +15,8 @@
  */
 import { useId, type ReactNode } from 'react'
 import { renderIcon } from '../../utils/iconRegistry'
-import { splitVisibleControls, counterState, COMMENT_MAX_CHARS } from './commentFormat'
-import { useCounterCrossing } from './commentLive'
+import { splitVisibleControls } from './commentFormat'
+import { DialogField } from '../Dialog/DialogField'
 import { TEST_IDS } from '../../constants/testids'
 
 /** Props for {@link VisibleText}. */
@@ -117,6 +117,7 @@ export interface CommentFieldProps {
   readonly onChange: (value: string) => void
   /** Cmd/Ctrl+Enter in the field. */
   readonly onSubmit?: () => void
+  /** The helper line in the field's foot: "Saves into {file}." */
   readonly hint: string
   readonly error?: string | null
   readonly placeholder?: string
@@ -132,14 +133,16 @@ export interface CommentFieldProps {
   readonly readOnly?: boolean
   readonly textareaRef?: React.Ref<HTMLTextAreaElement>
   readonly testId?: string
-  /** The field's id, when the caller points at its error (`{id}-e`); a fresh one otherwise. */
+  /** The field's id, when the caller points at its error (`{id}-error`); a fresh one otherwise. */
   readonly fieldId?: string
 }
 
 /**
- * The comment text field (§10.4; Form card textarea entry): label, hint,
- * always-visible counter that warns from 3,600, error under the field linked
- * by `aria-describedby`, Cmd/Ctrl+Enter to submit.
+ * The comment text field: the one dialog field (`DialogField`, #530 slice 7 –
+ * "field errors look the same in every dialog") with the comment's keys –
+ * Cmd/Ctrl+Enter submits – and its "Draft restored" note. Label, error under
+ * the field, helper line and the counter come from `DialogField`; typing
+ * stops at the one 4,000 limit.
  *
  * @param props - {@link CommentFieldProps}
  * @returns The field.
@@ -160,66 +163,33 @@ export function CommentField({
   fieldId
 }: CommentFieldProps): React.JSX.Element {
   const ownId = useId()
-  const id = fieldId ?? ownId
-  const count = [...value].length
-  const state = counterState(count)
-  const crossing = useCounterCrossing(count)
-  const describedBy = [error ? `${id}-e` : null, `${id}-h`, `${id}-c`].filter(Boolean).join(' ')
   return (
-    <div className="erf-comment-field">
-      <label className="erf-comment-field__label" htmlFor={id}>
-        {label}
-      </label>
-      <textarea
-        ref={textareaRef}
-        id={id}
-        className={`erf-comment-textarea${compact ? ' erf-comment-textarea--reply' : ''}`}
-        value={value}
-        placeholder={placeholder}
-        readOnly={readOnly}
-        dir="auto"
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={describedBy}
-        data-testid={testId}
-        onChange={event => onChange(event.target.value)}
-        onKeyDown={event => {
-          if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || !onSubmit) return
-          // Either modifier on every OS, as the Markdown preview's Ask / Modify /
-          // Prompt dialogs (`PromptDialog`) accept it; the hint names the
-          // platform's own (`saveShortcutLabel`).
-          event.preventDefault()
-          // A held key's auto-repeat, or Enter confirming an IME composition, is
-          // not a second press: one press is one save attempt (the view's own
-          // busy / pending guards cover presses after it).
-          if (event.repeat || event.nativeEvent.isComposing) return
-          onSubmit()
-        }}
-      />
-      {error && (
-        <p className="erf-comment-error" id={`${id}-e`}>
-          {renderIcon('circle-x', { size: 14, 'aria-hidden': true })}
-          <span>{error}</span>
-        </p>
-      )}
-      <div className="erf-comment-field__foot">
-        <p className="erf-comment-field__hint" id={`${id}-h`}>
-          {hint}
-        </p>
-        <span
-          className={`erf-comment-counter${state === 'ok' ? '' : ` erf-comment-counter--${state}`}`}
-          id={`${id}-c`}
-        >
-          {state === 'over' && renderIcon('circle-x', { size: 12, 'aria-hidden': true })}
-          {state === 'near' && renderIcon('alert-triangle', { size: 12, 'aria-hidden': true })}
-          {`${count} / ${COMMENT_MAX_CHARS}`}
-        </span>
-      </div>
-      {/* C-19.5: always mounted, so each crossing is a change the screen reader hears once. */}
-      <p className="erf-comment-sr" aria-live="polite" data-testid={TEST_IDS.COMMENT_COUNTER_LIVE}>
-        {crossing}
-      </p>
+    <DialogField
+      id={fieldId ?? ownId}
+      label={label}
+      value={value}
+      onChange={onChange}
+      error={error}
+      helper={hint}
+      placeholder={placeholder}
+      readOnly={readOnly}
+      rows={compact ? 2 : 4}
+      textareaRef={textareaRef}
+      testId={testId}
+      onKeyDown={event => {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || !onSubmit) return
+        // Either modifier on every OS, as the prompt dialogs accept it; the
+        // hint names the platform's own (`dialogHint`).
+        event.preventDefault()
+        // A held key's auto-repeat, or Enter confirming an IME composition, is
+        // not a second press: one press is one save attempt (the view's own
+        // busy / pending guards cover presses after it).
+        if (event.repeat || event.nativeEvent.isComposing) return
+        onSubmit()
+      }}
+    >
       {restored && <p className="erf-comment-note">Draft restored</p>}
-    </div>
+    </DialogField>
   )
 }
 
@@ -262,15 +232,16 @@ export function CommentInput({
   const id = useId()
   return (
     // The class, not `:has(:disabled)`, dims the label and hint with the
-    // field (the Form card's disabled state).
-    <div className={`erf-comment-field${disabled ? ' erf-comment-field--disabled' : ''}`}>
-      <label className="erf-comment-field__label" htmlFor={id}>
+    // field (the Form card's disabled state). The Form controls classes
+    // (styles/form.css) – the comment window's own field copy is gone (#530).
+    <div className={`erf-field${disabled ? ' erf-comment-field--disabled' : ''}`}>
+      <label className="erf-field__label" htmlFor={id}>
         {label}
       </label>
       <input
         ref={inputRef}
         id={id}
-        className="erf-comment-input"
+        className="erf-input"
         type={type}
         value={value}
         autoComplete={autoComplete}
@@ -283,12 +254,12 @@ export function CommentInput({
         onBlur={onBlur}
       />
       {error && (
-        <p className="erf-comment-error" id={`${id}-e`}>
+        <p className="erf-field__error" id={`${id}-e`}>
           {renderIcon('circle-x', { size: 14, 'aria-hidden': true })}
           <span>{error}</span>
         </p>
       )}
-      <p className="erf-comment-note" id={`${id}-h`}>
+      <p className="erf-field__hint" id={`${id}-h`}>
         {hint}
       </p>
     </div>

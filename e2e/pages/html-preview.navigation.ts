@@ -74,6 +74,13 @@ export async function turnSameTabOn(preview: HtmlPreviewPage, basename: string):
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  // The pointer leaves the toggle, as a user's does on the way to the next control: the toggle's tooltip can be
+  // hovered (WCAG 1.4.13) and stays open while the pointer is on the toggle or on it, over the tab row above – a
+  // straight move from the toggle to the tab's badge would land on the tooltip. Off the toggle, it closes.
+  const area = await preview.placeholder(basename).boundingBox()
+  if (area === null) throw new Error('the preview area has no box')
+  await toggle.page().mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+  await expect(toggle.page().locator('.erf-tooltip--floating[data-open]')).toHaveCount(0)
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,7 @@
  */
 
 import { expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import { execFile, spawn, type ChildProcess } from 'child_process'
@@ -414,7 +415,7 @@ test.describe('Document import – LibreOffice runs headless', () => {
           .toBe(true)
       }
 
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await waitForTestId(window, TEST_IDS.PROJECT_TREE, { timeout: 10000 })

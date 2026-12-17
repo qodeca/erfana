@@ -20,7 +20,8 @@
  *
  * When a key-down is consumed, its auto-repeats and its key-up are consumed
  * too ({@link ConsumedKeys}), so the page never sees half of a key Erfana
- * took. Holding a consumed key therefore performs its action once.
+ * took. Holding a consumed key therefore performs its action once, and a
+ * repeat of a pick confirm performs nothing even when its press went elsewhere.
  */
 import { isKeyPress, type BrowserKeyAction, type BrowserKeyInput, type MacEditRole, type PickKeyAction, type ReservedKey } from '../../../../shared/browser/browserKeys'
 import { routeKey, type ErfanaKey, type KeyRouteContext, type RoutingState } from '../../../../shared/browser/routingState'
@@ -111,6 +112,15 @@ export function performErfanaKey(actions: KeyRouteActions, key: ErfanaKey): void
   }
 }
 
+/**
+ * A key that confirms a pick: Enter, Shift+F10, the Menu key, or the second Ctrl/Cmd+E. Its auto-repeat never
+ * confirms – a key held since the menu layer had it (`menu-layer:*`) reaches the page only as repeats, which
+ * {@link ConsumedKeys} does not know, and would start a capture once the guard after a send is over (#530).
+ */
+function confirmsPick(key: ErfanaKey): boolean {
+  return (key.kind === 'pick' && (key.action === 'confirm' || key.action === 'menu')) || (key.kind === 'browser' && key.action === 'pick')
+}
+
 export class BrowserKeyRouter {
   private readonly consumed = new ConsumedKeys()
 
@@ -126,7 +136,9 @@ export class BrowserKeyRouter {
     if (route.to === 'page' || route.to === 'os') return
     event.preventDefault()
     if (isKeyPress(input)) this.consumed.remember(input)
-    if (route.to === 'erfana') performErfanaKey(this.deps.actions, route.key)
+    if (route.to !== 'erfana') return
+    if (input.isAutoRepeat === true && confirmsPick(route.key)) return
+    performErfanaKey(this.deps.actions, route.key)
   }
 
   /** Focus left the page: the key-ups of held keys will not come here. */

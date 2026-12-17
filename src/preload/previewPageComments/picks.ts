@@ -29,6 +29,7 @@ import {
 } from './constants'
 import { pathBelow, quoteOf, snapshotOf, whiteSpaceOf, type PickQuote } from './domPath'
 import { promptFactsOf, type PromptFacts } from './promptFacts'
+import { kindAndName } from './label'
 import type { Point } from './geometry'
 import type { TokenRegistry } from './tokens'
 import type { PageSel, PageWords } from './words'
@@ -112,6 +113,8 @@ export interface PickPayload extends PickTarget {
   readonly crossed?: true
   /** A `menu` pick: the element's DOM path and outer HTML for the HTML preview's prompts (#509, M4). */
   readonly promptFacts?: PromptFacts
+  /** A `menu` pick: the element's kind and name, `Button “Dark mode”` – the menu's name and the dialog's (#530). */
+  readonly label?: string
   readonly view: PickView
 }
 
@@ -346,6 +349,11 @@ export function promptFactsPart(kind: PickKind, element: Element): Pick<PickPayl
   if (kind !== 'menu') return {}
   const promptFacts = promptFactsOf(element)
   return promptFacts === undefined ? {} : { promptFacts }
+}
+
+/** What a `menu` pick calls its element (#530): its kind and name for the Select menu and the prompt dialog; nothing on any other kind. */
+export function labelPart(kind: PickKind, element: Element): Pick<PickPayload, 'label'> {
+  return kind === 'menu' ? { label: kindAndName(element) } : {}
 }
 
 /** A right-click's `context` pick: on the selected words, or on `element`. */

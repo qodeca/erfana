@@ -41,6 +41,7 @@ vi.mock('../../../utils/openBrowserTab', async (importOriginal) => ({
 
 import { EditorAreaSplitPanel } from './EditorAreaSplitPanel'
 import { useProjectStore } from '../../../stores/useProjectStore'
+import { usePromptDraftStore } from '../../../stores/usePromptDraftStore'
 
 afterEach(() => {
   cleanup()
@@ -63,8 +64,13 @@ describe('EditorAreaSplitPanel – built-in browser', () => {
         })
       }
     } as unknown as DockviewReadyEvent)
+    usePromptDraftStore.getState().set('editor-a.md|4-9|ask', 'why?')
+    usePromptDraftStore.getState().set('editor-b.md|1-1|ask', 'kept')
     removed?.({ id: 'editor-a.md' })
     expect(closeBrowserTab).not.toHaveBeenCalled()
+    // #530 F11: a closed editor tab takes its prompt drafts with it, and only its own.
+    expect([...usePromptDraftStore.getState().drafts.keys()]).toEqual(['editor-b.md|1-1|ask'])
+    usePromptDraftStore.setState({ drafts: new Map() })
     removed?.({ id: 'browser-panel-2' })
     expect(closeBrowserTab).toHaveBeenCalledExactlyOnceWith('browser-panel-2')
   })

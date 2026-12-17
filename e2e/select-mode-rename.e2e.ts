@@ -56,7 +56,7 @@ test.describe('#507 Renaming: no old mode name on screen in any of the three tab
     await flow.key('Enter')
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
     expect(await bannedPhrasesIn(window), 'the Select menu open').toEqual([])
-    await window.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(tab.menu()).toHaveCount(0, { timeout: PICK_WAIT_MS })
 
     // Select mode off, then the page's own right-click menu: its item is "Select this element".

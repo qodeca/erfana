@@ -16,10 +16,15 @@
  * @module HtmlPreviewPanel/comments/commentFormat
  */
 
-/** Characters in one message (main counts code points, `PREVIEW_LIMITS.COMMENT_MESSAGE_MAX_CHARS`). */
-export const COMMENT_MAX_CHARS = 4_000
+import { TEXT_INPUT_LIMITS } from '../../../../shared/constants'
+
+/**
+ * Characters in one message – the one prompt and comment limit (#530, A20)
+ * (main counts code points, `PREVIEW_LIMITS.COMMENT_MESSAGE_MAX_CHARS`).
+ */
+export const COMMENT_MAX_CHARS = TEXT_INPUT_LIMITS.MAX_LENGTH
 /** The counter starts warning here (§3 "Message length"). */
-export const COMMENT_WARN_CHARS = 3_600
+export const COMMENT_WARN_CHARS = TEXT_INPUT_LIMITS.WARNING_THRESHOLD
 /** Characters an element label may take before it is cut with `…` (§10.2). */
 export const LABEL_MAX_CHARS = 40
 /** Classes a label shows before `…` (§10.2). */

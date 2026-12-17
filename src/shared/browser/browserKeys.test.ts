@@ -159,6 +159,26 @@ describe('pick and menu keys', () => {
     expect(matchPickKey(key('ArrowUp', 'ArrowUp', { control: true }), win)).toBeNull()
   })
 
+  it('#530 bare Left and Right are the previous and next sibling; Alt+Left and Alt+Right are not pick keys (Back and Forward)', () => {
+    for (const platform of [mac, win, linux]) {
+      expect(matchPickKey(key('ArrowLeft', 'ArrowLeft'), platform)).toBe('previous')
+      expect(matchPickKey(key('ArrowRight', 'ArrowRight'), platform)).toBe('next')
+      expect(matchPickKey(key('ArrowLeft', 'ArrowLeft', { alt: true }), platform)).toBeNull()
+      expect(matchPickKey(key('ArrowRight', 'ArrowRight', { alt: true }), platform)).toBeNull()
+      expect(matchPickKey(key('ArrowLeft', 'ArrowLeft', { shift: true }), platform)).toBeNull()
+    }
+    // The modifier decides: Alt+Left stays the browser's Back outside macOS.
+    expect(matchBrowserKey(key('ArrowLeft', 'ArrowLeft', { alt: true }), win)).toBe('back')
+    expect(matchBrowserKey(key('ArrowRight', 'ArrowRight', { alt: true }), linux)).toBe('forward')
+    expect(matchBrowserKey(key('ArrowLeft', 'ArrowLeft'), win)).toBeNull()
+  })
+
+  it('#530 Tab and Shift+Tab leave the page in pick mode; Ctrl+Tab is not a pick key', () => {
+    expect(matchPickKey(key('Tab', 'Tab'), win)).toBe('leave')
+    expect(matchPickKey(key('Tab', 'Tab', { shift: true }), mac)).toBe('leaveBack')
+    expect(matchPickKey(key('Tab', 'Tab', { control: true }), win)).toBeNull()
+  })
+
   it("Shift+F10 and the Menu key are the pick 'menu' action", () => {
     for (const platform of [mac, win, linux]) {
       expect(matchPickKey(key('F10', 'F10', { shift: true }), platform)).toBe('menu')

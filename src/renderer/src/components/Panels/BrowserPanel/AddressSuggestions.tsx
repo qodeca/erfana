@@ -25,7 +25,7 @@ import type { StillSurface } from './useStillSurface'
 
 /** Options for {@link useAddressSuggestions}. */
 export interface UseAddressSuggestionsOptions {
-  /** The text being typed, or `null` when the field is not being edited. */
+  /** The text being typed (empty: the field is empty, so the recent addresses list), or `null` when no list is wanted. */
   readonly text: string | null
   /** The page's still image while the list shows. */
   readonly still?: StillSurface
@@ -44,7 +44,7 @@ export function useAddressSuggestions({ text, still }: UseAddressSuggestionsOpti
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    if (text === null || text.trim() === '') return
+    if (text === null) return
     let current = true
     browserTabGateway
       .suggest(text.trim())
@@ -88,6 +88,8 @@ export interface AddressSuggestionsProps {
   /** The row the arrows reached, or -1. */
   readonly active: number
   readonly onChoose: (option: SuggestionOption) => void
+  /** The pointer moved onto row `index`: it becomes the active row, so hover and the arrows share one highlight. */
+  readonly onHover?: (index: number) => void
 }
 
 /** The DOM id of row `index` of list `listId`. */
@@ -101,7 +103,7 @@ export function suggestionId(listId: string, index: number): string {
  * @param props - {@link AddressSuggestionsProps}
  * @returns The listbox, or nothing without rows
  */
-export function AddressSuggestions({ id, options, active, onChoose }: AddressSuggestionsProps): JSX.Element | null {
+export function AddressSuggestions({ id, options, active, onChoose, onHover }: AddressSuggestionsProps): JSX.Element | null {
   if (options.length === 0) return null
   return (
     <ul id={id} className="erf-brw-suggest" role="listbox" aria-label="Suggestions">
@@ -115,6 +117,10 @@ export function AddressSuggestions({ id, options, active, onChoose }: AddressSug
           // The field keeps focus: a press here must not blur it before the click lands.
           onMouseDown={event => event.preventDefault()}
           onClick={() => onChoose(option)}
+          // Move, not enter: a list that opens under a resting pointer does not jump the highlight there.
+          onMouseMove={() => {
+            if (index !== active) onHover?.(index)
+          }}
         >
           {option.kind === 'history' ? (
             <History size={14} strokeWidth={2} aria-hidden="true" />

@@ -49,22 +49,22 @@ describe('browserStill (production wiring)', () => {
   })
 
   it('refuses a tab with no panel or no live page', async () => {
-    await expect(browserStill.hold(TAB, 'more')).resolves.toBe(false)
+    await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
     attach({ erfanaPage: 'crashed' })
-    await expect(browserStill.hold(TAB, 'more')).resolves.toBe(false)
+    await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
     expect(gateway.still).not.toHaveBeenCalled()
   })
 
   it('captures through main, shows the picture, covers the panel, and drops it once main shows the page', async () => {
     attach()
-    const held = browserStill.hold(TAB, 'more')
+    const held = browserStill.hold(TAB, 'width')
     await vi.runAllTimersAsync()
     await expect(held).resolves.toBe(true)
     expect(gateway.still).toHaveBeenCalledWith(TAB)
     expect(useBrowserStillStore.getState().byTab.get(TAB)?.source).toBe('page')
     expect(useBrowserTabStore.getState().coversPage(PANEL)).toBe(true)
 
-    browserStill.release(TAB, 'more')
+    browserStill.release(TAB, 'width')
     expect(useBrowserTabStore.getState().coversPage(PANEL)).toBe(false)
     expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(true)
     for (const listener of [...bounds.listeners]) listener('browser-tab-2', true)
@@ -77,14 +77,14 @@ describe('browserStill (production wiring)', () => {
 
   it('drops the picture after the timeout when main never answers, and a new hold cancels the wait', async () => {
     attach()
-    const first = browserStill.hold(TAB, 'more')
+    const first = browserStill.hold(TAB, 'width')
     await vi.runAllTimersAsync()
     await first
-    browserStill.release(TAB, 'more')
-    const again = browserStill.hold(TAB, 'more')
+    browserStill.release(TAB, 'width')
+    const again = browserStill.hold(TAB, 'width')
     await vi.runAllTimersAsync()
     await again
-    browserStill.release(TAB, 'more')
+    browserStill.release(TAB, 'width')
     expect(bounds.listeners.size).toBe(1)
     vi.advanceTimersByTime(STILL_RETURN_TIMEOUT_MS)
     expect(useBrowserStillStore.getState().byTab.has(TAB)).toBe(false)

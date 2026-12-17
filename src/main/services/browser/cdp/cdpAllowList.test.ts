@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
 import { allowedMethods, CdpRefusedError, checkCdpCommand, jsonEqual, type CdpCheckContext } from './cdpAllowList'
-import { PICK_FOCUSED } from './cdpPickFunctions'
+import { PICK_ANCHOR_FACTS, PICK_FOCUSED, PICK_SELECTION, PICK_SIBLING } from './cdpPickFunctions'
 import {
   CDP_PAGE_FUNCTIONS,
   DEVICE_FACTS_EVALUATE_PARAMS,
@@ -191,6 +191,22 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
       // The reads around it go through the rules that were already there.
       expect(checkCdpCommand('tab', 'DOM.getDocument', { depth: 0 })).toEqual({ depth: 0 })
       expect(checkCdpCommand('tab', 'DOM.describeNode', { objectId: 'obj-focused' })).toEqual({ objectId: 'obj-focused' })
+    })
+
+    it('accepts the sibling and anchor-facts reads (#530) pinned read-only, on a tab only', () => {
+      for (const fn of [PICK_SIBLING, PICK_ANCHOR_FACTS]) {
+        const call = { functionDeclaration: fn.source, objectId: 'obj-1', throwOnSideEffect: true, returnByValue: false, silent: true, objectGroup: 'erfana-pick', userGesture: false, awaitPromise: false }
+        expect(checkCdpCommand('tab', 'Runtime.callFunctionOn', call)).toEqual(call)
+        expect(refusal(() => checkCdpCommand('tab', 'Runtime.callFunctionOn', { ...call, throwOnSideEffect: false })).rule).toBe('parameter throwOnSideEffect')
+        expect(() => checkCdpCommand('popup', 'Runtime.callFunctionOn', call)).toThrow(CdpRefusedError)
+        // A changed source is no pinned function.
+        expect(() => checkCdpCommand('tab', 'Runtime.callFunctionOn', { ...call, functionDeclaration: `${fn.source} ` })).toThrow(CdpRefusedError)
+      }
+    })
+
+    it('refuses the selection read (#530): it is not pinned, it runs in the isolated world instead', () => {
+      const call = { functionDeclaration: PICK_SELECTION.source, objectId: 'obj-1', throwOnSideEffect: true, returnByValue: true, silent: true, objectGroup: 'erfana-pick', userGesture: false, awaitPromise: false }
+      expect(() => checkCdpCommand('tab', 'Runtime.callFunctionOn', call)).toThrow(CdpRefusedError)
     })
 
     it('every registered function is frozen and carries a side-effect flag', () => {

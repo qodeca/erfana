@@ -5,6 +5,7 @@
  * §3, §7.1–§7.3, decision 19; J-003, J-004, J-009, J-012, J-013, J-015,
  * SEC-02, SEC-03, SEC-29).
  */
+import { PICK_TAB_HOLD_MS } from './modeTab'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   COMMENT_ANCHORS_CHANNEL,
@@ -132,6 +133,8 @@ describe('the guards', () => {
         box: { x: 100, y: 100, w: 80, h: 30 },
         screen: { x: 520, y: 310 },
         promptFacts: expect.objectContaining({ domPath: expect.stringMatching(/button(?:[#.][^ ]*)?:nth-of-type\(\d+\)$/) }),
+        // #530: the menu's and the dialog's name for it – its kind and name.
+        label: 'Button “Buy”',
         view: expect.objectContaining({ w: window.innerWidth, h: window.innerHeight })
       }
     ])
@@ -243,10 +246,12 @@ describe('pins and shields', () => {
       ['menu', token(9)],
       ['menu', token(9)]
     ])
-    // The shield is hovered as the iframe, labelled as an inline frame.
+    // The shield is hovered as the iframe, named as an inline frame in the mode tab (#530: the one label) –
+    // once the picks' hold has run out with nothing covering the page (N1).
+    h.clock.now += PICK_TAB_HOLD_MS
     userMove(10, 460, h.host() as HTMLElement)
     h.controller.renderNow()
-    expect(drawnText(h.root()?.querySelector('.erf-hpc-label'))).toBe('Section · inline frameiframe#frame300×100')
+    expect(drawnText(h.root()?.querySelector('.erf-hpc-tab'))).toBe('Select mode · Section · inline frame · Esc to leave')
   })
 })
 
@@ -263,8 +268,9 @@ describe('keys', () => {
     const outside = userKey({ key: 'Tab' })
     h.state({ mode: true })
     const plain = userKey({ key: 'a' })
-    const arrow = userKey({ key: 'ArrowLeft', code: 'ArrowLeft' })
-    const shiftArrow = userKey({ key: 'ArrowDown', code: 'ArrowDown', shiftKey: true })
+    // Every bare arrow is a picker key now (←/→ step between siblings, #530); a scroll key and Shift+← stay the page's.
+    const arrow = userKey({ key: 'PageDown', code: 'PageDown' })
+    const shiftArrow = userKey({ key: 'ArrowLeft', code: 'ArrowLeft', shiftKey: true })
     expect([outside, plain, arrow, shiftArrow].map(e => e.defaultPrevented)).toEqual([false, false, false, false])
   })
 
@@ -414,6 +420,23 @@ describe('the window taking focus starts the picker (K-6)', () => {
     expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
   })
 
+  it('K-6 a document with no body and nothing at the centre starts nothing – and starts once it has one', () => {
+    const body = document.body
+    h.state({ mode: false })
+    h.state({ mode: true })
+    body.remove()
+    try {
+      expect(document.body).toBeNull()
+      expect(() => h.controller.startPicker()).not.toThrow()
+      expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toEqual([])
+    } finally {
+      document.documentElement.append(body)
+    }
+    // Nothing was picked, so the mode is still just entering: the next focus starts the picker.
+    h.controller.startPicker()
+    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
+  })
+
   it('K-6 a page loaded with the mode on stays quiet when focus comes back: it would talk over "Comment saved"', () => {
     h.state({ mode: true })
     h.controller.startPicker()
@@ -551,7 +574,7 @@ describe('hover (J-009)', () => {
     h.state({ mode: true })
     userMove(120, 110)
     h.controller.renderNow()
-    expect(drawnText(h.root()?.querySelector('.erf-hpc-label'))).toContain('button#cta.btn')
+    expect(h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-hidden')).toBe(false)
     byId('cta').remove()
     expect(() => h.controller.renderNow()).not.toThrow()
     expect(h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-hidden')).toBe(true)
@@ -629,6 +652,13 @@ describe('#507 D16 M24 the second Cmd/Ctrl+E: a one-shot selectMenu on the state
     userMove(120, 110)
     h.state({ mode: true, selectMenu: true })
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(2) })])
+  })
+
+  it('a leave before the pointer was ever in the frame (the view hid first) leaves the top frame opening it', () => {
+    h.state({ mode: true })
+    h.controller.pointerLeft()
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'keyboard' })])
   })
 
   it('the top frame leaves it to a child frame the pointer went into', async () => {

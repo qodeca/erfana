@@ -13,7 +13,7 @@ Open a project, open **Terminal** (<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>), and typ
 
 ## Send selected text
 
-Select text in the Markdown editor or preview, right-click, and choose a [prompt template](reference/prompt-templates.md). **Explain** sends at once; the other templates first ask for your input. Erfana then pastes the prompt into the terminal and presses Enter for you. **Explain** and **Ask** request information; **Modify** and **Visualize** can lead to file edits; **Prompt** sends whatever instruction you type. The agent may still make other changes according to its own permissions, so review its output and your files.
+Select text in the Markdown editor and right-click, or pick an element in Select mode in a preview or the built-in browser, and choose a [prompt template](reference/prompt-templates.md). **Explain** sends at once; the other templates first ask for your input. Erfana then pastes the prompt into the terminal and presses Enter for you, from every tab. It stops only when the terminal shows a bare shell with nothing running, where the prompt would run as commands. **Explain** and **Ask** request information; **Change** and **Visualize** can lead to file edits; **Prompt** sends whatever instruction you type. The agent may still make other changes according to its own permissions, so review its output and your files.
 
 ## Read Claude Code status
 

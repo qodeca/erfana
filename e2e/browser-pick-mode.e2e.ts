@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Pick mode end to end (spec 025): 025-AC-025 (on, off, what the page gets),
- * 025-AC-026 (the outline and the label in the status slot) and 025-AC-081
- * (the banner, the frame and the paused chip).
+ * 025-AC-026 (the outline and its label) and 025-AC-081 (the violet label
+ * and the frame; #530 moved Select mode's words from the status bar to the
+ * violet label above the page, and dropped the "Page paused" chip).
  *
  * Erfana's controls are driven through its DOM (`PickFlow`); the page's
  * pointer and keys through main-side `webContents.sendInputEvent` (S-27).
- * Notes are timed by a recorder that stamps every change of the status slot,
+ * Notes are timed by a recorder that stamps every change of the violet label,
  * so a 4 s note is measured from when it showed to when it went – no sleep.
  * Condition-based waits only.
  */
@@ -19,13 +20,18 @@ import { toastWithText } from './utils/toast'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 import { TerminalPage } from './pages/terminal.page'
-import { MOD, PickFlow, PICK_KEY_LABEL, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
-import { browserSelectLabel, toggleTooltip } from '../src/shared/selectMode/selectModeCopy'
+import { MOD, PickFlow, PICK_KEY_LABEL, PICK_WAIT_MS as WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
+import { toggleTooltip } from '../src/shared/selectMode/selectModeCopy'
 import { STATUS_NOTES } from '../src/shared/browser/routingState'
 
-// The status bar's Select label (#508, browserSelectLabel): one item, no clauses to fold.
-const FIRST = browserSelectLabel('page')
-const BANNER = FIRST
+/** The violet label in a place that has one (#530), with nothing outlined. */
+function shown(place: 'page' | 'menu' | 'out'): string {
+  return selectLabel({ place, held: place === 'menu' })
+}
+/** A dialog has no label (#530 QG M7). */
+const NO_LABEL = ''
+/** Select mode on, focus in the page, nothing outlined yet. */
+const BANNER = shown('page')
 
 /** A note shows for `ms`; the renderer's timer runs on real time, so allow its scheduling slack. */
 function expectNoteDuration(actual: number, ms: number): void {
@@ -56,7 +62,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
 
     // A click on the button's label picks it; the button's click handler (the click would bubble to it) never runs.
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
     // Read once the menu closed: every confirm freezes the page under it (ADR 0008, amended 2026-12-13), and a
@@ -102,13 +108,13 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    // The mouse never moves over this page. Nothing in it has focus, so the start target is the element at the
-    // page's first content point, or at its centre when that is the body.
+    // The mouse never moves over this page. Nothing in it has focus, so the start target is the first element in
+    // view, in reading order (025-FR-027) – whatever the window size, even when the view's centre is a gap.
     await flow.load(browserServers.sites.static.url('/events.html'), { pointer: false })
     await flow.eval('window.__fixture.clear(); 0')
     await flow.pickButton.click()
     await flow.waitForActive(true)
-    await flow.expectStatus(BANNER)
+    await flow.expectLabel(BANNER)
     expect(await flow.highlightLabel()).toBeNull()
 
     await flow.key('Up')
@@ -117,9 +123,9 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     expect(outlined, 'a start target, not the page itself').not.toMatch(/^(html|body)$/)
     await flow.key('Return')
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(new RegExp(`^${outlined.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
+    await expect(flow.actions).toHaveAccessibleName(new RegExp(`^${outlined.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     expect((await flow.state()).capture).not.toBeNull()
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     await flow.pickButton.click()
@@ -131,27 +137,27 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
-  test('before the mouse reaches a page with nothing to select, Up, Enter and Ctrl/Cmd+E pick nothing and the status slot asks for the mouse for 4 s', async ({
+  test('before the mouse reaches a page with nothing to select, Up, Enter and Ctrl/Cmd+E pick nothing and the violet label asks for the mouse for 4 s', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    // The mouse never moves over this page, and it has no start target (plan D29): nothing focused, and only the
-    // body at its first content point and at its centre.
+    // The mouse never moves over this page, and it has no start target (plan D29): nothing focused, and no element
+    // in view – only the body.
     await flow.load(browserServers.sites.static.url('/blank.html'), { pointer: false })
     await flow.eval('window.__fixture.clear(); 0')
-    await flow.recordStatus()
+    await flow.recordLabel()
     await flow.pickButton.click()
     await flow.waitForActive(true)
-    await flow.expectStatus(BANNER)
-    const from = (await flow.statusLog()).length
+    await flow.expectLabel(BANNER)
+    const from = (await flow.labelLog()).length
 
     await flow.key('Up')
     await flow.key('Return')
     await flow.pickKey()
-    const moveNote = `${FIRST} · ${STATUS_NOTES.moveTheMouse.text}`
-    await flow.expectStatus(moveNote)
+    const moveNote = selectLabel({ note: 'moveTheMouse' })
+    await flow.expectLabel(moveNote)
     // A sentinel the page does receive once pick mode is off proves the three keys were not delivered.
     expectNoteDuration(await flow.shownFor(moveNote, from), 4000)
     expect(await flow.highlightLabel()).toBeNull()
@@ -166,7 +172,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
-  test('on an empty tab, the certificate page and the load-error page Pick element is disabled and says to load a page; while a page loads it is not', async ({
+  test('on an empty tab, the certificate page and the load-error page Pick element is disabled, its tooltip says to load a page and a press says it; while a page loads it is not', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -175,15 +181,19 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     const tabId = await flow.tabId()
     const refusedEverywhere = async (where: string): Promise<void> => {
       await expect(flow.pickButton, where).toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
-      await flow.recordStatus()
-      const from = (await flow.statusLog()).length
+      // The reason is the button's tooltip; the violet label shows only in Select mode (#530), so it has none.
+      await expect(flow.pickButton, where).toHaveAttribute('data-tip', STATUS_NOTES.loadAPage.text)
       // Ctrl/Cmd+E on Erfana's window (the tab's own surface holds focus) and the button.
       await testHook(appWithTestProject, 'browserInput', 'windowKey', tabId, 'e', [MOD])
       expect((await flow.state()).active, where).toBe(false)
-      // aria-disabled, not disabled: the press still lands and explains itself.
+      // aria-disabled, not disabled: the press still lands and explains itself – said in the tab's polite region.
+      // `force` (Playwright reads aria-disabled as disabled) also skips its wait for a settled box: a strip row (the
+      // Linux "No keyring" row) re-lays the panel out and its overlay sits below the window for a frame – seen at
+      // y 945 of a 900 px window, "Element is outside of the viewport". Wait for it in view first.
+      await expect(flow.pickButton, where).toBeInViewport()
       await flow.pickButton.click({ force: true })
-      await flow.expectStatus(STATUS_NOTES.loadAPage.text)
-      expectNoteDuration(await flow.shownFor(STATUS_NOTES.loadAPage.text, from), 4000)
+      await expect(flow.announcer, where).toHaveText(`${STATUS_NOTES.loadAPage.text}.`, { timeout: WAIT_MS })
+      await expect(flow.label, where).toHaveCount(0)
       await expect(flow.pickButton, where).toHaveAttribute('aria-pressed', 'false')
       expect((await flow.state()).active, where).toBe(false)
     }
@@ -222,8 +232,8 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^button#save-button /)
     await flow.key('Return')
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toContainText('button#save-button')
-    await windowWithTestProject.keyboard.press('Escape')
+    await expect(flow.actions).toHaveAccessibleName(/^button#save-button/)
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     expect((await flow.state()).active).toBe(true)
     await flow.waitForPageFocus()
@@ -232,7 +242,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('in pick mode the page gets mousemove and the wheel scrolls it; presses, clicks, double clicks, the context menu and drags never reach it', async ({
+  test('in pick mode the page gets mousemove and the wheel scrolls it; presses, clicks, double clicks and the context menu never reach it; a drag does and opens nothing (#530)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -251,14 +261,14 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     const cy = target.y + target.height / 2
     await flow.click(cx, cy)
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
     // A double click: the first click picks, the second is part of it.
     await flow.passClickWindows()
     await flow.click(cx, cy, 'left', 2)
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
     // A right click confirms like a left one in Select mode (plan D11): the Select menu opens – once its capture is
@@ -266,9 +276,12 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.passClickWindows()
     await flow.click(cx, cy, 'right')
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    // A drag from the drag source to the drop target.
+    // Nothing so far – presses, clicks, the double click, the right click – reached the page.
+    expect((await flow.pageLog()).map((e) => e.type).filter((t) => t !== 'focusin' && t !== 'window-focus' && t !== 'window-blur')).toEqual([])
+    // A drag from the drag source to the drop target: in Select mode a drag is the page's own and opens nothing
+    // (#530 "Click and selection" – a drag selects text): its press reaches the page once it moved, at its own point.
     await flow.passClickWindows()
     const source = await flow.rect('#drag-source')
     const drop = await flow.rect('#drop-target')
@@ -279,10 +292,12 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
       { type: 'mouseMove', x: Math.round(drop.x + 10), y: Math.round(drop.y + 10), button: 'left' },
       { type: 'mouseUp', x: Math.round(drop.x + 10), y: Math.round(drop.y + 10), button: 'left', clickCount: 1 }
     ])
-    // Its press confirms the drag source: the menu opens, and the release and the moves never reach the page.
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await windowWithTestProject.keyboard.press('Escape')
-    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await expect
+      .poll(async () => (await flow.pageLog()).some((e) => e.type === 'pointerdown' && e.detail === 'drag-source'), { timeout: WAIT_MS })
+      .toBe(true)
+    expect((await flow.state()).capture, 'a drag picks nothing').toBeNull()
+    await expect(flow.actions).toHaveCount(0)
+    await flow.eval('window.__fixture.clear(); 0')
 
     // The wheel scrolls the page – a live one: every menu froze it (ADR 0008), and it runs again once the menu went.
     await flow.waitForFrozen(false)
@@ -302,7 +317,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
 })
 
 test.describe('025-AC-026 the outline and its label', () => {
-  test('each hovered element is outlined with no fill and labelled in the status slot; the page sees no mutation and no layout change', async ({
+  test('each hovered element is outlined and named in the violet label; the page sees no mutation and no layout change', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -314,7 +329,7 @@ test.describe('025-AC-026 the outline and its label', () => {
     await flow.eval('window.__fixture.resetCounters(); 0')
     const driver = await flow.driver()
 
-    /** Hover `selector` (its centre, or `at` inside it); check the hook's box and the status-slot echo; return the label. */
+    /** Hover `selector` (its centre, or `at` inside it); check the hook's box and the violet label's echo; return the label. */
     const hoverAt = async (selector: string, prefix: string, at?: { dx: number; dy: number }): Promise<string> => {
       const box = await flow.rect(selector)
       const point = at ?? { dx: box.width / 2, dy: box.height / 2 }
@@ -331,9 +346,8 @@ test.describe('025-AC-026 the outline and its label', () => {
           { timeout: WAIT_MS, message: `${selector}: outline box matches the element` }
         )
         .toBeLessThanOrEqual(1)
-      // The hover label is its own status-bar item after the Select label (#508), not a clause of it.
-      await flow.expectStatus(FIRST)
-      await expect(flow.statusItem('hover')).toHaveText(shown.label, { timeout: WAIT_MS })
+      // #530: the element is the violet label's middle clause, between the mode and the key that gets out.
+      await flow.expectLabel(selectLabel({ hover: shown.label }))
       return shown.label
     }
 
@@ -432,13 +446,17 @@ test.describe('025-AC-026 the outline and its label', () => {
   })
 })
 
-/** The status bar's Select label: clipped, wrapped, or past the bar's edge (the bar hides its overflow; #508). */
+/** The violet label: clipped, wrapped, or past its row's edge (#530: measured, items leave whole, nothing cut). */
 async function firstClauseFit(flow: PickFlow): Promise<{ clipped: boolean; lines: number; insideSlot: boolean }> {
-  return flow.statusItem('select').evaluate((el) => ({
-    clipped: el.scrollWidth > el.clientWidth + 0.5,
-    lines: el.getClientRects().length,
-    insideSlot: el.getBoundingClientRect().right <= (el.closest('[data-testid="browser-status-bar"]') as HTMLElement).getBoundingClientRect().right + 0.5
-  }))
+  return flow.label.evaluate((el) => {
+    const row = (el.closest('.erf-brw-select-label-row') as HTMLElement).getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return {
+      clipped: el.scrollWidth > el.clientWidth + 0.5,
+      lines: el.getClientRects().length,
+      insideSlot: box.left >= row.left - 0.5 && box.right <= row.right + 0.5
+    }
+  })
 }
 
 /**
@@ -461,9 +479,9 @@ async function closeFirstTurnOnToasts(flow: PickFlow, window: Page): Promise<voi
   await flow.waitForActive(false)
 }
 
-// The status bar measures its fit and drops or shortens whole items (#508), so the Select label shows whole at every width.
-test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
-  test('025-AC-081 Select mode shows the frame, the default cursor over the top document only and the Select label, whole at 400px and 360px; the tooltip names the shortcut', async ({
+// The violet label measures its fit and drops or shortens whole items (#530), so it shows whole at every width.
+test.describe('the violet label and the frame (025-AC-081, #530)', () => {
+  test('025-AC-081 Select mode shows the solid frame, the default cursor over the top document only and the violet label, whole at 400px and 360px; the tooltip names the shortcut', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -471,13 +489,15 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/frames.html'), { pointer: false })
     await closeFirstTurnOnToasts(flow, windowWithTestProject)
-    // The tooltip's text: drawn by the band tooltip on focus and hover (025-AC-065), never a native title.
+    // The tooltip's text: drawn by the app tooltip on focus and hover (025-AC-065, #530), never a native title.
     await expect(flow.pickButton).not.toHaveAttribute('title')
     await expect(flow.pickButton).toHaveAttribute('data-tip', toggleTooltip(PICK_KEY_LABEL))
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await expect(flow.frame).toHaveClass(/(^| )erf-brw-frame--pick( |$)/)
-    await flow.expectStatus(BANNER)
+    // #530: one solid violet line in every state, never dashed or dotted.
+    expect(await flow.frame.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid')
+    await flow.expectLabel(BANNER)
     // The cursor is the default arrow over the top document in Select mode (design: Select mode, Flows – a pointer
     // over a page that may set its own cursors), never the page's own.
     await (await flow.panel.page()).waitFor(`getComputedStyle(document.body).cursor === 'default'`, 'default cursor over the top document')
@@ -486,7 +506,7 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
 
     for (const width of [400, 360]) {
       await flow.setTabWidth(width)
-      await flow.expectStatus(FIRST)
+      await flow.expectLabel(BANNER)
       expect(await firstClauseFit(flow), `at ${width} px`).toEqual({ clipped: false, lines: 1, insideSlot: true })
     }
   })
@@ -498,19 +518,20 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.setTabWidth(360)
-    await flow.expectStatus(FIRST)
+    await flow.expectLabel(BANNER)
     expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
   })
 
-  // The longest Select labels (ui review round 2; #508 status bar): each shows whole at a 400px and a 480px tab.
+  // The longest violet labels (ui review round 2; #530): each shows whole at a 400px and a 480px tab.
+  // A dialog has no label (#530 QG M7): its row checks the label is gone rather than its fit.
   const LONG_CLAUSES = {
-    menu: browserSelectLabel('menu'),
-    dialog: browserSelectLabel('dialog'),
-    outMenuClosed: browserSelectLabel('out')
+    menu: shown('menu'),
+    dialog: null,
+    outMenuClosed: shown('out')
   } as const
   for (const width of [400, 480] as const) {
     for (const place of ['menu', 'dialog', 'outMenuClosed'] as const) {
-      test(`025-AC-081 at a ${width}px tab the ${place} first clause shows whole, neither clipped nor wrapped`, async ({
+      test(`025-AC-081 at a ${width}px tab the ${place} first clause ${place === 'dialog' ? 'is gone (QG M7)' : 'shows whole, neither clipped nor wrapped'}`, async ({
         appWithTestProject,
         windowWithTestProject,
         browserServers
@@ -525,15 +546,20 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
         await flow.pickButton.click()
         await flow.pickByClick('#save-label', 'span#save-label ')
         if (place === 'dialog') {
-          await flow.action('Ask').click()
+          await flow.chooseAction('Ask')
           await expect(flow.dialog).toBeVisible()
         }
         if (place === 'outMenuClosed') {
           await terminal.focus()
           await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
         }
-        await expect(flow.statusItem('select')).toHaveText(LONG_CLAUSES[place], { timeout: WAIT_MS })
-        expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
+        const clause = LONG_CLAUSES[place]
+        if (clause === null) {
+          await expect(flow.label).toHaveCount(0, { timeout: WAIT_MS })
+        } else {
+          await expect(flow.label).toHaveText(clause, { timeout: WAIT_MS })
+          expect(await firstClauseFit(flow)).toEqual({ clipped: false, lines: 1, insideSlot: true })
+        }
         // The toggle is an icon: its name carries its words (#508).
         await expect(flow.pickButton).toHaveAccessibleName('Select mode')
       })
@@ -549,33 +575,34 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
       await flow.pickButton.click()
       await flow.waitForActive(true)
       await flow.waitForPageFocus()
-      await flow.expectStatus(BANNER)
+      await flow.expectLabel(BANNER)
       switch (run) {
         case 'address bar':
           await flow.focusErfana()
           await flow.panel.addressBar.click()
-          await flow.expectStatus(browserSelectLabel('toolbar'))
+          // #530 QG M6: the toolbar is outside the page – the out place's words.
+          await flow.expectLabel(shown('out'))
           break
         case 'menu':
           await flow.pickByClick('#save-label', 'span#save-label ')
-          await flow.expectStatus(browserSelectLabel('menu'))
+          await flow.expectLabel(shown('menu'))
           break
         case 'dialog':
           await flow.pickByClick('#save-label', 'span#save-label ')
-          await flow.action('Ask').click()
+          await flow.chooseAction('Ask')
           await expect(flow.dialog).toBeVisible()
-          await flow.expectStatus(browserSelectLabel('dialog'))
+          await flow.expectLabel(NO_LABEL)
           break
         case 'terminal':
           await flow.focusErfana()
           await terminal.focus()
-          await flow.expectStatus(browserSelectLabel('out'))
+          await flow.expectLabel(shown('out'))
           break
       }
     })
   }
 
-  test('025-AC-081 a second-Ctrl/Cmd+E pick shows Page paused; Esc closes the menu and the chip goes while the frame and banner stay', async ({
+  test('025-AC-081 a second-Ctrl/Cmd+E pick pauses the page under the menu – the label says Esc closes the menu, one label, no "Page paused" (#530); Esc closes the menu while the frame and the label stay', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -584,16 +611,20 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickKey()
     await flow.pickByShortcut('#save-label', 'span#save-label ')
-    await expect(flow.statusChip).toHaveText('Page paused')
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.waitForFrozen(true)
+    await flow.expectLabel(shown('menu'))
+    // Nothing on screen says it; only the hidden polite region speaks "Page paused", once per session (#530 "Announcements").
+    await expect(flow.announcer).toHaveText(/Page paused/)
+    await expect(flow.panel.root.getByText('Page paused')).toHaveCount(1)
+    await expect(flow.label).not.toContainText('Page paused')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
-    await expect(flow.statusChip).toHaveCount(0)
     await expect(flow.frame).toHaveClass(/(^| )erf-brw-frame--pick( |$)/)
-    await flow.expectStatus(new RegExp(`^${FIRST}`))
+    await flow.expectLabel(/^Select mode · .* · Esc to leave$/)
   })
 
-  test('025-AC-081 focus leaving with the menu or the dialog open says to click the page to continue', async ({
+  test('025-AC-081 focus leaving with the menu open says to click the page to continue; the modal dialog keeps focus', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -607,19 +638,19 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
     await terminal.focus()
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     // The out place names no key; the menu-closed case reads the same words (selectPlaceOf).
-    await flow.expectStatus(browserSelectLabel('out'))
+    await flow.expectLabel(shown('out'))
 
-    // Back to the page (that click only focuses), pick again, open a dialog, leave.
+    // Back to the page (that click only focuses), pick again, open a dialog: it is modal (#530 slice 6), so the
+    // terminal is behind it and focus stays in the dialog – its own place, not "out".
     const box = await flow.rect('#save-label')
     await flow.click(box.x + box.width / 2, box.y + box.height / 2)
     await flow.waitForPageFocus()
     await flow.passClickWindows()
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
-    await terminal.focus()
-    await expect(flow.dialog).toBeVisible()
-    await flow.expectStatus(browserSelectLabel('out'))
+    await expect(flow.dialog.getByRole('textbox')).toBeFocused()
+    await flow.expectLabel(NO_LABEL)
   })
 
   test('025-AC-081 closing the window with the menu open over a paused page leaves no frame, banner or freeze once the project reopens', async ({
@@ -636,7 +667,7 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
       await flow.load(url)
       await flow.pickKey()
       await flow.pickByShortcut('#menu-trigger', 'button#menu-trigger ')
-      await expect(flow.statusChip).toHaveText('Page paused')
+      await flow.waitForFrozen(true)
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
       await launched.close()
       launched = null
@@ -646,7 +677,9 @@ test.describe('pick banner, frame and paused chip (025-AC-081)', () => {
       await again.load(url)
       await expect(again.pickButton).toHaveAttribute('aria-pressed', 'false')
       await expect(again.frame).not.toHaveClass(/erf-brw-frame--pick/)
-      await expect(again.status).toHaveText('')
+      // No status words anywhere visible (#530: the status bar is gone; the toolbar draws only its zoom percent).
+      await again.expectNoStatusText(/Select|Sent|Capturing|waiting|changed/)
+      await expect(again.label).toHaveCount(0)
       expect(await again.state()).toEqual({ active: false, frozen: false, capture: null })
       // The page runs: its clock moves.
       expect(await again.eval<number>('window.__fixture.tick()')).toBe(1)

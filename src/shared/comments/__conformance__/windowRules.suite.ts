@@ -142,7 +142,7 @@ export function runWindowRulesSuite(name: string, makeDriver: () => WindowRulesD
     it(`P-F20 (${name}) WIN-16 a message's menu offers Copy text after Edit, and it copies that message`, async () => {
       await d.open({ identity: 'ready' })
       const { items, copied } = await d.copyTextByKeys()
-      expect(items).toEqual(['Edit', 'Copy text', 'Delete…'])
+      expect(items).toEqual(['Edit', 'Copy text', 'Delete'])
       expect(copied).toHaveLength(1)
       expect(copied[0]).not.toBe('')
     })
@@ -151,20 +151,27 @@ export function runWindowRulesSuite(name: string, makeDriver: () => WindowRulesD
       await d.open({ identity: 'ready', ...setup })
       if (step === true) await d.stepByKeys()
       if (remove === true) await d.removeShown()
-      expect((await d.actions()).map(action => action.replace(/^New comment on .+$/, NEW_ON_KIND))).toEqual(expected)
+      expect(await d.actions()).toEqual(expected)
     })
   })
 }
 
-/** The removed-outside button, whichever kind word the preview puts in it (D-04). */
-const NEW_ON_KIND = 'New comment on {kind}'
 const OPEN = { opened: 'target' } as const
 const TWO: readonly WindowRulesThread[] = ['open', 'open']
 
+/** One open thread you may write to: the footer of #dialog-thread. */
+const REPLY = ['Open in file', 'Resolve', 'Cancel', 'Reply']
+/** The same with more comments to step to: Resolve moves on. */
+const REPLY_STEP = ['Open in file', 'Resolve and next', 'Cancel', 'Reply']
+/** Nothing to write: read-only, or paused by unsaved edits. */
+const READ = ['Open in file', 'Cancel']
+
 /**
- * What the window offers in each state, one list for both previews (plan step
- * 5, "Done when"; owner decision 2026-11-01). "New comment" needs a target the
- * preview can find, and a file that takes one – however the window was reached.
+ * What the window's footer offers in each state, in order, one list for both
+ * previews (plan step 5, "Done when"; #530 slice 7 #dialog-thread). Every
+ * action is in the footer – there is no More actions menu – and the thread
+ * dialog offers no "New comment": a new comment starts from the Select menu,
+ * however the window was reached.
  */
 const WINDOW_ACTIONS: ReadonlyArray<{
   readonly state: string
@@ -173,22 +180,23 @@ const WINDOW_ACTIONS: ReadonlyArray<{
   readonly step?: boolean
   readonly remove?: boolean
 }> = [
-  { state: 'on its target', setup: OPEN, expected: ['Open in file', 'New comment', 'Close'] },
-  { state: 'on its target, more comments to step to', setup: { ...OPEN, threads: TWO }, expected: ['Close', 'Resolve and next', 'New comment', 'Open in file'] },
-  { state: 'opened elsewhere', setup: {}, expected: ['Open in file', 'New comment', 'Close'] },
-  { state: 'opened elsewhere, more comments to step to', setup: { threads: TWO }, expected: ['Close', 'Resolve and next', 'New comment', 'Open in file'] },
-  { state: 'after a step', setup: { ...OPEN, threads: TWO }, step: true, expected: ['Close', 'Resolve and next', 'New comment', 'Open in file'] },
-  { state: 'after a step from elsewhere', setup: { threads: TWO }, step: true, expected: ['Close', 'Resolve and next', 'New comment', 'Open in file'] },
-  { state: 'its target is gone', setup: { threads: ['not-found'] }, expected: ['Open in file', 'Close'] },
-  { state: 'after a step onto a thread whose target is gone', setup: { threads: ['open', 'not-found'] }, step: true, expected: ['Close', 'Resolve and next', 'Open in file'] },
-  { state: 'unsaved edits', setup: { ...OPEN, editor: 'dirty' }, expected: ['Open in file', 'Close'] },
-  { state: 'unsaved edits, opened elsewhere', setup: { editor: 'dirty' }, expected: ['Open in file', 'Close'] },
-  { state: 'read-only file', setup: { ...OPEN, readOnly: true }, expected: ['Open in file', 'Close'] },
-  { state: 'read-only file, opened elsewhere', setup: { readOnly: true }, expected: ['Open in file', 'Close'] },
-  { state: 'file at its comment limit', setup: { ...OPEN, full: true }, expected: ['Open in file', 'Close'] },
-  { state: 'file at its comment limit, opened elsewhere', setup: { full: true }, expected: ['Open in file', 'Close'] },
-  { state: 'removed while open', setup: OPEN, remove: true, expected: ['Copy text', NEW_ON_KIND, 'Close'] },
-  { state: 'removed while open, opened elsewhere', setup: {}, remove: true, expected: ['Copy text', 'Close'] }
+  { state: 'on its target', setup: OPEN, expected: REPLY },
+  { state: 'on its target, more comments to step to', setup: { ...OPEN, threads: TWO }, expected: REPLY_STEP },
+  { state: 'opened elsewhere', setup: {}, expected: REPLY },
+  { state: 'opened elsewhere, more comments to step to', setup: { threads: TWO }, expected: REPLY_STEP },
+  { state: 'after a step', setup: { ...OPEN, threads: TWO }, step: true, expected: REPLY_STEP },
+  { state: 'after a step from elsewhere', setup: { threads: TWO }, step: true, expected: REPLY_STEP },
+  { state: 'its target is gone', setup: { threads: ['not-found'] }, expected: REPLY },
+  { state: 'after a step onto a thread whose target is gone', setup: { threads: ['open', 'not-found'] }, step: true, expected: REPLY_STEP },
+  { state: 'unsaved edits', setup: { ...OPEN, editor: 'dirty' }, expected: READ },
+  { state: 'unsaved edits, opened elsewhere', setup: { editor: 'dirty' }, expected: READ },
+  { state: 'read-only file', setup: { ...OPEN, readOnly: true }, expected: READ },
+  { state: 'read-only file, opened elsewhere', setup: { readOnly: true }, expected: READ },
+  // The comment limit stops new threads, not replies to one.
+  { state: 'file at its comment limit', setup: { ...OPEN, full: true }, expected: REPLY },
+  { state: 'file at its comment limit, opened elsewhere', setup: { full: true }, expected: REPLY },
+  { state: 'removed while open', setup: OPEN, remove: true, expected: ['Copy text', 'Cancel'] },
+  { state: 'removed while open, opened elsewhere', setup: {}, remove: true, expected: ['Copy text', 'Cancel'] }
 ]
 
 /** Where each opener takes focus back to, on a close that leaves it to the window. */

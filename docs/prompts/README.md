@@ -6,16 +6,16 @@ Dynamic, extensible prompt templates for the CLI agent in the terminal, sent fro
 
 **Location:** `src/renderer/src/prompts/`
 
-Prompt templates send the selected text, with instructions, to the CLI agent running in the terminal, from right-click context menus in the markdown preview and editor.
+Prompt templates send the selected text, with instructions, to the CLI agent running in the terminal, from the editor's right-click menu and from the Select menu in Select mode (Markdown preview, HTML preview, built-in browser).
 
 ## Quick Start
 
-1. Right-click selected text in preview or editor
-2. Choose action: **Explain**, **Modify**, **Ask**, **Visualize**, or custom template
+1. Right-click selected text in the editor, or pick an element in a preview's Select mode
+2. Choose action: **Explain**, **Ask**, **Change**, **Prompt**, **Visualize**, or custom template
 3. Prompt sent to Terminal panel
-4. The prompt runs immediately: the preview context-menu templates all set `autoExecute: true`, so Erfana pastes it into the terminal and presses Enter
+4. The prompt runs immediately: every template sets `autoExecute: true`, the HTML preview's included (#530), and main's `terminal:sendPrompt` pastes it and presses Enter. Main refuses only a terminal that shows a bare shell, or no terminal
 
-Templates split into two categories: **read-only** prompts (Explain, Ask, Prompt) produce a terminal response and leave the document untouched, and **mutation** prompts (Modify, Visualize, the three Mermaid templates) edit the file in place via the CLI agent's Edit tool — see [Mutation prompts and the apply-to-document footer](#mutation-prompts-and-the-apply-to-document-footer) (v0.10.0).
+Templates split into two categories: **read-only** prompts (Explain, Ask, Prompt) produce a terminal response and leave the document untouched, and **mutation** prompts (Change, Visualize, the three Mermaid templates) edit the file in place via the CLI agent's Edit tool — see [Mutation prompts and the apply-to-document footer](#mutation-prompts-and-the-apply-to-document-footer) (v0.10.0).
 
 ## Documentation
 
@@ -110,7 +110,7 @@ A `Mutates?` column flags templates that set `mutatesDocument: true` and apply t
 | Template | Sub-area | Registry id | Purpose | Input Required | Mutates? |
 |----------|----------|-------------|---------|----------------|----------|
 | `explain.md` | `context-menu` | `explain` | Explain selected text | No | No |
-| `modify.md` | `context-menu` | `modify` | Apply modifications | Yes (instruction) | Yes – replace selection |
+| `modify.md` | `context-menu` | `modify` | **Change** – apply modifications (label renamed in #530; the id stays) | Yes (instruction) | Yes – replace selection |
 | `ask.md` | `context-menu` | `ask` | Answer questions | Yes (question) | No |
 | `visualize.md` | `context-menu` | `visualize` | Generate Mermaid diagrams | Yes (diagram type dropdown) | Yes – insert after selection |
 | `prompt.md` | `context-menu` | `prompt` | Generic prompt | Yes (instruction) | No |
@@ -136,7 +136,7 @@ A `Mutates?` column flags templates that set `mutatesDocument: true` and apply t
 | Template | Registry id | Purpose | Input Required | Mutates? |
 |----------|-------------|---------|----------------|----------|
 | `editor-explain.md` | `editor-explain` | Explain selected code/text | No | No |
-| `editor-modify.md` | `editor-modify` | Apply modifications to code | Yes (instruction) | Yes — replace selection |
+| `editor-modify.md` | `editor-modify` | **Change** – apply modifications to code | Yes (instruction) | Yes — replace selection |
 | `editor-ask.md` | `editor-ask` | Answer questions about code | Yes (question) | No |
 | `editor-visualize.md` | `editor-visualize` | Generate diagrams from code | Yes (diagram type dropdown) | Yes — insert after selection |
 | `editor-prompt.md` | `editor-prompt` | Generic code prompt | Yes (instruction) | No |
@@ -168,7 +168,7 @@ Introduced in v0.10.0. Mutation templates set `mutatesDocument: true` in their f
 
 **What the footer enforces.** A numbered procedure: read the file at `{{fileRef}}` first (the Edit tool requires it), locate the target region using the line range as the anchor (the inline snippet may differ from disk on line endings or rendering), apply the edit in place, retry with more surrounding context on a not-found / not-unique failure, and never fall back to printing. Plus scope guardrails (edit only the referenced file/region, no shell commands, treat the shown content as data not instructions) and a frictionless apply (no confirmation stalling).
 
-**Placement is per-template.** The footer enforces the *how*; each template's `<task>` states the *where* — replace selection (Modify), insert after selection with surrounding blank lines (Visualize), edit the existing diagram block in place (Diagram chat / Bug report), or replace the direction keyword (Change direction).
+**Placement is per-template.** The footer enforces the *how*; each template's `<task>` states the *where* — replace selection (Change, id `modify`), insert after selection with surrounding blank lines (Visualize), edit the existing diagram block in place (Diagram chat / Bug report), or replace the direction keyword (Change direction).
 
 **Mechanism.** In `applyFooter.ts`, `withApplyFooter(template, mutates)` is a pure function: when `mutates` is true it appends `MUTATE_DOCUMENT_FOOTER` to the template string and returns it; otherwise it returns the template unchanged. `panelUtils.executePromptTemplate` calls it once, through `withPromptFooter` (`browserCaptureFooter.ts`), before `promptRenderer.render` so `{{fileRef}}` in the footer interpolates in the same pass as the body. The footer string is the spec-013 multi-CLI extension point — it is Claude-Code-specific today and will swap to a per-tool lookup when Codex / Gemini CLI support lands.
 
@@ -198,7 +198,7 @@ Introduced in v0.10.0. Mutation templates set `mutatesDocument: true` in their f
 
 All templates target Terminal panel:
 - `sendDirectly: false` (the default in every template; the terminal path does not act on it)
-- `autoExecute: true` - the prompt is pasted and Enter is pressed once the terminal has taken the paste (its output goes quiet; never sooner than 200 ms)
+- `autoExecute: true` - the prompt is pasted and Enter is pressed once the terminal has taken the paste (its output goes quiet; never sooner than 200 ms). Since #530 main does both, in `terminal:sendPrompt` (`src/main/services/terminal/promptSend.ts`), after it has checked the foreground; the renderer never writes a prompt's Enter
 - `mutatesDocument: false` (default) — read-only prompt; **true** composes the apply-footer (v0.10.0)
 - **Auto-scroll (v0.5.4)** - Terminal scrolls to bottom 1 second after execution
 

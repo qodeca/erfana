@@ -3,12 +3,12 @@
 /**
  * What the renderer's comment overlay host hands the comment window beyond
  * the request itself (`useCommentOverlayHost.ts`; comments-v2 C-13, C-14.2,
- * C-18, C-19.3; state table W-07, W-08). Kept apart from the host only
+ * C-19.3; state table W-07, W-08). Kept apart from the host only
  * because of the 500-line ratchet.
  *
- * - **The dock** (C-18): what the non-modal window follows – the thread's
- *   target, or the picked target of a new comment – the text column it sits
- *   beside, and the preview scroller F6 hands focus to.
+ * - **The target** (#530 slice 7): the rendered element of the thread shown,
+ *   or the picked target of a new comment – the dialog's context box pictures
+ *   it (`threadTarget`, `drawn`).
  * - **The new request's extras**: the parent that can hold a comment
  *   ("Comment on the whole {parent}", W-07) and a refusal main's answer to
  *   the draft already carries (a generated START/END region, W-08).
@@ -29,7 +29,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import type { FileCommentOpenDraftResult, ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
-import type { CommentDock } from '../CommentWindowShell'
 import type { CommentWindowRequest } from '../commentWindowTypes'
 import type { NounSource } from '../commentTargetNoun'
 import { nounTargetOf, type PreviewCommentAdapter } from './previewAdapter'
@@ -46,9 +45,6 @@ export const DRAFT_REFRESH_MS = 4 * 60 * 1000
  * renderer cannot import – keep the two equal).
  */
 export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
-
-/** The dock a renderer-hosted window takes (`CommentWindowProps.dock`). */
-export type HostDock = Omit<CommentDock, 'anchor' | 'label'> & { readonly anchor: (threadKey: string | null) => HTMLElement | null }
 
 /**
  * The element a listed thread is attached to now, or `null`.
@@ -89,61 +85,14 @@ export function windowTargetOf(
 
 /**
  * `el` when it has a layout box, else `null`. A target that is not drawn –
- * `display: none`, inside a closed `<details>`, a pane not laid out – is no
- * anchor: the dock falls back to the request's point instead of folding the
- * window to an edge tab that would scroll to nothing (C-18).
+ * `display: none`, inside a closed `<details>`, a pane not laid out – has no
+ * picture to copy: the context box shows its words alone.
  *
  * @param el - A rendered target, or `null`.
  * @returns The target, when it is drawn.
  */
 export function drawn(el: HTMLElement | null): HTMLElement | null {
   return el !== null && el.getClientRects().length > 0 ? el : null
-}
-
-/**
- * The target of a thread window opened on one: where it was, or – re-rendered
- * since – where its first thread is now. `null` when it is gone, so the window
- * offers no "New comment" that could do nothing.
- *
- * @param target - The target the window opened on, or `null`.
- * @param threadKeys - The window's threads.
- * @param placements - Where main placed the listed threads.
- * @param adapter - The preview's adapter.
- * @returns The rendered target.
- */
-export function targetNow(
-  target: HTMLElement | null,
-  threadKeys: readonly string[],
-  placements: readonly ThreadPlacement[],
-  adapter: PreviewCommentAdapter
-): HTMLElement | null {
-  if (target === null) return null
-  if (target.isConnected) return target
-  const first = threadKeys[0]
-  return first === undefined ? null : threadTarget(first, placements, adapter)
-}
-
-/**
- * The target "New comment" goes on for the thread a window shows, however the
- * window got there (owner decision, 2026-11-01): the one it opened on while it
- * shows that thread, else where main places the thread now. `null` when the
- * thread has none that takes a comment.
- *
- * @param threadKey - The thread shown.
- * @param opened - What the window was opened on: its threads, and its target or `null`.
- * @param placements - Where main placed the listed threads.
- * @param adapter - The preview's adapter.
- * @returns The rendered target.
- */
-export function newTargetOf(
-  threadKey: string,
-  opened: { readonly threadKeys: readonly string[]; readonly target: HTMLElement | null },
-  placements: readonly ThreadPlacement[],
-  adapter: PreviewCommentAdapter
-): HTMLElement | null {
-  const onIt = opened.threadKeys.includes(threadKey) ? targetNow(opened.target, opened.threadKeys, placements, adapter) : null
-  const target = onIt ?? threadTarget(threadKey, placements, adapter)
-  return target !== null && adapter.canComment(target).ok ? target : null
 }
 
 /**

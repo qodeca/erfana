@@ -27,6 +27,9 @@ import { hasBridgeMethod } from '../services/bridgePresence'
 /**
  * State and actions for the document import workflow.
  */
+/** What the last tool-status read or "Check again" came to; `idle` for a silent read (#250). */
+export type ToolCheckOutcome = 'idle' | 'checked' | 'throttled' | 'failed'
+
 interface DocumentImportState {
   // Dialog state
   /** Whether the document import dialog is currently visible */
@@ -77,8 +80,8 @@ interface DocumentImportState {
   toolStatusKnown: boolean
   /** Whether a status read or "Check again" is in flight (#250) */
   isCheckingTools: boolean
-  /** Outcome of the last read or "Check again", for the Settings live region (#250) */
-  toolCheckOutcome: 'idle' | 'checked' | 'throttled' | 'failed'
+  /** Outcome of the last read or "Check again" (#250) */
+  toolCheckOutcome: ToolCheckOutcome
 
   // Actions
   /** Open the import dialog for a specific document file */
@@ -105,8 +108,12 @@ interface DocumentImportState {
    * Read the optional import tools' status from main (#250). `recheck: true`
    * is "Check again": main clears its per-session cache and probes again
    * (rate-limited). A call while one is in flight is ignored.
+   *
+   * @returns The outcome this call set, so a caller reports its own check and
+   *   never a stale one (#530, Settings › Import tools toasts); `null` when the
+   *   call was ignored (one already in flight, or no bridge).
    */
-  loadToolStatus: (recheck: boolean) => Promise<void>
+  loadToolStatus: (recheck: boolean) => Promise<ToolCheckOutcome | null>
 
   // Internal – progress event handler (exposed for testing)
   /** Handle incoming progress events from the main process */
@@ -331,12 +338,13 @@ export const useDocumentImportStore = create<DocumentImportState>((set, get) => 
   },
 
   loadToolStatus: async (recheck: boolean) => {
-    if (get().isCheckingTools) return
-    if (!hasBridgeMethod('import', 'toolStatus')) return
+    if (get().isCheckingTools) return null
+    if (!hasBridgeMethod('import', 'toolStatus')) return null
     set({ isCheckingTools: true })
     try {
       const response = await importGateway.toolStatus({ recheck })
       if (response.success) {
+        const outcome: ToolCheckOutcome = recheck ? (response.throttled ? 'throttled' : 'checked') : 'idle'
         set({
           documentExtensions: response.extensions,
           hasLibreOffice: response.libreOffice === 'found',
@@ -346,13 +354,15 @@ export const useDocumentImportStore = create<DocumentImportState>((set, get) => 
           isCheckingTools: false,
           // Only "Check again" reports an outcome; the silent read on open
           // resets it, so a reopened Settings never shows a stale message.
-          toolCheckOutcome: recheck ? (response.throttled ? 'throttled' : 'checked') : 'idle'
+          toolCheckOutcome: outcome
         })
-      } else {
-        set({ isCheckingTools: false, toolCheckOutcome: 'failed' })
+        return outcome
       }
+      set({ isCheckingTools: false, toolCheckOutcome: 'failed' })
+      return 'failed'
     } catch {
       set({ isCheckingTools: false, toolCheckOutcome: 'failed' })
+      return 'failed'
     }
   },
 

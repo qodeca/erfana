@@ -45,7 +45,7 @@ const CONTROL_EXCEPT_LINE_FEED = /(?!\n)\p{Cc}/gu
  * them again – this keeps them out of the prompt text itself), then escaped
  * so no `<<<` or `>>>` run is left.
  */
-function cleanPageText(text: string): string {
+export function cleanPageText(text: string): string {
   const folded = text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(CONTROL_EXCEPT_LINE_FEED, '')
   return escapePageText(folded)
 }

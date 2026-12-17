@@ -10,7 +10,9 @@ import {
   TerminalIdSchema,
   TerminalOutputAckRequestSchema,
   TerminalResizeRequestSchema,
-  TerminalWriteRequestSchema
+  TerminalWriteRequestSchema,
+  SendPromptRequestSchema,
+  SendPromptResponseSchema
 } from './terminal-schema'
 import { TERMINAL_CHANNELS, TERMINAL_EVENTS } from './terminal-channels'
 import * as legacy from './schema'
@@ -108,6 +110,7 @@ describe('compatibility and channel names', () => {
         'terminal:isAvailable',
         'terminal:create',
         'terminal:write',
+        'terminal:sendPrompt',
         'terminal:resize',
         'terminal:kill',
         'terminal:getInfo',
@@ -120,5 +123,35 @@ describe('compatibility and channel names', () => {
     expect(Object.values(TERMINAL_EVENTS).sort()).toEqual(
       ['terminal:data', 'terminal:exit', 'terminal:error', 'terminal:clear'].sort()
     )
+  })
+})
+
+describe('terminal:sendPrompt (#530 slice 4)', () => {
+  const base = { terminalId: 'terminal-1', text: 'Explain this', submit: true }
+
+  it('accepts terminalId, text and submit, with text from 1 character up to the write limit', () => {
+    expect(SendPromptRequestSchema.safeParse(base).success).toBe(true)
+    expect(SendPromptRequestSchema.safeParse({ ...base, text: 'x', submit: false }).success).toBe(true)
+    expect(SendPromptRequestSchema.safeParse({ ...base, text: 'x'.repeat(TERMINAL_WRITE_MAX_CHARS) }).success).toBe(true)
+  })
+
+  it.each([
+    ['empty text', { ...base, text: '' }],
+    ['text over the limit', { ...base, text: 'x'.repeat(TERMINAL_WRITE_MAX_CHARS + 1) }],
+    ['no submit', { terminalId: 'terminal-1', text: 'x' }],
+    ['a non-boolean submit', { ...base, submit: 'yes' }],
+    ['a bad id', { ...base, terminalId: 'bash' }],
+    ['an extra field (strict)', { ...base, sendAnyway: true }],
+    ['a foreground named by the renderer (strict)', { ...base, process: 'claude' }]
+  ])('refuses %s', (_name, payload) => {
+    expect(SendPromptRequestSchema.safeParse(payload).success).toBe(false)
+  })
+
+  it('answers one of five outcomes and the process main read', () => {
+    for (const outcome of ['sent', 'pastedEnterFailed', 'refusedShell', 'noTerminal', 'failed']) {
+      expect(SendPromptResponseSchema.safeParse({ outcome, process: null }).success).toBe(true)
+    }
+    expect(SendPromptResponseSchema.safeParse({ outcome: 'sent', process: 'node' }).success).toBe(true)
+    expect(SendPromptResponseSchema.safeParse({ outcome: 'sendAnyway', process: null }).success).toBe(false)
   })
 })

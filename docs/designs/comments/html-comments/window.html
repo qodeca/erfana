@@ -16,9 +16,6 @@
 <link rel="stylesheet" href="./overlay.css">
 <link rel="stylesheet" href="./comments.css">
 <style>
-  .live { block-size: 520px; inline-size: 760px; }
-  .live .erf-comment-window { position: absolute; inset-block-start: var(--space-8); inset-inline-end: var(--space-8); }
-  .sheet-demo { block-size: 420px; inline-size: 360px; }
   .gallery .erf-comment-window { max-block-size: none; }
   .times td:first-child { font-family: var(--font-mono); font-size: var(--ds-text-small); }
 </style>
@@ -33,11 +30,11 @@
 
 <div class="ds-note">
   <strong>The shape.</strong> A dialog through the dialog stack: <code>role="dialog"</code>,
-  <code>aria-modal="true"</code> and a real focus trap. <code data-token="--comments-window-width">360px</code> wide
-  (<code>--comments-window-width</code>; at least 320px, at most <code data-token="--comments-window-max-width">480px</code>
-  or the page area less 16px), at most 560px tall; the title and the action row stay put, the body scrolls. Placed right of the
-  element, else left, else below, else above; under 400px of page width it becomes a sheet across the page
-  area's foot. <code>--color-bg-elevated</code>, a 1px <code>--color-border-subtle</code> edge,
+  <code>aria-modal="true"</code> and a real focus trap. Since #530 it is the <strong>centred modal dialog</strong>
+  every tab uses – the prompt dialog's width over its scrim, never anchored beside the element – with a context box
+  that shows the element; see the <a href="../../2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#dialog-new-comment">Add comment</a>
+  and <a href="../../2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#dialog-thread">Comment thread</a> frames. The
+  frames below draw the dialog's content and states; its size and place are the centred dialog's, on every page width. <code>--color-bg-elevated</code>, a 1px <code>--color-border-subtle</code> edge,
   <code>--shadow-dialog</code>, square corners.
   <br><br>
   <strong>Built from what exists:</strong> the buttons are the proposed
@@ -106,7 +103,7 @@
     <tr><td>A delete confirmation opens</td><td>Cancel</td><td>The destructive button is never the default; Return twice cannot delete.</td></tr>
     <tr><td>Open in file</td><td>The editor, on the comment's line – the window closes first</td><td>A dialog left open would float over the editor and its focus trap would pull the keyboard back out of it. Nothing typed is lost: reply and edit text stay in the session drafts and come back with the window.</td></tr>
     <tr><td>Another tab is shown</td><td>Wherever the reader went – the window is not drawn</td><td>The window belongs to its preview tab. Drawn over another tab it would cover that tab's content, and its dialog occluder would freeze every other preview. It comes back, text restored, when its tab does.</td></tr>
-    <tr><td>The window closes</td><td>The opener: the drawer row, or <strong>native focus to the page</strong> with the picker on the same element</td><td>The Menu card's rule – focus comes back to what opened it. From the page the opener is page content, so Erfana hands focus back to the native view (Focus card Exceptions).</td></tr>
+    <tr><td>The window closes</td><td>The opener: the drawer row, or <strong>native focus to the page</strong> with the same element still outlined</td><td>The Menu card's rule – focus comes back to what opened it. From the page the opener is page content, so Erfana hands focus back to the native view (Focus card Exceptions).</td></tr>
   </tbody>
 </table>
 
@@ -126,7 +123,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f1-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f1-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f1-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -146,7 +143,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f3-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f3-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f3-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -166,7 +163,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f5-h">Saves intopricing-table.html.</p>
-      <span class="erf-comment-counter" id="f5-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f5-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -186,7 +183,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f7-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter erf-comment-counter--near" id="f7-c"><svg data-icon="triangle-alert" width="12" height="12" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> 3712 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter erf-comment-counter--near" id="f7-c"><svg data-icon="triangle-alert" width="12" height="12" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> 3712 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -206,7 +203,7 @@
     <p class="erf-comment-error" id="f9-e"><span aria-hidden="true"><svg data-icon="circle-x" width="14" height="14" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span><span>Comments can be up to 4,000 characters. This one is 4,212.</span></p>
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f9-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter erf-comment-counter--over" id="f9-c"><svg data-icon="circle-x" width="12" height="12" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> 4212 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter erf-comment-counter--over" id="f9-c"><svg data-icon="circle-x" width="12" height="12" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> 4212 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -226,7 +223,7 @@
     <p class="erf-comment-error" id="f11-e"><span aria-hidden="true"><svg data-icon="circle-x" width="14" height="14" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span><span>Write a comment first.</span></p>
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f11-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f11-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f11-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -246,7 +243,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f13-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f13-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f13-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     <p class="erf-comment-note">Draft restored</p>
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -289,7 +286,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f15-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f15-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f15-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -313,7 +310,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f17-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f17-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f17-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -337,7 +334,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f19-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f19-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f19-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -361,7 +358,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f21-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f21-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f21-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
@@ -381,7 +378,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f23-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f23-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f23-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p><div style="margin-top: var(--space-8)"></div><div class="erf-banner erf-banner--error">
@@ -405,7 +402,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f25-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f25-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f25-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p><div style="margin-top: var(--space-8)"></div><div class="erf-banner erf-banner--error">
@@ -429,7 +426,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f27-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f27-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f27-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p><div style="margin-top: var(--space-8)"></div><div class="erf-banner erf-banner--error">
@@ -453,7 +450,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f29-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f29-c">27 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f29-c">27 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><div style="margin-top: var(--space-8)"></div><div class="erf-banner erf-banner--error">
@@ -522,7 +519,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f33-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f33-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f33-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div>
@@ -588,7 +585,7 @@
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f38-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f38-c">33 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f38-c">33 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div><div class="erf-comment-thread__actions"><button class="erf-button erf-button--secondary erf-button--lg" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-button erf-button--primary erf-button--lg" type="button" tabindex="-1"><span>Save changes</span></button></div>
@@ -933,7 +930,7 @@ Move the CTA above the fold.
     
     <div class="erf-comment-field__foot">
       <p class="erf-comment-field__hint" id="f67-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f67-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-comment-counter" id="f67-c">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
     
   </div>
@@ -944,33 +941,10 @@ Move the CTA above the fold.
 
 <h2>Narrow pages</h2>
 <div class="ds-note">
-  Under 400px of page width there is no room beside the element, so the window becomes a sheet across the foot
-  of the page area – same content, same focus rules, full width.
+  <strong>No sheet any more (#530, D6).</strong> The window used to become a sheet across the foot of the page area
+  under 400px of page width, because there was no room beside the element. The centred modal dialog has no element to
+  sit beside: on a narrow window it narrows like every other Erfana dialog, with the same content and focus rules.
 </div>
-<div class="panel sheet-demo"><div class="panel__body"><div class="page-area" id="sheetArea">
-  <div class="page"><h4>Pricing</h4><p>Start free, then pay for what you use.</p>
-    <button class="cta" type="button" tabindex="-1">Buy now</button></div>
-<div class="erf-comment-window erf-comment-window--sheet" role="group" aria-label="Example: New comment, as a sheet" aria-labelledby="w70-t">
-    <div class="erf-comment-window__head">
-      <div class="erf-comment-window__heading">
-        <h2 class="erf-comment-window__title" id="w70-t" tabindex="-1">New comment on section</h2>
-        <p class="erf-comment-window__context"><bdi dir="ltr">button.cta</bdi> · index.html, line 42</p>
-        
-      </div>
-      <button class="erf-button erf-button--icon" type="button" aria-label="Close" data-close="" tabindex="-1"><svg data-icon="x" width="16" height="16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-    </div>
-    <div class="erf-comment-window__body"><div class="erf-comment-field">
-    <label class="erf-comment-field__label" for="f69">Comment</label>
-    <textarea class="erf-comment-textarea" id="f69" placeholder="What should change here?" aria-describedby="f69-h f69-c" tabindex="-1"></textarea>
-    
-    <div class="erf-comment-field__foot">
-      <p class="erf-comment-field__hint" id="f69-h">Saves intoindex.html.</p>
-      <span class="erf-comment-counter" id="f69-c">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
-    </div>
-    
-  </div><p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-button erf-button--text" type="button" tabindex="-1"><span>Change</span></button></p></div>
-    <div class="erf-comment-window__foot"><button class="erf-button erf-button--secondary erf-button--lg" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-button erf-button--primary erf-button--lg" type="button" title="Save (⌘Enter)" aria-keyshortcuts="Meta+Enter" aria-disabled="true" tabindex="-1"><span>Save</span></button></div>
-  </div></div></div></div>
 
 <h2>Time, as it is printed</h2>
 <p style="max-width: 76ch; color: var(--color-text-tertiary)">
@@ -988,17 +962,11 @@ Move the CTA above the fold.
   <thead><tr><th>Where</th><th>The system</th><th>The window, and why</th></tr></thead>
   <tbody>
     <tr>
-      <td>Window size</td>
-      <td>Sizes from tokens.</td>
-      <td>The width and the maximum width are the <code>--comments-window-width</code> and
-        <code>--comments-window-max-width</code> tokens. The 320px minimum and the 560px maximum height are
-        literals, marked <code>deviates:</code> in <code>CommentWindow.css</code>: no token holds them yet.</td>
-    </tr>
-    <tr>
       <td>Close</td>
       <td>Escape returns focus to the opener.</td>
-      <td>When the opener is the page, focus returns natively to the page view with the picker on the same
-        element – Erfana cannot focus a DOM node inside it. Recorded in the Focus card.</td>
+      <td>When the opener is the page, focus returns natively to the page view with the same element still
+        outlined, so Select mode carries on – Erfana cannot focus a DOM node inside it. Recorded in the Focus card
+        (D4).</td>
     </tr>
   </tbody>
 </table>
@@ -1011,6 +979,12 @@ Move the CTA above the fold.
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-14 – the owner approved updating this page to the Select mode UAT design
+  (<a href="https://github.com/qodeca/erfana/issues/530">#530</a>, D6): new comment, reply and thread open in the
+  centred modal dialog every tab uses, never anchored beside the element; the narrow-page sheet is retired; on close,
+  focus returns to the page with the same element outlined. <code>reviewed</code> is left as it was.
 </p>
 </section>
 </body></html>

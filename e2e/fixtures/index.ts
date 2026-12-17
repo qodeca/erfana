@@ -34,6 +34,7 @@ import {
   Page,
   TestInfo
 } from '@playwright/test'
+import { appWindow } from './appWindow'
 import * as fs from 'fs'
 import * as path from 'path'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
@@ -54,6 +55,7 @@ import {
   E2E_CHROMIUM_ARGS,
   removeDirWithRetry
 } from './isolation'
+import { displayPerWorker } from './workerDisplay'
 import {
   acquireOsFocusLock,
   focusAppWindow,
@@ -126,7 +128,8 @@ async function launchApp(
   homeDir: string,
   use: (app: ElectronApplication) => Promise<void>,
   testInfo: TestInfo,
-  resetRendererStorage = false
+  resetRendererStorage = false,
+  appEnv: Record<string, string> = {}
 ): Promise<void> {
   if (resetRendererStorage) {
     await resetRendererStorageDirs(userDataDir)
@@ -135,7 +138,7 @@ async function launchApp(
   const logs = await FailureLogs.mark(homeDir)
   const app = await electron.launch({
     args: [...args, `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
-    env: buildAppEnv({ homeDir })
+    env: buildAppEnv({ homeDir, extra: appEnv })
   })
 
   await use(app)
@@ -158,7 +161,7 @@ async function getReadyWindow(
   app: ElectronApplication,
   options: { waitForProjectTree?: boolean; needsOsFocus?: boolean } = {}
 ): Promise<Page> {
-  const window = await app.firstWindow()
+  const window = await appWindow(app)
   await window.waitForLoadState('domcontentloaded')
   await waitForAppShell(window)
   if (options.waitForProjectTree) {
@@ -201,6 +204,13 @@ type TestFixtures = {
    * `test.use({ resetRendererStorage: true })`.
    */
   resetRendererStorage: boolean
+  /**
+   * Extra environment variables for the launched app, applied last. The suite
+   * runs with the menu layer off (`ERFANA_MENU_LAYER=0`, `buildAppEnv`); a
+   * spec about the layer turns it on with
+   * `test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })` (#530 slice 12).
+   */
+  appEnv: Record<string, string>
   /**
    * The test needs its window to be the OS key window: native focus, window
    * blur, focus moving into a page's `WebContentsView`. Default `false`.
@@ -291,6 +301,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Option: pre-launch wipe of persisted renderer storage (override with test.use())
   resetRendererStorage: [false, { option: true }],
 
+  // Option: extra app environment (override with test.use())
+  appEnv: [{}, { option: true }],
+
   // Option: the test needs OS keyboard focus (override with test.use())
   needsOsFocus: [false, { option: true }],
 
@@ -300,7 +313,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   osFocusLock: [
     async ({ needsOsFocus }, use, testInfo) => {
       const exclusive = needsOsFocus || testInfo.tags.includes(OS_FOCUS_TAG)
-      const lease = await acquireOsFocusLock(exclusive ? 'exclusive' : 'shared')
+      // With an X display per worker (the Linux container) no other worker's app can take this one's focus: the lock
+      // is held shared, and the test still gets its window focused (`exclusive` below).
+      const lease = await acquireOsFocusLock(exclusive && !displayPerWorker() ? 'exclusive' : 'shared')
       try {
         await use({ exclusive })
       } finally {
@@ -311,14 +326,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
 
   // Test-scoped: app launch
-  app: async ({ userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, osFocusLock: _lock }, use, testInfo) => {
+  app: async ({ userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, appEnv, osFocusLock: _lock }, use, testInfo) => {
     await launchApp(
       [PROJECT_ROOT, ...extraLaunchArgs],
       userDataDir,
       homeDir,
       use,
       testInfo,
-      resetRendererStorage
+      resetRendererStorage,
+      appEnv
     )
   },
 
@@ -329,7 +345,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   // Test-scoped: app with project loaded
   appWithProject: async (
-    { userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, osFocusLock: _lock },
+    { userDataDir, homeDir, extraLaunchArgs, resetRendererStorage, appEnv, osFocusLock: _lock },
     use,
     testInfo
   ) => {
@@ -339,7 +355,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       homeDir,
       use,
       testInfo,
-      resetRendererStorage
+      resetRendererStorage,
+      appEnv
     )
   },
 
@@ -431,6 +448,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       homeDir,
       extraLaunchArgs,
       resetRendererStorage,
+      appEnv,
       testProject: _testProject,
       osFocusLock: _lock
     },
@@ -443,7 +461,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       homeDir,
       use,
       testInfo,
-      resetRendererStorage
+      resetRendererStorage,
+      appEnv
     )
   },
 
@@ -649,7 +668,7 @@ export const visualTest = base.extend<VisualTestFixtures, WorkerFixtures>({
   },
 
   visualWindow: async ({ visualApp }, use) => {
-    const window = await visualApp.firstWindow()
+    const window = await appWindow(visualApp)
     await window.waitForLoadState('domcontentloaded')
     await waitForAppShell(window)
     await use(window)
@@ -693,7 +712,7 @@ export const visualTest = base.extend<VisualTestFixtures, WorkerFixtures>({
   },
 
   visualWindowWithProject: async ({ visualAppWithProject, visualTestProject }, use) => {
-    const window = await visualAppWithProject.firstWindow()
+    const window = await appWindow(visualAppWithProject)
     await window.waitForLoadState('domcontentloaded')
     await waitForAppShell(window)
 

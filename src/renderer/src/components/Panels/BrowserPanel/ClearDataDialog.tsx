@@ -15,6 +15,8 @@ import { BaseDialog } from '../../Dialog/BaseDialog'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { showErrorToast, showSuccessToast } from '../../../utils/toastHelpers'
 import { logger } from '../../../utils/logger'
+import { renderIcon } from '../../../utils/iconRegistry'
+import '../../../styles/form.css'
 
 type Categories = Record<ClearDataCategory, boolean>
 
@@ -132,8 +134,9 @@ export function ClearDataDialog({ onClose }: ClearDataDialogProps): JSX.Element 
         ))}
         {none && (
           // Not a live region: Clear names it, and ticking is not a submit (Form card, decided).
-          <p id={`${base}-blocked`} className="dialog-validation-error">
-            Tick at least one kind of data.
+          <p id={`${base}-blocked`} className="erf-field__error">
+            {renderIcon('circle-x', { 'aria-hidden': true })}
+            <span>Tick at least one kind of data.</span>
           </p>
         )}
       </div>

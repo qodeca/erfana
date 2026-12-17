@@ -25,3 +25,11 @@ declare const __ERFANA_ACCENT_PRIMARY__: string
  */
 declare const __ERFANA_OUTLINE_LINE__: string
 declare const __ERFANA_OUTLINE_FILL__: string
+
+/**
+ * The ink of Select mode's "…" bubble over a browser page (owner decisions
+ * 2026-12-16): `--color-brand-black` as `#rrggbb`, resolved and inlined like
+ * the outline's colours. Read it only in
+ * `src/main/services/browser/pick/pickOutlineColours.ts`.
+ */
+declare const __ERFANA_BUBBLE_INK__: string

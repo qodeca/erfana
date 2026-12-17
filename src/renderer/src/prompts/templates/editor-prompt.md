@@ -3,7 +3,7 @@ id: editor-prompt
 area: code-editor
 subArea: context-menu
 name: Prompt
-icon: sparkles
+icon: square-terminal
 targetPanel: terminal
 autoExecute: true
 requiresInput: true

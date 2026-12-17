@@ -70,7 +70,9 @@
         "docs/design-system/system/patterns/**/*.css",
         "src/renderer/src/styles/hostName.css",
         "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.css",
-        "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css"
+        "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css",
+        "src/renderer/src/components/Tooltip/tooltip.css",
+        "src/renderer/src/styles/form.css"
       ],
       "rules": {
         "selector-class-pattern": [
@@ -195,7 +197,9 @@
         "docs/design-system/fonts.css",
         "docs/design-system/system/components/row/host.css",
         "docs/design-system/system/components/permission-band/band.css",
-        "docs/design-system/system/components/permission-band/nav.css"
+        "docs/design-system/system/components/permission-band/nav.css",
+        "docs/design-system/system/components/tooltip/tooltip.css",
+        "docs/design-system/system/components/form/form.css"
       ],
       "rules": {
         "declaration-property-unit-disallowed-list": null,

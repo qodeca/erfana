@@ -4,9 +4,10 @@
  * The element menu and the live regions (docs/designs/comments/html-preview-comments.md
  * §10.3, §10.9; R-001, R-002, R-013).
  *
- * Every menu also ends with Copy selection (#463), pinned on its own in
- * `PreviewCommentsLayer.copy.test.tsx`; the matrix rows here are about the
- * comment items, so they read {@link commentItems}.
+ * In Select mode (the default here) the menu is the Select menu; with no prompt
+ * wiring it holds the comment items only. Outside Select mode it is the basic
+ * menu, Copy only (#530 A6), pinned in `PreviewCommentsLayer.copy.test.tsx`.
+ * The rows here are about the comment items, so they read {@link commentItems}.
  */
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -15,11 +16,11 @@ import { INITIAL_PANEL_COMMENT_STATE } from '../../../../stores/usePreviewCommen
 import { useOverlayOccluderStore } from '../../../../stores/useOverlayOccluderStore'
 import { menuDraft, newRequest, threadsRequest } from './__test-helpers__/commentTestKit'
 import { COPY, IDENTITY_COPY } from '../../../Comments/commentCopy'
-import { MD_SURFACE_COPY, SELECTION_COPY } from '../../../Comments/commentCopyWords'
+import { SELECTION_COPY } from '../../../Comments/commentCopyWords'
 import { PreviewCommentsLayer, type PreviewCommentsLayerProps } from './PreviewCommentsLayer'
 import { TEST_IDS } from '../../../../constants/testids'
 
-/** The menu's comment items: every item but the trailing Copy selection (#463). */
+/** The menu's comment items: every item but a Copy. */
 const commentItems = (): HTMLElement[] =>
   screen.getAllByRole('menuitem').filter(item => item.dataset.testid !== TEST_IDS.CONTEXT_MENU_ITEM_COPY)
 
@@ -31,12 +32,9 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
     polite: '',
-    assertive: '',
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCloseWindow: vi.fn(),
-    onNewComment: vi.fn(),
     onSaveIdentity: vi.fn(async () => true),
     onSave: vi.fn(async () => ({ ok: true as const, threadKey: 't1' })),
     onWritten: vi.fn(),
@@ -59,7 +57,7 @@ describe('PreviewCommentsLayer', () => {
   })
   afterEach(() => portalRoot.remove())
 
-  describe('R-001 the menu holds only "Add comment" (then Copy selection, #463)', () => {
+  describe('R-001 the menu holds only "Add comment"', () => {
     it('shows one comment item, focused, in a menu named Element', () => {
       setup({ menu: menuDraft() })
       const menu = screen.getByRole('menu', { name: COPY.menuLabel })
@@ -79,18 +77,16 @@ describe('PreviewCommentsLayer', () => {
       expect(props.onMenuClose).toHaveBeenCalledWith(true)
     })
 
-    it('arrows move between the comment item and the disabled Copy selection, which stays reachable', async () => {
+    it('holds no Copy in Select mode (#530): the arrows stay on Add comment', async () => {
       const user = userEvent.setup()
       setup({ menu: menuDraft() })
       const item = screen.getByTestId('comment-menu-add')
-      const copy = screen.getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)
+      expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)).toBeNull()
       item.focus()
-      await user.keyboard('{ArrowDown}')
-      expect(copy).toHaveFocus()
       await user.keyboard('{ArrowDown}')
       expect(item).toHaveFocus()
       await user.keyboard('{ArrowUp}')
-      expect(copy).toHaveFocus()
+      expect(item).toHaveFocus()
     })
 
     it('Esc closes without choosing', async () => {
@@ -104,96 +100,59 @@ describe('PreviewCommentsLayer', () => {
 
   })
 
-  describe('C-19 024-FR-027 a disabled item keeps its action name and shows its reason line (HTML)', () => {
+  // Owner, 2026-12-14 (#530): wherever a comment cannot be saved, Add comment is greyed out with NO reason line.
+  describe('Add comment that cannot be saved: greyed out, no reason line (HTML)', () => {
     const NO_DRAFT = { draftToken: undefined, draftKey: undefined, target: undefined }
-    const CONFLICTS = 'index.html has two versions mixed together. Fix this first, or ask a developer to help.'
     const WORDS = { selection: true as const }
 
-    /** Every item: its label, disabled, named from its label and described by its visible reason line. */
-    function expectDisabledWithReason(labels: readonly string[], reason: string): void {
+    /** The one comment item: Add comment, disabled, named by its label alone, with no reason line. */
+    async function expectGreyedOut(props: PreviewCommentsLayerProps): Promise<void> {
       const items = commentItems()
-      expect(items.map(item => item.querySelector('.context-menu-label')?.textContent ?? item.textContent)).toEqual(labels)
-      items.forEach((item, i) => {
-        expect(item).toHaveAttribute('aria-disabled', 'true')
-        expect(item).toHaveAccessibleName(labels[i])
-        expect(item).toHaveAccessibleDescription(reason)
-        expect(item).toHaveTextContent(reason)
-      })
+      expect(items.map(item => item.textContent)).toEqual([COPY.addComment])
+      expect(items[0]).toHaveAttribute('aria-disabled', 'true')
+      expect(items[0]).toHaveAccessibleName(COPY.addComment)
+      expect(items[0]).not.toHaveAttribute('aria-describedby')
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_REASON)).toBeNull()
+      await userEvent.setup().click(items[0])
+      expect(props.onAddComment).not.toHaveBeenCalled()
     }
 
-    it('M-05 outside comment mode on a read-only file: "Comment on section", disabled, with the reason main named', async () => {
-      const user = userEvent.setup()
-      const { props } = setup({ menu: menuDraft({ ...NO_DRAFT, reason: 'conflict-markers' }), mode: false })
-      expect(screen.getByRole('menu', { name: COPY.menuLabel })).toBeVisible()
-      expectDisabledWithReason(['Comment on section'], CONFLICTS)
-      await user.click(screen.getAllByRole('menuitem')[0])
-      expect(props.onAddComment).not.toHaveBeenCalled()
+    it.each([
+      ['a read-only file (M-05)', { reason: 'conflict-markers' as const }],
+      ['a broken comment in the file (M-06), on a selection', { ...WORDS, reason: 'unterminated-block' as const }],
+      ['a part of the page that cannot hold a comment (M-08)', { kind: 'open' as const, reason: 'not-commentable' as const }],
+      ['a script-made element main could not find in the file (no reason sent)', { ...WORDS }]
+    ])('on %s', async (_case, patch) => {
+      const { props } = setup({ menu: menuDraft({ ...NO_DRAFT, ...patch }) })
+      await expectGreyedOut(props)
     })
 
-    it('M-06 outside comment mode on a selection in a read-only file: both selection items, each disabled with its own reason line', async () => {
-      const user = userEvent.setup()
-      const { props } = setup({ menu: menuDraft({ ...NO_DRAFT, ...WORDS, reason: 'unterminated-block' }), mode: false })
-      expect(screen.getByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
-      const reason = "One comment in index.html is broken, so Erfana can't add new ones. Fix or delete the broken comment first."
-      expectDisabledWithReason([SELECTION_COPY.commentOnSelection, SELECTION_COPY.commentOnWhole('section')], reason)
-      // Two items, two reason lines – never one shared element.
-      const [first, second] = commentItems()
-      expect(first.getAttribute('aria-describedby')).not.toBe(second.getAttribute('aria-describedby'))
-      for (const item of [first, second]) await user.click(item)
-      expect(props.onAddComment).not.toHaveBeenCalled()
+    it('M-10 comments unavailable for this file: even a draft main minted is greyed out', async () => {
+      const { props } = setup({ menu: menuDraft(), unavailable: 'too-large' })
+      await expectGreyedOut(props)
     })
 
-    it('M-08 a part of the page that cannot hold a comment: the row\'s items for a writable file, disabled, in either mode', () => {
-      for (const mode of [false, true]) {
-        const { unmount } = setup({ menu: menuDraft({ ...NO_DRAFT, kind: mode ? 'open' : 'menu', reason: 'not-commentable' }), mode })
-        // Changed expectation under 024-FR-006 § 4 (was "This part of the page can't hold a comment.").
-        expectDisabledWithReason([mode ? 'Add comment' : 'Comment on section'], "You can't add a comment here. Try a nearby section.")
-        unmount()
-      }
-      // A main that sent no reason reads the same.
-      setup({ menu: menuDraft({ ...NO_DRAFT, ...WORDS }), mode: true })
-      expectDisabledWithReason(
-        [SELECTION_COPY.commentOnSelection, SELECTION_COPY.commentOnWhole('section')],
-        "You can't add a comment here. Try a nearby section."
-      )
-    })
-
-    it('M-10 comments unavailable for this file: the row\'s items, each disabled with "You can\'t comment on this file: {reason}."', async () => {
-      const user = userEvent.setup()
-      // Even a draft main minted is not offered: nothing could be read.
-      const { props, unmount } = setup({ menu: menuDraft(), mode: false, unavailable: 'too-large' })
-      expectDisabledWithReason([MD_SURFACE_COPY.commentOn('section')], "You can't comment on this file: it is too big. The limit is 25 MB.")
-      await user.click(screen.getAllByRole('menuitem')[0])
-      expect(props.onAddComment).not.toHaveBeenCalled()
-      unmount()
-      setup({ menu: menuDraft({ ...NO_DRAFT, ...WORDS, reason: 'encoding' }), mode: false, unavailable: 'overlay-removed' })
-      expectDisabledWithReason(
-        [SELECTION_COPY.commentOnSelection, SELECTION_COPY.commentOnWhole('section')],
-        "You can't comment on this file: the page keeps removing Erfana's comment tools."
-      )
-    })
-
-    it('a writable file keeps every item enabled, with no reason line', () => {
-      setup({ menu: menuDraft(), mode: false, unavailable: null })
-      const [item] = screen.getAllByRole('menuitem')
+    it('a writable file keeps Add comment enabled', () => {
+      setup({ menu: menuDraft(), unavailable: null })
+      const [item] = commentItems()
       expect(item).not.toHaveAttribute('aria-disabled')
       expect(item).not.toHaveAttribute('aria-describedby')
+    })
+
+    it('outside Select mode there is no comment item at all – the basic menu (#530 A6)', () => {
+      setup({ menu: menuDraft({ ...NO_DRAFT, reason: 'conflict-markers' }), mode: false })
+      expect(commentItems()).toEqual([])
+      expect(screen.getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)).toBeInTheDocument()
     })
   })
 
   describe('OD-01 024-AC-004 the menu matrix in the HTML Preview', () => {
     const WORDS = { text: 'We ship the beta to ten customers', start: 20, end: 33, cut: false }
 
-    it('OD-01 outside comment mode the one comment item is "Comment on section" (M-01)', async () => {
-      const user = userEvent.setup()
-      const draft = menuDraft()
-      const { props } = setup({ menu: draft, mode: false })
-      expect(screen.getByRole('menu', { name: COPY.menuLabel })).toBeVisible()
-      const items = commentItems()
-      expect(items).toHaveLength(1)
-      expect(items[0]).toHaveTextContent(/^Comment on section$/)
-      await user.click(items[0])
-      expect(props.onAddComment).toHaveBeenCalledWith(draft)
+    it('M-01 A6 outside Select mode no comment item is offered: the basic menu (#530 replaces OD-01 "Comment on section")', () => {
+      setup({ menu: menuDraft(), mode: false })
+      expect(screen.getByRole('menu', { name: 'Preview actions' })).toBeVisible()
+      expect(commentItems()).toHaveLength(0)
     })
 
     it('M-03 in comment mode without a selection the one comment item is "Add comment", on the picked element', async () => {
@@ -209,24 +168,28 @@ describe('PreviewCommentsLayer', () => {
       expect(props.onMenuClose).toHaveBeenCalledWith(true)
     })
 
-    it('024-AC-004 C-07 (HTML) on a selection: "Comment on selection" then "Comment on the whole section", in a menu named Selection (M-02, M-04)', async () => {
+    it('#530 the Select menu\'s accessible name is the element\'s kind and name when the pick carried them; a selection menu keeps its own', () => {
+      const { unmount } = setup({ menu: menuDraft({ label: 'Button “Dark mode”' }), mode: true })
+      expect(screen.getByRole('menu', { name: 'Button “Dark mode”' })).toBeVisible()
+      unmount()
+      setup({ menu: menuDraft({ label: 'Button “Dark mode”', selection: true, words: WORDS }), mode: true })
+      expect(screen.getByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
+    })
+
+    it('#530 outside Select mode the basic menu keeps its name, label or not', () => {
+      setup({ menu: menuDraft({ label: 'Button “Dark mode”' }), mode: false })
+      expect(screen.getByRole('menu', { name: 'Preview actions' })).toBeVisible()
+    })
+
+    it('M-04 T14 (HTML) on a selection: one comment item, Add comment, on the selected words, in a menu named Selection (#530 replaces the two items)', async () => {
       const user = userEvent.setup()
       const draft = menuDraft({ selection: true, words: WORDS })
-      for (const mode of [false, true]) {
-        const { props, unmount } = setup({ menu: draft, mode })
-        expect(screen.getByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
-        const items = commentItems()
-        expect(items.map(item => item.textContent)).toEqual([
-          SELECTION_COPY.commentOnSelection,
-          SELECTION_COPY.commentOnWhole('section')
-        ])
-        await user.click(items[0])
-        expect(props.onAddComment).toHaveBeenCalledWith(draft, 'words')
-        unmount()
-      }
-      const { props } = setup({ menu: draft, mode: false })
-      await user.click(screen.getByRole('menuitem', { name: SELECTION_COPY.commentOnWhole('section') }))
-      expect(props.onAddComment).toHaveBeenCalledWith(draft)
+      const { props } = setup({ menu: draft, mode: true })
+      expect(screen.getByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
+      const items = commentItems()
+      expect(items.map(item => item.textContent)).toEqual([COPY.addComment])
+      await user.click(items[0])
+      expect(props.onAddComment).toHaveBeenCalledExactlyOnceWith(draft, 'words')
     })
   })
 
@@ -250,11 +213,11 @@ describe('PreviewCommentsLayer', () => {
     })
   })
 
-  it('R-013 carries the polite and assertive live regions', () => {
-    setup({ polite: 'Comment saved to index.html.', assertive: "Couldn't copy the comment text." })
+  it('R-013 #530 carries one polite live region, and no assertive one', () => {
+    setup({ polite: 'Comment saved to index.html.' })
     expect(screen.getByTestId('comment-announce')).toHaveTextContent('Comment saved to index.html.')
     expect(screen.getByTestId('comment-announce')).toHaveAttribute('aria-live', 'polite')
-    expect(screen.getByTestId('comment-alert')).toHaveAttribute('aria-live', 'assertive')
+    expect(document.querySelectorAll('[aria-live="assertive"], [role="alert"]')).toHaveLength(0)
   })
 
   it('opens the comment window for a request, keyed by draft', () => {

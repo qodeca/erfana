@@ -44,6 +44,7 @@ import {
   CommentTagNameSchema as TagNameSchema
 } from './preview-comment-page-schema'
 import { PanelIdSchema } from './preview-schema'
+import { CommentElementLabelSchema, CommentLabelShorteningsSchema } from './preview-comment-label-schema'
 
 export {
   COMMENT_ANCHOR_KEYS_MAX,
@@ -117,21 +118,21 @@ export type CommentPanelRequest = z.infer<typeof CommentPanelRequestSchema>
 /**
  * `preview:commentCommand` – "Show in preview" (§7.10), keep an open
  * new-comment window's draft alive (spec 024 C-14.2; main caps a draft's whole
- * life, `commentKeyStore.ts` `DRAFT_MAX_AGE_MS`), or start a new comment on a
- * listed thread's target for a window that has no pin's draft (C-22). That one
- * answers with an ack; the draft comes as `preview:commentDraftOpened`.
+ * life, `commentKeyStore.ts` `DRAFT_MAX_AGE_MS`).
  * `select-menu` (#507 "Keys", plan D16, QG-4b M24): the second Cmd/Ctrl+E in
  * Select mode – main asks the panel's own page, through a one-shot
  * `selectMenu` on its next `preview-page:commentState`, for the Select menu of
  * the element under the pointer (or the outlined one). It names nothing else.
+ * `label` (#530 QG F14, M7): the Select mode label's forms for a place only the window knows – another panel has
+ * focus, or a dialog (an empty list: no label; main answers once a still without it is kept) – or `null`.
  */
 export const CommentCommandRequestSchema = z.discriminatedUnion('command', [
   z.object({ panelId: PanelIdSchema, command: z.literal('reveal'), threadKey: KeySchema }).strict(),
-  z.object({ panelId: PanelIdSchema, command: z.literal('new-on-thread'), threadKey: KeySchema }).strict(),
   z
     .object({ panelId: PanelIdSchema, command: z.literal('keep-draft'), draftToken: z.string().regex(COMMENT_DRAFT_TOKEN_PATTERN) })
     .strict(),
-  z.object({ panelId: PanelIdSchema, command: z.literal('select-menu') }).strict()
+  z.object({ panelId: PanelIdSchema, command: z.literal('select-menu') }).strict(),
+  z.object({ panelId: PanelIdSchema, command: z.literal('label'), labelShortenings: CommentLabelShorteningsSchema }).strict()
 ])
 export type CommentCommandRequest = z.infer<typeof CommentCommandRequestSchema>
 
@@ -235,6 +236,23 @@ const DraftSchema = {
   target: CommentDraftTargetViewSchema.optional()
 }
 
+/** The longest PNG main attaches as a Select menu's thumbnail (#530 slice 6, QG SEC-12). */
+export const COMMENT_THUMBNAIL_MAX_BYTES = 256 * 1024
+/** The thumbnail's data URL prefix: PNG only. */
+export const COMMENT_THUMBNAIL_PREFIX = 'data:image/png;base64,'
+/** The thumbnail's longest data URL: the prefix and the base64 of {@link COMMENT_THUMBNAIL_MAX_BYTES}. */
+export const COMMENT_THUMBNAIL_MAX_CHARS = COMMENT_THUMBNAIL_PREFIX.length + 4 * Math.ceil(COMMENT_THUMBNAIL_MAX_BYTES / 3)
+
+/**
+ * A Select menu's thumbnail of the picked element (#530 slice 6, QG SEC-12):
+ * a PNG main captured from the view itself, as a bounded `data:image/png`
+ * URL. Untrusted pixels – the renderer only ever draws it as an `<img>`.
+ */
+export const CommentThumbnailSchema = z
+  .string()
+  .max(COMMENT_THUMBNAIL_MAX_CHARS)
+  .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/)
+
 /**
  * `preview:commentDraftOpened` (§7.3, §7.4, §7.7). A menu with no draft names
  * why in `reason` – main's refusal reason, never text – so each item stays
@@ -267,11 +285,15 @@ export const CommentDraftOpenedSchema = z
          * Page text – never a header, an announcement or a log line.
          */
         promptFacts: CommentPromptFactsSchema.optional(),
+        /** A menu from a `menu` pick: the element's kind and name for its accessible name and the dialog (#530). Page text. */
+        label: CommentElementLabelSchema.optional(),
         /**
          * A Select-mode click on commented words (#509 M33): the threads on those
          * words, as keys, so the menu's first item is "Open thread". Only on a menu.
          */
-        openThreadKeys: z.array(KeySchema).min(1).max(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE).optional()
+        openThreadKeys: z.array(KeySchema).min(1).max(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE).optional(),
+        /** A menu's thumbnail of the element for the prompt dialog's context box (#530, QG SEC-12). Only on a menu. */
+        thumbnail: CommentThumbnailSchema.optional()
       })
       .strict(),
     z
@@ -310,6 +332,10 @@ export const CommentDraftOpenedSchema = z
   .refine(event => event.kind === 'menu' || !('openThreadKeys' in event) || event.openThreadKeys === undefined, {
     message: 'only a menu names threads to open'
   })
+  .refine(event => event.kind === 'menu' || !('thumbnail' in event) || event.thumbnail === undefined, {
+    message: 'only a menu carries a thumbnail'
+  })
+  .refine(event => event.kind === 'menu' || !('label' in event) || event.label === undefined, { message: 'only a menu carries a label' })
 export type CommentDraftOpened = z.infer<typeof CommentDraftOpenedSchema>
 
 /** `preview:commentsChanged` – the toolbar badge and the unavailable state (§10.1, §10.10). */
@@ -443,11 +469,12 @@ export interface PreviewCommentsBridge {
   setMode(request: CommentSetModeRequest): Promise<CommentSetModeResult>
   list(panelId: string): Promise<CommentListResult>
   reveal(panelId: string, threadKey: string): Promise<CommentAck>
-  newOnThread(panelId: string, threadKey: string): Promise<CommentAck>
   /** C-14.2: keep the open new-comment window's draft alive. */
   keepDraft(panelId: string, draftToken: string): Promise<CommentAck>
   /** #507 D16, M24: the second Cmd/Ctrl+E in Select mode – the page opens the Select menu. */
   selectMenu(panelId: string): Promise<CommentAck>
+  /** #530 QG F14: the Select mode label's forms for a place the window knows; `null`: the page's own words. */
+  setLabel(panelId: string, labelShortenings: readonly string[] | null): Promise<CommentAck>
   save(request: CommentSaveRequest): Promise<CommentSaveResult>
   bulk(request: CommentBulkRequest): Promise<CommentBulkResult>
   setUnsavedSources(paths: readonly string[]): Promise<CommentAck>

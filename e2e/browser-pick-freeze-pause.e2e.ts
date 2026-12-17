@@ -80,8 +80,11 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     await flow.load(browserServers.sites.static.url('/hover-menu.html'))
     await startPageClocks(flow)
     await flow.watchPauses()
-    await openHoverMenu(flow)
+    // Select mode first: turning it on moves the page under the violet label's row (#530), so the hover menu is
+    // opened on the page where it then sits.
     await flow.pickKey()
+    await flow.waitForActive(true)
+    await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
     await flow.pickKey()
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
@@ -91,7 +94,7 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     await expect.poll(async () => (await sessionsWith(flow, 'Debugger.paused')).length, { timeout: WAIT_MS }).toBeGreaterThanOrEqual(2)
 
     const resumedFrom = (await flow.pauses()).length
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     await expect.poll(async () => (await sessionsWith(flow, 'Debugger.resumed', resumedFrom)).length, { timeout: WAIT_MS }).toBeGreaterThanOrEqual(2)
@@ -146,8 +149,11 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     )
 
     await flow.watchPauses()
-    await openHoverMenu(flow)
+    // Select mode first: turning it on moves the page under the violet label's row (#530), so the hover menu is
+    // opened on the page where it then sits.
     await flow.pickKey()
+    await flow.waitForActive(true)
+    await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
     await flow.pickKey()
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
@@ -161,7 +167,7 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     const outcome = first === null ? 'paused with the page (no answer)' : moved ? 'kept running' : 'answered but did not move'
     test.info().annotations.push({ type: 'S-25', description: `same-site popup ${sharesProcess ? 'shares' : 'does not share'} the page's renderer process; while frozen it ${outcome}` })
 
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     // After the unfreeze nothing stays paused: the popup runs again.

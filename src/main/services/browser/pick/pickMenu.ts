@@ -12,7 +12,7 @@
  * - {@link navigationKind}: a reload or a navigation elsewhere under the
  *   held capture (plan D32).
  */
-import type { PickSurface, RoutingEvent } from '../../../../shared/browser/routingState'
+import { DEFAULT_DOUBLE_CLICK_MS, type PickSurface, type RoutingEvent } from '../../../../shared/browser/routingState'
 import type { ClosePickReason } from '../../../../shared/ipc/browser-tab-pick-schema'
 import type { NavigationKind } from '../capture/BrowserCapture'
 import type { PickNode } from './pickCdp'
@@ -41,11 +41,14 @@ export function liveStep(
   return { node, index: next === last ? null : next }
 }
 
-/** The routing event of a `closePick` reason while `surface` is open. */
-export function closeEvent(reason: ClosePickReason, surface: PickSurface): RoutingEvent {
+/**
+ * The routing event of a `closePick` reason while `surface` is open, `now` the close's time: a send's stray second
+ * key confirm is dropped within the double-click interval after it (`ignoreKeyConfirmsUntil`).
+ */
+export function closeEvent(reason: ClosePickReason, surface: PickSurface, now: number): RoutingEvent {
   switch (reason) {
     case 'sent':
-      return { type: 'sent' }
+      return { type: 'sent', now, doubleClickMs: DEFAULT_DOUBLE_CLICK_MS }
     case 'tabHidden':
       return { type: 'endSilently' }
     case 'focusLeft':

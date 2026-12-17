@@ -81,17 +81,34 @@ export function bulkFiles(items: readonly BulkItem[]): CommentBulkRequest['files
 
 const comments = (count: number): string => `${count} ${count === 1 ? 'comment' : 'comments'}`
 
+/** What one bulk action's words hold: the bar, the review, and the toasts after it (#530 T3–T5). */
+interface BulkWords {
+  readonly action: string
+  readonly title: (n: number) => string
+  readonly note: string
+  readonly confirm: (n: number) => string
+  readonly done: (n: number) => string
+  readonly some: (done: number, all: number) => string
+  /** Toast title: every comment changed (T3, T5). */
+  readonly doneTitle: string
+  /** Toast title: some changed, some refused (T4). */
+  readonly someTitle: string
+  /** Toast title: none changed. */
+  readonly noneTitle: string
+}
+
 /** The drawer's and the review's words, per action. */
-export const BULK_COPY: Readonly<
-  Record<CommentBulkChange, { action: string; title: (n: number) => string; note: string; confirm: (n: number) => string; done: (n: number) => string; some: (done: number, all: number) => string }>
-> = {
+export const BULK_COPY: Readonly<Record<CommentBulkChange, BulkWords>> = {
   resolve: {
     action: 'Resolve all changed comments',
     title: n => `Resolve ${comments(n)}?`,
     note: 'Check what changed first. Each comment is marked resolved with your name.',
     confirm: n => `Resolve ${comments(n)}`,
     done: n => `Resolved ${comments(n)}.`,
-    some: (done, all) => `Resolved ${done} of ${comments(all)}.`
+    some: (done, all) => `Resolved ${done} of ${comments(all)}.`,
+    doneTitle: 'Comments resolved',
+    someTitle: 'Comments partly resolved',
+    noneTitle: 'Comments not resolved'
   },
   deleteResolved: {
     action: 'Delete all resolved comments',
@@ -99,9 +116,15 @@ export const BULK_COPY: Readonly<
     note: "These comments leave the file. This can't be undone.",
     confirm: n => `Delete ${comments(n)}`,
     done: n => `Deleted ${comments(n)}.`,
-    some: (done, all) => `Deleted ${done} of ${comments(all)}.`
+    some: (done, all) => `Deleted ${done} of ${comments(all)}.`,
+    doneTitle: 'Comments deleted',
+    someTitle: 'Comments partly deleted',
+    noneTitle: 'Comments not deleted'
   }
 }
+
+/** Toast title for a file that changed right after its write landed (T15). */
+export const BULK_CHANGED_TITLE = 'Comments saved'
 
 /** A file's write landed, and the file then changed by someone else (L-1): the comments did change, so this is a note, not a failure. */
 const changedAfterwards = (file: string): string => `${file} changed during the save, so check the comment list.`
@@ -126,33 +149,55 @@ export function settleBulkFile(result: CommentBulkResult, event: CommentBulkSett
   return { ok: true, files }
 }
 
-/** The sentences after a bulk action. */
+/** One toast a bulk action raises (#530 A24: the drawer keeps only its list). */
+export interface BulkToast {
+  readonly type: 'success' | 'warning' | 'error' | 'info'
+  readonly title: string
+  readonly message: string
+}
+
+/** The toasts after a bulk action. */
 export interface BulkOutcome {
-  /** Every comment changed. */
-  readonly ok: boolean
-  readonly text: string
+  /** How many changed and, for the first file refused, why (T3, T4, T5). */
+  readonly summary: BulkToast
+  /** A file whose write landed and which then changed (T15), or `null`. */
+  readonly changed: { readonly fileKey: string; readonly toast: BulkToast } | null
 }
 
 /**
- * What a bulk action's answer means to the reader. Files that were refused
- * wrote nothing, so their comments are all still there; one that changed right
- * after its write landed counts as done, with a note.
+ * What a bulk action's answer means to the reader, as toasts. Files that were
+ * refused wrote nothing, so their comments are all still there; one that
+ * changed right after its write landed counts as done, with its own info toast.
+ *
+ * Every comment changed: success (T3 resolve, T5 delete). Some: warning, how
+ * many then why (T4). None: an error with the reason – or info while the only
+ * refusal is a write main is still finishing ("still saving"), which ends in a
+ * later answer of its own.
  *
  * @param change - The action.
  * @param all - How many comments were asked for.
  * @param result - Main's answer.
  * @param items - What the review showed.
  * @param words - The preview's words, for the reason.
- * @returns The sentence: how many, then why not, for the first file refused.
+ * @returns The summary toast and, when a file changed during its save, the T15 toast.
  */
 export function bulkOutcome(change: CommentBulkChange, all: number, result: CommentBulkResult, items: readonly BulkItem[], words: CommentWords): BulkOutcome {
+  const copy = BULK_COPY[change]
   const pathOf = (fileKey: string): string => items.find(item => item.fileKey === fileKey)?.displayPath ?? ''
-  if (!result.ok) return { ok: false, text: words.saveFailure(result.code, pathOf(items[0]?.fileKey ?? ''), undefined, result.reason).text }
+  if (!result.ok) {
+    const why = words.saveFailure(result.code, pathOf(items[0]?.fileKey ?? ''), undefined, result.reason).text
+    return { summary: { type: 'error', title: copy.noneTitle, message: why }, changed: null }
+  }
   const done = result.files.reduce((total, file) => total + (file.ok ? file.done : 0), 0)
   const refused = result.files.find(file => !file.ok)
-  const changed = result.files.find(file => file.ok && file.changedDuringSave === true)
-  const note = changed === undefined ? '' : ` ${changedAfterwards(pathOf(changed.fileKey))}`
-  if (refused === undefined || refused.ok) return { ok: note === '', text: `${BULK_COPY[change].done(done)}${note}` }
+  const landedChanged = result.files.find(file => file.ok && file.changedDuringSave === true)
+  const changed =
+    landedChanged === undefined
+      ? null
+      : { fileKey: landedChanged.fileKey, toast: { type: 'info' as const, title: BULK_CHANGED_TITLE, message: changedAfterwards(pathOf(landedChanged.fileKey)) } }
+  if (refused === undefined || refused.ok) return { summary: { type: 'success', title: copy.doneTitle, message: copy.done(done) }, changed }
   const why = words.saveFailure(refused.code, pathOf(refused.fileKey), undefined, refused.reason).text
-  return { ok: false, text: done === 0 ? why : `${BULK_COPY[change].some(done, all)} ${why}${note}` }
+  if (done > 0) return { summary: { type: 'warning', title: copy.someTitle, message: `${copy.some(done, all)} ${why}` }, changed }
+  const pending = refused.code === ErrorCode.COMMENT_SAVE_PENDING
+  return { summary: { type: pending ? 'info' : 'error', title: copy.noneTitle, message: why }, changed }
 }

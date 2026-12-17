@@ -70,8 +70,12 @@ export class MarkdownCommentsPage {
     return this.overlay().getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)
   }
 
+  /**
+   * The tab's one polite region (#530 "Announcements"): beside the overlay in the preview pane, mounted whether or
+   * not the overlay is, so a sentence said as the preview shows is heard.
+   */
   announce(): Locator {
-    return this.overlay().getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
+    return this.page.getByTestId(TEST_IDS.PREVIEW_PANE).getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
   }
 
   pausedBand(): Locator {
@@ -99,11 +103,6 @@ export class MarkdownCommentsPage {
    */
   selectMenu(): Locator {
     return this.page.getByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-  }
-
-  /** The floating Comment button over a selection (C-16). */
-  selectionButton(): Locator {
-    return this.overlay().getByTestId(TEST_IDS.COMMENT_SELECTION_BUTTON)
   }
 
   /** A drawer filter cell (C-15, OD-04). */
@@ -176,6 +175,34 @@ export class MarkdownCommentsPage {
   }
 
   /**
+   * Comment on `words` in the block `tag` on `line`: Select mode on (outside it the right-click menu has no comment
+   * item – #530 A6), select the words, right-click on them and choose the Selection menu's one Add comment, which
+   * takes the words (#530 T14). The new-comment window opens.
+   */
+  async addCommentOnWords(tag: string, line: number, words: string): Promise<void> {
+    await this.modeOn()
+    const at = await this.selectWords(tag, line, words)
+    await this.page.mouse.click(at.x, at.y, { button: 'right' })
+    const menu = this.page.getByRole('menu', { name: 'Selection' })
+    await expect(menu).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await menu.getByTestId(TEST_IDS.COMMENT_MENU_ADD).click()
+    await expect(this.window()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+  }
+
+  /**
+   * In Select mode, with words selected: click on them (`at`, a point on the selection) and choose the Selection
+   * menu's Add comment (#530 UAT 8, 10 – no Comment chip; the click rule of `selectModeClick`). The new-comment
+   * window opens.
+   */
+  async addCommentOnSelection(at: { x: number; y: number }): Promise<void> {
+    await this.page.mouse.click(at.x, at.y)
+    const menu = this.page.getByRole('menu', { name: 'Selection' })
+    await expect(menu).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await menu.getByTestId(TEST_IDS.COMMENT_MENU_ADD).click()
+    await expect(this.window()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+  }
+
+  /**
    * In Select mode, click `block` and choose Add comment in the Select menu
    * (#509 D17): the new-comment window opens.
    */
@@ -220,7 +247,7 @@ export class MarkdownCommentsPage {
   }
 
   /** Open a message's `…` menu in the window and choose `item`. */
-  async messageAction(index: number, item: 'Edit' | 'Delete…'): Promise<void> {
+  async messageAction(index: number, item: 'Edit' | 'Delete'): Promise<void> {
     await this.window().getByTestId('comment-message-actions').nth(index).click()
     await this.page.getByRole('menuitem', { name: item }).click()
   }

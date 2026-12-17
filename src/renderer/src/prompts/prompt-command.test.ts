@@ -24,10 +24,11 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.label).toBe('Prompt')
     })
 
-    it('should have sparkles icon', () => {
+    // #530 A1: your own words straight to the terminal – sparkles said "AI" about an app that only hosts the agent.
+    it('should have the square-terminal icon', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.icon).toBe('sparkles')
+      expect(prompt?.icon).toBe('square-terminal')
     })
 
     it('should require user input (requiresInput: true)', () => {
@@ -43,10 +44,10 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.autoExecute).toBe(true)
     })
 
-    it('should be positioned last in context menu (order: 3)', () => {
+    it('should be the last of the shared four (order: 4)', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.order).toBe(3)
+      expect(prompt?.order).toBe(4)
     })
 
     it('should target terminal panel', () => {
@@ -224,7 +225,7 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(promptCommand).toBeDefined()
     })
 
-    it('should be the last item in context menu (sorted by order)', () => {
+    it('should be the last shared item, with only the tab\'s own Visualize after it (sorted by order)', () => {
       const prompts = getPromptsForArea('markdown-preview', 'context-menu')
 
       // Verify it's sorted by order
@@ -233,9 +234,8 @@ describe('Prompt Command - New Feature Tests', () => {
         expect(orders[i]).toBeLessThanOrEqual(orders[i + 1])
       }
 
-      // Verify prompt is last
-      const lastPrompt = prompts[prompts.length - 1]
-      expect(lastPrompt.id).toBe('prompt')
+      // #530 A4: a tab's own items come after the shared four, never between them
+      expect(prompts.slice(-2).map((p) => p.id)).toEqual(['prompt', 'visualize'])
     })
 
     it('should appear after Explain, Modify, and Ask commands', () => {

@@ -38,6 +38,7 @@ import { directoryWatcherService } from '../services/DirectoryWatcherService'
 import { replaceTrash } from '../services/file/trashEntry'
 import { textWriter } from '../services/freshness/textWrite'
 import { createTrashTestHook, type TrashTestHook } from './trashHook'
+import { createMenuLayerTestHook, type MenuLayerTestHook } from './menuLayerHook'
 
 /** The string `scripts/check-no-test-hooks.mjs` looks for in a production build. */
 export const TEST_HOOK_SENTINEL = 'ERFANA_BROWSER_TEST_HOOK_SENTINEL'
@@ -66,6 +67,8 @@ export interface TestHooks {
   readonly freshness: FreshnessTestHook
   /** The project tree's Delete: a stub trash, its record, and forced refusals (#486). */
   readonly trash: TrashTestHook
+  /** The menu layer: menus, toasts and the Select label over a live page (#530 slice 12, D14). */
+  readonly menuLayer: MenuLayerTestHook
 }
 
 /** What `globalThis.__erfanaTestHooks` holds. */
@@ -85,6 +88,7 @@ export interface TestHookDependencies {
   readonly createDevice?: () => BrowserDeviceTestHook
   readonly createFreshness?: () => FreshnessTestHook
   readonly createTrash?: () => TrashTestHook
+  readonly createMenuLayer?: () => MenuLayerTestHook
 }
 
 const defaultDependencies: TestHookDependencies = {
@@ -124,7 +128,8 @@ export function createTestHooks(
     pick: (deps.createPick ?? (() => createBrowserPickTestHook(getBrowserRuntime)))(),
     device: (deps.createDevice ?? (() => createBrowserDeviceTestHook(getBrowserRuntime)))(),
     freshness: (deps.createFreshness ?? createAppFreshnessHook)(),
-    trash: (deps.createTrash ?? createAppTrashHook)()
+    trash: (deps.createTrash ?? createAppTrashHook)(),
+    menuLayer: (deps.createMenuLayer ?? createMenuLayerTestHook)()
   })
 }
 

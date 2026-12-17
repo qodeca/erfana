@@ -34,6 +34,12 @@
      long menu scrolls and an outward ring on the first or last item is clipped. */
   .erf-menu-item.is-focus { outline: var(--border-width-thick) solid var(--color-border-focus);
                             outline-offset: calc(var(--space-1) * -1); }
+  /* The checked choice (#530, D11): the lime check in its own column at the inline end, as ContextMenu.css's
+     .context-menu-check draws it; a disabled item's check dims with its label. */
+  .mn-check { display: inline-flex; flex: 0 0 auto; inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm);
+              margin-inline-start: var(--space-6); color: var(--color-brand-lime); }
+  .mn-check svg { inline-size: 100%; block-size: 100%; }
+  .erf-menu-item[aria-disabled='true'] .mn-check { color: inherit; }
 </style>
 </head>
 <body>
@@ -60,7 +66,7 @@
   That was <strong>worse than declaring nothing</strong>. A screen reader switches to application mode on
   a <code>menu</code> and hands the arrow keys straight to the widget, so the user lost their normal
   browse-mode keys and got nothing in exchange – in a component with
-  <strong><span data-claim="context-menu-dependants" title="files that import a context menu component (a value import of ContextMenu, EditorContextMenu, TerminalContextMenu, PreviewContextMenu or TextareaContextMenu – not a type, helper or hook)">22</span></strong> dependants.
+  <strong><span data-claim="context-menu-dependants" title="files that import a context menu component (a value import of ContextMenu, EditorContextMenu, TerminalContextMenu, PreviewContextMenu or TextareaContextMenu – not a type, helper or hook)">21</span></strong> dependants.
   <br><br>
   <strong>After #90</strong>, <code>ContextMenu.tsx</code> keeps the whole contract below: a roving
   <code>tabindex</code>, arrows, <kbd>Home</kbd>, <kbd>End</kbd>, typeahead, focus moved in on open and handed
@@ -113,7 +119,7 @@ shipping menu to this table: <code>ContextMenu.keyboard.test.tsx</code> and <cod
   <div class="erf-menu-item"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
   <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut">⌘V</span></div>
   <div class="erf-menu-separator"></div>
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span></div>
 </div>
@@ -136,7 +142,7 @@ shipping menu to this table: <code>ContextMenu.keyboard.test.tsx</code> and <cod
   <div class="erf-menu-item"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
   <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut">⌘V</span></div>
   <div class="erf-menu-separator"></div>
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span></div>
 </div>
@@ -159,7 +165,7 @@ shipping menu to this table: <code>ContextMenu.keyboard.test.tsx</code> and <cod
   <div class="erf-menu-item"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
   <div class="erf-menu-item erf-menu-item--active" aria-disabled="true"><span class="erf-menu-icon">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut">⌘V</span></div>
   <div class="erf-menu-separator"></div>
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span></div>
 </div>
@@ -182,7 +188,7 @@ shipping menu to this table: <code>ContextMenu.keyboard.test.tsx</code> and <cod
   <div class="erf-menu-item"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
   <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut">⌘V</span></div>
   <div class="erf-menu-separator"></div>
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger erf-menu-item--active"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span></div>
 </div>
@@ -217,7 +223,7 @@ preaches: with no arrow keys behind it, it declares <strong>no</strong> <code>me
   <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut" aria-hidden="true">⌘C</span></div>
   <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon" aria-hidden="true">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut" aria-hidden="true">⌘V</span></div>
   <div class="erf-menu-separator"></div>
-  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut" aria-hidden="true">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut" aria-hidden="true">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger"><span class="erf-menu-icon" aria-hidden="true">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut" aria-hidden="true">⌘⌫</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon" aria-hidden="true">⌫</span><span class="erf-menu-label">Delete permanently</span></div>
 </div>
@@ -297,84 +303,84 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
 <div class="ds-frames">
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
 </div>
 <figcaption><strong>Resting</strong> – Nothing under the pointer or the keyboard.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--active"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
 </div>
 <figcaption><strong>Hover</strong> – The pointer is over the item. The pointer also moves the roving focus, so this is the active item – no ring, because the pointer put it there.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--active is-focus"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
 </div>
 <figcaption><strong>Keyboard focus</strong> – Reached with an arrow key. The same fill as hover, plus the inset ring.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
 </div>
 <figcaption><strong>Danger</strong> – A destructive item at rest: the label and icon turn <code>--color-error</code>.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger erf-menu-item--active"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
 </div>
 <figcaption><strong>Danger + hover</strong> – The danger fill, <code>--color-bg-danger-hover</code>.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger erf-menu-item--active is-focus"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
 </div>
 <figcaption><strong>Danger + focus</strong> – The <strong>same</strong> danger fill as hover, plus the ring. Never the neutral grey.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon">⎘</span><span class="erf-menu-label">Paste</span><span class="erf-menu-shortcut">⌘V</span></div>
 </div>
 <figcaption><strong>Disabled</strong> – Dim, and still reached by the arrows (<code>aria-disabled</code>).</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span><span class="erf-menu-shortcut">⇧⌘⌫</span></div>
 </div>
 <figcaption><strong>Disabled + danger</strong> – Disabled wins: grey, not red.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger is-focus" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span><span class="erf-menu-shortcut">⇧⌘⌫</span></div>
 </div>
 <figcaption><strong>Disabled + danger + focus</strong> – The ring shows where focus is; no fill, because nothing will happen.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--described erf-menu-item--active"><span class="erf-menu-icon">⇥</span><span class="erf-menu-label">Open to the side</span><span class="erf-menu-desc">Splits the editor and keeps this tab open.</span></div>
 </div>
 <figcaption><strong>Enabled with a reason</strong> – Active. The fill and any ring cover both lines: the reason is part of the item.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--described" aria-disabled="true"><span class="erf-menu-icon">✚</span><span class="erf-menu-label">Comment on file settings</span><span class="erf-menu-desc">You can't comment on the settings at the top of this file.</span></div>
 </div>
 <figcaption><strong>Disabled with a reason</strong> – The label is dim; the reason stays <code>--color-text-tertiary</code>, because it is information, not the inactive control.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
-  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename…</span><span class="erf-menu-shortcut">↩</span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--described is-focus" aria-disabled="true"><span class="erf-menu-icon">✚</span><span class="erf-menu-label">Comment on file settings</span><span class="erf-menu-desc">You can't comment on the settings at the top of this file.</span></div>
 </div>
 <figcaption><strong>Disabled with a reason + focus</strong> – Reached by the arrows like any disabled item. One ring around both lines; no fill.</figcaption>
@@ -435,6 +441,47 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
   has no way to know the control does anything before pressing it. Where ARIA forbids one of the two – a tree
   row, a text field, a widget a library owns – the opener is listed under Exceptions with the reason.
 </div>
+
+<section id="checked">
+<h2>The checked choice</h2>
+<p class="ds-muted">
+  A menu that picks one value of a set – the browser's <strong>Page width</strong> dropdown is the first – marks the
+  current value with a trailing lime check: the lucide <code>check</code> icon in its own column at the inline end, the same check a toolbar toggle takes in the “…” menu
+  (<a href="../../patterns/toolbar-overflow/index.html">Toolbar overflow</a>, rule 7). Each choice is a
+  <code>role="menuitemradio"</code> with <code>aria-checked</code>; the check is never the only sign and is
+  <code>aria-hidden</code>. The icon column keeps each choice's own icon, so the check never replaces it. A disabled
+  choice keeps its check, dimmed with its label, and says why on its reason line. Ships in
+  <code>WidthPresetMenu.tsx</code> (<code>checkKind: 'radio'</code>, <code>radioMark: 'check'</code> on
+  <code>ContextMenuItem</code>). Part of this card since #530 (owner decision D11, 2026-12-14); a new single-choice
+  menu takes this pattern rather than a typed “✓” or a swapped icon.
+</p>
+<div class="ds-frames">
+<figure class="ds-frame">
+<div class="erf-menu" aria-hidden="true">
+  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Full width</span><span class="mn-check"><svg data-icon="check" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+  <div class="erf-menu-separator"></div>
+  <div class="erf-menu-item erf-menu-item--active"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Phone width</span><span class="mn-check"></span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Phone landscape</span><span class="mn-check"></span></div>
+  <div class="erf-menu-separator"></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Tablet width</span><span class="mn-check"></span></div>
+  <div class="erf-menu-item"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Tablet landscape</span><span class="mn-check"></span></div>
+</div>
+<figcaption>Page width ▾, at rest: Full width is the current value – the lime check at the end; Phone width is highlighted.</figcaption>
+</figure>
+<figure class="ds-frame">
+<div class="erf-menu" aria-hidden="true">
+  <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Full width</span><span class="mn-check"></span></div>
+  <div class="erf-menu-item" aria-disabled="true"><span class="erf-menu-icon" aria-hidden="true">▭</span><span class="erf-menu-label">Phone width</span><span class="mn-check"><svg data-icon="check" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+</div>
+<figcaption>The same choices in the row's “…” menu while Select mode's menu is open: disabled, the check stays on the current value and dims with its label (reason lines left out of this frame).</figcaption>
+</figure>
+</div>
+<pre class="ds-code"><code>&lt;div role="menuitemradio" aria-checked="true" tabindex="0"&gt;
+  &lt;span class="context-menu-icon" aria-hidden="true"&gt;…preset icon…&lt;/span&gt;
+  &lt;span class="context-menu-label"&gt;Full width&lt;/span&gt;
+  &lt;span class="context-menu-check" aria-hidden="true"&gt;&lt;svg …check…&gt;&lt;/svg&gt;&lt;/span&gt;
+&lt;/div&gt;</code></pre>
+</section>
 
 <section id="defects">
 <h2>Defects this card names</h2>
@@ -515,9 +562,18 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
         not own, and the menu opens from main-process key and pointer routing (left click, right-click, Ctrl+click, a
         two-finger tap, <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd>, the <kbd>Menu</kbd> key, a second
         <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
-        contract; its header and accessible name give the element's label; on close focus goes back to the page with the same
-        element outlined. Proposed with #509; see the
+        contract; it has no header (#530) – its accessible name gives the element's label; on close focus goes back to the page
+        with the same element outlined. Proposed with #509; see the
         <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#menu">Select mode screen</a>.</td>
+    </tr>
+    <tr>
+      <td>Select menu – Add comment unavailable (browser, HTML preview and Markdown preview)</td>
+      <td>A disabled item says why on a <a href="#reason">reason line</a>.</td>
+      <td>Greyed out without a reason line (owner, 2026-12-14). Add comment is the menu's one comment action in every tab;
+        where it cannot be used – the file settings, a read-only file, an element a script made – it stays in its slot,
+        dimmed, so the menu keeps one shape in every tab.
+        The item keeps <code>aria-disabled="true"</code> and is still reached by the arrows. See
+        <code>selectMenuItems.ts</code>.</td>
     </tr>
   </tbody>
 </table>
@@ -541,6 +597,14 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-14 – the owner approved updating this card to the Select mode UAT design
+  (<a href="https://github.com/qodeca/erfana/issues/530">#530</a>): no menu item ends in “…”, so the examples read
+  “Rename” (D5); <a href="#checked">the checked choice</a> – a trailing lime check on a <code>menuitemradio</code> – is
+  part of the card (D11); the Select menu has no header, and its Add comment item is greyed out without a reason line
+  where a comment cannot be saved (Exceptions). The owner reviews the card at the #530 UAT; <code>reviewed</code> is
+  left as it was.
 </p>
 </section>
 </body>

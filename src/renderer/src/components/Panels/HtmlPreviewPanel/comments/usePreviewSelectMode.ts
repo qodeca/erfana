@@ -23,19 +23,31 @@
  * panel's Reload; QG-9 F7). A live reload after a save keeps it, so writing a
  * comment does not end the mode.
  *
- * While the Select menu or a prompt's dialog is open the native page is
- * hidden behind its still image, which may show an old mode tab; the panel
- * draws {@link SelectModeKeys.stillLabel} over it in the DOM instead (D20).
+ * The one label (#530 "The violet label"): the page draws it, the mode tab,
+ * and fits its words itself. Where focus is only the window knows, so for
+ * those places it sends the page the words (`preview:commentCommand`
+ * `label`, QG F14): focus in another panel – "click the preview to continue"
+ * – and a dialog, which shows no label at all (QG M7; an empty list). A pick
+ * paints without the tab before main captures the still that covers the page
+ * (N1), so while the Select menu is open the panel draws the menu's words
+ * over that still in the DOM ({@link SelectModeKeys.stillLabel}); a dialog
+ * draws none. Where the window's menu layer is ready (#530 plan slice 12,
+ * F15 – N1's live half), the Select menu is drawn in the layer above the live
+ * page instead, so no still covers it: the page is sent the menu's words and
+ * draws its one label itself, and the panel draws none. A comment window opened without a pick (a drawer row, a step
+ * key) first waits for a still without the tab ({@link SelectModeKeys.labelOff}).
  *
  * @module HtmlPreviewPanel/comments/usePreviewSelectMode
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { selectModeLabel } from '../../../../../../shared/selectMode/selectModeCopy'
+import { selectLabelShortenings, selectModeLabel, type SelectModePlace } from '../../../../../../shared/selectMode/selectModeCopy'
 import { matchSelectModeKey, selectModeKeyFromDomEvent } from '../../../../../../shared/selectModeKey'
 import { commentGateway } from '../../../../services/preview/commentGateway'
 import { previewGateway } from '../../../../services/previewGateway'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
+import { ensureMenuLayerStatus, useMenuLayerStatus } from '../../../../services/menuLayer/menuLayerStatus'
 import { isMacOS } from '../../../../utils/platform'
+import { useSelectPlace } from '../../../Comments/overlay/useSelectPlace'
 import type { PreviewKeyEventLike } from '../hooks/usePreviewGroupKeys'
 
 /** Options for {@link usePreviewSelectMode}. */
@@ -49,6 +61,8 @@ export interface UsePreviewSelectModeOptions {
   readonly busy: boolean
   /** The comment menu is open. */
   readonly menuOpen: boolean
+  /** A comment window is open: the page behind it shows no label (QG M7). */
+  readonly windowOpen?: boolean
   /** dockview shows the tab. */
   readonly visible: boolean
   /** The page the tab shows. */
@@ -59,7 +73,12 @@ export interface UsePreviewSelectModeOptions {
   readonly turnOn: () => void
   /** Turns the mode off, saying nothing. */
   readonly turnOff: () => void
+  /** The panel's root: focus outside it, in the window, is "another panel" (#530 M6). */
+  readonly home: () => HTMLElement | null
 }
+
+/** How long a comment window waits for a still without the mode tab before it opens anyway. */
+export const LABEL_OFF_WAIT_MS = 1_000
 
 /** What the panel's key chain needs. */
 export interface SelectModeKeys {
@@ -71,6 +90,20 @@ export interface SelectModeKeys {
   readonly onPromptDialog: (open: boolean) => void
   /** End the mode, silently: the reader reloaded the page (QG-9 F7). Off already: nothing. */
   readonly endMode: () => void
+  /**
+   * In Select mode, before a comment window opens without a pick: the page drops its tab and main keeps a still
+   * without it (QG M7, N1). Resolves then, or after {@link LABEL_OFF_WAIT_MS}; at once with the mode off.
+   */
+  readonly labelOff: () => Promise<void>
+}
+
+/** What main holds when the window sent nothing: the page words its own label. */
+const PAGE_OWN_WORDS = JSON.stringify(null)
+
+/** The forms the page is sent for `place`: the window's for a place only it knows, else `null` (the page's own). */
+function formsFor(place: SelectModePlace, menuOverPage: boolean): string[] | null {
+  const windowWords = place === 'out' || place === 'dialog' || (place === 'menu' && menuOverPage)
+  return windowWords ? selectLabelShortenings({ place, surface: 'preview' }) : null
 }
 
 /**
@@ -119,6 +152,32 @@ export function usePreviewSelectMode(options: UsePreviewSelectModeOptions): Sele
     if (latest.current.mode) latest.current.turnOff()
   }, [latest])
   const [dialogOpen, setDialogOpen] = useState(false)
-  const stillLabel = !options.mode ? null : dialogOpen ? selectModeLabel('dialog') : options.menuOpen ? selectModeLabel('menu') : null
-  return { onKey, stillLabel, onPromptDialog: setDialogOpen, endMode }
+  const focusPlace = useSelectPlace(options.mode && live, options.menuOpen, options.home)
+  const place: SelectModePlace = dialogOpen ? 'dialog' : focusPlace
+  // The page's label follows the place; one send per change of words. Main forgets the words when the mode changes,
+  // so with the mode off nothing is sent and the page is known to word its own label (`null`).
+  const sent = useRef(PAGE_OWN_WORDS)
+  const on = options.mode && live
+  // The Select menu drawn above the live page (the menu layer): the page words the menu itself (N1's live half).
+  const menuOverPage = useMenuLayerStatus(s => s.menu)
+  useEffect(() => ensureMenuLayerStatus(), [])
+  useEffect(() => {
+    const forms = on ? (options.windowOpen === true ? [] : formsFor(place, menuOverPage)) : null
+    const key = JSON.stringify(forms)
+    if (key === sent.current) return
+    sent.current = key
+    if (on) void commentGateway.setLabel(panelId, forms)
+  }, [on, place, panelId, options.windowOpen, menuOverPage])
+  const labelOff = useCallback(async (): Promise<void> => {
+    const now = latest.current
+    if (!now.mode || !now.live) return
+    sent.current = JSON.stringify([])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<void>(resolve => (timer = setTimeout(resolve, LABEL_OFF_WAIT_MS)))
+    await Promise.race([commentGateway.setLabel(now.panelId, []).then(() => undefined), late])
+    clearTimeout(timer)
+  }, [latest])
+  // #530 QG M7: a dialog shows no label; the menu's words go over the still, which holds no tab (N1).
+  const stillLabel = on && !dialogOpen && options.menuOpen && !menuOverPage ? selectModeLabel('menu') : null
+  return { onKey, stillLabel, onPromptDialog: setDialogOpen, endMode, labelOff }
 }
