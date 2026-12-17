@@ -174,6 +174,22 @@ describe('browserViewBounds – applied reports', () => {
   })
 })
 
+describe('browserViewBounds – which push an answer is for', () => {
+  it('passes the answered push’s seq on, and nextSeq names the seq of the next push', () => {
+    const { views, sent } = make()
+    const listener = vi.fn()
+    views.onVisibilityApplied(listener)
+    views.register(TAB, PANEL)
+    views.place(TAB, AT)
+    expect(views.nextSeq()).toBe(0)
+    views.setVisibility(TAB, true)
+    expect(sent.at(-1)?.seq).toBe(0)
+    expect(views.nextSeq()).toBe(1)
+    views.reportApplied(TAB, true, 0)
+    expect(listener).toHaveBeenLastCalledWith(TAB, true, 0)
+  })
+})
+
 describe('browserViewBounds – main’s ack answers', () => {
   it('hears main only while a tab is registered and someone listens, and passes the answers on', () => {
     let report: ((tabId: string, visible: boolean) => void) | undefined

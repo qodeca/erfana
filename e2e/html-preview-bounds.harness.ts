@@ -10,8 +10,9 @@
  * a reader for this test's own log lines. Not a page object – the checks here
  * are specific to the bounds specs and assert on their own.
  *
- * "Settled" means two reads 100 ms apart agree (part 1 §1.3). Condition-based
- * waits only.
+ * "Settled" means two reads 100 ms apart agree (part 1 §1.3), each taken
+ * after two host frames, so the app's per-frame measure loop has seen the
+ * layout being read. Condition-based waits only.
  *
  * @see docs/designs/html-preview/multi-page/design-issue-124-part1.md
  */
@@ -185,10 +186,33 @@ export class BoundsHarness {
 
   /** Open the page and wait until it runs; the drop trail starts after it settles. */
   async open(): Promise<void> {
-    await this.preview.open(FILE)
-    await this.preview.waitForTitled(SENTINEL)
+    await this.openPage()
     await this.expectOnPlaceholder('after opening')
     await this.drops.mark()
+  }
+
+  /**
+   * Open the page and wait until it runs, with no placement check. For a test
+   * whose layout is still moving when the page comes up (a resize burst): the
+   * view trails a moving placeholder by a frame by design, so only a check
+   * after the move has ended means anything.
+   */
+  async openPage(): Promise<void> {
+    await this.preview.open(FILE)
+    await this.preview.waitForTitled(SENTINEL)
+  }
+
+  /**
+   * Two host animation frames. The app measures the placeholder in its own
+   * per-frame loop, so a layout change (a `setSize`, a drag) reaches the view
+   * only on the host's next frame; a read taken before that frame sees the new
+   * placeholder against the old view. Two, not one: the first may be a frame
+   * already under way when the layout changed.
+   */
+  async hostFrames(): Promise<void> {
+    await this.page.evaluate(
+      () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+    )
   }
 
   async read(): Promise<BoundsRead> {
@@ -198,13 +222,19 @@ export class BoundsHarness {
     return { view: await this.preview.viewBounds(), placeholder, zoom, findOpen }
   }
 
-  /** Poll until two reads 100 ms apart agree (and, if `shown`, the view is visible). */
+  /**
+   * Poll until two reads 100 ms apart agree (and, if `shown`, the view is
+   * visible). Each read waits for {@link hostFrames} first: on a slow host
+   * (xvfb), one frame can outlast the 100 ms, and two reads inside it agree on
+   * a layout the app has not measured yet.
+   */
   async settled(shown = true): Promise<BoundsRead> {
     let previous = ''
     let last: BoundsRead | null = null
     await expect
       .poll(
         async () => {
+          await this.hostFrames()
           last = await this.read()
           const key = JSON.stringify(last)
           const same = key === previous && (!shown || last.view?.visible === true)

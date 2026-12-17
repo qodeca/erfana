@@ -39,6 +39,8 @@ import type { BrowserTabPage } from '../../services/browser/page/BrowserTabPage'
 import type { PageClipboardMarks } from '../../services/browser/site/pageClipboardMarks'
 import type { ProjectSessionSnapshot } from '../../services/session/ProjectSession'
 import { logger } from '../../services/LoggingService'
+import { mainClock } from '../../utils/mainClock'
+import { requestErrorCode, startTimedRequest } from '../../../shared/browser/requestTiming'
 import { redactedLogError } from '../../utils/redactUserInput'
 import { registerHandle, unregisterHandle } from '../registry'
 import { isTrustedSender as defaultIsTrustedSender } from '../senderValidation'
@@ -125,10 +127,14 @@ export function registerBrowserTabPageHandlers(deps: BrowserTabPageHandlerDeps):
     const accepted = accept(C.suggest, event, SuggestRequestSchema, arg)
     const project = deps.currentProject()
     if (accepted === null || project === null) return { rows: [] }
+    // Logs counts and timings only: the typed prefix and the matched addresses never reach the log (025-FR-064).
+    const timing = startTimedRequest('Browser suggestions request', {}, logger, mainClock, 'debug')
     try {
       const urls = await deps.pages.suggest(project.realRoot, project.caseSensitive, accepted.data.prefix)
+      timing.answered({ rows: urls.length })
       return { rows: urls.map((url) => ({ url })) }
     } catch (error) {
+      timing.failed(requestErrorCode(error))
       logger.error('Browser tab request failed', redactedLogError(error), { channel: C.suggest })
       return { rows: [] }
     }

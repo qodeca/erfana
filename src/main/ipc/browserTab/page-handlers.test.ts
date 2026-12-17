@@ -19,6 +19,7 @@ vi.mock('../registry', () => ({
 }))
 
 import { BROWSER_TAB_PAGE_CHANNELS, registerBrowserTabPageHandlers } from './page-handlers'
+import { logger } from '../../services/LoggingService'
 
 const TAB = 'browser-tab-1'
 const page = { find: vi.fn(), stopFind: vi.fn(), zoom: vi.fn(), widthPreset: vi.fn() }
@@ -126,6 +127,19 @@ describe('browser-tab page handlers', () => {
     expect(await invoke('browser-tab:suggest', { prefix: 5 })).toEqual({ rows: [] })
     pages.suggest.mockRejectedValueOnce(new Error('x'))
     expect(await invoke('browser-tab:suggest', { prefix: '' })).toEqual({ rows: [] })
+  })
+
+  it('logs the request at debug with the row count only, and a failure by error name (025-FR-064)', async () => {
+    await invoke('browser-tab:suggest', { prefix: 'secret-typed' })
+    expect(logger.debug).toHaveBeenCalledWith('Browser suggestions request started', {})
+    expect(logger.debug).toHaveBeenCalledWith('Browser suggestions request answered', expect.objectContaining({ rows: 1 }))
+    pages.suggest.mockRejectedValueOnce(new TypeError('secret-typed'))
+    await invoke('browser-tab:suggest', { prefix: 'secret-typed' })
+    expect(logger.warn).toHaveBeenCalledWith('Browser suggestions request failed', expect.objectContaining({ error: 'TypeError' }))
+    // Neither the typed text nor the matched address reaches a log line.
+    const logged = JSON.stringify([vi.mocked(logger.debug).mock.calls, vi.mocked(logger.warn).mock.calls])
+    expect(logged).not.toContain('secret-typed')
+    expect(logged).not.toContain('app.test')
   })
 })
 
