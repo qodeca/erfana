@@ -71,7 +71,9 @@ export class BrowserCertificateStore {
       entry: ExceptionSchema,
       maxEntries: MAX_CERTIFICATE_EXCEPTIONS,
       maxBytes: 256 * 1024,
-      label: 'Browser certificate trust'
+      label: 'Browser certificate trust',
+      // A revoked entry must not come back through a lost write.
+      removalsMustStick: true
     }
     const store = new BrowserCertificateStore(file, clock, signer.hasKey() ? 'saved' : 'session')
     if (store.persistence === 'saved') {

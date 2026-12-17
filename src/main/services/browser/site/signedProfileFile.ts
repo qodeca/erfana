@@ -12,10 +12,19 @@
  * kind renamed, or one signed before the home record was re-created does not
  * verify.
  *
- * - **No replay.** The generation must equal the kind's current one in the
- *   home record (`../profileGenerations.ts`); every write takes the next
- *   generation first. An older signed file of the same project put back, or
- *   any file when the home record has no generation for the kind, is refused.
+ * - **No replay** (owner decision 72). A file is trusted only at its kind's
+ *   committed generation in the home record (`../profileGenerations.ts`) or
+ *   at the last one reserved, which a read then commits; an older signed file
+ *   of the same project put back, a lost write's copy that is neither, or any
+ *   file when the home record has no generation for the kind, is refused.
+ * - **A lost write keeps the file in force** – the rename fails past every
+ *   retry, or the process is killed – unless that could bring back something
+ *   the write removed. A write reserves its generation, lands the file, then
+ *   commits it. Where {@link SignedListFile.removalsMustStick} and the new
+ *   list drops or changes an entry of the file in force (or that file cannot
+ *   be read), it commits before the rename instead, as every write did
+ *   before: the old file is refused at once, and a lost write leaves no list
+ *   until the next one lands.
  * - **Untrusted input.** The project folder is writable by the agent and by a
  *   cloned repository: a file that is too large, does not parse, does not
  *   match its schema (a version 1 file included), whose signature does not
@@ -60,6 +69,13 @@ export interface SignedListFile<T> {
   readonly maxBytes: number
   /** For log lines only, e.g. "Browser trust". */
   readonly label: string
+  /**
+   * Whether an entry a write drops or changes must never come back through a
+   * write that does not land – a revoked grant, a cleared history. `false`
+   * only where an older value coming back means nothing (zoom levels): there
+   * a lost write always keeps the file in force.
+   */
+  readonly removalsMustStick: boolean
 }
 
 /** The signed bytes: the entries as the schema outputs them, with the kind, the generation, the epoch and the project. */
@@ -72,12 +88,21 @@ function signedBody<T>(file: SignedListFile<T>, generation: number, epoch: strin
  * untrusted. Never rejects.
  */
 export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
+  return (await readInForce(file)) ?? []
+}
+
+/**
+ * The entries a read would trust now: `[]` when the file is missing or
+ * untrusted, `null` when that cannot be told (the file or the home record
+ * could not be read). Logged as {@link readSignedList} logs. Never rejects.
+ */
+async function readInForce<T>(file: SignedListFile<T>): Promise<T[] | null> {
   let text: string | null
   try {
     text = await readFileNoFollow(file.canonical, file.segments, file.maxBytes)
   } catch (error) {
     logger.warn(`${file.label}: file unreadable, starting empty`, { error: redactedLogError(error)?.message ?? String(error) })
-    return []
+    return null
   }
   if (text === null) return []
   const schema = z
@@ -97,9 +122,8 @@ export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
     logger.warn(`${file.label}: file malformed, ignored`)
     return []
   }
-  const current = await file.generations.current(file.purpose)
   const epoch = await file.generations.epoch()
-  if (current === undefined || epoch === undefined) {
+  if (epoch === undefined) {
     logger.warn(`${file.label}: no generation recorded for this project, file ignored`)
     return []
   }
@@ -108,7 +132,14 @@ export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
     logger.warn(`${file.label}: file not signed by this account, ignored`, { verdict })
     return []
   }
-  if (parsed.generation !== current) {
+  let admitted: boolean
+  try {
+    admitted = await file.generations.admit(file.purpose, parsed.generation)
+  } catch (error) {
+    logger.warn(`${file.label}: generation record unavailable, file ignored`, { error: redactedLogError(error)?.message ?? String(error) })
+    return null
+  }
+  if (!admitted) {
     logger.warn(`${file.label}: file is not the latest one written (replayed), ignored`)
     return []
   }
@@ -116,32 +147,71 @@ export async function readSignedList<T>(file: SignedListFile<T>): Promise<T[]> {
 }
 
 /**
- * Replace `file` with `entries`, signed with the kind's next generation. Does
- * nothing without a signing key (no generation is taken then). Never rejects:
- * a failure is logged and the caller keeps its entries in memory.
+ * Replace `file` with `entries`, signed with a generation never used before.
+ * Does nothing without a signing key (no generation is taken then). Never
+ * rejects: a failure is logged and the caller keeps its entries in memory.
  */
 export async function writeSignedList<T>(file: SignedListFile<T>, entries: readonly T[]): Promise<void> {
   if (!file.signer.hasKey()) return
   // Re-parse so the signed key order is the one a read produces.
   const normalized = entries.map((e) => file.entry.parse(e))
+  let landed: Landed | undefined
   try {
-    const generation = await file.generations.next(file.purpose)
-    const epoch = await file.generations.epoch()
-    if (epoch === undefined) throw new Error('The home generation record went while the file was written')
-    const hmac = file.signer.sign(file.purpose, signedBody(file, generation, epoch, normalized))
-    if (hmac === undefined) return
-    const data = JSON.stringify({ version: FILE_VERSION, generation, entries: normalized, hmac })
-    await replaceFile(file.canonical, file.segments, data)
+    landed = await signAndReplace(file, normalized)
   } catch (error) {
     logger.warn(`${file.label}: file not written, kept in memory`, { error: redactedLogError(error)?.message ?? String(error) })
+    return
   }
+  if (landed === undefined || landed.committed) return
+  try {
+    await file.generations.commit(file.purpose, landed.generation)
+  } catch (error) {
+    // The file is the last one reserved, so the next read still trusts (and commits) it.
+    logger.warn(`${file.label}: file written, its generation not yet recorded`, { error: redactedLogError(error)?.message ?? String(error) })
+  }
+}
+
+/** A write that reached the disk: its generation, and whether that is already committed. */
+interface Landed {
+  readonly generation: number
+  readonly committed: boolean
+}
+
+/**
+ * Sign `entries` with a fresh generation and rename the file into place.
+ * Commits first ({@link ProfileGenerations.next}) when the write removes
+ * something that must stick, else only reserves. `undefined` when nothing was
+ * signed.
+ *
+ * @throws the error of the generation record, the temp file or the rename
+ */
+async function signAndReplace<T>(file: SignedListFile<T>, entries: readonly T[]): Promise<Landed | undefined> {
+  const commitFirst = file.removalsMustStick && removesFromFileInForce(await readInForce(file), entries)
+  const generation = commitFirst ? await file.generations.next(file.purpose) : await file.generations.reserve(file.purpose)
+  const epoch = await file.generations.epoch()
+  if (epoch === undefined) throw new Error('The home generation record went while the file was written')
+  const hmac = file.signer.sign(file.purpose, signedBody(file, generation, epoch, entries))
+  if (hmac === undefined) return undefined
+  const data = JSON.stringify({ version: FILE_VERSION, generation, entries, hmac })
+  await replaceFile(file.canonical, file.segments, data)
+  return { generation, committed: commitFirst }
+}
+
+/**
+ * Whether `next` drops or changes an entry of the file in force (both are the
+ * entry schema's output, so equal entries serialise alike); `null` (the file
+ * could not be read) counts as a removal, so the caller fails closed.
+ */
+function removesFromFileInForce<T>(inForce: T[] | null, next: readonly T[]): boolean {
+  if (inForce === null) return true
+  const kept = new Set(next.map((e) => JSON.stringify(e)))
+  return inForce.some((e) => !kept.has(JSON.stringify(e)))
 }
 
 /**
  * A fresh exclusive temp file renamed over `<canonical>/<segments>`. The rename is retried while
  * the target is held (EPERM/EBUSY/EACCES – on Windows any open handle on it, a reader of this very
- * file included): the caller has already taken the next generation, so a lost rename would leave
- * the file on disk one generation behind, refused by every read until the next write.
+ * file included), so a moment's hold does not lose the write.
  */
 async function replaceFile(canonical: string, segments: readonly string[], data: string): Promise<void> {
   const name = segments[segments.length - 1]

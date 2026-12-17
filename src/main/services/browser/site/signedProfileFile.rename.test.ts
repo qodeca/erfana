@@ -7,9 +7,8 @@
  * the real fs on a temp directory.
  *
  * On Windows a rename onto a file that another handle has open – a reader of
- * the same file, antivirus, the search indexer – fails with EPERM. A write has
- * already taken the next generation by then, so a write lost to that leaves a
- * file every later read refuses as replayed.
+ * the same file, antivirus, the search indexer – fails with EPERM. A write
+ * lost past every retry is covered by `signedProfileFile.lostWrite.test.ts`.
  */
 import { readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -50,7 +49,8 @@ function listFile(): SignedListFile<string> {
     entry: z.string(),
     maxEntries: 10,
     maxBytes: 4096,
-    label: 'Browser test list'
+    label: 'Browser test list',
+    removalsMustStick: true
   }
 }
 
@@ -63,13 +63,18 @@ beforeEach(() => {
   hooks.rename.mockImplementation(renameForReal)
   root = tempProject('erfana-signed-rename-')
   generation = undefined
+  // One counter: committed and reserved move together, so `next` and `reserve` are the same.
+  const take = async (): Promise<number> => {
+    generation = (generation ?? 0) + 1
+    return generation
+  }
   generations = {
     current: async () => generation,
     epoch: async () => (generation === undefined ? undefined : 'a'.repeat(32)),
-    next: async () => {
-      generation = (generation ?? 0) + 1
-      return generation
-    }
+    next: take,
+    reserve: take,
+    commit: async () => undefined,
+    admit: async (_kind, g) => g === generation
   }
 })
 

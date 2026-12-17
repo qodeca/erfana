@@ -81,7 +81,9 @@ export class BrowserPermissionStore {
       entry: EntrySchema,
       maxEntries: MAX_DECISIONS,
       maxBytes: MAX_FILE_BYTES,
-      label: 'Browser permissions'
+      label: 'Browser permissions',
+      // A revoked entry must not come back through a lost write.
+      removalsMustStick: true
     }
     const store = new BrowserPermissionStore(file, signer.hasKey() ? 'saved' : 'session')
     if (store.persistence === 'saved') {

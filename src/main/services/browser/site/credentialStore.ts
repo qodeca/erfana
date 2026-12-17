@@ -106,7 +106,9 @@ export class BrowserCredentialStore {
       entry: EntrySchema,
       maxEntries: MAX_SAVED_CREDENTIALS,
       maxBytes: 1024 * 1024,
-      label: 'Browser saved sign-ins'
+      label: 'Browser saved sign-ins',
+      // A revoked entry must not come back through a lost write.
+      removalsMustStick: true
     }
     const store = new BrowserCredentialStore(file, options.crypto, persistenceOf(options))
     if (store.persistence === 'saved') {

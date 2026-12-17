@@ -59,7 +59,9 @@ export class PopupExceptionStore {
       entry: ExceptionSchema,
       maxEntries: MAX_POPUP_EXCEPTIONS,
       maxBytes: 128 * 1024,
-      label: 'Browser pop-up exceptions'
+      label: 'Browser pop-up exceptions',
+      // A revoked entry must not come back through a lost write.
+      removalsMustStick: true
     }
     const store = new PopupExceptionStore(file, signer.hasKey() ? 'saved' : 'session')
     if (store.persistence === 'saved') {

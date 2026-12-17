@@ -100,7 +100,14 @@ export class BrowserHistoryStore {
     const file: HistoryFile = signer.hasKey()
       ? {
           kind: 'signed',
-          file: { ...common, purpose: HISTORY_PURPOSE, signer, generations: profileGenerations(homeDir, canonical) }
+          file: {
+            ...common,
+            purpose: HISTORY_PURPOSE,
+            signer,
+            generations: profileGenerations(homeDir, canonical),
+            // Clear browsing data must not come undone through a lost write.
+            removalsMustStick: true
+          }
         }
       : { kind: 'plain', file: common }
     const store = new BrowserHistoryStore(file)
