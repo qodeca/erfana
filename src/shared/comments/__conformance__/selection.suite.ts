@@ -8,9 +8,11 @@
  *
  * There is no Comment chip any more, in or out of Select mode: the Select menu
  * is the one way to comment on words. In Select mode a drag selects and opens
- * nothing; a click on the selected words opens the menu about them; a click
- * off them lets go of them and opens nothing; Enter acts on the words while
- * they show. The click rule itself is `overlayCore/gesture` `selectModeClick`;
+ * nothing; a click on the selected words changes nothing, and the "…" bubble
+ * opens the menu about them; a click off them lets go of them and opens
+ * nothing; a right-click does nothing; Enter acts on the words while they
+ * show, and with them out of view selects the outlined target first, so the
+ * second Enter opens (owner decisions 2026-12-16). The click rule itself is `overlayCore/gesture` `selectModeClick`;
  * this suite proves each host follows it. Line boxes are the suite's: jsdom
  * has no layout.
  */
@@ -45,6 +47,13 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
     const nothingOpened = (): void => {
       expect(['menu', 'window']).not.toContain(d.openLayer())
     }
+    /** Enter selects the outlined target and asks for nothing; Enter again opens it (owner decision 7). */
+    const enterTwice = (): void => {
+      const before = d.picks().length
+      d.pressEnter()
+      expect(d.picks()).toHaveLength(before)
+      d.pressEnter()
+    }
 
     describe('Select mode: click and selection (#530)', () => {
       beforeEach(() => {
@@ -65,9 +74,12 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
         expect(await d.lastPickHadWords()).toBe(true)
       })
 
-      it(`#530 (${name}) SEL-03 a click on the selected words opens the menu about them`, async () => {
+      it(`#530 (${name}) SEL-03 a click on the selected words keeps them and opens nothing; their bubble opens the menu about them`, async () => {
         d.dragSelect('second', LINE)
         d.click('second')
+        nothingOpened()
+        expect(d.selectedText()).not.toBe('')
+        d.activateBubble()
         expect(await d.menuAboutWords()).toBe(true)
       })
 
@@ -82,7 +94,7 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
       it(`I-12 (${name}) SEL-05 words scrolled out of view are ignored: Enter is not about them`, async () => {
         d.dragSelect('second', LINE)
         d.scrollSelection(OUT_OF_VIEW)
-        d.pressEnter()
+        enterTwice()
         expect(await d.lastPickHadWords()).toBe(false)
       })
     })
@@ -108,23 +120,32 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
       it(`I-12 (${name}) SEL-07 words out of view are ignored: Enter is not about them`, async () => {
         d.selectWords('second', OUT_OF_VIEW)
         d.modeOn()
-        d.pressEnter()
+        enterTwice()
         expect(await d.lastPickHadWords()).toBe(false)
       })
     })
 
     describe('the pointer decides the menu (I-22)', () => {
-      it(`I-22 (${name}) SEL-08 comment mode: a right-click inside the selection is about the words`, async () => {
+      // Owner decision 2 (2026-12-16): in Select mode a right-click does nothing; the bubble is the menu's way in.
+      it(`I-22 (${name}) SEL-08 Select mode: a right-click inside the selection opens nothing and keeps the words; the bubble is about them`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
         d.rightClick('second')
+        expect(d.picks()).toEqual([])
+        nothingOpened()
+        expect(d.selectedText()).not.toBe('')
+        d.activateBubble()
         expect(await d.menuAboutWords()).toBe(true)
       })
 
-      it(`I-22 (${name}) SEL-09 comment mode: a right-click away from the selection is about what is under the pointer`, async () => {
+      it(`I-22 (${name}) SEL-09 Select mode: a right-click away from the selection opens nothing; a click there makes the bubble about what is under the pointer`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
         d.rightClick('long')
+        expect(d.picks()).toEqual([])
+        nothingOpened()
+        d.click('long')
+        d.activateBubble()
         expect(await d.menuAboutWords()).toBe(false)
       })
 

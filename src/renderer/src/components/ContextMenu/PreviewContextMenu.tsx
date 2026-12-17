@@ -21,6 +21,7 @@ import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { scheduleScrollIfNeeded } from '../../utils/promptScrollScheduler.logic'
 import { logger } from '../../utils/logger'
 import { fileGateway } from '../../services/fileGateway'
+import { headingTrailOf } from './previewHeadingTrail'
 
 /**
  * Maps prompt IDs to their corresponding test IDs.
@@ -55,6 +56,12 @@ interface PreviewContextMenuProps {
   targetElement?: HTMLElement | null
   /** What the block is ("Paragraph", "Heading"): the context box's name. */
   targetName?: string
+  /**
+   * The words the user selected in the block, when they did – `selectedText`
+   * falls back to the block's text. The prompts name them inside their
+   * untrusted block (owner decision D6).
+   */
+  selection?: string
 }
 
 /** When a send finished, for the scroll-to-bottom wait (issue #52); kept out of the component body (react-hooks/purity). */
@@ -102,7 +109,8 @@ export function PreviewContextMenu({
   ariaLabel,
   onAnnounce = SAY_NOTHING,
   targetElement = null,
-  targetName
+  targetName,
+  selection
 }: PreviewContextMenuProps) {
   const { showPrompt } = useDialog()
 
@@ -124,7 +132,24 @@ export function PreviewContextMenu({
           ? `@${filePath}:${startLine}`
           : `@${filePath}:${startLine}-${endLine}`
         : undefined
-    return { selectedText: await sourceText(), filePath, fullDocument, startLine, endLine, lineRange, fileRef, userInput, diagramType }
+    // Where the block is and what it is, for the prompt's untrusted block (D6); read at send time.
+    const trail = targetElement === null ? null : headingTrailOf(targetElement)
+    return {
+      selectedText: await sourceText(),
+      filePath,
+      fullDocument,
+      startLine,
+      endLine,
+      lineRange,
+      fileRef,
+      userInput,
+      diagramType,
+      elementTag: targetElement?.tagName.toLowerCase(),
+      elementName: targetName,
+      selectionText: selection?.trim() ? selection : undefined,
+      headingTrail: trail?.trail,
+      headingAnchor: trail?.anchor
+    }
   }
 
   /** After a send that reached the terminal: scroll it to the bottom unless the user scrolled (issue #52). */

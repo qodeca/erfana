@@ -34,6 +34,7 @@
  * closed shadow root, a script that fails or does not answer – the caller
  * draws it on the band as before.
  */
+/* deviates: docs/design-system/system/foundations/focus.html – the selected line and "…" bubble are drawn inside the page so they stay on the element while it scrolls; interim until Surface Embed with the Chromium outline patch (#530 D5, owner 2026-12-17) */
 import { PICK_ANCHOR_SIBLINGS_MAX, PICK_CHAIN_MAX, PICK_PATH } from '../cdp/cdpPickFunctions'
 import { isRecord } from '../cdp/cdpTypes'
 import { withTimeout } from '../../../utils/withTimeout'
@@ -139,18 +140,36 @@ export interface PageMarkContents {
   executeJavaScriptInIsolatedWorld(worldId: number, scripts: Array<{ code: string }>): Promise<unknown>
 }
 
+/** How long {@link PickPageMark.painted} waits for the page's frames. */
+export const PAGE_MARK_PAINT_TIMEOUT_MS = 250
+
+/** Answers at the second animation frame from now: the first one's picture has been handed over by then. */
+export const PAINTED_SCRIPT = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))'
+
 /** The selected mark of one tab's page. Every call is bounded and never rejects. */
 export class PickPageMark {
   /** A mark may be on the page: shown, and not yet removed. */
   private used = false
+  /** Bumped by every {@link show}: a probe sent before the latest mark cannot tell that the page drew it. */
+  private shown = 0
+  /** The one {@link painted} probe in flight, and the {@link shown} it was sent at. */
+  private probe: { readonly answer: Promise<unknown>; readonly shown: number } | null = null
 
-  constructor(private readonly contents: PageMarkContents) {}
+  /**
+   * @param track - Counts a script in flight (the page-call gate): a freeze waits for it, since a page paused under
+   *   a script never answers it (ADR 0008 decision 3).
+   */
+  constructor(
+    private readonly contents: PageMarkContents,
+    private readonly track: (call: Promise<unknown>) => Promise<unknown> = (call) => call
+  ) {}
 
   /** Show the mark for `target` in place of any other; where it is once the page drew it, or null when it could not be shown. */
   async show(target: PageMarkTarget, look: PageMarkLook): Promise<PageMarkRead | null> {
     const code = showScript(target, look)
     if (code === null) return null
     this.used = true
+    this.shown++
     return parseMarkRead(await this.run(code, PAGE_MARK_TIMEOUT_MS))
   }
 
@@ -172,6 +191,25 @@ export class PickPageMark {
     return parseMarkRead(await this.run(call('conceal', on ? 'true' : 'false'), on ? PAGE_MARK_CONCEAL_TIMEOUT_MS : PAGE_MARK_TIMEOUT_MS))
   }
 
+  /**
+   * Whether the page has put a frame with the mark on the screen – two animation frames on. False when it did not
+   * answer within {@link PAGE_MARK_PAINT_TIMEOUT_MS}: the page draws no frame now (its view is out of the window
+   * under a still picture, or it is busy). A page paused before that would never paint the mark it was just given,
+   * so the freeze of a selection waits for a `true` (owner decision D9, `pickSelectHold.ts`). With no mark in the
+   * page (the band draws it) there is nothing to wait for: `true`.
+   *
+   * The probe is not counted by the page-call gate: it only reads, and on a page that draws no frame it stays in
+   * flight until the page draws again – counted, it would keep every later freeze waiting for it, and a capture's
+   * freeze would be skipped (`pickFreezeGate.ts`). At most one probe is in flight; a caller while one is waits for
+   * that one. A probe sent before the latest {@link show} answers `false`: its frames may predate that mark.
+   */
+  async painted(): Promise<boolean> {
+    if (!this.used) return true
+    const probe = this.probe ?? this.sendProbe()
+    const answer = await this.bounded(probe.answer, PAGE_MARK_PAINT_TIMEOUT_MS)
+    return answer === true && probe.shown === this.shown
+  }
+
   /** Take the mark off the page, when one may be there. A page paused under a menu runs it once it resumes. */
   remove(): void {
     if (!this.used) return
@@ -179,9 +217,24 @@ export class PickPageMark {
     void this.run(call('remove', ''), PAGE_MARK_TIMEOUT_MS)
   }
 
-  private async run(code: string, ms: number): Promise<unknown> {
+  private sendProbe(): { readonly answer: Promise<unknown>; readonly shown: number } {
+    const probe = { answer: this.contents.executeJavaScriptInIsolatedWorld(SELECTION_CLEAR_WORLD_ID, [{ code: PAINTED_SCRIPT }]), shown: this.shown }
+    this.probe = probe
+    const settled = (): void => {
+      if (this.probe === probe) this.probe = null
+    }
+    probe.answer.then(settled, settled)
+    return probe
+  }
+
+  private run(code: string, ms: number): Promise<unknown> {
+    return this.bounded(this.track(this.contents.executeJavaScriptInIsolatedWorld(SELECTION_CLEAR_WORLD_ID, [{ code }])), ms)
+  }
+
+  /** `call`'s answer, or null when it failed or did not answer within `ms`. */
+  private async bounded(call: Promise<unknown>, ms: number): Promise<unknown> {
     try {
-      return await withTimeout(this.contents.executeJavaScriptInIsolatedWorld(SELECTION_CLEAR_WORLD_ID, [{ code }]), ms, 'Selected mark')
+      return await withTimeout(call, ms, 'Selected mark')
     } catch (error) {
       logger.debug('Browser pick: the selected mark script did not answer', { error: error instanceof Error ? error.message : String(error) })
       return null

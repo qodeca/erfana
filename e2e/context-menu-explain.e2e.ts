@@ -98,7 +98,7 @@ async function selectAndOpenPreviewContextMenu(
 }
 
 test.describe('Context Menu – Explain prompt', () => {
-  test('Preview: outside Select mode the right-click menu is Copy and Select all; in Select mode a right-click on selected words shows the prompts, and Explain dispatches to terminal', async () => {
+  test('Preview: outside Select mode the right-click menu is Copy and Select all; in Select mode a right-click does nothing and the bubble of selected words shows the prompts, and Explain dispatches to terminal', async () => {
     test.setTimeout(90_000)
 
     const { projectPath, cleanup: cleanupProject } = await createTestProject(testSeed)
@@ -157,10 +157,17 @@ test.describe('Context Menu – Explain prompt', () => {
       await previewPane.click({ position: { x: 5, y: 5 } })
       await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
 
-      // ── Step 4: in Select mode a right-click on selected words is the Select menu, in one order (#530) ──
+      // ── Step 4: in Select mode a right-click does nothing; the "…" bubble of selected words opens the Select menu,
+      // in one order (#530; owner decisions 2026-12-16) ──
       const md = new MarkdownCommentsPage(window)
       await md.modeOn()
       await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
+      // A later render (the hover's label) proves the right-click was handled before the menu is counted.
+      await paragraph.hover()
+      await expect(md.modeTab()).toContainText('Paragraph')
+      await expect(previewMenu).toHaveCount(0)
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
       const items = previewMenu.getByRole('menuitem')
       await expect(items).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
@@ -184,8 +191,8 @@ test.describe('Context Menu – Explain prompt', () => {
       await terminal.sendCommand('echo ERFANA_$((40+2))')
       await terminal.waitForOutputLine('ERFANA_42')
       await md.modeOn()
-      await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
-      await expect(previewMenu).toBeVisible({ timeout: 3000 })
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
       await byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN).click()
       await expect(toastWithText(window, 'shows a shell with nothing running')).toHaveCount(1, { timeout: 15000 })
       expect((await terminal.readScreen()).lines.join('\n')).not.toContain('important concept')
@@ -209,9 +216,10 @@ test.describe('Context Menu – Explain prompt', () => {
         )
         .toBe(ECHO_AGENT.name)
 
-      // ── Step 7: Re-select, right-click, click Explain ──
+      // ── Step 7: Re-select, open the words' bubble menu, click Explain ──
       await md.modeOn()
-      await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
 
       // Click "Explain"

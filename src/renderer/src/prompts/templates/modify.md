@@ -11,24 +11,25 @@ inputLabel: How should this be modified?
 inputPlaceholder: e.g., make more concise, add examples, use simpler language...
 order: 3
 mutatesDocument: true
+markdownPreviewCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user picked a block in Erfana's Markdown preview of a file in this project.
+{{#if fileRef}}Source lines: {{fileRef}}
+{{/if}}</context>
 
-<input>
-{{selectedText}}
-</input>
+<where_to_look>
+{{markdownPreviewCapture}}
+</where_to_look>
 
 <task>
-Replace the selected text in place with a modified version that applies: {{userInput}}
+Replace the source lines in <where_to_look> in place with a modified version that applies: {{userInput}}
 </task>
 
 <instructions>
 - Maintain the same format and style unless modification specifically requests otherwise
-- Reference surrounding context only if the selection is unclear
+- When <where_to_look> names Selected text, focus the change on those words and keep the rest of the lines as they are, unless the change needs more
+- Read the surrounding lines of the file only if the block is unclear
 </instructions>
 
 <constraints>

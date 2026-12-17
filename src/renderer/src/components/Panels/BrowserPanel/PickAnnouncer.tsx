@@ -9,7 +9,7 @@
  *
  * - "Sent {action} to {terminal}." – the only sign of a send (plan D24);
  * - the outlined element after Up or Down, and the walk's end notes
- *   ("Top of the page", "Back at the element you started from") – the user's
+ *   ("Top of the page", "Nothing inside to select") – the user's
  *   own key press, which the outline alone does not tell a screen reader
  *   (plan D30); a pointer hover is never said;
  * - "Capturing…" for each capture, and "Page paused." once per Select

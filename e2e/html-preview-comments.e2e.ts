@@ -7,14 +7,14 @@
  *
  * Real Chromium, real preload, real main, real renderer: no stub and no
  * bridge calls standing in for a control. The test does what a reviewer does
- * – turns comment mode on in the toolbar, hovers an element and right-clicks
- * it, chooses "Add comment", answers the first-comment identity step (the
+ * – turns Select mode on in the toolbar, clicks an element (it only selects)
+ * and its "…" bubble, chooses "Add comment", answers the first-comment identity step (the
  * identity starts unset), types and saves – then checks the two outcomes that
  * matter: the pin is drawn on the element, and the file on disk is the file
  * before with exactly one comment block inserted, right before the element.
  *
- * The right-click is a trusted input event into the native view
- * (`rightClickAt`), because Playwright's own mouse cannot reach a
+ * The clicks are trusted input events into the native view
+ * (`openSelectMenu`), because Playwright's own mouse cannot reach a
  * `WebContentsView`; everything after it is Erfana's DOM and is driven with
  * Playwright locators.
  *
@@ -72,9 +72,11 @@ import {
   clickPin,
   diskBytes,
   elementBox,
+  expectPainted,
   expectPin,
   globalSetting,
   openCommentPage,
+  openSelectMenu,
   pinPoint,
   pressInPage,
   resetCommentSettings,
@@ -104,7 +106,6 @@ import {
   commentPanels,
   commentPanelState,
   insertedStretch,
-  rightClickAt,
   waitForCommentLoad,
   waitForCommentPanel
 } from './pages/html-preview.comments'
@@ -247,12 +248,11 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     const panelId = await openPage(preview, app)
     await turnOnCommentMode(preview, page, app, panelId)
 
-    // Hover, then right-click the paragraph: in Select mode Erfana's menu is the
-    // Select menu (#509 D17) – Add comment (R-001), then the html-preview prompts,
-    // and no Copy (PreviewCommentsLayer: Copy is the basic menu's, outside
-    // Select mode – #530 A6).
+    // Click the paragraph – in Select mode it only selects – then its "…" bubble: Erfana's menu is the Select menu
+    // (#509 D17; owner decisions 2026-12-16) – Add comment (R-001), then the html-preview prompts, and no Copy
+    // (PreviewCommentsLayer: Copy is the basic menu's, outside Select mode – #530 A6).
     const target = HtmlPreviewPage.target(PAGE)
-    expect(await rightClickAt(app, 'target', target), '#target not found').toBe(true)
+    await openSelectMenu(app, 'target', target)
     // In the window, or in the menu layer over the live page (#530 D14).
     const chrome = new CommentChrome(page, preview, path.basename(PAGE))
     const menu = chrome.menu()
@@ -439,15 +439,26 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
 
     let attempt = 0
     let marker = ''
+    // The source tab's panel: the preview's id with the editor's prefix (`openFileInPanel.ts`).
+    const sourcePanelId = panelId.replace(/^preview-/, 'editor-')
+    /** Hold or let go the source tab's autosave (`editorTestHook.ts`); resolves whether it is held. */
+    const holdAutosave = (on: boolean): Promise<boolean> =>
+      page.evaluate(({ id, hold }) => window.__erfanaTest?.autosaveHold(id, hold) ?? null, { id: sourcePanelId, hold: on }).then((held) => held === true)
     /**
      * An unsaved edit in the source tab, then the new-comment window on
      * #target with its unsaved banner up – and `then` run while the edit is
-     * still unsaved. Retried with a new edit when autosave saved it first.
+     * still unsaved. The way from the edit to the window (a tab switch, Select
+     * mode, the click, the bubble, the menu) takes about as long as the
+     * autosave delay on a slow host, so the tab's autosave is held for it and
+     * let go once the banner is up: `then` runs with the whole delay ahead.
+     * Retried with a new edit when autosave saved it first all the same.
      */
     const dirtyWindow = async (then: () => Promise<void>): Promise<void> => {
       await expect(async () => {
         if ((await commentWindow.count()) > 0) await page.keyboard.press('Escape')
         await expect(commentWindow).toHaveCount(0)
+        // A hold left by an attempt that failed: a held tab cannot be typed in.
+        await holdAutosave(false)
         marker = `E003UNSAVED${++attempt}`
         await tabs.activate('e001.html')
         await monaco.focus()
@@ -455,13 +466,13 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
         // `insertText`: Monaco drops single keystrokes during re-layout (monaco.page.ts).
         await page.keyboard.insertText(`<!-- ${marker} -->`)
         await expect(tabs.dirtyDot('e001.html')).toBeVisible()
+        expect(await holdAutosave(true), "the source tab's autosave is held").toBe(true)
         await previewTabs(page).filter({ hasText: 'e001.html' }).click()
         // The editor-tab switch ended Select mode (#507 D23): it is off on the way back, and turned on again.
         await turnOnCommentMode(preview, page, app, panelId)
-        await expect
-          .poll(() => rightClickAt(app, 'target', target), { timeout: PREVIEW_BUDGET_MS })
-          .toBe(true)
-        // The Select menu, in the window or in the menu layer over the live page (#530 D14).
+        // A click selects #target, its "…" bubble opens the Select menu (owner decisions 2026-12-16) – in the window
+        // or in the menu layer over the live page (#530 D14).
+        await openSelectMenu(app, 'target', target)
         await chrome.chooseAddComment()
         // The identity is unset on the first comment only.
         await expect(commentWindow).toHaveAttribute('data-view', /identity|new/)
@@ -471,6 +482,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
         }
         await expect(commentWindow).toHaveAttribute('data-view', 'new')
         await expect(banner).toBeVisible({ timeout: 1000 })
+        expect(await holdAutosave(false), "the source tab's autosave runs again").toBe(false)
         await then()
       }).toPass({ timeout: PREVIEW_BUDGET_MS })
     }
@@ -544,7 +556,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
 
     // #509 D17 (replaces decision 19): the Select menu – comment items, then the html-preview prompts – and no window yet.
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
@@ -679,7 +691,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
-    await clickElement(app, 'vat', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'vat', STATIC_TARGET)
     await chrome.chooseAddComment()
     await chrome.saveNewComment(NOTE_A, STATIC)
     await expectPin(app, 'vat', true, STATIC_TARGET)
@@ -727,7 +739,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     const panelId = await openCommentPage(preview, app, CRLF, CRLF_TITLE)
     await chrome.modeOn(app, panelId, target)
-    await clickElement(app, 'intro', 'left', target)
+    await openSelectMenu(app, 'intro', target)
     await chrome.chooseAddComment()
     await chrome.saveNewComment(NOTE_A, CRLF)
 
@@ -767,7 +779,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect.poll(async () => (await diskBytes(file)).equals(original), { timeout: PREVIEW_BUDGET_MS }).toBe(true)
   })
 
-  test('E-007 Select mode swallows the page\'s clicks; ↑/↓ move the pick up and down; Esc leaves the mode', async ({
+  test('E-007 Select mode swallows the page\'s clicks; ↑/↓ move the pick up and down; Esc clears the selection, then leaves the mode', async ({
     windowWithTestProject,
     appWithTestProject
   }) => {
@@ -780,19 +792,21 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await chrome.modeOn(app, panelId, STATIC_TARGET)
     const win = chrome.window()
 
-    // A click on the page's own button: Erfana's Select menu (#509 D17), never the page's handler.
-    await clickElement(app, 'buy', 'left', STATIC_TARGET)
+    // A click on the page's own button selects it, and its "…" bubble opens Erfana's Select menu (#509 D17; owner
+    // decisions 2026-12-16) – never the page's handler.
+    await openSelectMenu(app, 'buy', STATIC_TARGET)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(win).toHaveCount(0)
     expect(await preview.eval('String(window.__clicks ?? 0)', STATIC_TARGET)).toBe('0')
     await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
 
-    // The picker starts on the hovered element. Hover it now, with the window
-    // gone and the view shown again: where the pointer last was – or a real
-    // cursor resting on the page – must not set the start.
-    await clickElement(app, 'unlimited', 'none', STATIC_TARGET)
-    // ↑ is its parent, ↓ back down the same path (#507; Alt+↑/↓ stay as aliases): each step is said in
+    // The arrows move the selection, never the hover (owner decision 2026-12-17): the button stays selected after the
+    // menu closed, so a click selects the word to walk from – a click selects what is under the pointer.
+    await clickElement(app, 'unlimited', 'left', STATIC_TARGET)
+    await expectPainted(app, STATIC_TARGET)
+    await expect(chrome.menu()).toHaveCount(0)
+    // ↑ is its parent, ↓ its first child (#507; Alt+↑/↓ stay as aliases): each step is said in
     // the panel's polite region (the page holds no screen-reader text, E-022), by
     // the tag and line main parsed – never the page's ids or classes (S-L-A).
     // C-10 (HTML): the kind from main's table and the first words from main's own parse of the file (never the
@@ -808,7 +822,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.announce()).toHaveText('Paragraph, line 24: “For one person. Every plan includes unlimited previews.”.', { timeout: PREVIEW_BUDGET_MS })
     expect(await pressInPage(app, 'Down', [], STATIC_TARGET)).toBe(true)
     await expect(chrome.announce()).toHaveText('Section, line 24: “unlimited”.', { timeout: PREVIEW_BUDGET_MS })
-    // Enter opens the Select menu on the element the picker stopped at; Add comment opens the window there.
+    // The arrows moved the selection, so one Enter opens the Select menu for it (owner decision 2026-12-17); Add
+    // comment opens the window.
     expect(await pressInPage(app, 'Enter', [], STATIC_TARGET)).toBe(true)
     await chrome.chooseAddComment()
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
@@ -819,7 +834,13 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // Still no click reached the page.
     expect(await preview.eval('String(window.__clicks ?? 0)', STATIC_TARGET)).toBe('0')
 
-    // Esc in the page leaves Select mode, in main and in the toolbar.
+    // Esc in the page clears the selection first – the element stays selected after the window closed – and Select
+    // mode stays on (owner decisions 2026-12-16).
+    expect(await pressInPage(app, 'Escape', [], STATIC_TARGET)).toBe(true)
+    await expectPainted(app, STATIC_TARGET)
+    await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'true')
+    expect((await commentPanelState(app, panelId))?.mode).toBe(true)
+    // Esc again leaves Select mode, in main and in the toolbar.
     expect(await pressInPage(app, 'Escape', [], STATIC_TARGET)).toBe(true)
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false', { timeout: PREVIEW_BUDGET_MS })
     await expect.poll(async () => (await commentPanelState(app, panelId))?.mode, { timeout: PREVIEW_BUDGET_MS }).toBe(false)
@@ -899,14 +920,21 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // keyboard user's pointer is still somewhere: park it on a known element, so
     // a pointer left over the page's white margin cannot set the start.
     await clickElement(app, 'starter-name', 'none', STATIC_TARGET)
-    // Tab moves the picker along the level, each step said in the polite region; Enter opens the Select menu,
-    // whose first item, Add comment, takes the keyboard – Enter again opens the window (#509 D17).
+    // Owner decision 2026-12-17: with nothing selected the first move key – Tab – selects what is outlined, the
+    // heading under the parked pointer, and moves nothing. The next Tabs move the selection along the level, each step
+    // said in the polite region; the selected button's menu opens on one Enter, and its first item, Add comment, takes
+    // the keyboard – Enter again opens the window (#509 D17).
     // C-10 (HTML): the kind from main's table and the first words from main's own parse of the file (never the
-    // page's text), as the Markdown picker says it; the first steps add the keys.
+    // page's text), as the Markdown picker says it; the first three steps add the keys.
+    expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
+    await expect(chrome.announce()).toHaveText('Heading level 2, line 23: “Starter”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
     expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
     await expect(chrome.announce()).toHaveText('Paragraph, line 24: “For one person. Every plan includes unlimited previews.”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
     expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Button, line 25: “Buy now”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
+    await expect(chrome.announce()).toHaveText('Button, line 25: “Buy now”.', { timeout: PREVIEW_BUDGET_MS })
+    await expectPainted(app, STATIC_TARGET)
+    await expect(chrome.menu()).toHaveCount(0)
+    // The button is the selected element (a move selects): Enter opens its Select menu.
     expect(await pressInPage(app, 'Enter', [], STATIC_TARGET)).toBe(true)
     await expect(chrome.menu().getByTestId('comment-menu-add')).toBeFocused({ timeout: PREVIEW_BUDGET_MS })
     await chrome.pressInMenu('Enter')
@@ -1047,7 +1075,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment(NOTE_A, STATIC)
@@ -1099,7 +1127,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
       .poll(async () => await focusState(app, STATIC_TARGET), { timeout: PREVIEW_BUDGET_MS })
       .toEqual({ preview: true, host: false })
 
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     // The click opens the Select menu (#509 D17): main handed the keyboard to the host with it.
     await chrome.chooseAddComment()
     const win = chrome.window()
@@ -1169,7 +1197,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await setNameInSettings(FIRST)
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
-    await clickElement(app, 'intro', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'intro', STATIC_TARGET)
     await chrome.chooseAddComment()
     // The privacy notice is still shown once, with the name from Settings filled in (R-019).
     await expect(chrome.window()).toHaveAttribute('data-view', 'identity', { timeout: PREVIEW_BUDGET_MS })
@@ -1183,7 +1211,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // the page's reload from the first save gets the "changed since the page
     // loaded" menu, not the window, so close that menu and press again.
     await expect(async () => {
-      await clickElement(app, 'vat', 'left', STATIC_TARGET)
+      await openSelectMenu(app, 'vat', STATIC_TARGET)
       try {
         await chrome.chooseAddComment()
         await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: 3_000 })
@@ -1225,7 +1253,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await chrome.modeOn(app, panelId, STATIC_TARGET)
-    await clickElement(app, 'intro', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'intro', STATIC_TARGET)
     await chrome.chooseAddComment()
     await chrome.saveNewComment(NOTE_A, STATIC)
 

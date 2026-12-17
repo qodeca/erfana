@@ -6195,7 +6195,7 @@
       "quote": "dropdown for 22 diagram types",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.test.ts:369",
+      "source": "src/renderer/src/prompts/registry.test.ts:378",
       "match": "expect(prompt?.dropdownOptions?.length).toBe(22)"
     },
     {
@@ -6591,7 +6591,7 @@
       "quote": "every template sets `autoExecute: true`, the HTML preview's included (#530)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/existing-commands.test.ts:266",
+      "source": "src/renderer/src/prompts/existing-commands.test.ts:267",
       "match": "it('should have autoExecute=true for all prompts",
       "note": "#530: html-preview templates now submit too"
     },
@@ -6655,7 +6655,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/prompts/templates/visualize.md:75",
-      "match": "Think hard about how to best represent this content visually",
+      "match": "Think hard about how to best represent",
       "note": "Shipped template text; editor-visualize.md:76 carries the same line."
     },
     {
@@ -6681,11 +6681,11 @@
       "id": "docs-prompts-README/10",
       "audience": "developer",
       "doc": "docs/prompts/README.md",
-      "quote": "`panelUtils.executePromptTemplate` calls it once, through `withPromptFooter` (`browserCaptureFooter.ts`), before `promptRenderer.render`",
+      "quote": "`panelUtils.executePromptTemplate` calls it once, through `composePromptTemplate` (`previewCaptureFooter.ts`, which adds the preview footer for a preview template) and then `withPromptFooter` (`browserCaptureFooter.ts`), before `promptRenderer.render`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:399",
-      "match": "withPromptFooter(config.template, config),"
+      "source": "src/renderer/src/utils/panelUtils.ts:425",
+      "match": "composePromptTemplate(config.template, config),"
     },
     {
       "id": "docs-prompts-README/11",
@@ -6969,7 +6969,7 @@
       "quote": "and fails with a toast after 5 s",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:130",
+      "source": "src/renderer/src/utils/panelUtils.ts:133",
       "match": "timeoutMs = 5000,",
       "note": "#530 rewrite kept the fact in prose"
     },
@@ -6980,7 +6980,7 @@
       "quote": "otherwise polling every 50 ms",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:131",
+      "source": "src/renderer/src/utils/panelUtils.ts:134",
       "match": "intervalMs = 50"
     },
     {
@@ -7010,7 +7010,7 @@
       "quote": "Looks up the template in `PROMPT_REGISTRY`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:365",
+      "source": "src/renderer/src/utils/panelUtils.ts:378",
       "match": "const config = PROMPT_REGISTRY[promptId]"
     },
     {
@@ -7113,7 +7113,7 @@
       "quote": "gives up after 5 s with a `PROMPT_TERMINAL_TIMEOUT` error toast",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:200",
+      "source": "src/renderer/src/utils/panelUtils.ts:203",
       "match": "ERROR_MESSAGES[ErrorCode.PROMPT_TERMINAL_TIMEOUT]"
     },
     {
@@ -7487,7 +7487,7 @@
       "quote": "| Right-click outside comment mode | The page's own | Erfana's `PreviewContextMenu` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:92",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:99",
       "match": "export function PreviewContextMenu({"
     },
     {
@@ -13432,11 +13432,11 @@
       "id": "development-tasks/35",
       "audience": "developer",
       "doc": "docs/development-tasks.md",
-      "quote": "(`panelUtils.executePromptTemplate` → `withPromptFooter` from `prompts/browserCaptureFooter.ts`",
+      "quote": "(`panelUtils.executePromptTemplate` → `composePromptTemplate` from `prompts/previewCaptureFooter.ts` → `withPromptFooter` from `prompts/browserCaptureFooter.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:399",
-      "match": "withPromptFooter(config.template, config),"
+      "source": "src/renderer/src/utils/panelUtils.ts:425",
+      "match": "composePromptTemplate(config.template, config),"
     },
     {
       "id": "development-tasks/36",
@@ -13475,7 +13475,7 @@
       "quote": "const allIds = getAllPromptIds()  // e.g. ['editor-explain', 'editor-modify', 'mermaid-bug-report', …]",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.ts:106",
+      "source": "src/renderer/src/prompts/registry.ts:108",
       "match": "export function getAllPromptIds(): string[] {"
     },
     {
@@ -13485,7 +13485,7 @@
       "quote": "**Implementation**: `panelUtils.ts:executePromptTemplate()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:357",
+      "source": "src/renderer/src/utils/panelUtils.ts:370",
       "match": "export async function executePromptTemplate("
     },
     {
@@ -15524,7 +15524,7 @@
       "quote": "**Integration Points** (7 call sites in 6 files):",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:129",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:128",
       "match": "scheduleScrollIfNeeded(",
       "note": "Said 6 call sites and omitted EditorContextMenu; there are 7 scheduleScrollIfNeeded calls in 6 files."
     },
@@ -15800,7 +15800,7 @@
       "quote": "otherwise polling with a 5 s timeout and 50 ms interval",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:130",
+      "source": "src/renderer/src/utils/panelUtils.ts:133",
       "match": "timeoutMs = 5000,"
     },
     {
@@ -16456,7 +16456,7 @@
       "quote": "Prompts filtered by `area: code-editor`, `subArea: context-menu`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:253",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:252",
       "match": "getPromptsForArea('code-editor', 'context-menu')"
     },
     {
@@ -16466,7 +16466,7 @@
       "quote": "The prompt items, Cut, Copy and Delete are disabled without a selection; Paste is always enabled",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:246",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:245",
       "match": "// Cut, Copy and Delete need a selection; Paste is always enabled",
       "note": "Listed a \"Copy selection\" item; the editor menu has Cut, Copy and Paste."
     },
@@ -24158,7 +24158,7 @@
       "quote": "| `e2e/html-preview-comments.e2e.ts:644` (E-004",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/html-preview-comments.e2e.ts:709",
+      "source": "e2e/html-preview-comments.e2e.ts:721",
       "match": "test('E-004 the whole cycle on a CRLF + BOM file",
       "note": "said :631"
     },
@@ -24412,7 +24412,7 @@
       "quote": "(Electron 44.9.3 bundles Node.js 24.22.0)",
       "status": "fixed",
       "evidence": "app",
-      "source": "package-lock.json:7415",
+      "source": "package-lock.json:7447",
       "match": "\"version\": \"44.9.3\"",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "Ledger cited package-lock.json:7399 (an ejs entry); the electron 44.9.3 lock entry is line 7407. Proven in the real app: process.versions in the main process reports node 24.22.0 and electron 44.9.3. Page text was right."
@@ -24990,7 +24990,7 @@
       "quote": "**Esc** leaves Select mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:55",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:59",
       "match": "return event.key === 'Escape' ? 'exit' : null"
     },
     {
@@ -25335,7 +25335,7 @@
       "quote": "| Up, Down (Alt+Up, Alt+Down kept as aliases for one release) | Select mode |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:65",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:69",
       "match": "if (physical === 'ArrowUp') return 'parent'",
       "note": "#530: plain arrows walk the tree"
     },
@@ -28682,7 +28682,7 @@
       "quote": "Editor right-click menu: prompt templates, Cut, Copy, Paste, Delete",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:250",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:249",
       "match": "{ action: 'delete', run: () => onDelete?.()"
     },
     {
@@ -29293,7 +29293,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/prompts/templates/modify.md:26",
-      "match": "Replace the selected text in place",
+      "match": "in place with a modified version that applies",
       "note": "#530 label rename"
     },
     {
@@ -29314,7 +29314,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/prompts/templates/visualize.md:75",
-      "match": "and insert it into the document immediately after the selected text"
+      "match": "and insert it into the document immediately after those source lines"
     },
     {
       "id": "user-guide-feature-inventory/118",
@@ -30762,7 +30762,7 @@
       "quote": "Select text in the Markdown editor and right-click",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:253",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:252",
       "match": "getPromptsForArea('code-editor', 'context-menu')",
       "note": "Editor context menu lists code-editor prompts; the preview context menu (PreviewContextMenu.tsx) lists markdown-preview prompts. Checker repointed from a template front-matter line to the menu that renders them."
     },
@@ -33241,7 +33241,7 @@
       "quote": "3. Select **Explain**, **Ask**, **Change**, **Prompt**, or **Visualize**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:253",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:252",
       "match": "getPromptsForArea('code-editor', 'context-menu')",
       "note": "#530: one order, Change"
     },
@@ -33274,7 +33274,7 @@
       "quote": "**Explain** sends its prompt straight away. The other four open a dialog in the middle of the window first.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:215",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:214",
       "match": "if (config.requiresInput) {",
       "note": "#530: centred dialog"
     },
@@ -33282,7 +33282,7 @@
       "id": "user-guide-how-to-turn-a-selection-into-a-prompt/09",
       "audience": "user",
       "doc": "docs/user-guide/how-to/turn-a-selection-into-a-prompt.md",
-      "quote": "Outside Select mode a right-click in the preview offers only **Copy** and **Select all**.",
+      "quote": "outside it, a right-click in the preview offers only **Copy** and **Select all**.",
       "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:648",
@@ -33363,7 +33363,7 @@
       "quote": "type your instruction and select **Send**, or press",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:215",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:214",
       "match": "if (config.requiresInput) {",
       "note": "#530: Send"
     },
@@ -33884,7 +33884,7 @@
       "quote": "to send a fix prompt to the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:404",
+      "source": "src/renderer/src/utils/panelUtils.ts:428",
       "match": "const targetPanel = 'terminal' as const"
     },
     {
@@ -34133,7 +34133,7 @@
       "quote": "[turn a selection into a prompt](how-to/turn-a-selection-into-a-prompt.md)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:257",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:256",
       "match": "disabled: !hasSelection, // AI prompts require selection",
       "note": "Editor context menu builds prompt-template items that require a text selection."
     },
@@ -35661,12 +35661,12 @@
       "id": "user-guide-reference-html-preview/38",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "<kbd>Esc</kbd> closes the menu first, then leaves Select mode.",
+      "quote": "<kbd>Esc</kbd> closes the menu first, then clears the selection, then leaves Select mode.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:77",
-      "match": "const LEAVE_HINT = 'Esc to leave'",
-      "note": "#530"
+      "source": "src/preload/previewPageComments/pageChoice.ts:16",
+      "match": "Esc clears the selection before it leaves the mode.",
+      "note": "#530 D4: Esc closes the menu, then clears the selection, then leaves"
     },
     {
       "id": "user-guide-reference-html-preview/39",
@@ -36549,7 +36549,7 @@
       "quote": "Erfana opens the terminal if it is closed.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/utils/panelUtils.ts:187",
+      "source": "src/renderer/src/utils/panelUtils.ts:190",
       "match": "panelManager.setActivePanel(panel, location)",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
     },
@@ -36560,7 +36560,7 @@
       "quote": "With only a shell running, the shell receives and runs the prompt text as a command.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/utils/panelUtils.ts:210",
+      "source": "src/renderer/src/utils/panelUtils.ts:213",
       "match": "terminalManager.sendToTerminal(content, autoExecute)",
       "note": "Ledger repair: the text is typed into the active terminal with Enter (autoExecute), whatever is running there.",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -37169,7 +37169,7 @@
       "quote": "<kbd>Ctrl+E</kbd>; <kbd>Esc</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:55",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:59",
       "match": "return event.key === 'Escape' ? 'exit' : null"
     },
     {
@@ -37689,7 +37689,7 @@
       "quote": "The prompt templates are in Select mode",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:231",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:256",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "note": "#530 A6: the preview's prompt items are in the Select menu"
     },
@@ -38187,7 +38187,7 @@
       "quote": "The prompt actions send text to the agent running in the terminal and press <kbd>Enter</kbd>.",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:72",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:71",
       "match": "executes prompt templates to terminal",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "#530: main presses Enter"
@@ -38229,7 +38229,7 @@
       "quote": "unavailable actions are disabled",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:257",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:256",
       "match": "disabled: !hasSelection, // AI prompts require selection"
     },
     {
@@ -38320,7 +38320,7 @@
       "quote": "the editor menu offers **Cut**, **Copy**, **Paste** and **Delete**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:247",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:246",
       "match": "{ action: 'cut', run: () => onCut?.()",
       "note": "#530 rewrite"
     },
@@ -38978,7 +38978,7 @@
       "quote": "Erfana opens the terminal for these prompts even when it was closed",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:187",
+      "source": "src/renderer/src/utils/panelUtils.ts:190",
       "match": "panelManager.setActivePanel(panel, location)"
     },
     {
@@ -38988,7 +38988,7 @@
       "quote": "right-click selected text in the editor and select **Explain**",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:231",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:256",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "#530: the preview right-click menu holds no prompts"
@@ -39272,7 +39272,7 @@
       "quote": "right-click selected text in the editor",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:253",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:252",
       "match": "getPromptsForArea('code-editor', 'context-menu')"
     },
     {
@@ -42767,7 +42767,7 @@
       "quote": "**Explain**, **Modify**, **Ask**, **Visualize** and **Prompt** send the selected text to the CLI agent in the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:253",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:252",
       "match": "...getPromptsForArea('code-editor', 'context-menu').map((prompt) => ({",
       "note": "Five templates in src/renderer/src/prompts/templates/editor-{explain,modify,ask,visualize,prompt}.md, all targetPanel: terminal, sorted by order 0-4 (registry.ts:122); label is frontmatter name (registry.ts:56)."
     },
@@ -42778,7 +42778,7 @@
       "quote": "**Cut**, **Copy**, **Paste** and **Delete** follow them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:245",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:244",
       "match": "...clipboardMenuItems([",
       "note": "Separator before Cut (line 283); Copy line 293, Paste line 300."
     },
@@ -42789,7 +42789,7 @@
       "quote": "Every item except **Paste** needs a text selection",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:257",
+      "source": "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx:256",
       "match": "disabled: !hasSelection, // AI prompts require selection",
       "note": "Cut, Copy and Delete also disabled without a selection; Paste always enabled (the clipboardMenuItems call in EditorContextMenu.tsx)."
     },
@@ -43395,6 +43395,17 @@
       "evidence": "source",
       "source": "src/main/services/project/projectOwnerLifecycle.ts:48",
       "match": "reason: 'page-reloaded'"
+    },
+    {
+      "id": "user-guide-reference-menus/g06",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/menus.md",
+      "quote": "A right-click does nothing there.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:370",
+      "match": "in Select mode a right-click does nothing at all",
+      "note": "#530 D4"
     },
     {
       "id": "user-guide-reference-project-tree/g01",
@@ -46180,7 +46191,7 @@
       "quote": "| `html-preview.comments.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/html-preview.comments.ts:70",
+      "source": "e2e/pages/html-preview.comments.ts:71",
       "match": "export async function commentLoads(app: ElectronApplication)"
     },
     {
@@ -46190,7 +46201,7 @@
       "quote": "| `html-preview.comments-ui.ts` | HTML Preview comments – the reviewer's journeys (P7)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/html-preview.comments-ui.ts:162",
+      "source": "e2e/pages/html-preview.comments-ui.ts:168",
       "match": "export class CommentChrome {",
       "note": "The POM table omitted e2e/pages/html-preview.comments-ui.ts; added a row listing its exports (elementBox, mouseAt, clickPin, pressInPage, pinCoverage, accentInStill, CommentChrome, singleBlockInsert, setGlobalSetting, resetCommentSettings)"
     },
@@ -47282,8 +47293,8 @@
       "quote": "(`panelUtils.executePromptTemplate`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.ts:399",
-      "match": "withPromptFooter(config.template, config)"
+      "source": "src/renderer/src/utils/panelUtils.ts:425",
+      "match": "composePromptTemplate(config.template, config)"
     },
     {
       "id": "docs-features-README/t36",
@@ -48678,7 +48689,7 @@
       "quote": "Shift+F10 / Menu key on the picked element (at its top-left + 4 px)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:52",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:56",
       "match": "event.key === 'ContextMenu'"
     },
     {
@@ -49235,7 +49246,7 @@
       "quote": "after a coordinate hit test (controller.ts:229-231, verified)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:253",
+      "source": "src/preload/previewPageComments/controller.ts:251",
       "match": "event.detail > 0"
     },
     {
@@ -50094,20 +50105,20 @@
       "id": "docs-html-preview-README/t54",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "Tab and Shift+Tab move the outline to the next or previous section at the same level",
+      "quote": "Right Arrow or Tab and Left Arrow or Shift+Tab select the next or previous section at the same level",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:49",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:53",
       "match": "if (event.key === 'Tab') return event.shiftKey ? 'previous' : 'next'"
     },
     {
       "id": "docs-html-preview-README/t55",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "Shift+F10 or the Menu key opens the menu",
+      "quote": "Enter, Shift+F10 or the Menu key opens the Select menu for the selection in one press",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/overlayCore/pickerKeys.ts:52",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:56",
       "match": "if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) return 'menu'"
     },
     {
@@ -51622,7 +51633,7 @@
       "quote": "the tree now resolves `electron` 44.9.3, `zod` 4.6.7 and `fast-uri` 3.1.9",
       "status": "verified",
       "evidence": "source",
-      "source": "package-lock.json:7415",
+      "source": "package-lock.json:7447",
       "match": "\"version\": \"44.9.3\""
     },
     {
@@ -52444,7 +52455,7 @@
       "quote": "uniqueness validation, the full template migration and the slugify removal remain open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/prompts/registry.ts:79",
+      "source": "src/renderer/src/prompts/registry.ts:81",
       "match": "acc[parsed.id] = config"
     },
     {
@@ -53875,7 +53886,7 @@
       "quote": "`patches/node-pty+1.1.0.patch` should exist",
       "status": "verified",
       "evidence": "source",
-      "source": "package-lock.json:13013",
+      "source": "package-lock.json:13095",
       "match": "\"resolved\": \"https://registry.npmjs.org/node-pty/-/node-pty-1.1.0.tgz\","
     },
     {
@@ -54292,7 +54303,7 @@
       "quote": "`src/renderer/src/utils/panelUtils.test.ts` (`waitForTerminalReady` custom interval)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/panelUtils.test.ts:141",
+      "source": "src/renderer/src/utils/panelUtils.test.ts:175",
       "match": "waitForTerminalReady(terminalManager, 100, 20)"
     },
     {
@@ -54883,7 +54894,7 @@
       "id": "user-guide-how-to-comment-on-a-preview/02",
       "audience": "user",
       "doc": "docs/user-guide/how-to/comment-on-a-preview.md",
-      "quote": "Outside Select mode a right-click in a preview offers only **Copy** and **Select all**",
+      "quote": "Outside it, a right-click in a preview offers only **Copy** and **Select all**",
       "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/components/ContextMenu/basicPreviewMenu.ts:19",
@@ -54905,12 +54916,12 @@
       "id": "user-guide-how-to-comment-on-a-preview/04",
       "audience": "user",
       "doc": "docs/user-guide/how-to/comment-on-a-preview.md",
-      "quote": "Select a point inside the highlighted words. The **Select menu** opens for the words",
+      "quote": "Select the **…** button just after the last selected word. The **Select menu** opens for the words",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/overlay/selectMenuItems.ts:9",
-      "match": "2. **Add comment** (`message-square-plus`)",
-      "note": "#530 T14: one comment item on a selection"
+      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:25",
+      "match": "words (the bubble goes to their end)",
+      "note": "#530 D4: a drag selects words; the bubble at their end opens the menu"
     },
     {
       "id": "user-guide-how-to-comment-on-a-preview/05",
@@ -55503,7 +55514,7 @@
       "quote": "the **Address and search** field",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:200",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:209",
       "match": "aria-label=\"Address and search\""
     },
     {
@@ -55573,7 +55584,7 @@
       "id": "user-guide-reference-built-in-browser/17",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "<kbd>↑</kbd> moves the outline to the parent element and <kbd>↓</kbd> back",
+      "quote": "<kbd>↑</kbd> to the parent element, <kbd>↓</kbd> always to the first element inside",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/browser/browserKeys.ts:263",
@@ -55619,7 +55630,7 @@
       "quote": "a screen reader hears **Sent** and the action and terminal names",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:248",
+      "source": "src/shared/selectMode/selectModeCopy.ts:250",
       "match": "return `Sent ${action} to ${terminal}`"
     },
     {
@@ -55949,7 +55960,7 @@
       "id": "user-guide-reference-built-in-browser/530-01",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "and <kbd>←</kbd> and <kbd>→</kbd> move it to the previous and next sibling",
+      "quote": "and <kbd>←</kbd> and <kbd>→</kbd> to the previous and next sibling",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/browser/browserKeys.ts:267",
@@ -55974,6 +55985,94 @@
       "evidence": "source",
       "source": "src/shared/selectMode/selectModeCopy.ts:76",
       "match": "const MENU_TEXT = 'Esc closes the menu'"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-04",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "lists your 8 most recent addresses",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/addressSuggestions.logic.ts:15",
+      "match": "export const SUGGESTION_ROWS = 8",
+      "note": "#530 D7"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-05",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "Focus alone does not open the list",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:106",
+      "match": "focus alone, as in a new tab, does not open it",
+      "note": "#530 D7"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-06",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "Selecting an element in Select mode never follows a link, and a right-click does nothing.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/main/services/browser/input/browserMouseRouter.ts:245",
+      "match": "a right or middle press does nothing in Select mode",
+      "note": "#530 D4"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-07",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "There, a click in Select mode opens the Select menu at once",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/main/services/browser/input/browserMouseRouter.ts:40",
+      "match": "Elsewhere (Wayland) a click confirms.",
+      "note": "#530 D4: no bubble on Wayland"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-d8-01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "At an end nothing changes and a screen reader hears why, such as **Nothing inside to select**",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/shared/selectMode/selectModeCopy.ts:235",
+      "match": "noChild: 'Nothing inside to select'",
+      "note": "#530 D8"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/530-d8-02",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "<kbd>↓</kbd> always to the first element inside",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/main/services/browser/pick/pickWalk.ts:71",
+      "match": "if (move === 'child') return (await nodeOf(reader, node, PICK_FIRST_CHILD, []))",
+      "note": "#530 D8: no way back"
+    },
+    {
+      "id": "user-guide-reference-html-preview/530-d8-01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/html-preview.md",
+      "quote": "<kbd>↓</kbd> always to the first element inside",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/shared/comments/overlayCore/pickerKeys.ts:111",
+      "match": "const child = tree.firstChild(current)",
+      "note": "#530 D8"
+    },
+    {
+      "id": "user-guide-reference-html-preview/530-d8-02",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/html-preview.md",
+      "quote": "and scrolls it into view",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/preload/previewPageComments/controller.ts:333",
+      "match": "element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })",
+      "note": "#530 D8"
     },
     {
       "id": "user-guide-reference-browser-data-handling/01",
@@ -56235,6 +56334,189 @@
       "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:813",
       "match": "// Scroll lock, Restart and Scroll to bottom follow it and hide first (owner, #462).",
       "note": "#462: owner-decided order; these three come last in the row and move into the menu first."
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "then `Line in the file:` or `Lines in the file:` with the line or range",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/markdownPreviewCapture.ts:72",
+      "match": "`Lines in the file: ${range.slice(6)}`"
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s02",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "`Note: Erfana cut the selected text to the first 2,000 characters.`",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/untrustedText.ts:100",
+      "match": "`Note: Erfana cut ${what} to the first ${max.toLocaleString('en-US')} characters.`"
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s03",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "Words selected in a preview are cut at 2,000 characters",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/untrustedText.ts:38",
+      "match": "PROMPT_SELECTION_MAX_CHARS = 2_000"
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s04",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "an editor selection and a Markdown block's source lines at 20,000",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/untrustedText.ts:44",
+      "match": "PROMPT_SOURCE_TEXT_MAX_CHARS = 20_000",
+      "note": "Applied to an editor selection in editorCapture.ts and to a Markdown block's text in markdownPreviewCapture.ts."
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s05",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "its lines after the label indented by two spaces",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/shared/browser/contextFile.ts:300",
+      "match": "CONTINUATION_INDENT = '  '"
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s06",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "show as a visible code like `\\u200b`",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/untrustedText.ts:60",
+      "match": "map(visibleInline)"
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s07",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "From the editor and the Markdown preview, **Change** and **Visualize** are not sent at all",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/editorCapture.ts:88",
+      "match": "throw variables.fileRef === undefined ? new MissingFileRefError() : new UnsafeFileRefError()",
+      "note": "markdownPreviewCapture.ts throws the same error for a mutating Markdown preview template."
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s08",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "This file's name has characters Erfana can't safely put in a prompt. Rename the file to change it with an agent.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/markdownPreviewCapture.ts:144",
+      "match": "Rename the file to change it with an agent."
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s10",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "Erfana could not find this text in the file, so it cannot ask the agent to change it.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/markdownPreviewCapture.ts:157",
+      "match": "Erfana could not find this text in the file, so it cannot ask the agent to change it."
+    },
+    {
+      "id": "user-guide-reference-prompt-templates/s09",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/prompt-templates.md",
+      "quote": "In the built-in browser this is the source file the page reported, once Erfana has confirmed it is in the project",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/browserCaptureWhere.ts:25",
+      "match": "confirmed by Erfana to exist in this project"
+    },
+    {
+      "id": "user-guide-how-to-turn-a-selection-into-a-prompt/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/how-to/turn-a-selection-into-a-prompt.md",
+      "quote": "the dialog says **Prompt not sent. This file's name has characters Erfana can't safely put in a prompt.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/services/prompts/sendWords.ts:24",
+      "match": "SEND_ERROR_TITLE = 'Prompt not sent'",
+      "note": "The refusal's own message reaches the dialog through failedTextOf (guardedPromptSend.ts)."
+    },
+    {
+      "id": "user-guide-how-to-turn-a-selection-into-a-prompt/s02",
+      "audience": "user",
+      "doc": "docs/user-guide/how-to/turn-a-selection-into-a-prompt.md",
+      "quote": "the selected text follows inside a block marked `ERFANA-UNTRUSTED`, indented by two spaces",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/editorCapture.ts:60",
+      "match": "pageBlockLines('Selected text', text.text, true)"
+    },
+    {
+      "id": "user-guide-how-erfana-works-with-agents/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/how-erfana-works-with-agents.md",
+      "quote": "goes in a block marked as untrusted data",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/untrustedText.ts:125",
+      "match": "fenceOpen(token)"
+    },
+    {
+      "id": "user-guide-reference-built-in-browser/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/built-in-browser.md",
+      "quote": "The source file goes above the block, on a line of its own, only once Erfana has confirmed it is in the project",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/browserCaptureWhere.ts:38",
+      "match": "if (!isCleanProjectRelativePath(path)) return null"
+    },
+    {
+      "id": "user-guide-reference-html-preview/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/html-preview.md",
+      "quote": "The file and its line go first, on lines Erfana checked",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/htmlPreviewCapture.ts:128",
+      "match": "return fenceUntrusted(body, token, [...(clean ? fileLines : []), ...notes])"
+    },
+    {
+      "id": "user-guide-reference-markdown-preview/s01",
+      "audience": "user",
+      "doc": "docs/user-guide/reference/markdown-preview.md",
+      "quote": "If the file's name has characters Erfana can't put in a prompt, **Change** and **Visualize** are not sent and ask you to rename the file.",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/markdownPreviewCapture.ts:190",
+      "match": "else if (options.mutatesDocument === true) throw new UnsafeFileRefError()"
+    },
+    {
+      "id": "docs-prompts-README/s01",
+      "audience": "developer",
+      "doc": "docs/prompts/README.md",
+      "quote": "`EDITOR_CAPTURE_FOOTER` for the editor",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/previewCaptureFooter.ts:29",
+      "match": "export const EDITOR_CAPTURE_FOOTER = `<rules>"
+    },
+    {
+      "id": "docs-prompts-README/s02",
+      "audience": "developer",
+      "doc": "docs/prompts/README.md",
+      "quote": "a mutating editor or Markdown preview template (Change, Visualize) is refused",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/prompts/editorCapture.ts:88",
+      "match": "new UnsafeFileRefError()"
     }
   ],
   "reviewed": {

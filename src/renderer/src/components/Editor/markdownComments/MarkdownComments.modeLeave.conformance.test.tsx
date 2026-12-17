@@ -9,6 +9,7 @@
  * stand-in provider, and a dockview group element.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runModeLeaveSuite } from '../../../../../shared/comments/__conformance__/overlay.suite'
 import { runPanelKeySuite } from '../../../../../shared/comments/__conformance__/pickerKeys.suite'
@@ -16,7 +17,7 @@ import type { ModeLeavePlace, PanelKeyDriver } from '../../../../../shared/comme
 import { TEST_IDS } from '../../../constants/testids'
 import { usePreviewCommentStore } from '../../../stores/usePreviewCommentStore'
 import { useSearchStore } from '../../../stores/useSearchStore'
-import { Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
 import type { UseMarkdownCommentsOptions } from './useMarkdownComments'
 
 const DOC = ['# Plan', '', 'Ship the first slice.', ''].join('\n')
@@ -164,9 +165,8 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     await modeOn()
     const block = document.querySelector<HTMLElement>('.markdown-preview-content p')
     if (block === null) throw new Error('no paragraph')
-    // #509 D17: the click opens the Select menu; its Add comment opens the window.
-    fireEvent.click(block)
-    fireEvent.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
+    // The click selects, its "…" bubble opens the Select menu, and the menu's Add comment opens the window.
+    await addCommentOn(userEvent.setup(), block)
     await screen.findByTestId('comment-window')
     act(() => toggle().focus())
     fireEvent.keyDown(toggle(), { key: 'Escape', code: 'Escape' })

@@ -55,6 +55,7 @@ export const STATUS_NOTES = Object.freeze({
   pageMoved: { text: 'The page moved – click again', ms: 4000 },
   topOfPage: { text: KEY_MOVE_END_TEXT.topOfPage, ms: 4000 },
   backAtStart: { text: KEY_MOVE_END_TEXT.backAtStart, ms: 4000 },
+  noChild: { text: KEY_MOVE_END_TEXT.noChild, ms: 4000 },
   firstSibling: { text: KEY_MOVE_END_TEXT.firstSibling, ms: 4000 },
   lastSibling: { text: KEY_MOVE_END_TEXT.lastSibling, ms: 4000 },
   elementGone: { text: 'That element is gone – select again', ms: 4000 }

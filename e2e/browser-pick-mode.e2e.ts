@@ -45,7 +45,7 @@ function expectNoteDuration(actual: number, ms: number): void {
 test.use({ needsOsFocus: true })
 
 test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page', () => {
-  test('Ctrl/Cmd+E starts pick mode after an address-bar load; a click picks without firing the button; Esc and the button each end it', async ({
+  test('Ctrl/Cmd+E starts pick mode after an address-bar load; a click selects without firing the button, its bubble opens the menu; Esc clears the selection, then Esc and the button each end it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -60,8 +60,9 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
     await flow.waitForActive(true)
 
-    // A click on the button's label picks it; the button's click handler (the click would bubble to it) never runs.
-    await flow.pickByClick('#save-label', 'span#save-label ')
+    // A click on the button's label selects it and its "…" bubble opens the menu; the button's click handler (the click
+    // would bubble to it) never runs.
+    const picked = await flow.selectByClick('#save-label', 'span#save-label ')
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
@@ -70,7 +71,12 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.waitForFrozen(false)
     expect(await flow.eval<number>(`window.__fixture.count('click')`)).toBe(0)
 
-    // Esc with page focus ends pick mode.
+    // Esc with page focus clears the selection first – it stayed after the menu closed – and Select mode stays on
+    // (owner decisions 2026-12-16); Esc again ends it.
+    await flow.key('Escape')
+    await flow.ui.waitForNoBubble(picked.selected)
+    expect((await flow.state()).active).toBe(true)
+    await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
     await flow.key('Escape')
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false', { timeout: WAIT_MS })
     await flow.waitForActive(false)
@@ -102,7 +108,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.waitForActive(false)
   })
 
-  test('before the mouse reaches the page, Up outlines the keyboard start target and Enter opens the menu for it, and the page receives none of the keys (plan D29)', async ({
+  test('before the mouse reaches the page, Up outlines the keyboard start target, Enter selects it and Enter again opens the menu for it, and the page receives none of the keys (plan D29)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -121,8 +127,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).not.toBe('')
     const outlined = ((await flow.highlightLabel()) ?? '').split(' ')[0]
     expect(outlined, 'a start target, not the page itself').not.toMatch(/^(html|body)$/)
-    await flow.key('Return')
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toHaveAccessibleName(new RegExp(`^${outlined.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     expect((await flow.state()).capture).not.toBeNull()
     await flow.pressInMenu('Escape')
@@ -218,7 +223,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await refusedEverywhere('load-error page')
   })
 
-  test('over a span in a button, Up highlights the button, Enter opens the menu, Esc closes it and a second Esc leaves pick mode', async ({
+  test('over a span in a button, an arrow selects it, Up moves the selection to the button and one Enter opens the menu, Esc closes it, a second Esc clears the selection and a third leaves pick mode', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -228,15 +233,22 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.hover('#save-label', 'span#save-label ')
+    // The first arrow selects the label (owner decision 2026-12-17); Up then moves the selection to the button.
+    await flow.selectByArrow()
     await flow.key('Up')
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^button#save-button /)
-    await flow.key('Return')
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    const button = await flow.highlightBox()
+    await flow.ui.selectAndOpenByKey(button, () => flow.key('Return'))
     await expect(flow.actions).toHaveAccessibleName(/^button#save-button/)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     expect((await flow.state()).active).toBe(true)
     await flow.waitForPageFocus()
+    // Owner decisions 2026-12-16: Esc closes the menu, then clears the selection, then leaves the mode.
+    await flow.waitForFrozen(false)
+    await flow.key('Escape')
+    await flow.ui.waitForNoBubble(button!)
+    expect((await flow.state()).active).toBe(true)
     await flow.key('Escape')
     await flow.waitForActive(false)
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false')
@@ -256,29 +268,34 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     const target = await flow.hover('#target-label', 'span#target-label ')
     expect(await flow.eval<number>('window.__fixture.counts.mousemove')).toBeGreaterThan(0)
 
-    // A press and click: picks; Esc closes the menu.
+    // A press and click selects (owner decisions 2026-12-16): no menu; its "…" bubble opens the menu; Esc closes it.
     const cx = target.x + target.width / 2
     const cy = target.y + target.height / 2
     await flow.click(cx, cy)
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.ui.openBubble(target)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
-    // A double click: the first click picks, the second is part of it.
+    // A double click on the selected element: the first click changes nothing, the second is part of it; the bubble
+    // still opens the menu for it.
     await flow.passClickWindows()
     await flow.click(cx, cy, 'left', 2)
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.ui.openBubble(target)
+    await expect(flow.actions).toHaveAccessibleName(/^span#target-label, /)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
-    // A right click confirms like a left one in Select mode (plan D11): the Select menu opens – once its capture is
-    // taken, so it is waited for, not looked for – and the page's contextmenu never fires.
+    // A right click does nothing in Select mode (owner decisions 2026-12-16) and the page's contextmenu never fires;
+    // the bubble's menu after it is the only one.
     await flow.passClickWindows()
     await flow.click(cx, cy, 'right')
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.ui.openBubble(target)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    // Nothing so far – presses, clicks, the double click, the right click – reached the page.
+    // Nothing so far – presses, clicks, the double click, the right click – reached the page. The page is held for
+    // its selection (owner decision D9) and answers no script: Esc clears the selection, and the page runs to be read.
+    await flow.key('Escape')
+    await expect.poll(async () => (await flow.state()).held, { timeout: WAIT_MS, message: 'the page runs' }).toBe(false)
     expect((await flow.pageLog()).map((e) => e.type).filter((t) => t !== 'focusin' && t !== 'window-focus' && t !== 'window-blur')).toEqual([])
     // A drag from the drag source to the drop target: in Select mode a drag is the page's own and opens nothing
     // (#530 "Click and selection" – a drag selects text): its press reaches the page once it moved, at its own point.
@@ -683,7 +700,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
       // No status words anywhere visible (#530: the status bar is gone; the toolbar draws only its zoom percent).
       await again.expectNoStatusText(/Select|Sent|Capturing|waiting|changed/)
       await expect(again.label).toHaveCount(0)
-      expect(await again.state()).toEqual({ active: false, frozen: false, capture: null })
+      expect(await again.state()).toEqual({ active: false, frozen: false, held: false, capture: null })
       // The page runs: its clock moves.
       expect(await again.eval<number>('window.__fixture.tick()')).toBe(1)
     } finally {

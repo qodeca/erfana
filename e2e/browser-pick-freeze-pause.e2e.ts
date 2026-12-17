@@ -86,7 +86,8 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     await flow.waitForActive(true)
     await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await flow.waitForFrozen(true)
     // Each document's next timer runs into the pause.
@@ -155,7 +156,8 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     await flow.waitForActive(true)
     await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await flow.waitForFrozen(true)
     await expect.poll(async () => sessionsWith(flow, 'Debugger.paused'), { timeout: WAIT_MS }).toContain('')

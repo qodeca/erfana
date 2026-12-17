@@ -601,6 +601,26 @@ On macOS and Linux, menus, dropdowns and toasts that reach over a live page are 
 | Input only at its own pixels | The view is sized to the open menu or toast; outside it, input goes to the page as before. A page cannot draw over the layer |
 | Clickjacking guard (SEC-6) | Pointer presses are ignored for 500 ms after a layer is shown or its items change (`POINTER_GUARD_MS`), the window of ADR 0011 decision 16 |
 | No consent prompts | Permission and approval prompts are never drawn in the layer; they stay in Erfana's toolbar |
+| Find layer (interim, #530 UAT U11/U14) | A third layer view per window, in the same locked session, draws a **pointer-only copy** of the find bar over the page (`FindLayer.ts`, channel `menu-layer:find`). Typing, keys and screen-reader text never go to it: they stay in the main window's own find field, and a press that focuses the view hands focus straight back. The 500 ms pointer guard is armed on every show. Exists only because the page is a native view; retired with the move to `<webview>` |
+
+**Pinned read function `PICK_PATH` (#530, interim).** One more pinned DevTools-protocol function in `src/main/services/browser/cdp/cdpPickFunctions.ts`, registered with the others in `PICK_PAGE_FUNCTIONS`: it runs with `throwOnSideEffect: true` and only reads. It returns the element's place in its document as numbers only – the child-element index at each step down from the document element, a step into an open shadow root written as a negative number – and `null` when the element has left its document, sits in a closed shadow root, or a bound is passed (`PICK_CHAIN_MAX`, `PICK_ANCHOR_SIBLINGS_MAX`). It returns no page text. Main checks every number before using it. It serves the in-page Select mark below (`pick/pickPageMark.ts`).
+
+## Select mark in the page (#530 U19, interim)
+
+Spec 025 and [ADR 0007](adrs/0007-pick-overlay-engine-drawn-through-cdp.md) keep Erfana's code and surfaces out of the page. **One exception stands until the browser tab moves to the Surface Embed engine with a Chromium outline change** (owner decisions 2026-12-17, #530 D5 and D5 interim; ADR 0007 amendment 2026-12-17; 025-FR-054, 025-NFR-001): Select mode's **selected mark** – the selected element's line and its "…" bubble, or the bubble alone after selected words – is drawn **inside the page**, so it stays glued to the element while the page scrolls. Drawn outside the page, it trails the page's scrolling and jumps, which the owner did not accept. When the Chromium change ships, the engine's own overlay draws the outline and nothing is added to the page again.
+
+| Control | What it does |
+|---|---|
+| One node, only while something is selected | One plain node under the document element, added when an element or words are selected and removed when the selection goes, at the end of Select mode, and on its own when main stops asking about it (`pickPageMarkScript.ts`) |
+| What the page can see | That the node exists, and its position and size – so it can tell that something is selected and where. It can hide, move or remove it. It cannot read the node's parts (a **closed** shadow root) or the script's state (Erfana's **isolated world**) |
+| What goes in | The script is built only from numbers and `#rrggbb` colours main checked; the element is named by `PICK_PATH`'s child indexes, never by page text. No markup is parsed; styles are set through the CSSOM |
+| What comes back | Geometry only – the element's box and the bubble's place, each a checked finite number. Main decides what is selected, what a press on the bubble opens and what is captured; a page that moves the bubble can only make a press there select, as anywhere else |
+| Not in a capture | The node leaves the document before every screenshot and the capture's element reads (`PickPageMark.conceal`, called from `pickCaptureTake.ts`) and comes back after |
+| Fallback outside the page | An element in a frame or a closed shadow root, or a script that fails or does not answer, gets the mark on the band outside the page, as before. The hover outline is never in the page |
+
+**Accepted cost.** A page can detect that Erfana is selecting on it, and spec 025-AC-073's "nothing in the page" check fails for the mark until the Chromium change; the owner accepted both (2026-12-17). The decision log asks for a security review of `pickPageMark*.ts` in the final review of #530.
+
+**Selecting freezes the page (#530 D9).** The click or key that selects also freezes the page with the existing freeze ([ADR 0008](adrs/0008-freeze-with-debugger-pause-after-capture.md) amendment 2026-12-17), behind the same page-call gate, and keeps pointer moves and the wheel from it until the selection is cleared or Select mode ends. No new channel or page function is involved.
 
 ## Logs and redaction
 

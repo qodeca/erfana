@@ -33,17 +33,17 @@
  * so {@link PickSelected.enabled} is false and a click confirms at once, as
  * before.
  */
-import type { Clock, TimerHandle } from '../../../../shared/clock'
+import type { TimerHandle } from '../../../../shared/clock'
 import { OUTLINE_COLOUR } from '../capture/accentColour'
-import type { OutlineBand } from './pickBand'
 import { onBox } from './pickBubble'
-import { sameNode, type PickNode, type PickReader } from './pickCdp'
+import { sameNode, type PickNode } from './pickCdp'
 import { boxInView } from './pickElement'
-import type { PickFrames } from './pickFrames'
 import { centre, pointerCandidates, type Box, type Point, type PointerReport } from './pickGeometry'
 import { BUBBLE_INK, hexOf } from './pickOutlineColours'
-import { pagePath, type PageMarkLook, type PickPageMark } from './pickPageMark'
-import type { PickSelection } from './pickSelection'
+import { pagePath, type PageMarkLook } from './pickPageMark'
+import { sameBox, sameSize, type PickSelectedDeps, type SelectedElement, type SelectedTarget } from './pickSelectedDeps'
+
+export type { PickSelectedDeps, SelectedTarget } from './pickSelectedDeps'
 
 /** How often the selected element's box is read again while the page runs. */
 export const FOLLOW_MS = 500
@@ -63,55 +63,8 @@ export const REVEAL_MS = 50
 /** Idle reads on the band between tries to draw the mark in the page again (a page that was busy answers later). */
 export const PAGE_RETRY_READS = 10
 
-/** How far the page's box of an element may be from the engine's (CSS px) and still be the same element. */
-const SAME_SIZE_PX = 1
-
 /** The gap between the bubble and the menu it opens, DIP. */
 const MENU_GAP_PX = 2
-
-/** An element and where the pointer chose it (as a capture records it). */
-export interface SelectedTarget {
-  readonly node: PickNode
-  readonly viewPoint: Point
-}
-
-export interface PickSelectedDeps {
-  readonly reader: PickReader
-  readonly frames: PickFrames
-  /** The outline's surface, which draws the selected element's line and the bubble; without one nothing is selected. */
-  readonly band: OutlineBand | null | undefined
-  readonly clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>
-  /** Read the page's pan and pinch again before the band places a box. */
-  readonly refreshViewport: () => Promise<unknown>
-  /** The outline's line colour now (`#rrggbb`): the product's, a test's, or the system highlight in forced colours. */
-  readonly line: () => string
-  /** Whether the page may be read now: Select mode on, and no capture taken or held (the page may be paused under one). */
-  readonly live: () => boolean
-  /** Draws the mark inside the page, where it scrolls with the content (`pickPageMark.ts`); absent: always on the band. */
-  readonly pageMark?: Pick<PickPageMark, 'show' | 'read' | 'hover' | 'conceal' | 'remove'>
-  /** View DIP per page CSS px now (zoom, fit and pinch): the in-page mark keeps its DIP sizes at it. Absent: 1. */
-  readonly scale?: () => number
-  /** The outlined (hovered or refined) element, or null. */
-  readonly outlined: () => SelectedTarget | null
-  /** The element at a page view point (DIP), or null; never rejects. */
-  readonly hitAt: (point: Point) => Promise<SelectedTarget | null>
-  /** A layout-viewport box (CSS px) in page view DIP. */
-  readonly toView: (box: Box) => Box
-  /** The page view's top-left on the screen (DIP), or null while hidden. */
-  readonly viewOrigin: () => Point | null
-  /** The page's selected words. */
-  readonly selection: Pick<PickSelection, 'arm' | 'clear'>
-}
-
-interface SelectedElement extends SelectedTarget {
-  /** Its border box in the top-level viewport (CSS px); null before the first read, or when it has none. */
-  box: Box | null
-}
-
-const sameBox = (a: Box | null, b: Box | null): boolean =>
-  a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height)
-
-const sameSize = (a: Box, b: Box): boolean => Math.abs(a.width - b.width) <= SAME_SIZE_PX && Math.abs(a.height - b.height) <= SAME_SIZE_PX
 
 export class PickSelected {
   private element: SelectedElement | null = null
@@ -136,6 +89,8 @@ export class PickSelected {
   private pageBubble: Box | null = null
   /** The in-page mark is out of the page for a capture; the band draws it until the page is live again. */
   private concealed = false
+  /** Marks on their way into the page ({@link toPage}): a capture started meanwhile takes that mark out too. */
+  private showing = 0
   /** A follow tick found the page not live: a mark the band took meanwhile goes into the page once it is. */
   private away = false
   /** Idle follow ticks since the band took the mark. */
@@ -166,6 +121,8 @@ export class PickSelected {
     this.line = null
     this.fresh = true
     await this.read()
+    // A select holds the page once its mark is drawn – a click on the element already selected too (D9).
+    if (this.element !== null) this.deps.drawn?.()
   }
 
   /** The page's selected words changed: `lastLine` is their last line (layout viewport, CSS px), or null for none. */
@@ -181,6 +138,7 @@ export class PickSelected {
     }
     if (!this.enabled) return
     const turn = ++this.turn
+    if (this.element !== null) this.deps.released?.()
     this.element = null
     this.stopFollow()
     this.line = lastLine
@@ -217,6 +175,7 @@ export class PickSelected {
     this.stopFollow()
     this.dropPage()
     this.deps.band?.mark(null)
+    if (had) this.deps.released?.()
     return had
   }
 
@@ -299,7 +258,7 @@ export class PickSelected {
   /** Before a capture's picture: the in-page mark leaves the page and the band draws it – under the menu too – until the page is live again ({@link reveal}). Never rejects. */
   async conceal(): Promise<void> {
     const mark = this.deps.pageMark
-    if (mark === undefined || !this.paged || this.concealed) return
+    if (mark === undefined || (!this.paged && this.showing === 0) || this.concealed) return
     const turn = this.turn
     this.concealed = true
     this.stopFollow()
@@ -389,13 +348,16 @@ export class PickSelected {
     const path = element === null ? null : await pagePath(this.deps.reader, this.deps.frames, element.node)
     // Checked right before the script goes out: scripts run in the order sent, so the newest selection's is the last.
     if (turn !== this.turn || (element !== null && path === null)) return false
-    const read = await mark.show(path === null ? { words: true } : { path }, this.look())
+    // Scripts run in the order sent: a capture's conceal sent while this one is out takes this mark out of the page.
+    this.concealed = false
+    this.showing++
+    const read = await mark.show(path === null ? { words: true } : { path }, this.look()).finally(() => this.showing--)
     if (turn !== this.turn) return false
     if (read === null || read.box === null || (expected !== null && !sameSize(read.box, expected))) return false
     this.paged = true
-    this.concealed = false
     this.pageBubble = read.bubble
     this.place(read.box)
+    if (this.concealed) return true
     this.deps.band?.mark(null)
     if (this.hovered) mark.hover(true)
     return true
@@ -487,7 +449,8 @@ export class PickSelected {
 
   /** Draw the mark as it is now: in the page only the bubble's colour can have changed; on the band, all of it. */
   private draw(): void {
-    if (this.paged && !this.concealed) return void this.deps.pageMark?.hover(this.hovered)
+    // Not on a page held for the selection (D9): a script sent to a paused page is never answered.
+    if (this.paged && !this.concealed) return void (this.deps.live() && this.deps.pageMark?.hover(this.hovered))
     const band = this.deps.band
     if (band === undefined || band === null) return
     const outline = this.element?.box ?? null

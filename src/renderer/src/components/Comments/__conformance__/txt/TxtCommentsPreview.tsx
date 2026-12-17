@@ -96,6 +96,7 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
             outlined={host.outlined}
             selected={host.selected}
             bubble={host.bubble}
+          avoidIcons={host.avoidIcons}
             onBubble={host.onBubble}
             placements={host.placements}
             file={host.file}

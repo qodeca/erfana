@@ -194,7 +194,8 @@ test.describe('#499 keys and Select mode at Phone', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await flow.waitForFrozen(true)
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
@@ -203,15 +204,15 @@ test.describe('#499 keys and Select mode at Phone', () => {
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
     await flow.waitForFrozen(false)
-    // Select mode stays on for the next pick: Esc from the page ends it.
+    // The page runs again with the hover menu the pick held still open. Checked before the selection is cleared: taking the mark out of the page makes the engine work out the hover again, and this test's pointer is not a real one.
+    expect(await page.eval<boolean>('window.__fixture.menuOpen()'), 'the menu the pick held').toBe(true)
+    // Select mode stays on for the next pick: Esc from the page clears the selection, and Esc again ends it.
     await expect
       .poll(async () => {
         if ((await flow.state()).active) await flow.key('Escape')
         return (await flow.state()).active
       }, { timeout: PICK_WAIT_MS, message: 'pick mode ended' })
       .toBe(false)
-    // The page runs again: the hover menu the pick held is still open.
-    expect(await page.eval<boolean>('window.__fixture.menuOpen()'), 'the menu the pick held').toBe(true)
     await expectTouch(appWithTestProject, page, 'h1', 'after the frozen pick was cancelled')
     await expectGoldenTouch(page, 'phone', 'after the frozen pick was cancelled')
   })
@@ -235,7 +236,8 @@ test.describe('#499 keys and Select mode at Phone', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/#target/)
-    await flow.key('Enter')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Enter'))
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
     await flow.chooseAction('Explain')
     await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })

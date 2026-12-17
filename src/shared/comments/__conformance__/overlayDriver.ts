@@ -140,10 +140,11 @@ export interface OverlayDriver {
    */
   readonly rightClickOutsideMode: 'page' | 'menu'
   /**
-   * What a click or Enter on a target asks for while the mode is on (#509
-   * D17, plan S8b/S8c): `menu` – the Select menu, where the host has switched
-   * to Select mode (the Markdown Preview); `open` – the comment window, where
-   * it still has comment mode (the HTML Preview until S8c).
+   * What the "…" bubble, or Enter on the selected target, asks for while the
+   * mode is on (#509 D17, plan S8b/S8c; owner decisions 2026-12-16): `menu` –
+   * the Select menu, where the host has switched to Select mode; `open` – the
+   * comment window, where it still has comment mode. A click itself only
+   * selects, and asks for nothing.
    */
   readonly selectPick: 'open' | 'menu'
   /** The word each target's end sentence uses (D-04: "section" in HTML, the kind noun in Markdown). */
@@ -170,7 +171,7 @@ export interface OverlayDriver {
 
   /** Move the pointer to `point` (no button). */
   hover(point: GesturePoint): void
-  /** One primary click. */
+  /** One primary click. In Select mode it selects the target (outline and "…" bubble) and opens nothing. */
   click(target: OverlayTargetId, modifiers?: GestureModifiers): void
   /** A primary double click: two clicks (`detail` 1, 2) and a `dblclick`. */
   doubleClick(target: OverlayTargetId): void
@@ -188,6 +189,14 @@ export interface OverlayDriver {
   selectedText(): string
   /** A secondary-button press: down, up, `contextmenu`, `auxclick`. */
   rightClick(target: OverlayTargetId): void
+  /** Whether Select mode's "…" actions bubble is drawn: something is selected (owner decisions 2026-12-16). */
+  bubbleShown(): boolean
+  /**
+   * A primary click on the "…" actions bubble of what is selected: it opens
+   * the Select menu. Starts a fresh gesture, as every gesture does; throws
+   * when no bubble is drawn.
+   */
+  activateBubble(): void
   /** A middle-button press: down, up, `auxclick`. */
   middleClick(target: OverlayTargetId): void
   /** Press and release Esc with focus in the page. */
@@ -228,7 +237,10 @@ export interface OverlayDriver {
 
   /** The top layer Esc would close now, or `null`. */
   openLayer(): OverlayLayer | null
-  /** Open a layer the host owns (`menu` and `window` on `target`), settled when it is shown. Optional: see `notOwned`. */
+  /**
+   * Open a layer the host owns (`menu` and `window` on `target`: select it, then its bubble, then – for the window –
+   * the menu's Add comment), settled when it is shown. Optional: see `notOwned`.
+   */
   open?(layer: HostedLayer, target?: OverlayTargetId): void | Promise<void>
 
   /** Remove everything the driver added. */

@@ -18,8 +18,12 @@
  *   level, and stop at either end with a sentence: they never climb. Only bare
  *   Left and Right: Shift extends a selection, and Alt+Left / Alt+Right stay
  *   Back and Forward. **Up and Down** change level (Select mode, #507 "Keys":
- *   the same arrows as the built-in browser), and Down goes back the way Up
- *   came, else to the first child.
+ *   the same arrows as the built-in browser): Up is the parent, Down is always
+ *   the first child – there is no way back to remember (owner decision
+ *   2026-12-17, #530).
+ * - **A move moves the selection** (owner decision 2026-12-17): the host puts
+ *   its outline and its "…" bubble on where {@link movePicker} lands. With
+ *   nothing selected yet, the host's first move key selects what is outlined.
  * - **Alt+Up and Alt+Down** are the older chords for the same two moves, kept
  *   as aliases for one more release (#507, like Cmd/Ctrl+Alt+M for the mode).
  *   Option on macOS works the same.
@@ -87,31 +91,26 @@ export interface PickerTree<T> {
 /** The sentence said where a move has nowhere to go. */
 export type PickerEnd = 'top' | 'no-child' | 'last' | 'first'
 
-/** Where a move step lands: a node with the way back down, or an end of the tree. */
-export type PickerMove<T> = { readonly target: T; readonly path: readonly T[] } | { readonly end: PickerEnd }
+/** Where a move step lands: a node, or an end of the tree. */
+export type PickerMove<T> = { readonly target: T } | { readonly end: PickerEnd }
 
 /**
  * The one move `step` makes from `current`.
  *
  * @param tree - The host's {@link PickerTree}.
- * @param current - The node the picker is on.
- * @param path - The way back down: what Alt+Up left, deepest last.
+ * @param current - The node the selection is on.
  * @param step - The move.
  * @returns Where it lands, or which end was reached.
  */
-export function movePicker<T>(tree: PickerTree<T>, current: T, path: readonly T[], step: PickerMoveStep): PickerMove<T> {
+export function movePicker<T>(tree: PickerTree<T>, current: T, step: PickerMoveStep): PickerMove<T> {
   if (step === 'parent') {
     const parent = tree.parent(current)
-    return parent === null ? { end: 'top' } : { target: parent, path: [...path, current] }
+    return parent === null ? { end: 'top' } : { target: parent }
   }
   if (step === 'child') {
-    for (const back of path.slice(-1)) {
-      if (tree.parent(back) === current) return { target: back, path: path.slice(0, -1) }
-    }
     const child = tree.firstChild(current)
-    return child === null ? { end: 'no-child' } : { target: child, path: [] }
+    return child === null ? { end: 'no-child' } : { target: child }
   }
   const sibling = tree.sibling(current, step === 'next')
-  if (sibling === null) return { end: step === 'next' ? 'last' : 'first' }
-  return { target: sibling, path }
+  return sibling === null ? { end: step === 'next' ? 'last' : 'first' } : { target: sibling }
 }

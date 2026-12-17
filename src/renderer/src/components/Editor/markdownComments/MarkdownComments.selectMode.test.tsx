@@ -18,7 +18,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { ANNOUNCE_OFF, ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
 import { MD_SPOKEN_COPY } from '../../Comments/commentCopyWords'
 import type { ViewMode } from '../MarkdownEditorPanel/types'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, layOutForBubble, resetStores, selectMenuOn, setSettings, type FileCommentsMock } from './__test-utils__/harness'
 import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
@@ -155,7 +155,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
-      await user.click(paragraph())
+      await selectMenuOn(user, paragraph())
       await user.click(await screen.findByRole('menuitem', { name: 'Ask' }))
       const dialog = await screen.findByRole('dialog')
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
@@ -190,29 +190,41 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     expect(storedMode()).toBe(true)
   })
 
-  it('D17: Enter, Shift+F10 and the Menu key each open the Select menu on the outlined block', async () => {
+  it('Enter selects the outlined block and Enter again opens the Select menu; Shift+F10 and the Menu key open it at once', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
-    for (const key of ['{Enter}', '{Shift>}{F10}{/Shift}', '{ContextMenu}']) {
+    // jsdom lays nothing out: the "…" bubble of what is selected shows only for a block with a box.
+    layOutForBubble(paragraph())
+    // Owner decisions 2026-12-16: the first Enter only selects; Esc closes the menu, then clears the selection.
+    for (const keys of [['{Enter}', '{Enter}'], ['{Shift>}{F10}{/Shift}'], ['{ContextMenu}']]) {
+      const label = keys.join(' ')
       act(() => scroller().focus())
       fireEvent.mouseMove(paragraph())
-      await user.keyboard(key)
+      for (const key of keys.slice(0, -1)) {
+        await user.keyboard(key)
+        expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW), label).toBeNull()
+        await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeInTheDocument())
+      }
+      await user.keyboard(keys.at(-1)!)
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu, key).toHaveAccessibleName('Paragraph, line 3')
+      expect(menu, label).toHaveAccessibleName('Paragraph, line 3')
       expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()
       await user.keyboard('{Escape}')
       await waitFor(() => expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeNull())
+      expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeInTheDocument()
+      act(() => scroller().focus())
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeNull())
+      expect(modeTool(), label).toHaveAttribute('aria-pressed', 'true')
     }
-    expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('D20, F9, QG M7: the label follows focus into the menu and is gone while the dialog is open; Ask… then Cancel puts focus back on the block, still outlined', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
-    await user.click(paragraph())
-    await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+    await selectMenuOn(user, paragraph())
     expect(modeTab()).toHaveTextContent('Esc closes the menu')
 
     await user.click(screen.getByRole('menuitem', { name: 'Ask' }))
@@ -241,7 +253,12 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       await waitFor(() => expect(api.list).toHaveBeenCalled())
       await user.keyboard('{Control>}e{/Control}')
       await waitFor(() => expect(content().querySelector('h1')).toHaveFocus())
-      await user.keyboard('{Tab}{Tab}{Alt>}{ArrowDown}{/Alt}')
+      // The first Tab selects the heading; the rest move the selection to the item (owner decision 2026-12-17).
+      await user.keyboard('{Tab}{Tab}{Tab}{Alt>}{ArrowDown}{/Alt}')
+      expect(itemOne()).toHaveFocus()
+      // Esc takes that selection away first; the Esc this case is about is the one that leaves the mode.
+      await user.keyboard('{Escape}')
+      expect(storedMode()).toBe(true)
       expect(itemOne()).toHaveFocus()
 
       // A scroller listener ahead of the picker's – the selection button's own Esc (`useSelectionComments`) – is

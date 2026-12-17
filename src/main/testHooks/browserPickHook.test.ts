@@ -28,7 +28,8 @@ function runtime() {
     attachedTargets: () => [{ sessionKey: '', targetId: 't', type: 'page', url: 'u' }],
     isActive: true,
     isFrozen: false,
-    freeze: { isPaused: false },
+    freeze: { isPaused: false, isFrozen: false },
+    hold: { holdsPointer: false, isOn: false },
     capture: capture as unknown
   }
   const expire = vi.fn(async () => ['old.md'])
@@ -53,6 +54,7 @@ describe('createBrowserPickTestHook', () => {
     expect(hook.state('browser-tab-1')).toEqual({
       active: true,
       frozen: false,
+      held: false,
       capture: { id: 'c'.repeat(32), index: 2, firstIndex: 3, summary: { name: 'span#a' }, afterNavigation: null, written: ['a.md'], pickPoint: { x: 1, y: 2 } }
     })
     pick.highlight.record = null
@@ -70,6 +72,56 @@ describe('createBrowserPickTestHook', () => {
     expect(hook.state('browser-tab-1').frozen).toBe(true)
   })
 
+  it('says the page is held from the moment the selection asks for it, and while a freeze is on', () => {
+    const { rt, pick } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    expect(hook.state('browser-tab-1').held).toBe(false)
+    pick.hold.holdsPointer = true
+    expect(hook.state('browser-tab-1').held).toBe(true)
+    pick.hold.holdsPointer = false
+    pick.freeze.isFrozen = true
+    expect(hook.state('browser-tab-1').held).toBe(true)
+  })
+
+  it('reads an element\'s box from the protocol\'s DOM, with no page script', async () => {
+    const { rt, pick } = runtime()
+    const call = vi.fn(async (method: string): Promise<unknown> => {
+      if (method === 'DOM.getDocument') return { root: { nodeId: 1 } }
+      if (method === 'DOM.querySelectorAll') return { nodeIds: [7] }
+      return { model: { border: [10, 20, 110, 20, 110, 50, 10, 50] } }
+    })
+    ;(pick as unknown as { reader: unknown }).reader = { call }
+    const hook = createBrowserPickTestHook(() => rt)
+    expect(await hook.elementBox('browser-tab-1', '#save')).toEqual({ x: 10, y: 20, width: 100, height: 30 })
+    expect(call).toHaveBeenCalledWith('DOM.querySelectorAll', { nodeId: 1, selector: '#save' }, '')
+    expect(call).toHaveBeenCalledWith('DOM.getBoxModel', { nodeId: 7 }, '')
+    call.mockImplementation(async (method: string) => (method === 'DOM.getDocument' ? { root: { nodeId: 1 } } : { nodeIds: [] }))
+    expect(await hook.elementBox('browser-tab-1', '#none')).toBeNull()
+    // Found, but with no border quad (an element that is not rendered): no box rather than a made-up one.
+    call.mockImplementation(async (method: string) => {
+      if (method === 'DOM.getDocument') return { root: { nodeId: 1 } }
+      if (method === 'DOM.querySelectorAll') return { nodeIds: [7] }
+      return { model: {} }
+    })
+    expect(await hook.elementBox('browser-tab-1', '#hidden')).toBeNull()
+    call.mockRejectedValue(new Error('gone'))
+    expect(await hook.elementBox('browser-tab-1', '#save')).toBeNull()
+  })
+
+  it('reads the layout viewport from the protocol, with no page script', async () => {
+    const { rt, pick } = runtime()
+    const call = vi.fn(async (): Promise<unknown> => ({ cssLayoutViewport: { clientWidth: 785, clientHeight: 600 } }))
+    ;(pick as unknown as { reader: unknown }).reader = { call }
+    const hook = createBrowserPickTestHook(() => rt)
+    expect(await hook.layoutView('browser-tab-1')).toEqual({ width: 785, height: 600, scale: 1, offsetX: 0, offsetY: 0 })
+    expect(call).toHaveBeenCalledWith('Page.getLayoutMetrics', undefined, '')
+    // A page zoomed out to fit an emulated device, panned: the visual viewport's scale and offset come with the size.
+    call.mockResolvedValueOnce({ cssLayoutViewport: { clientWidth: 980, clientHeight: 2121 }, cssVisualViewport: { scale: 0.398, offsetX: 12, offsetY: 30 } })
+    expect(await hook.layoutView('browser-tab-1')).toEqual({ width: 980, height: 2121, scale: 0.398, offsetX: 12, offsetY: 30 })
+    call.mockResolvedValueOnce({})
+    expect(await hook.layoutView('browser-tab-1')).toBeNull()
+  })
+
   it('arms and resets the faults, the slow hint lookup on the main clock included', async () => {
     const { rt, picks } = runtime()
     const hook = createBrowserPickTestHook(() => rt)
@@ -77,8 +129,10 @@ describe('createBrowserPickTestHook', () => {
     hook.armCaptureFailures(1)
     hook.armWriteFailures(1)
     hook.armHints({ delayMs: 50 })
-    expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 50)
+    // The wait starts with the lookup, not at the arming: the pick it is for comes later.
+    expect(setTimeoutSpy).not.toHaveBeenCalledWith(expect.any(Function), 50)
     await picks.faults.hintsHook()
+    expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 50)
     hook.armHints({ throws: true })
     await expect(picks.faults.hintsHook()).rejects.toThrow()
     expect(picks.faults.takeEmptyCapture()).toBe(true)

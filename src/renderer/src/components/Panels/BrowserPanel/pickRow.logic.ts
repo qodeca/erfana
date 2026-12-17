@@ -83,6 +83,7 @@ export const NOTE_TEXT: Readonly<Record<StatusNote, string>> = Object.freeze({
   pageMoved: STATUS_NOTES.pageMoved.text,
   topOfPage: STATUS_NOTES.topOfPage.text,
   backAtStart: STATUS_NOTES.backAtStart.text,
+  noChild: STATUS_NOTES.noChild.text,
   firstSibling: STATUS_NOTES.firstSibling.text,
   lastSibling: STATUS_NOTES.lastSibling.text,
   elementGone: STATUS_NOTES.elementGone.text,
@@ -218,7 +219,7 @@ export interface PickAnnounceFacts {
  * shows, the key-walk ends answer a key press that otherwise seems to do
  * nothing (plan D30), and the others answer a press that did nothing.
  */
-const SPOKEN_NOTES: ReadonlySet<StatusNote> = new Set<StatusNote>(['pageChanged', 'elementGone', 'loadAPage', 'topOfPage', 'backAtStart', 'firstSibling', 'lastSibling'])
+const SPOKEN_NOTES: ReadonlySet<StatusNote> = new Set<StatusNote>(['pageChanged', 'elementGone', 'loadAPage', 'topOfPage', 'backAtStart', 'noChild', 'firstSibling', 'lastSibling'])
 
 /** A sentence's words with its full stop (OD-9), never two. */
 function sentence(text: string): string {

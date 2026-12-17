@@ -264,7 +264,8 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
 
     // Pick an element: the Select menu is drawn in the layer above the paused page – no still picture.
     await flow.hover('#link', 'a#link ')
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     const menu = await layer.waitForMenu()
     expect(menu.items.some((item) => item.role === 'menuitem')).toBe(true)
     await flow.waitForFrozen(true)
@@ -295,7 +296,8 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     await flow.pickKey()
     await flow.waitForActive(true)
     await flow.hover('#save-label', 'span#save-label ')
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     const menu = await layer.waitForMenu()
     expect(menu.items.find((item) => item.focused)?.text, 'Explain has the keys when the menu opens').toBe('Explain')
 

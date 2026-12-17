@@ -100,8 +100,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
   "KIND_COPY": {
     "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
     "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
-    "modeOn (a paragraph)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
-    "modeOn (an element)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
+    "modeOn (a paragraph)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
+    "modeOn (an element)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",
@@ -418,8 +418,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
   "KIND_COPY": {
     "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
     "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
-    "modeOn (a paragraph)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
-    "modeOn (an element)": "Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.",
+    "modeOn (a paragraph)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
+    "modeOn (an element)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",

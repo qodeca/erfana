@@ -312,6 +312,22 @@ export class PickFlow {
     return mainHook(this.app, 'pick', 'state', await this.tabId())
   }
 
+  /** The outlined element's top-level box (page CSS px), as main holds it, or null while nothing is outlined. */
+  async highlightBox(): Promise<Box | null> {
+    return (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+  }
+
+  /**
+   * Select the outlined element with an arrow, when nothing is selected yet: owner decision 2026-12-17 – with nothing
+   * selected the first arrow selects the outlined element (its "…" bubble shows) and moves nothing; each later arrow
+   * moves the selection. Waits for the bubble. A selection already there is kept, and no key is pressed.
+   */
+  async selectByArrow(key: 'Up' | 'Down' | 'Left' | 'Right' = 'Up'): Promise<void> {
+    const box = await this.highlightBox()
+    expect(box, 'an element is outlined').not.toBeNull()
+    if ((await this.ui.readBubble(box!)) === null) await this.ui.selectByKey(box, () => this.key(key))
+  }
+
   async highlightLabel(): Promise<string | null> {
     return (await mainHook<{ label: string } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.label ?? null
   }
@@ -429,8 +445,14 @@ export class PickFlow {
 
   /** Hover the centre of `selector` and wait until the highlight label starts with `prefix`. */
   async hover(selector: string, prefix: string): Promise<Box> {
-    const driver = await this.driver()
-    const box = await driver.rect(selector)
+    return this.hoverBox(await (await this.driver()).rect(selector), prefix)
+  }
+
+  /**
+   * Hover the centre of `box` (read earlier with {@link rect}) and wait until the highlight label starts with
+   * `prefix`. For a page that answers no script: one frozen for its selection (owner decision D9) or under a menu.
+   */
+  async hoverBox(box: Box, prefix: string): Promise<Box> {
     const { x, y } = await this.aim(box)
     // A page that never had the pointer may drop the first move (not ready for hit testing): send it again until it shows.
     let step = 0
@@ -464,7 +486,9 @@ export class PickFlow {
    * shrink-to-fit scale (Phone, Tablet) the two differ.
    */
   async aim(box: Box): Promise<{ x: number; y: number }> {
-    const view = await this.eval<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })')
+    // As last read while the page ran: one held for its selection (owner decision D9) answers no script.
+    const { innerW: width, innerH: height } = await this.ui.pageView()
+    const view = { width, height }
     const left = Math.max(box.x, 0)
     const top = Math.max(box.y, 0)
     const right = Math.min(box.x + box.width, view.width)
@@ -472,14 +496,31 @@ export class PickFlow {
     return browserHook(this.app, 'toView', await this.tabId(), (left + right) / 2, (top + bottom) / 2)
   }
 
-  /** In Select mode: hover `selector` and confirm it with a click – by default a left one; `how` picks the button and held keys. */
-  async pickByClick(selector: string, prefix: string, how: { readonly button?: 'left' | 'right'; readonly modifiers?: readonly string[] } = {}): Promise<Box> {
+  /**
+   * In Select mode: hover `selector`, select it with a left click – its "…" bubble shows and no menu opens (owner
+   * decisions 2026-12-16) – then click the bubble and wait for the Select menu. `modifiers` are held for the
+   * selecting click. When keyboard focus came back to the tab from elsewhere (the terminal), the first page click
+   * only gives the page focus (025-FR-048): that click is made first, and shown to pick nothing. Returns the
+   * element's box and where the bubble was clicked (page view DIP).
+   */
+  async pickByClick(selector: string, prefix: string, how: { readonly modifiers?: readonly string[] } = {}): Promise<Box> {
+    return (await this.selectByClick(selector, prefix, how)).box
+  }
+
+  /**
+   * {@link pickByClick}, also giving where the bubble was (page view DIP): the menu opens just below it.
+   */
+  async selectByClick(
+    selector: string,
+    prefix: string,
+    how: { readonly modifiers?: readonly string[]; readonly open?: boolean } = {}
+  ): Promise<{ box: Box; selected: Box; bubble: { x: number; y: number } | null }> {
     await this.waitForActive(true)
     const box = await this.hover(selector, prefix)
     const at = await this.aim(box)
     const routing = await this.routing()
     // Only focus that came back from outside the tab makes the first click a focusing one (025-FR-048); from the
-    // tab's own controls (the toolbar, the menu just closed) a click on the page confirms at once.
+    // tab's own controls (the toolbar, the menu just closed) a click on the page selects at once.
     if (routing.focus === 'out' || routing.firstClickOnlyFocuses === true) {
       await this.click(at.x, at.y)
       await expect
@@ -491,19 +532,30 @@ export class PickFlow {
       expect((await this.state()).capture, 'the focusing click picked nothing').toBeNull()
       await this.passClickWindows()
     }
+    // What the click selects: the outlined element.
+    const selected = (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+    expect(selected, `${selector} is outlined`).not.toBeNull()
     // A new pick is never part of the double click that confirmed the last one (025-FR-049).
     await this.passClickWindows()
-    await this.click(at.x, at.y, how.button ?? 'left', 1, how.modifiers ?? [])
-    await this.ui.waitForMenu()
-    return box
+    await this.click(at.x, at.y, 'left', 1, how.modifiers ?? [])
+    if (how.open === false) {
+      await this.ui.waitForBubble(selected!)
+      return { box, selected: selected!, bubble: null }
+    }
+    const bubble = await this.ui.openBubble(selected!)
+    return { box, selected: selected!, bubble }
   }
 
-  /** In pick mode: hover `selector`, press Ctrl/Cmd+E, and wait for the panel and the freeze. */
+  /**
+   * In Select mode: hover `selector` and open the Select menu with Ctrl/Cmd+E – a confirm key, so the first press
+   * selects the outlined element and the second, on the selected one, opens the menu (owner decisions 2026-12-16) –
+   * then wait for the freeze.
+   */
   async pickByShortcut(selector: string, prefix: string): Promise<Box> {
     await this.waitForActive(true)
     const box = await this.hover(selector, prefix)
-    await this.pickKey()
-    await this.ui.waitForMenu()
+    const selected = (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+    await this.ui.selectAndOpenByKey(selected, () => this.pickKey())
     await this.waitForFrozen(true)
     return box
   }

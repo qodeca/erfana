@@ -11,7 +11,7 @@ Requirement: 024-FR-006 (and 024-FR-007 for words). Acceptance: 024-AC-007.
 *Owner decision (2026-11-01):* after the panel review of both previews, the owner decided these, and this table now says them:
 
 - Both previews use the plain kind word: "New comment on section", "New comment on paragraph", "Comment on section", "Comment on paragraph". The "this" forms are gone (A-01, A-02).
-- Tab moves at the same level in both previews, among siblings; Alt+Up and Alt+Down change level (A-15).
+- Tab moves at the same level in both previews, among siblings; Up and Down change level (Alt+Up and Alt+Down kept as aliases), and every move key moves the selection with its "…" bubble (A-15; #530 owner decision D8).
 - HTML drawer rows, outline labels and the mode tab use plain words; the code (selector) shows on hover only (D-03, D-05).
 - There is no Undo for delete. The editor stays as it is: OD-03 stands, with no comment count and no way back (D-25, D-36). There is no visible first-use hint and no visible save note.
 - "Resolve all changed comments" is added, with review first ([state-table.md](state-table.md) § 2, 024-FR-028).
@@ -88,7 +88,7 @@ Each of these was a difference in the designs that the file type does not force.
 | A-12 | Turning comment mode on while text is selected | Opened the window on the selection at once (S4b) | Same | Only turns the mode on, outlines the container, shows the Comment button and says "Text is selected – press Enter or click Comment to comment on it." The HTML announcement is covered by D-35 | C-16 (later design wins) |
 | A-13 | Not-found banner tone and buttons | Warning; only Open in file and Delete… | Filled red Delete on a second footer row | Info banner, Reply and Resolve kept, Resolve primary; Delete only in the first message's … menu | C-05 |
 | A-14 | Icon spacing | 22 px steps, overlapping hit areas | Same | Step = `--btn-height-sm` + `--space-1`; a stack icon past 3 per row | C-17, R-16 |
-| A-15 | Tab in comment mode | Next sibling, then the parent's next sibling | Every target in document order, nested ones included | Tab and Shift+Tab move at the same level, among siblings, and stop at either end of it: they never climb. Alt+Up and Alt+Down change level. One set of end sentences: "Last {kind} at this level – Alt+Up for the parent.", "First {kind} at this level." | C-08.4, K-4 (owner, 2026-11-01) |
+| A-15 | Tab in comment mode | Next sibling, then the parent's next sibling | Every target in document order, nested ones included | Tab and Shift+Tab move at the same level, among siblings, and stop at either end of it: they never climb; Left and Right do the same. Up and Down change level (Alt+Up and Alt+Down kept as aliases): Up the parent, Down always the first child. Each move moves the selection – outline and "…" bubble – and with nothing selected the first one selects the outlined target (#530 owner decision D8, 2026-12-17). One set of end sentences: "Last {kind} at this level – Up for the parent.", "First {kind} at this level." | C-08.4, K-4 (owner, 2026-11-01) |
 
 ## 3. Checked and the same
 

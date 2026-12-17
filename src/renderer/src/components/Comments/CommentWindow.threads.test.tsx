@@ -1119,14 +1119,22 @@ describe('CommentWindow – threads', () => {
       expect(screen.getByTestId('comment-window-retry')).toHaveClass('dialog-btn', 'dialog-btn-secondary')
     })
 
-    it('#530 #dialog-thread the footer: Open in file and Resolve with the hint at its start, then Cancel, then Reply', () => {
+    it('#530 #dialog-thread the footer: Open in file and Resolve at its start, then Cancel, then Reply – the hint above it, under the field', () => {
       setup()
       const start = screen.getByTestId('comment-open-in-source').parentElement as HTMLElement
       expect(start).toHaveClass('erf-comment-window__foot-start')
       expect(start).toContainElement(screen.getByTestId('comment-resolve'))
-      expect(within(start).getByText(/Enter to reply · Esc to close$/)).toBeVisible()
       const foot = start.parentElement as HTMLElement
       expect(foot).toHaveClass('erf-comment-window__foot')
+      // UAT #530: the hint left the footer (it pushed Reply onto a second row) for the body, after the reply field.
+      const hint = screen.getByText(/Enter to reply · Esc to close$/)
+      expect(hint).toBeVisible()
+      expect(hint).toHaveClass('dialog-hint', 'erf-comment-window__key-hint')
+      expect(foot).not.toContainElement(hint)
+      const body = hint.parentElement as HTMLElement
+      expect(body).toHaveClass('erf-comment-window__body')
+      expect(body.nextElementSibling).toBe(foot)
+      expect(screen.getByTestId('comment-reply-field').compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([COPY.openInSource, COPY.resolve, COPY.cancel, COPY.reply])
       expect(screen.getByLabelText('Reply')).toBe(screen.getByTestId('comment-reply-field'))
       expect(screen.getByText('Saves into index.html.')).toBeVisible()

@@ -86,6 +86,11 @@ declare global {
         lineNumber: number,
         column: number
       ) => { lineNumber: number; column: number } | null
+      /**
+       * Hold (`on`) or let go the autosave of the editor tab `panelId`; a
+       * release re-arms the autosave delay. Returns whether it is held now
+       */
+      autosaveHold: (panelId: string, on: boolean) => boolean
     }
   }
 }

@@ -76,9 +76,11 @@ export class FakePickContents extends EventEmitter implements PickContents {
   async removeInsertedCSS(key: string): Promise<void> {
     this.removedCss.push(key)
   }
-  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0). */
-  mouse(type: string, x: number, y: number, button = 'left'): void {
-    this.emit('before-mouse-event', {}, { type, x, y, globalX: 0, globalY: 0, button })
+  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from the page. */
+  mouse(type: string, x: number, y: number, button = 'left'): boolean {
+    let kept = false
+    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button })
+    return kept
   }
 }
 
@@ -110,6 +112,8 @@ export function pickHarness(
     deviceImage?: BrowserTabPickDeps['deviceImage']
     /** Told when pick mode ended (#499); absent leaves the dep out. */
     pickEnded?: () => void
+    /** Told when the page froze or ran again (#499); absent leaves the dep out. */
+    deviceFrozen?: (frozen: boolean) => void
     /** Add comment's target (#530 slice 13); absent leaves the dep out. */
     commentTarget?: BrowserTabPickDeps['commentTarget']
     /** The main frame's document address (#530 QG-7 S4); absent reads the fake page's address. */
@@ -155,6 +159,7 @@ export function pickHarness(
         captureDevice: options.captureDevice,
         deviceImage: options.deviceImage,
         pickEnded: options.pickEnded,
+        deviceFrozen: options.deviceFrozen,
         commentTarget: options.commentTarget,
         documentAddress: { current: options.documentUrl ?? (() => contents.getURL()) },
         events: { pick: (e) => events.push(e) },

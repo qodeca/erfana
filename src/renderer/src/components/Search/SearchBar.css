@@ -42,8 +42,8 @@
   color: var(--color-text-placeholder);
 }
 
-/* UAT (owner, 2026-12-16): no violet focus ring on text fields – the caret
-   marks focus. TODO: update docs/design-system/system/foundations/focus.html. */
+/* Fields draw no focus ring; the caret marks focus (owner, #530 UAT U2/U3).
+   Rule: docs/design-system/system/foundations/focus.html#fields. */
 .search-input:focus-visible {
   outline: none;
 }

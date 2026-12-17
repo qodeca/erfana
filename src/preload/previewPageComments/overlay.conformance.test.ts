@@ -16,6 +16,10 @@
  * the menu natively, the renderer draws the window and the find bar, and while
  * either the menu or the window is open the page sits hidden behind a still
  * frame, so no key reaches it. The suite skips those Esc steps for this host.
+ *
+ * Select mode is select-then-act (owner decisions 2026-12-16, `pageChoice.ts`):
+ * a click selects, and the driver's `activateBubble` clicks the "…" bubble the
+ * overlay draws in its shadow root – the `menu` pick main opens the menu on.
  */
 import { expect, vi } from 'vitest'
 import { COMMENT_PICK_CHANNEL, REVEAL_FLASH_MS, TOKEN_ATTRIBUTE } from './constants'
@@ -112,7 +116,7 @@ const realTime = (ms: number): Promise<void> => new Promise(resolve => setTimeou
 const END_SENTENCES: Readonly<Record<string, string>> = {
   top: 'Top level – no parent to select.',
   'no-child': 'Nothing inside to select.',
-  last: 'Last section at this level – Alt+Up for the parent.',
+  last: 'Last section at this level – Up for the parent.',
   first: 'First section at this level.'
 }
 
@@ -204,6 +208,11 @@ function driverOn(h: Harness): SelectionDriver {
       return `${b.left}px ${b.top}px ${b.width}px ${b.height}px` === box
     })
     return hit ?? null
+  }
+  /** Select mode's "…" bubble while it is drawn (owner decisions 2026-12-16), else `null`. */
+  const bubble = (): HTMLElement | null => {
+    const el = part('.erf-hpc-bubble')
+    return isShown(el) ? el : null
   }
 
   return {
@@ -302,6 +311,20 @@ function driverOn(h: Harness): SelectionDriver {
       release(el, x, y, 2)
       userMouse(el, 'contextmenu', { x, y, button: 2 })
       userMouse(el, 'auxclick', { x, y, button: 2, detail: 1 })
+    },
+    bubbleShown: () => bubble() !== null,
+    // The bubble is drawn in the overlay's shadow root: a trusted click on the host at its centre is hit-tested there.
+    activateBubble() {
+      const drawn = bubble()
+      if (drawn === null) throw new Error('no actions bubble is drawn')
+      begin()
+      const size = Number.parseFloat(drawn.style.width)
+      const x = Number.parseFloat(drawn.style.left) + size / 2
+      const y = Number.parseFloat(drawn.style.top) + size / 2
+      const host = h.host() as HTMLElement
+      press(host, x, y, 0, { detail: 1 })
+      release(host, x, y, 0, { detail: 1 })
+      userMouse(host, 'click', { x, y, button: 0, detail: 1 })
     },
     middleClick(target) {
       begin()

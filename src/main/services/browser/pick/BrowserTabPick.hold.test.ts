@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * The selected element holds the page (owner decision D9, 2026-12-17: "Freeze
+ * the page on the click"), as a tab runs it: the real mouse router, the real
+ * routing reducer, the pick's real selection and the real freeze over a fake
+ * page (`pickSelectHold.ts`, `pickMouse.ts`).
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+
+import { settle } from './__test-helpers__/pickHarness'
+import { click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+
+const ON_BUBBLE = { x: 130, y: 60 }
+/** Off every element of the sample page's button. */
+const ELSEWHERE = { x: 300, y: 300 }
+
+describe('BrowserTabPick – the selected element holds the page (owner decision D9)', () => {
+  let r: Rig
+  /** Whether the pick kept a pointer move at `at` from the page. */
+  const moveKept = (at: { x: number; y: number }): boolean => r.h.contents.mouse('mouseMove', at.x, at.y)
+  const frozen = (): boolean => r.h.pick.freeze.isFrozen
+  const gateClosed = (): boolean => r.h.pick.reader.gate.isClosed
+
+  beforeEach(async () => {
+    r = rig()
+    await selectModeOn(r.h)
+  })
+
+  it('before anything is selected the page runs and sees the pointer', () => {
+    expect(moveKept(ON_LABEL)).toBe(false)
+    expect(frozen()).toBe(false)
+  })
+
+  it('the click that selects freezes the page, and the page no longer sees the pointer move', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(frozen()).toBe(true)
+    expect(gateClosed()).toBe(true)
+    expect(r.h.pick.hold.isOn).toBe(true)
+    expect(moveKept(ON_BUBBLE)).toBe(true)
+  })
+
+  it('hover still outlines other elements on the frozen page', async () => {
+    await click(r.h, ON_BUTTON)
+    moveKept(ON_LABEL)
+    await settle()
+    expect(r.h.pick.highlight.record?.label).toMatch(/^span#label /)
+    expect(frozen()).toBe(true)
+  })
+
+  it('the bubble opens the menu on a page that still shows what it showed: the capture is taken with the pointer held, then frozen under the menu', async () => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    expect(r.h.events.map((e) => e.kind)).toContain('captured')
+    expect(r.h.state().surface).toBe('menu')
+    // The capture's own freeze, not the selection's.
+    expect(r.h.pick.hold.isOn).toBe(false)
+    expect(frozen()).toBe(true)
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it.each(['esc', 'sent'] as const)('the menu closes (%s): the page runs again and sees the pointer again; what is selected stays, and a click on it holds the page again', async (reason) => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error('no capture')
+    expect(r.h.pick.close(captured.captureId, reason)).toBe(true)
+    await settle()
+    expect(r.h.state().surface).toBe('none')
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(moveKept(ELSEWHERE)).toBe(false)
+    const selected = r.h.pick.selected.target
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target).toBe(selected)
+    expect(frozen()).toBe(true)
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it('an arrow at the end of the tree changes nothing and leaves the page frozen', async () => {
+    await click(r.h, ON_BUTTON)
+    for (let i = 0; i < 8; i++) r.h.pick.refine('parent')
+    await settle()
+    const top = r.h.pick.selected.target
+    r.h.pick.refine('parent')
+    await settle()
+    expect(r.h.pick.selected.target).toBe(top)
+    expect(frozen()).toBe(true)
+  })
+
+  it('Esc clears the selection: the page resumes and sees the pointer again', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.dismiss()).toBe(true)
+    await settle()
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(moveKept(ON_LABEL)).toBe(false)
+  })
+
+  it('Select mode off: the page resumes and sees the pointer again', async () => {
+    await click(r.h, ON_BUTTON)
+    r.h.routing.dispatch({ type: 'pickButton' })
+    await settle()
+    expect(r.h.state().pick).toBe(false)
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(moveKept(ON_LABEL)).toBe(false)
+  })
+
+  it('a click on another element selects it on the live page and freezes again', async () => {
+    await click(r.h, ON_BUTTON)
+    moveKept(ON_LABEL)
+    await settle()
+    await click(r.h, ON_LABEL)
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(5)
+    expect(r.band.bubble).not.toBeNull()
+    expect(frozen()).toBe(true)
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it('a click on the selected element changes nothing and leaves the page frozen', async () => {
+    await click(r.h, ON_BUTTON)
+    const selected = r.h.pick.selected.target
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target).toBe(selected)
+    expect(frozen()).toBe(true)
+  })
+
+  it('an arrow moves the selection on the live page and freezes again', async () => {
+    await click(r.h, ON_LABEL)
+    expect(frozen()).toBe(true)
+    r.h.pick.refine('parent')
+    await settle()
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+    expect(frozen()).toBe(true)
+    expect(gateClosed()).toBe(true)
+  })
+
+  it('the wheel on a frozen page lets it run, so the scroll can be read; the pointer stays held and the wheel reaches the page', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(r.h.contents.mouse('mouseWheel', ON_BUTTON.x, ON_BUTTON.y)).toBe(false)
+    await settle()
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it('a navigation while the selection\'s freeze is still pausing the page: device mode ends told the page runs', async () => {
+    const told: boolean[] = []
+    r = rig({ deviceFrozen: (frozen) => void told.push(frozen) })
+    await selectModeOn(r.h)
+    const pauses: Array<() => void> = []
+    r.h.page.cdp.handle('Debugger.pause', () => new Promise<void>((resolve) => void pauses.push(() => resolve())))
+    await click(r.h, ON_BUTTON)
+    expect(r.h.page.cdp.calls('Debugger.pause')).not.toEqual([])
+    r.h.contents.emit('did-navigate', {}, 'https://example.test/next')
+    await settle()
+    for (const paused of pauses.splice(0)) paused()
+    await settle()
+    expect(told.at(-1)).toBe(false)
+    expect(told).not.toContain(true)
+    expect(frozen()).toBe(false)
+  })
+
+  it('a navigation that starts under the frozen page lets it run', async () => {
+    await click(r.h, ON_BUTTON)
+    r.h.contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+    await settle()
+    expect(frozen()).toBe(false)
+    expect(moveKept(ON_LABEL)).toBe(false)
+  })
+})

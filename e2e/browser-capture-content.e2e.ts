@@ -405,7 +405,8 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
           } else {
             expect(countWhere(await decodePng(await label.screenshot()), isLabelTest), 'label drawn in its test colour').toBeGreaterThan(0)
           }
-          await driver.key('Return')
+          // Return selects the outlined element, Return again opens the menu (owner decisions 2026-12-16).
+          await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('Return'))
           await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
           files = await send.explainAndRead(agent)
         } finally {
@@ -485,7 +486,9 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     expect(parseNumbers(canvas.parsed.facts['Pick point (top-level viewport, CSS px)'])).toEqual(canvasPoint)
     await crosshairAt(canvas.screenshot, canvasPoint, imageScaleOf(canvas.parsed.facts))
 
-    // A canvas pick by the second Ctrl/Cmd+E with the mouse still: the crosshair is at the mouse.
+    // The canvas stays selected after the send (owner decisions 2026-12-16), so Ctrl/Cmd+E with the mouse at another
+    // point of it opens the menu for the selection as it was made: the pick point – and the crosshair – stay where
+    // the canvas was clicked, not where the mouse is now (decided 2026-12-17).
     const driver = await send.driver()
     // Select mode stays on after the send and nothing flashes (plan D24), so the next Ctrl/Cmd+E picks what is under
     // the mouse. The pointer is still over the canvas: it moves off first, so the canvas label waited for below comes
@@ -506,8 +509,8 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     const byKey = await send.explainAndRead(agent)
     const byKeyFacts = parseContextFile(byKey.context).facts
-    expect(parseNumbers(byKeyFacts['Pick point (top-level viewport, CSS px)'])).toEqual(stillPoint)
-    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), stillPoint, imageScaleOf(byKeyFacts))
+    expect(parseNumbers(byKeyFacts['Pick point (top-level viewport, CSS px)'])).toEqual(canvasPoint)
+    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), canvasPoint, imageScaleOf(byKeyFacts))
 
     await send.load(browserServers.sites.static.url('/shadow.html'))
     const shadow = await capture(send, agent, '#closed-host')
@@ -528,7 +531,9 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
       if ((await send.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await send.pick.pickButton.click()
       const emptyDriver = await send.driver()
       await expect.poll(async () => (await emptyDriver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
-      await emptyDriver.hoverSelector('#save-label', 'span#save-label ')
+      const outlined = await emptyDriver.hoverSelector('#save-label', 'span#save-label ')
+      // Return selects (no capture yet, owner decisions 2026-12-16); Return again on it takes the capture, which fails.
+      await send.pick.selectByKey(outlined.box, () => emptyDriver.key('Return'))
       await emptyDriver.key('Return')
       const toast = send.errorToasts().filter({ hasText: "Couldn't capture this element" })
       await expect(toast).toHaveCount(1, { timeout: SEND_WAIT_MS })

@@ -72,12 +72,17 @@ export function classifyGesture(input: GestureInput): CommentGesture {
  * the same in all three tabs):
  *
  * - `select` – a drag, or a release that left words selected: the reader
- *   selected text, and nothing opens;
+ *   selected text, and nothing opens (the "…" bubble goes after the words);
  * - `selection-menu` – a click on the words that were selected when the button
- *   went down: the Select menu for the selection;
+ *   went down: changes nothing, the words stay selected;
  * - `clear` – a click off the words that were selected: the selection goes
- *   and the element under the pointer is outlined, nothing opens;
- * - `menu` – a click with nothing selected: the Select menu for the element.
+ *   and the element under the pointer is selected, nothing opens;
+ * - `menu` – a click with nothing selected: the element is selected (outline
+ *   and "…" bubble), nothing opens.
+ *
+ * The value names predate #530 D4 (2026-12-17): since then no click opens the
+ * Select menu – the selected target's bubble, Enter, Shift+F10 or the Menu key
+ * does.
  *
  * A click never follows a link, whatever this says: the host keeps it from the page.
  */

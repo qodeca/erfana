@@ -65,7 +65,7 @@ import { showErrorToast, showInfoToast } from '../../../utils/toastHelpers'
 import { showSendProblem } from '../../../services/prompts/sendToast'
 import { inlineSendError, SEND_ERROR_TITLE, sendProblem } from '../../../services/prompts/sendWords'
 import type { DialogSendAnswer } from '../../../services/prompts/guardedPromptSend'
-import { takesFocus, useClosingPress } from './useClosingPress'
+import { repeatedOnPage, takesFocus, useClosingPress } from './useClosingPress'
 import { logger } from '../../../utils/logger'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import { ACTION_NAMES, sendCapture, type SendAction } from './browserSend'
@@ -246,7 +246,7 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
       if (tabId === null || captureId === null) return
       browserTabGateway.closePick({ tabId, captureId, reason }).catch(warn('Browser closePick failed'))
       drop(captureId)
-      const pressedAway = focusWentToControl(reason, closingPress(), pageArea)
+      const pressedAway = focusWentToControl(reason, closingPress.target(), pageArea)
       if ((reason === 'esc' || reason === 'cancel' || reason === 'clickOutside') && !pressedAway) pageFocusAfterClose.current = captureId
     },
     [tabId, captureId, drop, closingPress, pageArea]
@@ -257,9 +257,13 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
       // The prompt is already in the terminal while a send waits for Enter: the user's own close cannot stop it,
       // so it does nothing until the send ends (round-3 UX review). A page change or a hidden tab still closes.
       if (busy !== null && USER_CLOSES.has(reason)) return
+      // The second press of the double-click whose first press opened the menu, landing on the page's still picture:
+      // ignored, as main ignores it on the live page (025-FR-049) – the DOM menu reports its click outside as 'esc'.
+      const pressed = reason === 'esc' || reason === 'clickOutside'
+      if (pressed && repeatedOnPage(closingPress, pageArea)) return
       closeWith(reason)
     },
-    [busy, closeWith]
+    [busy, closeWith, closingPress, pageArea]
   )
 
   // Whether keyboard focus last landed inside the menu. A page change removes the menu with its focused

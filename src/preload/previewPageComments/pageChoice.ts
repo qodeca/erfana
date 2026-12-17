@@ -10,6 +10,9 @@
  * - a drag selects words: the bubble sits at their end;
  * - the bubble's click, Enter on the selected element, Shift+F10 or the Menu
  *   key opens the Select menu (main's, through a `menu` pick);
+ * - an arrow (or Tab) moves the selection one element – outline and bubble
+ *   go with it; with nothing selected the first one selects what is outlined
+ *   (owner decision 2026-12-17, `controller.ts` `moveSelection`);
  * - Esc clears the selection before it leaves the mode.
  *
  * Placement is the overlay core's (`overlayCore/actionBubble`), so the
@@ -49,7 +52,7 @@ const NOTHING_DRAWN: ChoiceDrawing = Object.freeze({ choiceOutline: null, bubble
 export interface PageChoiceDeps {
   readonly win: Window
   readonly held: SelectionHold
-  /** Put the picker's outline on `element`, held there. */
+  /** Put the picker's outline on `element`, unheld: a click selects what is under the pointer, so the next one may select a child (#530). */
   readonly outline: (element: Element) => void
   /** Send the Select menu pick for `subject`: a pointer pick with `event`, else a keyboard one at `point`. */
   readonly openMenu: (subject: ChoiceSubject, event: MouseEvent | undefined, point: Point | null) => void
@@ -114,6 +117,12 @@ export class PageChoiceState {
   get element(): Element | null {
     const choice = this.choice
     return choice?.kind === 'element' && choice.element.isConnected ? choice.element : null
+  }
+
+  /** Where a move key starts from: the selected element, or the element holding the selected words; `null` with nothing selected. */
+  get anchor(): Element | null {
+    const words = this.words ? (this.held.current?.target ?? null) : null
+    return words?.isConnected === true ? words : this.element
   }
 
   /** Whether the held words are what is selected. */
@@ -181,8 +190,8 @@ export class PageChoiceState {
   }
 
   /** One render's outline and bubble; `on` is Select mode, `current` what the picker outlines. */
-  draw(on: boolean, current: Element | null, viewport: Viewport, dpr: number, size: number, gap: number): ChoiceDrawing {
-    this.drawn = on ? this.bubble(viewport, size, gap) : null
+  draw(on: boolean, current: Element | null, viewport: Viewport, dpr: number, size: number, gap: number, avoid: readonly Box[] = []): ChoiceDrawing {
+    this.drawn = on ? this.bubble(viewport, size, gap, avoid) : null
     if (!on) return NOTHING_DRAWN
     const chosen = this.element
     const choiceOutline = chosen === null || chosen === current ? null : outlineBox(boxOf(chosen), viewport, dpr)
@@ -199,20 +208,23 @@ export class PageChoiceState {
     return { element, words: null, ...(choice.markKey === undefined ? {} : { markKey: choice.markKey }) }
   }
 
-  /** The bubble's box in `viewport`, or `null` when nothing selected is in view. */
-  bubble(viewport: Viewport, size: number, gap: number): Box | null {
+  /**
+   * The bubble's box in `viewport`, or `null` when nothing selected is in view. `avoid` are the comment pins' boxes:
+   * a pin takes its own clicks, so the bubble never covers one (#530 M33).
+   */
+  bubble(viewport: Viewport, size: number, gap: number, avoid: readonly Box[] = []): Box | null {
     const view = { left: 0, top: 0, width: viewport.width, height: viewport.height }
     if (this.words) {
-      const line = lastSelectionLine(this.win)
-      if (line === null || !overlaps(line, viewport)) return null
-      const at = placeActionBubbleAfter(line, view, size, gap)
+      const line = lastSelectionLine(this.win, viewport)
+      if (line === null) return null
+      const at = placeActionBubbleAfter(line, view, size, gap, avoid)
       return { left: at.left, top: at.top, width: size, height: size }
     }
     const element = this.element
     if (element === null || !isRendered(element)) return null
     const box = boxOf(element)
     if (!overlaps(box, viewport)) return null
-    const at = placeActionBubble(box, view, size, gap)
+    const at = placeActionBubble(box, view, size, gap, avoid)
     return { left: at.left, top: at.top, width: size, height: size }
   }
 }

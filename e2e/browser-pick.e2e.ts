@@ -64,35 +64,41 @@ test.describe('built-in browser pick mode (main side)', () => {
     await expect.poll(() => pick.highlight(), { timeout: WAIT_MS }).toBeNull()
   })
 
-  test('Up and Down walk the hovered chain, with the end notes (main side of 025-AC-027)', async ({ browserTabs, browserServers }) => {
+  test('the first arrow selects the hovered element; Up and Down then move the selection – Down to the first child – with the end notes (main side of 025-AC-027)', async ({ browserTabs, browserServers }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/elements.html'))
     await pick.mode(true)
     await pick.hoverSelector('#save-label', 'span#save-label ')
+    // Owner decision 2026-12-17: with nothing selected the first arrow selects the outlined element and moves nothing.
     await pick.key('Down')
-    await pick.waitForEvent((e) => e.kind === 'note' && e.note === 'backAtStart')
     await pick.key('Up')
     await pick.waitForLabel('button#save-button ')
     await pick.key('Up')
     await pick.waitForLabel('div#outer ')
+    // Down is always the first child: the button, then its label.
     await pick.key('Down')
     await pick.waitForLabel('button#save-button ')
     await pick.key('Down')
     await pick.waitForLabel('span#save-label ')
-    for (let i = 0; i < 6; i++) await pick.key('Up')
+    const atLeaf = (await pick.events()).length
+    await pick.key('Down')
+    await pick.waitForEvent((e) => e.kind === 'note' && e.note === 'noChild', atLeaf)
+    // Quick arrows are taken one at a time: four Ups climb four levels, to html.
+    for (let i = 0; i < 4; i++) await pick.key('Up')
     await pick.waitForLabel('html ')
     const before = (await pick.events()).length
     await pick.key('Up')
     await pick.waitForEvent((e) => e.kind === 'note' && e.note === 'topOfPage', before)
+    expect((await pick.events()).filter((e) => e.kind === 'note' && e.note === 'backAtStart'), 'no way back to remember').toEqual([])
   })
 
-  test('Enter confirms; Up never refines a held capture and the bridge has no refine (plan D34, M25); Esc closes the menu and a second Esc leaves pick mode (main side of 025-AC-025, 025-AC-027)', async ({
+  test('Enter selects and Shift+F10 confirms; Up never refines a held capture and the bridge has no refine (plan D34, M25); Esc closes the menu and a second Esc leaves pick mode (main side of 025-AC-025, 025-AC-027)', async ({
     browserTabs,
     browserServers
   }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/elements.html'))
     await pick.mode(true)
     await pick.hoverSelector('#save-label', 'span#save-label ')
-    await pick.key('Return')
+    await pick.confirmByKeys()
     const captured = await pick.waitForEvent((e) => e.kind === 'captured')
     expect(captured.summary?.name).toBe('span#save-label')
     expect(captured.summary?.ancestors.slice(-3)).toEqual(['div#outer', 'button#save-button', 'span#save-label'])
@@ -111,7 +117,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     await expect.poll(async () => (await pick.state()).capture, { timeout: WAIT_MS }).toBeNull()
     await pick.mode(true)
     await pick.hoverSelector('#save-label', 'span#save-label ')
-    await pick.key('Return')
+    await pick.confirmByKeys()
     const again = await pick.waitForEvent((e) => e.kind === 'captured', before)
     expect(again.summary?.name).toBe('span#save-label')
 
@@ -119,6 +125,9 @@ test.describe('built-in browser pick mode (main side)', () => {
     expect((await pick.close(again.captureId!, 'esc')).ok).toBe(true)
     await expect.poll(async () => (await pick.state()).capture, { timeout: WAIT_MS }).toBeNull()
     expect((await pick.state()).active).toBe(true)
+    // The label stays selected after the menu closed (owner decisions 2026-12-16): Esc clears the selection, and the
+    // next Esc leaves pick mode.
+    await pick.key('Escape')
     await pick.key('Escape')
     await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(false)
   })
@@ -148,6 +157,9 @@ test.describe('built-in browser pick mode (main side)', () => {
       })
       .toBe(true)
     await pick.mode(true)
+    // A selection stays until Esc clears it, and the arrows walk from it, never from the hover (owner decision
+    // 2026-12-17): each walk below clears the one before.
+    let selected = false
     for (const id of ['same-origin', 'cross-site', 'nested', 'srcdoc', 'blank-written', 'sandboxed']) {
       const frame = await pick.rect(`#${id}`)
       // Each fixture frame shows its button near its top-left corner (margin 4px).
@@ -169,12 +181,20 @@ test.describe('built-in browser pick mode (main side)', () => {
         .toMatch(pattern)
       const shown = (await pick.highlight())!
       if (id === 'same-origin' || id === 'srcdoc' || id === 'blank-written') {
-        // Up to the button, then compare with the button's box inside the frame (2px iframe border).
+        // Up to the button, then compare with the button's box inside the frame (2px iframe border). The box is read
+        // first: the select holds the page (owner decision D9), and a held page answers no script.
+        if (selected) await pick.key('Escape')
+        selected = false
+        await expect.poll(async () => (await pick.state()).held, { timeout: WAIT_MS, message: 'the page runs' }).toBe(false)
+        const inner = await pick.rect('#frame-button', id)
         if (shown.label.startsWith('span')) {
+          // The first arrow selects the label and moves nothing (owner decision 2026-12-17); keys are taken one at a
+          // time, so the second Up moves the selection to the button.
           await pick.key('Up')
+          await pick.key('Up')
+          selected = true
           await pick.waitForLabel('button#frame-button ')
         }
-        const inner = await pick.rect('#frame-button', id)
         const expected = { x: frame.x + inner.x + 2, y: frame.y + inner.y + 2, width: inner.width, height: inner.height }
         expectBoxNear((await pick.highlight())!.box, expected, 1)
       }
@@ -182,10 +202,19 @@ test.describe('built-in browser pick mode (main side)', () => {
 
     // Up from inside the cross-site frame reaches its <iframe> element in the parent document.
     const cross = await pick.rect('#cross-site')
+    if (selected) await pick.key('Escape')
     await pick.move(Math.round(cross.x + 30), Math.round(cross.y + 14))
-    await expect.poll(async () => (await pick.highlight())?.sessionKey ?? '', { timeout: WAIT_MS }).not.toBe('')
+    // The outline must be this frame's before the first arrow selects it: the frame hovered last (sandboxed) runs in
+    // its own process too, so "any frame session" would pass on its stale outline – and the arrows walk from what
+    // was selected, never from the hover (owner decision 2026-12-17).
+    const inCross = (h: { sessionKey: string; box: { x: number; y: number; width: number; height: number } | null } | null): boolean =>
+      h !== null && h.sessionKey !== '' && h.box !== null && h.box.x >= cross.x - 1 && h.box.y >= cross.y - 1 &&
+      h.box.x + h.box.width <= cross.x + cross.width + 1 && h.box.y + h.box.height <= cross.y + cross.height + 1 // prettier-ignore
+    await expect.poll(async () => inCross(await pick.highlight()), { timeout: WAIT_MS, message: 'the outline is inside the cross-site frame' }).toBe(true)
     // Up walks button → body → html inside the frame, then the <iframe>; step until it shows.
     const crossed = async (): Promise<boolean> => ((await pick.highlight())?.label ?? '').startsWith('iframe#cross-site ')
+    // The first arrow selects the outlined element and moves nothing (owner decision 2026-12-17); each later Up moves.
+    await pick.key('Up')
     for (let i = 0; i < 8 && !(await crossed()); i++) {
       const before = (await pick.highlight())?.label ?? ''
       await pick.key('Up')

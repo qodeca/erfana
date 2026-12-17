@@ -103,7 +103,9 @@ export interface CommentOverlayLayerProps {
   /** The element Select mode has selected: it keeps its outline while hover outlines others (owner decisions 2026-12-16). */
   readonly selected?: HTMLElement | null
   /** The "…" actions bubble's viewport box now, or `null` for none (`selectBubble.ts`). */
-  readonly bubble?: () => BubbleBox | null
+  readonly bubble?: (avoid?: readonly BubbleBox[]) => BubbleBox | null
+  /** Told the comment icons' viewport boxes after each commit: a menu opened by key goes under the bubble as drawn. */
+  readonly avoidIcons?: (avoid: readonly BubbleBox[]) => void
   /** The bubble's click: the Select menu, anchored to it. */
   readonly onBubble?: () => void
 }
@@ -314,7 +316,12 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
   const flash = boxOfDrawn(props.flash)
   // Owner decisions 2026-12-16: the selected element keeps its own outline (and the bubble) while hover outlines another.
   const selectedBox = mode && props.selected != null && props.selected !== outlined ? boxOfDrawn(props.selected) : null
-  const bubbleAt = mode && areaBox !== null ? (props.bubble?.() ?? null) : null
+  // The icons take their own clicks: the bubble keeps off them (#530 M33). Their boxes are the layer's; the bubble's, the viewport's.
+  const iconBoxes = areaBox === null ? [] : spots.map(spot => ({ ...spot.box, left: spot.box.left + areaBox.left, top: spot.box.top + areaBox.top }))
+  const bubbleAt = mode && areaBox !== null ? (props.bubble?.(iconBoxes) ?? null) : null
+  // After the commit, never during the render: the boxes the bubble above was placed off.
+  const { avoidIcons } = props
+  useLayoutEffect(() => avoidIcons?.(iconBoxes))
   const bubble = bubbleAt === null || areaBox === null ? null : { left: bubbleAt.left - areaBox.left, top: bubbleAt.top - areaBox.top, size: bubbleAt.width }
   const windowTarget = props.windowTarget ?? null
   // The picked target's ring already says it.

@@ -42,6 +42,13 @@ describe('PickFaults', () => {
     expect(done).toBe(false)
     release()
     await waiting
+    // `wait`: every lookup starts its own wait, when it starts.
+    let started = 0
+    faults.armHints({ wait: () => Promise.resolve(void (started += 1)) })
+    expect(started).toBe(0)
+    await faults.hintsHook()
+    await faults.hintsHook()
+    expect(started).toBe(2)
     faults.armHints({ throws: true })
     await expect(faults.hintsHook()).rejects.toThrow('forced hint failure')
     faults.armEmptyCaptures(1)

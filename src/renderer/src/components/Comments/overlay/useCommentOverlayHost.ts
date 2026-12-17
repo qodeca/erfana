@@ -454,6 +454,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     outlined,
     selected: mode ? pointer.selected : null,
     bubble: pointer.bubble,
+    avoidIcons: pointer.avoidIcons,
     onBubble: pointer.onBubble,
     placements,
     file,

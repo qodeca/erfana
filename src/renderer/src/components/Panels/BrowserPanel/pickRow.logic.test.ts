@@ -102,6 +102,7 @@ describe('notes', () => {
       pageMoved: 'The page moved – click again',
       topOfPage: 'Top of the page',
       backAtStart: 'Back at the element you started from',
+      noChild: 'Nothing inside to select',
       firstSibling: 'First element at this level',
       lastSibling: 'Last element at this level',
       elementGone: 'That element is gone – select again',
@@ -144,7 +145,7 @@ describe('pickAnnouncement (design § Announcements; plan D15, D24, D30, M9)', (
 
   it('says Select mode on and off in the shared words (plan D15)', () => {
     expect(pickAnnouncement(idle, { ...idle, on: true })).toBe(ANNOUNCE_ON)
-    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
     expect(pickAnnouncement({ ...idle, on: true }, idle)).toBe(ANNOUNCE_OFF)
   })
 

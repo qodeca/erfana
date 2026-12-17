@@ -122,14 +122,21 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     expect(paragraph(1)).not.toHaveAttribute('aria-details')
   })
 
-  it('024-AC-002 in Select mode a click on a paragraph opens the menu, its Add comment the window, and the save sends the .txt pick', async () => {
+  it('024-AC-002 in Select mode a click selects a paragraph, its bubble opens the menu, Add comment the window, and the save sends the .txt pick', async () => {
     const user = userEvent.setup()
+    // jsdom has no layout: the paragraph sits inside the view, so its "…" bubble has room outside a corner.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this === paragraph(3) ? new DOMRect(20, 100, 400, 40) : new DOMRect(0, 0, 800, 600)
+    })
     const source = mockSource()
     renderPreview(source)
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
     expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toHaveAttribute('aria-pressed', 'true')
     await user.click(paragraph(3))
-    // #509 D17: the renderer host's click opens the Select menu; the window opens from Add comment.
+    // Owner decisions 2026-12-16: the click only selects; the "…" bubble opens the Select menu (#509 D17), whose
+    // Add comment opens the window.
+    expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeNull()
+    await user.click(await screen.findByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE))
     await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
     // #530 slice 7: the dialog's title is the action; the context box names the target.
     const dialog = await screen.findByRole('dialog', { name: 'Add comment' })

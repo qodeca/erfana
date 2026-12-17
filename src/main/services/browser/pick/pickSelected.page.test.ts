@@ -158,6 +158,40 @@ describe('PickSelected – the mark drawn in the page', () => {
     expect(r.selected.bubbleAt({ x: 130, y: 80, globalX: 0, globalY: 0 })).toBe('element')
   })
 
+  it('a capture started while the mark is still on its way into the page takes that mark out too (the key select, then the menu key at once)', async () => {
+    let shown: (read: PageMarkRead | null) => void = () => undefined
+    r.mark.show.mockImplementationOnce(() => new Promise<PageMarkRead | null>((resolve) => (shown = resolve)))
+    const selecting = r.selected.select(NODE, { x: 30, y: 110 })
+    await settle()
+    expect(r.mark.show).toHaveBeenCalledTimes(1)
+    // The capture's conceal overtakes the show: scripts run in the order sent, so this one takes the mark out again.
+    r.live = false
+    const concealing = r.selected.conceal()
+    expect(r.mark.conceal).toHaveBeenCalledWith(true)
+    shown(IN_PAGE)
+    await Promise.all([selecting, concealing])
+    // The band draws the mark under the menu; the page's was never left in the picture.
+    expect(r.band.bubble).not.toBeNull()
+    expect(r.mark.hover).not.toHaveBeenCalled()
+    r.live = true
+    r.clock.advance(FOLLOW_MS)
+    await settle()
+    expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+    expect(r.band.bubble).toBeNull()
+  })
+
+  it('with nothing in the page and nothing on its way, a capture asks nothing of the page', async () => {
+    await r.selected.conceal()
+    expect(r.mark.conceal).not.toHaveBeenCalled()
+  })
+
+  it('on a page held for its selection the bubble\'s hover colour is not sent: a paused page answers no script', async () => {
+    await r.selected.select(NODE, { x: 30, y: 110 })
+    r.live = false
+    expect(r.selected.pointer({ x: 130, y: 80, globalX: 0, globalY: 0 })).toBe(true)
+    expect(r.mark.hover).not.toHaveBeenCalled()
+  })
+
   it('selected words get their bubble in the page too; clearing takes the mark off the page', async () => {
     r.selected.words({ x: 30, y: 200, width: 40, height: 20 })
     await settle()

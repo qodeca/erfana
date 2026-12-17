@@ -22,9 +22,11 @@
  *   selected state is the picked block holding focus (D-06: the Focus card's
  *   ring on the picked target).
  * - **No floating label** (D-05): the mode tab names the outlined block.
- * - **Select mode** (#509 D17): a click or Enter asks for the Select menu;
- *   the comment window opens from its "Add comment" item, so `open('window')`
- *   and `cancelPick` go through the menu.
+ * - **Select mode** (#509 D17; owner decisions 2026-12-16): a click or the
+ *   first Enter selects; the "…" bubble (`activateBubble`) or a second Enter
+ *   asks for the Select menu; the comment window opens from its "Add comment"
+ *   item, so `open('menu')` and `open('window')` select, then go through the
+ *   bubble, and `cancelPick` through the menu.
  */
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
@@ -245,6 +247,14 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     })
     return hit ?? null
   }
+  const bubble = (): HTMLElement | null => byTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)
+  /** The bubble's click: what the reader does to open the Select menu on what is selected. */
+  const activateBubble = (): void => {
+    const button = bubble()
+    if (button === null) throw new Error('no actions bubble is drawn')
+    begin()
+    fireEvent.click(button, { detail: 1 })
+  }
   const tabText = (): string | null => byTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)?.textContent ?? null
   const menu = (): HTMLElement | null => byTestId(TEST_IDS.COMMENT_CONTEXT_MENU) ?? byTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
   const commentWindow = (): HTMLElement | null => byTestId('comment-window')
@@ -282,14 +292,21 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
    * Focus the scroller as a reader's Tab does. jsdom collapses the selection on `focus()`, which Chromium does not
    * for a focus that is not into editable text: the ranges are put back, so a key acts on the words as in the app.
    */
-  const focusKeepingSelection = (): void => {
+  const savedRanges = (): Range[] => {
     const selection = window.getSelection()
-    const ranges = selection === null ? [] : Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+    return selection === null ? [] : Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+  }
+  const putBack = (ranges: readonly Range[]): void => {
+    if (ranges.length === 0) return
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    for (const range of ranges) selection?.addRange(range)
+  }
+  const focusKeepingSelection = (): void => {
+    const ranges = savedRanges()
     act(() => {
       scroller().focus()
-      if (ranges.length === 0) return
-      selection?.removeAllRanges()
-      for (const range of ranges) selection?.addRange(range)
+      putBack(ranges)
     })
   }
   const key = (type: 'keyDown' | 'keyUp', target: Element): void => {
@@ -316,9 +333,12 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     modeOff() {
       if (isModeOn()) fireEvent.click(modeTool(), { detail: 1 })
     },
+    // The picker focuses its start target; jsdom collapses the selection on that focus, Chromium does not: put it back.
     async modeOnByKeys() {
+      const ranges = savedRanges()
       fireEvent.click(modeTool(), { detail: 0 })
       await waitFor(() => expect(pickRecorder.said.length).toBeGreaterThan(0))
+      if (window.getSelection()?.toString() === '') act(() => putBack(ranges))
     },
     isModeOn,
     modeIndicatorText: tabText,
@@ -388,6 +408,8 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     },
     selectedText: () => window.getSelection()?.toString() ?? '',
     rightClick,
+    bubbleShown: () => bubble() !== null,
+    activateBubble,
     middleClick(target) {
       begin()
       move({ target })
@@ -475,12 +497,15 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
       return isModeOn() ? 'mode' : null
     },
     async open(layer, target = 'inner') {
+      // Select mode: the click selects, its bubble opens the menu (owner decisions 2026-12-16).
       if (layer === 'menu') {
-        rightClick(target)
+        clicks(target, 1)
+        activateBubble()
         await waitFor(() => expect(menu()).not.toBeNull())
       } else if (layer === 'window') {
-        // Select mode: the click opens the menu, its "Add comment" the window (#509 D17).
+        // The menu's "Add comment" opens the window (#509 D17).
         clicks(target, 1)
+        activateBubble()
         await waitFor(() => expect(byTestId(TEST_IDS.COMMENT_MENU_ADD)).not.toBeNull())
         fireEvent.click(byTestId(TEST_IDS.COMMENT_MENU_ADD) as HTMLElement)
         await waitFor(() => expect(commentWindow()).not.toBeNull())

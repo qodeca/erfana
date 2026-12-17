@@ -308,7 +308,8 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
           return flow.highlightLabel()
         }, { timeout: PICK_WAIT_MS, message: "the highlight on the frame's paragraph" })
         .toMatch(/^p /)
-      await flow.key('Return')
+      // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+      await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
       await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
       await expect(flow.actions).toHaveAccessibleName(/^p, /)
       await flow.pressInMenu('Escape')

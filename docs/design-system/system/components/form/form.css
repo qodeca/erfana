@@ -156,12 +156,14 @@
   border-color: var(--color-gray-500);
 }
 
-/* Outward, --space-1 off the edge: the one ring (Focus and keyboard card). */
-.erf-input:is(:focus-visible, [class~='is-focus']),
-.erf-textarea:is(:focus-visible, [class~='is-focus']),
-.erf-select:is(:focus-visible, [class~='is-focus']) {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
+/* Fields – text, multi-line and select – draw no focus ring and keep their
+   resting edge; a text field shows focus by its caret (owner, #530 UAT U3,
+   2026-12-17). Rule: docs/design-system/system/foundations/focus.html#fields
+   and the Form controls card. */
+.erf-input:focus-visible,
+.erf-textarea:focus-visible,
+.erf-select:focus-visible {
+  outline: none;
 }
 
 .erf-input[aria-invalid='true'],

@@ -55,6 +55,22 @@ describe('PickSelection.read (#530: in the isolated world, not a pinned CDP read
     expect(selection.at({ x: 5, y: 60 })).toBe('off')
   })
 
+  it('#530 the bubble\'s line is the last one that shows in the page view: words that end below it keep a bubble in view', async () => {
+    const rects = [{ x: 10, y: 500, w: 300, h: 20 }, { x: 10, y: 560, w: 300, h: 20 }, { x: 10, y: 900, w: 80, h: 20 }]
+    // The view draws the page at half size.
+    const half = (box: { x: number; y: number; width: number; height: number }) => ({ x: box.x / 2, y: box.y / 2, width: box.width / 2, height: box.height / 2 })
+    const selection = new PickSelection({ contents: contentsAnswering(async () => ({ text: 'Dark mode', rects })), toView: half })
+    expect(selection.lastLine({ width: 800, height: 300 })).toBeNull()
+    await selection.read()
+    // 900 / 2 is past the 300 DIP view; 560 / 2 shows.
+    expect(selection.lastLine({ width: 800, height: 300 })).toEqual({ x: 10, y: 560, width: 300, height: 20 })
+    // The whole selection in view, or a view of unknown size: the very last line.
+    expect(selection.lastLine({ width: 800, height: 600 })).toEqual({ x: 10, y: 900, width: 80, height: 20 })
+    expect(selection.lastLine()).toEqual({ x: 10, y: 900, width: 80, height: 20 })
+    // Nothing shows (scrolled away): the last line, and the bubble's own placing hides it.
+    expect(selection.lastLine({ width: 800, height: 100 })).toEqual({ x: 10, y: 900, width: 80, height: 20 })
+  })
+
   it('forgets the selection when the read fails, and never rejects', async () => {
     const selection = new PickSelection({ contents: contentsAnswering(async () => ({ text: 'x', rects: [{ x: 0, y: 0, w: 1, h: 1 }] })), toView })
     await selection.read()

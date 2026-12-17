@@ -98,7 +98,25 @@ export const PromptFrontmatterSchema = z.object({
    * `userInput` and that block reach the renderer, so page text never meets a
    * template token.
    */
-  htmlPreviewCapture: z.boolean().optional().default(false)
+  htmlPreviewCapture: z.boolean().optional().default(false),
+
+  /**
+   * Whether this prompt sends a Markdown preview pick. When true, the file,
+   * line range, section, element, selected words and source lines are fenced
+   * into one untrusted block (prompts/markdownPreviewCapture.ts) before
+   * rendering, and only `userInput`, `diagramType`, `fileRef` and that block
+   * reach the renderer, so document text never meets a template token.
+   */
+  markdownPreviewCapture: z.boolean().optional().default(false),
+
+  /**
+   * Whether this prompt sends an editor selection. When true, the file, line
+   * range and selected text are fenced into one untrusted block
+   * (prompts/editorCapture.ts) before rendering, and only `userInput`,
+   * `diagramType`, `fileRef` and that block reach the renderer, so file text
+   * never meets a template token.
+   */
+  editorCapture: z.boolean().optional().default(false)
 })
 
 /**

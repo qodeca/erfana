@@ -7,7 +7,6 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 import { DEFAULT_CURSOR_CSS } from './pickModeSwitch'
 import { CAPTURE_READS_DEADLINE_MS, FREEZE_DRAIN_MS, STILL_MAX_EDGE_PX } from './BrowserTabPick'
 import { pickHarness, settle, type PickHarness } from './__test-helpers__/pickHarness'
-import { CHAIN_REST_MS } from './pickHover'
 import { PICK_CHAIN, PICK_FOCUSED, PICK_STYLES } from '../cdp/cdpPickFunctions'
 import { OUTER_HTML_CUT } from '../cdp/cdpPinned'
 import { SOURCE_HINTS_BUDGET_MS } from '../capture/sourceHints'
@@ -321,11 +320,12 @@ describe('BrowserTabPick', () => {
   })
 
   describe('Up and Down before a confirm (025-FR-027)', () => {
-    it('walks the hovered chain and notes the ends', async () => {
+    it('Up walks to the parent and Down to the first child; the ends are noted', async () => {
       await hovering(h)
       h.pick.refine('child')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'backAtStart' })
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'noChild' })
+      expect(h.pick.highlight.record?.label).toMatch(/^span#label /)
       h.pick.refine('parent')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
@@ -338,6 +338,49 @@ describe('BrowserTabPick', () => {
       h.pick.refine('child')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^body /)
+    })
+
+    // Owner decision 2026-12-17: Down keeps no way back – it is always the first drawn child.
+    it('Down is always the first child, never the element Up came from', async () => {
+      h.page.add({ id: 7, tag: 'p', parent: 3, attrs: { id: 'note' }, box: [20, 60, 100, 30] })
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.contents.mouse('mouseMove', 25, 65) // p#note, the second child of div#outer
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^p#note /)
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+      h.pick.refine('child')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      expect(h.events.at(-1)).toMatchObject({ kind: 'highlight', byKey: true })
+      expect(h.events.some((e) => e.kind === 'note' && e.note === 'backAtStart')).toBe(false)
+    })
+
+    it('Up from a frame\'s root element goes to the <iframe> that holds the frame', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.contents.mouse('mouseMove', 415, 115) // button#inner, in the cross-site frame
+      await settle()
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.node).toEqual({ sessionKey: 'S1', backendNodeId: 101, frameId: 'F1' })
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^iframe#cross /)
+      // Down does not go into a frame's document.
+      h.pick.refine('child')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'noChild' })
+    })
+
+    it('two quick Ups climb two levels: a key waits for the one before it', async () => {
+      await hovering(h)
+      h.pick.refine('parent')
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
     })
 
     it('Up with nothing outlined outlines the focused element; the next Up walks from it (plan D29)', async () => {
@@ -383,9 +426,10 @@ describe('BrowserTabPick', () => {
       h.pick.refine('child')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+      // The next Down walks from it, to its first child.
       h.pick.refine('child')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'backAtStart' })
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
     })
 
     it('the first element in view falls back to the centre when the corner holds only body or html', async () => {
@@ -437,41 +481,23 @@ describe('BrowserTabPick', () => {
       expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'elementGone' })
     })
 
-    it('reads the chain only once the pointer rests on an element, never for one it only crossed', async () => {
+    it('an Up reads the parent alone: the whole chain is read only at a confirm, and resting on an element reads nothing', async () => {
       const chainReads = (): number =>
         h.page.cdp.calls('Runtime.callFunctionOn').filter((c) => (c.params as { functionDeclaration?: string }).functionDeclaration === PICK_CHAIN.source).length
       await hovering(h)
-      expect(chainReads()).toBe(0)
-      h.clock.advance(CHAIN_REST_MS - 1)
-      h.contents.mouse('mouseMove', 100, 45) // onto the button before the label's rest ended
+      const sent = h.page.cdp.sent.length
+      h.clock.advance(1000)
       await settle()
-      h.clock.advance(CHAIN_REST_MS - 1)
-      await settle()
-      expect(chainReads()).toBe(0)
-      h.clock.advance(1)
-      await settle()
-      expect(chainReads()).toBe(1)
-      // Up then walks the chain already read.
-      h.pick.refine('parent')
-      await settle()
-      expect(chainReads()).toBe(1)
-      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
-    })
-
-    it('reads the chain at the first Up when the pointer has not rested yet, and drops the rest timer', async () => {
-      await hovering(h)
+      expect(h.page.cdp.sent.length).toBe(sent)
       h.pick.refine('parent')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
-      const sent = h.page.cdp.sent.length
-      h.clock.advance(CHAIN_REST_MS)
-      await settle()
-      expect(h.page.cdp.sent.length).toBe(sent)
+      expect(chainReads()).toBe(0)
     })
 
-    it('keeps the new element outlined when the pointer moves on while the first Up reads the chain', async () => {
+    it('keeps the new element outlined when the pointer moves on while an Up reads the parent', async () => {
       await hovering(h)
-      // The chain read takes several round trips; the move to the frame's element lands before it ends.
+      // The read takes several round trips; the move to the frame's element lands before it ends.
       h.pick.refine('parent')
       h.contents.mouse('mouseMove', 415, 115)
       await settle()
@@ -481,9 +507,7 @@ describe('BrowserTabPick', () => {
 
     it('outlines the new element again when the pointer moves on while an Up draws its outline', async () => {
       await hovering(h)
-      h.clock.advance(CHAIN_REST_MS)
-      await settle()
-      // The chain is read: the Up goes straight to drawing, and the move lands (and is outlined) while it does.
+      // The move lands (and is outlined) while the Up draws the parent's outline.
       const highlight = h.pick.highlight
       const show = highlight.show.bind(highlight)
       vi.spyOn(highlight, 'show').mockImplementationOnce(async (node) => {

@@ -63,7 +63,7 @@ async function keyboardOnly(flow: PickFlow, url: string, focus: string | null): 
 test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () => {
   test.use({ needsOsFocus: true })
 
-  test('Down outlines the focused element, Up walks to its parent, each is said, and Enter opens the menu for it', async ({
+  test('Down selects the focused element, Up and Down move the selection – Down to the first child, and says when there is none – each is said, and one Enter opens the menu for it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -72,21 +72,30 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     const tab = selectModeTab.browser(flow)
     await keyboardOnly(flow, browserServers.sites.static.url('/elements.html'), '#save-button')
 
-    // A label names the id or the classes, never both (025-FR-026): `button#save-button`, not its classes too.
+    // A label names the id or the classes, never both (025-FR-026): `button#save-button`, not its classes too. Owner
+    // decision 2026-12-17: with nothing selected the first arrow selects the focused element – its "…" bubble shows.
     await flow.key('Down')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
     await expect(tab.announcer()).toContainText('button#save-button', { timeout: PICK_WAIT_MS })
+    await flow.ui.waitForBubble((await flow.highlightBox())!)
+    await expect(tab.menu()).toHaveCount(0)
 
     await flow.key('Up')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^div#outer /)
     await expect(tab.announcer()).toContainText('div#outer', { timeout: PICK_WAIT_MS })
 
+    // Down is always the first child: the button, then its label; the label has nothing inside, and a Down says so.
     await flow.key('Down')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button/)
-    // Back at the start: a further Down says so instead of moving.
     await flow.key('Down')
-    await expect(tab.announcer()).toHaveText(/Back at the element you started from/, { timeout: PICK_WAIT_MS })
+    await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^span#save-label /)
+    await flow.key('Down')
+    await expect(tab.announcer()).toHaveText(/Nothing inside to select/, { timeout: PICK_WAIT_MS })
+    expect(await flow.highlightLabel()).toMatch(/^span#save-label /)
+    await flow.key('Up')
+    await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
 
+    // Enter after a move opens the menu for the selection with one press.
     await flow.key('Enter')
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^button#save-button, /)
@@ -118,7 +127,7 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     await expect(tab.announcer()).toContainText(name, { timeout: PICK_WAIT_MS })
   })
 
-  test('Enter with nothing outlined outlines the start target, then opens the Select menu for it (seedThenConfirm)', async ({
+  test('Enter with nothing outlined outlines and selects the start target, and Enter again opens the Select menu for it (seedThenConfirm)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -127,6 +136,13 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     const tab = selectModeTab.browser(flow)
     await keyboardOnly(flow, browserServers.sites.static.url('/elements.html'), '#save-button')
 
+    // Owner decisions 2026-12-16: with nothing outlined Enter outlines the start target and selects it – its "…"
+    // bubble shows, no menu opens – and Enter again on it opens the menu.
+    await flow.key('Enter')
+    await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
+    await flow.ui.waitForBubble((await flow.highlightBox())!)
+    await expect(tab.menu()).toHaveCount(0)
+    await flow.passClickWindows()
     await flow.key('Enter')
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^button#save-button, /)
@@ -206,7 +222,7 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
     expect((await flow.pageLog()).filter((e) => e.type === 'keydown'), 'the page never got the Tab').toEqual([])
   })
 
-  test('a drag selects text and opens nothing; a click inside the selection opens the menu for it; a click outside clears it', async ({
+  test('a drag selects text and opens nothing; a click inside the selection changes nothing and the bubble after it opens the menu for it; a click outside clears it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -235,8 +251,12 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
 
     await flow.passClickWindows()
     const middle = await pointIn(flow, firstLine, firstLine.width / 2)
+    // Owner decisions 2026-12-16: a click on the selected words changes nothing – they stay selected – and their "…"
+    // bubble, just after the end of their last line, opens the menu for them.
     await flow.click(middle.x, middle.y)
-    await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    const words = await flow.ui.selectedWordsLastLine()
+    expect(words, 'the words stay selected').not.toBeNull()
+    await flow.ui.openBubble(words!, true)
     await expect(flow.actions).toHaveAccessibleName(/^Selected text “Key and pointer event lo/)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })

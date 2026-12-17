@@ -367,7 +367,7 @@ export const PickEventSchema = z.discriminatedUnion('kind', [
     .object({
       ...pickBase,
       kind: z.literal('note'),
-      note: z.enum(['loadAPage', 'moveTheMouse', 'pageMoved', 'topOfPage', 'backAtStart', 'firstSibling', 'lastSibling', 'elementGone'])
+      note: z.enum(['loadAPage', 'moveTheMouse', 'pageMoved', 'topOfPage', 'backAtStart', 'noChild', 'firstSibling', 'lastSibling', 'elementGone'])
     })
     .strict(),
   z.object({ ...pickBase, kind: z.literal('capturing') }).strict(),

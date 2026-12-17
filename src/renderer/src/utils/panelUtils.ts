@@ -23,8 +23,11 @@
 
 import { PROMPT_REGISTRY } from '../prompts/registry'
 import { promptRenderer } from '../prompts/renderer'
-import { pickBrowserCaptureVariables, withPromptFooter } from '../prompts/browserCaptureFooter'
+import { pickBrowserCaptureVariables } from '../prompts/browserCaptureFooter'
 import { pickHtmlPreviewVariables } from '../prompts/htmlPreviewCapture'
+import { UnsafeFileRefError, pickMarkdownPreviewVariables } from '../prompts/markdownPreviewCapture'
+import { pickEditorVariables } from '../prompts/editorCapture'
+import { composePromptTemplate } from '../prompts/previewCaptureFooter'
 import { validateVariables } from '../prompts/validation'
 import { createDefaultManagers } from './panelManager.factory'
 import { showErrorToast } from './toastHelpers'
@@ -326,11 +329,21 @@ async function sendToTargetTerminal({
 
 /** The variables a template is rendered with: the allow-listed ones for a capture template, else all of them. */
 function renderVariablesFor(
-  config: { browserCapture?: boolean; htmlPreviewCapture?: boolean },
+  config: {
+    browserCapture?: boolean
+    htmlPreviewCapture?: boolean
+    markdownPreviewCapture?: boolean
+    editorCapture?: boolean
+    mutatesDocument?: boolean
+  },
   variables: PromptVariables
 ): PromptVariables {
   if (config.browserCapture) return pickBrowserCaptureVariables(variables)
   if (config.htmlPreviewCapture) return pickHtmlPreviewVariables(variables)
+  if (config.markdownPreviewCapture) {
+    return pickMarkdownPreviewVariables(variables, undefined, { mutatesDocument: config.mutatesDocument === true })
+  }
+  if (config.editorCapture) return pickEditorVariables(variables, undefined, { mutatesDocument: config.mutatesDocument === true })
   return variables
 }
 
@@ -393,12 +406,23 @@ export async function executePromptTemplate(
   // Compose the footer onto the template BEFORE rendering so the apply footer
   // can interpolate {{fileRef}}. A browser-capture template gets only its
   // whitelisted variables, so no page-derived text can reach the prompt. An
-  // HTML preview template gets the user's instruction and one pre-built fenced
-  // block, so page text is a value and never meets a template token.
-  const renderedPrompt = promptRenderer.render(
-    withPromptFooter(config.template, config),
-    renderVariablesFor(config, variables)
-  )
+  // HTML or Markdown preview template, and an editor template, gets the user's
+  // own words, Erfana's `@` reference and one pre-built fenced block, so page,
+  // document and file text is a value and never meets a template token; it
+  // also gets the preview (or editor) footer.
+  let renderVariables: PromptVariables
+  try {
+    renderVariables = renderVariablesFor(config, variables)
+  } catch (cause) {
+    // A mutating Markdown preview or editor prompt whose `@file:lines` reference is not safe to print (SEC-2), or
+    // missing (`MissingFileRefError`): refused, in the error's own words.
+    if (!(cause instanceof UnsafeFileRefError)) throw cause
+    const error = new AppError(cause.message, ErrorCode.PROMPT_VALIDATION_FAILED)
+    logger.error(`executePromptTemplate: refused ${promptId}, ${cause.name === 'MissingFileRefError' ? 'no file reference' : 'the file reference is not safe to send'}`)
+    if (showToast) showErrorToast('Prompt Error', cause.message)
+    return { success: false, error }
+  }
+  const renderedPrompt = promptRenderer.render(composePromptTemplate(config.template, config), renderVariables)
 
   // Determine target panel (Copilot removed; default to terminal)
   const targetPanel = 'terminal' as const

@@ -11,8 +11,9 @@
  *   element (QG SEC-12), its kind and name as the page words it (#530) and line, the terminal Send goes to, and a
  *   draft per element (#530 slice 6). The dialog sends itself, so a refusal
  *   stays in it, under the field (#dialog-send-error).
- * - The variables are the page's file (main's project path) and the pick's
- *   prompt facts – its DOM path and an outer-HTML excerpt – which
+ * - The variables are the page's file (main's project path), the element's
+ *   line in it, its tag and name, the selected words, and the pick's prompt
+ *   facts – its DOM path and an outer-HTML excerpt – which
  *   `executePromptTemplate` fences as untrusted page text before rendering.
  *   The facts are never shown in the menu or said in an announcement (M4).
  * - Every send goes through `sendTextPrompt` (`services/prompts/
@@ -29,6 +30,7 @@
  * @module HtmlPreviewPanel/comments/htmlPreviewPromptItems
  */
 import { getPromptsForArea } from '../../../../prompts/registry'
+import { tagOfDomPath } from '../../../../prompts/htmlPreviewCapture'
 import type { PromptConfig, PromptVariables } from '../../../../prompts/types'
 import { logger } from '../../../../utils/logger'
 import { TEXT_INPUT_LIMITS } from '../../../../../../shared/constants'
@@ -66,17 +68,33 @@ export interface HtmlPreviewPromptContext {
   readonly sendFromDialog?: typeof sendTextPromptFromDialog
 }
 
+/** The words a selection pick chose, as main found them in the file; `undefined` without a selection or words. */
+function selectedWords(menu: ElementDraft): string | undefined {
+  if (menu.selection !== true || menu.words === undefined) return undefined
+  const words = menu.words.text.slice(menu.words.start, menu.words.end)
+  return words.trim() === '' ? undefined : words
+}
+
 /** The variables of one pick, or `null` when the page gave no DOM path. */
 export function htmlPreviewPromptVariables(menu: ElementDraft, userInput?: string): PromptVariables | null {
   const facts = menu.promptFacts
   if (facts === undefined) return null
-  // The html-preview templates read neither the selection nor the document: the page is described by its facts.
+  const target = menu.target
+  const elementTag = tagOfDomPath(facts.domPath)
+  const selectionText = selectedWords(menu)
+  // The page is described by its facts, its file line and the selected words; `executePromptTemplate`
+  // fences all of it as untrusted text (D6). `selectedText` and `fullDocument` stay empty.
   return {
     selectedText: '',
     fullDocument: '',
     filePath: menu.filePath,
     domPath: facts.domPath,
     ...(facts.outerHtml === '' ? {} : { outerHtmlExcerpt: facts.outerHtml }),
+    ...(target === undefined ? {} : { startLine: target.line, sourceTag: target.tag }),
+    ...(target?.runtime === undefined ? {} : { runtimeTag: target.runtime.tag }),
+    ...(elementTag === undefined ? {} : { elementTag }),
+    ...(menu.label === undefined ? {} : { elementName: menu.label }),
+    ...(selectionText === undefined ? {} : { selectionText }),
     ...(userInput === undefined ? {} : { userInput })
   }
 }

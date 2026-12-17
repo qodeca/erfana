@@ -60,16 +60,16 @@ dropdown:
       label: User Journey
     - value: xychart-beta
       label: XY Charts
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-Diagram type: {{diagramType}}
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}Diagram type: {{diagramType}}
 </context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>

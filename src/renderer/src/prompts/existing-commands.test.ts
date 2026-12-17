@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { getPrompt, getPromptsForArea } from './registry'
 import { promptRenderer } from './renderer'
 import { mockPromptVariables } from './__test-utils__/fixtures'
+import { renderAsSent } from './__test-utils__/renderAsSent'
 
 /**
  * Regression tests to ensure existing commands still work after adding "Prompt"
@@ -39,7 +40,7 @@ describe('Existing Commands - Regression Tests', () => {
         selectedText: 'Test content to explain'
       })
 
-      const result = promptRenderer.render(explain!.template, variables)
+      const result = renderAsSent('explain', variables)
 
       expect(result).toContain('Test content to explain')
       // Template uses XML structure with "Explain" task
@@ -99,7 +100,7 @@ describe('Existing Commands - Regression Tests', () => {
         userInput: 'Make it more concise'
       })
 
-      const result = promptRenderer.render(modify!.template, variables)
+      const result = renderAsSent('modify', variables)
 
       expect(result).toContain('Original text')
       expect(result).toContain('Make it more concise')
@@ -156,7 +157,7 @@ describe('Existing Commands - Regression Tests', () => {
         userInput: 'What does this mean?'
       })
 
-      const result = promptRenderer.render(ask!.template, variables)
+      const result = renderAsSent('ask', variables)
 
       expect(result).toContain('Complex explanation')
       expect(result).toContain('What does this mean?')
@@ -309,8 +310,10 @@ describe('Existing Commands - Regression Tests', () => {
       const commands = ['explain', 'modify', 'ask', 'visualize', 'prompt']
 
       commands.forEach((cmdId) => {
-        const cmd = getPrompt(cmdId)
-        expect(cmd?.template).toContain('{{selectedText}}')
+        // D6: the selected source travels in the fenced block, never raw
+        const result = renderAsSent(cmdId, mockPromptVariables({ selectedText: 'Common content', userInput: 'x', diagramType: 'flowchart' }))
+        expect(result).toContain('Common content')
+        expect(getPrompt(cmdId)?.template).not.toContain('{{selectedText}}')
       })
     })
 
@@ -319,8 +322,9 @@ describe('Existing Commands - Regression Tests', () => {
       const modify = getPrompt('modify')
 
       expect(explain?.template).toContain('{{#if fileRef}}')
-      // Templates now use basename helper for displaying file path
-      expect(modify?.template).toContain('{{basename filePath}}')
+      // The file path travels in the fenced block (D6)
+      expect(renderAsSent('modify', mockPromptVariables({ filePath: '/p/doc.md', userInput: 'x' }))).toContain('File: /p/doc.md')
+      expect(modify?.template).toContain('{{#if fileRef}}')
     })
   })
 })

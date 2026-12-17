@@ -10,11 +10,13 @@
  * menu keys act on them, and classifies a press-and-release by the overlay
  * core's one rule (`overlayCore/gesture` `selectModeClick`):
  *
- * - a drag selects and opens nothing;
- * - a click on the selected words opens the menu for them – the guards keep
- *   that press's default, so the words stay selected (`input.ts`);
- * - a click off them clears them and outlines the element, nothing opens;
- * - a click with nothing selected opens the menu for the element.
+ * - a drag selects and opens nothing; the "…" bubble goes after the last word;
+ * - a click on the selected words changes nothing – the guards keep that
+ *   press's default, so the words stay selected (`input.ts`); the bubble, or
+ *   Enter, opens the menu for them (#530 D4, 2026-12-17);
+ * - a click off them clears them and selects the element, nothing opens;
+ * - a click with nothing selected selects the element (outline and bubble);
+ *   nothing opens until the bubble or Enter asks for the menu.
  *
  * It never changes the page's selection itself.
  */
@@ -29,9 +31,12 @@ export function selectionEnd(win: Window): Point | null {
   return last === undefined ? null : { x: Math.round(last.left), y: Math.round(last.bottom) }
 }
 
-/** The selection's last line box now, or `null` with nothing selected: Select mode's bubble sits after it. */
-export function lastSelectionLine(win: Window): DOMRect | null {
-  return linesOf(win).at(-1) ?? null
+/**
+ * The selection's last line box that shows in `viewport`, or `null` with nothing selected in view: Select mode's
+ * bubble sits after it, so words that run past the view keep a bubble the pointer can reach (#530).
+ */
+export function lastSelectionLine(win: Window, viewport: Viewport): DOMRect | null {
+  return lastLineInView(linesOf(win), viewOf(viewport))
 }
 
 /** The selection's line boxes now. */

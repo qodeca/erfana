@@ -108,6 +108,8 @@ Selection rules, the same in both previews:
 
 *Owner decision (2026-11-01):* the `{kind}` forms use the plain kind word in both previews, with no "this": "New comment on section", "New comment on paragraph", "Comment on section", "Comment on paragraph". Tab moves at the same level in both previews, among siblings, and Alt+Up and Alt+Down change level. A row in the differences table may also read "To be removed by plan step N" or "Under test, plan step 8" until that step lands; such a row is a known gap, not a *forced* difference.
 
+*Amended by #530 (owner decision D8, 2026-12-17):* in Select mode a key moves the **selection** – the outline and its "…" bubble – not only the outline. With nothing selected the first move key selects the outlined target; then Up selects the parent, Down always the first child (no way back), Left and Right (or Shift+Tab and Tab) the previous and next sibling; Alt+Up and Alt+Down stay aliases of Up and Down for one release. At an end nothing changes and the end sentence is said. Enter, Shift+F10 or the Menu key opens the Select menu for the selection with one press, a click inside the selected target selects the target clicked, and hover moves only the outline. The same rule holds in the built-in browser (spec 025, 025-FR-027).
+
 **Priority:** Must
 
 **Acceptance Criteria:**

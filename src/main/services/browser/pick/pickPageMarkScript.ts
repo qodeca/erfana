@@ -130,9 +130,18 @@ export const PAGE_MARK_RUNTIME = `(() => {
   }
   const rectOf = () => {
     if (!s.words) return s.target.isConnected ? s.target.getBoundingClientRect() : null
+    // The words' last line that shows: selected words that run past the viewport keep a bubble in view (#530).
     const list = s.target.getClientRects()
-    for (let i = list.length - 1; i >= 0; i -= 1) if (list[i].width > 0 && list[i].height > 0) return list[i]
-    return null
+    const se = document.scrollingElement || document.documentElement
+    const vw = se.clientWidth, vh = se.clientHeight
+    let last = null
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      const r = list[i]
+      if (!(r.width > 0 && r.height > 0)) continue
+      if (r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh) return r
+      if (!last) last = r
+    }
+    return last
   }
   const fits = (l, t, size, vw, vh) => l >= 0 && t >= 0 && l + size <= vw && t + size <= vh
   const place = (r, vw, vh, size, gap) => {

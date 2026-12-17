@@ -12,18 +12,19 @@ Leave a comment on part of an HTML page or a Markdown document, then ask an agen
 ## Comment on a part of the document
 
 1. Select **Select mode** in the preview toolbar, or press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>. (<kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> still works for one more release.)
-2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any element of an HTML page. You can also move the outline with the arrow keys – <kbd>↑</kbd> and <kbd>↓</kbd> to the parent and back, <kbd>←</kbd> and <kbd>→</kbd> to the siblings – and press <kbd>Enter</kbd>. The **Select menu** opens.
-3. Choose **Add comment**. A dialog opens in the middle of the window, with a box that shows the part, its line and the file. The first time, enter your name in **Before your first comment** and select **Continue**.
-4. Type the comment and select **Comment**, or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. A comment icon marks the part you commented on.
+2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any element of an HTML page. The part keeps its outline and gets a small **…** button at one corner. A click inside the selected part selects the part you clicked. You can also use the arrow keys: the first one selects the outlined part, and each later one moves the selection – <kbd>↑</kbd> to the part around it, <kbd>↓</kbd> to the first part inside, <kbd>←</kbd> and <kbd>→</kbd> to the parts beside it.
+3. Select **…**, or press <kbd>Enter</kbd>. The **Select menu** opens.
+4. Choose **Add comment**. A dialog opens in the middle of the window, with a box that shows the part, its line and the file. The first time, enter your name in **Before your first comment** and select **Continue**.
+5. Type the comment and select **Comment**, or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. A comment icon marks the part you commented on.
 
-The same menu holds the prompt actions **Explain**, **Ask**, **Change** and **Prompt**, which send the part to the agent in the terminal you used last. In Select mode, selecting words that already have a comment opens the menu too, with **Open thread** first. **Add comment** is greyed out on a part that can't take a comment, such as the Markdown frontmatter or an element a script added to an HTML page.
+The same menu holds the prompt actions **Explain**, **Ask**, **Change** and **Prompt**, which send the part to the agent in the terminal you used last. In Select mode, words that already have a comment can be selected too: their **…** button opens the menu with **Open thread** first. The part stays selected after you send, so the next action takes one click on **…**. <kbd>Esc</kbd> closes the menu, then clears the selection, then leaves Select mode. **Add comment** is greyed out on a part that can't take a comment, such as the Markdown frontmatter or an element a script added to an HTML page.
 
-Outside Select mode a right-click in a preview offers only **Copy** and **Select all**: comments start from Select mode.
+In Select mode a right-click does nothing. Outside it, a right-click in a preview offers only **Copy** and **Select all**: comments start from Select mode.
 
 ## Comment on selected words
 
 1. Turn on Select mode and drag across some words in the preview. Dragging selects the words and opens nothing.
-2. Select a point inside the highlighted words. The **Select menu** opens for the words; choose **Add comment**.
+2. Select the **…** button just after the last selected word. The **Select menu** opens for the words; choose **Add comment**.
 3. Type the comment and select **Comment**. The words are underlined in the preview.
 
 To comment on fewer words, select them in **Comment on specific words** in the comment window. To comment on the whole part instead, choose **Comment on the whole paragraph** (the item names the part). If the selected words are not in the file as written – for example, a script on the page added them – Erfana saves the comment on the whole part and says so.

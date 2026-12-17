@@ -106,3 +106,50 @@ describe('select, then act (owner decisions 2026-12-16)', () => {
     expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'exit' }))
   })
 })
+
+describe('where the bubble goes (#530)', () => {
+  const realRects = Range.prototype.getClientRects
+  afterEach(() => {
+    Range.prototype.getClientRects = realRects
+    window.getSelection()?.removeAllRanges()
+  })
+
+  it('M33: a comment pin at the selected element\'s top-right corner keeps its clicks – the bubble takes the next corner', () => {
+    h.state({ mode: true, showIcons: true, icons: [{ key: 'p1', token: token(2), count: 1, status: 'open' }] })
+    clickPage('cta', 120, 110)
+    h.controller.renderNow()
+    const pin = (h.root() as ShadowRoot).querySelector('.erf-hpc-pin') as HTMLElement
+    expect(pin).not.toBeNull()
+    const drawn = bubble()
+    expect(shown(drawn)).toBe(true)
+    // Bottom-right, one gap outside: the top-right spot is the pin's.
+    expect(px(drawn.style.left)).toBe(180 + GAP)
+    expect(px(drawn.style.top)).toBe(130 + GAP)
+    const [bl, bt, pl, pt] = [px(drawn.style.left), px(drawn.style.top), px(pin.style.left), px(pin.style.top)]
+    const apart = bl >= pl + SIZE || pl >= bl + SIZE || bt >= pt + SIZE || pt >= bt + SIZE
+    expect(apart).toBe(true)
+  })
+
+  it('selected words that end below the view keep their bubble: after their last line that shows', () => {
+    const viewHeight = window.innerHeight
+    const lines = [
+      { left: 10, top: viewHeight - 60, width: 300, height: 20 },
+      { left: 10, top: viewHeight - 40, width: 300, height: 20 },
+      { left: 10, top: viewHeight + 200, width: 120, height: 20 }
+    ]
+    Range.prototype.getClientRects = function getClientRects() {
+      return lines.map(l => ({ ...l, right: l.left + l.width, bottom: l.top + l.height, x: l.left, y: l.top, toJSON: () => ({}) })) as unknown as DOMRectList
+    }
+    h.state({ mode: false })
+    const range = document.createRange()
+    range.selectNodeContents(byId('para'))
+    window.getSelection()!.addRange(range)
+    h.state({ mode: true })
+    h.controller.renderNow()
+    const drawn = bubble()
+    expect(shown(drawn)).toBe(true)
+    expect(px(drawn.style.left)).toBe(310 + GAP)
+    expect(px(drawn.style.top)).toBe(viewHeight - 40 + (20 - SIZE) / 2)
+  })
+})
+

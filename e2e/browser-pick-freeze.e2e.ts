@@ -69,7 +69,8 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     // The item's neighbour, read while the page runs: the click below lands on it.
     const billing = await flow.rect('#item-billing')
     const pageWidth = await flow.eval<number>('innerWidth')
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
     await flow.waitForFrozen(true)
@@ -107,7 +108,8 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     await flow.waitForPageFocus()
     await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await flow.waitForFrozen(true)
     await flow.chooseAction('Ask')
@@ -279,9 +281,12 @@ test.describe('the capture is taken at the pick', () => {
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.hover('#changing', 'div#changing ')
+    // The first arrow selects the child (owner decision 2026-12-17); Up then moves the selection to its parent.
+    await flow.selectByArrow()
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^section#changing-parent /)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^section#changing-parent, /)
     // Up in the open menu moves between its items; the capture stays the parent.
@@ -299,14 +304,17 @@ test.describe('the capture is taken at the pick', () => {
     const left = [1, 2].map((d) => png.at((box.x * dpr) - d, (box.y + box.height / 2) * dpr))
     expect(left.some((c) => near(c, ACCENT, 30)), `outline on the parent: ${JSON.stringify(left)}`).toBe(true)
 
-    // Up, Up, Down, Up as fast as they can be pressed before the confirm: body is where the last press leaves the outline.
-    // Select mode stays on after the send (#509): the next pick needs no second click on the toggle.
+    // Select mode stays on after the send (#509), and so does the selection – the parent section (owner decisions
+    // 2026-12-16). A hover never moves the selection (owner decision 2026-12-17), so the arrows walk on from the
+    // section: Up, Up, Down as fast as they can be pressed before the confirm – body, html, then html's first drawn
+    // child, body – and they are taken one at a time.
     await flow.waitForActive(true)
     await flow.waitForPageFocus()
     await flow.hover('#changing', 'div#changing ')
-    for (const key of ['Up', 'Up', 'Down', 'Up']) await flow.key(key)
+    for (const key of ['Up', 'Up', 'Down']) await flow.key(key)
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^body /)
-    await flow.key('Return')
+    // Enter after a move opens the menu for the selection with one press.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^body, /)
     before = await contextFiles(testProject.path)
@@ -328,9 +336,12 @@ test.describe('the capture is taken at the pick', () => {
     await flow.waitForActive(true)
     const snapshot = await flow.rect('#changing-parent')
     await flow.hover('#changing', 'div#changing ')
+    // The first arrow selects the child (owner decision 2026-12-17); Up then moves the selection to its parent.
+    await flow.selectByArrow()
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^section#changing-parent /)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toHaveAccessibleName(/^section#changing-parent, /, { timeout: WAIT_MS })
     // The page is frozen under the menu (ADR 0008, amended 2026-12-13): the move waits in it and lands once it resumes.
     await flow.waitForFrozen(true)
@@ -348,7 +359,7 @@ test.describe('the capture is taken at the pick', () => {
     expect(atSnapshot.some((c) => near(c, ACCENT, 30)), `outline at the snapshot box: ${JSON.stringify(atSnapshot)}`).toBe(true)
   })
 
-  test('a strip prompt shifts the page under a resting pointer: a click after the click guard confirms the element under the pointer at the click', async ({
+  test('a strip prompt shifts the page under a resting pointer: a click after the click guard selects the element under the pointer at the click, and its bubble opens the menu for it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -369,7 +380,9 @@ test.describe('the capture is taken at the pick', () => {
     )
     await flow.passClickWindows()
     await flow.click(point.x, point.y)
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    // Owner decisions 2026-12-16: the click selects; the "…" bubble of what it selected opens the menu.
+    await expect.poll(async () => ((await flow.highlightLabel()) ?? '').split(' ')[0], { timeout: WAIT_MS }).toBe(now)
+    await flow.ui.openBubble((await flow.highlightBox())!)
     await expect(flow.actions).toHaveAccessibleName(new RegExp(`^${now.replace(/[.#]/g, '\\$&')}, `))
   })
 

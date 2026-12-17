@@ -91,6 +91,24 @@ const click = (target: Element, init: MouseEventInit = {}): void =>
 const key = (init: KeyboardEventInit): void =>
   dispatchTrusted(document.body, new KeyboardEvent('keydown', { bubbles: true, cancelable: true, composed: true, ...init }))
 
+/** The overlay host: the one `<div>` the preload adds under `<html>`. */
+const overlayHost = (): HTMLElement => [...document.documentElement.children].find(el => el.localName === 'div') as HTMLElement
+
+/**
+ * Click the "…" bubble once the overlay has drawn it: #530 (owner decisions 2026-12-16) a click only selects, and
+ * the bubble is what asks main for the Select menu – the `menu` pick this pin must see.
+ */
+async function clickBubble(): Promise<void> {
+  let at: { clientX: number; clientY: number } | null = null
+  await vi.waitFor(() => {
+    const bubble = doubles.shadowRoots.at(-1)?.querySelector<HTMLElement>('.erf-hpc-bubble')
+    if (bubble === null || bubble === undefined || bubble.classList.contains('erf-hpc-hidden')) throw new Error('no bubble drawn yet')
+    at = { clientX: Number.parseFloat(bubble.style.left) + 2, clientY: Number.parseFloat(bubble.style.top) + 2 }
+  })
+  if (at === null) throw new Error('no bubble drawn')
+  click(overlayHost(), at)
+}
+
 /** Wait until `channel` has carried a message matching `match`. */
 async function sentOn(channel: string, match: (payload: Record<string, unknown>) => boolean = () => true): Promise<void> {
   await vi.waitFor(() => {
@@ -131,19 +149,31 @@ beforeAll(async () => {
 
   // Comment mode with one pin on the button: every pick kind and the anchors report.
   fromMain({ mode: true, commentable: true, showIcons: true, icons: [{ key: 'pin-1', token: 'aaaaaaaaaaac', count: 1, status: 'open' }] })
+  // #530: a click selects the <p>; its bubble opens the Select menu (a pointer `menu` pick).
   click(para)
-  // Hover the script-built element first, so the click picks it rather than the held <p>.
+  await clickBubble()
+  await sentOn('preview-page:commentPick', p => p.kind === 'menu' && p.via === 'pointer')
+  // Hover the script-built element first, so the click selects it rather than the held <p>; its bubble's pick carries
+  // `runtime`. The selected <p> holds the outline while the pointer stays inside it, so the pointer leaves it first.
+  dispatchTrusted(document.body, new MouseEvent('pointermove', { bubbles: true, composed: true, clientX: 300, clientY: 200 }))
   dispatchTrusted(document.body, new MouseEvent('pointermove', { bubbles: true, composed: true, clientX: 5, clientY: 5 }))
   click(built, { clientX: 5, clientY: 5 })
+  await clickBubble()
+  await sentOn('preview-page:commentPick', p => p.kind === 'menu' && p.runtime !== undefined)
+  // A right-click does nothing in Select mode (#530); driven still, so anything it sent would show here.
   dispatchTrusted(para, new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2 }))
-  const host = [...document.documentElement.children].find(el => el.localName === 'div') as HTMLElement
   // The pin sits above the button's top-right corner (182, 74, 24 × 24), as in input.test.ts J-013.
-  click(host, { clientX: 190, clientY: 80 })
-  // The pin pick holds the button: Alt+↑ steps to its parent (a `step`), Enter opens it (a keyboard pick).
+  click(overlayHost(), { clientX: 190, clientY: 80 })
+  // The pin pick holds the button: Alt+↑ steps to its parent (a `step`); Enter selects it, Enter again opens it (a keyboard pick).
   key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
   key({ key: 'Enter', code: 'Enter' })
+  key({ key: 'Enter', code: 'Enter' })
   await sentOn('preview-page:commentPick', p => p.kind === 'step')
+  await sentOn('preview-page:commentPick', p => p.kind === 'menu' && p.via === 'keyboard')
+  // #530 Esc order: the first Esc clears the selection, the second leaves the mode (an `exit`).
   key({ key: 'Escape', code: 'Escape' })
+  key({ key: 'Escape', code: 'Escape' })
+  await sentOn('preview-page:commentPick', p => p.kind === 'exit')
   await sentOn('preview-page:commentAnchors')
 
   // Mode off: a link the page cancels (a `cancelled` note), one it does not (a report), and a CSP refusal.

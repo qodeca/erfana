@@ -10,57 +10,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../shared/comments/overlayCore/actionBubble'
-import { BrowserMouseRouter, type RoutedMouseInput } from '../input/browserMouseRouter'
-import { pickHarness, settle, type PickHarness } from './__test-helpers__/pickHarness'
-import { OutlineBand, type BandStrip } from './pickBand'
+import { settle, type PickHarness } from './__test-helpers__/pickHarness'
+import { BUTTON_BUBBLE as BUBBLE, click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
 import { BUBBLE_INK } from './pickOutlineColours'
 
-/** On `button#save` (20–120, 20–50) but outside `span#label` (30–70, 25–45). */
-const ON_BUTTON = { x: 25, y: 22 }
-/** The button's top-right corner would clip above the view, so its bubble sits outside the bottom-right one. */
-const BUBBLE = { x: 124, y: 54, width: ACTION_BUBBLE_SIZE_PX, height: ACTION_BUBBLE_SIZE_PX }
 const ON_BUBBLE = { x: 130, y: 60 }
-
-interface Rig {
-  readonly h: PickHarness
-  readonly band: OutlineBand
-  readonly draws: BandStrip[][]
-  readonly prevented: string[]
-}
-
-function rig(): Rig {
-  const draws: BandStrip[][] = []
-  const surface = { draw: vi.fn((_bounds: unknown, strips: readonly BandStrip[]) => void draws.push([...strips])), hide: vi.fn(), destroy: vi.fn() }
-  const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
-  const h = pickHarness({ band })
-  const prevented: string[] = []
-  const router = new BrowserMouseRouter({
-    state: () => h.state(),
-    dispatch: (event) => h.routing.dispatch(event),
-    now: () => h.clock.now(),
-    doubleClickMs: 500,
-    focusPage: () => undefined,
-    selection: () => h.pick.selection,
-    clickPoint: () => h.pick.pointers,
-    selected: () => h.pick.selected
-  })
-  // Ahead of the pick's own listener, as in a tab: the router decides before the pick records the event.
-  h.contents.prependListener('before-mouse-event', (_event: unknown, mouse: RoutedMouseInput) =>
-    router.handle({ preventDefault: () => void prevented.push(`${mouse.type}:${mouse.button ?? ''}`) }, mouse)
-  )
-  return { h, band, draws, prevented }
-}
-
-async function selectModeOn(h: PickHarness): Promise<void> {
-  h.routing.dispatch({ type: 'pickButton' })
-  await settle()
-}
-
-async function click(h: PickHarness, at: { x: number; y: number }, button = 'left'): Promise<void> {
-  h.contents.mouse('mouseDown', at.x, at.y, button)
-  h.contents.mouse('mouseUp', at.x, at.y, button)
-  await settle()
-}
 
 const kinds = (h: PickHarness): string[] => h.events.map((e) => e.kind)
 
@@ -119,6 +73,25 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     await click(r.h, ON_BUTTON)
     expect(r.h.pick.selected.target).toBe(selected)
     expect(kinds(r.h)).not.toContain('capturing')
+  })
+
+  // #530 cleanup: a click selects what is under the pointer – a child inside the selected element is another element.
+  it('a click on a child of the selected element selects the child; again, nothing changes; Up then moves the selection to the parent', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+    r.h.contents.mouse('mouseMove', ON_LABEL.x, ON_LABEL.y)
+    await settle()
+    await click(r.h, ON_LABEL)
+    const child = r.h.pick.selected.target
+    expect(child?.node.backendNodeId).toBe(5)
+    await click(r.h, ON_LABEL)
+    expect(r.h.pick.selected.target).toBe(child)
+    expect(kinds(r.h)).not.toContain('capturing')
+    r.h.pick.refine('parent')
+    await settle()
+    expect(r.h.pick.highlight.record?.label).toMatch(/^button#save /)
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+    expect(r.band.bubble).toEqual(BUBBLE)
   })
 
   it('over the bubble nothing is hit-tested, so the element under it never takes the outline', async () => {

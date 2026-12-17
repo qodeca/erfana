@@ -316,13 +316,17 @@ describe('Template Registry', () => {
       const prompt = getPrompt('prompt')
 
       expect(prompt?.template).toContain('{{userInput}}')
-      expect(prompt?.template).toContain('{{selectedText}}')
+      // D6: the selected source reaches the prompt only inside the fenced block
+      expect(prompt?.template).toContain('{{markdownPreviewCapture}}')
+      expect(prompt?.template).not.toContain('{{selectedText}}')
     })
 
     it('should have "Explain" template with specific instructions', () => {
       const prompt = getPrompt('explain')
 
-      expect(prompt?.template).toContain('{{selectedText}}')
+      // D6: the selected source reaches the prompt only inside the fenced block
+      expect(prompt?.template).toContain('{{markdownPreviewCapture}}')
+      expect(prompt?.template).not.toContain('{{selectedText}}')
       // Template uses XML structure with "Explain" task
       expect(prompt?.template).toContain('Explain')
       // Guardrail: must not edit the source file
@@ -332,7 +336,9 @@ describe('Template Registry', () => {
     it('should have "editor-explain" template with guardrail instructions', () => {
       const prompt = getPrompt('editor-explain')
 
-      expect(prompt?.template).toContain('{{selectedText}}')
+      // The selected text arrives only inside the fenced block (SEC-2)
+      expect(prompt?.template).toContain('{{editorCapture}}')
+      expect(prompt?.template).not.toContain('{{selectedText}}')
       expect(prompt?.template).toContain('Explain')
       // Guardrail: must not edit the source file
       expect(prompt?.template).toContain('Do NOT edit')
@@ -342,8 +348,11 @@ describe('Template Registry', () => {
       const contextMenuPrompts = getPromptsForArea('markdown-preview', 'context-menu')
 
       contextMenuPrompts.forEach((prompt) => {
-        // All context menu prompts should handle file references
-        expect(prompt.template).toContain('{{selectedText}}')
+        // All context menu prompts carry the @file:lines reference and the fenced block (D6)
+        expect(prompt.template).toContain('{{fileRef}}')
+        expect(prompt.template).toContain('{{markdownPreviewCapture}}')
+        expect(prompt.template).not.toContain('{{selectedText}}')
+        expect(prompt.markdownPreviewCapture).toBe(true)
       })
     })
 
@@ -384,7 +393,7 @@ describe('Template Registry', () => {
       const prompt = getPrompt('visualize')
 
       expect(prompt?.template).toContain('{{diagramType}}')
-      expect(prompt?.template).toContain('{{selectedText}}')
+      expect(prompt?.template).toContain('{{markdownPreviewCapture}}')
       expect(prompt?.template).toContain('{{userInput}}')
     })
   })

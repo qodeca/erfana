@@ -22,15 +22,23 @@ import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/Brows
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { CONTEXT_BOX_TEST_ID } from '../../src/renderer/src/components/Dialog/dialogTestIds'
 import type { BrowserPanelUi } from './browser-tab-ui.page'
-import { PickDriver, PICK_WAIT_MS, settleSelectMode } from './browser-pick.page'
+import { PickDriver, PICK_WAIT_MS, settleSelectMode, type Box } from './browser-pick.page'
 import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
 import { browserHook, testHook } from './browser-page.page'
+import { PickBubble, type PageView, type ViewPoint } from './browser-pick-bubble.page'
+
+export type { ViewPoint } from './browser-pick-bubble.page'
 
 export class BrowserPickUi {
+  /** The "…" bubble (owner decisions 2026-12-16): looked for in the page's painted pixels, or on Erfana's outline surface. */
+  private readonly bubble: PickBubble
+
   constructor(
     readonly panel: BrowserPanelUi,
     private readonly app: ElectronApplication
-  ) {}
+  ) {
+    this.bubble = new PickBubble(panel, app)
+  }
 
   get row(): Locator {
     return this.panel.root.getByTestId(BROWSER_TEST_IDS.PICK_ROW)
@@ -302,18 +310,12 @@ export class BrowserPickUi {
     await this.passClickWindows()
     const tabId = await this.panel.tabId()
     const at = await browserHook<{ x: number; y: number }>(this.app, 'toView', tabId, x, y)
-    const contentsId = (await this.panel.hookTab()).webContentsId
-    await this.app.evaluate(
-      ({ webContents }, [id, point]) => {
-        const contents = webContents.fromId(id)
-        if (contents === undefined || contents === null) throw new Error('The page is gone')
-        const p = { x: Math.round(point.x), y: Math.round(point.y) }
-        contents.sendInputEvent({ type: 'mouseMove', ...p })
-        contents.sendInputEvent({ type: 'mouseDown', ...p, button: 'left', clickCount: 1 })
-        contents.sendInputEvent({ type: 'mouseUp', ...p, button: 'left', clickCount: 1 })
-      },
-      [contentsId, at] as const
-    )
+    const p = { x: Math.round(at.x), y: Math.round(at.y) }
+    await this.pageInput([
+      { type: 'mouseMove', ...p },
+      { type: 'mouseDown', ...p, button: 'left', clickCount: 1 },
+      { type: 'mouseUp', ...p, button: 'left', clickCount: 1 }
+    ])
   }
 
   /**
@@ -324,7 +326,10 @@ export class BrowserPickUi {
    */
   async clickInWindow(target: Locator): Promise<void> {
     if (this.menuInLayer && (await new MenuLayerPage(this.app).state()).menuOpen) {
-      await this.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.focus())
+      await this.app.evaluate(async ({ BrowserWindow }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        BrowserWindow.getAllWindows()[0].webContents.focus()
+      })
     }
     await target.click()
   }
@@ -388,21 +393,108 @@ export class BrowserPickUi {
   }
 
   /**
-   * With pick mode on and the page settled under the violet label's row
-   * ({@link settle}), hover `selector` (its box read again on each try, so a
-   * layout shift cannot leave the pointer on a neighbour), press Return in the
-   * page, and wait for the panel. The label row's arrival moved the page under
-   * the pointer, and a confirm inside that click guard is dropped as "the page
-   * moved" (025-FR-047, S-29): main's clock is stepped past it first
-   * ({@link passClickWindows}), as `browser-send.e2e.ts` does.
+   * With Select mode on and the page settled under the violet label's row ({@link settle}), hover `selector` (its
+   * box read again on each try, so a layout shift cannot leave the pointer on a neighbour) and open the Select menu
+   * for it from the keyboard: Return selects the outlined element – its "…" bubble shows, no menu opens – and
+   * Return again on the selected element opens the menu (owner decisions 2026-12-16). The label row's arrival moved
+   * the page under the pointer, and a confirm inside that click guard is dropped as "the page moved" (025-FR-047,
+   * S-29): main's clock is stepped past it first ({@link passClickWindows}), as `browser-send.e2e.ts` does.
    */
   async confirm(selector: string, labelPrefix: string): Promise<void> {
     const driver = await this.driver()
     await expect.poll(async () => (await driver.state()).active, { timeout: PICK_WAIT_MS }).toBe(true)
     await this.settle()
-    await driver.hoverSelector(selector, labelPrefix)
+    const shown = await driver.hoverSelector(selector, labelPrefix)
     await this.passClickWindows()
-    await driver.key('Return')
+    await this.selectAndOpenByKey(shown.box, () => driver.key('Return'))
+  }
+
+  /**
+   * Open the Select menu for the outlined element by key: `press` (Return, or Ctrl/Cmd+E) selects it, the test waits
+   * until its "…" bubble is drawn – main has selected it – and the same key again on the selected element opens the
+   * menu (owner decisions 2026-12-16).
+   *
+   * @param outlined - The outlined element's top-level box (page CSS px), as the `pick` hook's highlight gives it
+   */
+  async selectAndOpenByKey(outlined: Box | null, press: () => Promise<void>): Promise<void> {
+    expect(outlined, 'an element is outlined').not.toBeNull()
+    // Already selected (the selection stays after a send): the key opens the menu at once.
+    if ((await this.readBubble(outlined!)) !== null) {
+      await press()
+      await this.waitForMenu()
+      return
+    }
+    await this.selectByKey(outlined, press)
+    await press()
     await this.waitForMenu()
+  }
+
+  /**
+   * Select the outlined element by key – `press` (Return, Ctrl/Cmd+E) on an element not yet selected – and wait until
+   * its "…" bubble is drawn, then step main's clock past the key windows, so the next confirm key counts.
+   */
+  async selectByKey(outlined: Box | null, press: () => Promise<void>): Promise<void> {
+    expect(outlined, 'an element is outlined').not.toBeNull()
+    // Read while the page still runs: the select holds it (owner decision D9), and the bubble is then looked for with this.
+    await this.pageView()
+    await press()
+    await this.waitForBubble(outlined!)
+    await this.passClickWindows()
+  }
+
+  /** Wait until the "…" bubble of the element selected at `selected` (top-level box, page CSS px) is drawn; its centre in the page view's DIP. */
+  waitForBubble(selected: Box, words = false): Promise<ViewPoint> {
+    return this.bubble.wait(selected, words)
+  }
+
+  /** One read of {@link waitForBubble}: the bubble's centre (page view DIP) when it is drawn now, else null. */
+  readBubble(selected: Box, words = false): Promise<ViewPoint | null> {
+    return this.bubble.read(selected, words)
+  }
+
+  /** Wait until the "…" bubble of the element that was selected at `selected` is no longer drawn (Esc cleared it, say). */
+  waitForNoBubble(selected: Box): Promise<void> {
+    return this.bubble.waitForNone(selected)
+  }
+
+  /** The page's viewport in CSS px ({@link PickBubble.pageView}): read while the page runs, remembered for a held page. */
+  pageView(): Promise<PageView> {
+    return this.bubble.pageView()
+  }
+
+  /**
+   * Click the "…" bubble of the element selected at `selected` (top-level box, page CSS px) once it is drawn, and
+   * wait for the Select menu it opens. The click that selected is not the first half of a double click with this one
+   * (025-FR-049): main's clock is stepped past that window first.
+   */
+  async openBubble(selected: Box, words = false): Promise<ViewPoint> {
+    const at = await this.waitForBubble(selected, words)
+    await this.passClickWindows()
+    await this.pageInput([
+      { type: 'mouseMove', x: at.x, y: at.y },
+      { type: 'mouseDown', x: at.x, y: at.y, button: 'left', clickCount: 1 },
+      { type: 'mouseUp', x: at.x, y: at.y, button: 'left', clickCount: 1 }
+    ])
+    await this.waitForMenu()
+    return at
+  }
+
+  /** The page's selected words' last line (page CSS px, top document), where their "…" bubble goes; null with nothing selected. */
+  selectedWordsLastLine(): Promise<Box | null> {
+    return this.bubble.wordsLastLine()
+  }
+
+  /** Raw input events to the page's `webContents` (page view DIP), in order. */
+  async pageInput(events: ReadonlyArray<Record<string, unknown> & { type: string }>): Promise<void> {
+    const contentsId = (await this.panel.hookTab()).webContentsId
+    await this.app.evaluate(
+      async ({ webContents }, [id, list]) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        const contents = webContents.fromId(id)
+        if (contents === undefined || contents === null) throw new Error('The page is gone')
+        for (const e of list) contents.sendInputEvent(e as unknown as Parameters<typeof contents.sendInputEvent>[0])
+      },
+      [contentsId, events] as const
+    )
   }
 }

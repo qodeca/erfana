@@ -53,6 +53,38 @@ describe('placeActionBubble (owner decisions 2026-12-16)', () => {
     }
   })
 
+  it('a comment icon at the top-right corner is in the way: the bubble takes the bottom-right corner (#530 M33)', () => {
+    const target = { left: 100, top: 100, width: 200, height: 50 }
+    const icon = { left: 302, top: 74, width: 24, height: 24 }
+    expect(placeActionBubble(target, VIEW, SIZE, GAP, [icon])).toEqual({ left: 300 + GAP, top: 150 + GAP, corner: 'bottom-right' })
+  })
+
+  it('never covers a box to avoid while any spot is free of it, for an icon at every spot of the order', () => {
+    const target = { left: 100, top: 100, width: 200, height: 50 }
+    for (const iconLeft of [70, 100, 276, 300, 304]) {
+      for (const iconTop of [70, 72, 150, 154]) {
+        const icon = { left: iconLeft, top: iconTop, width: 24, height: 24 }
+        const at = placeActionBubble(target, VIEW, SIZE, GAP, [icon])
+        expect(overlapsTarget(at, icon), `${iconLeft},${iconTop}`).toBe(false)
+        expect(inside(at)).toBe(true)
+      }
+    }
+  })
+
+  it('a target that fills the view with an icon in its top-right: inside another corner, off the icon', () => {
+    const target = { left: -10, top: -500, width: 900, height: 2000 }
+    const icon = { left: 772, top: 4, width: 24, height: 24 }
+    const at = placeActionBubble(target, VIEW, SIZE, GAP, [icon])
+    expect(inside(at)).toBe(true)
+    expect(overlapsTarget(at, icon)).toBe(false)
+    expect(at.corner).toBe('bottom-right')
+  })
+
+  it('every spot covered: it goes where it would with nothing in the way', () => {
+    const target = { left: 100, top: 100, width: 200, height: 50 }
+    expect(placeActionBubble(target, VIEW, SIZE, GAP, [VIEW])).toEqual(placeActionBubble(target, VIEW))
+  })
+
   it('works in a view that does not start at 0, 0', () => {
     const view = { left: 200, top: 100, width: 400, height: 300 }
     const at = placeActionBubble({ left: 200, top: 100, width: 400, height: 40 }, view)
@@ -74,5 +106,18 @@ describe('placeActionBubbleAfter (selected words)', () => {
   it('stays inside the view at its bottom-right corner', () => {
     const line = { left: 100, top: 590, width: 700, height: 20 }
     expect(inside(placeActionBubbleAfter(line, VIEW))).toBe(true)
+  })
+
+  it('an icon just after the line: the bubble goes below the line end; with that covered too, above it', () => {
+    const line = { left: 100, top: 200, width: 150, height: 20 }
+    const icon = { left: 250, top: 190, width: 24, height: 24 }
+    expect(placeActionBubbleAfter(line, VIEW, SIZE, GAP, [icon])).toEqual({ left: 250 - SIZE, top: 220 + GAP, corner: 'bottom-right' })
+    const both = [icon, { left: 220, top: 222, width: 24, height: 24 }]
+    expect(placeActionBubbleAfter(line, VIEW, SIZE, GAP, both)).toEqual({ left: 250 - SIZE, top: 200 - GAP - SIZE, corner: 'bottom-right' })
+  })
+
+  it('with nothing to avoid it never goes above the line', () => {
+    const line = { left: 100, top: 590, width: 700, height: 20 }
+    expect(placeActionBubbleAfter(line, VIEW).top).toBeGreaterThan(line.top - SIZE)
   })
 })

@@ -56,6 +56,7 @@ export function hostPointerOptions(parts: HostPointerParts): HostPointerKeysOpti
     markAt: (x, y) => commentMarkAt(markOwner, x, y),
     onOpenMark: (threadKey, at) => openThreads([threadKey], at),
     selectionRect: () => selection.read()?.rect ?? null,
+    selectionLines: () => selection.read()?.lines ?? [],
     selectionTarget: () => selection.readInView()?.target ?? null,
     onSelectionAt: (x, y) => pointerOnLines(selection.read()?.lines ?? [], { x, y })
   }

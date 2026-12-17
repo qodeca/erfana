@@ -217,6 +217,15 @@ describe('frames in the controller (J-017)', () => {
 
   const shields = (): number => h.root()?.querySelector('.erf-hpc-shields')?.children.length ?? 0
   const hellos = (): number => h.sent(COMMENT_HELLO_CHANNEL).length
+  /** A trusted click on the overlay inside the drawn "…" bubble (#530). */
+  const clickBubble = (): void => {
+    const bubble = h.root()?.querySelector<HTMLElement>('.erf-hpc-bubble')
+    if (bubble === null || bubble === undefined || bubble.classList.contains('erf-hpc-hidden')) throw new Error('no bubble drawn')
+    const at = { x: Number.parseFloat(bubble.style.left) + 2, y: Number.parseFloat(bubble.style.top) + 2, button: 0 }
+    userMouse(h.host() as HTMLElement, 'mousedown', at)
+    userMouse(h.host() as HTMLElement, 'mouseup', at)
+    userMouse(h.host() as HTMLElement, 'click', at)
+  }
   const childFrames = [
     { key: 'k-mine', commentable: true },
     { key: 'k-theirs', commentable: false }
@@ -226,7 +235,11 @@ describe('frames in the controller (J-017)', () => {
     exposeFrames([byId('mine') as HTMLIFrameElement, byId('theirs') as HTMLIFrameElement])
     h.state({ mode: true, childFrames })
     expect(shields()).toBe(1)
+    // #530: a click on the shield selects the <iframe> itself – nothing goes to main; its "…" bubble opens the menu.
     userMouse(h.host() as HTMLElement, 'click', { x: 10, y: 310, button: 0 })
+    expect(h.sent('preview-page:commentPick')).toEqual([])
+    h.controller.renderNow()
+    clickBubble()
     expect(h.sent('preview-page:commentPick')).toEqual([expect.objectContaining({ kind: 'menu', token: token(2) })])
     h.state({ mode: false, childFrames })
     expect(shields()).toBe(0)

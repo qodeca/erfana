@@ -17,7 +17,7 @@ import { commentDrafts } from '../../../stores/usePreviewCommentStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
 import { carriedDrafts } from '../../Comments/commentCarriedDrafts'
-import { FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, selectMenuOn, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'We ship the beta.', '', '- Run the load test.', '- two', '', 'Closing words.', ''].join('\n')
 const ON_ITEM: ThreadPlacement = { threadKey: 't1', line: 6, tag: 'li' }
@@ -114,11 +114,11 @@ describe('Markdown Preview comments – the thread window', () => {
       expect(api.openDraft).not.toHaveBeenCalled()
     })
 
-    it('I-4 #509 D17: a Select-mode click on a commented block opens the Select menu, whose Add comment is the new thread, with no mouse', async () => {
+    it('I-4 #509 D17: a Select-mode click on a commented block selects it, its bubble opens the Select menu, whose Add comment is the new thread, with no mouse', async () => {
       const user = userEvent.setup()
       await ready()
       await user.click(modeTool())
-      await user.click(listItem(6))
+      await selectMenuOn(user, listItem(6))
       const add = await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD)
       // The menu, not the threads: the window opens only from Add comment.
       expect(screen.queryByTestId(TEST_IDS.COMMENT_WINDOW)).toBeNull()

@@ -12,19 +12,19 @@ inputPlaceholder: e.g., refactor to use async/await, add error handling, simplif
 order: 3
 enabled: true
 mutatesDocument: true
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}</context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>
-Replace the selected code in place with a modified version that applies: {{userInput}}
+Replace the selected text in <input> in place with a modified version that applies: {{userInput}}
 </task>
 
 <instructions>

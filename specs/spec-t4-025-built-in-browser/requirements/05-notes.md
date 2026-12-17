@@ -111,6 +111,8 @@ Owner decisions taken knowingly in the 2026-10-31 interview:
 | No feature flag or off-switch; a security issue is handled by a release within 14 days | Accepted (reconfirmed 2026-11-01) | 025-FR-040, 025-NFR-002 |
 | Full URLs in log files | Accepted (reconfirmed 2026-11-01); recorded exception to `redactUserInput` | 025-FR-042 |
 | The builder grades the precision test (an independent grader was offered and declined) | Accepted | 025-NFR-003 |
+| Interim: Select mode's selected mark (the selected element's line and "…" bubble) is one node Erfana adds to the page's document while something is selected, so a page can tell that something is selected and where, and can hide or move the mark; 025-AC-073's "nothing in the page" check fails for it | Accepted by the owner (2026-12-17, #530 D5 interim) until the browser tab moves to the Surface Embed engine with a Chromium outline change; ADR 0007 amendment 2026-12-17 | 025-FR-054, 025-NFR-001, 025-AC-073 |
+| Selecting an element freezes the page, so while something is selected its timers, animations driven by script and the wheel stop, and a same-site tab sharing its renderer process may pause too | Accepted by the owner (2026-12-17, #530 D9: "Freeze the page on the click"), so hover-only menus stay open on the way to the "…" bubble | 025-FR-028 |
 
 ---
 
@@ -170,7 +172,7 @@ The design note's Additions table (`docs/designs/browser/README.md` § Additions
 | Design row | What it adds | Where in the spec |
 |---|---|---|
 | A-6 | **← Actions** returns from the instruction dialog to the menu on the held capture | 025-FR-031, 025-FR-050, 025-AC-064 |
-| A-9 | The pick notes ("Move the mouse over the page to pick an element", "Top of the page", "Back at the element you started from") and the blocked pick on an empty tab and on Erfana's own pages ("Load a page to pick an element") | 025-FR-025, 025-FR-026, 025-FR-027, 025-AC-025 |
+| A-9 | The pick notes ("Move the mouse over the page to pick an element", "Top of the page", "Nothing inside to select", "First element at this level", "Last element at this level"; "Back at the element you started from" was dropped by owner decision D8, 2026-12-17) and the blocked pick on an empty tab and on Erfana's own pages ("Load a page to pick an element") | 025-FR-025, 025-FR-026, 025-FR-027, 025-AC-025 |
 | A-27 | An input guard of 500 ms, with a blocked look and a fresh-press rule, on **Proceed anyway** | 025-FR-021, 025-AC-021 |
 
 ## Required decisions before implementation
@@ -192,6 +194,7 @@ Whether the context-file prompt templates share the existing apply-to-document f
 
 - Several elements in one prompt (owner: not in v1, 2026-11-01).
 - Pick the last element again after a reload (owner: not in v1, 2026-11-01).
+- Draw the Select outline in the engine's own overlay layer (a Chromium change in Erfana's Electron build, driven by a new DevTools-protocol `Overlay` command), with the browser tab on the Surface Embed engine, and remove the in-page selected mark (owner decisions 2026-12-17, #530 D5 and D5 interim; ADR 0007 amendment 2026-12-17).
 - Multiple terminals: choosing another target terminal in the toolbar, a target control in the dialog and menu at narrow widths, and the 8-character name cut (owner: v1 covers one terminal session, 2026-11-05; no issue number yet; 025-FR-061, 025-AC-077).
 
 ---

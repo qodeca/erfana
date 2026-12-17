@@ -27,11 +27,15 @@ import * as path from 'path'
 import { test, expect } from './fixtures/index'
 import {
   CommentChrome,
+  bubblePoint,
+  clickBubbleAt,
   diskBytes,
   dragInPage,
+  expectPainted,
   expectPin,
   mouseAt,
   openCommentPage,
+  openWordsMenu,
   pagePng,
   pointerOut,
   pressInPage,
@@ -183,7 +187,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
   })
 
   for (const how of ['click', 'right-click'] as const) {
-    test(`#530 UAT 8, 10 in Select mode a real drag shows no Comment chip; a ${how} on the words, after the pointer moved off, opens the Selection menu; only Save writes sel`, async ({
+    test(`#530 UAT 8, 10 in Select mode a real drag shows no Comment chip; a ${how} on the words, after the pointer moved off, opens nothing – their bubble opens the Selection menu; only Save writes sel`, async ({
       windowWithTestProject,
       appWithTestProject,
       testProject
@@ -212,6 +216,11 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
       await pointerOut(app, TARGET)
       const words = { x: Math.round((from.x + to.x) / 2), y }
       expect(await mouseAt(app, words, how === 'click' ? 'left' : 'right', TARGET), 'no preview to click').toBe(true)
+      // Owner decisions 2026-12-16: a click on the selected words changes nothing and a right-click does nothing at all;
+      // the "…" bubble at their end opens the Selection menu.
+      await expectPainted(app, TARGET)
+      await expect(chrome.menu()).toHaveCount(0)
+      await openWordsMenu(app, TARGET)
       await chrome.chooseAddCommentOnSelection()
       await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
       expect(await diskBytes(file), 'nothing is written before Save').toEqual(before)
@@ -247,7 +256,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await expect(chrome.window()).toContainText('Note-SEL-d09', { timeout: PREVIEW_BUDGET_MS })
   })
 
-  test('I-22 a right-click away from selected words is about what is under the pointer', async ({ windowWithTestProject, appWithTestProject }) => {
+  test('I-22 in Select mode a right-click away from selected words does nothing; a click there selects what is under the pointer', async ({ windowWithTestProject, appWithTestProject }) => {
     const app = appWithTestProject
     const page = windowWithTestProject
     const preview = new HtmlPreviewPage(page, app)
@@ -259,13 +268,19 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await selectWords(app)
     const other = await waitForBox(app, 'other', TARGET)
     const away = { x: Math.round(other.left + 40), y: Math.round(other.top + other.height / 2) }
+    // Owner decision 2: a right-click in Select mode does nothing – no menu of any kind.
     expect(await mouseAt(app, away, 'right', TARGET), 'no preview to right-click').toBe(true)
+    await expectPainted(app, TARGET)
+    await expect(chrome.menu()).toHaveCount(0)
+    // A click there selects the paragraph under the pointer (the words go); its "…" bubble opens the menu.
+    expect(await mouseAt(app, away, 'left', TARGET), 'no preview to click').toBe(true)
+    await clickBubbleAt(app, bubblePoint(other), TARGET)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     // The element's menu, named by its kind and name as the label names it (#530 "Button “Dark mode”") – not the Selection menu.
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Paragraph “Nothing to see in this line…”')
   })
 
-  test('I-13 in comment mode a click on an underline opens the Select menu with Open thread first, which opens that one thread', async ({ windowWithTestProject, appWithTestProject }) => {
+  test('I-13 in Select mode a click on an underline selects it; its bubble opens the Select menu with Open thread first, which opens that one thread', async ({ windowWithTestProject, appWithTestProject }) => {
     const app = appWithTestProject
     const page = windowWithTestProject
     const preview = new HtmlPreviewPage(page, app)
@@ -296,7 +311,9 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await comment(far - 60, far + 60, 'Note-SEL-far', 2)
 
     expect(await mouseAt(app, { x: far, y }, 'left', TARGET), 'no preview to click').toBe(true)
-    // In Select mode a click is the Select menu (#509 D17); on commented words Open thread comes first (M33).
+    // In Select mode a click selects; the "…" bubble opens the Select menu (#509 D17; owner decisions 2026-12-16), and
+    // on commented words Open thread comes first (M33).
+    await clickBubbleAt(app, bubblePoint(await waitForBox(app, 'ship', TARGET)), TARGET)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.menu().getByRole('menuitem').first()).toHaveAttribute('data-testid', TEST_IDS.COMMENT_MENU_OPEN_THREAD)
     await chrome.chooseMenuItem(chrome.menu().getByTestId(TEST_IDS.COMMENT_MENU_OPEN_THREAD))

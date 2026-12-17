@@ -30,9 +30,9 @@ describe('selectModeCopy', () => {
     expect(selectLabelShortenings({ place: 'page', target: { name: 'div', classes: ['\u200b'] } })[0]).toBe('Select mode · div · Esc to leave')
   })
 
-  it('names the mode and words the on/off announcements exactly as #507 does', () => {
+  it('names the mode and words the on/off announcements exactly as #507 and #530 (D4: a click selects) do', () => {
     expect(SELECT_MODE_NAME).toBe('Select mode')
-    expect(ANNOUNCE_ON).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(ANNOUNCE_ON).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
     expect(ANNOUNCE_OFF).toBe('Select mode off.')
   })
 
@@ -40,6 +40,7 @@ describe('selectModeCopy', () => {
     expect(KEY_MOVE_END_TEXT).toEqual({
       topOfPage: 'Top of the page',
       backAtStart: 'Back at the element you started from',
+      noChild: 'Nothing inside to select',
       firstSibling: 'First element at this level',
       lastSibling: 'Last element at this level'
     })

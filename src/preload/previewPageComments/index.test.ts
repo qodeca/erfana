@@ -91,8 +91,11 @@ describe('installPreviewPageComments', () => {
     stateHandler()({}, { mode: true, commentable: true, icons: [] })
     const now = vi.spyOn(window.performance, 'now').mockReturnValue(5_000)
     document.body.innerHTML = '<p id="p">text</p>'
+    // #530: a click only selects; Enter on the selected element is what asks main for its menu.
+    dispatchTrusted(document.getElementById('p') as Element, new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    expect(send.mock.calls.filter(([channel]) => channel === 'preview-page:commentPick')).toHaveLength(0)
     for (let i = 0; i < 7; i += 1) {
-      dispatchTrusted(document.getElementById('p') as Element, new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+      dispatchTrusted(document.body, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     }
     expect(now).toHaveBeenCalled()
     expect(send.mock.calls.filter(([channel]) => channel === 'preview-page:commentPick')).toHaveLength(5)

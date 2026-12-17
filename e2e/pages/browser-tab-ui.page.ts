@@ -171,7 +171,7 @@ export class BrowserPanelUi {
 
   /** The find count as drawn ("2 of 3"). */
   get findCount(): Locator {
-    return this.findRow.locator('.erf-brw-find__count')
+    return this.findRow.locator('.search-match-count')
   }
 
   /** A toolbar control anywhere in the tab's toolbar, by its exact name (row 1 or row 2). */

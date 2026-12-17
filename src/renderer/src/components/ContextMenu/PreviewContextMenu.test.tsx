@@ -289,6 +289,47 @@ describe('PreviewContextMenu Component', () => {
   })
 
   describe('Prompt Execution - Auto Execute', () => {
+    it('D6 sends the element, its section and the selected words for the fenced block', async () => {
+      const user = userEvent.setup()
+      const content = document.createElement('div')
+      content.className = 'markdown-preview-content'
+      content.innerHTML = '<h1 id="guide">Guide</h1><h2 id="install">Install</h2><p>Run the installer.</p>'
+      document.body.appendChild(content)
+      const block = content.querySelector('p') as HTMLElement
+
+      try {
+        renderWithProvider(
+          <PreviewContextMenu {...defaultProps} targetElement={block} targetName="Paragraph" selection="the installer" />
+        )
+        await user.click(screen.getByText('Explain'))
+
+        await waitFor(() => {
+          expect(mockExecute).toHaveBeenCalledWith(
+            'explain',
+            expect.objectContaining({
+              elementTag: 'p',
+              elementName: 'Paragraph',
+              selectionText: 'the installer',
+              headingTrail: '# Guide › ## Install',
+              headingAnchor: 'install'
+            }),
+            SEND_OPTIONS
+          )
+        })
+      } finally {
+        content.remove()
+      }
+    })
+
+    it('sends no selected words for a blank selection', async () => {
+      const user = userEvent.setup()
+      renderWithProvider(<PreviewContextMenu {...defaultProps} selection="   " />)
+      await user.click(screen.getByText('Explain'))
+
+      await waitFor(() => expect(mockExecute).toHaveBeenCalled())
+      expect(mockExecute.mock.calls[0][1].selectionText).toBeUndefined()
+    })
+
     it('should execute immediately for Explain command (no input required)', async () => {
       const user = userEvent.setup()
       const onClose = vi.fn()

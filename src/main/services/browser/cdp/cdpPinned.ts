@@ -9,6 +9,7 @@
  */
 
 import { PICK_PAGE_FUNCTIONS } from './cdpPickFunctions'
+import { PICK_FIRST_CHILD } from './cdpPickWalkFunctions'
 import { DEVICE_PROFILES, type DeviceProfile, type DeviceProfileId } from '../../../../shared/browser/deviceProfiles'
 
 /** A function Erfana may run in a page through `Runtime.callFunctionOn`. */
@@ -39,9 +40,10 @@ export const OUTER_HTML_CUT: CdpPageFunction = Object.freeze({
 /**
  * Every function `Runtime.callFunctionOn` may carry, compared by exact source:
  * the outer-HTML cut and the pick reads, including the React lookup (ADR 0007
- * decision 10), of `cdpPickFunctions.ts` (solution design § 13, commit 14).
+ * decision 10), of `cdpPickFunctions.ts` (solution design § 13, commit 14),
+ * and Select mode's Down read (`cdpPickWalkFunctions.ts`).
  */
-export const CDP_PAGE_FUNCTIONS: readonly CdpPageFunction[] = Object.freeze([OUTER_HTML_CUT, ...PICK_PAGE_FUNCTIONS])
+export const CDP_PAGE_FUNCTIONS: readonly CdpPageFunction[] = Object.freeze([OUTER_HTML_CUT, ...PICK_PAGE_FUNCTIONS, PICK_FIRST_CHILD])
 
 /** The isolated world Erfana's reads run in (`Page.createIsolatedWorld`). */
 export const ISOLATED_WORLD_NAME = 'erfana-pick'

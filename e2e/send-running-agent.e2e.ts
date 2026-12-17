@@ -28,7 +28,7 @@ import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserSendUi, PASTE_END, PASTE_START, SEND_WAIT_MS, StubAgent } from './pages/browser-send.page'
-import { CommentChrome, clickElement, openCommentPage } from './pages/html-preview.comments-ui'
+import { CommentChrome, openSelectMenu, openCommentPage } from './pages/html-preview.comments-ui'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { selectModeTab } from './pages/select-mode.page'
 
@@ -122,7 +122,7 @@ test.describe('#530 HTML preview Explain reaches a running agent: paste and Ente
       const panelId = await openCommentPage(preview, appWithTestProject, STATIC, STATIC_TITLE)
       const tab = selectModeTab.html(chrome, appWithTestProject, panelId, STATIC_TARGET)
       await tab.on()
-      await clickElement(appWithTestProject, 'team-copy', 'left', STATIC_TARGET)
+      await openSelectMenu(appWithTestProject, 'team-copy', STATIC_TARGET)
       await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
       await tab.choose('Explain')
 

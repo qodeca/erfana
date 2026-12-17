@@ -156,7 +156,10 @@
   border-color: var(--color-gray-500);
 }
 
-/* UAT U3 (owner, 2026-12-16): text fields draw no focus ring – TODO Focus/Form card update. */
+/* Fields – text, multi-line and select – draw no focus ring and keep their
+   resting edge; a text field shows focus by its caret (owner, #530 UAT U3,
+   2026-12-17). Rule: docs/design-system/system/foundations/focus.html#fields
+   and the Form controls card. */
 .erf-input:focus-visible,
 .erf-textarea:focus-visible,
 .erf-select:focus-visible {

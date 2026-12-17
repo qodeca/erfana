@@ -5,6 +5,7 @@
  * §10.2, §10.8, §10.10; J-001, J-002, J-010).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ACTION_BUBBLE_GAP_PX as GAP } from '../../shared/comments/overlayCore/actionBubble'
 import { COMMENT_PICK_CHANNEL, TOKEN_ATTRIBUTE } from './constants'
 import { byId, createHarness, dispatchTrusted, drawnText, lastStep, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
 
@@ -125,25 +126,34 @@ describe('#530 one label: the mode tab names the outlined target (J-001)', () =>
 })
 
 describe('Alt+↑ / Alt+↓ (J-002)', () => {
-  it('J-002 Alt+↑ goes to the parent, Alt+↓ back down the remembered path', () => {
+  // Owner decision 2026-12-17: a move key moves the selection, and Alt+↓ (or ↓) is always the first child.
+  it('J-002 the first key selects what is outlined; Alt+↑ goes to the parent, Alt+↓ to the first child – never back the way up', () => {
     userMove(10, 100) // li#two
+    userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    expect(spoken()).toBe('showing li#two')
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     expect(spoken()).toBe('showing ul#list')
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     expect(spoken()).toBe('showing main#main')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
+    expect(spoken()).toBe('showing h1#title')
+    userKey({ key: 'Tab' })
     expect(spoken()).toBe('showing ul#list')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing li#two')
-    // Off the remembered path: the first child.
+    expect(spoken()).toBe('showing li#one')
+    // Every move took the selection – its bubble's menu is for where the keys ended.
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userKey({ key: 'Tab' })
     expect(spoken()).toBe('showing footer#foot')
+    userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(7) })
   })
 
   it('J-002 stops at a leaf (“Nothing inside to select”) and at <body> (“Top level”)', () => {
     userMove(10, 305)
+    userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
+    expect(spoken()).toBe('showing p#last')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
     expect(spoken()).toBe('no-child')
     userMove(10, 60)
@@ -161,7 +171,8 @@ describe('Alt+↑ / Alt+↓ (J-002)', () => {
     h.controller.documentReady()
     h.state({ mode: true })
     userMove(10, 60)
-    for (let i = 0; i < 4; i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    // The first selects li#one; then ul, main, body, and out.
+    for (let i = 0; i < 5; i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     expect(picks()).toEqual([{ kind: 'parent', via: 'keyboard', view: expect.any(Object) }])
   })
 })
@@ -189,6 +200,8 @@ describe('keyboard picker (J-010)', () => {
   it('A-15 Tab at the end of a level stays and says so: it never climbs to the parent’s next sibling', () => {
     userMove(10, 100) // li#two, the last item
     userKey({ key: 'Tab' })
+    expect(spoken()).toBe('showing li#two')
+    userKey({ key: 'Tab' })
     // C-10: the window says "Last section at this level – …".
     expect(spoken()).toBe('last')
     userKey({ key: 'Tab', shiftKey: true })
@@ -205,24 +218,41 @@ describe('keyboard picker (J-010)', () => {
     expect(spoken()).toMatch(/^showing /)
   })
 
-  it('J-010 #509 D17 Enter, Shift+F10 and the Menu key all open the Select menu – keyboard picks at the element + 4 px', () => {
+  it('J-010 #509 D17 #530 Enter selects; Enter again, Shift+F10 and the Menu key all open the Select menu – keyboard picks under the bubble', () => {
     userMove(10, 60)
+    userKey({ key: 'Enter' })
+    expect(picks()).toEqual([])
     userKey({ key: 'Enter' })
     userKey({ key: 'F10', shiftKey: true })
     userKey({ key: 'ContextMenu' })
+    // li#one (0, 50, 800 × 40): the bubble sits outside its top-right corner, the menu opens at the bubble's foot.
+    const point = { x: 800 + GAP, y: 50 - GAP }
     expect(picks()).toEqual([
-      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } }),
-      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } }),
-      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 4, y: 54 } })
+      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point }),
+      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point }),
+      expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point })
     ])
     expect(picks().every(p => p.screen === undefined)).toBe(true)
-    // The contextmenu event the Menu key also fires does not pick a second time.
+    // The contextmenu event the Menu key also fires does not pick a second time – nor does a right-click later (#530).
     h.clock.now += 100
     userMouse(byId('one'), 'contextmenu', { button: 0 })
     expect(picks()).toHaveLength(3)
     h.clock.now += 2_000
     userMouse(byId('one'), 'contextmenu', { button: 2 })
-    expect(picks()).toHaveLength(4)
+    expect(picks()).toHaveLength(3)
+  })
+
+  it('#530 Shift+F10 on an element not yet selected selects it, draws its bubble and opens the menu at once', () => {
+    userMove(10, 60)
+    let drawnWhenSent: boolean | undefined
+    h.send.mockImplementation(() => {
+      const bubble = h.root()?.querySelector('.erf-hpc-bubble')
+      drawnWhenSent = bubble !== null && bubble !== undefined && !bubble.classList.contains('erf-hpc-hidden')
+    })
+    userKey({ key: 'F10', shiftKey: true })
+    // The first key selects and draws the bubble before the pick goes out, so the menu still opens under it.
+    expect(drawnWhenSent).toBe(true)
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point: { x: 800 + GAP, y: 50 - GAP } })])
   })
 
   it('paints the picked element selected before the pick goes out (the fresh still, R3-6)', () => {
@@ -231,6 +261,9 @@ describe('keyboard picker (J-010)', () => {
     h.send.mockImplementation(() => {
       selectedWhenSent = h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-outline--selected')
     })
+    // #530: the first Enter selects; the second opens the menu – the pick.
+    userKey({ key: 'Enter' })
+    expect(selectedWhenSent).toBeUndefined()
     userKey({ key: 'Enter' })
     expect(selectedWhenSent).toBe(true)
     // The next pointer move ends the selection.
@@ -253,16 +286,19 @@ describe('keyboard picker (J-010)', () => {
 })
 
 describe('picker edges', () => {
-  it('Alt+↓ with no remembered path goes to the first child that can be shown', () => {
+  it('Alt+↓ goes to the first child that can be shown', () => {
     vi.spyOn(document, 'elementFromPoint').mockImplementationOnce(() => byId('title'))
     userKey({ key: 'Tab' })
     userKey({ key: 'Tab' })
     expect(spoken()).toBe('showing ul#list')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
     expect(spoken()).toBe('showing li#one')
-    // A hidden first child is passed over (the pointer starts a fresh path).
+    // A hidden first child is passed over: with the selection gone (Esc), the first key selects main, the next goes in.
     h.doubles.setVisible(byId('title'), false)
+    userKey({ key: 'Escape', code: 'Escape' })
     userMove(10, 200) // main itself
+    userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
+    expect(spoken()).toBe('showing main#main')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
     expect(spoken()).toBe('showing ul#list')
   })
@@ -270,11 +306,13 @@ describe('picker edges', () => {
   it('Shift+Tab passes over what cannot be shown, too', () => {
     userMove(10, 305) // p#last
     userKey({ key: 'Tab', shiftKey: true })
+    userKey({ key: 'Tab', shiftKey: true })
     expect(spoken()).toBe('showing ul#list')
   })
 
   it('keeps the keyboard’s element when the pointer leaves the frame, and drops a hovered one', () => {
     userMove(10, 60)
+    userKey({ key: 'Tab' })
     userKey({ key: 'Tab' })
     dispatchTrusted(document, new MouseEvent('pointerout', { bubbles: true, relatedTarget: null }))
     h.controller.renderNow()
@@ -360,15 +398,30 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
   }
   const outlineGone = (): boolean => outlineTop() === undefined
   const altUp = (): void => void userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+  /** #530: Enter selects, Enter again opens the Select menu – the pick. */
+  const enterTwice = (): void => {
+    userKey({ key: 'Enter' })
+    userKey({ key: 'Enter' })
+  }
+  /** #530: a click selects, a click on its "…" bubble opens the Select menu – the pick. */
+  const clickThenBubble = (): void => {
+    userMouse(byId('one'), 'click', { x: 10, y: 60, button: 0 })
+    h.controller.renderNow()
+    const bubble = h.root()?.querySelector<HTMLElement>('.erf-hpc-bubble')
+    if (bubble === null || bubble === undefined || bubble.classList.contains('erf-hpc-hidden')) throw new Error('no bubble drawn')
+    const at = { x: Number.parseFloat(bubble.style.left) + 2, y: Number.parseFloat(bubble.style.top) + 2, button: 0 }
+    userMouse(h.host() as HTMLElement, 'click', at)
+  }
 
   afterEach(() => {
     delete (document as unknown as Record<string, unknown>).visibilityState
   })
 
   it.each([
-    ['Enter', () => void userKey({ key: 'Enter' })],
-    ['a click', () => void userMouse(byId('one'), 'click', { x: 10, y: 60, button: 0 })],
-    ['a right-click', () => void userMouse(byId('one'), 'contextmenu', { x: 10, y: 60, button: 2 })]
+    ['Enter twice', enterTwice],
+    ['a click and its bubble', clickThenBubble],
+    // #530: a right-click does nothing in Select mode; Shift+F10 is the one key that opens at once.
+    ['Shift+F10', () => void userKey({ key: 'F10', shiftKey: true })]
   ])('hover → %s → window open → the leave on hide → window closed: Alt+↑ starts from the pick’s parent', (_, pick) => {
     userMove(10, 60) // li#one
     pick()
@@ -388,7 +441,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
 
   it('holds it when the leave comes before the page is hidden, and through a move that lands while it is', () => {
     userMove(10, 60)
-    userKey({ key: 'Enter' })
+    enterTwice()
     leave()
     pageHidden(true)
     userMove(10, 60)
@@ -403,7 +456,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
 
   it('lets go at the first move on the shown page: a normal leave clears the outline again', () => {
     userMove(10, 60)
-    userKey({ key: 'Enter' })
+    enterTwice()
     // The pointer was not over the view when it hid: no leave, only the hide.
     pageHidden(true)
     pageHidden(false)
@@ -421,12 +474,14 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     h.controller.renderNow()
     expect(label()).toBe('List item “one”')
     altUp()
+    expect(spoken()).toBe('showing li#one')
+    altUp()
     expect(spoken()).toBe('showing ul#list')
   })
 
   it('a page’s own visibilitychange moves nothing', () => {
     userMove(10, 60)
-    userKey({ key: 'Enter' })
+    enterTwice()
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
     document.dispatchEvent(new Event('visibilitychange'))
     delete (document as unknown as Record<string, unknown>).visibilityState

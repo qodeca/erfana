@@ -21,7 +21,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { CHANGE_MARK_COPY, MARKDOWN_WORDS, SELECTION_COPY } from '../../Comments/commentCopyWords'
 import { COMMENT_CHANGED_HIGHLIGHT, COMMENT_HIGHLIGHT } from '../../Comments/overlay/commentHighlights'
 import { DRAFT_REFRESH_MS } from '../../Comments/overlay/hostWindow'
-import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, findCommentDialog, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, findCommentDialog, installApi, resetStores, setSettings, thread, wordsMenuOn, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = [
   '# Plan',
@@ -233,15 +233,17 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     const user = userEvent.setup()
     api.save.mockResolvedValue({ ok: true, threadKey: 'saved', wordsDropped: true } as never)
     await ready()
-    // #530: comments are added in Select mode, through the Select menu's Add comment.
+    // #530: comments are added in Select mode, through the Select menu's Add comment – a drag selects the words,
+    // and their "…" bubble opens the menu (owner decisions 2026-12-16).
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
-    const range = document.createRange()
-    const text = paragraph().firstChild!
-    range.setStart(text, 9)
-    range.setEnd(text, 13)
-    window.getSelection()!.removeAllRanges()
-    window.getSelection()!.addRange(range)
-    fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
+    await wordsMenuOn(user, paragraph(), () => {
+      const range = document.createRange()
+      const text = paragraph().firstChild!
+      range.setStart(text, 9)
+      range.setEnd(text, 13)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+    })
     await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
     api.list.mockResolvedValue({ ok: true, file: fileView([thread('saved', 3, 'p')]), placements: [{ threadKey: 'saved', line: 3, tag: 'p' }] })
     await user.type(await screen.findByTestId('comment-new-field'), 'Which beta?')

@@ -8,19 +8,19 @@ targetPanel: terminal
 autoExecute: true
 order: 1
 enabled: true
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}</context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>
-Explain and expand on the code or content below in 2-3 focused paragraphs. Do NOT edit or modify the source file.
+Explain and expand on the selected text in <input> in 2-3 focused paragraphs. Do NOT edit or modify the source file.
 </task>
 
 <instructions>

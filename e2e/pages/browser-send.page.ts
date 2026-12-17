@@ -195,7 +195,7 @@ export class BrowserSendUi {
     await page.waitForInputReady()
   }
 
-  /** Turn Select mode on with the **Select mode** toggle, hover `selector`, press Return, and wait for the Select menu. */
+  /** Turn Select mode on with the **Select mode** toggle, hover `selector`, and open the Select menu with Return twice (select, then open). */
   async pickElement(selector: string, labelPrefix: string): Promise<void> {
     if ((await this.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await this.pick.pickButton.click()
     await expect(this.pick.pickButton).toHaveAttribute('aria-pressed', 'true')
@@ -204,8 +204,8 @@ export class BrowserSendUi {
 
   /**
    * Turn pick mode on, move the pointer to `at` (page CSS px, default the
-   * centre of `selector`'s box), wait for any highlight, press Return and wait
-   * for the panel. For elements whose label the test does not know (a closed
+   * centre of `selector`'s box), wait for any highlight, press Return to select
+   * it and Return again to open the Select menu. For elements whose label the test does not know (a closed
    * shadow root, a canvas). Returns the point.
    */
   async pickAt(selector: string, at?: { x: number; y: number }): Promise<{ x: number; y: number }> {
@@ -222,8 +222,8 @@ export class BrowserSendUi {
       h !== null && h.x >= box.x - 1 && h.y >= box.y - 1 && h.x + h.width <= box.x + box.width + 1 && h.y + h.height <= box.y + box.height + 1
     await expect.poll(async () => inside((await driver.highlight())?.box ?? null), { timeout: PICK_WAIT_MS, message: `highlight inside ${selector}` }).toBe(true)
     await this.passClickGuard()
-    await driver.key('Return')
-    await expect(this.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    // Return selects the outlined element (its "…" bubble shows); Return again on it opens the menu (owner decisions 2026-12-16).
+    await this.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('Return'))
     return point
   }
 
@@ -252,17 +252,20 @@ export class BrowserSendUi {
     await agent.reset()
     await this.pick.chooseAction('Explain')
     const prompt = await agent.waitForSubmitted()
-    const ref = (label: string): string => {
-      const match = new RegExp(`${label}: @(\\S+)`).exec(prompt)
-      if (match === null) throw new Error(`The prompt names no ${label}`)
-      return match[1]
+    // The template words each line in prose (`browser-explain.md`); the files are told apart by their names, which
+    // Erfana generates (`<capture>.md`, `<capture>.png`, `<capture>-crop.png` – captureFiles.ts).
+    const refs = [...prompt.matchAll(/@(\.erfana\/browser\/captures\/\S+)/g)].map((m) => m[1])
+    const ref = (label: string, test: (name: string) => boolean): string => {
+      const found = refs.filter(test)
+      if (found.length !== 1) throw new Error(`The prompt names ${found.length} ${label} files, not one`)
+      return found[0]
     }
-    const contextPath = ref('Context file')
+    const contextPath = ref('context', (name) => name.endsWith('.md'))
     return {
       context: await this.readProjectFile(contextPath),
       contextPath,
-      screenshotPath: ref('Screenshot'),
-      cropPath: ref('Element crop')
+      screenshotPath: ref('screenshot', (name) => name.endsWith('.png') && !name.endsWith('-crop.png')),
+      cropPath: ref('crop', (name) => name.endsWith('-crop.png'))
     }
   }
 

@@ -317,7 +317,7 @@ Add `spokenTarget(role, line, excerpt?, count?)` built from main-supplied facts 
 Picker announcements:
 - 'Paragraph, line 42: “We ship the beta to ten customers…”. 2 comments.' The first three steps add ' Enter to comment, Shift+F10 for the menu.'
 - Script-built element: 'Element added by a script, inside Section on line 12.'
-- At level ends: 'Last {kind} at this level – Alt+Up for the parent.' / 'First {kind} at this level.' (one template in both previews; {kind} is "section" in HTML, the kind noun in Markdown, D-04)
+- At level ends: 'Last {kind} at this level – Up for the parent.' / 'First {kind} at this level.' (one template in both previews; {kind} is "section" in HTML, the kind noun in Markdown, D-04)
 - On keyboard entry, one combined sentence, sent after main confirms the page holds focus: 'Comment mode on. Paragraph, line 12: “…”.'
 
 Window: the context line, script note and selection quote get ids passed to BaseDialog `ariaDescribedBy` for the new and threads views. The textarea's aria-describedby lists the target first.
@@ -736,7 +736,7 @@ The five card designers found gaps and conflicts in §3. These resolutions are b
 | R-10 | C-13 Enter on a drawer row | Enter opens the thread, like a click; arrow keys only reveal. Only the active row keeps its Open button (the second Tab stop); other rows lose it. |
 | R-11 | C-10 row name vs "was → now" excerpt | The row shows both: the first message excerpt (its accessible name) and, under it, the words line. |
 | R-12 | C-09 paused bands | Only Comment mode is disabled; the count stays clickable so existing threads can be read. |
-| R-13 | C-16 Markdown comment-mode menu with a selection | Comment items only, no prompt items – like the comment-mode menu without a selection. *Reversed by #509: in Select mode a click opens the Select menu – the comment items, then the prompt items – in both previews.* |
+| R-13 | C-16 Markdown comment-mode menu with a selection | Comment items only, no prompt items – like the comment-mode menu without a selection. *Reversed by #509: in Select mode the Select menu holds the comment items, then the prompt items, in both previews. Since #530 D4 (2026-12-17) a click selects and the "…" bubble, or Enter again, opens that menu; a right-click does nothing.* |
 | R-14 | C-15 toolbar badge | The badge needs no "·" separator: "7 comments ▲1". Name: "7 comments, 1 damaged" – it starts with the visible text. *Owner decision, 2026-10-31: the tool now shows the icon, 7 and ▲1, with that name as its tooltip.* |
 | R-15 | C-18 margin placement | Measure the free space from the text column's right edge to the preview's edge; with the 860px column centred, the margin form appears from about 1,612px of preview width, otherwise right → left → below → above. *Withdrawn by #530 slice 7: one centred modal dialog in both previews (spec 024 [left-out.md](../../../specs/spec-t3-024-unified-comments/verification/left-out.md)).* |
 | R-16 | C-17 stack icon | Cap at 3 icons per row. HTML stack icons are visual only (C-11); Markdown name: "3 more comments in this row. Open." The Markdown ghost (C-05) is a button named "Comment not found, line 12. Open." |

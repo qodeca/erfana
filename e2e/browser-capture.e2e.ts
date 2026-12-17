@@ -99,13 +99,13 @@ async function killTerminal(pick: PickDriver, terminalId: string): Promise<void>
   await pick.window.evaluate((id) => (window as unknown as TerminalApi).api.terminal.kill(id), terminalId)
 }
 
-/** Hover `selector`, press Return, and wait for the capture. */
+/** Hover `selector`, select it and open the menu by key (Return, Shift+F10), and wait for the capture. */
 async function confirmPick(pick: PickDriver, selector: string, labelPrefix: string): Promise<string> {
   await pick.mode(true)
   await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(true)
   await pick.hoverSelector(selector, labelPrefix)
   const before = (await pick.events()).length
-  await pick.key('Return')
+  await pick.confirmByKeys()
   const captured = await pick.waitForEvent((e) => e.kind === 'captured', before)
   return captured.captureId!
 }
@@ -240,7 +240,7 @@ test.describe('built-in browser capture and send (main side)', () => {
       await pick.move(Math.round(button.x + 3), Math.round(button.y + 3))
       await pick.waitForLabel('button#save-button ')
       const before = (await pick.events()).length
-      await pick.key('Return')
+      await pick.confirmByKeys()
       const failed = await pick.waitForEvent((e) => e.kind === 'captureFailed', before)
       expect(failed.reason).toBeTruthy()
       expect((await pick.state()).active).toBe(true)
@@ -303,7 +303,8 @@ test.describe('built-in browser capture and send (main side)', () => {
     await pick.page.waitFor(`!document.getElementById('hover-menu').hidden`)
     await pick.hoverSelector('#item-reports', 'a#item-reports ')
     const before = (await pick.events()).length
-    await pick.key('e', [MOD])
+    // Owner decisions 2026-12-16: Ctrl/Cmd+E selects the outlined element; Shift+F10 then opens its menu (the confirm).
+    await pick.confirmByKeys(() => pick.key('e', [MOD]))
     const captured = await pick.waitForEvent((e) => e.kind === 'captured', before)
     expect(captured.summary?.name).toBe('a#item-reports')
     await pick.waitForEvent((e) => e.kind === 'frozen' && e.captureId === captured.captureId, before)

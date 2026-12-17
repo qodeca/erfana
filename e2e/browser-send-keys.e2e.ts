@@ -13,7 +13,6 @@
  */
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
-import { MenuLayerPage } from './pages/menu-layer.page'
 import { BrowserSendUi, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
 import { mainHook, type Box } from './pages/browser-pick.page'
 import { browserHook } from './pages/browser-page.page'
@@ -153,7 +152,8 @@ test.describe('025-AC-066 leaving the tab by key or by mouse ends the pick and s
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.settle()
     await driver.hoverSelector('#save-label', 'span#save-label ')
-    await driver.key('e', [MOD])
+    // Owner decisions 2026-12-16: Ctrl/Cmd+E in Select mode selects the outlined element, and again opens the menu.
+    await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await driver.state()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.openDialog('Change', 'label cut off')
@@ -293,7 +293,8 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.settle()
     await driver.hoverSelector('#save-label', 'span#save-label ')
-    await driver.key('e', [MOD])
+    // Owner decisions 2026-12-16: Ctrl/Cmd+E in Select mode selects the outlined element, and again opens the menu.
+    await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await driver.state()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     const captureId = (await driver.state()).capture!.id
@@ -322,7 +323,8 @@ const centre = (box: Box): { x: number; y: number } => ({ x: Math.round(box.x + 
 async function rightMouse(send: BrowserSendUi, where: 'page' | 'window', type: 'mouseDown' | 'mouseUp', at: { x: number; y: number }): Promise<void> {
   const pageId = where === 'page' ? (await send.panel.hookTab()).webContentsId : null
   await send.app.evaluate(
-    ({ BrowserWindow, webContents }, [id, kind, x, y]) => {
+    async ({ BrowserWindow, webContents }, [id, kind, x, y]) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const contents = id === null ? BrowserWindow.getAllWindows()[0]?.webContents : webContents.fromId(id as number)
       if (contents === undefined || contents === null) throw new Error('No contents to send the press to')
       contents.sendInputEvent({ type: 'mouseMove', x: x as number, y: y as number })
@@ -467,7 +469,9 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
       // A row that appears late (the Linux "No keyring" row) moves the page under the pointer and arms the click
       // guard, which drops a key confirm too (025-FR-048): pass it on main's test clock before confirming.
       await send.passClickGuard()
-      await driver.key('e', [MOD])
+      // Owner decisions 2026-12-16: Ctrl/Cmd+E selects the outlined element, and again opens its menu; the label stays
+      // selected after the first round, so there one press opens it.
+      await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
       await expect(send.pick.actions, how).toBeVisible({ timeout: SEND_WAIT_MS })
       // The menu is this round's own capture of the hovered label. Read from main's held capture: the Select menu has
       // no element path, and the UAT spec drops its header too (2026-12-13-select-mode-uat.html, "no menu header").
@@ -582,7 +586,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     expect(await send.captureFiles()).toEqual([])
   })
 
-  test('a double-click in pick mode: the first click confirms the pick, the menu stays open and the second click – on the page or on its still image – is ignored', async ({
+  test('a double-click in pick mode only selects; a double-click on the bubble opens the menu with its first press, and the second – on the page or on its still image – is ignored', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -597,33 +601,51 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await send.pick.settle()
     const box = await driver.rect('#save-label')
     await driver.hover(box, 'span#save-label ')
+    const outlined = (await driver.highlight())?.box ?? null
     const at = centre(box)
 
-    // A double-click as the system sends it: the second press carries click count 2 and lands on the page.
+    // A double-click as the system sends it: the second press carries click count 2. Owner decisions 2026-12-16: a
+    // click only selects – the "…" bubble shows – and the second click of the pair changes nothing; no menu opens.
     await mouse(send, 'pageMouse', 'mouseDown', at, 1)
     await mouse(send, 'pageMouse', 'mouseUp', at, 1)
     await mouse(send, 'pageMouse', 'mouseDown', at, 2)
     await mouse(send, 'pageMouse', 'mouseUp', at, 2)
+    expect(outlined, 'an element is outlined').not.toBeNull()
+    const bubble = await send.pick.waitForBubble(outlined!)
+    await expect(send.pick.actions).toHaveCount(0)
+    expect(await send.pickState()).toMatchObject({ active: true, capture: null })
+
+    // A double-click on the bubble: its first press opens the Select menu.
+    await send.pick.passClickWindows()
+    await send.pick.pageInput([
+      { type: 'mouseMove', x: bubble.x, y: bubble.y },
+      { type: 'mouseDown', x: bubble.x, y: bubble.y, button: 'left', clickCount: 1 },
+      { type: 'mouseUp', x: bubble.x, y: bubble.y, button: 'left', clickCount: 1 }
+    ])
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect(send.pick.action('Explain')).toBeFocused()
     const first = (await send.pickState()).capture
     expect(first).not.toBeNull()
 
-    // The second press of a double-click that lands once the menu is shown: on the still image that covers the page,
-    // in Erfana's window – or, in the menu layer (#530 D14), where the page stays on screen, on the page itself.
+    // Its second press, landing once the menu is shown: on the still image that covers the page, in Erfana's window
+    // – or, in the menu layer (#530 D14), where the page stays on screen, on the page itself.
     if (send.pick.menuInLayer) {
-      await mouse(send, 'pageMouse', 'mouseDown', at, 2)
-      await mouse(send, 'pageMouse', 'mouseUp', at, 2)
+      await send.pick.pageInput([
+        { type: 'mouseDown', x: bubble.x, y: bubble.y, button: 'left', clickCount: 2 },
+        { type: 'mouseUp', x: bubble.x, y: bubble.y, button: 'left', clickCount: 2 }
+      ])
     } else {
       const still = await send.pick.still.boundingBox()
       if (still === null) throw new Error('The still image is not drawn')
-      const onStill = { x: still.x + at.x, y: still.y + at.y }
+      // The page view's DIP are the page's CSS px at zoom 100%, as the still image draws them.
+      const onStill = { x: still.x + bubble.x, y: still.y + bubble.y }
       await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
       await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
     }
 
-    // Sentinel: Down after the clicks is handled by the same menu, on the same capture.
-    await send.menuKey('Down')
+    // Sentinel: Down after the clicks is handled by the same menu, on the same capture. The bubble click gave the page
+    // focus (routingState `openMenu`), so Down goes to the menu wherever it is drawn.
+    await send.pick.pressInMenu('ArrowDown')
     await expect(send.pick.action('Ask')).toBeFocused()
     await expect(send.pick.actions).toBeVisible()
     expect(await send.pickState()).toMatchObject({ active: true, capture: { id: first!.id } })
@@ -637,7 +659,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     expect(await send.pickState()).toMatchObject({ active: true, capture: null })
   })
 
-  test('a right press that opened the menu on the page runs no action when released over it; a press on an action released off it runs nothing', async ({
+  test('in Select mode a right press and release on the page does nothing; a press on an action released off it runs nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -652,31 +674,25 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await send.pick.settle()
     const box = await driver.rect('#save-label')
     await driver.hover(box, 'span#save-label ')
+    const outlined = (await driver.highlight())?.box ?? null
 
-    // A right press on the page confirms the pick at the press (plan D11); the menu opens under the held button. (A
-    // left press is held until its release tells a click from a drag – #530 "Click and selection" – so only the right
-    // button opens the menu while still down.)
+    // Owner decisions 2026-12-16: in Select mode a right click does nothing – no menu, no selection, no capture.
     const at = centre(box)
-    await rightMouse(send, 'page', 'mouseDown', await browserHook<{ x: number; y: number }>(send.app, 'toView', await send.panel.tabId(), at.x, at.y))
-    await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
-    const explain = send.pick.action('Explain')
-    const over = await explain.boundingBox()
-    if (over === null) throw new Error('Explain is not drawn')
-    // The release lands over Explain: on Erfana's window, or on the menu layer's view where the layer draws the menu
-    // (#530 D14; `over` is in that view's CSS px then).
-    if (send.pick.menuInLayer) {
-      const { x, y } = centre(over)
-      await new MenuLayerPage(send.app).input([
-        { type: 'mouseMove', x, y },
-        { type: 'mouseUp', x, y, button: 'right', clickCount: 1 }
-      ])
-    } else await rightMouse(send, 'window', 'mouseUp', centre(over))
-    // Sentinel: Down after the release is the menu's, so the release was handled before it.
-    await send.menuKey('Down')
-    await expect(send.pick.action('Ask')).toBeFocused()
-    await expect(send.pick.actions).toBeVisible()
+    const view = await browserHook<{ x: number; y: number }>(send.app, 'toView', await send.panel.tabId(), at.x, at.y)
+    await rightMouse(send, 'page', 'mouseDown', view)
+    await rightMouse(send, 'page', 'mouseUp', view)
+    // Sentinel: Return, sent after, selects the outlined element – its bubble shows, so the right press and release
+    // were handled before it – and opens nothing.
+    await send.pick.selectByKey(outlined, () => driver.key('Return'))
+    await expect(send.pick.actions).toHaveCount(0)
+    expect(await send.pickState()).toMatchObject({ active: true, capture: null })
     expect(await agent.received()).toBe('')
     expect(await send.captureFiles()).toEqual([])
+
+    // Return again on the selected element opens its Select menu.
+    await driver.key('Return')
+    await send.pick.waitForMenu()
+    const explain = send.pick.action('Explain')
 
     // A press on Explain released off it, on Ask: nothing runs. The mouse of the page the menu is drawn in – the
     // window or the menu layer's page (#530 D14) – past the layer's pointer guard, so the press is a real one.

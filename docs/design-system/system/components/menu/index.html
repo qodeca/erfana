@@ -30,10 +30,8 @@
   .mn-popover-menu { position-anchor: --menu-trigger; }
   .mn-trigger:hover { background: var(--color-btn-secondary-hover); }
   .mn-trigger:focus-visible { outline: var(--border-width-thick) solid var(--color-border-focus); outline-offset: var(--space-1); }
-  /* A frame's stand-in for :focus-visible, mirroring menu.css – inset, because a
-     long menu scrolls and an outward ring on the first or last item is clipped. */
-  .erf-menu-item.is-focus { outline: var(--border-width-thick) solid var(--color-border-focus);
-                            outline-offset: calc(var(--space-1) * -1); }
+  /* .is-focus is a frame's stand-in for :focus-visible. Like menu.css it draws no
+     ring (#530, D2): the --active fill on the same frame is the focus cue. */
   /* The checked choice (#530, D11): the lime check in its own column at the inline end, as ContextMenu.css's
      .context-menu-check draws it; a disabled item's check dims with its label. */
   .mn-check { display: inline-flex; flex: 0 0 auto; inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm);
@@ -50,7 +48,8 @@
 <p class="ds-lede" id="decision">
   A menu that declares <code>role="menu"</code> keeps the whole keyboard contract – arrows, Home, End,
   Enter, Esc and a letter to jump – and a destructive item looks the same under the pointer and under the
-  keyboard. An item may carry a second <strong>reason line</strong> – mainly to say why a disabled item is
+  keyboard. <strong>The active item is shown by its fill alone</strong> – no focus ring, whether the pointer or the
+  keyboard put it there – and <strong>a menu is static</strong>: choosing an item never changes it. An item may carry a second <strong>reason line</strong> – mainly to say why a disabled item is
   disabled – linked with <code>aria-describedby</code>, set at <code>--text-base</code> in
   <code>--color-text-tertiary</code>, and part of the item: the arrows and typeahead never stop on it. Shown as a
   table, a frame-by-frame pass, and every visual state.
@@ -320,7 +319,7 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--active is-focus"><span class="erf-menu-icon">⧉</span><span class="erf-menu-label">Copy</span><span class="erf-menu-shortcut">⌘C</span></div>
 </div>
-<figcaption><strong>Keyboard focus</strong> – Reached with an arrow key. The same fill as hover, plus the inset ring.</figcaption>
+<figcaption><strong>Keyboard focus</strong> – Reached with an arrow key. The same fill as hover; no ring – the fill is the focus cue, as for the pointer.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
@@ -341,7 +340,7 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger erf-menu-item--active is-focus"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete</span><span class="erf-menu-shortcut">⌘⌫</span></div>
 </div>
-<figcaption><strong>Danger + focus</strong> – The <strong>same</strong> danger fill as hover, plus the ring. Never the neutral grey.</figcaption>
+<figcaption><strong>Danger + focus</strong> – The <strong>same</strong> danger fill as hover, no ring. Never the neutral grey.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
@@ -362,14 +361,14 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger is-focus" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span><span class="erf-menu-shortcut">⇧⌘⌫</span></div>
 </div>
-<figcaption><strong>Disabled + danger + focus</strong> – The ring shows where focus is; no fill, because nothing will happen.</figcaption>
+<figcaption><strong>Disabled + danger + focus</strong> – No fill, because nothing will happen, and no ring or extra edge: it looks like the disabled item at rest (owner decision, 2026-12-17). A screen reader still announces the item and its dimmed state.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--described erf-menu-item--active"><span class="erf-menu-icon">⇥</span><span class="erf-menu-label">Open to the side</span><span class="erf-menu-desc">Splits the editor and keeps this tab open.</span></div>
 </div>
-<figcaption><strong>Enabled with a reason</strong> – Active. The fill and any ring cover both lines: the reason is part of the item.</figcaption>
+<figcaption><strong>Enabled with a reason</strong> – Active. The fill covers both lines: the reason is part of the item.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
@@ -383,7 +382,7 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--described is-focus" aria-disabled="true"><span class="erf-menu-icon">✚</span><span class="erf-menu-label">Comment on file settings</span><span class="erf-menu-desc">You can't comment on the settings at the top of this file.</span></div>
 </div>
-<figcaption><strong>Disabled with a reason + focus</strong> – Reached by the arrows like any disabled item. One ring around both lines; no fill.</figcaption>
+<figcaption><strong>Disabled with a reason + focus</strong> – Reached by the arrows like any disabled item. No ring and no fill, the same as the frame above.</figcaption>
 </figure>
 </div>
 
@@ -399,7 +398,15 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <strong>Hover, keyboard focus and the active item look the same – for a destructive item too.</strong> A menu
   has one active item whichever device you use. The danger fill used to sit on the hover rule alone, so the
   keyboard landed on <em>Delete</em> with the neutral grey fill a pointer never showed. One fill per meaning, on
-  every route to it.
+  every route to it. And no ring on any route: the fill is the focus cue, as in every menu and dropdown in the app
+  (owner decision, 2026-12-17; <a href="../../foundations/focus.html#fields">Focus card Exceptions</a>).
+</div>
+
+<div class="ds-note" id="static">
+  <strong>A menu is static.</strong> Choosing an item never changes the menu: no busy line, no greyed-out items, no
+  moving parts. While the chosen action runs – for example while the Select menu sends a prompt – the menu looks
+  exactly as it did. A second choice while the first is still running does nothing (spec 025-FR-031 already says so).
+  Owner decision, 2026-12-17 (#530, UAT U16).
 </div>
 
 <div class="ds-note">
@@ -558,10 +565,11 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
     <tr>
       <td>Built-in browser Select menu (opener is a page element in a native view)</td>
       <td>The opener carries <code>aria-haspopup</code> and <code>aria-expanded</code>.</td>
-      <td>Neither. In Select mode the opener is the outlined element of the browsed page, inside a native view Erfana does
-        not own, and the menu opens from main-process key and pointer routing (left click, right-click, Ctrl+click, a
-        two-finger tap, <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd>, the <kbd>Menu</kbd> key, a second
-        <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
+      <td>Neither. In Select mode the opener is the selected element of the browsed page, inside a native view Erfana does
+        not own, and the menu opens from main-process key and pointer routing: a click on the element's “…” bubble, or
+        <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd>, the <kbd>Menu</kbd> key or a second <kbd>⌘E</kbd> /
+        <kbd>Ctrl+E</kbd> with an element selected. A click on the element only selects it; a right-click does nothing
+        (#530 D4, 2026-12-17; <a href="../select-bubble/index.html">Select bubble</a>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
         contract; it has no header (#530) – its accessible name gives the element's label; on close focus goes back to the page
         with the same element outlined. Proposed with #509; see the
         <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#menu">Select mode screen</a>.</td>
@@ -605,6 +613,12 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
   part of the card (D11); the Select menu has no header, and its Add comment item is greyed out without a reason line
   where a comment cannot be saved (Exceptions). The owner reviews the card at the #530 UAT; <code>reviewed</code> is
   left as it was.
+</p>
+<p class="ds-muted">
+  2026-12-17 – the owner decided (<a href="https://github.com/qodeca/erfana/issues/530">#530</a> UAT U6, U16; polish D2):
+  the active item is shown by its fill only, with no ring, and a focused disabled item gets no extra edge; a menu is
+  static while its action runs (<a href="#static">A menu is static</a>). The Select menu now opens from the selected
+  element's “…” bubble or a key, not a click on the element (D4, Exceptions). <code>reviewed</code> is left as it was.
 </p>
 </section>
 </body>

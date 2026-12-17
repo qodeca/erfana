@@ -42,9 +42,11 @@ import { commentLoads, newestLoad, waitForCommentLoad } from './pages/html-previ
 import {
   CommentChrome,
   PIN_DRAWN_COVERAGE,
-  centreOf,
-  expectPin,
+  bubblePoint,
   clickElement,
+  expectPainted,
+  expectPin,
+  openSelectMenu,
   elementBox,
   mouseAt,
   openCommentPage,
@@ -272,7 +274,9 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
       await expect
         .poll(() => preview.eval(`(document.getElementById('${id}').scrollIntoView({ block: 'center' }), 'ok')`, target), { timeout: PREVIEW_BUDGET_MS })
         .toBe('ok')
-      await clickElement(app, id, 'left', target)
+      // A click selects, the "…" bubble opens the Select menu (owner decisions 2026-12-16); Add comment opens the window.
+      await openSelectMenu(app, id, target)
+      await chrome.chooseAddComment()
       await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
       await page.getByTestId('comment-new-field').fill(`Perf sample ${i}`)
       const started = Date.now()
@@ -371,7 +375,7 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
     record(testInfo, 'F-002', { runsPerPage: RUNS, results })
   })
 
-  test('F-003 right-click → menu with the still in place (20 samples), and hover over a page of 200 pins', async ({
+  test('F-003 a click on the selection bubble → menu with the still in place (20 samples), and hover over a page of 200 pins', async ({
     windowWithTestProject,
     appWithTestProject
   }, testInfo) => {
@@ -417,23 +421,30 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
     const draftSamples: number[] = []
     let stillMissing = 0
     const sentTimes: number[] = []
+    // Owner decisions 2026-12-16: a click only selects the element and shows its "…" bubble; a click on the bubble
+    // opens the Select menu, and Esc on the menu closes it but keeps the selection. So the element is selected once,
+    // and each sample times a click on its bubble.
+    await waitForViewShown(app, target)
+    await clickElement(app, 'team-copy', 'left', target)
     for (let i = 0; i < 20; i += 1) {
       // KNOWN_WAIT: the page takes at most 5 picks a second (SEC-06), so a sixth
-      // right-click inside one second is dropped by design. Pace the samples to
-      // that limit – 1,100 ms after the right-click five samples back.
+      // menu request inside one second is dropped by design. Pace the samples to
+      // that limit – 1,100 ms after the click five samples back.
       if (i >= 5) {
         const wait = sentTimes[i - 5] + 1_100 - Date.now()
         if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
       }
       await waitForViewShown(app, target)
-      const point = centreOf(await waitForBox(app, 'team-copy', target))
+      const point = bubblePoint(await waitForBox(app, 'team-copy', target))
+      await expectPainted(app, target)
       expect(await mouseAt(app, point, 'none', target)).toBe(true)
+      await expectPainted(app, target)
       const sentAt = await app.evaluate(async ({ webContents }, { x, y, needle }) => {
         await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const wc = webContents.getAllWebContents().find(c => c.getURL().includes(needle))
         const at = Date.now()
-        wc?.sendInputEvent({ type: 'mouseDown', x, y, button: 'right', clickCount: 1 })
-        wc?.sendInputEvent({ type: 'mouseUp', x, y, button: 'right', clickCount: 1 })
+        wc?.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 })
+        wc?.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 })
         return at
       }, { ...point, needle: target.urlIncludes as string })
       sentTimes.push(sentAt)

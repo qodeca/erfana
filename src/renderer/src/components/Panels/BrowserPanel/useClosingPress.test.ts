@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { afterEach, describe, expect, it } from 'vitest'
-import { takesFocus } from './useClosingPress'
+import { repeatPressOnPage, takesFocus } from './useClosingPress'
 
 /** `html` in a fresh body; returns the element with `id`. */
 function mount(html: string, id: string): HTMLElement {
@@ -43,3 +43,28 @@ describe('takesFocus (#530)', () => {
     expect(takesFocus(null, null)).toBe(false)
   })
 })
+
+describe('repeatPressOnPage (025-FR-049: the second press of the double-click that opened the menu)', () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  it('a press counted 2 or more on the page area is the rest of a double-click; a single press there is not', () => {
+    document.body.innerHTML = '<div id="area"><div id="still"></div></div>'
+    const area = document.getElementById('area')
+    const still = document.getElementById('still')
+    expect(repeatPressOnPage(still, 2, area)).toBe(true)
+    expect(repeatPressOnPage(still, 3, area)).toBe(true)
+    expect(repeatPressOnPage(still, 1, area)).toBe(false)
+    expect(repeatPressOnPage(still, 0, area)).toBe(false)
+  })
+
+  it('a double-click off the page area, no press, or no page area never counts', () => {
+    document.body.innerHTML = '<div id="area"></div><button id="other"></button>'
+    const area = document.getElementById('area')
+    expect(repeatPressOnPage(document.getElementById('other'), 2, area)).toBe(false)
+    expect(repeatPressOnPage(null, 2, area)).toBe(false)
+    expect(repeatPressOnPage(area, 2, null)).toBe(false)
+  })
+})
+

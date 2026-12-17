@@ -46,6 +46,12 @@ import {
   PIN_TIP_OFFSET_PX
 } from '../../src/preload/previewPageComments/constants'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import {
+  ACTION_BUBBLE_GAP_PX,
+  ACTION_BUBBLE_SIZE_PX,
+  placeActionBubble,
+  placeActionBubbleAfter
+} from '../../src/shared/comments/overlayCore/actionBubble'
 import { evalInFrame } from './html-preview.frames'
 import { evalInPreview } from './html-preview.native'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type PreviewTarget } from './html-preview.page'
@@ -310,8 +316,8 @@ export class CommentChrome {
   }
 
   /**
-   * In Select mode a click, Enter or Shift+F10 opens the Select menu, never the
-   * window (#509 D17): choose its "Add comment", which opens the window.
+   * In Select mode the "…" bubble, Enter on the selected element or Shift+F10 opens the Select menu, never the
+   * window (#509 D17; owner decisions 2026-12-16): choose its "Add comment", which opens the window.
    */
   async chooseAddComment(): Promise<void> {
     const menu = this.menu()
@@ -417,6 +423,14 @@ export interface ElementBox {
    */
   visibleWidth: number
   visibleHeight: number
+  /**
+   * The innermost frame the element lives in (the page itself when `place.frames` names none): its content's
+   * top-left in the top-level viewport, and its own visible viewport – where Select mode's "…" bubble is kept.
+   */
+  frameLeft?: number
+  frameTop?: number
+  frameVisibleWidth?: number
+  frameVisibleHeight?: number
 }
 
 /**
@@ -477,7 +491,12 @@ export async function elementBox(
       }
       const r = await exec<{ left: number; top: number; width: number; height: number } | null>(scope, rectOf(id, false), capMs, `elementBox: #${id}`)
       if (r === null) return null
+      const inner = frames.length === 0 ? view : await exec<{ w: number; h: number; vw: number; vh: number }>(scope, viewExpr, capMs, 'elementBox: frame viewport')
       return {
+        frameLeft: x,
+        frameTop: y,
+        frameVisibleWidth: inner.vw,
+        frameVisibleHeight: inner.vh,
         left: x + r.left,
         top: y + r.top,
         right: x + r.left + r.width,
@@ -506,6 +525,95 @@ export async function waitForBox(app: ElectronApplication, elementId: string, pl
     })
     .toBe(true)
   return box as unknown as ElementBox
+}
+
+/**
+ * The centre of Select mode's "…" bubble for the element at `box` (owner decisions 2026-12-16), in the top-level
+ * viewport's whole CSS px: the shared rule (`overlayCore/actionBubble`) – outside a corner of the element, top-right
+ * first – inside the visible viewport of the frame the element lives in, as the page's overlay places it
+ * (`pageChoice.ts`).
+ */
+export function bubblePoint(box: ElementBox, pins: readonly { left: number; top: number }[] = []): { x: number; y: number } {
+  const fx = box.frameLeft ?? 0
+  const fy = box.frameTop ?? 0
+  const at = placeActionBubble(
+    { left: box.left - fx, top: box.top - fy, width: box.width, height: box.height },
+    { left: 0, top: 0, width: box.frameVisibleWidth ?? box.visibleWidth, height: box.frameVisibleHeight ?? box.visibleHeight },
+    ACTION_BUBBLE_SIZE_PX,
+    ACTION_BUBBLE_GAP_PX,
+    // The bubble never covers a comment pin (#530 M33): pass the pins drawn near the element (`pinBoxOf`).
+    pins.map((pin) => ({ left: pin.left - fx, top: pin.top - fy, width: PIN_BOX_PX, height: PIN_BOX_PX }))
+  )
+  return { x: Math.round(fx + at.left + ACTION_BUBBLE_SIZE_PX / 2), y: Math.round(fy + at.top + ACTION_BUBBLE_SIZE_PX / 2) }
+}
+
+/**
+ * The centre of the "…" bubble of the words selected in the page (top document only): just after the end of their
+ * last line, by the shared rule, in whole CSS px; `null` with nothing selected.
+ */
+export async function wordsBubblePoint(app: ElectronApplication, target: PreviewTarget = {}): Promise<{ x: number; y: number } | null> {
+  const read = await evalInPreview(
+    app,
+    `(() => {
+      const sel = getSelection()
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return 'none'
+      const root = document.compatMode === 'BackCompat' ? document.body : document.documentElement
+      const visible = (client, inner) => (client > 0 ? Math.min(client, inner) : inner)
+      const vw = visible(root ? root.clientWidth : 0, innerWidth)
+      const vh = visible(root ? root.clientHeight : 0, innerHeight)
+      // The last line that shows: words that run past the view keep their bubble in it (#530).
+      const rects = [...sel.getRangeAt(0).getClientRects()].filter(r => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw)
+      const last = rects[rects.length - 1]
+      if (!last) return 'none'
+      return JSON.stringify({ l: last.left, t: last.top, w: last.width, h: last.height, vw, vh })
+    })()`,
+    target
+  )
+  if (read === null || read === 'none') return null
+  const r = JSON.parse(read) as { l: number; t: number; w: number; h: number; vw: number; vh: number }
+  const at = placeActionBubbleAfter({ left: r.l, top: r.t, width: r.w, height: r.h }, { left: 0, top: 0, width: r.vw, height: r.vh })
+  return { x: Math.round(at.left + ACTION_BUBBLE_SIZE_PX / 2), y: Math.round(at.top + ACTION_BUBBLE_SIZE_PX / 2) }
+}
+
+/**
+ * A trusted click on Select mode's "…" bubble at `point` (top-level CSS px). The page draws the bubble a frame after
+ * what selected it, and hit-tests a press against what it drew: hover, let the page paint two frames, then press.
+ */
+export async function clickBubbleAt(app: ElectronApplication, point: { x: number; y: number }, target: PreviewTarget = {}): Promise<void> {
+  await expectPainted(app, target)
+  expect(await mouseAt(app, point, 'none', target), 'no preview to hover').toBe(true)
+  await expect
+    .poll(() => evalInPreview(app, TWO_FRAMES_EXPR, target), { timeout: PREVIEW_BUDGET_MS, message: 'the page never painted after the hover' })
+    .toBe('painted')
+  expect(await mouseAt(app, point, 'left', target), 'no preview to click').toBe(true)
+}
+
+/**
+ * Wait until the preview's page has drawn two frames: what a key or click just changed in the overlay is on screen,
+ * and the page has handled that input – a sync point before asserting that it opened nothing.
+ */
+export async function expectPainted(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
+  await expect
+    .poll(() => evalInPreview(app, TWO_FRAMES_EXPR, target), { timeout: PREVIEW_BUDGET_MS, message: 'the page never painted' })
+    .toBe('painted')
+}
+
+/**
+ * In Select mode: select `#elementId` with a click – it only selects, its "…" bubble shows (owner decisions
+ * 2026-12-16) – then click the bubble, which opens the Select menu. The caller waits for the menu.
+ */
+export async function openSelectMenu(app: ElectronApplication, elementId: string, place: ElementPlace = {}): Promise<void> {
+  await clickElement(app, elementId, 'left', place)
+  await clickBubbleAt(app, bubblePoint(await waitForBox(app, elementId, place)), place)
+}
+
+/** In Select mode, with words selected by a drag: click their "…" bubble (top document), which opens the Selection menu. */
+export async function openWordsMenu(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
+  let point: { x: number; y: number } | null = null
+  await expect
+    .poll(async () => (point = await wordsBubblePoint(app, target)) !== null, { timeout: PREVIEW_BUDGET_MS, message: 'words are selected in the page' })
+    .toBe(true)
+  await clickBubbleAt(app, point!, target)
 }
 
 /** The centre of a box, in whole CSS px. */

@@ -54,6 +54,7 @@ import {
 import { evalInFrame } from './html-preview.frames'
 import { evalInPreview, type PreviewTarget } from './html-preview.native'
 import { PREVIEW_BUDGET_MS } from './html-preview.page'
+import { ACTION_BUBBLE_SIZE_PX, placeActionBubble } from '../../src/shared/comments/overlayCore/actionBubble'
 
 export type { CommentE2ePanelState, CommentLoadView }
 
@@ -417,14 +418,31 @@ export async function enterStubCommentMode(app: ElectronApplication, target: Stu
   )
 }
 
-/** Click `elementId` in comment mode and return the pick it sent (the stub must be armed). */
-export async function pickAt(
-  app: ElectronApplication,
-  elementId: string,
-  target: StubTarget = {}
-): Promise<StubMessage> {
+/**
+ * In Select mode, click `elementId` – it only selects it – then press Enter, which on the selected element opens its
+ * menu (owner decisions 2026-12-16), and return the pick that sent (the stub must be armed). The keyboard route needs
+ * no drawn "…" bubble: for a page whose overlay is gone.
+ */
+export async function pickByKeyAt(app: ElectronApplication, elementId: string, target: StubTarget = {}): Promise<StubMessage> {
   const before = (await commentStubRecord(app, target))?.pick.length ?? 0
   expect(await clickAt(app, elementId, target), `#${elementId} not found`).toBe(true)
+  const sent = await app.evaluate(async ({ webContents }, urlIncludes) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+    const wc = webContents.getAllWebContents().find((c) => {
+      try {
+        const url = c.getURL()
+        return url.startsWith('erfana-preview://') && (urlIncludes === undefined || url.includes(urlIncludes))
+      } catch {
+        return false
+      }
+    })
+    if (!wc) return false
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
+    wc.sendInputEvent({ type: 'char', keyCode: '\r' })
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
+    return true
+  }, target.urlIncludes)
+  expect(sent, 'no preview to press Enter in').toBe(true)
   let picks: StubMessage[] = []
   await expect
     .poll(
@@ -436,6 +454,87 @@ export async function pickAt(
     )
     .toBeGreaterThan(before)
   return picks[picks.length - 1]
+}
+
+/**
+ * In Select mode, click `elementId` – it only selects, its "…" bubble shows (owner decisions 2026-12-16) – then click
+ * the bubble, and return the pick that sent (the stub must be armed): a `menu` pick by pointer.
+ */
+export async function pickAt(
+  app: ElectronApplication,
+  elementId: string,
+  target: StubTarget = {}
+): Promise<StubMessage> {
+  const before = (await commentStubRecord(app, target))?.pick.length ?? 0
+  expect(await clickAt(app, elementId, target), `#${elementId} not found`).toBe(true)
+  await clickBubbleOf(app, elementId, target)
+  let picks: StubMessage[] = []
+  await expect
+    .poll(
+      async () => {
+        picks = (await commentStubRecord(app, target))?.pick ?? []
+        return picks.length
+      },
+      { timeout: PREVIEW_BUDGET_MS, message: `no pick for #${elementId}` }
+    )
+    .toBeGreaterThan(before)
+  return picks[picks.length - 1]
+}
+
+/** A page expression: resolves `'painted'` once the document has drawn two frames. */
+const TWO_FRAMES = "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve('painted'))))"
+
+/**
+ * A trusted click on the "…" bubble of the selected `elementId` (page, or the one frame `target` names): placed by the
+ * shared rule (`overlayCore/actionBubble`) outside a corner of the element, inside its document's visible viewport,
+ * as the page's overlay draws it (`pageChoice.ts`). The overlay draws it a frame after the click that selected, and
+ * hit-tests a press against what it drew: the document paints two frames first.
+ */
+export async function clickBubbleOf(app: ElectronApplication, elementId: string, target: StubTarget = {}): Promise<void> {
+  const inFrame = target.frameUrlIncludes !== undefined && target.iframeId !== undefined
+  const read = async (expr: string): Promise<string | null> =>
+    (inFrame ? await evalInFrame(app, target.frameUrlIncludes!, expr, target) : await evalInPreview(app, expr, target)) as string | null
+  await expect.poll(() => read(TWO_FRAMES), { timeout: PREVIEW_BUDGET_MS, message: 'the page never painted the selection' }).toBe('painted')
+  const geometry = await read(`(() => {
+    const el = document.getElementById(${JSON.stringify(elementId)})
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    const root = document.compatMode === 'BackCompat' ? document.body : document.documentElement
+    const visible = (client, inner) => (client > 0 ? Math.min(client, inner) : inner)
+    return JSON.stringify({ l: r.left, t: r.top, w: r.width, h: r.height, vw: visible(root ? root.clientWidth : 0, innerWidth), vh: visible(root ? root.clientHeight : 0, innerHeight) })
+  })()`)
+  expect(geometry, `#${elementId} not found`).not.toBeNull()
+  const g = JSON.parse(geometry!) as { l: number; t: number; w: number; h: number; vw: number; vh: number }
+  const origin = inFrame
+    ? (JSON.parse(
+        ((await evalInPreview(
+          app,
+          `(() => { const f = document.getElementById(${JSON.stringify(target.iframeId)}); if (!f) return null; const r = f.getBoundingClientRect(); return JSON.stringify({ x: r.left + f.clientLeft, y: r.top + f.clientTop }) })()`,
+          target
+        )) ?? 'null')
+      ) as { x: number; y: number } | null)
+    : { x: 0, y: 0 }
+  expect(origin, `#${target.iframeId ?? ''} not found`).not.toBeNull()
+  const at = placeActionBubble({ left: g.l, top: g.t, width: g.w, height: g.h }, { left: 0, top: 0, width: g.vw, height: g.vh })
+  const x = Math.round(origin!.x + at.left + ACTION_BUBBLE_SIZE_PX / 2)
+  const y = Math.round(origin!.y + at.top + ACTION_BUBBLE_SIZE_PX / 2)
+  const sent = await app.evaluate(async ({ webContents }, { px, py, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+    const wc = webContents.getAllWebContents().find((c) => {
+      try {
+        const url = c.getURL()
+        return url.startsWith('erfana-preview://') && (urlIncludes === undefined || url.includes(urlIncludes))
+      } catch {
+        return false
+      }
+    })
+    if (!wc) return false
+    wc.sendInputEvent({ type: 'mouseMove', x: px, y: py })
+    wc.sendInputEvent({ type: 'mouseDown', x: px, y: py, button: 'left', clickCount: 1 })
+    wc.sendInputEvent({ type: 'mouseUp', x: px, y: py, button: 'left', clickCount: 1 })
+    return true
+  }, { px: x, py: y, urlIncludes: target.urlIncludes })
+  expect(sent, 'no preview to click').toBe(true)
 }
 
 // ---------------------------------------------------------------------------

@@ -107,7 +107,9 @@
   border-radius: 0;
 }
 
+/* The ink is stated again with the hover fill: the label's contrast is checked on each fill (accentFill.contrast.test.ts). */
 .erf-comment-host__actions:hover {
+  color: var(--color-brand-black);
   background-color: var(--color-brand-violet);
 }
 
@@ -119,13 +121,6 @@
 .erf-comment-host__actions:focus-visible {
   outline: var(--border-width-thick) solid var(--color-border-focus);
   outline-offset: var(--space-1);
-}
-
-@media (forced-colors: active) {
-  .erf-comment-host__actions {
-    color: HighlightText;
-    background-color: Highlight;
-  }
 }
 
 /* A comment icon: the HTML pin's speech bubble (docs/designs/comments/html-comments/overlay.css,
@@ -341,6 +336,13 @@
 
   .erf-comment-host--mode {
     outline-color: Highlight;
+  }
+
+  /* The "…" bubble: system colours replace the mode tab's, at rest and on hover. */
+  .erf-comment-host__actions,
+  .erf-comment-host__actions:hover {
+    color: HighlightText;
+    background-color: Highlight;
   }
 
   ::highlight(erf-comment),

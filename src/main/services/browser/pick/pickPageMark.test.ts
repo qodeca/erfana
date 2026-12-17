@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { PICK_PATH } from '../cdp/cdpPickFunctions'
-import { parseMarkRead, parsePath, PickPageMark, showScript, type PageMarkLook } from './pickPageMark'
+import { PAINTED_SCRIPT, parseMarkRead, parsePath, PickPageMark, showScript, type PageMarkLook } from './pickPageMark'
 import { PAGE_MARK_GLOBAL } from './pickPageMarkScript'
 
 const LOOK: PageMarkLook = { scale: 1, line: '#7c5cff', body: '#7c5cff', hover: '#9b82ff', ink: '#0a0a0a' }
@@ -100,6 +100,82 @@ describe('the in-page selected mark', () => {
     expect(marks()).toHaveLength(1)
     expect(await mark.show({ path: [1, 0, 7] }, LOOK)).toBeNull()
     expect(marks()).toHaveLength(0)
+  })
+
+  it('painted: waits two animation frames of the page once a mark is shown, asks nothing before, and is not counted by the freeze gate', async () => {
+    const sent: string[] = []
+    const tracked: Array<Promise<unknown>> = []
+    const page = { executeJavaScriptInIsolatedWorld: (_world: number, scripts: Array<{ code: string }>) => (sent.push(scripts[0].code), Promise.resolve(true)) }
+    const mark = new PickPageMark(page, (call) => (tracked.push(call), call))
+    // No mark in the page: nothing to wait for.
+    expect(await mark.painted()).toBe(true)
+    expect(sent).toEqual([])
+    await mark.show({ path: [1, 0] }, LOOK)
+    expect(await mark.painted()).toBe(true)
+    expect(sent.at(-1)).toBe(PAINTED_SCRIPT)
+    expect(PAINTED_SCRIPT.match(/requestAnimationFrame/g)).toHaveLength(2)
+    // Only the show: the read-only probe would keep a freeze waiting on a page that draws no frame.
+    expect(tracked).toHaveLength(1)
+  })
+
+  it('painted: a probe the page never answers leaves no call in flight for the gate, and at most one probe goes out', async () => {
+    vi.useFakeTimers()
+    try {
+      const sent: string[] = []
+      let inFlight = 0
+      const page = {
+        executeJavaScriptInIsolatedWorld: (_world: number, scripts: Array<{ code: string }>) =>
+          (sent.push(scripts[0].code), scripts[0].code === PAINTED_SCRIPT ? new Promise(() => undefined) : Promise.resolve(null))
+      }
+      const track = (call: Promise<unknown>): Promise<unknown> => {
+        inFlight++
+        const done = (): void => void inFlight--
+        call.then(done, done)
+        return call
+      }
+      const mark = new PickPageMark(page, track)
+      await mark.show({ path: [1, 0] }, LOOK)
+      for (let i = 0; i < 3; i++) {
+        const waited = mark.painted()
+        await vi.advanceTimersByTimeAsync(250)
+        await expect(waited).resolves.toBe(false)
+      }
+      expect(sent.filter((code) => code === PAINTED_SCRIPT)).toHaveLength(1)
+      expect(inFlight).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('painted: a probe sent before the latest mark does not count as that mark drawn; the next one does', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    const page = {
+      executeJavaScriptInIsolatedWorld: (_world: number, scripts: Array<{ code: string }>) =>
+        scripts[0].code === PAINTED_SCRIPT ? new Promise((resolve) => (answer = resolve)) : Promise.resolve(null)
+    }
+    const mark = new PickPageMark(page)
+    await mark.show({ path: [1, 0] }, LOOK)
+    const old = mark.painted()
+    await mark.show({ path: [1, 1] }, LOOK)
+    answer(true)
+    expect(await old).toBe(false)
+    const fresh = mark.painted()
+    answer(true)
+    expect(await fresh).toBe(true)
+  })
+
+  it('painted: a page that draws no frame (its view out of the window under a still picture) answers false at the cap, so it is not frozen without its mark', async () => {
+    vi.useFakeTimers()
+    try {
+      const page = { executeJavaScriptInIsolatedWorld: (_world: number, scripts: Array<{ code: string }>) => (scripts[0].code === PAINTED_SCRIPT ? new Promise(() => undefined) : Promise.resolve(null)) }
+      const mark = new PickPageMark(page)
+      await mark.show({ path: [1, 0] }, LOOK)
+      const waited = mark.painted()
+      await vi.advanceTimersByTimeAsync(250)
+      await expect(waited).resolves.toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('builds its script from checked numbers and colours only', () => {

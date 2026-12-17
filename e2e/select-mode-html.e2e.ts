@@ -30,7 +30,7 @@ import * as path from 'path'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures/index'
 import { ECHO_AGENT } from './fixtures/browser/echoAgent'
-import { CommentChrome, clickElement, elementBox, openCommentPage, waitForBox, type ElementPlace } from './pages/html-preview.comments-ui'
+import { CommentChrome, openSelectMenu, elementBox, openCommentPage, waitForBox, type ElementPlace } from './pages/html-preview.comments-ui'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { bringAppToFront, focusState } from './pages/html-preview.focus'
 import { TerminalPage } from './pages/terminal.page'
@@ -119,7 +119,7 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
     const tab = selectModeTab.html(chrome, app, panelId, STATIC_TARGET)
     await tab.on()
 
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(tab.menu().getByRole('menuitem')).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt'])
     // #530 "HTML preview – accessible name: kind and name" (the page's words, passed through main).
@@ -179,7 +179,7 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
     const tab = selectModeTab.html(chrome, app, panelId, STATIC_TARGET)
     await tab.on()
 
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await tab.choose('Explain')
     await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
@@ -206,7 +206,7 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
     await tab.on()
     await expect.poll(async () => (await elementBox(app, 'child-note', IN_CHILD)) !== null, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
 
-    await clickElement(app, 'child-note', 'left', IN_CHILD)
+    await openSelectMenu(app, 'child-note', IN_CHILD)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await tab.choose('Explain')
     await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })

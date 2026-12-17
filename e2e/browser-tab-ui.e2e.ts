@@ -39,7 +39,7 @@ test.describe('built-in browser tab UI', () => {
     await windowWithTestProject.screenshot({ path: path.join(SCREENSHOT_DIR, 'empty-tab.png') })
   })
 
-  test('#530 UAT 1 the New browser tab button is a globe with a plus, 32px, with the app tooltip on focus and hover', async ({
+  test('#530 UAT 1 the New browser tab button is a globe with a plus in a box the Home tab\'s height, with the app tooltip on focus and hover', async ({
     appWithTestProject,
     windowWithTestProject: window
   }) => {
@@ -50,9 +50,14 @@ test.describe('built-in browser tab UI', () => {
     await expect(button.locator('svg.lucide-globe')).toBeVisible()
     await expect(button.locator('.erf-brw-newtab__badge svg.lucide-plus')).toBeVisible()
     await expect(button).toHaveText('')
+    // UAT U1 (`BrowserTab.css`): a square as tall as the Home tab beside it, flush with the strip – no longer the
+    // first design's 32px target.
     const box = await button.boundingBox()
-    expect(box?.width).toBeCloseTo(32, 0)
-    expect(box?.height).toBeCloseTo(32, 0)
+    const home = await window.locator('.welcome-tab').boundingBox()
+    expect(home, 'the Home tab is drawn').not.toBeNull()
+    expect(box?.height).toBeCloseTo(home!.height, 0)
+    expect(box?.width).toBeCloseTo(box!.height, 0)
+    expect(box?.y).toBeCloseTo(home!.y, 0)
 
     // Keyboard focus shows the tooltip at once (#newtab-focus); Esc hides it and focus stays.
     await button.focus()

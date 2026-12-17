@@ -19,7 +19,7 @@ import {
 import { PICK_TAB_HOLD_MS } from './modeTab'
 import { MODE_TAB_TEXT } from './overlayView'
 import { DEFAULT_THEME } from './state'
-import { byId, createHarness, drawnText, microtasks, mount, token, userMouse, userMove, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, drawnText, microtasks, mount, token, userKey, userMove, type Harness } from './__test-helpers__/harness'
 
 const T = TOKEN_ATTRIBUTE
 const PAGE = [
@@ -225,7 +225,11 @@ describe('mode, reveal, restore', () => {
     h.state({ mode: true })
     const tab = (): Element | null | undefined => h.root()?.querySelector('.erf-hpc-tab')
     expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(false)
-    userMouse(byId('s1'), 'contextmenu', { x: 10, y: 10, button: 2 })
+    // #530: Enter selects the outlined element, Enter again opens its menu – the pick.
+    userMove(10, 10)
+    userKey({ key: 'Enter' })
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(false)
+    userKey({ key: 'Enter' })
     expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).map(p => p.kind)).toEqual(['menu'])
     // The pick's own paint – the frame main captures its still from – holds no tab.
     expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(true)

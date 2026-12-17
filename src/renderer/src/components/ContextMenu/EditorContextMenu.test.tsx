@@ -8,6 +8,7 @@ import { DialogProvider } from '../Dialog'
 import * as panelUtils from '../../utils/panelUtils'
 import * as DialogModule from '../Dialog'
 import type { DialogContextType } from '../Dialog/types'
+import { AppError, ErrorCode } from '../../../../shared/errors'
 
 // Mock logger
 const { mockLogger } = vi.hoisted(() => ({
@@ -625,6 +626,24 @@ describe('EditorContextMenu Component', () => {
       await waitFor(() => expect(answer).not.toBe('not sent yet'))
       expect(answer).toEqual({ error: 'Prompt not sent. Terminal shows a shell with nothing running. Start your agent there, then send again.' })
       expect(panelUtils.executePromptTemplate).toHaveBeenCalledWith('editor-ask', expect.objectContaining({ userInput: 'why?' }), { showToast: false })
+    })
+
+    it('SEC-2: a send refused for a file name Erfana cannot put in a prompt says so in the dialog', async () => {
+      const user = userEvent.setup()
+      const message = "This file's name has characters Erfana can't safely put in a prompt. Rename the file to change it with an agent."
+      vi.spyOn(panelUtils, 'executePromptTemplate').mockResolvedValue({
+        success: false,
+        error: new AppError(message, ErrorCode.PROMPT_VALIDATION_FAILED)
+      })
+      let answer: unknown = 'not sent yet'
+      mockShowPrompt.mockImplementation(async (config: { send: (value: string) => Promise<unknown> }) => {
+        answer = await config.send('why?')
+        return null
+      })
+      renderWithProvider(<EditorContextMenu {...defaultProps} />)
+      await user.click(screen.getByText('Ask'))
+      await waitFor(() => expect(answer).not.toBe('not sent yet'))
+      expect(answer).toEqual({ error: `Prompt not sent. ${message}` })
     })
 
     it('should handle prompt execution failure gracefully', async () => {

@@ -84,6 +84,7 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
           outlined={host.outlined}
           selected={host.selected}
           bubble={host.bubble}
+          avoidIcons={host.avoidIcons}
           onBubble={host.onBubble}
           placements={host.placements}
           file={host.file}
@@ -125,6 +126,7 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
             targetElement={menu.target}
             // The context box names the block ("Paragraph"); its place line carries the line.
             targetName={menu.label.replace(/, line \d+$/, '')}
+            selection={menu.selectedText}
             onAnnounce={host.say}
             onClose={host.closeMenu}
           />

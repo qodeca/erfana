@@ -66,7 +66,7 @@ async function pickAt(f: Fixtures, preset: Preset, terminal: Terminal): Promise<
   return { send, agent }
 }
 
-/** Select mode on with the **Select mode** toggle (when it is off), the pointer over `#target`, and a click on it – then the Select menu. */
+/** Select mode on with the **Select mode** toggle (when it is off), the pointer over `#target`, a click on it (selects) and a click on its "…" bubble – then the Select menu. */
 async function confirmByClick(send: BrowserSendUi, page: BrowserPagePage, preset: Preset): Promise<void> {
   const app = send.app
   if ((await send.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await send.pick.pickButton.click()
@@ -81,9 +81,15 @@ async function confirmByClick(send: BrowserSendUi, page: BrowserPagePage, preset
       return (await driver.highlight())?.label ?? ''
     }, { timeout: PICK_WAIT_MS, message: 'the highlight on #target' })
     .toMatch(/^div#target /)
+  const selected = (await driver.highlight())?.box ?? null
+  expect(selected, '#target is outlined').not.toBeNull()
   await send.passClickGuard()
+  // Read while the page still runs: the select holds it (owner decision D9), and the bubble is looked for with this.
+  await send.pick.pageView()
+  // The click selects (owner decisions 2026-12-16): its "…" bubble shows at every preset, and the bubble opens the menu.
   await sendMouse(app, page.tabId, 'mouseDown', at)
   await sendMouse(app, page.tabId, 'mouseUp', at)
+  await send.pick.openBubble(selected!)
   await expect(send.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })
   await expect(send.pick.actions).toHaveAccessibleName(/^div#target, /)
   // The still image takes the page out of the window and the keyboard moves to Erfana's: wait for that hand-over.

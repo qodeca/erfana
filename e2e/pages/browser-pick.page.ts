@@ -60,6 +60,8 @@ export interface PickEventRecord {
 export interface HookPickState {
   active: boolean
   frozen: boolean
+  /** The page answers no script: held for its selection (owner decision D9), or a freeze has started. */
+  held: boolean
   capture: {
     id: string
     index: number
@@ -254,8 +256,16 @@ export class PickDriver {
     return (await this.events()).slice(after).find(match)!
   }
 
-  /** The CSS-px box of `selector` in the top document (or in the same-origin frame `frame`). */
-  rect(selector: string, frame?: string): Promise<Box> {
+  /**
+   * The CSS-px box of `selector` in the top document (or in the same-origin frame `frame`). On a page held for its
+   * selection (owner decision D9) no script answers, so the top document's box is read from the protocol's DOM.
+   */
+  async rect(selector: string, frame?: string): Promise<Box> {
+    if (frame === undefined && (await this.state()).held) {
+      const box = await this.hook<Box | null>('elementBox', this.tabId, selector)
+      expect(box, `${selector} has a box in the held page`).not.toBeNull()
+      return box!
+    }
     const doc = frame === undefined ? 'document' : `document.getElementById(${JSON.stringify(frame)}).contentDocument`
     return this.page.eval<Box>(
       `(() => { const r = ${doc}.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`
@@ -268,6 +278,23 @@ export class PickDriver {
 
   async key(keyCode: string, modifiers: string[] = []): Promise<void> {
     await browserHook(this.app, 'key', this.tabId, keyCode, modifiers)
+  }
+
+  /**
+   * Open the Select menu for the outlined element from the keyboard: Return selects it (its "…" bubble shows, owner
+   * decisions 2026-12-16), then Shift+F10 – the menu key – opens the menu for what is selected and takes the capture.
+   * Main selects asynchronously and this driver has no view of the bubble, so Shift+F10 is pressed again until a
+   * capture is reported: a press before the selection landed opens nothing, and one while a capture is being taken or
+   * the menu is open is ignored, so a repeat never takes a second capture. (`BrowserPickUi.selectAndOpenByKey` waits
+   * for the bubble instead.)
+   */
+  async confirmByKeys(select: () => Promise<void> = () => this.key('Return')): Promise<void> {
+    const before = (await this.events()).length
+    await select()
+    await expect(async () => {
+      if (!(await this.events()).slice(before).some((e) => e.kind === 'captured' || e.kind === 'captureFailed')) await this.key('F10', ['shift'])
+      await expect.poll(async () => (await this.events()).slice(before).some((e) => e.kind === 'captured' || e.kind === 'captureFailed'), { timeout: 2_000 }).toBe(true)
+    }).toPass({ timeout: PICK_WAIT_MS })
   }
 
   /** Hover the centre of `box` and wait until the highlight shows a label starting with `prefix`. */

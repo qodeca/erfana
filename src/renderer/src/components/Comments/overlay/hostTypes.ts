@@ -116,7 +116,9 @@ export interface CommentOverlayHost {
   /** The element Select mode has selected: its outline and the "…" bubble stay (owner decisions 2026-12-16). */
   readonly selected: HTMLElement | null
   /** The "…" bubble's viewport box, or `null` with nothing selected in view. */
-  readonly bubble: () => BubbleBox | null
+  readonly bubble: (avoid?: readonly BubbleBox[]) => BubbleBox | null
+  /** The comment icons the layer drew, told after its commit: a menu opened by key goes under the bubble as drawn. */
+  readonly avoidIcons: (avoid: readonly BubbleBox[]) => void
   /** The bubble's click: the Select menu, anchored to the bubble. */
   readonly onBubble: () => void
   readonly placements: readonly ThreadPlacement[]

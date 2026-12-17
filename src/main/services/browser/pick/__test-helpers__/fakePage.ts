@@ -13,6 +13,7 @@
  */
 import { OUTER_HTML_CUT } from '../../cdp/cdpPinned'
 import { PICK_ANCESTOR, PICK_ANCHOR_FACTS, PICK_CHAIN, PICK_FOCUSED, PICK_SIBLING, PICK_STYLES, REACT_LOOKUP } from '../../cdp/cdpPickFunctions'
+import { PICK_FIRST_CHILD } from '../../cdp/cdpPickWalkFunctions'
 import type { CdpTargetInfo } from '../../cdp/cdpSessionTypes'
 import { FakePickCdp, frameTarget } from './fakePickCdp'
 
@@ -219,6 +220,11 @@ export class FakePage {
         const at = level.findIndex((n) => n.id === node.id)
         const next = level[at + (args[0] === true ? 1 : -1)]
         return { result: next === undefined ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(next.id) } }
+      }
+      case PICK_FIRST_CHILD.source: {
+        // The first drawn element child, in the order they were added (Down, owner decision 2026-12-17).
+        const child = [...this.nodes.values()].find((n) => n.parent === node.id && n.session === node.session && (n.box?.[2] ?? 0) > 0 && (n.box?.[3] ?? 0) > 0)
+        return { result: child === undefined ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(child.id) } }
       }
       case PICK_ANCHOR_FACTS.source:
         return { result: { value: this.anchorValue(node) } }

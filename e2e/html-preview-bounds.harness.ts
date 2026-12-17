@@ -24,6 +24,7 @@ import { test as base, expect } from './fixtures/index'
 import { appLogsDir } from './fixtures/isolation'
 import { LogTail } from './fixtures/logTail'
 import { dismissAllToasts } from './pages/html-preview.browser'
+import { MenuLayerPage } from './pages/menu-layer.page'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type ViewBounds } from './pages/html-preview.page'
 import { TerminalPage } from './pages/terminal.page'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
@@ -51,7 +52,11 @@ export const PAGE = `<!doctype html>
 </html>
 `
 
-/** Mirrors `SEARCH_BAR_INSET_PX` (`usePreviewBounds.ts`): the find bar's strip, CSS px. */
+/**
+ * Mirrors `SEARCH_BAR_INSET_PX` (`usePreviewBounds.ts`): the find bar's strip, CSS px – only while the bar sits in
+ * its band above the page. With the menu layer on the bar floats over the page in the window's find layer and the
+ * view is not inset (owner, 2026-12-16, `usePreviewFindPlace.ts`).
+ */
 const FIND_INSET_PX = 48
 
 /** Rounding slack: fractional CSS rects are rounded to whole DIP main-side. */
@@ -75,7 +80,8 @@ export interface BoundsRead {
   view: ViewBounds | null
   placeholder: CssRect | null
   zoom: number
-  findOpen: boolean
+  /** The find bar is open in its band above the page (the menu layer off): the view is inset below it. */
+  findInBand: boolean
 }
 
 /** How far the view sits from where the placeholder says it should, in DIP. */
@@ -90,7 +96,7 @@ export interface Offset {
 function offsetOf(read: BoundsRead): Offset | null {
   const { view, placeholder: p, zoom: z } = read
   if (view === null || p === null) return null
-  const inset = read.findOpen ? FIND_INSET_PX : 0
+  const inset = read.findInBand ? FIND_INSET_PX : 0
   return {
     dx: Math.round(view.x - p.x * z),
     dy: Math.round(view.y - (p.y + inset) * z),
@@ -194,8 +200,11 @@ export class BoundsHarness {
   async read(): Promise<BoundsRead> {
     const placeholder = await this.preview.placeholder(FILE).boundingBox()
     const findOpen = (await byTestId(this.page, TEST_IDS.SEARCH_BAR).count()) > 0
+    // Where the bar goes follows the layer's status (`usePreviewFindPlace.ts`): over the page while the layer runs.
+    const layer = findOpen ? await new MenuLayerPage(this.app).state() : null
+    const findInBand = findOpen && !(layer !== null && layer.installed && layer.status.menu)
     const zoom = await (await this.hostWindow()).evaluate((w) => w.webContents.getZoomFactor())
-    return { view: await this.preview.viewBounds(), placeholder, zoom, findOpen }
+    return { view: await this.preview.viewBounds(), placeholder, zoom, findInBand }
   }
 
   /**

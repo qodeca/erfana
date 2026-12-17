@@ -275,14 +275,14 @@ describe('commentCopyWords', () => {
       'No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.'
     )
     // #507 S8c: the mode's sentences are Select mode's, the same in all three tabs.
-    expect(HTML_WORDS.modeOn).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(HTML_WORDS.modeOn).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
     expect(HTML_WORDS.modeOff).toBe('Select mode off.')
     expect(HTML_WORDS.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
     expect(MD_SPOKEN_COPY.hint).toBe(' Enter or Shift+F10 for actions.')
     // QG-8 UX-03: one sentence – the shared "on" words, then where focus landed.
     expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(`${HTML_WORDS.modeOn} Paragraph, line 3.`)
     expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(
-      'Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave. Paragraph, line 3.'
+      'Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave. Paragraph, line 3.'
     )
     expect(MARKDOWN_COPY.pickerTop).toBe('Top level – no parent to select.')
     expect(MARKDOWN_COPY.pickerNoChild).toBe('Nothing inside to select.')

@@ -22,7 +22,7 @@ import { OverlayView, outlineModelOf, type OutlineModel } from './overlayView'
 import { ModeTab } from './modeTab'
 import { pointerTakesOver } from '../../shared/comments/overlayCore/pointerFollow'
 import { PickHold } from './pickHold'
-import { movePicker, type PickerMove, type PickerStep, type PickerTree } from '../../shared/comments/overlayCore/pickerKeys'
+import { movePicker, type PickerMoveStep, type PickerStep, type PickerTree } from '../../shared/comments/overlayCore/pickerKeys'
 import { focusedElement, pageTree, pickableExcept, pickerStart, type PickablePredicate } from './picker'
 import { MarkResolver, type MarkPlacement } from './marks'
 import { elementOfHit, hitAt, linkedHover, NO_HOVER, routeOverlayEvent, type OverlayHit } from './overlayHits'
@@ -74,7 +74,6 @@ export class CommentController {
   private entering = false
   /** Keeps the picked element while main's menu or window hides the page. */
   private readonly pickHold = new PickHold(() => this.deps.doc.visibilityState === 'hidden')
-  private downPath: Element[] = []
   private selected: Element | null = null
   private selectedKey: string | null = null
   private pointer: Point | null = null
@@ -114,7 +113,7 @@ export class CommentController {
     this.icons = new IconResolver(this.tokens, () => this.watch.version)
     this.markResolver = new MarkResolver(() => this.watch.version)
     this.held = new SelectionHold(deps.win)
-    this.choice = new PageChoiceState({ win: deps.win, held: this.held, outline: element => this.select(element, true), openMenu: (subject, event, point) => this.pickElement('menu', subject.element, event, subject.words, point, subject.markKey), redraw: now => (now ? this.renderNow() : this.scheduler.soon()) })
+    this.choice = new PageChoiceState({ win: deps.win, held: this.held, outline: element => this.select(element, false), openMenu: (subject, event, point) => this.pickElement('menu', subject.element, event, subject.words, point, subject.markKey), redraw: now => (now ? this.renderNow() : this.scheduler.soon()) })
     this.tab = new ModeTab(now, () => this.scheduler.soon())
     this.flash = new RevealFlash(now, () => this.scheduler.soon())
     this.hellos = new HelloRepeater(now, deps.send)
@@ -177,7 +176,7 @@ export class CommentController {
     if (next.reveal !== undefined) this.reveal(next.reveal)
     if (next.focusFrame !== undefined) {
       const iframe = iframeOfKey(this.frameMap, next.focusFrame)
-      if (iframe !== undefined) this.moveTo(iframe)
+      if (iframe !== undefined) this.choose(iframe) // the selection came up out of that frame
     }
     if (next.selectMenu === true && this.selectMenuFrame.takes(this.state.mode, this.pointer !== null)) this.pickerAction('menu')
   }
@@ -242,11 +241,10 @@ export class CommentController {
     })
   }
 
-  /** A trusted press or click in Select mode (#530 "Click and selection", `selectionHold.ts`); a right-click does nothing (owner decision 2). */
+  /** A trusted press or click in Select mode (`selectionHold.ts`): it selects the element under the pointer, inside the selected one too; a right-click does nothing. */
   pageEvent(event: MouseEvent): void {
-    const target = event.target instanceof Element ? event.target : null
-    if (target === null) return
-    const element = this.current?.contains(target) === true ? this.current : target
+    const element = event.target instanceof Element ? event.target : null
+    if (element === null) return
     const at = { x: event.clientX, y: event.clientY }
     if (event.type === 'mousedown' && event.button === 0) this.held.press(at)
     if (event.type === 'mouseup' && event.button === 0) this.choice.released(at, this.selectionWords())
@@ -261,7 +259,7 @@ export class CommentController {
     this.levelHold = false
   }
 
-  /** A keyboard picker step in Select mode: Enter selects, then opens the menu, as Shift+F10 and the Menu key do; Esc clears the selection first. */
+  /** A keyboard picker step in Select mode: Enter selects, then opens the menu, as Shift+F10 and the Menu key do; Esc clears the selection first; an arrow moves it. */
   pickerAction(step: PickerStep): void {
     if (step === 'exit' && this.choice.clear()) return this.renderNow()
     if (step === 'exit') {
@@ -274,8 +272,7 @@ export class CommentController {
     if (current === null) return
     // Owner decision 7: Enter selects; Enter on the selected one, Shift+F10 or the Menu key opens the menu (held words first, #530).
     if (step === 'open' || step === 'menu') this.choice.keyed(step === 'menu', current, started, this.held.wordsInView(viewportOf(this.deps.win)))
-    else if (!started) this.moveTo(current) // The first key lands on the start element: nobody was told where it was.
-    else this.followMove(movePicker(this.tree, current, this.downPath, step))
+    else this.moveSelection(current, step)
   }
 
   /** Run the render now (tests and picks, which must paint before main captures). */
@@ -328,27 +325,36 @@ export class CommentController {
     this.levelHold = hold
     this.entering = false
     this.pickHold.release()
-    this.downPath = []
     this.selected = this.selectedKey = null
   }
 
   private moveTo(element: Element): void {
-    const path = this.downPath
     this.select(element, true)
-    this.downPath = path
     element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     this.renderNow()
     this.steps.say('showing', stepElementOf(this.tokens, element), viewOf(this.deps.win))
   }
 
-  /** A move's end: out of a frame's <body> main hands the picker to the parent's <iframe>; else the sentence or the move. */
-  private followMove(move: PickerMove<Element>): void {
-    if ('target' in move) {
-      this.held.drop()
-      this.moveTo(move.target)
-      this.downPath = [...move.path]
-    } else if (move.end === 'top' && !this.deps.isTop) this.sendPick({ kind: 'parent', via: 'keyboard', view: viewOf(this.deps.win) })
-    else this.steps.say(move.end, undefined, viewOf(this.deps.win))
+  /** Select `element` by key: its outline and "…" bubble, scrolled into view and said. Held words let go. */
+  private choose(element: Element): void {
+    this.held.drop()
+    this.choice.chooseElement(element)
+    this.moveTo(element)
+  }
+
+  /**
+   * An arrow or Tab (owner decision 2026-12-17): with nothing selected it selects what is outlined; else the selection – outline
+   * and bubble – moves one element from where it is, wherever the pointer's outline went. At an end nothing changes and the
+   * sentence is said; out of a frame's <body> main hands the selection to the parent's <iframe>.
+   */
+  private moveSelection(outlined: Element, step: PickerMoveStep): void {
+    const from = this.choice.anchor
+    if (from === null) return this.choose(outlined)
+    const move = movePicker(this.tree, from, step)
+    if ('target' in move) return this.choose(move.target)
+    if (move.end !== 'top' || this.deps.isTop) return this.steps.say(move.end, undefined, viewOf(this.deps.win))
+    // Only once main was asked: a pick over its budget moves nothing, so the selection stays here.
+    if (this.sendPick({ kind: 'parent', via: 'keyboard', view: viewOf(this.deps.win) })) this.choice.reset()
   }
 
   private pickElement(kind: Extract<PickKind, 'menu' | 'open'>, element: Element, event?: MouseEvent, words: PageWords | null = null, point: Point | null = null, markKey?: string /* commented words clicked: "Open thread" first (#509 M33) */): void {
@@ -385,9 +391,12 @@ export class CommentController {
     this.renderNow()
   }
 
-  private sendPick(payload: PickPayload): void {
+  /** Whether the pick went out (its budget may drop it). */
+  private sendPick(payload: PickPayload): boolean {
+    const sent = this.picks.send(payload)
     // A menu, open or icon pick: main's menu or window hides the page, and the picker holds its element meanwhile.
-    if (this.picks.send(payload) && this.state.mode) this.pickHold.picked()
+    if (sent && this.state.mode) this.pickHold.picked()
+    return sent
   }
 
   /** One comment-mode step (overlayCore `modeState.ts`); `state.mode` already holds a `set`. */
@@ -469,7 +478,7 @@ export class CommentController {
       this.view = new OverlayView(doc, root)
     }
     const outline = this.outlineOf(viewport)
-    const choice = this.choice.draw(this.state.mode, this.current, viewport, win.devicePixelRatio, pxOf(this.state.theme.pinTarget), pxOf(this.state.theme.space2))
+    const choice = this.choice.draw(this.state.mode, this.current, viewport, win.devicePixelRatio, pxOf(this.state.theme.pinTarget), pxOf(this.state.theme.space2), this.pins.map(pin => pin.box))
     const forms = this.tab.forms(this.state.labelShortenings, outline === null ? null : labelText(outline.label))
     this.view.render({
       outline,

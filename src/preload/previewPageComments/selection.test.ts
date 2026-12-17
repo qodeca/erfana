@@ -8,6 +8,7 @@
  * comment marks and their clicks, and pins that are visual only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ACTION_BUBBLE_GAP_PX as GAP, ACTION_BUBBLE_SIZE_PX as SIZE } from '../../shared/comments/overlayCore/actionBubble'
 import { COMMENT_PICK_CHANNEL, TOKEN_ATTRIBUTE } from './constants'
 import { SELECTION_BUTTON_DELAY_MS } from '../../shared/comments/overlayCore/selectionRules'
 import { byId, createHarness, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
@@ -64,6 +65,23 @@ function selectWords(): void {
 
 const overlay = (selector: string): HTMLElement[] => [...(h.root()?.querySelectorAll<HTMLElement>(selector) ?? [])]
 
+/** The "…" bubble as drawn now, or `null` while hidden (#530, owner decisions 2026-12-16). */
+function drawnBubble(): HTMLElement | null {
+  h.controller.renderNow()
+  const bubble = h.root()?.querySelector<HTMLElement>('.erf-hpc-bubble') ?? null
+  return bubble === null || bubble.classList.contains('erf-hpc-hidden') ? null : bubble
+}
+
+/** A trusted click on the overlay inside the "…" bubble: what asks main for the Select menu (#530). */
+function clickBubble(): void {
+  const bubble = drawnBubble()
+  if (bubble === null) throw new Error('no bubble drawn')
+  const at = { x: Number.parseFloat(bubble.style.left) + 2, y: Number.parseFloat(bubble.style.top) + 2, button: 0 }
+  userMouse(h.host()!, 'mousedown', at)
+  userMouse(h.host()!, 'mouseup', at)
+  userMouse(h.host()!, 'click', at)
+}
+
 describe('OD-01 the right-click outside comment mode', () => {
   it('OD-01 024-AC-004 (a) on selected words: after the page had its say, a context pick with the words on their paragraph', async () => {
     h.state({ mode: false })
@@ -105,7 +123,7 @@ describe('OD-01 the right-click outside comment mode', () => {
 })
 
 describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', () => {
-  it('024-AC-004 (b) #530 (HTML) a drag selects and opens nothing – no Comment chip; a click on the words opens the menu about them', () => {
+  it('024-AC-004 (b) #530 (HTML) a drag selects and opens nothing – no Comment chip; a click on the words keeps them, and their bubble opens the menu about them', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
@@ -120,7 +138,12 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(press.defaultPrevented).toBe(true)
     userMouse(byId('ship'), 'mouseup', { x: 170, y: 110 })
     userMouse(byId('ship'), 'click', { x: 170, y: 110 })
+    // Owner decisions 2026-12-16: the click on the words changes nothing; the bubble at their end opens the menu.
+    expect(picks()).toEqual([])
+    clickBubble()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })])
+    // The selection stays after the menu opens (#530).
+    expect(window.getSelection()?.toString()).toBe(WORDS.exact)
   })
 
   it('#530 (HTML) a click off the selected words lets go of them and opens nothing; the element is outlined', () => {
@@ -161,20 +184,25 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(2), sel: WORDS })
   })
 
-  it('#530 (HTML) a right-click on fresh words opens the menu about them', () => {
+  it('#530 (HTML) a right-click on fresh words does nothing; their bubble opens the menu about them', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
     userMouse(byId('ship'), 'contextmenu', { x: 200, y: 110, button: 2 })
+    expect(picks()).toEqual([])
+    expect(window.getSelection()?.toString()).toBe(WORDS.exact)
+    clickBubble()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })
   })
 
-  it('024-AC-004 (c) #509 D17 a click with no selection asks for the Select menu of the element, with no words', () => {
+  it('024-AC-004 (c) #509 D17 #530 a click with no selection selects the element; its bubble asks for the Select menu of it, with no words', () => {
     h.state({ mode: true })
     userMouse(byId('other'), 'mousedown', { x: 10, y: 205 })
     userMouse(byId('other'), 'click', { x: 11, y: 205 })
+    expect(picks()).toEqual([])
+    clickBubble()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(3) })])
     expect(picks()[0]).not.toHaveProperty('sel')
   })
@@ -190,31 +218,45 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS })
   })
 
-  it('K-11 a keyboard menu on the words opens at the selection’s last line (menu matrix § 4)', () => {
+  it('K-11 #530 a keyboard menu on the words opens under their bubble, just after the selection’s last line (menu matrix § 4)', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
     h.clock.now += 1_000
     userKey({ key: 'F10', code: 'F10', shiftKey: true })
-    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS, point: { x: LINE.left, y: LINE.top + LINE.height } })
+    // The bubble sits after the line's end, centred on it; the menu opens at the bubble's foot.
+    const bubbleTop = LINE.top + (LINE.height - SIZE) / 2
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', sel: WORDS, point: { x: LINE.left + LINE.width + GAP, y: bubbleTop + SIZE } })
   })
 
-  it('K-11 a keyboard move lets go of the words: Enter is about the outline, not words left behind', () => {
+  it('K-11 a keyboard move lets go of the words: the selection moves to an element, and Enter is about it, not words left behind', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
     userKey({ key: 'ArrowRight', code: 'ArrowRight' })
     h.clock.now += 1_000
+    // Owner decision 2026-12-17: the move selected the element it reached, so one Enter opens its menu.
+    expect(picks()).toEqual([])
     userKey({ key: 'Enter', code: 'Enter' })
+    expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard' })
     expect(picks().at(-1)).not.toHaveProperty('sel')
   })
 
-  it('024-AC-004 (a) a right-click on selected words in comment mode is the selection menu', () => {
+  it('024-AC-004 (a) #530 a right-click on selected words in comment mode does nothing and keeps them; the drag’s bubble is the selection menu', () => {
     h.state({ mode: true })
     selectWords()
-    userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })
+    const right = userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })
+    expect(picks()).toEqual([])
+    expect(right.defaultPrevented).toBe(false)
+    expect(window.getSelection()?.toString()).toBe(WORDS.exact)
+    // The selection menu is the bubble's, once a drag selected the words.
+    userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
+    selectWords()
+    userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
+    userMouse(byId('ship'), 'click', { x: 264, y: 110 })
+    clickBubble()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(2), sel: WORDS })])
   })
 
@@ -246,9 +288,11 @@ describe('C-12, C-17 and C-11 (HTML) marks and pins', () => {
     expect(overlay('.erf-hpc-mark')).toHaveLength(0)
   })
 
-  it('C-17 (HTML) #509 M33 in Select mode a click on a mark asks for the Select menu naming its words; outside it the page keeps the click', () => {
+  it('C-17 (HTML) #509 M33 #530 in Select mode a click on a mark selects it; its bubble asks for the Select menu naming its words; outside it the page keeps the click', () => {
     h.state({ mode: true, showIcons: true, icons: [withWords] })
     userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
+    expect(picks()).toEqual([])
+    clickBubble()
     // The menu's first item is "Open thread" (main names the thread); the thread never opens directly.
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
     expect(picks().some(pick => pick.kind === 'icon')).toBe(false)
@@ -262,13 +306,20 @@ describe('C-12, C-17 and C-11 (HTML) marks and pins', () => {
     const second = { exact: 'by Friday', prefix: 'ten customers ', suffix: '.' }
     h.state({ mode: true, showIcons: true, icons: [{ ...withWords, count: 2, words: [WORDS, second] }] })
     userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
+    expect(picks()).toEqual([])
+    clickBubble()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', key: 'p1-w0' })])
     expect(picks()[0]).not.toHaveProperty('sel')
   })
 
-  it('#509 D17 M33 a right-click on a mark opens the same Select menu as a left click', () => {
+  it('#509 D17 M33 #530 a right-click on a mark does nothing: it selects nothing and draws no bubble', () => {
     h.state({ mode: true, showIcons: true, icons: [withWords] })
     userMouse(h.host()!, 'contextmenu', { x: LINE.left + 10, y: LINE.top + 10, button: 2 })
+    expect(picks()).toEqual([])
+    expect(drawnBubble()).toBeNull()
+    // The left click and the bubble open the same Select menu naming the mark.
+    userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
+    clickBubble()
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
   })
 

@@ -45,6 +45,9 @@
  * - **Enter** in Select mode selects the outlined target; Enter on the selected
  *   one, Shift+F10 or the Menu key opens the menu; Esc clears the selection
  *   before it leaves the mode. The comment window opens only from "Add comment".
+ * - **An arrow or Tab moves the selection** (owner decision 2026-12-17): the
+ *   first one selects what is outlined; the next move the outline and the
+ *   bubble one target from the selected one. Down is always the first child.
  *
  * @module components/Comments/overlay/useHostPointerKeys
  */
@@ -62,8 +65,7 @@ import { guardContent } from './contentGuard'
 import { firstTargetInView, pickerEndSentence, previewTree } from './pickerKeys'
 import { targetNounOf, type PreviewCommentAdapter } from './previewAdapter'
 import { MARKDOWN_SELECT_WORDS } from '../selectModeWords'
-import type { BubbleBox } from '../../../../../shared/comments/overlayCore/actionBubble'
-import { useSelectChoice } from './useSelectChoice'
+import { useSelectChoice, type SelectChoiceApi } from './useSelectChoice'
 
 /** Where a keyboard-opened menu sits: the target's top-left plus this (menu matrix § 4). */
 const MENU_KEY_OFFSET_PX = 4
@@ -101,6 +103,7 @@ export interface HostPointerKeysOptions {
   readonly onMenu: (target: HTMLElement | null, at: { x: number; y: number }, byKey?: boolean, threadKey?: string) => void
   /** The selection's last line box, or `null` when nothing is selected (keyboard-opened menu, C-08.5). */
   readonly selectionRect: () => DOMRect | null
+  readonly selectionLines?: () => readonly DOMRect[] // every line box, in order: the bubble sits after the last that shows
   /** The target holding a selection in view, or `null`: the keyboard's mode entry starts there (C-08.2, I-12). */
   readonly selectionTarget: () => HTMLElement | null
   /** Whether a viewport point is on the selection: only there is a right-click about the words (I-22). */
@@ -109,8 +112,8 @@ export interface HostPointerKeysOptions {
   readonly onScroll: () => void
 }
 
-/** What the host draws from pointer and keys. */
-export interface HostPointerKeys {
+/** What the host draws from pointer and keys: with the selected element, its "…" bubble and the bubble's click (`useSelectChoice.ts`). */
+export interface HostPointerKeys extends Pick<SelectChoiceApi, 'selected' | 'bubble' | 'avoidIcons' | 'onBubble'> {
   /** The target to outline: the pick, until the pointer moves off it with no menu or window open; else the one under the pointer. */
   readonly outlined: HTMLElement | null
   /**
@@ -119,12 +122,6 @@ export interface HostPointerKeys {
    */
   /** True when it focused a block (and said it). */
   readonly focusFirst: (lead?: boolean) => boolean
-  /** The element a click or Enter selected: it keeps its outline and the "…" bubble (owner decisions 2026-12-16). */
-  readonly selected: HTMLElement | null
-  /** The "…" bubble's viewport box now, or `null` with nothing selected in view. */
-  readonly bubble: () => BubbleBox | null
-  /** The bubble's click: the Select menu for what is selected, anchored to the bubble. */
-  readonly onBubble: () => void
 }
 
 /** Keyboard steps after the mode turns on that add the keys to what they say (C-10 "the first three steps"). */
@@ -154,8 +151,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
   const hoverRef = useLatestRef(hover)
   // The keys put the pick where it is: a level they chose holds under the pointer (`overlayCore/pointerFollow`).
   const keyHeld = useRef(false)
-  // The way back down: what Alt+Up left, for Alt+Down (`overlayCore/pickerKeys`).
-  const path = useRef<readonly HTMLElement[]>([])
   // #530: words a drag selected (or there when the mode came on) – Enter and the menu keys act on them while they show,
   // wherever the pointer went since; a picker move or a click elsewhere lets go of them.
   const wordsHeld = useRef(false)
@@ -217,7 +212,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
   // Leaving the mode or the view (or unmounting) takes the attribute off the content again.
   useEffect(() => {
     steps.current = 0
-    path.current = []
     wordsHeld.current = mode && live && hasSelection()
     if (mode && live) return releasePick
     releasePick()
@@ -323,7 +317,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       // I-3: the outline shows what a click would hit. An open menu or window keeps its target outlined.
       const pick = marked.current ?? pickedRef.current
       if (pick === null || latest.current.windowOpen || !pointerTakesOver(pick, under, keyHeld.current)) return
-      path.current = []
       releasePick()
       setPicked(null)
     }
@@ -333,7 +326,7 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       const selectedAtPress = event.button === 0 && hasSelection()
       const pressedOnSelection = selectedAtPress && latest.current.onSelectionAt(event.clientX, event.clientY)
       pressSelection.current = { selectedAtPress, pressedOnSelection }
-      // #530: in Select mode a press on the selected words keeps them, so its click opens the menu for them.
+      // #530: in Select mode a press on the selected words keeps them selected; their "…" bubble opens the menu (D4).
       if (latest.current.mode && pressedOnSelection) event.preventDefault()
     }
     const onClick = (event: MouseEvent): void => {
@@ -348,7 +341,7 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
         if (mark !== null) latest.current.onOpenMark(mark, targetOf(event))
         return
       }
-      // In Select mode a click is the menu's, never a link (the preview's own handlers do not run).
+      // In Select mode a click is Select mode's, never a link (the preview's own handlers do not run).
       event.preventDefault()
       event.stopPropagation()
       // #530 "Click and selection": a drag selects and opens nothing; a click off the words clears them and outlines.
@@ -371,7 +364,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       // On commented words the menu offers "Open thread" first (M33), once the bubble opens it.
       choiceRef.current.chooseElement(target, mark ?? undefined)
       keyHeld.current = false
-      path.current = []
       paintPicked(target)
     }
     const onContextMenu = (event: MouseEvent): void => {
@@ -382,7 +374,8 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
         return
       }
       const target = targetOf(event)
-      // In comment mode every right-click is the menu's, as in the HTML Preview – off every target, too (M-08).
+      // Outside Select mode only: a right-click on a target or on selected words opens the host's menu (the basic
+      // menu since #530); off every target this handler does nothing. In the mode it returned above (M-08, D4).
       if (target === null && !latest.current.onSelectionAt(event.clientX, event.clientY) && !latest.current.mode) return
       event.preventDefault()
       event.stopPropagation()
@@ -439,13 +432,14 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
         // Owner decision 7, on held words in view first (#530).
         if (!choiceRef.current.key(step, start, wordsHeld.current && latest.current.selectionTarget() !== null)) latest.current.onSay(MD_SPOKEN_COPY.noTargets)
       } else if (start === null) latest.current.onSay(MD_SPOKEN_COPY.noTargets)
-      else if (at === null) focusTarget(start)
       else {
-        const move = movePicker(previewTree(current), at, path.current, step)
+        // Owner decision 2026-12-17: with nothing selected the key selects what is outlined; else the selection moves from where it is.
+        const from = choiceRef.current.anchor()
+        const move = from === null ? { target: start } : movePicker(previewTree(current), from, step)
         if ('target' in move) {
-          path.current = move.path
+          choiceRef.current.chooseElement(move.target)
           focusTarget(move.target)
-        } else latest.current.onSay(pickerEndSentence(move.end, targetNounOf(current, at)))
+        } else latest.current.onSay(pickerEndSentence(move.end, targetNounOf(current, from ?? start)))
       }
     }
     // #445 under the modal dialog (#530 slice 7): the dialog takes Esc on the overlay stack, before the scroller
@@ -494,6 +488,6 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
   }, [live, scroller, adapter, latest])
 
   const outlined = picked !== null && picked.isConnected ? picked : hover
-  const { selected, bubble, onBubble } = choice
-  return { outlined, focusFirst, selected, bubble, onBubble }
+  const { selected, bubble, avoidIcons, onBubble } = choice
+  return { outlined, focusFirst, selected, bubble, avoidIcons, onBubble }
 }

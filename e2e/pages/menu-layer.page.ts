@@ -239,7 +239,8 @@ export class MenuLayerPage {
    * @throws When the window has no menu layer
    */
   async input(events: ReadonlyArray<Record<string, unknown> & { type: string }>): Promise<void> {
-    const sent = await this.app.evaluate(({ webContents }, [pattern, list]) => {
+    const sent = await this.app.evaluate(async ({ webContents }, [pattern, list]) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const contents = webContents.getAllWebContents().find((c) => !c.isDestroyed() && new RegExp(pattern).test(c.getURL()))
       if (contents === undefined) return false
       for (const e of list) contents.sendInputEvent(e as unknown as Parameters<typeof contents.sendInputEvent>[0])

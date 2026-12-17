@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, it, expect } from 'vitest'
 import { getPrompt, getPromptsForArea } from './registry'
-import { promptRenderer } from './renderer'
 import { mockPromptVariables } from './__test-utils__/fixtures'
+import { renderAsSent } from './__test-utils__/renderAsSent'
 
 /**
  * Comprehensive tests for the new "Prompt" command
@@ -107,10 +107,11 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.template).toContain('{{userInput}}')
     })
 
-    it('should include {{selectedText}} variable in template', () => {
+    it('should carry the selected source only inside the fenced block (D6)', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.template).toContain('{{selectedText}}')
+      expect(prompt?.template).toContain('{{markdownPreviewCapture}}')
+      expect(prompt?.template).not.toContain('{{selectedText}}')
     })
 
     it('should include file context conditionals', () => {
@@ -120,17 +121,16 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.template).toContain('{{/if}}')
     })
 
-    it('should include file path variable for context', () => {
-      const prompt = getPrompt('prompt')
+    it('should include the file path in the fenced block', () => {
+      const result = renderAsSent('prompt', mockPromptVariables({ filePath: '/test/file.md', userInput: 'x' }))
 
-      // Uses basename helper for displaying file path
-      expect(prompt?.template).toContain('{{basename filePath}}')
+      expect(result).toContain('File: /test/file.md')
     })
 
-    it('should use formatLineRange helper for line numbers', () => {
-      const prompt = getPrompt('prompt')
+    it('should give the line range in the fenced block', () => {
+      const result = renderAsSent('prompt', mockPromptVariables({ startLine: 10, endLine: 15, userInput: 'x' }))
 
-      expect(prompt?.template).toContain('{{formatLineRange startLine endLine}}')
+      expect(result).toContain('Lines in the file: 10-15')
     })
   })
 
@@ -144,7 +144,7 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Summarize this in bullet points'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
       expect(result).toContain('Test content to process')
       expect(result).toContain('Summarize this in bullet points')
@@ -163,12 +163,11 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Explain this'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
-      expect(result).toContain('@/test/file.md:10-15')
-      expect(result).toContain('Source:')
-      expect(result).toContain('file.md')
-      expect(result).toContain('lines 10-15')
+      expect(result).toContain('Source lines: @/test/file.md:10-15')
+      expect(result).toContain('File: /test/file.md')
+      expect(result).toContain('Lines in the file: 10-15')
       expect(result).toContain('Selected content')
       expect(result).toContain('Explain this')
     })
@@ -184,7 +183,7 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Process this'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
       expect(result).not.toContain('From /test/file.md')
       expect(result).toContain('Content only')
@@ -209,7 +208,7 @@ describe('Prompt Command - New Feature Tests', () => {
           userInput
         })
 
-        const result = promptRenderer.render(prompt!.template, variables)
+        const result = renderAsSent('prompt', variables)
 
         expect(result).toContain(userInput)
         expect(result).toContain('Test text')

@@ -17,10 +17,17 @@
  * long line is split across several `.view-line` rows, none of which holds the
  * whole line.
  *
+ * `autosaveHold(panelId, on)` pauses and re-arms one editor tab's autosave
+ * (`editorSaveRegistry.holdAutosave`), so a test of what an unsaved tab blocks
+ * does not race the fixed autosave delay on a slow host: it holds the tab
+ * after its edit, walks to the place under test, and lets go there – the
+ * autosave then has its full delay again.
+ *
  * Installed only when the launcher switched the hooks on (see
  * testHookSurface.ts); in every other run nothing is recorded.
  */
 import type * as monaco from 'monaco-editor'
+import { editorSaveRegistry } from '../services/editorSaveRegistry'
 
 import { hooksEnabled, provideTestHook } from './testHookSurface'
 
@@ -68,6 +75,25 @@ function editorSetCursor(
   return placed ? { lineNumber: placed.lineNumber, column: placed.column } : null
 }
 
+/** The autosave holds a test took, by panel id. */
+const autosaveHolds = new Map<string, () => void>()
+
+/**
+ * Hold (`on`) or let go the autosave of the editor tab `panelId`. Holding a
+ * held tab, or letting go one not held, changes nothing.
+ *
+ * @returns Whether the tab is held now
+ */
+function autosaveHold(panelId: string, on: boolean): boolean {
+  const release = autosaveHolds.get(panelId)
+  if (on && release === undefined) autosaveHolds.set(panelId, editorSaveRegistry.holdAutosave(panelId))
+  if (!on && release !== undefined) {
+    autosaveHolds.delete(panelId)
+    release()
+  }
+  return autosaveHolds.has(panelId)
+}
+
 /**
  * Make an editor's model readable through the hook. A no-op unless the hooks
  * are on. The editor is forgotten when it is disposed, or when the returned
@@ -80,6 +106,7 @@ export function registerTestEditor(editor: monaco.editor.ICodeEditor): () => voi
   provideTestHook('editorValue', editorValue)
   provideTestHook('editorView', editorView)
   provideTestHook('editorSetCursor', editorSetCursor)
+  provideTestHook('autosaveHold', autosaveHold)
   editors.add(editor)
   const forget = (): void => {
     editors.delete(editor)

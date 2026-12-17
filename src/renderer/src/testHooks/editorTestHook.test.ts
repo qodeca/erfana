@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as monaco from 'monaco-editor'
 import type { Terminal } from '@xterm/xterm'
+import { editorSaveRegistry } from '../services/editorSaveRegistry'
 import { registerTestEditor } from './editorTestHook'
 import { registerTestTerminal } from './terminalTestHook'
 
@@ -160,6 +161,25 @@ describe('editor test hook', () => {
       expect(window.__erfanaTest!.editorSetCursor(document.createElement('div'), 1, 1)).toBeNull()
       expect(window.__erfanaTest!.editorSetCursor(e.container, 1, 1)).toBeNull()
       expect(e.revealed).toEqual([])
+      forget()
+    })
+
+    it('holds a tab\'s autosave once and lets it go once', () => {
+      enable()
+      const forget = registerTestEditor(fakeEditor('x').editor)
+      const release = vi.fn()
+      const hold = vi.fn(() => release)
+      const unregister = editorSaveRegistry.register('editor-a', { save: async () => true, hasConflict: () => false, holdAutosave: hold })
+
+      expect(window.__erfanaTest!.autosaveHold('editor-a', true)).toBe(true)
+      expect(window.__erfanaTest!.autosaveHold('editor-a', true)).toBe(true)
+      expect(hold).toHaveBeenCalledTimes(1)
+      expect(release).not.toHaveBeenCalled()
+
+      expect(window.__erfanaTest!.autosaveHold('editor-a', false)).toBe(false)
+      expect(window.__erfanaTest!.autosaveHold('editor-a', false)).toBe(false)
+      expect(release).toHaveBeenCalledTimes(1)
+      unregister()
       forget()
     })
 

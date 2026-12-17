@@ -244,8 +244,11 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     await expect.poll(() => forwardedActions(browserTabs.window, page.tabId), { timeout: WAIT_MS }).toEqual(['find'])
     expect((await routing()).pick).toBe(true)
 
-    // Enter confirms the outlined field: its capture is taken and the Select menu opens.
+    // Up selected the field (owner decision 2026-12-17: the first arrow selects; Alt+Down found nothing inside it), so
+    // Enter opens the Select menu for it and its capture is taken; Shift+F10, the menu key, would open it as well and
+    // is ignored once the menu is up – either way one capture, of the field.
     await page.key('Enter')
+    await page.key('F10', ['shift'])
     await expect.poll(async () => (await routing()).surface, { timeout: WAIT_MS }).toBe('menu')
     const captured = (await pickEvents()).find((e) => e.kind === 'captured')
     expect(captured?.captureId).toEqual(expect.any(String))
@@ -261,6 +264,9 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     )
     await expect.poll(routing, { timeout: WAIT_MS }).toMatchObject({ pick: true, surface: 'none' })
 
+    // The field stays selected after the menu closed: Esc clears the selection, and the next Esc ends Select mode
+    // (owner decisions 2026-12-16). Neither reaches the page (checked by the sentinel below).
+    await page.key('Escape')
     await page.key('Escape')
     await expect
       .poll(async () => (await pickEvents()).filter((e) => e.kind === 'mode').map((e) => e.on), {
@@ -272,7 +278,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await pageKeydowns(page)).toEqual(['x KeyX'])
   })
 
-  test('025-AC-062 with focus from outside the tab, the first click in pick mode only focuses the page; the second picks', async ({
+  test('025-AC-062 with focus from outside the tab, the first click in pick mode only focuses the page; the second selects, and the menu key then picks', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -291,8 +297,15 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     const afterFirst = await input<{ focus: string; capturing: boolean }>('routingState')
     expect(afterFirst).toMatchObject({ focus: 'page', capturing: false })
 
+    // Owner decisions 2026-12-16: the second click selects the button – no capture yet – and Shift+F10, the menu key,
+    // opens the Select menu for it: the capture starts. Main selects asynchronously, so the key is pressed again until
+    // it lands after the selection; a repeat while capturing is ignored.
     await page.clickSelector('#target-button')
-    await expect.poll(() => input<{ capturing: boolean }>('routingState').then((s) => s.capturing), { timeout: WAIT_MS }).toBe(true)
+    expect((await input<{ capturing: boolean }>('routingState')).capturing).toBe(false)
+    await expect(async () => {
+      if (!(await input<{ capturing: boolean }>('routingState')).capturing) await page.key('F10', ['shift'])
+      await expect.poll(() => input<{ capturing: boolean }>('routingState').then((s) => s.capturing), { timeout: 2_000 }).toBe(true)
+    }).toPass({ timeout: WAIT_MS })
     // Pick blocking: neither click reached the page.
     expect(await page.eval<number>(`window.__fixture.count('pointerdown') + window.__fixture.count('mousedown') + window.__fixture.count('click')`)).toBe(0)
   })

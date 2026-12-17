@@ -65,6 +65,17 @@ export function outcomeOf(result: PromptResult): SendPromptOutcome {
 }
 
 /**
+ * The words for a send that failed before or at main: a refusal before the
+ * send says why in its own message (validation, or a file name Erfana cannot
+ * put in a prompt – SEC-2, `UnsafeFileRefError`); any other failure in its
+ * error code's words, a send failure when there is no error.
+ */
+export function failedTextOf(result: PromptResult): string {
+  if (result.error?.code === ErrorCode.PROMPT_VALIDATION_FAILED && result.error.message !== '') return result.error.message
+  return ERROR_MESSAGES[result.error?.code ?? ErrorCode.PROMPT_SEND_FAILED]
+}
+
+/**
  * Send one text prompt to the most recently focused terminal.
  *
  * @param request - The prompt, its variables, and the tab's announce.
@@ -95,8 +106,7 @@ export async function sendTextPrompt(request: TextPromptRequest, deps: TextPromp
     result = { success: false }
   }
   const outcome = outcomeOf(result)
-  const failedText = ERROR_MESSAGES[result.error?.code ?? ErrorCode.PROMPT_SEND_FAILED]
-  deps.showProblem(sendProblem(outcome, TERMINAL_NAME, outcome === 'failed' ? failedText : undefined))
+  deps.showProblem(sendProblem(outcome, TERMINAL_NAME, outcome === 'failed' ? failedTextOf(result) : undefined))
   if (outcome === 'sent') request.announce(sentAnnouncement(config.label, TERMINAL_NAME))
   return { outcome, process: result.process ?? null }
 }

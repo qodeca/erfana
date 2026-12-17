@@ -7,12 +7,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptResult } from '../../utils/panelUtils'
+import { AppError, ERROR_MESSAGES, ErrorCode } from '../../../../shared/errors'
 
 vi.mock('../../utils/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 const gateway = vi.hoisted(() => ({ targetStatus: vi.fn() }))
 vi.mock('../browserTabGateway', () => ({ browserTabGateway: gateway }))
 
-import { dialogAnswerOf, outcomeOf, sendTextPrompt, sendTextPromptFromDialog, type TextPromptDeps } from './guardedPromptSend'
+import { dialogAnswerOf, failedTextOf, outcomeOf, sendTextPrompt, sendTextPromptFromDialog, type TextPromptDeps } from './guardedPromptSend'
 
 function deps(result: PromptResult | Error = { success: true, outcome: 'sent', process: 'node' }, terminalId: string | null = 'terminal-1') {
   return {
@@ -104,6 +105,19 @@ describe('sendTextPrompt', () => {
     expect(d.showProblem).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', title: 'Prompt not sent' }))
     const thrown = deps(new Error('ipc'))
     expect((await sendTextPrompt({ promptId: 'explain', variables: VARIABLES, announce: vi.fn() }, thrown)).outcome).toBe('failed')
+  })
+
+  it('SEC-2: a send refused for a file name Erfana cannot put in a prompt says why, in its own words', async () => {
+    const message = "This file's name has characters Erfana can't safely put in a prompt. Rename the file to change it with an agent."
+    const d = deps({ success: false, error: new AppError(message, ErrorCode.PROMPT_VALIDATION_FAILED) })
+    expect((await sendTextPrompt({ promptId: 'modify', variables: VARIABLES, announce: vi.fn() }, d)).outcome).toBe('failed')
+    expect(d.showProblem).toHaveBeenCalledWith({ type: 'error', title: 'Prompt not sent', message })
+  })
+
+  it('failedTextOf: a refusal keeps its message, another failure gets its code\'s words', () => {
+    expect(failedTextOf({ success: false, error: new AppError('Rename the file.', ErrorCode.PROMPT_VALIDATION_FAILED) })).toBe('Rename the file.')
+    expect(failedTextOf({ success: false, error: new AppError('internal', ErrorCode.PROMPT_SEND_FAILED) })).toBe(ERROR_MESSAGES[ErrorCode.PROMPT_SEND_FAILED])
+    expect(failedTextOf({ success: false })).toBe(ERROR_MESSAGES[ErrorCode.PROMPT_SEND_FAILED])
   })
 
   it('an unknown prompt stops before anything is sent', async () => {

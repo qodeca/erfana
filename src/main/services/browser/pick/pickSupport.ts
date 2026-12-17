@@ -57,7 +57,7 @@ export class PickFaults {
   private highlightOutline: FaultPair | null = null
   private emptyCaptures = 0
   private failedCaptures = 0
-  private hintsDelay: Promise<void> | null = null
+  private hintsDelay: (() => Promise<void>) | null = null
   private hintsError = false
   private writeFailures = 0
 
@@ -71,9 +71,14 @@ export class PickFaults {
     this.failedCaptures = count
   }
 
-  /** The React lookup waits for `until` (a forced slow lookup) or throws. */
-  armHints(options: { until?: Promise<void>; throws?: boolean }): void {
-    this.hintsDelay = options.until ?? null
+  /**
+   * The React lookup waits (a forced slow lookup) or throws. `until` is one wait every lookup shares; `wait` starts a
+   * wait of its own for each lookup when the lookup starts – a wait that began at the arming could be over before
+   * the pick it is for is even made, and the lookup would then be as fast as ever.
+   */
+  armHints(options: { until?: Promise<void>; wait?: () => Promise<void>; throws?: boolean }): void {
+    const { until, wait } = options
+    this.hintsDelay = wait ?? (until === undefined ? null : () => until)
     this.hintsError = options.throws === true
   }
 
@@ -119,7 +124,7 @@ export class PickFaults {
 
   /** Runs before the React lookup. */
   async hintsHook(): Promise<void> {
-    if (this.hintsDelay !== null) await this.hintsDelay
+    if (this.hintsDelay !== null) await this.hintsDelay()
     if (this.hintsError) throw new Error('forced hint failure')
   }
 

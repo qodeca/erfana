@@ -372,7 +372,8 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
         )
         .toMatch(/^div#pick-me /)
       const spills = await spillDuring(appWithTestProject, page.tabId, async () => {
-        await flow.pickKey()
+        // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+        await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
         await flow.waitForFrozen(true)
         await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
       })

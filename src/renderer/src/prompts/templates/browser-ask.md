@@ -33,7 +33,7 @@ Answer the user's question above about the element they picked on this web page.
 </task>
 
 <instructions>
-- Start from the page URL and the element in <where_to_look>; the context file has the full facts and may name the project file that renders the element
+- Start from the source file Erfana names above the ERFANA-UNTRUSTED block in <where_to_look>, when it names one; otherwise from the page URL and the element inside the block. The context file has the full facts
 - Open the screenshot to see the element in place (outlined in violet) and the crop to see it up close
 - Answer in relation to the picked element; look at the project's source when that helps
 </instructions>

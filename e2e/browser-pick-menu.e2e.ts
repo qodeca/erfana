@@ -25,6 +25,7 @@ import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { AgentTerminal, IS_MAC, near, PickFlow, PICK_WAIT_MS as WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
 import { escapeRe, type Box } from './pages/browser-pick.page'
 import { browserSelectLabel } from '../src/shared/selectMode/selectModeCopy'
+import { ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
 
 // The status bar's Select label in each place (#508, browserSelectLabel).
 const MENU_BANNER = browserSelectLabel('menu')
@@ -48,10 +49,15 @@ async function inWindow(flow: PickFlow, box: Box): Promise<Box> {
   return { x: origin.x + box.x, y: origin.y + box.y, width: box.width, height: box.height }
 }
 
-/** The press point `pickByClick` aims at: the middle of the box's part inside the view, in the window's CSS px. */
-async function pressPoint(flow: PickFlow, box: Box): Promise<{ x: number; y: number }> {
-  const at = await inWindow(flow, box)
-  return { x: Math.round(at.x + at.width / 2), y: Math.round(at.y + at.height / 2) }
+/**
+ * Where the Select menu opens for a selected element (owner decisions 2026-12-16; `pickSelected.ts` `anchor`): just
+ * below its "…" bubble, at the bubble's left edge, 2 px under it – in the window's CSS px. `bubble` is the bubble's
+ * centre in the page view's DIP, which are the page's CSS px at zoom 100%.
+ */
+async function bubbleAnchor(flow: PickFlow, bubble: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const half = ACTION_BUBBLE_SIZE_PX / 2
+  const at = await inWindow(flow, { x: bubble.x - half, y: bubble.y + half + 2, width: 0, height: 0 })
+  return { x: at.x, y: at.y }
 }
 
 /** The open menu's box in the window's CSS px once it is placed – in the menu layer or the window's DOM alike. */
@@ -66,8 +72,19 @@ async function shadowRect(flow: PickFlow, host: string, inner: string): Promise<
   )
 }
 
-/** Press Up until the highlight label starts with `prefix` (at most `max` presses). */
+/**
+ * Select the outlined element with an arrow when nothing is selected yet (owner decision 2026-12-17: the first arrow
+ * selects and moves nothing), waiting for its "…" bubble; a selection already there is kept.
+ */
+async function selectOutlined(flow: PickFlow, key: 'Up' | 'Down' = 'Up'): Promise<void> {
+  const box = await flow.highlightBox()
+  expect(box, 'an element is outlined').not.toBeNull()
+  if ((await flow.ui.readBubble(box!)) === null) await flow.ui.selectByKey(box, () => flow.key(key))
+}
+
+/** Select the outlined element, then press Up until the selection's label starts with `prefix` (at most `max` presses). */
 async function upUntil(flow: PickFlow, prefix: string, max = 10): Promise<void> {
+  await selectOutlined(flow)
   for (let i = 0; i < max && !((await flow.highlightLabel()) ?? '').startsWith(prefix); i++) {
     const before = (await flow.highlightLabel()) ?? ''
     await flow.key('Up')
@@ -129,7 +146,7 @@ async function expectAskedAfterClose(flow: PickFlow, frozenFrom: number, closedA
 test.use({ needsOsFocus: true })
 
 test.describe('025-AC-027 Up and Down refinement', () => {
-  test('before a confirm Up and Down walk span › button › div › … › html, the ends show their notes for 4 s, and Enter confirms the highlighted element', async ({
+  test('before a confirm the first arrow selects; Up and Down then move the selection span › button › div › … › html, Down to the first child, the ends show their notes for 4 s, and one Enter opens the menu for the selection', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -138,41 +155,56 @@ test.describe('025-AC-027 Up and Down refinement', () => {
     await flow.recordLabel()
     await flow.hover('#save-label', 'span#save-label ')
 
-    // At the first-hovered element Down moves nothing. #530: every note shows for 4 s, in the violet label.
+    // Owner decision 2026-12-17: with nothing selected the first arrow selects the outlined element – its "…" bubble
+    // shows – and moves nothing; no note says so, and no menu opens.
     let from = (await flow.labelLog()).length
-    await flow.key('Down')
-    const back = selectLabel({ note: 'backAtStart' })
-    expectNoteDuration(await flow.shownFor(back, from), 4000)
+    await flow.ui.selectByKey(await flow.highlightBox(), () => flow.key('Down'))
     expect(await flow.highlightLabel()).toMatch(/^span#save-label /)
+    await expect(flow.actions).toHaveCount(0)
+    expect((await flow.labelLog()).slice(from).filter((l) => l.text === selectLabel({ note: 'backAtStart' })), 'no way back to remember').toEqual([])
 
-    for (const [key, prefix] of [
+    // Each later arrow moves the selection; Down is always the first drawn child.
+    const walk = async (moves: ReadonlyArray<readonly ['Up' | 'Down', string]>): Promise<void> => {
+      for (const [key, prefix] of moves) {
+        await flow.key(key)
+        await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(new RegExp(`^${prefix}`))
+      }
+    }
+    await walk([
       ['Up', 'button#save-button '],
       ['Up', 'div#outer '],
       ['Down', 'button#save-button '],
-      ['Down', 'span#save-label '],
+      ['Down', 'span#save-label ']
+    ])
+    // #530: every note shows for 4 s, in the violet label. The label has nothing inside to select.
+    from = (await flow.labelLog()).length
+    await flow.key('Down')
+    expectNoteDuration(await flow.shownFor(selectLabel({ note: 'noChild' }), from), 4000)
+    expect(await flow.highlightLabel()).toMatch(/^span#save-label /)
+
+    await walk([
       ['Up', 'button#save-button '],
       ['Up', 'div#outer '],
       ['Up', 'body '],
       ['Up', 'html ']
-    ] as const) {
-      await flow.key(key)
-      await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(new RegExp(`^${prefix}`))
-    }
+    ])
     from = (await flow.labelLog()).length
     await flow.key('Up')
     expectNoteDuration(await flow.shownFor(selectLabel({ note: 'topOfPage' }), from), 4000)
     expect(await flow.highlightLabel()).toMatch(/^html /)
 
-    await flow.key('Down')
-    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^body /)
-    await flow.key('Down')
-    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^div#outer /)
+    // Down from html is its first drawn child, body; from body its first, the h1.
+    await walk([
+      ['Down', 'body '],
+      ['Down', 'h1 ']
+    ])
+    // Enter after a move opens the menu for the selection with one press.
     await flow.key('Return')
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.actions).toHaveAccessibleName(/^div#outer, /)
+    await expect(flow.actions).toHaveAccessibleName(/^h1, /)
   })
 
-  test('Up crosses from a frame\'s root to its <iframe> and from an open shadow root to its host; a new hover makes Down return toward the new element only', async ({
+  test('Up crosses from a frame\'s root to its <iframe> and from an open shadow root to its host; hover never moves the selection, so the walk goes on from it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -182,8 +214,10 @@ test.describe('025-AC-027 Up and Down refinement', () => {
     await flow.move(frame.x + 30, frame.y + 14)
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^(span|button#frame-button)/)
     await upUntil(flow, 'html ')
+    // Up out of the frame selects the <iframe> that holds it.
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^iframe#same-origin /)
+    await flow.ui.waitForBubble((await flow.highlightBox())!)
 
     await flow.load(browserServers.sites.static.url('/shadow.html'))
     await flow.pickButton.click()
@@ -193,23 +227,22 @@ test.describe('025-AC-027 Up and Down refinement', () => {
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^span#open-label /)
     await upUntil(flow, 'div#open-host ', 4)
 
-    // Up from a span, then hover another element: Down goes back toward that one only.
+    // Select the label and go Up to its button; a hover over another element moves the outline but not the selection,
+    // so the next Up goes on from the button, to its div, and Down comes back to the button.
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickButton.click()
     await flow.waitForActive(true)
-    await flow.recordLabel()
+    // Read before the select: the page is frozen for its selection from then on (owner decision D9) and answers no script.
+    const other = await flow.rect('[id=":r1:"]')
     await flow.hover('#save-label', 'span#save-label ')
+    await selectOutlined(flow)
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^button#save-button /)
-    await flow.hover('[id=":r1:"]', 'div#:r1: ')
+    await flow.hoverBox(other, 'div#:r1: ')
     await flow.key('Up')
-    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^div\.row /)
+    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^div#outer /)
     await flow.key('Down')
-    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^div#:r1: /)
-    const from = (await flow.labelLog()).length
-    await flow.key('Down')
-    expectNoteDuration(await flow.shownFor(selectLabel({ note: 'backAtStart' }), from), 4000)
-    expect(await flow.highlightLabel()).toMatch(/^div#:r1: /)
+    await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^button#save-button /)
   })
 
   test('plan D34: with the menu open Up, Down, Home, End and a letter move between its items – the capture is never refined', async ({
@@ -329,15 +362,18 @@ test.describe('025-AC-030 the Select menu', () => {
     await expect(flow.dialogContext).not.toContainText('not an agent')
   })
 
-  test('the Enter that confirmed the pick and its auto-repeat run nothing; a fresh Space or Enter runs the focused item', async ({
+  test('the Enter that opened the menu and its auto-repeat run nothing; a fresh Space or Enter runs the focused item', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const flow = await picking(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/elements.html'))
     await flow.hover('#save-label', 'span#save-label ')
-    // Enter held down: the press confirms; its auto-repeats reach the menu once it has focus – the menu layer's
-    // view where the menu is drawn there, else Erfana's window.
+    // A first Enter selects the label (owner decisions 2026-12-16). Then Enter held down: the press opens the menu;
+    // its auto-repeats reach the menu once it has focus – the menu layer's view where the menu is drawn there, else
+    // Erfana's window.
+    await flow.ui.selectByKey(await flow.highlightBox(), () => flow.key('Return'))
+    await flow.passClickWindows()
     await flow.input([{ type: 'keyDown', keyCode: 'Return' }])
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.action('Explain')).toBeFocused()
@@ -418,7 +454,7 @@ test.describe('025-AC-030 the Select menu', () => {
     await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('plan D12: a click opens the menu at the press point, kept inside the window, also for an element touching the tab\'s right and bottom edges', async ({
+  test('plan D12: the bubble a click shows opens the menu just below it, kept inside the window, also for an element touching the tab\'s right and bottom edges', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -436,32 +472,36 @@ test.describe('025-AC-030 the Select menu', () => {
       ['#corner', 'div#corner '],
       ['#save-label', 'span#save-label ']
     ] as const) {
-      const box = await flow.pickByClick(selector, prefix)
-      const point = await pressPoint(flow, box)
+      const { bubble } = await flow.selectByClick(selector, prefix)
+      const point = await bubbleAnchor(flow, bubble!)
       const menu = await placedMenu(flow)
       expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width + 0.5)
       expect(menu.y + menu.height).toBeLessThanOrEqual(viewport.height + 0.5)
-      // At the press point, unless the window's edge pushed it back.
+      // Under the bubble, unless the window's edge pushed it back.
       const room = { x: viewport.width - point.x >= menu.width, y: viewport.height - point.y >= menu.height }
-      if (room.x) expect(Math.abs(menu.x - point.x), `${selector}: x at the press point`).toBeLessThanOrEqual(2)
-      if (room.y) expect(Math.abs(menu.y - point.y), `${selector}: y at the press point`).toBeLessThanOrEqual(2)
+      if (room.x) expect(Math.abs(menu.x - point.x), `${selector}: x under the bubble`).toBeLessThanOrEqual(2)
+      if (room.y) expect(Math.abs(menu.y - point.y), `${selector}: y under the bubble`).toBeLessThanOrEqual(2)
       await flow.pressInMenu('Escape')
       await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
       await flow.passClickWindows()
     }
   })
 
-  test('plan D12: a key confirm opens the menu at the outline\'s lower-left corner', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+  test('plan D12: a key confirm opens the menu under the selected element\'s bubble, as a click on the bubble does', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
     const flow = await picking(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/elements.html'))
     // The label fills the button's middle, so the pointer outlines the label and Up the button (its parent).
     await flow.hover('#save-label', 'span#save-label ')
     await upUntil(flow, 'button#save-button ')
-    const box = await inWindow(flow, await flow.rect('#save-button'))
+    // The arrow walk selected the button – its bubble shows (owner decision 2026-12-17) – so one Return opens the
+    // menu, anchored to the bubble (`pickSelected.ts` `anchor`).
+    const bubble = await flow.ui.waitForBubble((await flow.highlightBox())!)
+    await flow.passClickWindows()
     await flow.key('Return')
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.ui.waitForMenu()
+    const point = await bubbleAnchor(flow, bubble)
     const menu = await placedMenu(flow)
-    expect(Math.abs(menu.x - box.x)).toBeLessThanOrEqual(2)
-    expect(Math.abs(menu.y - (box.y + box.height))).toBeLessThanOrEqual(2)
+    expect(Math.abs(menu.x - point.x)).toBeLessThanOrEqual(2)
+    expect(Math.abs(menu.y - point.y)).toBeLessThanOrEqual(2)
   })
 })
 test.describe('025-AC-031 dialog rules per action', () => {
@@ -616,6 +656,10 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     windowWithTestProject,
     browserServers
   }) => {
+    // Expected to fail until the browser tab moves to Surface Embed with the Chromium outline patch: the owner keeps
+    // the in-page selection mark (U19) in the native-view engine until then (#530 D5 interim, 2026-12-17). Playwright
+    // reports this test if it starts to pass, so the mark's removal cannot go unnoticed.
+    test.fail(true, '#530 D5 interim: the in-page selection mark (U19) mutates the page until the Surface Embed outline patch ships')
     const flow = await picking(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/elements.html'))
     await flow.eval(`window.__keys = []; document.addEventListener('keydown', (e) => window.__keys.push(e.key), true); window.__fixture.resetCounters(); 0`)
     const erfanaInPage = `[...document.body.querySelectorAll('*')].filter((el) => /erf-|browser-/.test(el.className + ' ' + (el.getAttribute('data-testid') || ''))).length`
@@ -658,7 +702,8 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     // The button's label, under the square, confirmed by key: the menu opens at the outline's lower-left corner
     // (plan D12), below the button, so the square's band stays in view beside it.
     await flow.hover('#target-button span', 'span ')
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await flow.ui.expectPageAreaUnderMenu()
     const area = (await flow.panel.placeholder.boundingBox())!

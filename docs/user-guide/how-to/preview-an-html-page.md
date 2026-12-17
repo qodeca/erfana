@@ -27,7 +27,7 @@ Open an HTML file to run its page in Erfana. Approve a remote host only when you
 ## Comment on a section
 
 1. Select **Select mode** in the toolbar, or press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>.
-2. Select or right-click a section, and choose **Add comment** in the **Select menu**. The first time, enter your name in **Before your first comment** and select **Continue**.
+2. Select a section, then select the small **…** button at its corner, and choose **Add comment** in the **Select menu**. The first time, enter your name in **Before your first comment** and select **Continue**.
 3. Type the comment and select **Save**. It is saved inside the `.html` file, and a comment icon marks the section.
 
 To comment on selected words, find and sort comments, or step through them, see [Comment on a preview](comment-on-a-preview.md). See also [HTML preview reference § Comments](../reference/html-preview.md#comments).

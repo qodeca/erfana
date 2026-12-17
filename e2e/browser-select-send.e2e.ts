@@ -130,7 +130,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     expect((await newCapture(testProject.path, before)).text).toContain('span#save-label')
   })
 
-  test('QG-9 F10, plan D32: right-click → Ask → the page moves to another address → Send answers "select the element again" and sends nothing', async ({
+  test('QG-9 F10, plan D32: click and bubble → Ask → the page moves to another address → Send answers "select the element again" and sends nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -141,8 +141,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await agent.start()
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickButton.click()
-    // A right press confirms like a left one in Select mode and opens the menu at its point (plan D11).
-    await flow.pickByClick('#save-label', 'span#save-label ', { button: 'right' })
+    // A click selects the element and its "…" bubble opens the menu (owner decisions 2026-12-16).
+    await flow.pickByClick('#save-label', 'span#save-label ')
     await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
     await flow.dialogField.fill('after the move')
@@ -283,7 +283,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await mainHook(appWithTestProject, 'pick', 'recordSendOrder')
     // This move blocks the page; the confirm comes while it is busy.
     await flow.move(box.x + 4, box.y + box.height / 2)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     const before = await contextFiles(testProject.path)
     await flow.chooseAction('Ask')

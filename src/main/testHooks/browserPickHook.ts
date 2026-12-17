@@ -34,7 +34,8 @@ import type { BrowserTabPick } from '../services/browser/pick/BrowserTabPick'
 import type { BandState } from '../services/browser/pick/pickBand'
 import { PAGE_FUNCTION_METHODS } from '../services/browser/pick/pickCdp'
 import type { BenchStage, FaultPair } from '../services/browser/pick/pickSupport'
-import type { Box } from '../services/browser/pick/pickGeometry'
+import { quadBounds, quadFrom, type Box } from '../services/browser/pick/pickGeometry'
+import { parsePageViewport } from '../services/browser/pick/pageGeometry'
 
 export interface HookHighlight {
   readonly label: string
@@ -79,6 +80,12 @@ export interface HookPickState {
    * (`BrowserTabPick.isFrozen`), when the page may still run a few ms.
    */
   readonly frozen: boolean
+  /**
+   * The page answers no script now, or is about to stop: it is held for its selection (owner decision D9), or a
+   * freeze has started. True from the moment the hold is asked for, so a test that reads it false may still run a
+   * page script.
+   */
+  readonly held: boolean
   readonly capture: {
     readonly id: string
     readonly index: number
@@ -114,6 +121,21 @@ export interface BrowserPickTestHook {
   setHighlightColours(pair: FaultPair | null): void
   /** What Erfana's band draws for the tab now, or null (nothing shows, or the engine draws the outline). */
   band(tabId: string): BandState | null
+  /**
+   * The top document's layout viewport without its scrollbars (CSS px), from
+   * `Page.getLayoutMetrics` – no page script runs, so it answers on a page
+   * the pick has paused, where a test's own read would never come back. Null
+   * when the page gave no size. `scale` is the visual viewport's scale – the
+   * pinch, and the zoom-out of a page wider than an emulated device – and
+   * `offsetX`/`offsetY` its pan inside the layout viewport: with the view's
+   * zoom and fit they map page CSS px to view DIP, as the pick does.
+   */
+  layoutView(tabId: string): Promise<{ width: number; height: number; scale: number; offsetX: number; offsetY: number } | null>
+  /**
+   * The border box of the first element `selector` matches in the top document, in its viewport (CSS px), from the
+   * protocol's DOM reads – for a page that answers no script. Null when nothing matches or it has no box.
+   */
+  elementBox(tabId: string, selector: string): Promise<Box | null>
   /**
    * The tab's page as `capturePage` gives it now, as a base64 PNG. The
    * engine's fallback outline shows in such an image (commit-8 probe); the
@@ -181,6 +203,7 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
       return {
         active: pick.isActive,
         frozen: pick.freeze.isPaused,
+        held: pick.hold.holdsPointer || pick.hold.isOn || pick.freeze.isFrozen,
         capture:
           capture === null
             ? null
@@ -198,9 +221,10 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
     armEmptyCaptures: (count) => faults().armEmptyCaptures(count),
     armCaptureFailures: (count) => faults().armCaptureFailures(count),
     armHints: ({ delayMs, throws }) => {
-      const until =
-        delayMs === undefined ? undefined : new Promise<void>((resolve) => mainClock.setTimeout(resolve, delayMs))
-      faults().armHints({ until, throws })
+      // Counted from the lookup's own start, not from the arming: the pick it is for comes some time later.
+      const wait =
+        delayMs === undefined ? undefined : (): Promise<void> => new Promise<void>((resolve) => mainClock.setTimeout(resolve, delayMs))
+      faults().armHints({ wait, throws })
     },
     armWriteFailures: (count) => faults().armWriteFailures(count),
     resetFaults: () => faults().reset(),
@@ -208,6 +232,28 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
     band: (tabId) => {
       const state = pickOf(tabId).highlight.band
       return state === null ? null : { bounds: { ...state.bounds }, strips: state.strips.map((s) => ({ tone: s.tone, rect: { ...s.rect } })), colours: { ...state.colours } }
+    },
+    layoutView: async (tabId) => {
+      const metrics = (await pickOf(tabId).reader.call('Page.getLayoutMetrics', undefined, '')) as { cssLayoutViewport?: { clientWidth?: unknown; clientHeight?: unknown } } | null
+      const { clientWidth: width, clientHeight: height } = metrics?.cssLayoutViewport ?? {}
+      if (typeof width !== 'number' || typeof height !== 'number') return null
+      const { scale, offsetX, offsetY } = parsePageViewport(metrics, true)
+      return { width, height, scale, offsetX, offsetY }
+    },
+    elementBox: async (tabId, selector) => {
+      const reader = pickOf(tabId).reader
+      try {
+        const doc = (await reader.call('DOM.getDocument', { depth: 0 }, '')) as { root?: { nodeId?: number } } | null
+        // `querySelectorAll`: the one selector read the tab's CDP allow-list lets through (`cdpAllowList.ts`).
+        const found = (await reader.call('DOM.querySelectorAll', { nodeId: doc?.root?.nodeId, selector }, '')) as { nodeIds?: number[] } | null
+        const nodeId = found?.nodeIds?.[0]
+        if (typeof nodeId !== 'number' || nodeId === 0) return null
+        const model = (await reader.call('DOM.getBoxModel', { nodeId }, '')) as { model?: { border?: unknown } } | null
+        const quad = quadFrom(model?.model?.border)
+        return quad === null ? null : quadBounds(quad)
+      } catch {
+        return null
+      }
     },
     pagePng: async (tabId) => {
       const runtime = requireRuntime(getRuntime)

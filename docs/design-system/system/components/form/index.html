@@ -34,7 +34,9 @@
 <p class="ds-lede" id="decision">
   One text field, one multi-line field, one select and one checkbox, all drawn by
   <a href="form.css"><code>form.css</code></a>. The boundary is <code>--color-border-input</code>, hover brightens
-  it, focus draws the one ring, and a field has exactly one name. An error is three things at once –
+  it, and a field has exactly one name. <strong>Text fields and the select draw no focus ring</strong>: a text field
+  shows focus by its caret, as the search bar and the menus do; only the checkbox draws the one ring
+  (<a href="../../foundations/focus.html#fields">Focus card</a>, owner decision 2026-12-17). An error is three things at once –
   <code>aria-invalid</code>, a red edge with an icon, and a message the field names with
   <code>aria-describedby</code> – and on submit, focus goes to the first field that failed. A read-only field
   looks like a resting one, still takes focus and still lets its text be selected.
@@ -158,13 +160,13 @@ count as you type. Its warning and error states are drawn below.</p>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-hover" type="text" placeholder="my-notes"></div>
     <figcaption><strong>Hover</strong> – the edge brightens to <code>--color-gray-500</code>, <span data-contrast="--color-gray-500 on --color-bg-tertiary" data-min="3" data-result="pass">4.15:1 · pass</span>. Never darker than resting.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-focus" type="text" value="my-notes"></div>
-    <figcaption><strong>Focus-visible</strong> – the one ring, offset <code>--space-1</code>.</figcaption></figure>
+    <figcaption><strong>Focus-visible</strong> – no ring; the edge keeps its resting colour, and the caret, which a still picture cannot show, marks focus.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><input class="erf-input is-hover" type="text" value="my notes/2" aria-invalid="true">
     <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Cannot contain a space.</span></p></div>
     <figcaption><strong>Invalid</strong> – red edge, icon and message. Drawn under the pointer: hover does not repaint it grey.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><input class="erf-input is-focus" type="text" value="my notes/2" aria-invalid="true">
     <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Cannot contain a space.</span></p></div>
-    <figcaption><strong>Invalid and focused</strong> – after submit: the ring outside, the red edge inside.</figcaption></figure>
+    <figcaption><strong>Invalid and focused</strong> – after submit: the red edge, the icon and the message stay; no ring is added.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-hover" type="text" value="my-notes" disabled></div>
     <figcaption><strong>Disabled</strong> – <code>--opacity-disabled</code>. Drawn under the pointer: no hover.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><div class="erf-check fm-check"><input class="erf-checkbox" type="checkbox"><span class="erf-check__label">Unchecked</span></div>
@@ -184,7 +186,7 @@ count as you type. Its warning and error states are drawn below.</p>
     <figcaption><strong>Resting</strong> – four lines to start, the counter always shown in <code>--color-text-tertiary</code>.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea is-focus" rows="4">The header logo is cropped on narrow windows – it should scale down with the column.</textarea>
     <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">85 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
-    <figcaption><strong>Focus-visible</strong> – the same ring as a single-line field. The corner grip drags it taller, never wider.</figcaption></figure>
+    <figcaption><strong>Focus-visible</strong> – no ring, as on a single-line field; the caret marks focus. The corner grip drags it taller, never wider.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea" rows="4">The header logo is cropped on narrow windows – it should scale down with the column.</textarea>
     <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter erf-field__counter--near"><svg data-icon="triangle-alert" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>3712 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
     <figcaption><strong>Near the limit</strong> – from <span data-claim="comment-warn-chars" title="TEXT_INPUT_LIMITS.WARNING_THRESHOLD in shared/constants.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph <em>and</em> <code>--color-warning</code>, <span data-contrast="--color-warning on --color-bg-tertiary" data-min="4.5" data-result="pass">6.63:1 · pass</span>. Not an error yet: the field can still be saved.</figcaption></figure>
@@ -204,7 +206,7 @@ count as you type. Its warning and error states are drawn below.</p>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea erf-textarea--reply is-hover" rows="2" readonly>The header logo is cropped on narrow windows – it should scale down with the column.</textarea></div>
     <figcaption><strong>Read-only, hover</strong> – drawn under the pointer, and nothing changes: an edge that brightens promises an edit that will not happen.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea erf-textarea--reply is-focus" rows="2" readonly>The header logo is cropped on narrow windows – it should scale down with the column.</textarea></div>
-    <figcaption><strong>Read-only, focused</strong> – it stays in the Tab order and draws the ring, so its text can be reached, selected and copied.</figcaption></figure>
+    <figcaption><strong>Read-only, focused</strong> – it stays in the Tab order, with no ring, so its text can be reached, selected and copied.</figcaption></figure>
 </div>
 
 <h2 id="errors">The error contract</h2>
@@ -261,7 +263,7 @@ count as you type. Its warning and error states are drawn below.</p>
 </div>
 
 <h2 id="textarea">The multi-line field</h2>
-<p class="ds-muted">Used where the text is prose – a comment, a reply, an edit. It keeps this card's border, ring and
+<p class="ds-muted">Used where the text is prose – a comment, a reply, an edit. It keeps this card's border, focus look and
 error contract unchanged and adds four things. The shipping copy is <code>CommentField</code> in
 <code>CommentParts.tsx</code>.</p>
 <table>
@@ -291,7 +293,7 @@ not disabled: a disabled field leaves the Tab order and dims, and its text can n
     <tr><td>The native <code>readonly</code> attribute, not <code>disabled</code> and not <code>aria-readonly</code> beside it</td><td>The attribute is what a screen reader announces as “read only”; a second ARIA copy adds nothing and can disagree.</td></tr>
     <tr><td>Keeps the <code>--color-border-input</code> edge and the resting text colour; no opacity</td><td>Its text is content to read, not a control that is off.</td></tr>
     <tr><td>Text stays selectable (<code>user-select: text</code>) with a text cursor</td><td>Copying out of a field that cannot be edited is the reason it is read-only and not disabled.</td></tr>
-    <tr><td>Takes focus and draws the ring</td><td>A keyboard reader has to reach the text to select it.</td></tr>
+    <tr><td>Takes focus, with no ring, like every field</td><td>A keyboard reader has to reach the text to select it.</td></tr>
     <tr><td>No hover brighten</td><td>A brightening edge says “you can edit this”.</td></tr>
     <tr><td>The reason is said nearby, in words – for the reply box, the Reply button reads “Saving…”</td><td>Without it, typing that does nothing looks like a broken field.</td></tr>
   </tbody>
@@ -316,7 +318,7 @@ different size depending on which dialog you opened.</p>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
-    <tr><td><kbd>Tab</kbd></td><td>Next control; a disabled one is skipped</td><td>That control, with the ring</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>Next control; a disabled one is skipped</td><td>That control – a checkbox with the ring, a field with its caret</td></tr>
     <tr><td><kbd>Space</kbd> on a checkbox</td><td>Toggles it</td><td>The checkbox</td></tr>
     <tr><td><kbd>Enter</kbd> in a single-line field</td><td>Submits the form; if a field fails, nothing is saved</td><td>The first invalid field, or wherever the action sends it</td></tr>
     <tr><td><kbd>Enter</kbd> in a multi-line field</td><td>A new line</td><td>The field</td></tr>
@@ -356,6 +358,11 @@ follows the card or says why at the site.</p>
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-17 – the owner decided that text fields and the select draw no focus ring, to match the menus and keep one
+  look across the app (<a href="https://github.com/qodeca/erfana/issues/530">#530</a> UAT U3; polish D1). The checkbox
+  keeps the ring. <code>reviewed</code> is left as it was.
 </p>
 </section>
 </body>

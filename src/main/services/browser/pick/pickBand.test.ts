@@ -346,4 +346,15 @@ describe('OutlineBand', () => {
     expect(surface.draws).toHaveLength(0)
     expect(band.state).toBeNull()
   })
+  it('draws a mark’s line but no bubble while the page view lies wholly outside the visible page area', () => {
+    const surface = new FakeSurface()
+    // The page view starts right of the clip (scrolled away sideways): nothing of the view is visible for a bubble.
+    const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 200, height: 200 }, view: { x: 300, y: 0, width: 200, height: 200 }, zoom: 1 }) })
+    band.mark({ outline: { x: -290, y: 10, width: 20, height: 10 }, anchor: { x: -290, y: 10, width: 20, height: 10 }, after: false, line: '#112233', bubble: { body: '#445566', ink: '#ffffff' } })
+    const drawn = surface.draws.at(-1)!
+    expect(drawn.strips.length).toBeGreaterThan(0)
+    expect(drawn.strips.every((s) => s.tone === 'line' && (s as BandStrip & { colour?: string }).colour === '#112233')).toBe(true)
+    expect(drawn.colours).toEqual({ line: '#112233', fill: null })
+    expect(band.bubble).toBeNull()
+  })
 })

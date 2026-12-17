@@ -72,11 +72,12 @@
   background-color: var(--color-bg-hover-solid);
 }
 
-/* The ring is INSET: a long menu scrolls, and an outward ring on the first or
-   last item gets clipped by the scroll container. Same rule as the rows card. */
+/* No ring (owner, #530 UAT U6, 2026-12-17): the fill above is the focus cue,
+   whether the pointer, the keyboard or the menu opening put focus there – the
+   same as ContextMenu.css ships. A focused disabled item gets no fill and no
+   extra edge. See the Focus card's Exceptions (fields and menu items). */
 .erf-menu-item:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: calc(var(--space-1) * -1);
+  outline: none;
 }
 
 /*

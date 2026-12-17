@@ -21,6 +21,12 @@
  * label (D-05), the mode tab's words (A-03) and a right-click outside comment
  * mode (D-11).
  *
+ * Select mode is select-then-act (owner decisions 2026-12-16): a click only
+ * selects – outline and "…" bubble – and the bubble opens the Select menu; a
+ * right-click does nothing; Enter selects, Enter again opens; Esc closes an
+ * open menu, then clears the selection, then leaves the mode. "A click picks"
+ * below therefore reads as the click selecting and its bubble asking.
+ *
  * The expectations are the v0.23.1 HTML overlay's behaviour, pinned before the
  * refactor (commit 4). Where spec 024 changes that behaviour on purpose, the
  * test title says which requirement will change it; that change lands in the
@@ -34,8 +40,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, type TestFunction } from 'vitest'
 import { OVERLAY_FIXTURE } from './overlayDriver'
-import type { ModeLeaveDriver, ModeLeavePlace, OptionalPart, OverlayDriver, OverlayPick, OverlayTargetId } from './overlayDriver'
+import type { OptionalPart, OverlayDriver, OverlayPick, OverlayTargetId } from './overlayDriver'
 import { MODE_TAB_AVOID_PX } from '../overlayCore/reveal'
+
+/** Leaving comment mode by keys lives beside this suite (the 500-line ratchet); its importers still find it here. */
+export { runModeLeaveSuite } from './modeLeave.suite'
 
 /** The longest name part a label shows before its size (design §10.2: at most 40 characters). */
 const LABEL_NAME_MAX_CHARS = 40
@@ -81,8 +90,13 @@ export function runOverlaySuite(
 
   describe(`overlay behaviour – ${name}`, () => {
     let d: OverlayDriver
-    /** What a click (or Enter) in the mode asks of this host (#509 D17: the Select menu where the host has switched). */
+    /** What the bubble (or a second Enter) in the mode asks of this host (#509 D17: the Select menu where the host has switched). */
     const select = (target: OverlayTargetId, via: OverlayPick['via'] = 'pointer'): OverlayPick => ({ kind: d.selectPick, via, target })
+    /** "Open the menu on `target`" (owner decisions 2026-12-16): select it with a click, then click its bubble. */
+    const openMenuOn = (target: OverlayTargetId): void => {
+      d.click(target)
+      d.activateBubble()
+    }
 
     beforeEach(async () => {
       d = await makeDriver()
@@ -112,10 +126,13 @@ export function runOverlaySuite(
         expect(d.labelText('inner')).toBeNull()
       })
 
-      caseIt('OVL-M-03 on: a click is kept from the page and picks (the Select menu where the host has switched)', () => {
+      caseIt('OVL-M-03 on: a click is kept from the page and selects; its bubble picks (the Select menu where the host has switched)', () => {
         d.modeOn()
         d.click('inner')
         expect(d.pageSaw()).toEqual([])
+        expect(d.picks()).toEqual([])
+        expect(d.bubbleShown()).toBe(true)
+        d.activateBubble()
         expect(d.picks()).toEqual([select('inner')])
       })
 
@@ -161,33 +178,63 @@ export function runOverlaySuite(
         d.modeOn()
       })
 
-      caseIt('OVL-G-01 click picks the innermost target under the pointer and paints it selected', () => {
+      caseIt('OVL-G-01 click selects the innermost target under the pointer, outlined; its bubble picks it', () => {
         d.click('inner')
+        expect(d.picks()).toEqual([])
+        expect(d.outlinedTarget()).toBe('inner')
+        d.activateBubble()
         expect(d.picks()).toEqual([select('inner')])
         expect(d.pickedTarget()).toBe('inner')
         expect(d.outlinedTarget()).toBe('inner')
         expect(d.outlineSelected()).toBe(true)
       })
 
-      caseIt('OVL-G-02 click on a parent outside its child picks the parent', () => {
-        d.click('first')
+      caseIt('OVL-G-02 click on a parent outside its child selects the parent', () => {
+        openMenuOn('first')
         expect(d.picks()).toEqual([select('first')])
       })
 
-      caseIt('OVL-G-03 double click: each click of it picks, the page sees nothing (v0.23.1)', () => {
+      // #530 cleanup: a click selects what is under the pointer – the selection's own outline must not hold it on the parent.
+      caseIt('OVL-G-13 #530 a click on a child of the selected element selects the child; again, nothing changes; Alt+Up moves the selection up, and it holds', async () => {
+        d.click('first')
+        expect(d.outlinedTarget()).toBe('first')
+        d.click('inner')
+        expect(d.outlinedTarget()).toBe('inner')
+        d.click('inner')
+        expect(d.outlinedTarget()).toBe('inner')
+        expect(d.bubbleShown()).toBe(true)
+        expect(d.picks()).toEqual([])
+        d.activateBubble()
+        expect(d.picks()).toEqual([select('inner')])
+        await d.cancelPick()
+        d.levelUpByKeys()
+        expect(d.outlinedTarget()).toBe('first')
+        d.hover({ target: 'inner', dx: 2 })
+        expect(d.outlinedTarget()).toBe('first')
+        d.activateBubble()
+        expect(d.picks().at(-1)).toEqual(select('first'))
+      })
+
+      caseIt('OVL-G-03 double click: it selects once and asks for nothing, the page sees nothing', () => {
         d.doubleClick('inner')
-        expect(d.picks()).toEqual([select('inner'), select('inner')])
+        expect(d.picks()).toEqual([])
         expect(d.pageSaw()).toEqual([])
+        d.activateBubble()
+        expect(d.picks()).toEqual([select('inner')])
       })
 
-      caseIt('OVL-G-04 triple click: each click of it picks, the page sees nothing (v0.23.1)', () => {
+      caseIt('OVL-G-04 triple click: it selects once and asks for nothing, the page sees nothing', () => {
         d.tripleClick('inner')
-        expect(d.picks()).toEqual([select('inner'), select('inner'), select('inner')])
+        expect(d.picks()).toEqual([])
         expect(d.pageSaw()).toEqual([])
+        d.activateBubble()
+        expect(d.picks()).toEqual([select('inner')])
       })
 
-      caseIt('OVL-G-05 a drag under 4 px is a click: it picks the target', () => {
+      caseIt('OVL-G-05 a drag under 4 px is a click: it selects the target', () => {
         d.drag({ target: 'inner' }, { target: 'inner', dx: 3 })
+        expect(d.picks()).toEqual([])
+        d.activateBubble()
         expect(d.picks()).toEqual([select('inner')])
       })
 
@@ -212,15 +259,19 @@ export function runOverlaySuite(
         expect(d.outlinedTarget()).toBe('inner')
       })
 
-      caseIt('OVL-G-09 Shift+click picks like a click (v0.23.1)', () => {
+      caseIt('OVL-G-09 Shift+click selects like a click', () => {
         d.click('inner', { shift: true })
-        expect(d.picks()).toEqual([select('inner')])
+        expect(d.picks()).toEqual([])
         expect(d.pageSaw()).toEqual([])
+        d.activateBubble()
+        expect(d.picks()).toEqual([select('inner')])
       })
 
-      caseIt('OVL-G-10 right-click asks for the menu on the target – never opens – and the page sees nothing', () => {
+      // Owner decision 2 (2026-12-16): a right-click in Select mode does nothing – no menu, no selection.
+      caseIt('OVL-G-10 right-click does nothing – no menu, nothing selected – and the page sees nothing', () => {
         d.rightClick('inner')
-        expect(d.picks()).toEqual([menu('inner')])
+        expect(d.picks()).toEqual([])
+        expect(d.bubbleShown()).toBe(false)
         expect(d.pageSaw()).toEqual([])
       })
 
@@ -264,7 +315,7 @@ export function runOverlaySuite(
         expect(d.pageSaw()).toEqual(['keydown', 'keyup'])
       })
 
-      caseIt('OVL-E-03 Esc closes the menu first; comment mode stays on', async ctx => {
+      caseIt('OVL-E-03 Esc closes the menu first; the selection and comment mode stay', async ctx => {
         if (d.open === undefined || d.notOwned?.menu !== undefined) {
           ctx.skip(notOwned('menu'))
           return
@@ -274,6 +325,7 @@ export function runOverlaySuite(
         expect(d.openLayer()).toBe('menu')
         d.pressEscape()
         expect(d.openLayer()).toBe('mode')
+        expect(d.bubbleShown()).toBe(true)
         expect(d.isModeOn()).toBe(true)
       })
 
@@ -288,6 +340,20 @@ export function runOverlaySuite(
         d.pressEscape()
         expect(d.openLayer()).toBe('mode')
         expect(d.isModeOn()).toBe(true)
+      })
+
+      caseIt('OVL-E-06 Esc clears the selection before it leaves comment mode, and the page never sees the key', () => {
+        d.modeOn()
+        d.click('inner')
+        expect(d.bubbleShown()).toBe(true)
+        d.pressEscape()
+        expect(d.bubbleShown()).toBe(false)
+        expect(d.isModeOn()).toBe(true)
+        expect(d.picks()).toEqual([])
+        expect(d.pageSaw()).toEqual([])
+        d.pressEscape()
+        expect(d.isModeOn()).toBe(false)
+        expect(d.picks()).toEqual([{ kind: 'exit', via: 'keyboard', target: null }])
       })
 
       caseIt('OVL-E-05 Esc leaves comment mode before it closes Find', async ctx => {
@@ -330,19 +396,19 @@ export function runOverlaySuite(
 
       caseIt('OVL-L-05 after a cancelled pick the outline follows the pointer again, and a click hits what it shows', async () => {
         d.modeOn()
-        d.click('inner')
+        openMenuOn('inner')
         await d.cancelPick()
         d.hover({ target: 'second' })
         expect(d.outlinedTarget()).toBe('second')
         expect(d.outlineSelected()).toBe(false)
         expect(d.labelText('second')).toBe(d.labels.second)
-        d.click('second')
+        openMenuOn('second')
         expect(d.picks().at(-1)).toEqual(select('second'))
       })
 
       caseIt('OVL-L-06 after a cancelled pick, the pick stays outlined until the pointer really moves off it', async () => {
         d.modeOn()
-        d.click('inner')
+        openMenuOn('inner')
         await d.cancelPick()
         expect(d.outlinedTarget()).toBe('inner')
         d.hover({ target: 'inner', dx: 2 })
@@ -352,9 +418,13 @@ export function runOverlaySuite(
 
       caseIt('OVL-L-07 Enter after the pointer took over acts on what is outlined, not on the old pick', async () => {
         d.modeOn()
-        d.click('inner')
+        openMenuOn('inner')
         await d.cancelPick()
         d.hover({ target: 'second' })
+        const before = d.picks().length
+        // Enter selects what is outlined; Enter again opens its menu.
+        d.pressEnter()
+        expect(d.picks()).toHaveLength(before)
         d.pressEnter()
         expect(d.picks().at(-1)).toEqual(select('second', 'keyboard'))
       })
@@ -363,6 +433,9 @@ export function runOverlaySuite(
       caseIt('OVL-L-08 a level picked by keys holds while the pointer moves inside it', () => {
         d.modeOn()
         d.hover({ target: 'second' })
+        // The first key selects what is outlined; the next moves the selection up (owner decision 2026-12-17).
+        d.levelUpByKeys()
+        expect(d.outlinedTarget()).toBe('second')
         d.levelUpByKeys()
         expect(d.outlinedTarget()).toBe('container')
         d.hover({ target: 'second', dx: 2 })
@@ -403,88 +476,6 @@ export function runOverlaySuite(
           expect(label.slice(cut + 1), target).toMatch(/^\d+×\d+$/)
         }
       })
-    })
-  })
-}
-
-/** Who may hold focus when Esc is pressed, for {@link runModeLeaveSuite}. */
-const LEAVE_PLACES: readonly ModeLeavePlace[] = ['toggle', 'drawer', 'find', 'group']
-
-/**
- * Leaving comment mode: the mode tab says "Esc to leave", so Esc does so from
- * anywhere in the panel, with no mouse, in both previews (plan step 4; I-1,
- * K-19). The Esc order stays menu → window → comment mode → Find.
- *
- * @param name - The preview, as every case title names it.
- * @param makeDriver - A fresh driver on a laid-out panel, comment mode off. Called once per test.
- */
-export function runModeLeaveSuite(name: string, makeDriver: () => ModeLeaveDriver | Promise<ModeLeaveDriver>): void {
-  describe(`leaving comment mode – ${name}`, () => {
-    let d: ModeLeaveDriver
-
-    beforeEach(async () => {
-      d = await makeDriver()
-    })
-
-    afterEach(async () => {
-      await d.dispose()
-    })
-
-    it.each(LEAVE_PLACES)(`024-AC-001 (${name}) LVE-01 Esc with focus on %s leaves comment mode, in one press`, async place => {
-      await d.modeOn()
-      await d.focusOn(place)
-      await d.pressEscape(place)
-      expect(d.isModeOn()).toBe(false)
-      expect(d.findOpen()).toBe(place === 'find')
-    })
-
-    it(`024-AC-001 (${name}) LVE-02 the second Esc in Find closes Find`, async () => {
-      await d.modeOn()
-      await d.focusOn('find')
-      await d.pressEscape('find')
-      await d.pressEscape('find')
-      expect(d.findOpen()).toBe(false)
-    })
-
-    it(`024-AC-001 (${name}) LVE-03 Esc from the toggle keeps focus on the toggle`, async () => {
-      await d.modeOn()
-      await d.focusOn('toggle')
-      await d.pressEscape('toggle')
-      expect(d.focused()).toBe('toggle')
-    })
-
-    it.each(LEAVE_PLACES)(`024-AC-001 (${name}) LVE-04 comment mode off: Esc on %s stays the panel's`, async place => {
-      await d.focusOn(place)
-      expect(await d.pressEscape(place)).toBe(place !== 'find')
-    })
-
-    it(`024-AC-001 (${name}) LVE-05 Shift+Esc is not Esc`, async () => {
-      await d.modeOn()
-      await d.focusOn('toggle')
-      await d.pressEscape('toggle', { shift: true })
-      expect(d.isModeOn()).toBe(true)
-    })
-
-    it(`024-AC-001 (${name}) LVE-06 Esc outside the panel is not this panel's`, async () => {
-      await d.modeOn()
-      await d.pressEscapeOutside()
-      expect(d.isModeOn()).toBe(true)
-    })
-
-    it(`024-FR-005 (${name}) LVE-07 a tab switch keeps comment mode, with no press to get it back`, async () => {
-      await d.modeOn()
-      await d.setTabShown(false)
-      await d.setTabShown(true)
-      expect(d.isModeOn()).toBe(true)
-    })
-
-    it(`024-AC-001 (${name}) LVE-08 after coming back to the tab, Esc still leaves`, async () => {
-      await d.modeOn()
-      await d.setTabShown(false)
-      await d.setTabShown(true)
-      await d.focusOn('group')
-      await d.pressEscape('group')
-      expect(d.isModeOn()).toBe(false)
     })
   })
 }

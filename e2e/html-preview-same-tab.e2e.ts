@@ -271,8 +271,8 @@ test.describe('HTML preview same tab – the tab follows its page (P3-AC2)', () 
     await h.preview.panel('pricing.html').getByTestId('preview-band-find').click()
     const find = new SearchBarPage(h.page)
     await find.waitForOpen()
-    // Search a page that is on screen: the find bar insets the view, which is
-    // hidden until its new bounds land.
+    // Search a page that is on screen: the find bar insets the view (its band fallback; with the menu layer it floats
+    // over the page instead), which is hidden until its new bounds land.
     await expect.poll(async () => (await h.preview.viewBounds())?.visible, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
     await find.search('Enterprise')
     await find.waitForTotal(1)

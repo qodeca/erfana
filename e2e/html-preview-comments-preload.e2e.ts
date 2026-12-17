@@ -55,6 +55,7 @@ import {
   enterStubCommentMode,
   overlayReportedUnavailable,
   pickAt,
+  pickByKeyAt,
   sendCommentState,
   waitForCommentLoad,
   type CommentLoadView
@@ -313,8 +314,9 @@ test.describe('HTML Preview comments – preload (P4 exit)', () => {
     expect(removed).toBeGreaterThan(1)
     expect(removed).toBeLessThanOrEqual(1 + OVERLAY_REPAIRS_PER_SECOND)
 
-    // A pick paints before it is sent, so a render has run since: still no host, and nothing re-attached.
-    await pickAt(appWithTestProject, 'cta', target)
+    // A pick paints before it is sent, so a render has run since: still no host, and nothing re-attached. With no
+    // host there is no "…" bubble to click: the keyboard opens the menu – a click selects, Enter on it opens.
+    await pickByKeyAt(appWithTestProject, 'cta', target)
     expect(await preview.eval(OVERLAY_HOSTS_EXPR, target)).toBe('[]')
     expect(Number(await preview.eval('String(window.__removed)', target))).toBe(removed)
   })

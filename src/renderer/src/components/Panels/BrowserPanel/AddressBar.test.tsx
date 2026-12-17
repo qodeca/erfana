@@ -184,12 +184,24 @@ describe('AddressBar', () => {
       expect(field).toHaveAttribute('aria-expanded', 'false')
     })
 
-    it('opens the recent addresses on focus of an empty tab', async () => {
+    it('keeps the list shut when an empty tab only focuses the field, and opens it on a click or Down (D7)', async () => {
       gateway.suggest.mockResolvedValue({ rows: [{ url: 'https://new.test/' }] })
       const { field } = setup({ state: null })
       act(() => field.focus())
+      await act(async () => {})
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(field).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.keyDown(field, { key: 'ArrowDown' })
       await screen.findByRole('option', { name: 'https://new.test/' })
       expect(field).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      act(() => field.blur())
+      act(() => field.focus())
+      await act(async () => {})
+      expect(screen.queryByRole('listbox')).toBeNull()
+      fireEvent.mouseDown(field)
+      await screen.findByRole('option', { name: 'https://new.test/' })
     })
 
     it('closes the list on the first Esc and restores the address on the next, and loads a clicked search row', async () => {

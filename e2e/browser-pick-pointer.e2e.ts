@@ -177,41 +177,64 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await trap.expectNoKeys()
   })
 
-  for (const [how, input] of [
-    ['a right press', { button: 'right' as const }],
-    ['a Ctrl+click', { button: 'left' as const, modifiers: ['control'] }]
-  ] as const) {
-    test(`in Select mode ${how} confirms like a left click: the menu opens on that element and the page receives no press or context menu (plan D11)`, async ({
-      appWithTestProject,
-      windowWithTestProject,
-      browserServers
-    }) => {
-      const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-      await flow.load(browserServers.sites.static.url('/hover-menu.html'))
-      // Every press and context menu the page receives is logged (test-owned listeners).
-      await flow.eval(
-        `window.__fixture.clear(); for (const t of ['mousedown', 'mouseup', 'contextmenu', 'click']) document.addEventListener(t, (e) => window.__fixture.record('page-' + t, e.target.tagName), true); 0`
-      )
-      const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
-      await flow.pickButton.click()
-      await flow.waitForActive(true)
-      await flow.pickByClick('h1', 'h1 ', input)
-      await expect(flow.actions).toHaveAccessibleName(/^h1, /)
-      // One confirm route: the capture freezes as any confirm does.
-      await flow.waitForFrozen(true)
-      // No page menu of its own opened over the Select menu.
-      await expect(flow.panel.menu('Page actions')).toHaveCount(0)
-      // Closed by the pointer too: a click on the toolbar resumes the page; Select mode stays on.
-      await flow.ui.clickInWindow(flow.panel.addressBar)
-      await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-      await flow.waitForFrozen(false)
-      expect((await flow.state()).active, 'Select mode stays on').toBe(true)
-      // Read once the page runs again – frozen under the menu, it answers no script (ADR 0008, amended 2026-12-13) –
-      // and a press it had been sent would have been delivered by now: it received none.
-      expect((await flow.pageLog()).filter((e) => e.type.startsWith('page-'))).toEqual([])
-      await trap.expectNoKeys()
-    })
-  }
+  test('in Select mode a right press does nothing: no Select menu, no selection, and the page receives no press or context menu (owner decisions 2026-12-16)', async ({
+    appWithTestProject,
+    windowWithTestProject,
+    browserServers
+  }) => {
+    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    await flow.load(browserServers.sites.static.url('/hover-menu.html'))
+    // Every press and context menu the page receives is logged (test-owned listeners).
+    await flow.eval(
+      `window.__fixture.clear(); for (const t of ['mousedown', 'mouseup', 'contextmenu', 'click']) document.addEventListener(t, (e) => window.__fixture.record('page-' + t, e.target.tagName), true); 0`
+    )
+    const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    const box = await flow.hover('h1', 'h1 ')
+    const at = await flow.aim(box)
+    await flow.passClickWindows()
+    await flow.click(at.x, at.y, 'right')
+    // Then a left click on the same element: it selects, and its bubble opens the menu – the one menu of this test.
+    // Input is handled in order, so by the time it shows the right press has long been decided.
+    await flow.pickByClick('h1', 'h1 ')
+    await expect(flow.actions).toHaveAccessibleName(/^h1, /)
+    await flow.waitForFrozen(true)
+    // No page menu of its own opened, now or for the right press.
+    await expect(flow.panel.menu('Page actions')).toHaveCount(0)
+    await flow.ui.clickInWindow(flow.panel.addressBar)
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await flow.waitForFrozen(false)
+    expect((await flow.state()).active, 'Select mode stays on').toBe(true)
+    // Read once the page runs again: neither press reached it.
+    expect((await flow.pageLog()).filter((e) => e.type.startsWith('page-'))).toEqual([])
+    await trap.expectNoKeys()
+  })
+
+  test('in Select mode a left press with Ctrl held selects like a left click: the bubble opens the menu on that element and the page receives no press or context menu', async ({
+    appWithTestProject,
+    windowWithTestProject,
+    browserServers
+  }) => {
+    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    await flow.load(browserServers.sites.static.url('/hover-menu.html'))
+    await flow.eval(
+      `window.__fixture.clear(); for (const t of ['mousedown', 'mouseup', 'contextmenu', 'click']) document.addEventListener(t, (e) => window.__fixture.record('page-' + t, e.target.tagName), true); 0`
+    )
+    const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    await flow.pickByClick('h1', 'h1 ', { modifiers: ['control'] })
+    await expect(flow.actions).toHaveAccessibleName(/^h1, /)
+    await flow.waitForFrozen(true)
+    await expect(flow.panel.menu('Page actions')).toHaveCount(0)
+    await flow.ui.clickInWindow(flow.panel.addressBar)
+    await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+    await flow.waitForFrozen(false)
+    expect((await flow.state()).active, 'Select mode stays on').toBe(true)
+    expect((await flow.pageLog()).filter((e) => e.type.startsWith('page-'))).toEqual([])
+    await trap.expectNoKeys()
+  })
 
   test('a hover-only menu item: click Select mode, hover the menu open, click the item – the menu stays open and the item is picked', async ({
     appWithTestProject,

@@ -14,7 +14,7 @@
 export const SELECT_MODE_NAME = 'Select mode'
 
 /** Said once, politely, when the mode turns on (the same in all three tabs). */
-export const ANNOUNCE_ON = 'Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.'
+export const ANNOUNCE_ON = 'Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.'
 
 /** Said once, politely, when the mode turns off. */
 export const ANNOUNCE_OFF = 'Select mode off.'
@@ -224,13 +224,15 @@ export function toggleTooltip(shortcut: string, alt?: string): string {
 }
 
 /**
- * What Up and Down say at the ends of the element's chain (plan D30), and
- * Left and Right at the ends of a level: spoken because the outline alone is
- * invisible to a screen reader.
+ * What Up and Down say where there is no parent or no child (plan D30; owner
+ * decision 2026-12-17: Down is always the first child), and Left and Right at
+ * the ends of a level: spoken because the outline alone is invisible to a
+ * screen reader. `backAtStart` is no longer said – Down keeps no way back.
  */
 export const KEY_MOVE_END_TEXT = Object.freeze({
   topOfPage: 'Top of the page',
   backAtStart: 'Back at the element you started from',
+  noChild: 'Nothing inside to select',
   /** Left at the first element of its level, Right at the last (#530 "Keys"): the browser's words. */
   firstSibling: 'First element at this level',
   lastSibling: 'Last element at this level'

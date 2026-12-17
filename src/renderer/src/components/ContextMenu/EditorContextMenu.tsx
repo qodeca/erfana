@@ -4,13 +4,12 @@ import { ContextMenu, ContextMenuItem } from './ContextMenu'
 import { clipboardMenuItems } from './clipboardMenuItems'
 import { useDialog } from '../Dialog'
 import { executePromptTemplate, type PromptResult } from '../../utils/panelUtils'
-import { dialogAnswerOf, outcomeOf, type DialogSendAnswer } from '../../services/prompts/guardedPromptSend'
+import { dialogAnswerOf, failedTextOf, outcomeOf, type DialogSendAnswer } from '../../services/prompts/guardedPromptSend'
 import { fileLines, promptDialogWords, selectionName } from '../Dialog/dialogWords'
 import type { PromptDialogConfig } from '../Dialog/types'
 import { promptDraftKey } from '../../stores/usePromptDraftStore'
 import { getFilePanelId } from '../../utils/openFileInPanel'
 import { getBasename } from '../../utils/fileUtils'
-import { ERROR_MESSAGES } from '../../../../shared/errors'
 import { SEND_THREW_TEXT } from '../../services/prompts/sendWords'
 import { PROMPT_REGISTRY, getPromptsForArea } from '../../prompts/registry'
 import { formatLineRange } from '../../prompts/helpers'
@@ -162,7 +161,7 @@ export function EditorContextMenu({
     try {
       const result = await executePromptTemplate(config.id, variables, { showToast: false })
       afterSend(result)
-      return dialogAnswerOf(outcomeOf(result), result.error === undefined ? undefined : ERROR_MESSAGES[result.error.code])
+      return dialogAnswerOf(outcomeOf(result), result.error === undefined ? undefined : failedTextOf(result))
     } catch (error) {
       logger.error('Failed to execute prompt:', error instanceof Error ? error : undefined)
       return { error: SEND_THREW_TEXT }

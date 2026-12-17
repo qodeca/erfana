@@ -95,6 +95,36 @@ describe('sendCapture', () => {
     }
   })
 
+  it('adds the fenced "where to look" block when main answered where the element is (UAT)', async () => {
+    const where = {
+      url: 'https://app.test/orders',
+      title: 'Orders',
+      tag: 'button',
+      selectors: ['main > button.save'],
+      selectedText: null,
+      box: { x: 10, y: 20, width: 100, height: 30 },
+      viewport: { width: 800, height: 600 },
+      outlined: true,
+      source: 'src/Orders.tsx:42'
+    }
+    const d = deps({ writeCapture: vi.fn(async () => ({ paths: PATHS, where })) })
+    expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'sent', contextPath: PATHS.context })
+    const variables = vi.mocked(d.executePrompt).mock.calls[0][1]
+    expect(variables.contextRef).toBe(`@${PATHS.context}`)
+    const block = variables.browserWhere ?? ''
+    expect(block).toContain('Source file (reported by the page, confirmed by Erfana to exist in this project): src/Orders.tsx:42')
+    expect(block).toContain('Page URL: https://app.test/orders')
+    expect(block).toContain('Position: x 10, y 20, 100 × 30 CSS px in a 800 × 600 viewport – outlined in the screenshot')
+    expect(block).toMatch(/ERFANA-UNTRUSTED-[0-9a-f]{32}/)
+  })
+
+  it('still answers sent when closing the pick fails afterwards: the prompt is already in the terminal', async () => {
+    const d = deps({ closeSent: vi.fn(async () => Promise.reject(new Error('tab gone'))) })
+    expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'sent', contextPath: PATHS.context })
+    expect(d.closeSent).toHaveBeenCalledWith('browser-tab-1', 'a'.repeat(32))
+    expect(d.discardCaptureFiles).not.toHaveBeenCalled()
+  })
+
   it('names each action\'s template', () => {
     expect(['explain', 'ask', 'change', 'prompt'].map(a => templateOf(a as never))).toEqual([
       'browser-explain',

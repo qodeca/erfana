@@ -142,7 +142,8 @@ test.describe('React hints in the context file', () => {
       await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
       await send.pick.settle()
       await driver.hoverSelector('.save-label', 'span.save-label')
-      await driver.key('e', [MOD])
+      // Owner decisions 2026-12-16: Ctrl/Cmd+E in Select mode selects the outlined element, and again opens the menu.
+      await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
       await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
       await expect(send.pick.actions).toHaveAccessibleName(/^span\.save-label, /)
       // The hints were taken before the freeze: the page is frozen with the menu open.
@@ -163,7 +164,8 @@ test.describe('React hints in the context file', () => {
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.settle()
     await driver.hoverSelector('.save-label', 'span.save-label')
-    await driver.key('e', [MOD])
+    // The label stayed selected after the send (owner decisions 2026-12-16), so one Ctrl/Cmd+E opens the menu.
+    await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.action('Explain').focus()

@@ -134,7 +134,8 @@
   border-color: var(--color-gray-500);
 }
 
-/* UAT U2 (owner, 2026-12-16): no focus ring on the address field – TODO card update. */
+/* The address field is a field: no focus ring, the caret marks focus (owner,
+   #530 UAT U2). Rule: docs/design-system/system/foundations/focus.html#fields. */
 
 .erf-brw-address--invalid {
   border-color: var(--color-error);
@@ -256,8 +257,9 @@
   border: var(--border-width-thick) solid transparent;
 }
 
-/* UAT U10 (owner, 2026-12-16): no page-focus ring – a violet frame means Select mode only.
-   TODO polish: Focus card entry + any test reading the focused frame. */
+/* No ring or frame round the page when it has focus – a violet frame means
+   Select mode only (owner, #530 UAT U10). Rule:
+   docs/design-system/system/foundations/focus.html#page-area. */
 
 .erf-brw-frame__view {
   width: 100%;
@@ -272,11 +274,9 @@
   background: var(--color-bg-primary);
 }
 
-@media (forced-colors: active) {
-  .erf-brw-frame--focused {
-    border-color: Highlight;
-  }
-}
+/* No page-focus frame in any colour mode, high contrast included (Focus card #page-area;
+   owner D1, 2026-12-17): the violet frame means Select mode only. The --focused class stays
+   as state for tests and assistive hooks; it draws nothing. */
 
 /* ---------- Erfana pages (States card, proposed) ---------- */
 

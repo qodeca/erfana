@@ -30,11 +30,10 @@
   background-color: var(--color-bg-hover-solid);
 }
 
-/* One convention for every menu (owner, U6): the active item is shown by the
-   fill above only – no ring, whether the pointer, the keyboard or the menu
-   opening (focus moved to the first item) put it there.
-   TODO(U6): the Menu card (decided) still draws an inset ring on keyboard focus;
-   the card needs the owner's update to match. */
+/* One convention for every menu (owner, #530 UAT U6): the active item is
+   shown by the fill above only – no ring, whether the pointer, the keyboard or
+   the menu opening (focus moved to the first item) put it there. Rule:
+   docs/design-system/system/components/menu/index.html (Keyboard focus). */
 .context-menu-item:focus-visible {
   outline: none;
 }

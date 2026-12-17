@@ -132,9 +132,20 @@ export class PickSelection {
     return this.current?.text ?? null
   }
 
-  /** The selection's last line (layout viewport, CSS px), where the "…" bubble goes; null with nothing selected. */
-  get lastLine(): Box | null {
-    return this.current?.lines.at(-1) ?? null
+  /**
+   * The line the "…" bubble goes after (layout viewport, CSS px): the selection's last line that shows in a page view
+   * of `view` (DIP), so words that run past the view keep a bubble the pointer can reach (#530); the very last line
+   * when none shows or the view's size is not known. Null with nothing selected.
+   */
+  lastLine(view: { readonly width: number; readonly height: number } | null = null): Box | null {
+    const lines = this.current?.lines ?? []
+    const last = lines.at(-1) ?? null
+    if (view === null || last === null) return last
+    const shows = (line: Box): boolean => {
+      const at = this.deps.toView(line)
+      return at.x < view.width && at.y < view.height && at.x + at.width > 0 && at.y + at.height > 0
+    }
+    return [...lines].reverse().find(shows) ?? last
   }
 
   /** Read the selection now (a drag ended, a wheel moved the lines). Never rejects. */

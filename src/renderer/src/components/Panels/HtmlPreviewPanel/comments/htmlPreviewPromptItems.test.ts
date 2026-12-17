@@ -17,15 +17,44 @@ const ctx = (patch = {}) => ({
 })
 
 describe('htmlPreviewPromptVariables', () => {
-  it('the file, the DOM path and the excerpt; the instruction when there is one', () => {
+  it('the file, its line and tag, the element, the DOM path and the excerpt; the instruction when there is one', () => {
     expect(htmlPreviewPromptVariables(menuDraft({ promptFacts: FACTS }), 'Why?')).toEqual({
       selectedText: '',
       fullDocument: '',
       filePath: '/project/index.html',
       domPath: FACTS.domPath,
       outerHtmlExcerpt: FACTS.outerHtml,
+      startLine: 12,
+      sourceTag: 'button',
+      elementTag: 'body',
       userInput: 'Why?'
     })
+  })
+
+  it("D6 the page's name for the element, the script-built tag and the selected words", () => {
+    const menu = menuDraft({
+      promptFacts: FACTS,
+      label: 'Button “Buy now”',
+      selection: true,
+      words: { text: 'Buy now', start: 0, end: 3, cut: false },
+      target: { tag: 'div', classes: [], line: 4, excerpt: '<div id="app">', runtime: { tag: 'button' } }
+    })
+    expect(htmlPreviewPromptVariables(menu)).toMatchObject({
+      startLine: 4,
+      sourceTag: 'div',
+      runtimeTag: 'button',
+      elementName: 'Button “Buy now”',
+      selectionText: 'Buy'
+    })
+  })
+
+  it('no selected words without a selection, for an empty range, or without a target', () => {
+    const words = { text: 'Buy now', start: 2, end: 2, cut: false }
+    expect(htmlPreviewPromptVariables(menuDraft({ promptFacts: FACTS, words }))).not.toHaveProperty('selectionText')
+    expect(htmlPreviewPromptVariables(menuDraft({ promptFacts: FACTS, selection: true, words }))).not.toHaveProperty('selectionText')
+    const untargeted = htmlPreviewPromptVariables(menuDraft({ promptFacts: FACTS, target: undefined }))
+    expect(untargeted).not.toHaveProperty('startLine')
+    expect(untargeted).not.toHaveProperty('sourceTag')
   })
 
   it('no excerpt key for a page that gave none (the template says "not available"), and nothing at all without facts', () => {

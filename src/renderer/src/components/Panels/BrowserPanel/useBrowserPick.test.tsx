@@ -145,12 +145,12 @@ describe('useBrowserPick', () => {
 
   describe('a click outside the DOM Select menu (closes as Esc, in the press\'s capture phase)', () => {
     /** Press on `target` while a document capture listener closes the menu, as the DOM menu does. */
-    function pressClosing(target: Element, close: () => void): void {
+    function pressClosing(target: Element, close: () => void, detail = 1): void {
       const onPress = (): void => close()
       document.addEventListener('mousedown', onPress, { capture: true })
       try {
         act(() => {
-          target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+          target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail }))
         })
       } finally {
         document.removeEventListener('mousedown', onPress, { capture: true })
@@ -194,6 +194,36 @@ describe('useBrowserPick', () => {
       pressClosing(panel.still, () => result.current.close('esc'))
       await flush()
       expect(focusPage).toHaveBeenCalledOnce()
+    })
+
+    it('025-FR-049: the second press of a double-click on the still picture closes nothing; a single press after it closes', async () => {
+      const panel = dockedPanel()
+      const { result, focusPage } = setup({ pageArea: { current: panel.pageArea } })
+      capture()
+      await flush()
+      pressClosing(panel.still, () => result.current.close('esc'), 2)
+      await flush()
+      expect(gateway.closePick).not.toHaveBeenCalled()
+      expect(result.current.surface).toBe('menu')
+      expect(focusPage).not.toHaveBeenCalled()
+      // The menu layer's name for the same press.
+      pressClosing(panel.still, () => result.current.close('clickOutside'), 2)
+      await flush()
+      expect(gateway.closePick).not.toHaveBeenCalled()
+      // A double-click elsewhere in Erfana still closes, and so does a single press on the picture.
+      pressClosing(panel.still, () => result.current.close('esc'))
+      await flush()
+      expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'esc' })
+    })
+
+    it('a double-click\'s second press on one of Erfana\'s controls still closes the menu', async () => {
+      const panel = dockedPanel()
+      const { result } = setup({ pageArea: { current: panel.pageArea } })
+      capture()
+      await flush()
+      pressClosing(panel.addressBar, () => result.current.close('esc'), 2)
+      await flush()
+      expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'esc' })
     })
 
     it('onto another panel\'s focusable area: focus goes there, the page is not asked', async () => {

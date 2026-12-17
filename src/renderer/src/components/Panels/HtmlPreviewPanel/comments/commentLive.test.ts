@@ -46,7 +46,7 @@ describe('commentLive', () => {
   })
 
   it('024-AC-018 C-10 (HTML) Tab at either end of the page says so: last, with the way up, and first', () => {
-    expect(pickerAnnouncement({ say: 'last' })).toBe('Last section at this level – Alt+Up for the parent.')
+    expect(pickerAnnouncement({ say: 'last' })).toBe('Last section at this level – Up for the parent.')
     expect(pickerAnnouncement({ say: 'first' })).toBe('First section at this level.')
   })
 })

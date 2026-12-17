@@ -21,6 +21,36 @@ const GOLDEN_DIR = path.join(__dirname, 'fixtures', 'browser')
 const IS_POSIX = process.platform !== 'win32'
 const MOD = process.platform === 'darwin' ? 'meta' : 'control'
 
+/**
+ * What a sent prompt says, with what differs per run masked: the capture names, the per-send fence token, the test
+ * server's origin and the element's box in the screenshot (window size and fonts). The box line's shape is checked
+ * on its own ({@link expectPosition}) before it is masked.
+ */
+function maskPrompt(prompt: string, origin: string): string {
+  return maskCaptureRefs(prompt)
+    .replace(/ERFANA-UNTRUSTED-[0-9a-f]{32}/g, 'ERFANA-UNTRUSTED-{token}')
+    .split(origin)
+    .join('{origin}')
+    .replace(/Position: [^\r\n]*/g, 'Position: {box}')
+}
+
+/** The where-to-look block places the element: its box in the screenshot, outlined there. */
+function expectPosition(prompt: string): void {
+  expect(prompt).toMatch(/Position: x [\d.]+, y [\d.]+, [\d.]+ × [\d.]+ CSS px in a \d+ × \d+ viewport – outlined in the screenshot/)
+}
+
+/**
+ * Compare a masked prompt with its golden. What was typed is written next to the test's results as the golden file
+ * would hold it (`prompt-<id>.actual.txt`), and a mismatch is soft – the test still fails, but every action's prompt
+ * is compared and written – so a changed template's goldens can be read off one run.
+ */
+async function expectGolden(typed: string, origin: string, id: string): Promise<void> {
+  expectPosition(typed)
+  const masked = maskPrompt(typed, origin)
+  await fs.writeFile(test.info().outputPath(`prompt-${id}.actual.txt`), `${masked.replace(/\r/g, '\n')}\n`, 'utf8')
+  expect.soft(masked, `the ${id} prompt matches its golden`).toBe(await golden(id))
+}
+
 /** The golden rendering of one template, with capture names masked; line breaks as typed (`\r`). */
 
 async function golden(id: string): Promise<string> {
@@ -45,19 +75,22 @@ test.describe('built-in browser send through the template path', () => {
     const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
     await send.load(browserServers.sites.static.url('/elements.html'))
     await send.recordToasts()
-    const denyOffer = send.infoToasts().filter({ hasText: 'Keep your agent out of the browser profile' })
-    const denyOffers = async (): Promise<number> =>
-      (await send.toastLog()).filter((t) => t.type === 'info' && t.text.includes('Keep your agent out of the browser profile')).length
+    // The offer is read from the toast record, not from the screen: it shows as Select mode first turns on (M28) and
+    // times out like any toast, so it may be gone again once the first send has been checked.
+    const denyOfferTexts = async (): Promise<string[]> =>
+      (await send.toastLog()).filter((t) => t.type === 'info' && t.text.includes('Keep your agent out of the browser profile')).map((t) => t.text)
+    const denyOffers = async (): Promise<number> => (await denyOfferTexts()).length
 
-    // Explain: no dialog; the first send in the project offers the deny rule.
+    // Explain: no dialog. The deny rule was offered once, as Select mode first turned on.
     await send.pickElement('#save-label', 'span#save-label ')
     await send.pick.chooseAction('Explain')
     const explain = await agent.waitForSubmitted()
-    expect(maskCaptureRefs(explain)).toBe(await golden('browser-explain'))
-    await expect(denyOffer).toHaveCount(1)
-    expect(await denyOffers()).toBe(1)
-    await expect(denyOffer).toContainText('.erfana/browser/profile/')
-    await expect(denyOffer).toContainText('Read(./.erfana/browser/profile/**)')
+    const origin = new URL(browserServers.sites.static.url('/elements.html')).origin
+    await expectGolden(explain, origin, 'browser-explain')
+    await expect.poll(denyOffers, { message: 'the deny-rule offer showed once' }).toBe(1)
+    const [denyOffer] = await denyOfferTexts()
+    expect(denyOffer).toContain('.erfana/browser/profile/')
+    expect(denyOffer).toContain('Read(./.erfana/browser/profile/**)')
 
     // Change: a multi-line instruction with a control character and a template token.
     for (const [action, id] of [
@@ -84,7 +117,7 @@ test.describe('built-in browser send through the template path', () => {
       expect(all.endsWith(`${PASTE_END}\r`)).toBe(true)
       expect(typed).not.toContain('\u0007')
       expect(typed).toContain('label cut off\rkeep it on one line {{x}}')
-      expect(maskCaptureRefs(typed)).toBe(await golden(id))
+      await expectGolden(typed, origin, id)
       await expect(send.pick.dialog).toHaveCount(0)
     }
 
@@ -221,7 +254,9 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     // under the pointer and a confirm inside the click guard is dropped (025-FR-047). The hover re-reads the box
     // after that move: step main's clock past the guard rather than wait it out.
     await send.passClickGuard()
-    await driver.key('e', [MOD])
+    // Owner decisions 2026-12-16: in Select mode Ctrl/Cmd+E is a confirm key – it selects the outlined element, and
+    // again on the selected element opens the menu.
+    await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     try {
@@ -284,7 +319,9 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     try {
       // The first try and its retry both fail.
       await send.fault('armCaptureFailures', 2)
-      await driver.hoverSelector('#save-label', 'span#save-label ')
+      const outlined = await driver.hoverSelector('#save-label', 'span#save-label ')
+      // Return selects (no capture yet, owner decisions 2026-12-16); Return again on it takes the capture, which fails.
+      await send.pick.selectByKey(outlined.box, () => driver.key('Return'))
       await driver.key('Return')
       const toast = send.errorToasts().filter({ hasText: "Couldn't capture this element" })
       await expect(toast).toHaveCount(1, { timeout: SEND_WAIT_MS })

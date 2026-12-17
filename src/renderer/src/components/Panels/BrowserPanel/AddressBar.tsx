@@ -103,6 +103,8 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
   const [active, setActive] = useState(-1)
   /** The text whose list Esc closed: the list stays shut until the text changes. */
   const [dismissed, setDismissed] = useState<string | null>(null)
+  /** The user asked for the list (a click in the field or Down): focus alone, as in a new tab, does not open it (D7). */
+  const [invited, setInvited] = useState(false)
   const uid = useId().replace(/[^\w-]/g, '')
   const badgeId = `erf-brw-badge-${uid}`
   const listId = `erf-brw-suggest-${uid}`
@@ -115,8 +117,9 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
   const fitted = useOriginFit(displayBox, display.kind === 'web' ? display.parts : null)
   const describedBy =
     [badge === null ? null : badgeId, errorId].filter(id => id !== null).join(' ') || undefined
-  // An empty focused field lists the recent addresses; otherwise the list follows an edit.
-  const empty = focused && value.trim() === '' && value !== dismissed
+  // An empty focused field lists the recent addresses once the user asks (click, Down or clearing the text);
+  // otherwise the list follows an edit.
+  const empty = focused && value.trim() === '' && value !== dismissed && (invited || draft !== null)
   const typing = empty ? '' : focused && draft !== null && draft !== address && draft !== dismissed ? draft : null
   const options = useAddressSuggestions({ text: typing, still: suggestStill })
   const listOpen = options.length > 0
@@ -135,6 +138,12 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
     if (event.nativeEvent.isComposing) return
+    if (!listOpen && event.key === 'ArrowDown' && value.trim() === '') {
+      event.preventDefault()
+      setInvited(true)
+      setDismissed(null)
+      return
+    }
     if (listOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       const step = event.key === 'ArrowDown' ? 1 : -1
@@ -215,8 +224,13 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
             setDismissed(null)
             event.currentTarget.select()
           }}
+          onMouseDown={() => {
+            setInvited(true)
+            setDismissed(null)
+          }}
           onBlur={() => {
             setFocused(false)
+            setInvited(false)
             setActive(-1)
             // A draft that changes nothing is not kept: the address shows again.
             if (draft === address) setDraft(null)
