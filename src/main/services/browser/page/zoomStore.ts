@@ -76,7 +76,9 @@ export class BrowserZoomStore {
       entry: ZoomEntrySchema,
       maxEntries: MAX_ZOOM_ENTRIES,
       maxBytes: 256 * 1024,
-      label: 'Browser zoom'
+      label: 'Browser zoom',
+      // An older level coming back through a lost write means nothing; losing every level would.
+      removalsMustStick: false
     }
     const store = new BrowserZoomStore(file, signer.hasKey() ? 'saved' : 'session')
     if (store.persistence === 'saved') {

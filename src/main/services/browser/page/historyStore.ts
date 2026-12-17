@@ -100,7 +100,14 @@ export class BrowserHistoryStore {
     const file: HistoryFile = signer.hasKey()
       ? {
           kind: 'signed',
-          file: { ...common, purpose: HISTORY_PURPOSE, signer, generations: profileGenerations(homeDir, canonical) }
+          file: {
+            ...common,
+            purpose: HISTORY_PURPOSE,
+            signer,
+            generations: profileGenerations(homeDir, canonical),
+            // Clear browsing data must not come undone through a lost write.
+            removalsMustStick: true
+          }
         }
       : { kind: 'plain', file: common }
     const store = new BrowserHistoryStore(file)
@@ -122,14 +129,15 @@ export class BrowserHistoryStore {
     const kept = historyAddressOf(url)
     if (kept === null) return Promise.resolve()
     if (this.urls[0] === kept) return Promise.resolve()
-    this.urls = [kept, ...this.urls.filter((u) => u !== kept)].slice(0, MAX_HISTORY_ENTRIES)
-    return this.persist()
+    const all = [kept, ...this.urls.filter((u) => u !== kept)]
+    this.urls = all.slice(0, MAX_HISTORY_ENTRIES)
+    return this.persist(all.length > this.urls.length)
   }
 
   /** Empty the history (Clear browsing data). Resolves when written. Never rejects. */
   clear(): Promise<void> {
     this.urls = []
-    return this.persist()
+    return this.persist(true)
   }
 
   /** Forget the history in memory without writing (Forget deletes the file itself). */
@@ -137,11 +145,12 @@ export class BrowserHistoryStore {
     this.urls = []
   }
 
-  private persist(): Promise<void> {
+  /** `removes`: the change dropped an address, so a lost save must not leave the old file in force. */
+  private persist(removes: boolean): Promise<void> {
     const entries = this.urls.map((url) => ({ url }))
     const file = this.file
     return this.writer.persist(() =>
-      file.kind === 'signed' ? writeSignedList(file.file, entries) : writePlainList(file.file, entries)
+      file.kind === 'signed' ? writeSignedList(file.file, entries, { removes }) : writePlainList(file.file, entries)
     )
   }
 }

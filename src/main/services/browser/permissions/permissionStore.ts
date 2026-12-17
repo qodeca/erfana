@@ -81,7 +81,9 @@ export class BrowserPermissionStore {
       entry: EntrySchema,
       maxEntries: MAX_DECISIONS,
       maxBytes: MAX_FILE_BYTES,
-      label: 'Browser permissions'
+      label: 'Browser permissions',
+      // A revoked entry must not come back through a lost write.
+      removalsMustStick: true
     }
     const store = new BrowserPermissionStore(file, signer.hasKey() ? 'saved' : 'session')
     if (store.persistence === 'saved') {
@@ -103,24 +105,26 @@ export class BrowserPermissionStore {
    */
   set(requesting: string, top: string, permissions: readonly SitePermission[], decision: SavedDecision): Promise<void> {
     let changed = false
+    let removes = false
     for (const permission of permissions) {
       if (NEVER_SAVED.has(permission)) continue
       const parsed = SavedPermissionSchema.safeParse(permission)
       if (!parsed.success) continue
       const key = keyOf(requesting, top, permission)
+      removes ||= this.decisions.has(key)
       this.decisions.delete(key)
       this.decisions.set(key, { requesting, top, permission: parsed.data, decision })
       changed = true
     }
     if (!changed) return this.writing
-    this.trim()
-    return this.persist()
+    removes = this.trim() || removes
+    return this.persist(removes)
   }
 
   /** Forget every decision (Clear browsing data, 025-FR-023). Never rejects. */
   clear(): Promise<void> {
     this.decisions.clear()
-    return this.persist()
+    return this.persist(true)
   }
 
   /** How many decisions are kept. */
@@ -128,16 +132,21 @@ export class BrowserPermissionStore {
     return this.decisions.size
   }
 
-  private trim(): void {
+  /** Drop the oldest decisions past the cap; whether any went. */
+  private trim(): boolean {
+    let dropped = false
     while (this.decisions.size > MAX_DECISIONS) {
       const oldest = this.decisions.keys().next().value as string
       this.decisions.delete(oldest)
+      dropped = true
     }
+    return dropped
   }
 
-  private persist(): Promise<void> {
+  /** `removes`: the change dropped or replaced an entry, so a lost save must not leave the old file in force. */
+  private persist(removes: boolean): Promise<void> {
     if (this.persistence === 'session') return Promise.resolve()
-    this.writing = this.writing.then(() => writeSignedList(this.file, [...this.decisions.values()]))
+    this.writing = this.writing.then(() => writeSignedList(this.file, [...this.decisions.values()], { removes }))
     return this.writing
   }
 }

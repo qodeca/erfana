@@ -38,6 +38,7 @@ function listFile(overrides: Partial<SignedListFile<string>> = {}): SignedListFi
     maxEntries: 10,
     maxBytes: 4096,
     label: 'Browser test list',
+    removalsMustStick: true,
     ...overrides
   }
 }
@@ -48,13 +49,18 @@ beforeEach(() => {
   path = join(root, ...SEGMENTS)
   generation = undefined
   epoch = 'a'.repeat(32)
+  // One counter: committed and reserved move together, so `next` and `reserve` are the same mock.
+  const take = vi.fn(async () => {
+    generation = (generation ?? 0) + 1
+    return generation
+  })
   generations = {
     current: async () => generation,
     epoch: async () => (generation === undefined ? undefined : epoch),
-    next: vi.fn(async () => {
-      generation = (generation ?? 0) + 1
-      return generation
-    })
+    next: take,
+    reserve: async () => ({ generation: await take(), committed: false }),
+    commit: async () => undefined,
+    admit: async (_kind, g) => g === generation
   }
 })
 
