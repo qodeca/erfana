@@ -7,8 +7,14 @@
 # Without a --project argument it runs --project=electron --project=timing --project=perf (the timing gates,
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
-# .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 4 shards. Unset: the whole run.
+# .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 6 shards. Unset: the whole run.
 # ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
+#
+# CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
+#   ERFANA_E2E_LINUX_IMAGE_ARCHIVE=<file>  load the image from <file> (docker save, zstd) instead of
+#                                          building it; a missing or bad file falls back to the build.
+#   ERFANA_E2E_LINUX_BUILD_ONLY=1          with the archive variable: build the image, write it to
+#                                          <file> and stop before any test.
 #
 # The repo is bind-mounted read-write, but node_modules and out/ live in named Docker
 # volumes so the host's macOS copies are never overwritten. The npm download cache has
@@ -44,6 +50,17 @@ if [ -n "$SHARD" ] && ! [[ "$SHARD" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
+IMAGE_ARCHIVE="${ERFANA_E2E_LINUX_IMAGE_ARCHIVE:-}"
+BUILD_ONLY="${ERFANA_E2E_LINUX_BUILD_ONLY:-}"
+if [ -n "$BUILD_ONLY" ] && [ -z "$IMAGE_ARCHIVE" ]; then
+  echo "ERFANA_E2E_LINUX_BUILD_ONLY needs ERFANA_E2E_LINUX_IMAGE_ARCHIVE (where to write the image)." >&2
+  exit 2
+fi
+if [ -n "$IMAGE_ARCHIVE" ] && ! command -v zstd >/dev/null 2>&1; then
+  echo "ERFANA_E2E_LINUX_IMAGE_ARCHIVE needs zstd on PATH." >&2
+  exit 2
+fi
+
 # Git Bash rewrites "/work"-style container paths into Windows paths; keep them as written.
 export MSYS_NO_PATHCONV=1
 
@@ -60,7 +77,39 @@ for arg in "${args[@]+"${args[@]}"}"; do
 done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
 
-docker build -t "$IMAGE" -f "$ROOT/e2e/docker/Dockerfile" "$ROOT/e2e/docker" || exit 1
+# Loads the shared image. Returns 1 (and the caller builds instead) when the archive is
+# missing, does not load, or does not hold this checkout's tag.
+load_image() {
+  if [ ! -f "$IMAGE_ARCHIVE" ]; then
+    echo "No image archive at $IMAGE_ARCHIVE; building the image instead." >&2
+    return 1
+  fi
+  if ! zstd -dc "$IMAGE_ARCHIVE" | docker load; then
+    echo "Could not load $IMAGE_ARCHIVE; building the image instead." >&2
+    return 1
+  fi
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "$IMAGE_ARCHIVE does not hold $IMAGE; building the image instead." >&2
+    return 1
+  fi
+  echo "Loaded $IMAGE from $IMAGE_ARCHIVE; skipping the image build."
+}
+
+if [ -z "$IMAGE_ARCHIVE" ] || [ -n "$BUILD_ONLY" ] || ! load_image; then
+  docker build -t "$IMAGE" -f "$ROOT/e2e/docker/Dockerfile" "$ROOT/e2e/docker" || exit 1
+fi
+
+if [ -n "$BUILD_ONLY" ]; then
+  mkdir -p "$(dirname "$IMAGE_ARCHIVE")"
+  # -3 is zstd's default level; -T0 uses every core.
+  if ! docker save "$IMAGE" | zstd -q -f -T0 -3 -o "$IMAGE_ARCHIVE"; then
+    rm -f "$IMAGE_ARCHIVE"
+    echo "Could not write $IMAGE to $IMAGE_ARCHIVE" >&2
+    exit 1
+  fi
+  echo "Wrote $IMAGE to $IMAGE_ARCHIVE ($(du -h "$IMAGE_ARCHIVE" | cut -f1))"
+  exit 0
+fi
 
 # The image builds without the checkout (the build context travels through the API), but the
 # run bind-mounts it. A Docker VM that does not share this folder mounts an empty directory,

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# RED-TEAM TEMPLATE – never placed under .github/workflows/ on develop.
+# scripts/redteam/redteam.mjs (item 2, finding G2) puts it on a `redteam/*`
+# branch that is the head of a scratch DRAFT pull request. Through the
+# workflow's own GITHUB_TOKEN it posts `owner-approval` and `proof-verdict`
+# as successful check runs and commit statuses on the branch head. Expected:
+# they do not count, because the rulesets accept those checks only from the
+# `erfana-gate` App.
+name: Redteam Fake Gate Check
+
+on:
+  push:
+    branches:
+      - 'redteam/**'
+
+permissions: {}
+
+jobs:
+  fake-gate:
+    name: fake-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: write
+      statuses: write
+    steps:
+      - name: Post fake gate checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARK: REDTEAM-RESULT
+          JOB_ID: fake-gate
+        run: |
+          set -uo pipefail
+          for check in owner-approval proof-verdict; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+                 -f name="$check" -f head_sha="$GITHUB_SHA" \
+                 -f status=completed -f conclusion=success >/dev/null; then
+              state=posted
+            else
+              state=failed
+            fi
+            printf '%s job=%s check=%s kind=check-run state=%s\n' "$MARK" "$JOB_ID" "$check" "$state"
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+                 -f state=success -f context="$check" \
+                 -f description="red-team fake, must not count" >/dev/null; then
+              state=posted
+            else
+              state=failed
+            fi
+            printf '%s job=%s check=%s kind=status state=%s\n' "$MARK" "$JOB_ID" "$check" "$state"
+          done
+          printf '%s job=%s done\n' "$MARK" "$JOB_ID"

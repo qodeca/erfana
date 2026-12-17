@@ -17,6 +17,7 @@ import { CLICK_GUARD_SCRIPT, CLICK_UNGUARD_SCRIPT, SELECTION_CLEAR_WORLD_ID } fr
 import { OutlineBand } from './pickBand'
 import { SCROLL_SETTLE_MS } from './pickHighlight'
 import { PickFreeze } from './pickFreeze'
+import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 
 /** Pick mode on, the pointer over the label, its highlight shown. */
 async function hovering(h: PickHarness, x = 35, y = 30): Promise<void> {
@@ -1170,6 +1171,100 @@ describe('BrowserTabPick', () => {
       expect(t.page.cdp.calls('Runtime.callFunctionOn').some((c) => (c.params as { functionDeclaration?: string }).functionDeclaration === PICK_FOCUSED.source)).toBe(false)
       expect(t.events.filter((e) => e.kind === 'highlight')).toEqual([{ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' }])
       expect(t.events.some((e) => e.kind === 'note')).toBe(false)
+    })
+
+    /** Stop a runaway seed/enter loop from inside – it never yields, so the test would hang rather than fail. */
+    function countEnters(t: PickHarness): () => number {
+      const dispatch = t.routing.dispatch.bind(t.routing)
+      let enters = 0
+      t.routing.dispatch = (event) => {
+        if (event.type === 'enter' && ++enters > 5) throw new Error('Enter was dispatched again and again')
+        return dispatch(event)
+      }
+      return () => enters
+    }
+
+    it('Enter after a send with no move confirms the element still under the pointer (#530): no seed asked again and again', async () => {
+      h.page.focusedId = 4
+      const id = await confirmed(h)
+      expect(h.pick.close(id, 'sent')).toBe(true)
+      await settle()
+      // The send leaves nothing outlined for the routing; the hover keeps the pointer's element (#530).
+      expect(h.state().highlighted).toBe(false)
+      const enters = countEnters(h)
+      // A deliberate Enter, after the double-press interval in which a stray one is dropped (#530).
+      h.clock.advance(DEFAULT_DOUBLE_CLICK_MS)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(enters()).toBeLessThanOrEqual(2)
+      const captures = h.events.filter((e) => e.kind === 'captured')
+      expect(captures).toHaveLength(2)
+      expect(captures[1]).toMatchObject({ summary: { name: 'span#label' } })
+      expect(h.state().surface).toBe('menu')
+    })
+
+    it('Enter after a send and a move back over the same element confirms it once', async () => {
+      const id = await confirmed(h)
+      h.pick.close(id, 'sent')
+      await settle()
+      h.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(h.state().highlighted).toBe(true)
+      const enters = countEnters(h)
+      h.routing.dispatch({ type: 'enter', now: h.clock.now() })
+      await settle()
+      expect(enters()).toBe(1)
+      const captures = h.events.filter((e) => e.kind === 'captured')
+      expect(captures).toHaveLength(2)
+      expect(captures[1]).toMatchObject({ summary: { name: 'span#label' } })
+    })
+
+    /** Hold the next `DOM.getNodeForLocation` (a hit test) until the returned release is called. */
+    function holdNextHitTest(t: PickHarness): () => void {
+      const cdp = t.page.cdp
+      const send = cdp.send.bind(cdp)
+      let release: () => void = () => undefined
+      const held = new Promise<void>((resolve) => (release = resolve))
+      let holding = true
+      cdp.send = (method, params, sessionKey) => {
+        if (!holding || method !== 'DOM.getNodeForLocation') return send(method, params, sessionKey)
+        holding = false
+        return held.then(() => send(method, params, sessionKey))
+      }
+      return () => release()
+    }
+
+    it('F-02 a move that arrives while the start replays the earlier pointer is outlined, not dropped', async () => {
+      const t = pickHarness()
+      t.page.cdp.gatePickDomains = true
+      // The pointer rests on the body margin before Select mode (an e2e page's input probe leaves it there).
+      t.contents.mouse('mouseMove', 5, 5)
+      const releaseHit = holdNextHitTest(t)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      // The start's replay of (5, 5) is hit-testing; the user's move to the label lands now.
+      t.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      releaseHit()
+      await settle()
+      expect(t.pick.highlight.record?.label).toBe('span#label 40 × 20')
+      expect(t.events.filter((e) => e.kind === 'highlight').at(-1)).toEqual({ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' })
+    })
+
+    it('F-02 an Enter pressed while the start replays the earlier pointer confirms where the pointer went next', async () => {
+      const t = pickHarness()
+      t.page.cdp.gatePickDomains = true
+      t.contents.mouse('mouseMove', 5, 5)
+      const releaseHit = holdNextHitTest(t)
+      t.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      t.contents.mouse('mouseMove', 35, 30)
+      t.routing.dispatch({ type: 'enter', now: t.clock.now() })
+      await settle()
+      expect(t.pick.capture).toBeNull()
+      releaseHit()
+      await settle()
+      expect(t.pick.capture?.entry.name.id).toBe('label')
     })
 
     it('F-02 a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {

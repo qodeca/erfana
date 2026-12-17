@@ -140,6 +140,8 @@ export interface BrowserTabInputDeps {
    * the keyboard there, so the page's blur is focus moving to the tab's own surface – see `onPageBlur`.
    */
   readonly layerMenuOpen?: () => boolean
+  /** Called just before the routing's `focus` effect or the mouse router moves focus into the page (`page/focusSourceLog.ts`). */
+  readonly focusMoved?: (source: 'routing' | 'mouse', context: { readonly shown: boolean }) => void
 }
 
 /** What the routers ask about Select mode's selection: the mouse router's part, and the keys'. */
@@ -201,9 +203,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       dispatch: (event) => this.dispatch(event),
       now: () => deps.clock.now(),
       doubleClickMs: deps.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS,
-      focusPage: () => {
-        if (!deps.contents.isDestroyed()) deps.contents.focus()
-      },
+      focusPage: () => this.focusPageNow('mouse'),
       replayPress: (at) => {
         if (!deps.contents.isDestroyed()) deps.contents.sendInputEvent?.({ type: 'mouseDown', x: at.x, y: at.y, button: 'left', clickCount: 1 })
       },
@@ -432,6 +432,13 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       })
   }
 
+  /** Move keyboard focus into the page, saying which call did (`page/focusSourceLog.ts`). */
+  private focusPageNow(source: 'routing' | 'mouse'): void {
+    if (this.deps.contents.isDestroyed()) return
+    this.deps.focusMoved?.(source, { shown: this.deps.pageInWindow?.() ?? true })
+    this.deps.contents.focus()
+  }
+
   private perform(effect: RoutingEffect): void {
     const { tabId, events } = this.deps
     switch (effect.type) {
@@ -445,10 +452,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
         events.pick({ tabId, kind: 'note', note: effect.note })
         return
       case 'focus':
-        if (effect.target === 'page' && !this.deps.contents.isDestroyed()) {
-          this.deps.contents.focus()
-          return
-        }
+        if (effect.target === 'page' && !this.deps.contents.isDestroyed()) return this.focusPageNow('routing')
         this.deps.onEffect?.(effect)
         return
       case 'dropClick':

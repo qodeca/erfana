@@ -59,6 +59,31 @@ beforeEach(() => {
 })
 
 describe('TabPageFocus', () => {
+  describe('says which call moved focus into the page (focusSourceLog)', () => {
+    const onFocus = vi.fn()
+    beforeEach(() => {
+      focus = new TabPageFocus({ contents, host, isShown: () => shown, clock, onDrop, onFocus })
+    })
+
+    it('names a request for a shown page, before the focus call', () => {
+      shown = true
+      focus.request()
+      expect(onFocus).toHaveBeenCalledWith('request')
+      expect(onFocus.mock.invocationCallOrder[0]).toBeLessThan(contents.focus.mock.invocationCallOrder[0])
+    })
+
+    it('names a waiting request fulfilled as the page is shown, and nothing when none waits', () => {
+      focus.shownChanged(true)
+      expect(onFocus).not.toHaveBeenCalled()
+      focus.request()
+      expect(onFocus).not.toHaveBeenCalled()
+      shown = true
+      focus.shownChanged(true)
+      expect(onFocus).toHaveBeenCalledWith('shown')
+      expect(contents.focus).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('reports a request that comes to nothing (focusDropLog)', () => {
     it('reports a gone page and does not focus it', () => {
       pageGone = true

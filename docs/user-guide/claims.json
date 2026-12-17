@@ -5234,7 +5234,7 @@
       "quote": "(`CommentWindow.css:441`, a recorded exception)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentWindow.css:295",
+      "source": "src/renderer/src/components/Comments/CommentWindow.css:316",
       "match": ".erf-comment-banner--info {"
     },
     {
@@ -5628,7 +5628,7 @@
       "quote": "Tags follow the pattern `whisper-build-<upstream_label>-erfana<N>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:588",
+      "source": ".github/workflows/whisper-binaries.yml:590",
       "match": "TAG=\"whisper-build-${{ inputs.upstream_label }}-erfana${{ inputs.erfana_revision }}\""
     },
     {
@@ -5638,7 +5638,7 @@
       "quote": "are **always** marked pre-release",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:633",
+      "source": ".github/workflows/whisper-binaries.yml:635",
       "match": "--prerelease"
     },
     {
@@ -5764,7 +5764,7 @@
       "quote": "primary key lives as a GitHub Actions secret in the `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:458",
+      "source": ".github/workflows/whisper-binaries.yml:460",
       "match": "environment: production-signing"
     },
     {
@@ -7913,7 +7913,7 @@
       "quote": "added the required `Coverage` CI job)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:180",
+      "source": ".github/workflows/checks.yml:210",
       "match": "name: Coverage"
     },
     {
@@ -8343,7 +8343,7 @@
       "quote": "(`checks.yml` Guard 5 reads `README.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:470",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -8586,7 +8586,7 @@
       "quote": "| **L3 – static CI guard** (awk/grep) | `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:619",
+      "source": ".github/workflows/checks.yml:649",
       "match": "grep -qE '^[[:space:]]*extraFiles[[:space:]]*:'"
     },
     {
@@ -8596,7 +8596,7 @@
       "quote": "The placeholder's `img` role pre-paint (`HtmlPreviewPanel.tsx:454-463`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:459",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:464",
       "match": "role={isViewHidden ? 'img'"
     },
     {
@@ -10629,7 +10629,7 @@
       "quote": "`.github/workflows/checks.yml` **Guard 5** (release-pubkey drift detector)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:440",
+      "source": ".github/workflows/checks.yml:470",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -10719,7 +10719,7 @@
       "quote": "`checks.yml` on every push, carrying six of the seven required checks",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:163",
+      "source": ".github/workflows/checks.yml:193",
       "match": "name: Unit tests"
     },
     {
@@ -10739,7 +10739,7 @@
       "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:217",
+      "source": ".github/workflows/e2e-linux.yml:357",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11399,7 +11399,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:171",
+      "source": ".github/workflows/e2e-linux.yml:245",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -11460,7 +11460,7 @@
       "quote": "`release-guards` gets **3** (checkout-only, awk/grep scripts, no install)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:350",
+      "source": ".github/workflows/checks.yml:380",
       "match": "timeout-minutes: 3"
     },
     {
@@ -11532,7 +11532,7 @@
       "quote": "`npm run test:ci -- --shard=N/4` in four `test-shard` jobs",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:150",
+      "source": ".github/workflows/checks.yml:154",
       "match": "npm run test:ci -- --shard=${{ matrix.shard }}/4"
     },
     {
@@ -11542,7 +11542,7 @@
       "quote": "three steps: `npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:225",
+      "source": ".github/workflows/checks.yml:255",
       "match": "run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage"
     },
     {
@@ -11562,7 +11562,7 @@
       "quote": "| `build` (Build) | `npx electron-vite build` | yes |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:254",
+      "source": ".github/workflows/checks.yml:284",
       "match": "run: npx electron-vite build"
     },
     {
@@ -11572,7 +11572,7 @@
       "quote": "`npm run check:headers` + `pipx run --spec \"reuse[charset-normalizer]\" reuse lint`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:275",
+      "source": ".github/workflows/checks.yml:305",
       "match": "run: pipx run --spec \"reuse[charset-normalizer]\" reuse lint"
     },
     {
@@ -11592,7 +11592,7 @@
       "quote": "| `audit-signatures` (npm audit signatures) | `npm audit signatures` | no |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:326",
+      "source": ".github/workflows/checks.yml:356",
       "match": "run: npm audit signatures"
     },
     {
@@ -11602,7 +11602,7 @@
       "quote": "Its checkout uses `fetch-depth: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:359",
+      "source": ".github/workflows/checks.yml:389",
       "match": "fetch-depth: 0"
     },
     {
@@ -11612,7 +11612,7 @@
       "quote": "`npm run typecheck` + `npm run design -- --check` + `npm run test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -11712,7 +11712,7 @@
       "quote": "tees vitest output and fails the job on any `deprecated` / `DEPnnn` line",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:154",
+      "source": ".github/workflows/checks.yml:158",
       "match": "UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+'"
     },
     {
@@ -12590,7 +12590,7 @@
       "quote": "--publish never      │",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:137",
+      "source": ".github/workflows/build_mac.yml:139",
       "match": "npx electron-builder --mac --arm64 --publish never"
     },
     {
@@ -12611,7 +12611,7 @@
       "quote": "Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:52",
+      "source": ".github/workflows/build_win.yml:54",
       "match": "environment: production-signing"
     },
     {
@@ -12621,7 +12621,7 @@
       "quote": "| macOS | `macos-latest` (arm64 default) | ~60 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:45",
+      "source": ".github/workflows/build_mac.yml:47",
       "match": "timeout-minutes: 60"
     },
     {
@@ -12631,7 +12631,7 @@
       "quote": "| Windows | `windows-latest` (x64) | ~45 min |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:50",
+      "source": ".github/workflows/build_win.yml:52",
       "match": "timeout-minutes: 45"
     },
     {
@@ -12641,7 +12641,7 @@
       "quote": "pin `node-version: \"24.22.1\"` (the full patch version, not just `24`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:69",
+      "source": ".github/workflows/build_mac.yml:71",
       "match": "node-version: \"24.22.1\""
     },
     {
@@ -12651,7 +12651,7 @@
       "quote": "`NODE_OPTIONS: --max-old-space-size=4096` on the `Bundle sources (electron-vite)` step",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:173",
+      "source": ".github/workflows/build_win.yml:175",
       "match": "NODE_OPTIONS: --max-old-space-size=4096"
     },
     {
@@ -12661,7 +12661,7 @@
       "quote": "`*-setup.exe` in both the verify loop and `gh release upload`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:258",
+      "source": ".github/workflows/build_win.yml:260",
       "match": "foreach ($pattern in @('*-setup.exe')) {"
     },
     {
@@ -12691,7 +12691,7 @@
       "quote": "the step named `Guard - no forbidden entitlements` in the `release-guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:385",
+      "source": ".github/workflows/checks.yml:415",
       "match": "- name: Guard - no forbidden entitlements"
     },
     {
@@ -12701,7 +12701,7 @@
       "quote": "`checks.yml` has a guard that fails the build if any workflow references it or `altool`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:418",
+      "source": ".github/workflows/checks.yml:448",
       "match": "'\\bAZ_CLIENT_SECRET\\b|\\baltool\\b'"
     },
     {
@@ -12711,7 +12711,7 @@
       "quote": "Guard 5 has a third leg for `README.md`, but it is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:466",
+      "source": ".github/workflows/checks.yml:496",
       "match": "if [ -n \"$README\" ] && [ \"$CANONICAL\" != \"$README\" ]; then"
     },
     {
@@ -12721,7 +12721,7 @@
       "quote": "the build legs keep their output as `mac-dry-run` / `win-dry-run` workflow artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:306",
+      "source": ".github/workflows/build_mac.yml:308",
       "match": "name: mac-dry-run"
     },
     {
@@ -12751,7 +12751,7 @@
       "quote": "\"Verify Authenticode signatures (signtool)\" step in build_win.yml",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:241",
+      "source": ".github/workflows/build_win.yml:243",
       "match": "- name: Verify Authenticode signatures (signtool)"
     },
     {
@@ -12761,7 +12761,7 @@
       "quote": "the Windows leg dies at",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:84",
+      "source": ".github/workflows/build_win.yml:86",
       "match": "- name: Decode Azure signing certificate to PFX file"
     },
     {
@@ -12854,7 +12854,7 @@
       "quote": "the workflow decodes it with `base64 -d`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:535",
+      "source": ".github/workflows/whisper-binaries.yml:537",
       "match": "base64 -d >\"$KEYFILE\""
     },
     {
@@ -12864,7 +12864,7 @@
       "quote": "`skip_notarization` — debug only; the publish job refuses to create the release if this is true.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:460",
+      "source": ".github/workflows/whisper-binaries.yml:462",
       "match": "- name: Refuse non-prerelease on skip_notarization"
     },
     {
@@ -12935,7 +12935,7 @@
       "quote": "it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:70",
+      "source": ".github/workflows/whisper-binaries-canary.yml:69",
       "match": "signtool is not on PATH on GitHub runners"
     },
     {
@@ -12945,7 +12945,7 @@
       "quote": "creates (or comments on) a GitHub issue",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:113",
       "match": "--label canary"
     },
     {
@@ -13066,7 +13066,7 @@
       "quote": "Windows CI **exists**: `.github/workflows/checks.yml` runs a `windows-checks` job on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:279",
+      "source": ".github/workflows/checks.yml:309",
       "match": "runs-on: windows-latest"
     },
     {
@@ -13658,7 +13658,7 @@
       "quote": "which runs one pass per config with a 25-minute timeout",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:185",
+      "source": ".github/workflows/checks.yml:215",
       "match": "timeout-minutes: 25"
     },
     {
@@ -13688,7 +13688,7 @@
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:147",
+      "source": "playwright.config.ts:151",
       "match": "name: 'bench',"
     },
     {
@@ -13709,7 +13709,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:217",
+      "source": ".github/workflows/e2e-linux.yml:357",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -13730,7 +13730,7 @@
       "quote": "**E2E test files** (a selection of the 84 specs in `e2e/`",
       "status": "verified",
       "evidence": "app",
-      "source": "playwright.config.ts:73",
+      "source": "playwright.config.ts:77",
       "match": "testMatch: '**/*.e2e.ts',",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -13781,7 +13781,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:139",
+      "source": "playwright.config.ts:143",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13842,7 +13842,7 @@
       "quote": "1384x861 on Windows, 1400x868 on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:594",
+      "source": "e2e/fixtures/index.ts:635",
       "match": "process.platform === 'darwin' ? { width: 1400, height: 868 } : { width: 1384, height: 861 }"
     },
     {
@@ -13872,7 +13872,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:65",
+      "source": "playwright.config.ts:69",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13882,7 +13882,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:174",
+      "source": "playwright.config.ts:178",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13965,7 +13965,7 @@
       "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:67",
+      "source": "playwright.config.ts:71",
       "match": "trace: 'retain-on-failure',"
     },
     {
@@ -14132,7 +14132,7 @@
       "quote": "| `waitForReady(page)` | Waits for the `editor-monaco` testid to be visible and Monaco's internal textarea to be attached |",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:177",
+      "source": "e2e/pages/monaco.page.ts:216",
       "match": "await waitForTestId(this.page, TEST_IDS.EDITOR_MONACO)",
       "note": "Said it waits for the .monaco-editor container; it waits for the editor-monaco testid and the textarea."
     },
@@ -14154,7 +14154,7 @@
       "quote": "Waits for the cursor to be attached in a focused editor (`.monaco-editor.focused .cursor`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:242",
+      "source": "e2e/pages/monaco.page.ts:281",
       "match": "const cursor = this.getEditor().locator('.monaco-editor.focused .cursor')",
       "note": "Said it waits for the cursor to be visible; it waits for it to be attached."
     },
@@ -14307,7 +14307,7 @@
       "quote": "const projectPath = path.join(tmpParent, 'visual-project')   // deterministic leaf",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:688",
+      "source": "e2e/fixtures/index.ts:729",
       "match": "const projectPath = path.join(tmpParent, 'visual-project')"
     },
     {
@@ -14795,7 +14795,7 @@
       "quote": "`playwright.config.ts` in the project root configures six Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:167",
+      "source": "playwright.config.ts:171",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14806,7 +14806,7 @@
       "quote": "The script sets `ERFANA_E2E_LINUX_CONTAINER=1`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/e2e-linux.sh:95",
+      "source": "scripts/e2e-linux.sh:144",
       "match": "-e ERFANA_E2E_LINUX_CONTAINER=1"
     },
     {
@@ -14826,7 +14826,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:74",
+      "source": "playwright.config.ts:78",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14836,7 +14836,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:171",
+      "source": "playwright.config.ts:175",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14846,7 +14846,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:175",
+      "source": "playwright.config.ts:179",
       "match": "animations: 'disabled',"
     },
     {
@@ -14856,7 +14856,7 @@
       "quote": "| `extraLaunchArgs` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:299",
+      "source": "e2e/fixtures/index.ts:317",
       "match": "extraLaunchArgs: [[], { option: true }],"
     },
     {
@@ -14866,8 +14866,8 @@
       "quote": "| `resetRendererStorage` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:302",
-      "match": "resetRendererStorage: [false, { option: true }],"
+      "source": "e2e/fixtures/index.ts:320",
+      "match": "resetRendererStorage: [true, { option: true }],"
     },
     {
       "id": "testing-e2e-testing/11",
@@ -14948,7 +14948,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:151",
+      "source": "playwright.config.ts:155",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15050,7 +15050,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:138",
+      "source": "playwright.config.ts:142",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -15181,7 +15181,7 @@
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:113",
       "match": "--label canary"
     },
     {
@@ -16508,7 +16508,7 @@
       "quote": "Keyboard navigation: `Enter`/`Shift+Enter` for next/prev match, `Escape` to close",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:371",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:413",
       "match": "aria-label=\"Previous match (Shift+Enter)\""
     },
     {
@@ -16528,7 +16528,7 @@
       "quote": "Reading time (200 wpm)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/markdownEditorPanel.logic.ts:115",
+      "source": "src/renderer/src/components/Panels/markdownEditorPanel.logic.ts:116",
       "match": "const readingTimeMinutes = Math.ceil(words / 200)"
     },
     {
@@ -17931,7 +17931,7 @@
       "quote": "the other comment buttons (**Comments** and **Show comment icons**, when comments are on",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:424",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:426",
       "match": "{comments.enabled && <CommentToolbarTools {...comments.toolbar} part=\"list\" />}",
       "note": "#530 moved Select mode first"
     },
@@ -18124,7 +18124,7 @@
       "quote": "\" (built by script: <\" rtag \">\" [ \" at \" rpath ] \" inside this element; snapshot captured from the page)\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/format.ts:410",
+      "source": "src/shared/comments/format.ts:413",
       "match": "inside this element; snapshot captured from the page)`"
     },
     {
@@ -20895,7 +20895,7 @@
       "quote": "`release.yml` builds and signs Windows on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:51",
       "match": "runs-on: windows-latest",
       "note": "release.yml calls the reusable build_win.yml, whose job runs on windows-latest"
     },
@@ -20906,7 +20906,7 @@
       "quote": "appWithTestProject` now depends on `testProject` (`e2e/fixtures/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:452",
+      "source": "e2e/fixtures/index.ts:492",
       "match": "testProject: _testProject,",
       "note": "Added: the EBUSY teardown cause behind #134 was fixed in 94c5f723; the section only described the old behaviour"
     },
@@ -21440,7 +21440,7 @@
       "quote": "each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:672",
+      "source": "e2e/fixtures/index.ts:713",
       "match": "await window.waitForLoadState('domcontentloaded')"
     },
     {
@@ -21480,7 +21480,7 @@
       "quote": "the `Guard - release pubkey drift across docs` step (Guard 5) of the `Release readiness guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:448",
+      "source": ".github/workflows/checks.yml:478",
       "match": "- name: Guard - release pubkey drift across docs"
     },
     {
@@ -21490,7 +21490,7 @@
       "quote": "its step name at `:349` (`:418` on 2026-10-29)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:448",
+      "source": ".github/workflows/checks.yml:478",
       "match": "- name: Guard - release pubkey drift across docs",
       "note": "The 'today' line numbers had drifted to :418"
     },
@@ -21595,7 +21595,7 @@
       "quote": "(the `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:278",
+      "source": ".github/workflows/checks.yml:308",
       "match": "name: Windows checks"
     },
     {
@@ -21655,7 +21655,7 @@
       "quote": "`npx vitest --run --config vitest.preload.config.ts --project preload --coverage`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:232",
+      "source": ".github/workflows/checks.yml:262",
       "match": "run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage",
       "note": "Config files were renamed to vitest.*.config.ts"
     },
@@ -22457,7 +22457,7 @@
       "quote": "runs an advisory `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:279",
+      "source": ".github/workflows/checks.yml:309",
       "match": "runs-on: windows-latest"
     },
     {
@@ -22837,7 +22837,7 @@
       "quote": "runs a `windows-checks` job on `windows-latest` (typecheck + `npm run design -- --check` + `npm run test:main`, `shell: bash`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -23252,7 +23252,7 @@
       "quote": "Added a `windows-checks` job to `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:277",
+      "source": ".github/workflows/checks.yml:307",
       "match": "windows-checks:"
     },
     {
@@ -24022,7 +24022,7 @@
       "quote": "### Healthy `macos-notarization-canary` output looks like",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:30",
+      "source": ".github/workflows/whisper-binaries-canary.yml:29",
       "match": "macos-notarization-canary:"
     },
     {
@@ -24032,7 +24032,7 @@
       "quote": "notarytool history probe succeeded.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:55",
+      "source": ".github/workflows/whisper-binaries-canary.yml:54",
       "match": "notarytool history probe succeeded."
     },
     {
@@ -24042,7 +24042,7 @@
       "quote": "update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:39",
+      "source": ".github/workflows/whisper-binaries-canary.yml:38",
       "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
     },
     {
@@ -24052,7 +24052,7 @@
       "quote": "**`signtool.exe not found`** → Windows runner image regressed",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:75",
+      "source": ".github/workflows/whisper-binaries-canary.yml:74",
       "match": "signtool.exe not found under"
     },
     {
@@ -24062,7 +24062,7 @@
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:94",
+      "source": ".github/workflows/whisper-binaries-canary.yml:93",
       "match": "[canary] whisper-binaries credential health failure"
     },
     {
@@ -24082,7 +24082,7 @@
       "quote": "typecheck + `test:main` + `npm run design -- --check` on every push",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:306",
+      "source": ".github/workflows/checks.yml:336",
       "match": "run: npm run design -- --check"
     },
     {
@@ -24271,7 +24271,7 @@
       "quote": "(`SEARCH_DEBOUNCE_MS = 100`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:13",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:14",
       "match": "const SEARCH_DEBOUNCE_MS = 100"
     },
     {
@@ -24371,7 +24371,7 @@
       "quote": "| `e2e/html-preview-bounds.e2e.ts:101` (`should keep the page on its placeholder",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-bounds.e2e.ts:101",
+      "source": "e2e/html-preview-bounds.e2e.ts:102",
       "match": "should keep the page on its placeholder when the window is maximized and restored"
     },
     {
@@ -24401,7 +24401,7 @@
       "quote": "pinned in [`.nvmrc`](../.nvmrc), so `nvm use` in the repo root selects it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:69",
+      "source": ".github/workflows/build_mac.yml:71",
       "match": "node-version: \"24.22.1\"",
       "note": ".nvmrc line 1 is \"24\" (too short to quote as a match); CI pins Node 24 here."
     },
@@ -24745,7 +24745,7 @@
       "quote": "The handler matches physical `KeyC` and `KeyW`, consumes key repeats",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:219",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -24755,7 +24755,7 @@
       "quote": "leaves `AltGr` text entry alone on Windows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:216",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:226",
       "match": ": e.altKey && !e.metaKey && !e.ctrlKey"
     },
     {
@@ -24765,7 +24765,7 @@
       "quote": "records the macOS `Cmd+Option+C/W` and Windows `Alt+C/W` bindings",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:215",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey"
     },
     {
@@ -24775,7 +24775,7 @@
       "quote": "Whole word does nothing where a view does not support it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:226",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:236",
       "match": "if (option === 'wholeWord' && !capabilities.wholeWord) return true"
     },
     {
@@ -25265,7 +25265,7 @@
       "quote": "so an inactive tab's placeholder – dockview keeps it mounted – is never in the tab order",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:463",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:468",
       "match": "tabIndex={pageEntry.enabled ? 0 : -1}"
     },
     {
@@ -25305,7 +25305,7 @@
       "quote": "the panel root's `onKeyDown` is not a `window` listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:360",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:362",
       "match": "onKeyDown={onRootKeyDown}"
     },
     {
@@ -25805,7 +25805,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:73",
+      "source": "playwright.config.ts:77",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -28661,7 +28661,7 @@
       "quote": "Find bar: next/previous, case sensitive, whole word",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:338",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:378",
       "match": "title={`Case sensitive (${caseShortcutLabel})`}",
       "test": "e2e/search-bar.e2e.ts"
     },
@@ -29884,7 +29884,7 @@
       "quote": "<kbd>⌥⌘C</kbd> <kbd>⌥⌘W</kbd> / <kbd>Alt+C</kbd> <kbd>Alt+W</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:209",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:219",
       "match": "const caseShortcutLabel = formatShortcut('C', { mod: isMac, alt: true })"
     },
     {
@@ -30184,7 +30184,7 @@
       "quote": "now handles the",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:219",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -30444,7 +30444,7 @@
       "quote": "Next, previous, close, case-sensitive and whole-word toggles in the find bar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:244",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:254",
       "match": "} else if (e.key === 'Enter') {"
     },
     {
@@ -34580,7 +34580,7 @@
       "quote": "**Case sensitive**, and **Whole word**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:338",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:378",
       "match": "title={`Case sensitive (${caseShortcutLabel})`}",
       "test": "e2e/search-bar.e2e.ts"
     },
@@ -34601,7 +34601,7 @@
       "quote": "<kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:241",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:251",
       "match": "if (e.key === 'Escape') {",
       "note": "Ledger fix: previously cited a doc comment (line 66); now the handler. Enter/Shift+Enter branch on lines 244-247."
     },
@@ -34612,7 +34612,7 @@
       "quote": "<kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:215",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey",
       "note": "Windows/Linux branch on line 216; keys C and W on line 219."
     },
@@ -34720,7 +34720,7 @@
       "quote": "Searches the open document; use next and previous controls",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:381",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:424",
       "match": "aria-label=\"Next match (Enter)\"",
       "test": "e2e/search-bar.e2e.ts",
       "note": "Previous match button on line 371."
@@ -37039,7 +37039,7 @@
       "quote": "In the find bar, <kbd>Enter</kbd> moves to the next match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:244",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:254",
       "match": "} else if (e.key === 'Enter') {"
     },
     {
@@ -37049,7 +37049,7 @@
       "quote": "| Toggle **Case sensitive** | <kbd>⌥⌘C</kbd> | <kbd>Alt+C</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:215",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey"
     },
     {
@@ -37059,7 +37059,7 @@
       "quote": "| Toggle **Whole word** | <kbd>⌥⌘W</kbd> | <kbd>Alt+W</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:219",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -37069,7 +37069,7 @@
       "quote": "**Whole word** does nothing in a view that does not support it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:226",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:236",
       "match": "if (option === 'wholeWord' && !capabilities.wholeWord) return true"
     },
     {
@@ -37443,7 +37443,7 @@
       "quote": "<kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> to the previous match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:246",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:256",
       "match": "if (e.shiftKey) {"
     },
     {
@@ -37453,7 +37453,7 @@
       "quote": "and <kbd>Esc</kbd> closes it. These option keys work",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:241",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:251",
       "match": "if (e.key === 'Escape') {"
     },
     {
@@ -43713,7 +43713,7 @@
       "quote": "To update, run the setup program of the newer version.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:258",
+      "source": ".github/workflows/build_win.yml:260",
       "match": "foreach ($pattern in @('*-setup.exe')) {",
       "note": "Releases ship only the setup .exe for Windows; package.json has no electron-updater, so there is no in-app update"
     },
@@ -45789,7 +45789,7 @@
       "quote": "**Always marked pre-release** so they never become the GitHub \"Latest\" release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:633",
+      "source": ".github/workflows/whisper-binaries.yml:635",
       "match": "--prerelease \\"
     },
     {
@@ -45819,7 +45819,7 @@
       "quote": "- `artifacts.macosUniversal.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:496",
+      "source": ".github/workflows/whisper-binaries.yml:498",
       "match": "\"macosUniversal\": {"
     },
     {
@@ -45829,7 +45829,7 @@
       "quote": "- `artifacts.win64.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:501",
+      "source": ".github/workflows/whisper-binaries.yml:503",
       "match": "\"win64\": {"
     },
     {
@@ -45849,7 +45849,7 @@
       "quote": "- `MIN_REVISION_INDEX` → bump to match `manifest.revisionIndex`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:486",
+      "source": ".github/workflows/whisper-binaries.yml:488",
       "match": "\"revisionIndex\": ${{ inputs.erfana_revision }},"
     },
     {
@@ -45930,7 +45930,7 @@
       "quote": "n), `getContent()`, `visibleText()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:218",
+      "source": "e2e/pages/monaco.page.ts:257",
       "match": "async visibleText(): Promise<string> {"
     },
     {
@@ -48126,7 +48126,7 @@
       "quote": "both build legs sit behind the `production-signing` environment approval",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:47",
+      "source": ".github/workflows/build_mac.yml:49",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environment production-signing has a required_reviewers rule",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
@@ -48149,7 +48149,7 @@
       "quote": "| `windows-checks` (Windows checks) |",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:278",
+      "source": ".github/workflows/checks.yml:308",
       "match": "name: Windows checks",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Windows checks is not a required context on main or develop"
     },
@@ -48160,7 +48160,7 @@
       "quote": "**Required status checks on `main`** (seven): `Lint`, `Typecheck`, `Unit tests`, `Build`, `License compliance`, `Coverage`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:180",
+      "source": ".github/workflows/checks.yml:210",
       "match": "name: Coverage",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48171,7 +48171,7 @@
       "quote": "`npm audit signatures`, `Release readiness guards`, and `Windows checks` run on every push but are not required to merge",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:348",
+      "source": ".github/workflows/checks.yml:378",
       "match": "name: Release readiness guards",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48182,7 +48182,7 @@
       "quote": "`develop` requires the same seven (strict mode), set up with the agent pipeline in PR #136; administrators are **not** enforced there",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:163",
+      "source": ".github/workflows/checks.yml:193",
       "match": "name: Unit tests",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48292,7 +48292,7 @@
       "quote": "The signing jobs also require a GitHub Environment named `production-signing` with required reviewers",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_win.yml:52",
+      "source": ".github/workflows/build_win.yml:54",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: production-signing, protection rule required_reviewers"
     },
@@ -48314,7 +48314,7 @@
       "quote": "| `AZURE_PUBLISHER_NAME` | variable |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:57",
+      "source": ".github/workflows/build_win.yml:59",
       "match": "AZURE_PUBLISHER_NAME: ${{ vars.AZURE_PUBLISHER_NAME }}",
       "note": "read through the vars context, which only resolves Actions variables, not secrets"
     },
@@ -48325,7 +48325,7 @@
       "quote": "`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/build_mac.yml:47",
+      "source": ".github/workflows/build_mac.yml:49",
       "match": "environment: production-signing",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): environments API: reviewers [marcinobel], prevent_self_review false, can_admins_bypass true"
     },
@@ -48357,7 +48357,7 @@
       "quote": "Required status checks (strict mode — branch must be up to date before merge), read live from the API on **2026-08-23**",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:261",
+      "source": ".github/workflows/checks.yml:291",
       "match": "name: License compliance",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48379,7 +48379,7 @@
       "quote": "`npm audit signatures` and `Release readiness guards` are **not** required checks",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:312",
+      "source": ".github/workflows/checks.yml:342",
       "match": "name: npm audit signatures",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48616,7 +48616,7 @@
       "quote": "- Cursor: the default arrow (`DEFAULT_CURSOR_CSS`, links included).",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayStyles.ts:134",
+      "source": "src/preload/previewPageComments/overlayStyles.ts:140",
       "match": "export const DEFAULT_CURSOR_CSS = '*, *::before, *::after { cursor: default !important; }'"
     },
     {
@@ -48658,7 +48658,7 @@
       "quote": "PDF export: the overlay is hidden while printing, so pins never land in the PDF.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayStyles.ts:129",
+      "source": "src/preload/previewPageComments/overlayStyles.ts:135",
       "match": "@media print { .erf-hpc-root { display: none; } }"
     },
     {
@@ -49235,7 +49235,7 @@
       "quote": "after a coordinate hit test (controller.ts:229-231, verified)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:254",
+      "source": "src/preload/previewPageComments/controller.ts:253",
       "match": "event.detail > 0"
     },
     {
@@ -50369,7 +50369,7 @@
       "quote": "every `--` is written `-\\-`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/comments/format.ts:319",
+      "source": "src/shared/comments/format.ts:321",
       "match": "return text.replace(/-(?=-)/g, '-\\\\')"
     },
     {
@@ -52335,7 +52335,7 @@
       "quote": "notarytool (user-auth mode: Apple ID + app-specific password + Team ID)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:57",
+      "source": ".github/workflows/build_mac.yml:59",
       "match": "APPLE_APP_SPECIFIC_PASSWORD"
     },
     {
@@ -52355,7 +52355,7 @@
       "quote": "via app-registration X.509 certificate auth",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:91",
+      "source": ".github/workflows/build_win.yml:93",
       "match": "AZURE_CLIENT_CERTIFICATE_BASE64"
     },
     {
@@ -52375,7 +52375,7 @@
       "quote": "the leg is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:466",
+      "source": ".github/workflows/checks.yml:496",
       "match": "if [ -n \"$README\" ]"
     },
     {
@@ -52506,7 +52506,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:151",
+      "source": ".github/workflows/e2e-linux.yml:225",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
@@ -52933,7 +52933,7 @@
       "quote": "Add the secrets to the `production-signing` **environment**, not at repository level",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The production-signing environment holds no secrets of its own\" – an absence claim about GitHub settings that the repo cannot prove; reworded to what release.yml proves"
     },
@@ -52944,7 +52944,7 @@
       "quote": "When Phase 5 cert arrives, add these as `production-signing` environment secrets:",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: the environment holds no secrets, so new signing secrets follow the existing repo-secret pattern; was 'add to production-signing'. Guidance follows the existing signing secrets, which release.yml reads with no environment"
     },
@@ -52955,7 +52955,7 @@
       "quote": "The signing / notarization / manifest secrets live in this environment",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "Was \"The environment itself holds no secrets: ... are repository secrets\" – absence claim about GitHub settings; reworded to what release.yml proves"
     },
@@ -52975,7 +52975,7 @@
       "quote": "The environment carries a required-reviewer protection rule, set in repo settings rather than in the workflow",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:455",
+      "source": ".github/workflows/whisper-binaries.yml:457",
       "match": "Required-reviewer gate lives on the Environment configuration in repo",
       "note": "Dropped the reviewer name and prevent_self_review value (GitHub settings, not in the repo); the page keeps the gh verify call that shows them"
     },
@@ -53042,7 +53042,7 @@
       "quote": "Each release body carries a \"Do not delete\" retention note, but it does not list which Erfana versions pin the release",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:626",
+      "source": ".github/workflows/whisper-binaries.yml:628",
       "match": "**Do not delete** this release if any shipped Erfana app version pins it.",
       "note": "Doc said each release body lists the pinning Erfana versions; the generated notes (and the live whisper-build-v1.8.4-erfana2 body) carry only the do-not-delete note"
     },
@@ -53104,7 +53104,7 @@
       "quote": "Approval is what lets the jobs that read the signing / notarization / manifest secrets start.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:458",
+      "source": ".github/workflows/whisper-binaries.yml:460",
       "match": "environment: production-signing",
       "note": "read with gh on 2026-10-29: repo secrets are not attached by approval; was 'Approval is what attaches the ... secrets'. Proof in repo: publish-release, which reads the manifest key (line 524), declares the environment"
     },
@@ -53115,7 +53115,7 @@
       "quote": "3. Update the `MAC_CERT_P12_BASE64` + `MAC_CERT_PASSWORD` secrets in the `production-signing` environment.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_mac.yml:87",
+      "source": ".github/workflows/build_mac.yml:89",
       "match": "MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in the production-signing environment. Proof in repo: release.yml passes both from the build_mac caller job, which has no environment"
     },
@@ -53662,7 +53662,7 @@
       "quote": "The parent draws a transparent click-shield over every non-commentable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayHits.ts:45",
+      "source": "src/preload/previewPageComments/overlayHits.ts:48",
       "match": "| { readonly kind: 'shield'; readonly iframe: FrameElement }"
     },
     {
@@ -53834,7 +53834,7 @@
       "quote": "whose `build_win.yml` leg builds on `windows-latest`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/build_win.yml:49",
+      "source": ".github/workflows/build_win.yml:51",
       "match": "runs-on: windows-latest",
       "note": "It said `release.yml` builds on `windows-latest`; every `release.yml` job runs on `ubuntu-latest`, and the Windows build is the reusable `build_win.yml` it calls."
     },
@@ -53885,7 +53885,7 @@
       "quote": "This is the same command the CI job runs.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -54015,7 +54015,7 @@
       "quote": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:275",
+      "source": "e2e/fixtures/index.ts:293",
       "match": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "note": "Snippet used a non-existent e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54026,7 +54026,7 @@
       "quote": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:686",
+      "source": "e2e/fixtures/index.ts:727",
       "match": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "note": "Snippet used e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54231,7 +54231,7 @@
       "quote": "the one left in the page objects is `MonacoPage.executeCommand` (the command palette)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/monaco.page.ts:147",
+      "source": "e2e/pages/monaco.page.ts:186",
       "match": "await this.page.keyboard.type(command)",
       "note": "Row said the remaining keyboard.type was in this spec; the spec has none, it lives in MonacoPage.executeCommand."
     },
@@ -54582,7 +54582,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:171",
+      "source": "playwright.config.ts:175",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {
@@ -54592,7 +54592,7 @@
       "quote": "running `typecheck + design-sync check + test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:309",
+      "source": ".github/workflows/checks.yml:339",
       "match": "run: npm run test:main"
     },
     {
@@ -55503,7 +55503,7 @@
       "quote": "the **Address and search** field",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:196",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:200",
       "match": "aria-label=\"Address and search\""
     },
     {
@@ -55597,7 +55597,7 @@
       "quote": "**Explain** sends at once. **Ask**, **Change** and **Prompt** open a dialog",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/browserSend.ts:40",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/browserSend.ts:42",
       "match": "explain: 'Explain',",
       "note": "#530: no ellipsis; one modal dialog"
     },

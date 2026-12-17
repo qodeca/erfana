@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The clock test hook (spec 025 solution design § 12, T1): it moves main's
- * clock, fires what fell due, and waits for every follower.
+ * clock, fires what fell due, and waits for every follower. That the move
+ * runs off the inspector interrupt is the registry's job, tested in
+ * `index.test.ts` (#547).
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createManualClock, type Clock } from '../../shared/clock'
@@ -42,8 +44,7 @@ describe('createClockTestHook', () => {
     const advancing = hook.advance(300).then(() => {
       settled = true
     })
-    await Promise.resolve()
-    expect(seen).toEqual([300, 300])
+    await vi.waitFor(() => expect(seen).toEqual([300, 300]))
     expect(settled).toBe(false)
     release()
     await advancing

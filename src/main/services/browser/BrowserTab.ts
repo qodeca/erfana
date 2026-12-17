@@ -45,7 +45,7 @@ import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '..
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
 import { TabViewFrame, type ClipView } from './page/TabViewFrame'
-import { focusPlaceOf, TabPageFocus, type TabPageFocusDeps } from './page/TabPageFocus'
+import { focusPlaceOf, TabPageFocus } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 import type { LeaveOutcome } from './dialogs/leavePage'
@@ -54,6 +54,7 @@ import { TabFirstDocument } from './page/tabFirstDocument'
 import { trackDocumentAddress, type TabDocumentAddress } from './page/tabDocumentAddress'
 import { listenForLoadState } from './browserTabLoadState'
 import { FocusDropLog } from './page/focusDropLog'
+import { focusSourceReporter } from './page/focusSourceLog'
 import { checkNavigation, isUserStarted, securityStateOf, type AppAddresses, type NavigationRefusal } from './browserNavigationPolicy'
 import { guardPageNavigation } from './tabNavigationGuard'
 import { TabLocalLoad } from './local/tabLocalLoad'
@@ -155,8 +156,7 @@ export class BrowserTab {
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
     this.documentAddress = trackDocumentAddress(this.contents)
-    const onDrop: TabPageFocusDeps['onDrop'] = (level, reason, context) => this.focusDrops.report(level, reason, context)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop, focusPlace: () => focusPlaceOf(deps.host, this.contents) })
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
     this.viewFrame = new TabViewFrame({
       host: deps.host,
       view: deps.view,

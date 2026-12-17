@@ -148,10 +148,10 @@ for (let run = 1; run <= RUNS; run++) {
       QUIET_MS
     )
 
-    // Put the cursor at the end of the anchor paragraph. Clicking its rendered
-    // line is exact; arrow keys move by wrapped visual line and drift.
-    await monaco.getEditor().locator('.view-line', { hasText: 'Typing anchor paragraph.' }).click()
-    await page.keyboard.press('End')
+    // Put the cursor at the end of the anchor paragraph, by model position:
+    // arrow keys and `End` move by wrapped visual row and drift, and a click
+    // on the rendered line misses when wrapping splits it across rows.
+    await monaco.placeCursorAfter('Typing anchor paragraph.')
 
     // The document's length as React state holds it (the stats bar reads the
     // same `currentFile.content` the preview renders).

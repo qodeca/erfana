@@ -1,0 +1,7 @@
+{
+  "name": "erfana-proof",
+  "private": true,
+  "description": "The trusted zone's own dependency list (operating model v4, appendix A1, G74). Trusted checks may import only node: built-ins, each other, and the packages listed here. Read by scripts/proof/trusted-imports.mjs.",
+  "type": "module",
+  "dependencies": {}
+}

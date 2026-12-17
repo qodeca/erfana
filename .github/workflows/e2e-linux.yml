@@ -14,7 +14,7 @@ name: E2E (Linux, xvfb)
 # (docs/testing/ai-agent-operating-model.md). Timing and perf projects run
 # nightly in e2e-nightly.yml, not here (owner decision 26).
 #
-# The suite runs in 4 shards on 4 runners at once (owner decision 57): one
+# The suite runs in 6 shards on 6 runners at once (owner decisions 57, 61): one
 # unsharded run took 30–40 minutes. Each shard is its own VM, so the shards
 # share no ports, temp folders or the ProjectLockService lock file.
 #
@@ -121,33 +121,107 @@ jobs:
           fi
           decide false "all $count changed files are under docs/** or are *.md"
 
-  e2e-linux-shard:
-    name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/4)
+  # Builds the Docker image once and shares it with the shards through the
+  # Actions cache, so apt (once 403 s on a stalled mirror in one shard while
+  # the others took 47 s) runs at most once, not six times. The key holds the
+  # image inputs (e2e/docker/ and the script that tags it) and the ISO week,
+  # so the image still picks up Ubuntu updates weekly. On a hit this job only
+  # looks the key up. A cache, not a per-run artifact: a hit skips the build
+  # entirely, and a cache that cannot be read or saved only warns, after which
+  # each shard builds the image itself as before (scripts/e2e-linux.sh falls
+  # back), where a failed artifact upload or download would fail the run.
+  # The archive path must be the same string in every cache step: it is part
+  # of the cache version.
+  image:
+    name: E2E (Linux, xvfb, build image)
     needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    # apt retries a stalled mirror itself (e2e/docker/Dockerfile); 15 minutes
+    # is far above the usual 1.5–2 minute build.
+    timeout-minutes: 15
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Compute the image cache key
+        id: key
+        env:
+          INPUTS_HASH: ${{ hashFiles('e2e/docker/**', 'scripts/e2e-linux.sh') }}
+        run: |
+          set -euo pipefail
+          # Computed once here and handed to the shards, so a run that spans
+          # a week boundary still uses one key.
+          week="$(date -u +%G-W%V)"
+          echo "key=e2e-linux-image-${RUNNER_OS}-${RUNNER_ARCH}-${week}-${INPUTS_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Look up the cached image
+        id: lookup
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Build the image and write it to an archive
+        if: steps.lookup.outputs.cache-hit != 'true'
+        env:
+          ERFANA_E2E_LINUX_BUILD_ONLY: '1'
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+        run: bash scripts/e2e-linux.sh
+      - name: Save the image to the cache
+        if: steps.lookup.outputs.cache-hit != 'true'
+        # actions/cache/save v5.0.5
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ steps.key.outputs.key }}
+
+  e2e-linux-shard:
+    name: E2E (Linux, xvfb, shard ${{ matrix.shard }}/6)
+    # Runs only when the image job succeeded: a failed image build would fail
+    # in every shard too. Skipped shards with a needed suite fail the check.
+    needs: [changes, image]
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       # Every shard runs to the end, so one red shard does not hide the others.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    # 30, down from 60 for the unsharded run: image build, npm ci and the
-    # e2e build take the same time in every shard, and a quarter of the tests
-    # is about 10 minutes.
+        shard: [1, 2, 3, 4, 5, 6]
+    # 30, down from 60 for the unsharded run: loading the shared image,
+    # npm ci and the e2e build take about 2–2.5 minutes in every shard, and
+    # a sixth of the tests about 7–8 minutes. The tests are dealt out to the shards in turn
+    # (e2e/reporters/balanced-shards.ts), not in Playwright's equal-count
+    # slices, which put all the slow browser tests in the last shards.
     timeout-minutes: 30
     steps:
       # actions/checkout v6.0.3
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           persist-credentials: false
-      - name: Run shard ${{ matrix.shard }}/4 of the Electron suite in Docker under xvfb
+      - name: Restore the shared image
+        id: image
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ needs.image.outputs.key }}
+      - name: Warn that this shard builds its own image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: echo "::warning::The shared e2e image was not in the cache; this shard builds it itself"
+      - name: Run shard ${{ matrix.shard }}/6 of the Electron suite in Docker under xvfb
         # Retries are 0 everywhere (playwright.config.ts, decision 10): a test
         # that passes only on a second try counts as a failure.
         # ERFANA_E2E_SHARD becomes Playwright's --shard and also writes a blob
         # report to .local/e2e-linux/blob-report/ for the merge job.
         env:
           CI: '1'
-          ERFANA_E2E_SHARD: ${{ matrix.shard }}/4
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}/6
+          # Loaded instead of built when present; missing, the script builds.
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
         run: bash scripts/e2e-linux.sh --project=electron
       - name: Upload report and test results
         if: always()
@@ -212,10 +286,76 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Operating model M1, trust zones (untrusted half, F2/G3): one raw-results
+  # bundle per shard (docs/testing/proof-raw-results.md) – the shard's
+  # Playwright JSON report, made from its blob report, plus the blob's SHA-256
+  # – uploaded as `proof-raw-e2e-linux` for the trusted verdict job to re-check
+  # later. It records and never judges; like merge-reports it stays out of the
+  # `E2E (Linux, xvfb)` result, so it can never change the required check. A
+  # shard with no blob still gets a bundle, with `results: null`, so a missing
+  # shard is visible rather than absent. Skipped with the shards on a
+  # docs-only change.
+  raw-results:
+    name: E2E (Linux, xvfb, raw results)
+    needs: e2e-linux-shard
+    if: always() && needs.e2e-linux-shard.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v6.0.3 – the local setup action below needs the workspace.
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      # npm ci --ignore-scripts: only @playwright/test is needed, at the
+      # version the shards ran, to turn a blob report into JSON.
+      - uses: ./.github/actions/setup-node-with-retry
+      - name: Download the shards' blob reports
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: e2e-linux-blob-shard-*
+          # One folder per artifact (e2e-linux-blob-shard-N/), so each shard's
+          # blob is read alone and its shard number comes from the artifact.
+          path: ${{ runner.temp }}/e2e-linux-blob-by-shard/
+      - name: Build one raw-results bundle per shard
+        env:
+          # Must match the e2e-linux-shard matrix above.
+          SHARD_TOTAL: '6'
+          BLOBS: ${{ runner.temp }}/e2e-linux-blob-by-shard
+          JSON_DIR: ${{ runner.temp }}/proof-raw-input
+          OUT: ${{ runner.temp }}/proof-raw
+        run: |
+          set -euo pipefail
+          mkdir -p "$JSON_DIR"
+          for i in $(seq 1 "$SHARD_TOTAL"); do
+            blob_dir="$BLOBS/e2e-linux-blob-shard-$i"
+            json="$JSON_DIR/e2e-linux-shard-$i.json"
+            inputs=()
+            if compgen -G "$blob_dir/*.zip" > /dev/null; then
+              for zip in "$blob_dir"/*.zip; do inputs+=(--input "$zip"); done
+              PLAYWRIGHT_JSON_OUTPUT_FILE="$json" npx playwright merge-reports --reporter=json "$blob_dir" > /dev/null \
+                || echo "::warning::Could not turn shard $i's blob report into JSON"
+            else
+              echo "::warning::Shard $i uploaded no blob report"
+            fi
+            node scripts/proof/raw-results.mjs build --suite e2e-linux --shard "$i/$SHARD_TOTAL" \
+              --results "$json" "${inputs[@]}" --out "$OUT/e2e-linux-shard-$i"
+          done
+          node scripts/proof/raw-results.mjs validate "$OUT" --suite e2e-linux --shards "$SHARD_TOTAL" \
+            || echo "::warning::The raw-results set is incomplete or invalid (see above); the verdict job will count that as a failure"
+      - name: Upload the raw-results bundles
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: proof-raw-e2e-linux
+          path: ${{ runner.temp }}/proof-raw/
+          if-no-files-found: error
+          retention-days: 7
+
   # The required check. Always runs, so it always reports.
   e2e-linux:
     name: E2E (Linux, xvfb)
-    needs: [changes, e2e-linux-shard]
+    needs: [changes, image, e2e-linux-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -223,14 +363,16 @@ jobs:
       # needs.<job>.result over a matrix is `success` only when every shard
       # succeeded. Skipped shards pass only when `changes` succeeded and said
       # the change is docs-only; skipped for any other reason (for example
-      # `changes` failed), failed or cancelled all fail this job.
+      # `changes` or the image build failed), failed or cancelled all fail
+      # this job. The image result is only reported, never decides.
       - name: Every e2e shard passed, or the change is docs-only
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           SUITE_NEEDED: ${{ needs.changes.outputs.run }}
+          IMAGE_RESULT: ${{ needs.image.result }}
           SHARDS_RESULT: ${{ needs.e2e-linux-shard.result }}
         run: |
-          echo "Change detection: $CHANGES_RESULT (suite needed: ${SUITE_NEEDED:-unknown}); e2e shards: $SHARDS_RESULT"
+          echo "Change detection: $CHANGES_RESULT (suite needed: ${SUITE_NEEDED:-unknown}); image: $IMAGE_RESULT; e2e shards: $SHARDS_RESULT"
           if [ "$SHARDS_RESULT" = "success" ]; then
             exit 0
           fi
@@ -238,5 +380,5 @@ jobs:
             echo "Docs-only change: the e2e suite was not needed."
             exit 0
           fi
-          echo "::error::One or more e2e shards did not pass ($SHARDS_RESULT; change detection $CHANGES_RESULT)"
+          echo "::error::One or more e2e shards did not pass ($SHARDS_RESULT; change detection $CHANGES_RESULT; image $IMAGE_RESULT)"
           exit 1

@@ -73,9 +73,9 @@ async function viewScale(app: ElectronApplication, page: BrowserPagePage): Promi
 async function mouse(app: ElectronApplication, page: BrowserPagePage, type: 'mouseDown' | 'mouseUp' | 'mouseMove', at: { x: number; y: number }): Promise<void> {
   const scale = await viewScale(app, page)
   await app.evaluate(
-    ({ webContents }, [id, point, kind]) => {
-      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Array<{ tabId: string; webContentsId: number }> } } }).__erfanaTestHooks
-      const entry = hooks?.browser?.tabs().find((t) => t.tabId === id)
+    async ({ webContents }, [id, point, kind]) => {
+      const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
+      const entry = (await hooks?.browser?.tabs())?.find((t) => t.tabId === id)
       const contents = entry === undefined ? undefined : webContents.fromId(entry.webContentsId)
       if (contents === undefined) throw new Error(`No browser tab ${id}`)
       const base = { x: Math.round(point.x), y: Math.round(point.y) }

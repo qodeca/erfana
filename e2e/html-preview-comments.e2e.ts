@@ -61,7 +61,7 @@ import * as fs from 'fs'
 import * as fsp from 'fs/promises'
 import * as path from 'path'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
-import { test, expect, OS_FOCUS_TAG } from './fixtures/index'
+import { test, expect, CLIPBOARD_TAG, OS_FOCUS_TAG } from './fixtures/index'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { byTestId } from './utils/locators'
 import { runGit } from './utils/git-helpers'
@@ -946,7 +946,10 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // DOM focus cannot take the keyboard back from a native view, so hand native
     // focus to the host's own contents first – what a click on the host does.
     await bringAppToFront(app)
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.focus())
+    await app.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return BrowserWindow.getAllWindows()[0]?.webContents.focus()
+    })
     await expect
       .poll(async () => (await focusState(app, target))?.host, { timeout: PREVIEW_BUDGET_MS })
       .toBe(true)
@@ -980,7 +983,10 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await openCommentPage(preview, app, PAGE, TITLE)
     await expect(chrome.modeButton()).not.toHaveAttribute('aria-disabled', 'true', { timeout: PREVIEW_BUDGET_MS })
     await bringAppToFront(app)
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.focus())
+    await app.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return BrowserWindow.getAllWindows()[0]?.webContents.focus()
+    })
     await chrome.modeButton().focus()
 
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+m' : 'Control+Alt+m')
@@ -1082,7 +1088,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     // The reader is in the page: it holds native focus, as after a real click
     // (`sendInputEvent` alone moves no OS focus, so hand it over explicitly).
     await bringAppToFront(app)
-    await app.evaluate(({ webContents }, urlIncludes) => {
+    await app.evaluate(async ({ webContents }, urlIncludes) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       webContents
         .getAllWebContents()
         .find(c => !c.isDestroyed() && c.getURL().startsWith('erfana-preview://') && c.getURL().includes(urlIncludes ?? ''))
@@ -1572,7 +1579,7 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
     expect(await fsp.readFile(file, 'utf-8')).toContain('status: open')
   })
 
-  test('P-F20 (HTML) Copy text reaches the clipboard, and the window\'s text can be selected', async ({
+  test('P-F20 (HTML) Copy text reaches the clipboard, and the window\'s text can be selected', { tag: CLIPBOARD_TAG }, async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

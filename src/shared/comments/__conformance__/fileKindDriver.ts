@@ -15,7 +15,7 @@
  * Test-only and type-only: no imports.
  */
 
-/** One file the suite runs every action on, and the text of the target it comments on. */
+/** One file the suite runs every action on, and the text of the target it comments on (`runFileKindSuite`'s `cases`). */
 export interface FileKindCase {
   /** What the file shows, for test titles: `LF`, `CRLF`, `BOM`, … */
   readonly label: string
@@ -52,8 +52,6 @@ export interface FileKindDriver {
   readonly kind: string
   /** The first line of the kind's agent note: every block it writes opens its note with it. */
   readonly agentNoteFirstLine: string
-  /** The files to run the actions on: LF, CRLF, mixed line endings, a BOM and no final line break at least. */
-  readonly cases: readonly FileKindCase[]
 
   /** Write `text` as `name`, UTF-8. */
   write(name: string, text: string): Promise<void>

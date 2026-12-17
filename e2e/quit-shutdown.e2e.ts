@@ -85,7 +85,8 @@ test.describe('quit shutdown', () => {
     // makes window-all-closed call app.quit() again (two before-quit events).
     // Playwright's window.close() goes through Target.closeTarget and skips all of it.
     await app
-      .evaluate(({ BrowserWindow }) => {
+      .evaluate(async ({ BrowserWindow }) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         BrowserWindow.getAllWindows()[0]?.close()
       })
       .catch(() => undefined)
@@ -108,7 +109,10 @@ test.describe('quit shutdown', () => {
     const log = new LogTail(appMainLogPath(homeDir))
     await log.mark()
 
-    void app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => undefined)
+    void app.evaluate(async ({ app: electronApp }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return electronApp.quit()
+    }).catch(() => undefined)
 
     await expectShutdownRanToTheEnd(log, exited)
     expectEveryBeforeQuitPrevented(beforeQuits())

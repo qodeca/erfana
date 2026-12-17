@@ -9,6 +9,7 @@ import type { Clock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import { FocusEventSchema, ForwardedKeyEventSchema, PickEventSchema } from '../../../../shared/ipc/browser-tab-schema'
 import type { BrowserTab, TabHost } from '../BrowserTab'
+import { FocusSourceLog } from '../page/focusSourceLog'
 import { sendTabEvent } from '../tabEventSend'
 import { BrowserTabInput } from './BrowserTabInput'
 import type { AppWindowContents } from './appWindowBrowserKeys'
@@ -45,6 +46,7 @@ export function newTabInput(
 ): BrowserTabInput {
   const tabId = tab.id
   const layer = (): TabMenuLayer | null => (setup.menuLayer === undefined || host.isDestroyed() ? null : setup.menuLayer(host))
+  const focusSources = new FocusSourceLog(tabId)
   return new BrowserTabInput({
     tabId,
     contents: tab.contents,
@@ -60,6 +62,7 @@ export function newTabInput(
     refocusWhenShown: () => tab.focusPage(),
     layerMenuPress: setup.menuLayer === undefined ? undefined : () => layer()?.pagePress() ?? false,
     layerMenuOpen: setup.menuLayer === undefined ? undefined : () => layer()?.isMenuOpen() ?? false,
+    focusMoved: (source, context) => focusSources.report(source, context),
     events: {
       forwardedKey: (action) => sendTabEvent(host, BROWSER_TAB_EVENTS.forwardedKey, ForwardedKeyEventSchema, { tabId, action }),
       pageFocus: (pageFocused) => sendTabEvent(host, BROWSER_TAB_EVENTS.focus, FocusEventSchema, { tabId, pageFocused }),

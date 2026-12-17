@@ -116,9 +116,12 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.dialogField.fill('after the reload')
     // Every confirm freezes the page under the menu and the dialog (ADR 0008, amended 2026-12-13), so the page runs no
     // script of its own, and the modal dialog keeps the toolbar out of reach (#530 slice 6): the reload comes from main.
-    expect((await flow.state()).frozen).toBe(true)
+    await flow.waitForFrozen(true)
     const { webContentsId } = await flow.panel.hookTab()
-    await appWithTestProject.evaluate(({ webContents }, id) => webContents.fromId(id)!.reload(), webContentsId)
+    await appWithTestProject.evaluate(async ({ webContents }, id) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      webContents.fromId(id)!.reload()
+    }, webContentsId)
     await expect(flow.dialog.getByRole('status')).toContainText('The page reloaded', { timeout: WAIT_MS })
     await expect(flow.dialogField).toHaveValue('after the reload')
     const before = await contextFiles(testProject.path)
@@ -146,7 +149,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     // The page goes to another address while the dialog is open. Frozen under the dialog (ADR 0008, amended
     // 2026-12-13), it runs no script of its own, so the move is started outside it, through main – as a link the
     // page was sent would be.
-    expect((await flow.state()).frozen).toBe(true)
+    await flow.waitForFrozen(true)
     const next = browserServers.sites.static.url('/plain.html')
     await new BrowserTabPage(appWithTestProject, windowWithTestProject).navigate(await flow.tabId(), next)
     await expect(flow.panel.addressBar).toHaveValue(next, { timeout: WAIT_MS })

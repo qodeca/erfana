@@ -75,12 +75,17 @@ async function hoverUntil(flow: PickFlow, point: { x: number; y: number }, label
 /**
  * The sandboxed frame's button box in that frame: no script runs there, so the same page is loaded in a test-owned,
  * not sandboxed, same-origin twin with the same content size, read from the top document, then removed.
+ *
+ * The twin is fixed, hidden and out of the flow, so it never changes the page's layout: in the flow it made the
+ * document taller, a vertical scrollbar appeared, and on a viewport where `.row` fits two frames per line only
+ * without one (Linux CI) the row reflowed to one column – after the caller had read the frame's box, so the hover
+ * landed on `div.row`.
  */
 async function twinButton(flow: PickFlow): Promise<Box> {
   await flow.eval(`(() => {
     const frame = document.getElementById('sandboxed')
     const twin = document.createElement('iframe'); twin.id = 'twin'; twin.src = '/frame-sandboxed.html'
-    twin.style.cssText = 'border:0;width:' + frame.clientWidth + 'px;height:' + frame.clientHeight + 'px'
+    twin.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;border:0;width:' + frame.clientWidth + 'px;height:' + frame.clientHeight + 'px'
     document.body.append(twin); return 0 })()`)
   await expect
     .poll(() => flow.eval<boolean>(`document.getElementById('twin').contentDocument?.readyState === 'complete' && !!document.getElementById('twin').contentDocument.getElementById('frame-button')`), {
@@ -130,11 +135,13 @@ test.describe('025-AC-029 picks inside frames', () => {
       // The lower frames start below the viewport: bring each one in (the hit test then has a scroll offset to add).
       await flow.eval(`document.getElementById('${kind.id}').scrollIntoView({ block: 'center' }); 0`)
       // The button's box in top-level CSS px: each frame's box and border, then the button in the last frame.
-      let offset = await flow.eval<Box>(FRAME_RECT(`#${kind.id}`))
+      const frame = await flow.eval<Box>(FRAME_RECT(`#${kind.id}`))
+      let offset = frame
       for (let i = 0; i < kind.frames.length - 1; i++) {
         offset = shift(await flow.frameEval<Box>(kind.frames[i], FRAME_RECT('iframe')), offset)
       }
       const inner = kind.id === 'sandboxed' ? await twinButton(flow) : await flow.frameEval<Box>(kind.frames[kind.frames.length - 1], RECT('#frame-button'))
+      expect(await flow.eval<Box>(FRAME_RECT(`#${kind.id}`)), `${kind.id}: the frame stayed put while its button was measured`).toEqual(frame)
       const button = shift(inner, offset)
 
       // Select mode stays on after each send (plan D24): turned on only when it is off.

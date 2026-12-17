@@ -102,7 +102,14 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [AI regression root cause](./testing/ai-regression-root-cause.md) - Why agent changes break working features despite the test suite
   - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v4: autonomous agent team that must prove its work
   - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
+  - [M1 build map](./testing/m1-build-map.md) - Every M1 ("Lock the gate, Linux") item: what it waits for, size and build order
+  - [Raw-results bundles](./testing/proof-raw-results.md) - The fixed format in which PR-side test jobs hand their results to the trusted verdict job
+  - [E2E worker audit](./testing/e2e-worker-audit.md) - Which e2e tests cannot share a machine, and how many workers each Linux shard should run
   - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
+  - [M0 check-first results](./testing/m0-check-first.md) - Measured answers to the operating model's M0 check-first steps (F13, G59, G79, G100, G102)
+  - [M1 check-first results](./testing/m1-check-first.md) - Answers to the operating model's M1 check-first steps (F5, F8, F30, G61, G66)
+  - [Red-team suite](./testing/redteam-suite.md) - The M0 exit test and nightly red-team run: each attack, how to run it, what it needs first
+  - [Agent supervisor](./testing/agent-supervisor.md) - Starts, watches and restarts agent sessions; the lead lease (operating model M0, G9/G10)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
 ### Troubleshooting

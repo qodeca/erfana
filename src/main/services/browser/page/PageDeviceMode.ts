@@ -27,8 +27,8 @@
  *   identical metrics sent again are a no-op (probe P4).
  * - **Dormant** while the tab shows one of Erfana's own pages: a choice is
  *   applied at once and sent at the next navigation start.
- * - **Touch before the preset reload** (§ 1.8): a choice that changes touch
- *   sends it, bounded, and reloads once it answered, as Chrome's DevTools does.
+ * - **Touch and identity before the preset reload** (§ 1.8, 025-FR-012): a choice
+ *   that changes either sends it, bounded, and reloads once answered, as DevTools does.
  * - **Linux device screenshots**: given up per tab after the first timeout
  *   (`DeviceScreenshots`, owner decision 2026-12-13).
  * - **First document** (probe P1): on an empty tab the first page's parser
@@ -356,9 +356,10 @@ export class PageDeviceMode {
         void this.setTouchSuspended(false)
         return this.page?.endPick()
       case 'reload':
-        return this.reload(effect.token, effect.touch)
+        return this.reload(effect)
       case 'touch':
-        return void this.sends.touch(effect.on)
+      case 'identity':
+        return void (effect.type === 'touch' ? this.sends.touch(effect.on) : this.sends.identity(effect.id))
       case 'startTimer':
         return this.armStartTimer(effect.token)
       case 'clearTimer':
@@ -414,12 +415,11 @@ export class PageDeviceMode {
     }, RELOAD_START_TIMEOUT_MS)
   }
 
-  /** The reload once a touch change answered (§ 1.8): `ontouchstart` is fixed at document creation. Its timer starts with it. */
-  private reload(token: number, touch: boolean | undefined): void {
-    const answered = touch === undefined ? null : this.sends.touch(touch)
+  /** The reload once a touch or identity change answered (§ 1.8, `DeviceModeSends.beforeReload`). Its timer starts with it. */
+  private reload({ token, touch, identity }: Extract<DeviceModeEffect, { type: 'reload' }>): void {
+    const answered = this.sends.beforeReload(touch, identity)
     if (answered === null) return this.startReload(token)
-    this.deps.clock.clearTimeout(this.startTimer)
-    this.startTimer = undefined
+    this.run({ type: 'clearTimer' })
     void answered.then(() => {
       // A Stay, an in-place apply or a closed tab meanwhile: no reload.
       if (!this.disposed && this.state.reload?.token === token) this.startReload(token, true)

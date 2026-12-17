@@ -349,7 +349,8 @@ export class BrowserPickUi {
       await new MenuLayerPage(this.app).input(events)
       return
     }
-    await this.app.evaluate(({ BrowserWindow }, list) => {
+    await this.app.evaluate(async ({ BrowserWindow }, list) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const contents = BrowserWindow.getAllWindows()[0].webContents
       for (const e of list) contents.sendInputEvent(e as unknown as Parameters<typeof contents.sendInputEvent>[0])
     }, events)

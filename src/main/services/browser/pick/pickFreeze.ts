@@ -41,8 +41,10 @@ const isFrame = (t: CdpTargetInfo): boolean => t.sessionKey === TOP_SESSION || t
 export class PickFreeze {
   /** A freeze was asked for: from here no page function goes out, as a pause may be pending (ADR 0008 decision 3). */
   private frozen = false
-  /** Every frame answered its pause: no page script runs until {@link unfreeze} – the page is frozen. */
+  /** Every frame answered the current freeze's pause; false again once the unfreeze has finished. */
   private paused = false
+  /** Counts freezes, so an older freeze's late answer cannot mark a newer one paused. */
+  private freezeTurn = 0
   /** Erfana's own resume is in flight: its `Debugger.resumed` events are expected. */
   private resuming = false
   private mutedByUs = false
@@ -72,8 +74,9 @@ export class PickFreeze {
   }
 
   /**
-   * Every frame target answered its `Debugger.pause`, and the page has not been resumed since. Only from here is the
-   * page frozen: {@link isFrozen} turns true before the pauses are sent, so a timer due meanwhile still runs.
+   * Every frame target of the current freeze answered its `Debugger.pause` (the point main announces "Page paused"),
+   * and the page has not been resumed since. Only from here is the page frozen: {@link isFrozen} turns true before
+   * the pauses are sent, so a timer due meanwhile still runs.
    */
   get isPaused(): boolean {
     return this.paused
@@ -83,14 +86,15 @@ export class PickFreeze {
   async freeze(): Promise<void> {
     if (this.frozen) return
     this.frozen = true
+    const turn = ++this.freezeTurn
     this.cdp.hangProbe.suspend('frozen')
     if (!this.audio.isDestroyed() && !this.audio.isAudioMuted()) {
       this.audio.setAudioMuted(true)
       this.mutedByUs = true
     }
     await Promise.all(this.cdp.attachedTargets().filter(isFrame).map((t) => this.pauseTarget(t.sessionKey)))
-    // Not when an unfreeze came first: its resume went out after these pauses.
-    if (this.frozen && !this.resuming) this.paused = true
+    // Not when an unfreeze came first (its resume went out after these pauses), nor for an older freeze's late answer.
+    if (turn === this.freezeTurn && this.frozen && !this.resuming) this.paused = true
   }
 
   /** Resume every frame target. Idempotent; never rejects. */

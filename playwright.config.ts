@@ -55,6 +55,10 @@ export default defineConfig({
     // so env-gated suites (e.g. transcription) are loudly auditable instead
     // of silently green. See e2e/reporters/capability-summary.ts.
     ['./e2e/reporters/capability-summary.ts'],
+    // With --shard, deals tests out round-robin instead of Playwright's
+    // equal-count slices, so the heavy browser-* and OS-focus tests spread
+    // over every shard (e2e-linux.yml). Does nothing without --shard.
+    ['./e2e/reporters/balanced-shards.ts'],
     ...shardBlobReporter
   ],
   // Never auto-write actuals as baselines. The explicit

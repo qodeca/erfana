@@ -70,7 +70,7 @@ export class BrowserTabPick {
   /** What Select mode has selected, and its "…" bubble; the routers ask it what a press or a confirm key does. */
   readonly selected: PickSelected
   private readonly hovering: PickHover
-  private readonly freeze: PickFreeze
+  readonly freeze: PickFreeze
   private readonly reads: PickCaptureReads
   private readonly modeSwitch: PickModeSwitch
   private readonly offs: Array<() => void> = []
@@ -256,7 +256,7 @@ export class BrowserTabPick {
     this.active = true
     this.selection.guardClicks() // until `stop` forgets the selection: no click that ends a drag reaches the page (#530)
     this.reads.clearStyleSheets()
-    await this.modeSwitch.on(() => this.active, () => (this.pointers.last === null ? Promise.resolve() : this.hovering.move(this.pointers.last))) // F-02: a seed waits for it
+    await this.modeSwitch.on(() => this.active, () => this.hovering.replayLatest(() => (this.active && this.held === null ? this.pointers.last : null))) // F-02: a seed waits for it
   }
 
   private async stop(): Promise<void> {
@@ -459,8 +459,7 @@ export class BrowserTabPick {
     const held = this.held
     if (held === null || held.id !== id) return false
     const event = closeEvent(reason, this.deps.routing.state().surface, this.deps.clock.now())
-    // Read before the release (QG-4b M5): the element to outline again when Select mode stays on.
-    const again = reason === 'sent' || held.afterNavigation !== null ? null : held.entry.node
+    const again = reason === 'sent' || held.afterNavigation !== null ? null : held.entry.node // read before the release (QG-4b M5)
     this.routing(event)
     // A capture the reducer no longer tracks (after a navigation, or a `sent`) is released here.
     if (this.held?.id === id && (reason === 'sent' || held.afterNavigation !== null || this.deps.routing.state().surface === 'none')) {

@@ -176,7 +176,8 @@ function analysePick(
 async function holdViewport(send: BrowserSendUi, pwPage: Page, width: number, height: number): Promise<void> {
   const view = (): Promise<{ w: number; h: number }> => pwPage.evaluate(() => ({ w: innerWidth, h: innerHeight }))
   const now = await view()
-  await send.app.evaluate(({ BrowserWindow }, [dw, dh]) => {
+  await send.app.evaluate(async ({ BrowserWindow }, [dw, dh]) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const win = BrowserWindow.getAllWindows()[0]
     const [w, h] = win.getSize()
     win.setSize(w + dw, h + dh)
@@ -244,11 +245,12 @@ async function runSends(
     const box = await driver.rect(selector)
     await driver.move(Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2))
     await expect.poll(async () => (await driver.highlight())?.box?.width ?? -1, { timeout: PICK_WAIT_MS, message: `highlight ${selector}` }).toBeCloseTo(box.width, 0)
-    const [keyFrom, keyTo] = await app.evaluate((_e, id) => {
+    const [keyFrom, keyTo] = await app.evaluate(async (_e, id) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the hooks live on main's globalThis, untyped there
       const hooks = (globalThis as any).__erfanaTestHooks
       const from = Number(process.hrtime.bigint() / 1000n)
-      hooks.browser.key(id, 'Return', [])
+      // The hook runs a macrotask later (#547); the window still brackets the key.
+      await hooks.browser.key(id, 'Return', [])
       return [from, Number(process.hrtime.bigint() / 1000n)]
     }, tabId)
     await expect(send.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })

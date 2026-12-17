@@ -363,7 +363,8 @@ export class BrowserTabUiPage {
   async openFromAppMenu(): Promise<BrowserPanelUi> {
     await this.tabs.installRecorder()
     const before = await this.panels.count()
-    await this.app.evaluate(({ Menu, BrowserWindow }) => {
+    await this.app.evaluate(async ({ Menu, BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
       const file = Menu.getApplicationMenu()?.items.find(item => item.label === 'File')
       const item = file?.submenu?.items.find(entry => entry.label === 'New browser tab')
       if (item === undefined) throw new Error('File › New browser tab is missing')
@@ -386,7 +387,8 @@ export class BrowserTabUiPage {
     const panelWidth = async (): Promise<number> => (await panel.root.boundingBox())?.width ?? 0
     const delta = Math.round((await panelWidth()) - width)
     if (delta !== 0) {
-      await this.app.evaluate(({ BrowserWindow }, d) => {
+      await this.app.evaluate(async ({ BrowserWindow }, d) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w.isVisible())
         if (win === undefined) throw new Error('No visible window')
         win.setMinimumSize(200, 200)

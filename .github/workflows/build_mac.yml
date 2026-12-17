@@ -36,11 +36,13 @@ on:
         required: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     name: Build macOS artifacts
+    permissions:
+      contents: write   # gh release upload to the draft release
     runs-on: macos-latest
     timeout-minutes: 60
     if: github.repository == 'qodeca/erfana'

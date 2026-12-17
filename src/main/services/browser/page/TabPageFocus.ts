@@ -42,6 +42,7 @@ import type { Clock, TimerHandle } from '../../../../shared/clock'
 import type { TabHost } from '../BrowserTab'
 import { windowViewStack, type ViewStackHost } from '../../windowViews/WindowViewStack'
 import type { FocusDropReason } from './focusDropLog'
+import type { FocusSource } from './focusSourceLog'
 
 /**
  * How long a request waits for its page to show before it is dropped. A covering surface closes and the page
@@ -86,6 +87,8 @@ export interface TabPageFocusDeps {
    * user went elsewhere is expected and is not reported.
    */
   readonly onDrop?: (level: 'info' | 'warn', reason: FocusDropReason, context?: Readonly<Record<string, boolean>>) => void
+  /** Called just before this module moves focus into the page (`page/focusSourceLog.ts`): now, or as it is shown. */
+  readonly onFocus?: (source: Extract<FocusSource, 'request' | 'shown'>) => void
 }
 
 /**
@@ -135,6 +138,7 @@ export class TabPageFocus {
       return
     }
     this.cancel()
+    this.deps.onFocus?.('request')
     contents.focus()
     if (contents.isFocused()) return
     onDrop?.('warn', 'not-taken', { windowFocused: this.windowFocused() })
@@ -175,7 +179,9 @@ export class TabPageFocus {
 
   /** Focus the waiting request's page – unless the user went to another page view meanwhile. */
   private fulfil(): void {
-    if (!this.focusInAnotherView()) this.deps.contents.focus()
+    if (this.focusInAnotherView()) return
+    this.deps.onFocus?.('shown')
+    this.deps.contents.focus()
   }
 
   /** Start waiting: listen for focus going elsewhere, and start the time limit. */

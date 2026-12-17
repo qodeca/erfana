@@ -69,7 +69,8 @@ const popups = (app: ElectronApplication): Promise<HookPopup[]> => hook(app, 'po
 
 /** Give Erfana's window at least {@link WIDE_WINDOW_PX} of content width (the panels keep their layout). */
 async function widenWindow(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, wide) => {
+  await app.evaluate(async ({ BrowserWindow }, wide) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
     if (win === undefined) throw new Error('No visible window')
     const [w, h] = win.getContentSize()

@@ -96,6 +96,8 @@ interface TabHold {
   /** Bumped by every new picture and every full release; an older capture is dropped. */
   generation: number
   cancelReturn: (() => void) | null
+  /** A picture on its way up (shown, the two frames not yet passed); answers whether it covered the page. */
+  presenting: Promise<boolean> | null
 }
 
 /**
@@ -117,7 +119,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
   const entry = (tabId: string): TabHold => {
     let hold = tabs.get(tabId)
     if (hold === undefined) {
-      hold = { holders: new Set(), covered: false, generation: 0, cancelReturn: null }
+      hold = { holders: new Set(), covered: false, generation: 0, cancelReturn: null, presenting: null }
       tabs.set(tabId, hold)
     }
     return hold
@@ -132,12 +134,29 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
     hold.cancelReturn = null
     const generation = ++hold.generation
     deps.setImage(tabId, image, source)
-    await deps.nextFrame()
-    await deps.nextFrame()
-    if (hold.generation !== generation || !hold.holders.has(holder)) return false
-    deps.setCover(panel.panelId, true)
-    hold.covered = true
-    return true
+    const presenting = (async () => {
+      await deps.nextFrame()
+      await deps.nextFrame()
+      if (hold.generation !== generation || !hold.holders.has(holder)) return false
+      deps.setCover(panel.panelId, true)
+      hold.covered = true
+      return true
+    })()
+    hold.presenting = presenting
+    try {
+      return await presenting
+    } finally {
+      if (hold.presenting === presenting) hold.presenting = null
+    }
+  }
+
+  /**
+   * Wait out every picture on its way up for the tab; `true` once one covers the page. A capture started in
+   * those two frames would be taken from a page about to leave the window – on Linux it would never answer.
+   */
+  const settled = async (hold: TabHold): Promise<boolean> => {
+    while (hold.presenting !== null && !hold.covered) await hold.presenting
+    return hold.covered
   }
 
   return {
@@ -152,6 +171,12 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
         return true
       }
       hold.holders.add(holder)
+      // One is on its way up (the pick's, just captured): share it too – the cover lands two frames later and
+      // would leave a capture started now unanswered. If it never covers (its holder let go), take a picture.
+      if (hold.presenting !== null) {
+        if (await settled(hold)) return hold.holders.has(holder)
+        if (!hold.holders.has(holder)) return false
+      }
       const generation = hold.generation
       let answer: StillResponse
       try {

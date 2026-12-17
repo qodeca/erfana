@@ -82,12 +82,12 @@ npm run test:e2e:linux -- e2e/editor-save.e2e.ts -g "Autosave"
 
 What `scripts/e2e-linux.sh` does:
 
-1. Builds the image from `e2e/docker/Dockerfile` for the host's native architecture (arm64 on Apple Silicon, amd64 elsewhere): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty.
+1. Builds the image from `e2e/docker/Dockerfile` for the host's native architecture (arm64 on Apple Silicon, amd64 elsewhere): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty. apt drops a mirror that sends nothing for 20 seconds and retries the download (up to 5 times), so a stalled mirror costs seconds rather than minutes. On CI the image is built once per run and loaded by every shard instead (`ERFANA_E2E_LINUX_IMAGE_ARCHIVE`, `ERFANA_E2E_LINUX_BUILD_ONLY` – [ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)); a local run sets neither and builds as before.
 2. Mounts the repo read-write at `/work`, running as your own user id (HOME is `/tmp/home`). `node_modules`, `out/`, `.e2e-temp/` and the npm download cache live in **named Docker volumes** (`erfana-e2e-node-modules-<hash>`, `erfana-e2e-out-<hash>`, `erfana-e2e-temp-<hash>`, `erfana-e2e-npm-cache-<hash>`), so the macOS copies on the host are never touched. The test projects in `.e2e-temp/` stay on the Docker VM's own disk because, read through Docker Desktop's shared folder, a file the app saves atomically (temp file, then rename) can briefly look missing; the host's `.e2e-temp/` is not used by a Linux run. The image tag carries the same hash.
 3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
 4. Writes the HTML report and the test results straight to `.local/e2e-linux/` (git-ignored, emptied at the start of every run); the repo-root `playwright-report/` and `test-results/` are not used.
 
-**Sharded runs.** `ERFANA_E2E_SHARD=i/n` runs one shard of the run: `run-suite.sh` adds Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter, which writes `.local/e2e-linux/blob-report/report-electron-i.zip`. Workers stay at 2 per shard and retries at 0. The CI job (`e2e-linux.yml`) runs the `electron` project as 4 shards on 4 runners at once (owner decision 57), then merges the blobs into one HTML report with `npx playwright merge-reports --reporter=html <blob folder>`. Without the variable the run is whole, as before. Reproduce one CI shard locally with `ERFANA_E2E_SHARD=2/4 npm run test:e2e:linux -- --project=electron`; `npx playwright test --project=electron --shard=2/4 --list` shows which tests a shard holds. With `fullyParallel: true` Playwright splits the `electron` project by test, not by file, and keeps a `mode: 'serial'` group in one shard.
+**Sharded runs.** `ERFANA_E2E_SHARD=i/n` runs one shard of the run: `run-suite.sh` adds Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter, which writes `.local/e2e-linux/blob-report/report-electron-i.zip`. Workers stay at 2 per shard and retries at 0. The CI job (`e2e-linux.yml`) runs the `electron` project as 6 shards on 6 runners at once (owner decisions 57, 61), then merges the blobs into one HTML report with `npx playwright merge-reports --reporter=html <blob folder>`. Without the variable the run is whole, as before. Reproduce one CI shard locally with `ERFANA_E2E_SHARD=2/6 npm run test:e2e:linux -- --project=electron`; `npx playwright test --project=electron --shard=2/6 --list` shows which tests a shard holds. The split is not Playwright's own: its equal-count slices put every browser-* test, and every test that takes the exclusive OS-focus lock, into the last two shards, which then took twice as long as the first two. The `e2e/reporters/balanced-shards.ts` reporter deals the tests out in turn instead (test 1 to shard 1, test 2 to shard 2, …), so each shard gets an equal share of every file. It keeps a `mode: 'serial'` or `mode: 'default'` block, and a whole file that is not fully parallel, in one shard, and prints `[balanced-shards] shard i/n: <kept> of <total> tests`. It does nothing without `--shard`.
 
 The first run takes a few minutes longer (image build, `npm ci`, native rebuild); later runs reuse the volumes. A full run takes about 8 minutes on an Apple Silicon Mac.
 
@@ -259,7 +259,7 @@ Located in `e2e/pages/`:
 |-------|---------|
 | `KeyboardHelper` | Platform-aware keyboard shortcuts (Cmd/Ctrl abstraction) |
 | `TerminalPage` | Terminal interactions – `waitForPrompt()`, `sendCommand()`, `waitForOutput()` |
-| `MonacoPage` | Editor interactions – `waitForReady()`, `focus()`, `setContent()`, `typeWithoutWaiting()` (insert at the cursor with no waits, for edits followed at once by another action), `getContent()`, `visibleText()` |
+| `MonacoPage` | Editor interactions – `waitForReady()`, `focus()`, `setContent()`, `placeCursorAfter(text)` (cursor after the first `text`, placed by model position through the test hook – never click a `.view-line`: word wrap splits a long line across rows), `typeWithoutWaiting()` (insert at the cursor with no waits, for edits followed at once by another action), `getContent()`, `visibleText()` |
 | `MermaidPage` | Mermaid diagram interactions |
 | `ProjectTreePage` | Project tree navigation, git decorations, toolbar buttons, and the row context menu – `fileRow()` / `folderRow()`, `waitForFile()` / `waitForFileGone()`, `newFileButton()` / `newFolderButton()` / `refreshButton()` / `closeProjectButton()`, `emptyState()`, `openContextMenu()` / `contextMenuItem()` / `runContextMenuAction()`, and the Welcome-tab recents – `recentProject(name)` / `switchToRecent(name)` |
 | `DialogPage` | The modal surfaces – `ConfirmDialog` (`waitForConfirm()`, `accept()`, `decline()`) and the shared name-entry dialog behind New File / New Folder / Rename (`waitForNameEntry()`, `nameInput()`, `submitName()`, `validationError()`). The confirm dialog has testids; `FileSystemDialog` has none, so its controls are addressed by role and visible label |
@@ -316,7 +316,7 @@ Available fixtures:
 | `userDataDir` | Worker | Isolated Electron user data directory |
 | `homeDir` | Worker | Sandbox home (`HOME` / `USERPROFILE`); `~/.erfana` and its logs live inside it |
 | `extraLaunchArgs` | Test (option) | Extra Chromium/Electron switches appended to the launch args of `app`, `appWithProject` and `appWithTestProject`; default `[]` |
-| `resetRendererStorage` | Test (option) | Deletes the renderer's persisted `localStorage` / `sessionStorage` before launch; default `false`. Opt in only from a spec whose subject *is* persisted renderer state |
+| `resetRendererStorage` | Test (option) | Deletes the renderer's persisted `localStorage` / `sessionStorage` before launch; default `true`, because the storage folder lives as long as the worker and a test would otherwise inherit the previous test's saved layout. Opt out (`false`) only from a spec that checks state saved by an earlier launch in the same worker |
 | `app` | Test | Electron application instance |
 | `window` | Test | First window page |
 | `keyboardHelper` | Test | Platform-aware keyboard shortcuts |
@@ -470,6 +470,10 @@ The lock covers only tests built on the fixtures' `test`, so a spec that calls `
 
 **In the Linux container every worker has its own X display** (#530). One window per X display holds the keyboard, so on one shared xvfb display every worker's launch took focus from the others – and the menu layer rightly closes its menu when its window loses focus. `e2e/docker/run-under-xvfb.sh` therefore starts one more Xvfb, with its own openbox and its pointer parked, for each worker after the first (the count comes from `--workers=N`, `--workers N` or `-j N`, else the config's 2), and passes the list as `ERFANA_E2E_DISPLAYS`. `playwright.config.ts`, which every worker loads first, points that worker's `DISPLAY` at its own display by `TEST_PARALLEL_INDEX` (`e2e/fixtures/workerDisplay.ts`) – so a spec's own `electron.launch` with `...process.env` lands there too – and the focus lock is then taken shared even for a `needsOsFocus` test: nothing can take its focus. The test still gets its window focused. CI runs the same script, so its shards get a display per worker as well. On macOS and Windows nothing changes.
 
+### The system clipboard: the clipboard lease
+
+There is one system clipboard per session – one X `CLIPBOARD` selection on the Linux job's single xvfb display – and every worker's app writes it. `test.describe.serial` orders one file's tests on one worker only, so two files' clipboard tests still ran side by side, and one worker's clear or copy landed between the other's export and its read-back (run 49550783008, [flake ledger](flake-ledger.md)). A test that writes or reads the system clipboard therefore holds the clipboard lease: `test.use({ needsClipboard: true })` on a file or describe, or `{ tag: CLIPBOARD_TAG }` (`@clipboard`) on one test. The auto fixture `clipboardLock` (`e2e/fixtures/clipboardLock.ts`) takes it before the app launches – the OS-focus lock's file lock in its own directory, `os.tmpdir()/erfana-e2e-clipboard`, exclusive only – and always before the OS-focus lock, so the two never wait on each other in a cycle. Tests without it take nothing. `e2e/clipboard-lock.e2e.ts` tests the lease and its wiring.
+
 **The mouse pointer is input too.** Wherever the real pointer rests, the view under it gets real mouse events once the app is in front. Every launch opens its window at the same centred spot, so a pointer parked there gave every built-in browser test a hover it never sent: pick mode highlighted `html` "before the mouse reached the page" and a hover meant for `span#save-label` landed on `div.row` (seen 2026-11-03 on a 3440×1440 display with the pointer at 1509,741, deterministic once the screen was unlocked). The `window*` fixtures and `launchBrowserApp` therefore call `movePointerOffWindow`, which moves the window – position only, never size – to a work-area corner that does not contain the pointer, or partly off screen beside it on a small screen. For a test holding the exclusive lease it is required and fails, asking you to park the pointer at a screen corner, when nothing avoids it; for the rest it is best effort. Moving the mouse over the test window while the suite runs still disturbs it.
 
 **A locked screen fails every exclusive test at once,** in the fixture, with `the OS would not make Erfana the key window` – no window is key on a locked screen. Run the suite on an unlocked, awake screen (`ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` shows the state on macOS).
@@ -549,6 +553,41 @@ await app.evaluate(async () => {
   await (globalThis as any).__erfanaTestHooks.clock.advance(500)
 })
 ```
+
+**Every hook call is async and runs off the inspector interrupt (#547).**
+`app.evaluate` reaches main through the Node inspector, which runs the callback
+as a V8 interrupt – in the middle of whatever JavaScript main was running,
+possibly inside Node's own timer loop. App code that sets or clears a timer
+there (moving `mainClock`, a click that starts an input guard) can clear the
+very timer Node is about to fire; Node then throws
+`timer._onTimeout is not a function` and main freezes behind Electron's error
+dialog. So the registry (`src/main/testHooks/index.ts`) installs each hook
+through `offInterrupt` (`src/main/testHooks/offInterrupt.ts`): every method
+returns a promise at once and runs the hook body after a `setImmediate`, on a
+clean turn of the event loop. That is the one place hooks are deferred – a
+hook module does not defer itself. Two consequences for tests:
+
+- Read every hook result with `await`, even from a hook that is synchronous in
+  its module (`(await hooks.browser.tabs()).find(…)`, not
+  `hooks.browser.tabs().find(…)`).
+- An `app.evaluate` callback that does not go through a hook but **itself**
+  calls an Electron API that synchronously runs app code in main –
+  `webContents.sendInputEvent` (`before-input-event`), `BrowserWindow`
+  `close()` / `destroy()` / `setSize()` / `setContentSize()` / `focus()`,
+  `app.quit()`, `new BrowserWindow(…)`, `loadURL`, a menu item's `click()` –
+  starts with the same step, before anything else:
+
+  ```typescript
+  await app.evaluate(async ({ BrowserWindow }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+    BrowserWindow.getAllWindows()[0]?.close()
+  })
+  ```
+
+  Reads (`getURL()`, `getBounds()`, `isFocused()`, `clipboard.readText()`),
+  replacing a function or handler (`dialog.showSaveDialog = …`,
+  `ipcMain.handle`), and anything after the callback's first `await` do not
+  need it: none of them runs app code inside the interrupted turn.
 
 `npm run check:no-test-hooks` proves a build is clean: it searches `out/` (or
 any folder or `app.asar` you name) for the sentinel string every hook module
@@ -702,7 +741,7 @@ These variables (mostly `ERFANA_E2E_*`) change behaviour for tests. Most are rea
 | `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project (`*.bench.ts`); without it the project matches nothing. `scripts/e2e-linux.sh` forwards it (and `ERFANA_BENCH_LABEL`) into the container: `ERFANA_E2E_BENCH=1 npm run test:e2e:linux -- --project=bench e2e/browser-pick-highlight.bench.ts` |
 | `ERFANA_MENU_LAYER=0` / `1` | Not test-only: turns the menu layer (#530) off or on whatever the platform default (on for macOS and Linux, off for Windows; `menuLayerSupport.ts`). The e2e fixtures launch with `0` by default (`buildAppEnv`), so the specs drive the DOM menu over the page's still; `e2e/menu-layer.e2e.ts` turns it on with `test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })`, and `ERFANA_MENU_LAYER=1 npm run test:e2e` runs the whole suite with it (technical debt 75) |
 | `ERFANA_E2E_MENU_LAYER=1` | The fixtures' default for `ERFANA_MENU_LAYER` (`defaultMenuLayer` in `e2e/fixtures/isolation.ts`): `1` launches every app with the menu layer on wherever neither the environment's `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps it off; any other value fails the launch. Unlike `ERFANA_MENU_LAYER`, `scripts/e2e-linux.sh` forwards it into the container, so the layer path – what macOS and Linux users get – runs headless: `ERFANA_E2E_MENU_LAYER=1 npm run test:e2e:linux -- --project=electron e2e/browser-*.e2e.ts` |
-| `ERFANA_E2E_SHARD=i/n` | Linux Docker run only: `scripts/e2e-linux.sh` checks the `i/n` form and forwards it, `e2e/docker/run-suite.sh` turns it into Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter for `playwright merge-reports`. `e2e-linux.yml` sets it to `1/4` … `4/4` ([Sharded runs](#headless-on-linux-in-docker)) |
+| `ERFANA_E2E_SHARD=i/n` | Linux Docker run only: `scripts/e2e-linux.sh` checks the `i/n` form and forwards it, `e2e/docker/run-suite.sh` turns it into Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter for `playwright merge-reports`. `e2e-linux.yml` sets it to `1/6` … `6/6` ([Sharded runs](#headless-on-linux-in-docker)) |
 
 `ERFANA_TEST_BUILD=true` is a *build*-time variable, not a test-time one – see [Test build vs production build](#test-build-vs-production-build) above. Canonical table: [Testing overview § E2E environment variables](./README.md#e2eui-playwright-electron).
 

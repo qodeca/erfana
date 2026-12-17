@@ -220,7 +220,8 @@ async function clickPinOf(app: ElectronApplication, preview: HtmlPreviewPage, el
   )
   const point = JSON.parse(raw ?? 'null') as { x: number; y: number } | null
   if (point === null) return false
-  return app.evaluate(({ webContents }, { x, y }) => {
+  return app.evaluate(async ({ webContents }, { x, y }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find(contents => contents.getURL().startsWith('erfana-preview://'))
     if (!wc) return false
     wc.sendInputEvent({ type: 'mouseMove', x, y })

@@ -244,7 +244,7 @@ test.describe('the capture is taken at the pick', () => {
     await expect(flow.dialog).toBeVisible()
     // Every confirm freezes the page under the menu and the dialog (ADR 0008, amended 2026-12-13): the log, the advance
     // and the removal sent now wait in the page and run only once it resumes, after the send.
-    expect((await flow.state()).frozen).toBe(true)
+    await flow.waitForFrozen(true)
     const after = flow.sendWhileFrozen(`console.warn('logged after the pick'); window.__fixture.advance(); window.__fixture.remove()`)
     const before = await contextFiles(testProject.path)
     await flow.dialogField.fill('make it state two forever')
@@ -390,9 +390,12 @@ test.describe('the capture is taken at the pick', () => {
       await flow.dialogField.fill(`kept across the reload (${finish})`)
       // Frozen under the dialog (ADR 0008, amended 2026-12-13), the page runs no script of its own, and the modal
       // dialog keeps the toolbar out of reach (#530 slice 6): the reload comes from main, into the tab's own view.
-      expect((await flow.state()).frozen).toBe(true)
+      await flow.waitForFrozen(true)
       const { webContentsId } = await flow.panel.hookTab()
-      await appWithTestProject.evaluate(({ webContents }, id) => webContents.fromId(id)!.reload(), webContentsId)
+      await appWithTestProject.evaluate(async ({ webContents }, id) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        webContents.fromId(id)!.reload()
+      }, webContentsId)
       await expect(flow.dialog).toContainText('The page reloaded – the capture shows the page as you selected it', { timeout: WAIT_MS })
       await expect(flow.dialogField).toHaveValue(`kept across the reload (${finish})`)
       await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false')
@@ -430,7 +433,10 @@ test.describe('the capture is taken at the pick', () => {
     // from outside the page: main loads the next document into the tab's view.
     await flow.waitForFrozen(true)
     const { webContentsId } = await flow.panel.hookTab()
-    await appWithTestProject.evaluate(({ webContents }, [id, url]) => void webContents.fromId(id)!.loadURL(url).catch(() => undefined), [webContentsId, next] as const)
+    await appWithTestProject.evaluate(async ({ webContents }, [id, url]) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return void webContents.fromId(id)!.loadURL(url).catch(() => undefined)
+    }, [webContentsId, next] as const)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     // The new page ends Select mode, so the violet label goes with it (#530); the note is said in the polite region.
     await expect(flow.announcer).toContainText('The page changed – select the element again', { timeout: WAIT_MS })

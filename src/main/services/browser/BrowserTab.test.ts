@@ -473,7 +473,7 @@ describe('applyBounds (025-FR-007)', () => {
       expect(contents.focus).toHaveBeenCalledTimes(1)
     })
 
-    it('logs nothing when the page takes focus', async () => {
+    it('logs no drop when the page takes focus, only which call moved it there (focusSourceLog)', async () => {
       const { logger } = await import('../LoggingService')
       vi.mocked(logger.info).mockClear()
       vi.mocked(logger.warn).mockClear()
@@ -482,7 +482,7 @@ describe('applyBounds (025-FR-007)', () => {
         contents.focused = true
       })
       tab.focusPage()
-      expect(logger.info).not.toHaveBeenCalled()
+      expect(vi.mocked(logger.info).mock.calls).toEqual([['Browser tab page focus moved', { tabId: 'browser-tab-1', source: 'request' }]])
       expect(logger.warn).not.toHaveBeenCalled()
     })
   })
@@ -676,19 +676,19 @@ describe('#499 device mode', () => {
     const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
     contents.commit('https://a.test/')
     t.deviceMode.choose('phone')
-    // Touch goes first; the reload once it answered (#499 plan § 1.8).
-    expect(calls).toEqual(['touch true'])
+    // Touch and the identity go first; the reload once they answered (#499 plan § 1.8, 025-FR-012).
+    expect(calls).toEqual(['touch true', 'identity phone'])
     await vi.waitFor(() => expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1))
     expect(t.state()).toMatchObject({ widthPreset: 'phone', pendingUrl: 'https://a.test/', presetReloading: true })
     expect(TabStateEventSchema.parse(t.state()).presetReloading).toBe(true)
     const [repeat, outcome] = armLeave.mock.calls.at(-1)!
     expect(typeof outcome.shown).toBe('function')
-    expect(calls).toEqual(['touch true'])
+    expect(calls).toEqual(['touch true', 'identity phone'])
     // Leave repeats the same reload.
     repeat()
     expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(2)
     contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: 'https://a.test/' })
-    expect(calls.slice(1, 3)).toEqual(['reset', 'metrics phone'])
+    expect(calls.slice(2, 4)).toEqual(['reset', 'metrics phone'])
     // Its navigation started: no reload is in flight any more.
     expect(t.state()).not.toHaveProperty('presetReloading')
   })

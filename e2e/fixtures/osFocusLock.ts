@@ -106,7 +106,7 @@ function delay(ms: number): Promise<void> {
 }
 
 /** Take the mutex directory, clearing one a dead process left behind. */
-async function withMutex<T>(dir: string, body: () => T, deadline: number): Promise<T> {
+async function withMutex<T>(dir: string, body: () => T, deadline: number, label: string): Promise<T> {
   const mutex = path.join(dir, MUTEX_DIR)
   for (;;) {
     try {
@@ -114,7 +114,7 @@ async function withMutex<T>(dir: string, body: () => T, deadline: number): Promi
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
       clearStaleMutex(mutex)
-      if (Date.now() > deadline) throw new Error(`os-focus lock: mutex ${mutex} was never released`)
+      if (Date.now() > deadline) throw new Error(`${label}: mutex ${mutex} was never released`)
       await delay(OS_FOCUS_LOCK_POLL_MS)
       continue
     }
@@ -189,13 +189,17 @@ export interface OsFocusLease {
 /**
  * Take the lock in `mode`, waiting (bounded) for the holders it conflicts with.
  *
+ * `dir` and `label` let another machine-wide resource reuse the same lock
+ * (the clipboard lease in `clipboardLock.ts`); `label` names it in errors.
+ *
  * @throws When the lock is not granted within `waitMs`, naming the holders.
  */
 export async function acquireOsFocusLock(
   mode: OsFocusMode,
-  options: { dir?: string; waitMs?: number } = {}
+  options: { dir?: string; waitMs?: number; label?: string } = {}
 ): Promise<OsFocusLease> {
   const dir = options.dir ?? OS_FOCUS_LOCK_DIR
+  const label = options.label ?? 'os-focus lock'
   const deadline = Date.now() + (options.waitMs ?? OS_FOCUS_LOCK_WAIT_MS)
   fs.mkdirSync(dir, { recursive: true })
 
@@ -204,7 +208,7 @@ export async function acquireOsFocusLock(
   if (mode === 'exclusive') {
     waiting = path.join(dir, entryName('waiting', process.pid))
     const file = waiting
-    await withMutex(dir, () => fs.writeFileSync(file, ''), deadline)
+    await withMutex(dir, () => fs.writeFileSync(file, ''), deadline, label)
     own(waiting)
   }
   const myOrder = waiting === null ? null : parseEntry(path.basename(waiting))?.order ?? null
@@ -234,7 +238,8 @@ export async function acquireOsFocusLock(
           if (waiting !== null) disown(waiting)
           return held
         },
-        deadline
+        deadline,
+        label
       )
       if (granted !== null) {
         return {
@@ -244,7 +249,7 @@ export async function acquireOsFocusLock(
       }
       if (Date.now() > deadline) {
         throw new Error(
-          `os-focus lock: no ${mode} lease within ${options.waitMs ?? OS_FOCUS_LOCK_WAIT_MS} ms ` +
+          `${label}: no ${mode} lease within ${options.waitMs ?? OS_FOCUS_LOCK_WAIT_MS} ms ` +
             `(holders: ${describeHolders(last)}; dir ${dir})`
         )
       }
@@ -317,7 +322,8 @@ const KEY_WINDOW_BUDGET_MS = 5_000
  * as a product bug.
  */
 export async function focusAppWindow(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+  await app.evaluate(async ({ app: electronApp, BrowserWindow }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     electronApp.focus({ steal: true })
     BrowserWindow.getAllWindows()[0]?.focus()
   })

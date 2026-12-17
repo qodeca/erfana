@@ -327,7 +327,8 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
       if (shrunk) {
         // Height-driven: a page area about 430 px tall fits the 844 px device at about 0.51, with room beside it.
         const area = (await placement(appWithTestProject, page.tabId))!.clip.height
-        await appWithTestProject.evaluate(({ BrowserWindow }, d) => {
+        await appWithTestProject.evaluate(async ({ BrowserWindow }, d) => {
+          await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
           const win = BrowserWindow.getAllWindows()[0]!
           win.setMinimumSize(200, 200)
           const [w, h] = win.getSize()

@@ -25,8 +25,9 @@ export interface ClockTestHook {
   advancedMs(): number
   /**
    * Moves main's clock forward by `ms`, fires the timers that fell due, then
-   * waits for every follower. Async so a follower can be added without a
-   * change for the tests that call it.
+   * waits for every follower. Synchronous up to the followers: the registry
+   * (`./index`) is what runs it off the inspector interrupt (`./offInterrupt`,
+   * #547), as it does every hook.
    */
   advance(ms: number): Promise<void>
 }

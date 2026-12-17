@@ -37,7 +37,7 @@
 
 import * as fsp from 'fs/promises'
 import * as path from 'path'
-import { test, expect } from './fixtures/index'
+import { test, expect, CLIPBOARD_TAG } from './fixtures/index'
 import { expectCentredInWindow } from './pages/dialog.page'
 import { KeyboardHelper } from './pages/keyboard.helper'
 import { MarkdownCommentsPage, MD_COMMENT_BUDGET_MS } from './pages/markdown-comments.page'
@@ -81,7 +81,12 @@ const MODE_KEY = process.platform === 'darwin' ? 'Meta+Alt+KeyM' : 'Control+Alt+
 const FOLD = 'fold.md'
 const FOLD_TEXT = 'Intro paragraph.\n\nFolded paragraph.\n\nEnd paragraph.\n'
 
-test.use({ testProjectFiles: { [FILE]: TEXT, [FOLD]: FOLD_TEXT } })
+// Fresh renderer storage: the side panels' widths persist in `localStorage`,
+// which is worker-scoped, so a test that squeezed the editor (e.g.
+// html-preview-bounds) left wide side panels for the next test in the worker,
+// and the preview could stay under the drawer's 640 px full-width breakpoint
+// even in an 1800 px window.
+test.use({ testProjectFiles: { [FILE]: TEXT, [FOLD]: FOLD_TEXT }, resetRendererStorage: true })
 
 test.describe('Markdown Preview comments', () => {
   test.afterEach(async ({ windowWithTestProject }) => {
@@ -586,7 +591,10 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const setWidth = (width: number): Promise<void> =>
-      appWithTestProject.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 800), width)
+      appWithTestProject.evaluate(async ({ BrowserWindow }, w) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        return BrowserWindow.getAllWindows()[0].setSize(w, 800)
+      }, width)
     const widthOf = async (selector: string): Promise<number> => (await page.locator(selector).first().boundingBox())?.width ?? 0
     await setWidth(1800)
     await md.listButton().click()
@@ -863,7 +871,10 @@ test.describe('Markdown Preview comments – reveal, marks and the drawer (plan 
   }
 
   const widen = (app: Parameters<Parameters<typeof test>[2]>[0]['appWithTestProject']): Promise<void> =>
-    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1800, 800))
+    app.evaluate(async ({ BrowserWindow }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return BrowserWindow.getAllWindows()[0].setSize(1800, 800)
+    })
 
   test('I-6, K-22, P-F07 (Markdown) Show in preview opens the folded part, scrolls and flashes', async ({ windowWithTestProject, appWithTestProject, testProject }, testInfo) => {
     const page = windowWithTestProject
@@ -1141,7 +1152,7 @@ test.describe('Markdown Preview comments – the review loop (plan step 13)', ()
     expect(last.match(/erfana:comment/g)?.length).toBe(1)
   })
 
-  test('P-F20 (Markdown) Copy text reaches the clipboard, and the window\'s text can be selected', async ({
+  test('P-F20 (Markdown) Copy text reaches the clipboard, and the window\'s text can be selected', { tag: CLIPBOARD_TAG }, async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

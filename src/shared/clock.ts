@@ -238,8 +238,12 @@ export function createManualClock(startMs = 0): TestClock {
  * time, which may be later than the timer's due time.
  *
  * At most one base timer is armed at any time, for the earliest due timer.
- * `startOffsetMs` lets a relaunched app carry on from a time a test had
- * already moved to.
+ * Scheduling or clearing a timer that leaves the earliest due time and the
+ * offset as they were keeps the armed base timer: re-arming it would fire at
+ * the same base time, and not clearing it means a call made from an inspector
+ * interrupt inside Node's timer loop cannot null the very timer Node is about
+ * to fire (#547). `startOffsetMs` lets a relaunched app carry on from a time a
+ * test had already moved to.
  */
 export function createOffsetClock(base: Clock = realClock, startOffsetMs = 0): TestClock {
   const timers = new VirtualTimers()
@@ -247,6 +251,8 @@ export function createOffsetClock(base: Clock = realClock, startOffsetMs = 0): T
   let offset = startOffsetMs
   let advanced = 0
   let armed: TimerHandle | undefined
+  /** The base time `armed` fires at (`due - offset` when it was armed). */
+  let armedAt: number | undefined
 
   const now = (): number => base.now() + offset
 
@@ -257,15 +263,19 @@ export function createOffsetClock(base: Clock = realClock, startOffsetMs = 0): T
   }
 
   const rearm = (): void => {
+    const due = timers.nextDue()
+    if (armed !== undefined && due !== undefined && due - offset === armedAt) return
     base.clearTimeout(armed)
     armed = undefined
-    const due = timers.nextDue()
+    armedAt = undefined
     if (due === undefined) return
     armed = base.setTimeout(onBaseTimer, Math.max(0, due - now()))
+    armedAt = due - offset
   }
 
   function onBaseTimer(): void {
     armed = undefined
+    armedAt = undefined
     try {
       guard(fireDue)
     } finally {

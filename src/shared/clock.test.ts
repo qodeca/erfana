@@ -11,7 +11,9 @@ import {
   createManualClock,
   createOffsetClock,
   realClock,
-  type TestClock
+  type Clock,
+  type TestClock,
+  type TimerHandle
 } from './clock'
 
 /** Both test clocks, the offset one over a manual base so no real time passes. */
@@ -221,6 +223,58 @@ describe('createOffsetClock', () => {
     expect(fired).not.toHaveBeenCalled()
     base.advance(1)
     expect(fired).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the armed base timer while the earliest due time and the offset stay, re-arming only when one moves (#547)', () => {
+    const host = createManualClock()
+    const base: Clock = {
+      ...host,
+      setTimeout: vi.fn(host.setTimeout),
+      clearTimeout: vi.fn(host.clearTimeout)
+    }
+    const clock = createOffsetClock(base)
+    const first = vi.fn()
+    clock.setTimeout(first, 300)
+    expect(base.setTimeout).toHaveBeenCalledTimes(1)
+    const armed = vi.mocked(base.setTimeout).mock.results[0]!.value as TimerHandle
+    vi.mocked(base.setTimeout).mockClear()
+    vi.mocked(base.clearTimeout).mockClear()
+
+    // A later timer, one due at the same time, and clearing one that is not
+    // next all leave the base timer armed – nothing cleared, nothing armed.
+    const later = clock.setTimeout(() => {}, 900)
+    const sameTime = vi.fn()
+    clock.setTimeout(sameTime, 300)
+    clock.clearTimeout(later)
+    clock.clearTimeout(undefined)
+    expect(base.clearTimeout).not.toHaveBeenCalled()
+    expect(base.setTimeout).not.toHaveBeenCalled()
+
+    // An earlier timer moves the earliest due time: the old one is cleared.
+    const earlier = clock.setTimeout(() => {}, 100)
+    expect(base.clearTimeout).toHaveBeenCalledWith(armed)
+    expect(base.setTimeout).toHaveBeenLastCalledWith(expect.any(Function), 100)
+
+    // Clearing the earliest moves it back: re-armed for what is next.
+    clock.clearTimeout(earlier)
+    expect(base.setTimeout).toHaveBeenLastCalledWith(expect.any(Function), 300)
+    expect(host.pendingTimers()).toBe(1)
+
+    // An advance moves the offset: same due time, earlier base time – re-armed.
+    vi.mocked(base.setTimeout).mockClear()
+    clock.advance(50)
+    expect(base.setTimeout).toHaveBeenLastCalledWith(expect.any(Function), 250)
+    expect(host.pendingTimers()).toBe(1)
+
+    // Both timers due then fire on time, in order, and nothing stays armed.
+    host.advance(249)
+    expect(first).not.toHaveBeenCalled()
+    host.advance(1)
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(sameTime).toHaveBeenCalledTimes(1)
+    expect(first.mock.invocationCallOrder[0]).toBeLessThan(sameTime.mock.invocationCallOrder[0]!)
+    expect(clock.pendingTimers()).toBe(0)
+    expect(host.pendingTimers()).toBe(0)
   })
 
   it('re-arms the base timer even when a callback fired by base time throws', () => {

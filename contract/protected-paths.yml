@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# Protected-path list – the safety system (operating model v4, appendix A2).
+# A pull request that changes any file listed here is a safety-system (tier 3)
+# change: only one may be open at a time (the safety-system claim, G10), and
+# CI posts a plain-words card on it (G88). Read by scripts/safety/.
+#
+# Format rules, because scripts/safety/protected-paths.mjs reads this file with
+# a small parser so the checks need no `npm ci`:
+#   - block mappings and lists only; no flow style ([a, b]), anchors or
+#     multi-line strings;
+#   - quote every glob in single quotes (a leading `*` is a YAML alias);
+#   - globs are matched against the whole repo-relative path: `*` stays inside
+#     one folder, `**` spans folders (zero or more), `?` is one character.
+#     No braces, brackets or `!`.
+#
+# Not matched by path – a later `owner-approval` check must find these from the
+# diff itself (A2, F11, F71):
+#   - any change to a design-system card with status="decided", or to that
+#     status;
+#   - dependency changes to Playwright, Vitest, Stryker, fast-check, electron or
+#     electron-builder (package.json and package-lock.json also hold ordinary
+#     dependencies, so the files are not listed whole);
+#   - the plugin version pin;
+#   - the managed-settings file, which lives on each machine, not in the repo
+#     (its installer, scripts/agent-guard/, is listed below).
+#
+# Dropped from A2 by owner decisions: `ci-proposals/**` (decision 45 – agents
+# edit workflows directly) and `contract/owner-signers` (decision 46 – no
+# signing; it would sit under `contract/**` anyway).
+version: 1
+
+protected:
+  # Every workflow, composite action, Dependabot file, issue form and CODEOWNERS.
+  ci:
+    label: CI and GitHub settings
+    paths:
+      - '.github/**'
+
+  # This list itself, the expected-settings file and the autonomy-level file
+  # (G21) when they are added.
+  contract:
+    label: Safety contract
+    paths:
+      - 'contract/**'
+
+  # The scripts the agent-team checks run. Each workflow runs the base
+  # branch's copy, so a PR cannot change the check that judges it, but a
+  # merged change would weaken every later check.
+  gates:
+    label: Safety check scripts
+    paths:
+      - 'scripts/safety/**'
+      - 'scripts/wip-cap/**'
+      # The M0 exit test and nightly red-team suite (G78, G86), with the
+      # side-branch workflow templates it pushes.
+      - 'scripts/redteam/**'
+      - 'scripts/agents/**'
+
+  proof:
+    label: Proof scripts and fixtures
+    paths:
+      - 'scripts/proof/**'
+      - 'e2e/proof/**'
+      - 'e2e/fixtures/**'
+      - 'e2e/screenshots/**'
+
+  test-config:
+    label: Test runner settings
+    paths:
+      - 'playwright*.config.ts'
+      - 'vitest*.config.*'
+      - 'stryker*.config.*'
+      # Not in A2's wording, same purpose: these decide which tests run and the coverage floors.
+      - 'vitest.*.ts'
+      - 'scripts/test-cov.mjs'
+      - 'scripts/lib/test-cov-projects.mjs'
+
+  secret-scan:
+    label: Secret-scan allow list
+    paths:
+      - '.gitleaksignore'
+
+  # registry.ts holds the IPC tap; the whole file is matched, because a path
+  # cannot point at a few lines.
+  test-seams:
+    label: Test seams and the IPC tap
+    paths:
+      - 'src/shared/testing/**'
+      - 'src/main/ipc/registry.ts'
+
+  agent-instructions:
+    label: Agent instructions
+    paths:
+      - '**/CLAUDE.md'
+      - 'AGENTS.md'
+      - 'SDLC.md'
+      - 'CODE_REVIEW.md'
+      - 'docs/claude-code/**'
+      - 'docs/testing/ai-agent-operating-model*.md'
+
+  # A2 "skill files, hooks": Claude Code skills, agents and settings (hooks
+  # are set there), the Codex and MCP settings, and the local guardrail that
+  # installs the managed-settings file.
+  agent-settings:
+    label: Agent settings, skills and hooks
+    paths:
+      - '.claude/**'
+      - '.codex/**'
+      - '.mcp.json'
+      - 'scripts/agent-guard/**'
+
+  # A2 "runner set-up, build/**, electron-builder.yml, release config": the
+  # Linux e2e runner image and its launcher, and the packaging hooks that
+  # electron-builder runs.
+  runners-and-release:
+    label: Runner set-up and release config
+    paths:
+      - 'build/**'
+      - 'electron-builder.yml'
+      - 'e2e/docker/**'
+      - 'scripts/e2e-linux.sh'
+      - 'scripts/fuses.js'
+      - 'scripts/resign.js'
+
+# Always labelled "loosens" on the plain-words card (A2, F82). A file that
+# matches a loosening path counts as protected even when no group above lists
+# it.
+loosening:
+  paths:
+    - '**/masks.yml'
+    - '**/quarantine.yml'
+    # Any new or changed workflow.
+    - '.github/workflows/**'
+    # Every line added here lets a possible secret through.
+    - '.gitleaksignore'
+  # A line added in a protected file that sets a key starting with one of
+  # these words (allow, allowList, exclude, skipIf, ...) or calls `.skip(` or
+  # `.skipIf(`
+  # loosens. Matched without regard to case.
+  keys:
+    - 'allow'
+    - 'exclude'
+    - 'skip'
+    - 'quarantine'
+    - 'mask'

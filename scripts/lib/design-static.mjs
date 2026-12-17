@@ -460,8 +460,13 @@ const URL_ATTRS = new Set(['href', 'src', 'poster', 'data', 'xlink:href'])
 
 /** Ids (and legacy name anchors) a page declares, for #fragment checks. */
 function idsOf(text) {
+  return idsInTree(parse(text))
+}
+
+/** The anchors a parsed page offers: every id, and the name of every <a>. */
+function idsInTree(tree) {
   const ids = new Set()
-  for (const node of nodesOf(parse(text))) {
+  for (const node of nodesOf(tree)) {
     for (const { name, value } of node.attrs ?? []) if (name === 'id' || (name === 'name' && node.tagName === 'a')) ids.add(value)
   }
   return ids
@@ -469,6 +474,15 @@ function idsOf(text) {
 
 /** Relative references in a page or stylesheet, as [{ line, ref }]. */
 export function referencesOf(file, text) {
+  return pageFacts(file, text, true).refs
+}
+
+/**
+ * A page's relative references and, for HTML, its anchors – from one parse.
+ * `brokenLinks` needs both for most pages; parsing each page once halves its
+ * time, which kept it under the default test timeout on a loaded CI runner.
+ */
+function pageFacts(file, text, located) {
   const refs = []
   const fromCss = (css, base) => {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
@@ -478,9 +492,10 @@ export function referencesOf(file, text) {
   }
   if (file.endsWith('.css')) {
     fromCss(text, 1)
-    return refs
+    return { refs, ids: null }
   }
-  for (const node of nodesOf(parse(text, { sourceCodeLocationInfo: true }))) {
+  const tree = parse(text, { sourceCodeLocationInfo: located })
+  for (const node of nodesOf(tree)) {
     if (!node.tagName) continue
     const line = node.sourceCodeLocation?.startLine ?? 1
     for (const { name, value } of node.attrs) {
@@ -489,7 +504,7 @@ export function referencesOf(file, text) {
     }
     if (node.tagName === 'style') fromCss(node.childNodes.map(c => c.value ?? '').join(''), node.childNodes[0]?.sourceCodeLocation?.startLine ?? line)
   }
-  return refs
+  return { refs, ids: file.endsWith('.html') ? idsInTree(tree) : null }
 }
 
 /** Every relative href/src in both trees that does not resolve, as strings. */
@@ -500,32 +515,55 @@ export function brokenLinks(root, trees = STATIC_TREES) {
     if (!idCache.has(abs)) idCache.set(abs, idsOf(readFileSync(abs, 'utf8')))
     return idCache.get(abs)
   }
+  const existsCache = new Map()
+  const exists = abs => {
+    if (!existsCache.has(abs)) existsCache.set(abs, existsSync(abs))
+    return existsCache.get(abs)
+  }
+  // Line numbers cost about a third of the parse, and only a broken link needs
+  // one: every page is checked without them, and a page with a problem is
+  // checked again with them so the message still names the line.
+  const check = (file, abs, facts) => {
+    const found = []
+    for (const { line, ref } of facts.refs) {
+      if (ref === '' || /^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue
+      const [beforeHash, fragment] = ref.split('#')
+      const target = beforeHash.split('?')[0]
+      let resolved
+      let anchor
+      try {
+        resolved = target === '' ? abs : path.resolve(path.dirname(abs), decodeURIComponent(target))
+        anchor = fragment ? decodeURIComponent(fragment) : fragment
+      } catch {
+        found.push(`${file}:${line} malformed link "${ref}" – a % escape that does not decode`)
+        continue
+      }
+      if (!exists(resolved)) {
+        found.push(`${file}:${line} broken link "${ref}"`)
+        continue
+      }
+      if (anchor && resolved.endsWith('.html') && !ids(resolved).has(anchor)) {
+        found.push(`${file}:${line} link "${ref}" names an anchor the target does not have`)
+      }
+    }
+    return found
+  }
+  // Every page is parsed once, up front, so an anchor target is never parsed a
+  // second time just for its ids.
+  const pages = []
   for (const tree of trees) {
     for (const file of walkAll(root, tree)) {
       if (!/\.(html|css|svg)$/.test(file)) continue
       const abs = path.join(root, file)
-      for (const { line, ref } of referencesOf(file, readFileSync(abs, 'utf8'))) {
-        if (ref === '' || /^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue
-        const [beforeHash, fragment] = ref.split('#')
-        const target = beforeHash.split('?')[0]
-        let resolved
-        let anchor
-        try {
-          resolved = target === '' ? abs : path.resolve(path.dirname(abs), decodeURIComponent(target))
-          anchor = fragment ? decodeURIComponent(fragment) : fragment
-        } catch {
-          problems.push(`${file}:${line} malformed link "${ref}" – a % escape that does not decode`)
-          continue
-        }
-        if (!existsSync(resolved)) {
-          problems.push(`${file}:${line} broken link "${ref}"`)
-          continue
-        }
-        if (anchor && resolved.endsWith('.html') && !ids(resolved).has(anchor)) {
-          problems.push(`${file}:${line} link "${ref}" names an anchor the target does not have`)
-        }
-      }
+      const text = readFileSync(abs, 'utf8')
+      const facts = pageFacts(file, text, file.endsWith('.css'))
+      if (facts.ids) idCache.set(abs, facts.ids)
+      pages.push({ file, abs, text, facts })
     }
+  }
+  for (const { file, abs, text, facts } of pages) {
+    const quick = check(file, abs, facts)
+    problems.push(...(quick.length ? check(file, abs, pageFacts(file, text, true)) : quick))
   }
   return problems
 }

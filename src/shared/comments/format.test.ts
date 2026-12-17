@@ -366,6 +366,30 @@ describe('escaping', () => {
     expect(escapeReadableLine('plain')).toBe('plain')
   })
 
+  // Found by P-007 (seed -913304668): readers skip any whitespace before the data line or a marker
+  // (`\s*@data`, `trimStart`), the escape skipped only blanks, so an en quad let a message line through.
+  it('a line read as the data line or a merge marker after non-blank whitespace is escaped and reads back ok', () => {
+    for (const space of [ch(0x2000), ch(0xa0), ch(0x3000)]) {
+      for (const lead of ['@data x', '@data', '<<<<<<< x', '=======', '>>>>>>>', '|||||||']) {
+        const text = `${space}${lead}`
+        expect(escapeReadableLine(text)).toBe(`${space}\\${lead}`)
+        expect(okData(serialize(withText(text))).msgs[0].text).toBe(text)
+      }
+    }
+    // Lines no reader mistakes stay as they were, so blocks already in files still read ok.
+    for (const text of [`${ch(0x2000)}@datax`, `${ch(0x2000)}@x`, `${ch(0xa0)}\\x`, `${ch(0xa0)}<<<<<< x`]) {
+      expect(escapeReadableLine(text)).toBe(text)
+    }
+  })
+
+  it('P-007 counterexample (seed -913304668): an en quad before "@data" in a message reads back ok', () => {
+    const data = makeComment({
+      anchor: { tag: LONE_HIGH, path: '' },
+      msgs: [{ ...makeComment().msgs[0], text: `${ch(0x2000)}@data ${NUL}` }]
+    })
+    expect(okData(serialize(data))).toEqual(data)
+  })
+
   it('assertSafeCommentText throws on text that could end the comment', () => {
     expect(() => assertSafeCommentText('<!-- a -- b -->')).toThrow(/end its HTML comment/)
     expect(() => assertSafeCommentText('<!--> -->')).toThrow()

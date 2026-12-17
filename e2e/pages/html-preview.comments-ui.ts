@@ -524,7 +524,8 @@ export async function mouseAt(
   button: 'left' | 'right' | 'none',
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents, BrowserWindow }, { x, y, which, urlIncludes }) => {
+  return app.evaluate(async ({ webContents, BrowserWindow }, { x, y, which, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -573,7 +574,8 @@ export async function dragInPage(
   to: { x: number; y: number },
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents }, { a, b, urlIncludes }) => {
+  return app.evaluate(async ({ webContents }, { a, b, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -598,16 +600,20 @@ export async function dragInPage(
 
 /**
  * Whether the preview's native view is shown (`View.getVisible()`), for the
- * preview `target` names; `null` when no view serves it.
+ * preview `target` names; `null` when no view serves it. With `sized`, a
+ * shown view counts only once it has been placed at a size (`View.getBounds()`
+ * is 0 × 0 until main's first `setBounds`).
  */
-export async function viewShown(app: ElectronApplication, target: PreviewTarget = {}): Promise<boolean | null> {
-  return app.evaluate(({ BrowserWindow }, urlIncludes) => {
+export async function viewShown(app: ElectronApplication, target: PreviewTarget = {}, sized = false): Promise<boolean | null> {
+  return app.evaluate(({ BrowserWindow }, { urlIncludes, needsSize }) => {
     for (const win of BrowserWindow.getAllWindows()) {
       for (const child of win.contentView.children) {
         const wc = (child as { webContents?: { getURL(): string; isDestroyed(): boolean } }).webContents
         try {
           if (wc && !wc.isDestroyed() && wc.getURL().startsWith('erfana-preview://') && (urlIncludes === undefined || wc.getURL().includes(urlIncludes))) {
-            return child.getVisible()
+            if (!needsSize) return child.getVisible()
+            const bounds = child.getBounds()
+            return child.getVisible() && bounds.width > 0 && bounds.height > 0
           }
         } catch {
           // View mid-teardown; keep scanning.
@@ -615,16 +621,20 @@ export async function viewShown(app: ElectronApplication, target: PreviewTarget 
       }
     }
     return null
-  }, target.urlIncludes)
+  }, { urlIncludes: target.urlIncludes, needsSize: sized })
 }
 
 /**
- * Wait until the view is shown again: input sent to a view still hidden
- * behind its still frame (a popup just closed) never reaches the page.
+ * Wait until the view is shown again, at a size: input sent to a view still
+ * hidden behind its still frame (a popup just closed) never reaches the page.
+ * Nor does a right-click open a menu on a view that runs its page before main
+ * has placed it: the view is visible from the start, but until its first
+ * bounds land main has no rect for it, and the real-cursor gate
+ * (`commentContextGate.ts`, L-1) drops the pick as `cursor-elsewhere`.
  */
 export async function waitForViewShown(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
   await expect
-    .poll(() => viewShown(app, target), { timeout: PREVIEW_BUDGET_MS, message: 'the preview stayed hidden' })
+    .poll(() => viewShown(app, target, true), { timeout: PREVIEW_BUDGET_MS, message: 'the preview stayed hidden' })
     .toBe(true)
 }
 
@@ -694,7 +704,8 @@ export async function pressInPage(
   modifiers: Array<'shift' | 'control' | 'alt' | 'meta'> = [],
   target: PreviewTarget = {}
 ): Promise<boolean> {
-  return app.evaluate(({ webContents }, { key, mods, urlIncludes }) => {
+  return app.evaluate(async ({ webContents }, { key, mods, urlIncludes }) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()
@@ -796,7 +807,8 @@ export const PIN_GONE_COVERAGE = 0.08
 
 /** The pointer leaves the view: no hover outline, label or hover colour while pixels are read. */
 export async function pointerOut(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
-  await app.evaluate(({ webContents }, urlIncludes) => {
+  await app.evaluate(async ({ webContents }, urlIncludes) => {
+    await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {
       try {
         const url = c.getURL()

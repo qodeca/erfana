@@ -10,6 +10,11 @@
  * `globalThis.__erfanaTestHooks` – never through an IPC channel, so a page
  * cannot reach them even in a test build.
  *
+ * Every installed method is async and runs its hook a macrotask later
+ * (`offInterrupt.ts`): `app.evaluate` lands as a V8 interrupt, and a hook that
+ * sets or clears a timer there can crash Node's timer loop (#547). Read a
+ * hook's result with `await`, even one that was synchronous in its module.
+ *
  * `TEST_HOOK_SENTINEL` rides on the installed object, so it is in every build
  * that bundles this module; `scripts/check-no-test-hooks.mjs` fails a
  * production build that contains it.
@@ -39,6 +44,7 @@ import { replaceTrash } from '../services/file/trashEntry'
 import { textWriter } from '../services/freshness/textWrite'
 import { createTrashTestHook, type TrashTestHook } from './trashHook'
 import { createMenuLayerTestHook, type MenuLayerTestHook } from './menuLayerHook'
+import { offInterrupt, type OffInterrupt } from './offInterrupt'
 
 /** The string `scripts/check-no-test-hooks.mjs` looks for in a production build. */
 export const TEST_HOOK_SENTINEL = 'ERFANA_BROWSER_TEST_HOOK_SENTINEL'
@@ -71,8 +77,10 @@ export interface TestHooks {
   readonly menuLayer: MenuLayerTestHook
 }
 
-/** What `globalThis.__erfanaTestHooks` holds. */
-export interface InstalledTestHooks extends TestHooks {
+/** What `globalThis.__erfanaTestHooks` holds: every hook, each method deferred off the interrupt. */
+export type InstalledTestHooks = {
+  readonly [G in keyof TestHooks]: OffInterrupt<TestHooks[G]>
+} & {
   readonly sentinel: typeof TEST_HOOK_SENTINEL
 }
 
@@ -113,23 +121,23 @@ function createAppTrashHook(): TrashTestHook {
   )
 }
 
-/** Builds every hook. */
+/** Builds every hook, each wrapped by {@link offInterrupt} – the one place hooks are deferred. */
 export function createTestHooks(
   deps: TestHookDependencies = defaultDependencies
 ): InstalledTestHooks {
   return Object.freeze({
     sentinel: TEST_HOOK_SENTINEL,
-    clock: deps.installClock(),
-    browser: deps.createBrowser(),
-    browserInput: (deps.createBrowserInput ?? (() => createBrowserInputTestHook(getBrowserRuntime)))(),
-    site: (deps.createSite ?? (() => createBrowserSiteTestHook(getBrowserRuntime)))(),
-    page: (deps.createPage ?? (() => createBrowserPageTestHook(getBrowserRuntime)))(),
-    popup: (deps.createPopup ?? (() => createBrowserPopupTestHook(getBrowserRuntime)))(),
-    pick: (deps.createPick ?? (() => createBrowserPickTestHook(getBrowserRuntime)))(),
-    device: (deps.createDevice ?? (() => createBrowserDeviceTestHook(getBrowserRuntime)))(),
-    freshness: (deps.createFreshness ?? createAppFreshnessHook)(),
-    trash: (deps.createTrash ?? createAppTrashHook)(),
-    menuLayer: (deps.createMenuLayer ?? createMenuLayerTestHook)()
+    clock: offInterrupt(deps.installClock()),
+    browser: offInterrupt(deps.createBrowser()),
+    browserInput: offInterrupt((deps.createBrowserInput ?? (() => createBrowserInputTestHook(getBrowserRuntime)))()),
+    site: offInterrupt((deps.createSite ?? (() => createBrowserSiteTestHook(getBrowserRuntime)))()),
+    page: offInterrupt((deps.createPage ?? (() => createBrowserPageTestHook(getBrowserRuntime)))()),
+    popup: offInterrupt((deps.createPopup ?? (() => createBrowserPopupTestHook(getBrowserRuntime)))()),
+    pick: offInterrupt((deps.createPick ?? (() => createBrowserPickTestHook(getBrowserRuntime)))()),
+    device: offInterrupt((deps.createDevice ?? (() => createBrowserDeviceTestHook(getBrowserRuntime)))()),
+    freshness: offInterrupt((deps.createFreshness ?? createAppFreshnessHook)()),
+    trash: offInterrupt((deps.createTrash ?? createAppTrashHook)()),
+    menuLayer: offInterrupt((deps.createMenuLayer ?? createMenuLayerTestHook)())
   })
 }
 

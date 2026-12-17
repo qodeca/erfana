@@ -28,6 +28,7 @@ function runtime() {
     attachedTargets: () => [{ sessionKey: '', targetId: 't', type: 'page', url: 'u' }],
     isActive: true,
     isFrozen: false,
+    freeze: { isPaused: false },
     capture: capture as unknown
   }
   const expire = vi.fn(async () => ['old.md'])
@@ -58,6 +59,15 @@ describe('createBrowserPickTestHook', () => {
     pick.capture = null
     expect(hook.highlight('browser-tab-1')).toBeNull()
     expect(hook.state('browser-tab-1').capture).toBeNull()
+  })
+
+  it('reports frozen only once the pause has landed, not as the freeze starts', () => {
+    const { rt, pick } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    pick.isFrozen = true
+    expect(hook.state('browser-tab-1').frozen).toBe(false)
+    pick.freeze.isPaused = true
+    expect(hook.state('browser-tab-1').frozen).toBe(true)
   })
 
   it('arms and resets the faults, the slow hint lookup on the main clock included', async () => {
