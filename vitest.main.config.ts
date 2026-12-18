@@ -14,6 +14,9 @@ import { defineConfig } from 'vitest/config'
 import { mainProjects } from './vitest.main.projects'
 import { maxWorkers } from './vitest.workers'
 
+/** A few per-file floors differ on Windows, where POSIX-only paths cannot run (owner decision 2026-12-18). */
+const IS_WINDOWS = process.platform === 'win32'
+
 export default defineConfig({
   test: {
     // Worker cap (issue #171), as in every config a run can start from.
@@ -123,7 +126,13 @@ export default defineConfig({
         // The per-project Chromium folder under sessionData (ADR 0009 decision 1 as
         // amended 2026-11-03, S-36). measured 98.97/100/81.33/95.72 (2026-11-03);
         // the open branches are errno fallbacks and a case-sensitive-volume path.
-        'src/main/services/browser/browserProfileFolders.ts': { lines: 96, functions: 98, branches: 79, statements: 93 },
+        // Windows floors (owner decision 2026-12-18): the error paths at lines
+        // 151-152, 221 and 263-264 are reached only by the chmod cases, which are
+        // POSIX-only because Windows ignores mode bits. Measured on Windows
+        // 2026-12-18: 95.91/100/73.33/93.16, rounded down.
+        'src/main/services/browser/browserProfileFolders.ts': IS_WINDOWS
+          ? { lines: 95, functions: 98, branches: 73, statements: 93 }
+          : { lines: 96, functions: 98, branches: 79, statements: 93 },
         // Built-in browser tabs and their gates (spec 025 commits 6–7, 025-NFR-001,
         // 025-FR-005, 025-FR-019, S2, S7, A4, A16): the per-window-kind channel
         // allow-list, the deny-by-default session policy, the pinned view settings,
@@ -282,7 +291,13 @@ export default defineConfig({
         // measured 100/100/94.44/100
         'src/main/services/terminalForegroundRead.ts': { lines: 98, functions: 98, branches: 92, statements: 98 },
         // measured 98.3/84.61/95.83/97.18
-        'src/main/services/process/processSnapshot.ts': { lines: 96, functions: 82, branches: 93, statements: 95 },
+        // Windows floors (owner decision 2026-12-18): the ps run in
+        // posixQueryFor (lines 143-145) and sharedPosixProcessSnapshot (242-243)
+        // need /bin/ps, which Windows does not have. Measured on Windows
+        // 2026-12-18: 93.54/85.71/90.76/93.51, rounded down.
+        'src/main/services/process/processSnapshot.ts': IS_WINDOWS
+          ? { lines: 93, functions: 82, branches: 90, statements: 93 }
+          : { lines: 96, functions: 82, branches: 93, statements: 95 },
         // measured 97.5/96.29/94.33/98.01
         'src/main/services/browser/pick/BrowserPicks.ts': { lines: 95, functions: 94, branches: 92, statements: 96 },
         // measured 96.88/87.93/80.57/92.02

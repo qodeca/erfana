@@ -163,6 +163,21 @@ try, both tests passed on the second marker.
 **✅ Resolved 2026-09-30 – `npm run test:cov` passes on a Windows host.** The
 heading is kept because other documents link to it. Three causes were fixed:
 
+**Windows-only floors (owner decision 2026-12-18).** Two files have code that
+only POSIX hosts can run, so `vitest.main.config.ts` gives them lower
+per-file floors when `process.platform === 'win32'`; macOS and Linux keep the
+original floors. Each Windows floor is the value measured on a Windows host on
+2026-12-18, rounded down:
+
+| File | Windows floor (lines / functions / branches / statements) | Other hosts | What only POSIX runs |
+|---|---|---|---|
+| `src/main/services/browser/browserProfileFolders.ts` | 95 / 98 / 73 / 93 | 96 / 98 / 79 / 93 | the error paths that only the `chmod` cases reach; Windows ignores mode bits |
+| `src/main/services/process/processSnapshot.ts` | 93 / 82 / 90 / 93 | 96 / 82 / 93 / 95 | the `ps` run in `posixQueryFor` and `sharedPosixProcessSnapshot`; Windows has no `/bin/ps` |
+
+The same day, `loadFailureLog.ts` and `CaptureStore.ts` were brought back over
+their floors with test fixes instead (a read-back URL that fails on every
+platform; the link cases now run wherever the host can create a link).
+
 - `scripts/test-cov.mjs` spawned `npx.cmd` without a shell. Node rejects that
   with `EINVAL` since the CVE-2024-27980 fix, so on a current Node every pass
   failed within a second, before any test ran – the per-file floors below were

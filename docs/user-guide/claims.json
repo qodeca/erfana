@@ -7772,7 +7772,7 @@
       "quote": "Project floors unchanged (main 89/88/81/88, renderer 84/85/78/84)",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -7862,7 +7862,7 @@
       "quote": "That file is now `vitest.main.config.ts`; the older `vitest.main.ts` name in the sections below is historical.",
       "status": "fixed",
       "evidence": "source",
-      "source": "vitest.main.config.ts:86",
+      "source": "vitest.main.config.ts:89",
       "match": "'src/main/services/claudeStatus/modelId.ts': { lines: 95, functions: 95, branches: 95, statements: 95 }",
       "note": "Status note said the active floor lives in vitest.main.ts; that file no longer exists – the floor is in vitest.main.config.ts."
     },
@@ -11552,7 +11552,7 @@
       "quote": "floor lines/statements 86, functions 88, branches 76",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:78",
+      "source": "vitest.main.config.ts:81",
       "match": "'scripts/fuses.js': { lines: 86, functions: 88, branches: 76, statements: 86 }"
     },
     {
@@ -11622,7 +11622,7 @@
       "quote": "| main | 90.28 / 89.58 / 82.85 / 89.19 | 89 / 88 / 81 / 88 |",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -13628,7 +13628,7 @@
       "quote": "`vitest.main.config.ts` 89 / 88 / 81 / 88",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -13668,7 +13668,7 @@
       "quote": "except the `secureDownloader` and `zipArchive` branch floors, 88 and 85 on vitest 5",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:71",
+      "source": "vitest.main.config.ts:74",
       "match": "'src/main/utils/zipArchive.ts': { lines: 90, functions: 90, branches: 85, statements: 90 },"
     },
     {
@@ -13678,7 +13678,7 @@
       "quote": "`scripts/fuses.js` (86 lines/statements, 88 functions, 76 branches)",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:78",
+      "source": "vitest.main.config.ts:81",
       "match": "'scripts/fuses.js': { lines: 86, functions: 88, branches: 76, statements: 86 },"
     },
     {
@@ -21954,7 +21954,7 @@
       "quote": "now instruments all of `src/shared/**/*.{ts,tsx}`",
       "status": "fixed",
       "evidence": "source",
-      "source": "vitest.main.config.ts:35",
+      "source": "vitest.main.config.ts:38",
       "match": "'src/shared/**/*.{ts,tsx}'",
       "note": "Coverage include was said to name only browser-schema.ts"
     },
