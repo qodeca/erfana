@@ -7,10 +7,11 @@
  * C-05, C-06, C-13, C-14, C-18, C-19, C-21, OD-05;
  * docs/designs/comments/comments-v2/window.html).
  *
- * ERFANA'S OWN WINDOW. In the HTML Preview it is modal over a still image of
- * the page – the page cannot see it, style it or type into it; in the
- * Markdown Preview it is non-modal and docked beside its target (C-18). The
- * frame is `CommentWindowShell`.
+ * ERFANA'S OWN WINDOW, and the one prompt and comment dialog (#530 slice 7,
+ * § Dialogs): centred and modal in every tab – in the HTML Preview over a
+ * still image of the page, which cannot see it, style it or type into it. The
+ * frame is `CommentWindowShell`; the head – the action's title, the stepper
+ * and the context box – is `CommentWindowHead`.
  *
  * Its three views, in the one window (no stacked dialog, nothing lost):
  *
@@ -20,7 +21,7 @@
  *    Settings, then pre-filled – R-019), or when main says a name is needed.
  *    A thread write waits on it and then goes by itself (`useIdentityGate`).
  * 2. **New comment** – {@link NewCommentView}.
- * 3. **Comment(s) on {label}** / **Damaged comment** – {@link ThreadsView},
+ * 3. **Comment thread** (also a damaged comment) – {@link ThreadsView},
  *    with the stepper (‹ 3 of 12 ›, Alt+F9 / Alt+Shift+F9, Resolve and next –
  *    C-13) and what happened to the file while it was open (`useThreadSession`:
  *    updated, removed, all done – C-14, W-03, W-04, W-11).
@@ -47,7 +48,6 @@
  * @module HtmlPreviewPanel/comments/CommentWindow
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { renderIcon } from '../../utils/iconRegistry'
 import type {
   CommentSaveRequest,
   CommentSaveResult,
@@ -57,7 +57,7 @@ import type { CommentIdentitySettings } from '../../../../shared/ipc/global-sett
 import { ErrorCode } from '../../../../shared/errors'
 import type { AnchorSelection } from '../../../../shared/comments/anchorSel'
 import type { CommentListState } from '../../stores/usePreviewCommentStore'
-import { COPY, IDENTITY_COPY, type SaveFailureCopy } from './commentCopy'
+import { COPY, type SaveFailureCopy } from './commentCopy'
 import { useCommentWords } from './commentWords'
 import { visibleString } from './commentFormat'
 import { CommentStepsContext, replyDraftKey, useLiveText, type CommentSteps } from './commentLive'
@@ -68,19 +68,19 @@ import {
   trackCommentWrite,
   writeKeyOf
 } from './commentPendingWrites'
-import { VisibleText } from './CommentParts'
-import type { Box } from './commentPlacement'
 import type { IdentityFormData } from './commentSchemas'
-import { CommentStepper, MoreActions, stepKeyOf } from './CommentStepper'
+import { CommentStepper, stepKeyOf } from './CommentStepper'
 import { useDrawerFilter } from './commentDrawerFilter'
 import { useWindowStepTarget } from './commentStepKeys'
 import { useWindowDismiss } from './commentWindowDismiss'
 import { WINDOW_COPY, editWordsNotice, unsavedElsewhereText, windowRefusal } from './commentWindowCopy'
-import { headingOf, newCommentAction } from './commentWindowHeading'
+import { headingOf } from './commentWindowHeading'
 import { stepPosition, withResolved } from './commentWindowStates'
-import type { CommentWindowRequest } from './commentWindowTypes'
+import type { CommentWindowPage, CommentWindowRequest } from './commentWindowTypes'
 import { CommentWindowShell } from './CommentWindowShell'
-import { useDock, type WindowDock } from './commentWindowDock'
+import { CommentWindowHead } from './CommentWindowHead'
+import type { ContextPicture } from '../Dialog/ContextBox'
+import { BlockPicture } from './overlay/blockPicture'
 import { IdentityStep } from './IdentityStep'
 import { NewCommentView } from './NewCommentView'
 import { ThreadsView, ThreadsWaiting } from './ThreadsView'
@@ -91,6 +91,17 @@ import { useWindowPause } from './useWindowPause'
 import './CommentWindow.css'
 import { TEST_IDS } from '../../constants/testids'
 
+/**
+ * The context box's picture: the host's own (the browser's capture crop), else
+ * a copy of the rendered target where the preview draws it (Markdown), else
+ * the Select menu's thumbnail (HTML), else none.
+ */
+function pictureOf(element: HTMLElement | null, request: CommentWindowRequest, own: ContextPicture | null | undefined): ContextPicture | null {
+  if (own !== undefined && own !== null) return own
+  if (element !== null) return { kind: 'node', node: <BlockPicture source={element} /> }
+  return request.thumbnail === undefined ? null : { kind: 'image', src: request.thumbnail }
+}
+
 /** Props for {@link CommentWindow}. */
 export interface CommentWindowProps {
   readonly request: CommentWindowRequest
@@ -99,8 +110,6 @@ export interface CommentWindowProps {
   readonly identity: CommentIdentitySettings | null
   /** Thread keys main reported as not rendered right now. */
   readonly notVisible: readonly string[]
-  /** The page area's box: the window stays inside it. */
-  readonly getArea: () => Box | null
   /** Injected clock (R-016); `new Date()` by default. */
   readonly now?: () => Date
   readonly locale?: string
@@ -109,10 +118,6 @@ export interface CommentWindowProps {
    * `returnFocus` is `false` ("Go to tab" moves focus to the editor itself).
    */
   readonly onClose: (returnFocus?: boolean) => void
-  /** "New comment" in an icon's thread view: switch to a new comment on that target. */
-  readonly onNewComment?: (request: Extract<CommentWindowRequest, { kind: 'new' }>) => void
-  /** What "New comment" does for the thread shown, `null` when the host can't find its target (I-4, owner decision 2026-11-01). */
-  readonly newOnThread?: (threadKey: string) => (() => void) | null
   readonly onSaveIdentity: (identity: IdentityFormData) => Promise<boolean>
   /** Write; with a new comment, `sel` carries the chosen words (024-FR-004) – a preview that offers none ignores it. */
   readonly onSave: (request: CommentSaveRequest, sel?: AnchorSelection) => Promise<CommentSaveResult>
@@ -128,19 +133,16 @@ export interface CommentWindowProps {
   readonly pausedText?: string | null
   /** The way to unsaved edits when "Go to tab" is not it (Markdown: this panel's own editor view). */
   readonly onGoToUnsaved?: () => void
-  /**
-   * Modal over a still page (the HTML Preview), or docked and non-modal (the
-   * Markdown Preview, C-18). Defaults by the preview's words.
-   */
-  readonly modal?: boolean
-  /** What a docked window follows and hands F6 to (C-18); `anchor` takes the thread shown, `null` for a new comment. */
-  readonly dock?: WindowDock
+  /** A renderer-drawn preview's page: the target the context box pictures, and where focus goes home on close. */
+  readonly page?: CommentWindowPage
   /** A step reached this thread (C-13): show its target. */
   readonly onReveal?: (threadKey: string) => void
   /** "Comment on the whole {parent}" after a render-check refusal (W-07): open the window on the parent. */
   readonly onRetarget?: (request: Extract<CommentWindowRequest, { kind: 'new' }>) => void
   /** The panel's drawer `id`: the stepper steps within that drawer's current filter (C-13); Open when absent or shut. */
   readonly drawerId?: string
+  /** The host's own picture of the target – the browser's crop of its capture (#530 slice 13) – for the context box. */
+  readonly picture?: ContextPicture | null
 }
 
 /**
@@ -153,7 +155,7 @@ export interface CommentWindowProps {
  * ```tsx
  * {request && (
  *   <CommentWindow request={request} list={list} identity={identity} notVisible={[]}
- *     getArea={readArea} onClose={close} onSave={commentGateway.save} … />
+ *     onClose={close} onSave={commentGateway.save} … />
  * )}
  * ```
  */
@@ -192,10 +194,8 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
   const waiting = request.kind === 'threads' && session.waiting
   // Before any memoized callback: the compiler takes these calls as possible changes to `selection`.
   const words = useCommentWords()
-  const modal = props.modal ?? words.preview === 'html'
   const pause = useWindowPause(selection?.file.filePath ?? null, visibleString(selection?.file.displayPath ?? ''), props.pausedText ?? null, firstFocusRef, () => props.onClose(false), props.onGoToUnsaved)
   const heading = headingOf(request, selection, words)
-  const newComment = pause.text !== null ? null : newCommentAction(request, selection, session.stepped, props.onNewComment, props.newOnThread)
   const notVisible = useMemo(() => new Set(props.notVisible), [props.notVisible])
   const shownThread = selection?.threads[0]
 
@@ -329,7 +329,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
   useEffect(() => {
     if (stepped > 0) firstFocusRef.current?.focus()
   }, [stepped, firstFocusRef])
-  // W-11: Close takes focus once every comment is resolved.
+  // W-11: Cancel takes focus once every comment is resolved (T6 says so as a toast).
   useEffect(() => {
     if (session.allDone) leadRef.current?.focus()
   }, [session.allDone])
@@ -352,7 +352,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
     [session.step, request.panelId, selection, run, stepTo]
   )
   const { step } = session
-  // C-13: Alt+F9 / Alt+Shift+F9 from the preview step this window too (not modal) – only a threads view, and only when it stepped.
+  // C-13: a step key the host still receives (Alt+F9 / Alt+Shift+F9) steps this window too – only a threads view, and only when it stepped.
   const stepFromPreview = useCallback(
     (key: 'next' | 'previous') => {
       const target = (key === 'next' ? step?.next : step?.previous) ?? null
@@ -371,25 +371,18 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
     else stepTo(target)
   }
 
-  const dock = useDock(props.dock, request.kind === 'threads' ? (shownThread?.threadKey ?? null) : null, shownThread ?? (request.kind === 'new' ? request.target : ''), shownThread?.line ?? (request.kind === 'new' ? request.target.line : 1), words.noun)
-  const moreActions = [
-    ...(newComment !== null ? [{ label: COPY.newComment, action: newComment, testId: TEST_IDS.COMMENT_NEW_ON_ELEMENT }] : []),
-    { label: COPY.openInSource, action: () => props.onOpenInSource(selection?.file.filePath ?? '', shownThread?.line ?? 1), testId: TEST_IDS.COMMENT_OPEN_IN_SOURCE }
-  ]
+  const pageTarget = props.page?.target?.(request.kind === 'threads' ? (shownThread?.threadKey ?? null) : null) ?? null
+  const count = request.kind === 'threads' && selection !== null ? selection.threads.reduce((n, thread) => n + thread.messages.length, 0) : null
 
   return (
     <CommentWindowShell
-      modal={modal}
       titleId={titleId}
       describedBy={view === 'identity' ? noticeId : undefined}
       initialFocusRef={firstFocusRef}
       focusKey={`${view}:${waiting}`}
       onDismiss={dismiss}
       windowRef={windowRef}
-      getArea={props.getArea}
-      point={request.point}
-      placeKey={`${view}:${stepped}`}
-      dock={modal ? undefined : dock}
+      home={props.page?.home}
       onKeyDown={onKeyDown}
       view={view}
     >
@@ -401,35 +394,17 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
         <p className="erf-comment-sr" aria-live="polite" data-testid={TEST_IDS.COMMENT_WINDOW_POLITE}>
           {politeText}
         </p>
-        <div className="erf-comment-window__head">
-          <div className="erf-comment-window__heading">
-            <h2 className="erf-comment-window__title" id={titleId} tabIndex={-1} ref={titleRef} data-testid={TEST_IDS.COMMENT_WINDOW_TITLE}>
-              {view === 'identity' ? IDENTITY_COPY.title : <VisibleText text={heading.title} />}
-            </h2>
-            {heading.context !== null && (
-              <p className="erf-comment-window__context" data-target={heading.target}>
-                {/* The label and the path come from the page: tokens, not controls (M9). */}
-                <bdi dir="ltr">
-                  <VisibleText text={heading.context} />
-                </bdi>
-              </p>
-            )}
-            {heading.note !== null && view !== 'identity' && (
-              <p className="erf-comment-note">
-                <VisibleText text={heading.note} />
-              </p>
-            )}
-          </div>
-          {view === 'threads' && step !== null && (
-            <>
-              <CommentStepper step={step} onStep={stepTo} />
-              <MoreActions items={moreActions} />
-            </>
-          )}
-          <button type="button" className="erf-comment-icon-btn" aria-label={COPY.close} onClick={() => props.onClose()} data-testid={TEST_IDS.COMMENT_WINDOW_CLOSE}>
-            {renderIcon('x', { size: 16, 'aria-hidden': true })}
-          </button>
-        </div>
+        <CommentWindowHead
+          kind={request.kind}
+          identityStep={view === 'identity'}
+          titleId={titleId}
+          titleRef={titleRef}
+          heading={heading}
+          picture={pictureOf(pageTarget, request, props.picture)}
+          count={count}
+          stepper={view === 'threads' && step !== null ? <CommentStepper step={step} onStep={stepTo} /> : undefined}
+          onClose={() => props.onClose()}
+        />
         {view === 'identity' && (
           <IdentityStep
             noticeId={noticeId}
@@ -481,7 +456,6 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
             onCopy={props.onCopyRaw}
             onOpenInSource={line => props.onOpenInSource(selection.file.filePath, line)}
             onClose={() => props.onClose()}
-            onNewComment={newComment ?? undefined}
             pausedText={pause.text}
             unsaved={pause.unsaved}
             session={session}

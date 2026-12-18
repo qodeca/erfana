@@ -16,9 +16,10 @@ import {
   REVEAL_FLASH_MS,
   TOKEN_ATTRIBUTE
 } from './constants'
+import { PICK_TAB_HOLD_MS } from './modeTab'
 import { MODE_TAB_TEXT } from './overlayView'
 import { DEFAULT_THEME } from './state'
-import { byId, createHarness, drawnText, microtasks, mount, token, userMove, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, drawnText, microtasks, mount, token, userKey, userMove, type Harness } from './__test-helpers__/harness'
 
 const T = TOKEN_ATTRIBUTE
 const PAGE = [
@@ -63,8 +64,8 @@ describe('pins (J-005)', () => {
   it('draws one pin per element, outside comment mode too', () => {
     h.state({ showIcons: true, icons: [icon('a', 2), icon('b', 3, { count: 4 })] })
     expect(pins().map(p => p.dataset.name)).toEqual([
-      '1 comment on Section · “One”. Open.',
-      '4 comments on Section · “Two”. Open.'
+      '1 comment on Section “One”. Open.',
+      '4 comments on Section “Two”. Open.'
     ])
     expect(h.host()).not.toBeNull()
   })
@@ -113,7 +114,7 @@ describe('visibility reports (J-006)', () => {
     await microtasks()
     await vi.advanceTimersByTimeAsync(ANCHOR_CHECK_MIN_MS + RENDER_FALLBACK_MS)
     expect(reports().at(-1)).toEqual({ visible: ['two'], hidden: ['one'] })
-    expect(pins().map(p => p.dataset.name)).toEqual(['1 comment on Section · “Two”. Open.'])
+    expect(pins().map(p => p.dataset.name)).toEqual(['1 comment on Section “Two”. Open.'])
   })
 
   it('J-006 a 0×0 element is not visible now, though checkVisibility passes it', () => {
@@ -217,6 +218,30 @@ describe('mode, reveal, restore', () => {
     expect(h.root()?.querySelector('.erf-hpc-frame')?.classList.contains('erf-hpc-hidden')).toBe(true)
     expect(h.sent(COMMENT_PICK_CHANNEL)).toEqual([])
     await microtasks()
+  })
+
+  it('#530 N1 a pick paints without the mode tab, and the tab comes back by itself when nothing covers the page (main refused the pick)', async () => {
+    vi.useFakeTimers()
+    h.state({ mode: true })
+    const tab = (): Element | null | undefined => h.root()?.querySelector('.erf-hpc-tab')
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(false)
+    // #530: Enter selects the outlined element, Enter again opens its menu – the pick.
+    userMove(10, 10)
+    userKey({ key: 'Enter' })
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(false)
+    userKey({ key: 'Enter' })
+    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).map(p => p.kind)).toEqual(['menu'])
+    // The pick's own paint – the frame main captures its still from – holds no tab.
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(true)
+    // Just before the hold runs out the tab is still away.
+    h.clock.now += PICK_TAB_HOLD_MS - 1
+    await vi.advanceTimersByTimeAsync(PICK_TAB_HOLD_MS - 1)
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(true)
+    // The page never went hidden: the hold runs out and the tab is drawn again with no input and no explicit render.
+    h.clock.now += 1 + RENDER_FALLBACK_MS
+    await vi.advanceTimersByTimeAsync(1 + RENDER_FALLBACK_MS)
+    expect(tab()?.classList.contains('erf-hpc-hidden')).toBe(false)
+    expect(drawnText(tab())).toMatch(/^Select mode · /)
   })
 
   it('reveals a pin’s element: scrolls it to the centre and highlights it for 1.5 s', async () => {
@@ -369,7 +394,7 @@ describe('a classic scrollbar (§19 Rev 4 "pins at the right edge")', () => {
     expect(without).toEqual(['422px', '174px'])
   })
 
-  it('clips the outline and clamps the label to the visible width too', () => {
+  it('clips the outline to the visible width, with no label of its own to clamp (#530)', () => {
     const visible = withScrollbar(120)
     // An element at the right edge, reaching under the scrollbar.
     h.doubles.setBox(byId('list'), { left: visible - 19, top: 320, width: 34, height: 60 })
@@ -378,10 +403,9 @@ describe('a classic scrollbar (§19 Rev 4 "pins at the right edge")', () => {
     h.controller.renderNow()
     const root = h.root() as ShadowRoot
     const outline = root.querySelector('.erf-hpc-outline') as HTMLElement
-    const label = root.querySelector('.erf-hpc-label') as HTMLElement
     expect(outline.classList.contains('erf-hpc-hidden')).toBe(false)
     expect(px(outline.style.left) + px(outline.style.width)).toBe(visible)
-    expect(px(label.style.left)).toBe(visible - 120)
+    expect(root.querySelector('[class*="erf-hpc-label"]')).toBeNull()
   })
 })
 

@@ -75,13 +75,6 @@ function collapsedWords(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-/** Where a window opened on `el` is anchored: its top-right corner, else the area's upper middle. */
-export function pointOf(el: HTMLElement | null, area: HTMLElement | null): { x: number; y: number } {
-  const box = el?.getBoundingClientRect() ?? area?.getBoundingClientRect()
-  if (box === undefined) return { x: 0, y: 0 }
-  return el ? { x: box.right, y: box.top } : { x: box.left + box.width / 2, y: box.top + box.height / 3 }
-}
-
 /** The preview's viewport as a pick records it: size, pixel ratio and scroll. */
 export function viewOf(el: HTMLElement | null): { w: number; h: number; dpr: number; x: number; y: number } {
   return {

@@ -724,6 +724,26 @@ describe('useDocumentImportStore', () => {
       expect(useDocumentImportStore.getState()).toMatchObject({ toolCheckOutcome: 'failed', isCheckingTools: false })
     })
 
+    it('answers with the outcome of the call it ran, and null for a call it ignored (#530 toasts)', async () => {
+      mockToolStatus.mockResolvedValueOnce(status('found'))
+      await expect(useDocumentImportStore.getState().loadToolStatus(false)).resolves.toBe('idle')
+      mockToolStatus.mockResolvedValueOnce(status('missing'))
+      await expect(useDocumentImportStore.getState().loadToolStatus(true)).resolves.toBe('checked')
+      mockToolStatus.mockResolvedValueOnce(status('missing', true))
+      await expect(useDocumentImportStore.getState().loadToolStatus(true)).resolves.toBe('throttled')
+      mockToolStatus.mockResolvedValueOnce({ success: false, error: 'Request refused' })
+      await expect(useDocumentImportStore.getState().loadToolStatus(true)).resolves.toBe('failed')
+      mockToolStatus.mockRejectedValueOnce(new Error('ipc gone'))
+      await expect(useDocumentImportStore.getState().loadToolStatus(true)).resolves.toBe('failed')
+
+      let release: (v: unknown) => void = () => {}
+      mockToolStatus.mockReturnValueOnce(new Promise((resolve) => { release = resolve }))
+      const first = useDocumentImportStore.getState().loadToolStatus(true)
+      await expect(useDocumentImportStore.getState().loadToolStatus(true)).resolves.toBeNull()
+      release(status('found'))
+      await expect(first).resolves.toBe('checked')
+    })
+
     it('marks the status known when the startup dependenciesReady event arrives', () => {
       let captured: ((e: unknown) => void) | null = null
       mockOnDependenciesReady.mockImplementation((cb: (e: unknown) => void) => {

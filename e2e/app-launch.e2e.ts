@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import * as path from 'path'
@@ -22,7 +23,7 @@ test.describe('Erfana App Launch', () => {
       })
 
       // Get the first window
-      const window = await electronApp.firstWindow()
+      const window = await appWindow(electronApp)
 
       // Wait for app to be ready
       await window.waitForLoadState('domcontentloaded')
@@ -59,7 +60,7 @@ test.describe('Erfana App Launch', () => {
         }
       })
 
-      const window = await electronApp.firstWindow()
+      const window = await appWindow(electronApp)
       await window.waitForLoadState('domcontentloaded')
 
       // Get all testids

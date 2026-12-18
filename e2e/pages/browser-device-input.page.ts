@@ -225,7 +225,7 @@ export async function pickAndExplain(flow: PickFlow, page: BrowserPagePage, proj
   return explainFromPanel(flow, projectRoot)
 }
 
-/** In pick mode (turned on when it is off), move over `selector` until the highlight label matches `label`, confirm with Enter, and wait for the panel. */
+/** In pick mode (turned on when it is off), move over `selector` until the highlight label matches `label`, select it with Enter, open the Select menu with Enter again, and wait for the menu. */
 export async function confirmPick(flow: PickFlow, page: BrowserPagePage, selector: string, label: RegExp): Promise<void> {
   if (!(await flow.state()).active) {
     await flow.pickKey()
@@ -239,14 +239,15 @@ export async function confirmPick(flow: PickFlow, page: BrowserPagePage, selecto
       return flow.highlightLabel()
     }, { timeout: PICK_WAIT_MS, message: `the highlight on ${selector}` })
     .toMatch(label)
-  await flow.key('Return')
+  // Owner decisions 2026-12-16: Enter selects the outlined element (its "…" bubble shows), and Enter again on it opens the menu.
+  await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
   await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
 }
 
 /** Send Explain from the open Select menu; the new context file once it is written and the menu has gone (Select mode stays on, plan D24). */
 export async function explainFromPanel(flow: PickFlow, projectRoot: string): Promise<SentCapture> {
   const before = await contextFiles(projectRoot)
-  await flow.action('Explain').click()
+  await flow.chooseAction('Explain')
   await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
   const capture = await newCapture(projectRoot, before)
   await expect(flow.actions).toHaveCount(0)

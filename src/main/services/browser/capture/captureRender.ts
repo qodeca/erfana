@@ -16,6 +16,9 @@
  *   viewport, without the outline (025-FR-034).
  */
 import { captureFileNames } from '../../../../shared/browser/captureFiles'
+import { cutAtCodeUnits } from '../../../../shared/browser/textCut'
+import { BROWSER_MAX_PX, BROWSER_TEXT_MAX_CHARS, BROWSER_URL_MAX_CHARS } from '../../../../shared/ipc/browser-tab-base-schema'
+import { CAPTURE_WHERE_MAX_SELECTORS, type CaptureWhere } from '../../../../shared/ipc/browser-tab-schema'
 import {
   renderContextFile,
   type CaptureDevice,
@@ -58,6 +61,8 @@ export interface CaptureMoment {
   readonly url: string
   readonly title: string
   readonly logs: LogSnapshot
+  /** The page text selected when the pick was for a selection (#530 "Click and selection"); page-written. */
+  readonly selectedText?: string
 }
 
 /** The element being sent: its facts, its hints, and its box at the pick. */
@@ -126,6 +131,7 @@ function untrusted(moment: CaptureMoment, element: CaptureElement): UntrustedCon
   return {
     url: moment.url,
     title: moment.title,
+    ...(moment.selectedText === undefined ? {} : { selectedText: moment.selectedText }),
     selectorChain: facts.selectors,
     frameChain: facts.frameOrigins,
     outerHtml: facts.outerHtml,
@@ -165,6 +171,37 @@ export function screenshotBitmap(moment: CaptureMoment, element: CaptureElement,
     drawCrosshair(shot, { x: point.x * dpr, y: point.y * dpr }, outline)
   }
   return shot
+}
+
+/** Longest string "where to look" carries; the IPC schema's text cap. */
+const WHERE_TEXT_MAX = BROWSER_TEXT_MAX_CHARS
+/** Longest URL "where to look" carries. */
+const WHERE_URL_MAX = BROWSER_URL_MAX_CHARS
+
+const clampPx = (n: number): number => Math.round(Math.min(BROWSER_MAX_PX, Math.max(-BROWSER_MAX_PX, Number.isFinite(n) ? n : 0)))
+
+/**
+ * Where the picked element is, for the prompt itself (UAT): the page address and title, the element's tag and
+ * selector chain, the selected text, and its box in the screenshot – the box the outline is drawn on. Every
+ * string is page-derived and cut to the IPC caps; the renderer fences it as untrusted.
+ */
+export function captureWhere(moment: CaptureMoment, element: CaptureElement): CaptureWhere {
+  const picked = element.snapshotBox ?? element.facts.boxInView
+  const box = picked === null ? null : inImage(moment, picked)
+  const note = box === null ? null : visibilityNote(box, { x: 0, y: 0, ...moment.viewport })
+  const source = element.hints.resolvedSource
+  const cut = (text: string): string => cutAtCodeUnits(text, WHERE_TEXT_MAX)
+  return {
+    url: cutAtCodeUnits(moment.url, WHERE_URL_MAX),
+    title: cut(moment.title),
+    tag: cut(element.tag.toLowerCase()),
+    selectors: element.facts.selectors.slice(-CAPTURE_WHERE_MAX_SELECTORS).map(cut),
+    selectedText: moment.selectedText === undefined ? null : cut(moment.selectedText),
+    box: box === null ? null : { x: clampPx(box.x), y: clampPx(box.y), width: clampPx(box.width), height: clampPx(box.height) },
+    viewport: { width: clampPx(moment.viewport.width), height: clampPx(moment.viewport.height) },
+    outlined: box !== null && note !== 'offScreen' && note !== 'zeroSize',
+    source: source === undefined ? null : cut(source.line === undefined ? source.path : `${source.path}:${Math.trunc(source.line)}`)
+  }
 }
 
 /** The element crop; around the pick point when the element shows nowhere. */

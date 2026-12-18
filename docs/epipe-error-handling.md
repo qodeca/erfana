@@ -39,7 +39,7 @@ at console.log (node:internal/console/constructor:378:26)
 ```typescript
 function safeConsoleWrite(method: ConsoleMethod, ...args: unknown[]): void {
   try {
-    console[method](...args)
+    originalConsole[method](...args)
   } catch (error) {
     const code = (error as { code?: unknown }).code
     if (code === 'EPIPE') {
@@ -63,7 +63,7 @@ import { installSafeConsole } from './utils/safeConsole'
 installSafeConsole()
 ```
 
-> **Known gap (found 2026-10-25).** `installSafeConsole()` replaces `console.log` (and `error`, `warn`, `info`, `debug`) with wrappers that call `console[method]` – which by then is the wrapper itself. Each call recurses until the stack overflows, the overflow is caught, and nothing is printed: in the main process, console output after installation is silently dropped rather than EPIPE-guarded. Running the module on its own under Node 24 reproduces it (`console.log` after `installSafeConsole()` prints nothing). It does not affect the log files, which `LoggingService` writes through electron-log's file transport. The fix belongs in `src/main/utils/safeConsole.ts` (keep the original methods and call those).
+> **Fixed 2026-12-18 (was a known gap since 2026-10-25).** `installSafeConsole()` replaces `console.log` (and `error`, `warn`, `info`, `debug`) with wrappers. The wrappers used to call `console[method]` – by then the wrapper itself – so every main-process console call recursed until the stack overflowed and printed nothing; a nearly exhausted stack could also break an unrelated Playwright `app.evaluate`. They now write through `originalConsole`, the methods captured once at module load, and a second install still gives one layer (`src/main/utils/safeConsole.test.ts`). The log files were never affected: `LoggingService` writes them through electron-log's file transport.
 
 ### 2. TerminalService PTY protection
 

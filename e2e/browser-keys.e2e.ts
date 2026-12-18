@@ -32,6 +32,8 @@ const IS_MAC = process.platform === 'darwin'
 /** Ctrl/Cmd: Cmd on macOS, Ctrl elsewhere. */
 const MOD: Modifier = IS_MAC ? 'meta' : 'control'
 const WAIT_MS = 15_000
+/** An app tooltip's words with the shortcut as its <kbd> chip – "Reload ⌘R", no brackets (#530 QG-9 D-b). */
+const SHORTCUT_TIP = (words: string, key: string): RegExp => new RegExp(`${words} (⌘|Ctrl\\+)${key}`)
 
 /** One event the window received on `forwardedKey` or `pick`. */
 interface WindowEvent {
@@ -242,8 +244,11 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     await expect.poll(() => forwardedActions(browserTabs.window, page.tabId), { timeout: WAIT_MS }).toEqual(['find'])
     expect((await routing()).pick).toBe(true)
 
-    // Enter confirms the outlined field: its capture is taken and the Select menu opens.
+    // Up selected the field (owner decision 2026-12-17: the first arrow selects; Alt+Down found nothing inside it), so
+    // Enter opens the Select menu for it and its capture is taken; Shift+F10, the menu key, would open it as well and
+    // is ignored once the menu is up – either way one capture, of the field.
     await page.key('Enter')
+    await page.key('F10', ['shift'])
     await expect.poll(async () => (await routing()).surface, { timeout: WAIT_MS }).toBe('menu')
     const captured = (await pickEvents()).find((e) => e.kind === 'captured')
     expect(captured?.captureId).toEqual(expect.any(String))
@@ -259,6 +264,9 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     )
     await expect.poll(routing, { timeout: WAIT_MS }).toMatchObject({ pick: true, surface: 'none' })
 
+    // The field stays selected after the menu closed: Esc clears the selection, and the next Esc ends Select mode
+    // (owner decisions 2026-12-16). Neither reaches the page (checked by the sentinel below).
+    await page.key('Escape')
     await page.key('Escape')
     await expect
       .poll(async () => (await pickEvents()).filter((e) => e.kind === 'mode').map((e) => e.on), {
@@ -270,7 +278,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await pageKeydowns(page)).toEqual(['x KeyX'])
   })
 
-  test('025-AC-062 with focus from outside the tab, the first click in pick mode only focuses the page; the second picks', async ({
+  test('025-AC-062 with focus from outside the tab, the first click in pick mode only focuses the page; the second selects, and the menu key then picks', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -289,8 +297,15 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     const afterFirst = await input<{ focus: string; capturing: boolean }>('routingState')
     expect(afterFirst).toMatchObject({ focus: 'page', capturing: false })
 
+    // Owner decisions 2026-12-16: the second click selects the button – no capture yet – and Shift+F10, the menu key,
+    // opens the Select menu for it: the capture starts. Main selects asynchronously, so the key is pressed again until
+    // it lands after the selection; a repeat while capturing is ignored.
     await page.clickSelector('#target-button')
-    await expect.poll(() => input<{ capturing: boolean }>('routingState').then((s) => s.capturing), { timeout: WAIT_MS }).toBe(true)
+    expect((await input<{ capturing: boolean }>('routingState')).capturing).toBe(false)
+    await expect(async () => {
+      if (!(await input<{ capturing: boolean }>('routingState')).capturing) await page.key('F10', ['shift'])
+      await expect.poll(() => input<{ capturing: boolean }>('routingState').then((s) => s.capturing), { timeout: 2_000 }).toBe(true)
+    }).toPass({ timeout: WAIT_MS })
     // Pick blocking: neither click reached the page.
     expect(await page.eval<number>(`window.__fixture.count('pointerdown') + window.__fixture.count('mousedown') + window.__fixture.count('click')`)).toBe(0)
   })
@@ -403,14 +418,14 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
 const LOG_KEYS = `addEventListener('keydown', (e) => window.__fixture.record('keydown', e.key), true); window.__fixture.clear(); 0`
 
 test.describe('built-in browser key routing in the tab (renderer and main)', () => {
-  test('025-AC-061 F6 and Shift+F6 from the page land on the status bar, the address bar, the strip row and the toolbar; with a strip prompt and the find row open F6 cycles every zone both ways; the page logs none', async ({
+  test('025-AC-061 F6 and Shift+F6 from the page land on the address bar, the strip row and the toolbar\'s current stop; with a strip prompt and the find row open F6 cycles every zone both ways; the page logs none', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
     testProject
   }) => {
     const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
-    const { panel, pick } = send
+    const { panel } = send
     await panel.load(browserServers.sites.static.url('/popups.html'))
     await panel.waitForState({ loading: false })
     const page = await panel.page()
@@ -429,19 +444,20 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     await focusPage()
     await page.key('F6')
     await expect(panel.addressBar).toBeFocused()
-    // Shift+F6 with page focus and no strip row: the toolbar's last control (the width preset; no target chooser, #509).
+    // Shift+F6 with page focus and no strip row: the toolbar's current stop (#530) – with no history the first
+    // control, Back: aria-disabled, not disabled, so it keeps focus and its tooltip says why (QG-9 D-d).
+    const stop = panel.tool('Back')
     await focusPage()
     await page.key('F6', ['shift'])
-    await expect(pick.lastControl).toBeFocused()
+    await expect(stop).toBeFocused()
 
-    // A strip prompt: Shift+F6 from the page lands on its last control. Pop-up blocked also puts its button in the
-    // status bar, the stop after the page (#508 D14).
+    // A strip prompt: Shift+F6 from the page lands on its last control. Nothing in the toolbar points at it (#530:
+    // the status bar and its pop-up button are gone).
     await page.eval('window.__fixture.openMany(6)')
     const row = panel.stripRow('popupBlocked')
     await expect(row).toBeVisible({ timeout: WAIT_MS })
     const rowButtons = row.getByRole('button')
-    const statusPopup = pick.status.getByRole('button', { name: 'Pop-up blocked – go to the pop-up row' })
-    await expect(statusPopup).toBeVisible({ timeout: WAIT_MS })
+    await expect(panel.root.getByRole('button', { name: 'Pop-up blocked – go to the pop-up row' })).toHaveCount(0)
     await focusPage()
     await page.key('F6', ['shift'])
     await expect(rowButtons.last()).toBeFocused()
@@ -452,7 +468,7 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     await expect(panel.findField).toBeFocused()
     await panel.addressBar.focus()
     const findControls = panel.findRow.locator('button:not([disabled]), input:not([disabled])')
-    // The toolbar is one zone (#508): from the address bar F6 goes on to the strip, not the pick row.
+    // The toolbar is one zone (#508): from the address bar F6 goes on to the strip, not the second row.
     const forward = [rowButtons.first(), findControls.first()]
     for (const expected of forward) {
       await keyboard.press('F6')
@@ -460,23 +476,21 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     }
     await keyboard.press('F6')
     await expect.poll(() => send.routingFocus(), { timeout: WAIT_MS }).toBe('page')
-    // From the page: the status bar's button, then round to the address bar.
+    // From the page – the last zone now that there is no status bar – round to the address bar.
     await page.key('F6')
-    await expect(statusPopup).toBeFocused()
-    await keyboard.press('F6')
     await expect(panel.addressBar).toBeFocused()
 
-    // Back: the status bar, the page, then each zone's last control, then the toolbar's last control.
-    await keyboard.press('Shift+F6')
-    await expect(statusPopup).toBeFocused()
+    // Back: round to the page, then each zone's last control, then the toolbar's current stop, then the page again.
     await keyboard.press('Shift+F6')
     await expect.poll(() => send.routingFocus(), { timeout: WAIT_MS }).toBe('page')
     await page.key('F6', ['shift'])
     await expect(findControls.last()).toBeFocused()
-    for (const expected of [rowButtons.last(), pick.lastControl, statusPopup]) {
+    for (const expected of [rowButtons.last(), stop]) {
       await keyboard.press('Shift+F6')
       await expect(expected).toBeFocused()
     }
+    await keyboard.press('Shift+F6')
+    await expect.poll(() => send.routingFocus(), { timeout: WAIT_MS }).toBe('page')
 
     expect(await page.eval<string[]>(`window.__fixture.log.filter(e => e.type === 'keydown').map(e => e.detail)`)).toEqual([])
   })
@@ -490,12 +504,12 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
     const { panel, pick } = send
     await send.load(browserServers.sites.static.url('/events.html'))
-    // Shift+F6 from the page must land on the pick row: no host strip row ("No keyring" on Linux) in between.
+    // Shift+F6 from the page must land on the toolbar: no host strip row ("No keyring" on Linux) in between.
     await panel.dismissHostRows()
     const page = await panel.page()
     const keyboard = windowWithTestProject.keyboard
-    // One bubble, drawn inside the pick row's band for both toolbar rows (design R2-H5).
-    const tooltip = pick.row.getByTestId(BROWSER_TEST_IDS.TOOLBAR_TOOLTIP)
+    // One app tooltip for both toolbar rows, drawn in the window's portal (#530 slice 2, slice 10).
+    const tooltip = windowWithTestProject.getByRole('tooltip')
     /**
      * Give the page keyboard focus. Only when it lacks it: with pick mode on and focus already in the page (the
      * second Esc of `twoPressEsc` put it there) a click is a pick (025-FR-048), which would open the menu.
@@ -524,17 +538,27 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
       expect(await pressed()).toBe(wantPressed)
     }
 
-    // Reload, reached by the toolbar's arrow keys (#508 roving tabindex): Shift+F6 from the page to the width
-    // preset, then Home – Back and Forward are disabled with no history, so they are skipped.
+    // Back, the toolbar's stop with no history (#508 roving tabindex): aria-disabled, so it keeps focus (QG-9 D-d).
+    // Shift+F6 from the page lands on it (#530) with the keyboard look, so its tooltip – the reason – shows at once;
+    // Home keeps it there; → → reaches Reload with its shortcut chip.
     await focusPage()
     await page.key('F6', ['shift'])
-    await expect(pick.lastControl).toBeFocused()
+    const back = panel.tool('Back')
+    await expect(back).toBeFocused()
+    await expect(back).toHaveAttribute('aria-disabled', 'true')
+    await expect(tooltip).toContainText('Back – no earlier page')
     await keyboard.press('Home')
+    await expect(back).toBeFocused()
+    await expect(tooltip).toContainText('Back – no earlier page')
     const reload = panel.tool('Reload')
-    await expect(tooltip).toContainText('Reload (')
+    await keyboard.press('ArrowRight')
+    await keyboard.press('ArrowRight')
+    await expect(reload).toBeFocused()
+    await expect(tooltip).toContainText(SHORTCUT_TIP('Reload', 'R'))
     await twoPressEsc(reload, 'false')
 
-    // Select mode with it off, then on: ← from the width preset.
+    // Select mode with it off, then on. Off: walked to by the arrow keys, back from the row's end; that moves the
+    // toolbar's one stop onto it, so on, Shift+F6 from the page lands straight on it (#530).
     for (const on of [false, true]) {
       await focusPage()
       if (on) {
@@ -542,22 +566,38 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
         await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'true')
       }
       await page.key('F6', ['shift'])
-      await expect(pick.lastControl).toBeFocused()
-      await keyboard.press('ArrowLeft')
-      await expect(tooltip).toContainText('Select mode (')
+      if (!on) {
+        await expect(reload).toBeFocused()
+        await keyboard.press('End')
+        await expect(pick.lastControl).toBeFocused()
+        for (let presses = 0; presses < 12 && !(await pick.pickButton.evaluate((el) => el === document.activeElement)); presses++) {
+          await keyboard.press('ArrowLeft')
+        }
+      }
+      await expect(pick.pickButton).toBeFocused()
+      if (on) {
+        // The stop is the control the Esc above left, still the renderer's active element while the page had focus,
+        // so landing there again is no new focus and its tooltip stays dismissed (Tooltip card). → then ← re-enters it.
+        await keyboard.press('ArrowRight')
+        await keyboard.press('ArrowLeft')
+        await expect(pick.pickButton).toBeFocused()
+      }
+      await expect(tooltip).toContainText(SHORTCUT_TIP('Select mode', 'E'))
       await twoPressEsc(pick.pickButton, String(on))
     }
 
-    // The pick row's last control, the width preset, by Shift+F6 from the page: the same two presses.
+    // The toolbar's last control, Zoom in pinned at the second row's end, by End from the stop: the same press.
     await focusPage()
     await page.key('F6', ['shift'])
-    await expect(tooltip).toContainText(/^Page width: /)
+    await expect(pick.pickButton).toBeFocused()
+    await keyboard.press('End')
+    await expect(tooltip).toContainText('Zoom in')
     await twoPressEsc(pick.lastControl, 'true')
 
     // Hover only, page focus, pick mode on: the page's Esc ends pick mode and the tooltip goes in the same press.
     await focusPage()
     await pick.pickButton.hover()
-    await expect(tooltip).toContainText('Select mode (', { timeout: WAIT_MS })
+    await expect(tooltip).toContainText(SHORTCUT_TIP('Select mode', 'E'), { timeout: WAIT_MS })
     await page.key('Escape')
     await expect(pick.pickButton).toHaveAttribute('aria-pressed', 'false')
     await expect(tooltip).toHaveCount(0)
@@ -585,8 +625,8 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     expect(await toolbar.evaluate((el) => [...el.querySelectorAll<HTMLElement>('button, input')].filter((c) => c.tabIndex === 0).length)).toBe(1)
     await expect(panel.addressBar).toHaveAttribute('tabindex', '-1')
     // The tab's controls in Tab order from the focused address bar, ending at the last one before the page. The
-    // address bar sits after the toolbar's one stop (Reload), so with nothing tabbable after it – no strip row, an
-    // empty status bar – it is itself the last control Tab leaves from.
+    // address bar sits after the toolbar's one stop (Reload), so with nothing tabbable after it – no strip row, and
+    // no status bar since #530 – it is itself the last control Tab leaves from.
     const lastControl = await panel.root.evaluate((root) => {
       const page = root.querySelector('[data-testid="browser-page-placeholder"]')
       const tabbable = [...root.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]')].filter(

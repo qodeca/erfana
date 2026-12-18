@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+
+/*
+ * Select mode's violet label in the browser tab (#530 "The violet label"): the
+ * previews' one label (CommentOverlayLayer.css `.erf-comment-host__tab`) – UI
+ * font, violet-active fill, top centre – in a row directly above the page
+ * area, because the page's native view paints over anything drawn on it.
+ */
+.erf-brw-select-label-row {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.erf-brw-select-label {
+  --erf-select-label-gutter: var(--space-8);
+  max-inline-size: calc(100% - var(--erf-select-label-gutter));
+  padding: var(--space-1) var(--space-4);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background-color: var(--color-brand-violet-active);
+  color: var(--color-bg-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* No label in this place (a dialog is open): the row keeps its height, so the page does not move. */
+.erf-brw-select-label--none {
+  visibility: hidden;
+}
+
+@media (forced-colors: active) {
+  .erf-brw-select-label {
+    border: var(--border-width) solid CanvasText;
+  }
+}
+
+/*
+ * The label drawn over the page by main (#530 D14, slice 12): the row stays
+ * only to fit the words at the page area's width – no height, nothing drawn –
+ * so the page keeps its full height and never moves.
+ */
+.erf-brw-select-label-row--over {
+  block-size: 0;
+  visibility: hidden;
+}

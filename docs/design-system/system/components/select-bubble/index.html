@@ -1,0 +1,159 @@
+<!-- @card group="Components" name="Select bubble" subtitle="The “…” button on a selected element – it opens the Select menu, the element itself only selects" status="proposed" reviewed="never" answers="Open the Select menu from a selected element; Place a button outside an element's corner" -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select bubble – Erfana design system</title>
+<link rel="stylesheet" href="../../../tokens.css">
+<link rel="stylesheet" href="../../../ds.css">
+<style>
+  /* Card-private drawing only. A stage is a page area; .sb-target is a selected element with the
+     Select mode outline; .sb-bubble is the button, placed with tokens as actionBubble.ts places it. */
+  .sb-stage { /* mockup: app scale */ position: relative; block-size: calc(var(--space-24) * 6);
+              background: var(--color-bg-primary); overflow: hidden; }
+  .sb-target { position: absolute; inline-size: calc(var(--space-24) * 4); block-size: calc(var(--space-24) * 1.5);
+               background: var(--color-brand-violet-muted);
+               outline: var(--border-width-thick) solid var(--color-brand-violet-active); }
+  .sb-target--middle { inset-block-start: calc(var(--space-24) * 2.5); inset-inline-start: calc(var(--space-24) * 2); }
+  .sb-target--top { inset-block-start: var(--space-2); inset-inline-start: calc(var(--space-24) * 2); }
+  .sb-target--right { inset-block-start: calc(var(--space-24) * 2.5); inset-inline-end: var(--space-2); }
+  .sb-target--fill { inset: var(--space-2); inline-size: auto; block-size: auto; }
+  .sb-bubble { position: absolute; display: flex; align-items: center; justify-content: center;
+               inline-size: var(--btn-height-sm); block-size: var(--btn-height-sm);
+               color: var(--color-brand-black); background-color: var(--color-brand-violet-active); }
+  .sb-bubble svg { inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm); }
+  .sb-bubble--hover { background-color: var(--color-brand-violet); cursor: pointer; }
+  .sb-bubble--focus { outline: var(--border-width-thick) solid var(--color-border-focus); outline-offset: var(--space-1); }
+  /* Diagonally outside the top-right corner of the middle target: the default. */
+  .sb-at-top-right { inset-block-start: calc(var(--space-24) * 2.5 - var(--space-2) - var(--btn-height-sm));
+                     inset-inline-start: calc(var(--space-24) * 6 + var(--space-2)); }
+  /* The top target has no room above: the bubble takes the bottom-right corner. */
+  .sb-at-bottom-right { inset-block-start: calc(var(--space-2) + var(--space-24) * 1.5 + var(--space-2));
+                        inset-inline-start: calc(var(--space-24) * 6 + var(--space-2)); }
+  /* The right target has no room on its right: the bubble takes the top-left corner. */
+  .sb-at-top-left { inset-block-start: calc(var(--space-24) * 2.5 - var(--space-2) - var(--btn-height-sm));
+                    inset-inline-end: calc(var(--space-2) + var(--space-24) * 4 + var(--space-2)); }
+  /* A target that fills the view: inside its visible top-right corner. */
+  .sb-at-inside { inset-block-start: calc(var(--space-2) * 2); inset-inline-end: calc(var(--space-2) * 2); }
+  /* The find bar, floating over the page's top-right corner. */
+  .sb-find { /* mockup: app scale */ position: absolute; inset-block-start: 0; inset-inline-end: 0;
+             inline-size: calc(var(--space-24) * 8); block-size: var(--input-height-sm);
+             background: var(--color-bg-secondary); border: var(--border-width) solid var(--color-border-subtle); }
+  .sb-target--under-find { inset-block-start: var(--input-height-sm); inset-inline-end: var(--space-24); }
+  .sb-at-clear-of-find { inset-block-start: calc(var(--input-height-sm) + var(--space-24) * 1.5 + var(--space-2));
+                         inset-inline-end: calc(var(--space-24) - var(--space-2) - var(--btn-height-sm)); }
+  /* Selected words: the bubble just after the end of their last line. */
+  .sb-words { /* mockup: app scale */ position: absolute; inset-block-start: calc(var(--space-24) * 2.5); inset-inline-start: var(--space-12);
+              max-inline-size: calc(var(--space-24) * 9); color: var(--color-text-primary); font-size: var(--text-sm);
+              line-height: var(--leading-normal); }
+  .sb-words mark { color: inherit; background: var(--color-brand-violet-muted); }
+  .sb-inline { position: relative; display: inline-flex; vertical-align: middle; margin-inline-start: var(--space-2); }
+</style>
+</head>
+<body>
+<nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../../index.html#components">Components</a> <span aria-hidden="true">/</span> <span aria-current="page">Select bubble</span></nav>
+<main>
+<h1>Select bubble</h1>
+<p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
+<p class="ds-lede" id="decision">
+  In Select mode a click selects an element; <strong>the “…” bubble opens the Select menu</strong>. The bubble is a
+  real button named “Actions”, with the app tooltip “Actions” and a pointer cursor, a
+  <code data-token="--btn-height-sm">24px</code> square target that sits just <strong>outside the selected element's
+  top-right corner</strong>, <code data-token="--space-2">4px</code> off its outline. Where that corner has no room it
+  moves to the next corner, and it never covers the find bar or an open menu. The same rule in the built-in browser,
+  the Markdown preview and the HTML preview (owner decision, 2026-12-17, #530 D4).
+</p>
+
+<div class="ds-note">
+  <strong>Why a bubble.</strong> When a click opened the menu at once, every click in Select mode was a commitment,
+  and a right-click did the same thing as a left click. Splitting “which element” from “what to do with it” lets the
+  user look at the selection first, keeps the selection after a send so the next action is one click, and gives the
+  menu one fixed place to open from: just below the bubble. A right-click in Select mode does nothing.
+</div>
+
+<h2 id="states">Every state</h2>
+<p class="ds-muted">Static pictures of a page area at app scale, one state each. The violet line and fill are the
+Select mode outline (<a href="../../foundations/focus.html#exceptions">Focus card</a> Exceptions).</p>
+<div class="ds-frames">
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--middle"></div>
+    <span class="sb-bubble sb-at-top-right"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Resting</strong> – ink (<code>--color-brand-black</code>) on <code>--color-brand-violet-active</code>,
+      diagonally outside the top-right corner. Ink on the fill:
+      <span data-contrast="--color-brand-black on --color-brand-violet-active" data-min="3" data-result="pass">5.54:1 · pass</span>.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--middle"></div>
+    <span class="sb-bubble sb-bubble--hover sb-at-top-right"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Hover</strong> – the fill lightens to <code>--color-brand-violet</code>, the cursor is a pointer, and
+      the app tooltip says “Actions”. Ink on the hover fill:
+      <span data-contrast="--color-brand-black on --color-brand-violet" data-min="3" data-result="pass">8.39:1 · pass</span>.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--middle"></div>
+    <span class="sb-bubble sb-bubble--focus sb-at-top-right"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Keyboard focus</strong> – the one ring, outward, if a host ever puts the bubble in the Tab order.
+      Today it is out of the Tab order (<code>tabindex="-1"</code>): the keyboard route is <kbd>Enter</kbd> on the selected
+      element, which does what a click on the bubble does.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--middle"></div>
+    <span class="sb-bubble sb-at-top-right"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Pressed</strong> – the Select menu opens just below the bubble, at its left edge; the outline and
+      the bubble stay drawn under the open menu (the menu itself is the <a href="../menu/index.html">Menu</a> card).</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--top"></div>
+    <span class="sb-bubble sb-at-bottom-right"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Near the top edge</strong> – no room above, so the bubble takes the bottom-right corner. The order
+      tried is top-right, bottom-right, top-left, bottom-left.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--right"></div>
+    <span class="sb-bubble sb-at-top-left"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Near the right edge</strong> – no room on the right, so the bubble takes the top-left corner. It is
+      always fully inside the view.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-target sb-target--fill"></div>
+    <span class="sb-bubble sb-at-inside"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>An element that fills the view</strong> – no corner outside fits, so the bubble sits inside the
+      visible part's top-right corner.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><div class="sb-find"></div><div class="sb-target sb-target--under-find"></div>
+    <span class="sb-bubble sb-at-clear-of-find"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
+    <figcaption><strong>Under the find bar</strong> – the top corners would sit under the floating find bar, so the bubble
+      takes the next spot that keeps clear of it. The same holds for an open menu.</figcaption></figure>
+  <figure class="ds-frame"><div class="sb-stage" aria-hidden="true"><p class="sb-words">The plan is billed <mark>per seat, every month</mark><span class="sb-bubble sb-inline"><svg data-icon="ellipsis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span> and can be cancelled at any time.</p></div>
+    <figcaption><strong>Selected words</strong> – the bubble sits just after the end of their last line, centred on it; with
+      no room there, below the line's end.</figcaption></figure>
+</div>
+
+<h2 id="rules">The rules</h2>
+<table>
+  <thead><tr><th>Rule</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>A real <code>&lt;button type="button"&gt;</code> with the accessible name “Actions”, <code>aria-haspopup="menu"</code>, the app tooltip “Actions” and a pointer cursor</td><td>It opens a menu, so it says so; the name and tooltip are one word, the same in every tab (<code>ACTION_BUBBLE_LABEL</code>).</td></tr>
+    <tr><td>A <code data-token="--btn-height-sm">24px</code> square target with the lucide <code>ellipsis</code> icon at <code data-token="--icon-size-sm">16px</code></td><td>WCAG 2.2 SC 2.5.8 asks for a 24 × 24 target; it is the comment pin's own size.</td></tr>
+    <tr><td>Outside the element, never on it: diagonally outside a corner, <code data-token="--space-2">4px</code> off the outline</td><td>It must not cover the outline's corner or the element the user is looking at.</td></tr>
+    <tr><td>Moves away from an edge, the find bar and an open menu; always fully inside the view</td><td>A clipped or covered button cannot be pressed.</td></tr>
+    <tr><td>A press does not move keyboard focus or clear selected words</td><td>The menu is about what is selected, so the selection must survive the press.</td></tr>
+    <tr><td>The selection – and its bubble – stays after a send, until another click (one inside the selected element selects the element clicked), an arrow key, <kbd>Esc</kbd>, a navigation or the end of Select mode. Hover moves only the outline</td><td>Repeated actions on one element are common: the next one is one click (#530 D4).</td></tr>
+    <tr><td>In forced colours the bubble takes <code>Highlight</code> and <code>HighlightText</code> (the Markdown preview ships this in <code>CommentOverlayLayer.css</code>)</td><td>The violet fill is removed in a contrast theme.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="keyboard">The keyboard contract</h2>
+<table class="ds-keys"><thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead><tbody>
+  <tr><td>An arrow key</td><td>With nothing selected, selects the outlined element; then moves the selection – the outline and the bubble together – to the parent, the first child or a sibling. The element left behind loses its bubble (#530 D8)</td><td>The page or content</td></tr>
+  <tr><td><kbd>Enter</kbd> on an outlined element that is not selected</td><td>Selects it: the outline stays and the bubble appears</td><td>The page or content</td></tr>
+  <tr><td><kbd>Enter</kbd> on the selected element</td><td>Opens the Select menu in one press, as a click on the bubble does – also right after an arrow</td><td>The menu's first item</td></tr>
+  <tr><td><kbd>Shift+F10</kbd>, <kbd>Menu</kbd></td><td>Opens the Select menu for the outlined element, which becomes the selected one</td><td>The menu's first item</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Closes the menu; then takes the selection and its bubble away; then leaves Select mode</td><td>The page or content</td></tr>
+</tbody></table>
+<p class="ds-muted">Held by <code>BrowserTabPick.select.test.ts</code> (a click selects, a right-click does nothing, the bubble
+opens the menu, Enter then Enter, the Esc order) and <code>actionBubble.test.ts</code> (where the bubble goes). Shipping
+code: <code>src/shared/comments/overlayCore/actionBubble.ts</code> (placement, shared by all three tabs),
+<code>CommentOverlayLayer.tsx</code> and <code>CommentOverlayLayer.css</code> (Markdown preview),
+<code>pickBubble.ts</code> and <code>pickSelected.ts</code> (browser).</p>
+
+<section id="exceptions">
+<h2>Exceptions</h2>
+<p class="ds-muted">The browser's bubble is drawn by main, not as a DOM button, so it has no accessible name and no
+tooltip of its own yet; its keyboard route is <kbd>Enter</kbd> on the selected element. Where Erfana cannot draw the
+bubble (Wayland), a click opens the Select menu at once, as before. How the browser draws the selected mark – inside
+the page or outside it – is not decided (#530 D5).</p>
+</section>
+</main>
+</body>
+</html>

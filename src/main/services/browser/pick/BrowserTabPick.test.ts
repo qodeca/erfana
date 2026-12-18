@@ -7,15 +7,16 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 import { DEFAULT_CURSOR_CSS } from './pickModeSwitch'
 import { CAPTURE_READS_DEADLINE_MS, FREEZE_DRAIN_MS, STILL_MAX_EDGE_PX } from './BrowserTabPick'
 import { pickHarness, settle, type PickHarness } from './__test-helpers__/pickHarness'
-import { CHAIN_REST_MS } from './pickHover'
 import { PICK_CHAIN, PICK_FOCUSED, PICK_STYLES } from '../cdp/cdpPickFunctions'
 import { OUTER_HTML_CUT } from '../cdp/cdpPinned'
 import { SOURCE_HINTS_BUDGET_MS } from '../capture/sourceHints'
 import { logger } from '../../LoggingService'
 import { PAINT_WAIT_CAP_MS, PAINT_WAIT_SCRIPT, PAINT_WAIT_WORLD_ID } from './pickPainted'
+import { CLICK_GUARD_SCRIPT, CLICK_UNGUARD_SCRIPT, SELECTION_CLEAR_WORLD_ID } from './pickSelection'
 import { OutlineBand } from './pickBand'
 import { SCROLL_SETTLE_MS } from './pickHighlight'
 import { PickFreeze } from './pickFreeze'
+import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 
 /** Pick mode on, the pointer over the label, its highlight shown. */
 async function hovering(h: PickHarness, x = 35, y = 30): Promise<void> {
@@ -55,6 +56,15 @@ describe('BrowserTabPick', () => {
       expect(h.pick.isActive).toBe(false)
       expect(h.page.cdp.disabled).toBe(1)
       expect(h.contents.removedCss).toEqual(['css-1'])
+    })
+
+    it('guards the page against the click that ends a drag while Select mode is on, and lifts it as the mode ends (#530)', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      expect(h.contents.scripts).toEqual([{ worldId: SELECTION_CLEAR_WORLD_ID, code: CLICK_GUARD_SCRIPT }])
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      expect(h.contents.scripts.at(-1)).toEqual({ worldId: SELECTION_CLEAR_WORLD_ID, code: CLICK_UNGUARD_SCRIPT })
     })
 
     it('turns focus emulation on for a frame that attaches while pick mode is on', async () => {
@@ -192,12 +202,130 @@ describe('BrowserTabPick', () => {
     })
   })
 
+  describe('Left and Right before a confirm (#530 "Keys")', () => {
+    beforeEach(() => {
+      h.page.add({ id: 7, tag: 'p', parent: 3, attrs: { id: 'note' }, box: [20, 60, 100, 30] })
+      h.page.add({ id: 8, tag: 'p', parent: 3, attrs: { id: 'empty' }, box: [20, 95, 0, 0] })
+    })
+
+    it('outlines the next and previous drawn sibling of the outlined element, said by key; the ends are noted', async () => {
+      await hovering(h)
+      // After Up the outline is the button: Right moves along its level, not the hovered span's.
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      h.pick.refine('next')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^p#note /)
+      expect(h.events.at(-1)).toMatchObject({ kind: 'highlight', byKey: true, label: expect.stringMatching(/^p#note /) })
+      // An element with no box is stepped over: the level ends here.
+      h.pick.refine('next')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'lastSibling' })
+      h.pick.refine('previous')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      h.pick.refine('previous')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'firstSibling' })
+      // Up walks from the element Left and Right reached.
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+    })
+
+    it('the first Left or Right with nothing outlined outlines the start target only (plan D29)', async () => {
+      h.page.focusedId = 4
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.pick.refine('next')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      h.pick.refine('next')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^p#note /)
+    })
+
+    it('a sibling read that fails says the element is gone', async () => {
+      await hovering(h)
+      h.page.broken.add(5)
+      h.pick.refine('next')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'elementGone' })
+    })
+  })
+
+  describe('click and selection (#530, plan T23)', () => {
+    const selected = { text: 'Save', rects: [{ x: 20, y: 20, w: 60, h: 12 }] }
+
+    it('reads the selection; a click on it is a confirm for it – the capture and its summary carry the text', async () => {
+      await hovering(h)
+      h.page.selection = selected
+      await h.pick.selection.read()
+      expect(h.pick.selection.text).toBe('Save')
+      expect(h.pick.selection.at({ x: 25, y: 22 })).toBe('on')
+      expect(h.pick.selection.at({ x: 200, y: 200 })).toBe('off')
+      // The router held the press; at the release it arms the selection and dispatches the click.
+      h.contents.mouse('mouseDown', 25, 22)
+      await settle()
+      h.pick.selection.arm()
+      h.routing.dispatch({ type: 'pageClick', now: h.clock.now(), doubleClickMs: 500 })
+      h.contents.mouse('mouseUp', 30, 22)
+      await settle()
+      expect(h.pick.capture?.entry.name.id).toBe('save')
+      // The press point, not the release's.
+      expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
+      expect(h.pick.capture?.moment.selectedText).toBe('Save')
+      expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ summary: { selection: 'Save' } })
+      expect(h.pick.selection.takeArmed()).toBeNull()
+    })
+
+    it('a confirm that was not armed carries no selection', async () => {
+      h.page.selection = selected
+      await h.pick.selection.read()
+      await confirmed(h)
+      expect(h.pick.capture?.moment.selectedText).toBeUndefined()
+      expect(h.events.find((e) => e.kind === 'captured')).not.toMatchObject({ summary: { selection: expect.anything() } })
+    })
+
+    it('a click off it clears the page selection in its own isolated world, never through a pinned read', async () => {
+      h.page.selection = selected
+      await h.pick.selection.read()
+      h.pick.selection.clear()
+      expect(h.pick.selection.at({ x: 25, y: 22 })).toBe('none')
+      expect(h.contents.scripts.at(-1)).toEqual({ worldId: 993, code: 'void (getSelection() && getSelection().removeAllRanges())' })
+    })
+
+    it('forgets the selection when Select mode ends and on a navigation; nothing selected reads as none', async () => {
+      await hovering(h)
+      h.page.selection = selected
+      await h.pick.selection.read()
+      h.routing.dispatch({ type: 'pickEsc' })
+      await settle()
+      expect(h.pick.selection.text).toBeNull()
+      h.page.selection = null
+      await h.pick.selection.read()
+      expect(h.pick.selection.at({ x: 25, y: 22 })).toBe('none')
+    })
+
+    it('reads the selection again after a wheel scroll moved its lines', async () => {
+      await hovering(h)
+      h.page.selection = selected
+      await h.pick.selection.read()
+      h.page.selection = { text: 'Save', rects: [{ x: 20, y: 120, w: 60, h: 12 }] }
+      h.contents.mouse('mouseWheel', 25, 22)
+      await settle()
+      expect(h.pick.selection.at({ x: 25, y: 125 })).toBe('on')
+    })
+  })
+
   describe('Up and Down before a confirm (025-FR-027)', () => {
-    it('walks the hovered chain and notes the ends', async () => {
+    it('Up walks to the parent and Down to the first child; the ends are noted', async () => {
       await hovering(h)
       h.pick.refine('child')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'backAtStart' })
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'noChild' })
+      expect(h.pick.highlight.record?.label).toMatch(/^span#label /)
       h.pick.refine('parent')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
@@ -210,6 +338,49 @@ describe('BrowserTabPick', () => {
       h.pick.refine('child')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^body /)
+    })
+
+    // Owner decision 2026-12-17: Down keeps no way back – it is always the first drawn child.
+    it('Down is always the first child, never the element Up came from', async () => {
+      h.page.add({ id: 7, tag: 'p', parent: 3, attrs: { id: 'note' }, box: [20, 60, 100, 30] })
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.contents.mouse('mouseMove', 25, 65) // p#note, the second child of div#outer
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^p#note /)
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+      h.pick.refine('child')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
+      expect(h.events.at(-1)).toMatchObject({ kind: 'highlight', byKey: true })
+      expect(h.events.some((e) => e.kind === 'note' && e.note === 'backAtStart')).toBe(false)
+    })
+
+    it('Up from a frame\'s root element goes to the <iframe> that holds the frame', async () => {
+      h.routing.dispatch({ type: 'pickButton' })
+      await settle()
+      h.contents.mouse('mouseMove', 415, 115) // button#inner, in the cross-site frame
+      await settle()
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.node).toEqual({ sessionKey: 'S1', backendNodeId: 101, frameId: 'F1' })
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^iframe#cross /)
+      // Down does not go into a frame's document.
+      h.pick.refine('child')
+      await settle()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'noChild' })
+    })
+
+    it('two quick Ups climb two levels: a key waits for the one before it', async () => {
+      await hovering(h)
+      h.pick.refine('parent')
+      h.pick.refine('parent')
+      await settle()
+      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
     })
 
     it('Up with nothing outlined outlines the focused element; the next Up walks from it (plan D29)', async () => {
@@ -255,9 +426,10 @@ describe('BrowserTabPick', () => {
       h.pick.refine('child')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
+      // The next Down walks from it, to its first child.
       h.pick.refine('child')
       await settle()
-      expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'backAtStart' })
+      expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
     })
 
     it('the first element in view falls back to the centre when the corner holds only body or html', async () => {
@@ -309,41 +481,23 @@ describe('BrowserTabPick', () => {
       expect(h.events.at(-1)).toMatchObject({ kind: 'note', note: 'elementGone' })
     })
 
-    it('reads the chain only once the pointer rests on an element, never for one it only crossed', async () => {
+    it('an Up reads the parent alone: the whole chain is read only at a confirm, and resting on an element reads nothing', async () => {
       const chainReads = (): number =>
         h.page.cdp.calls('Runtime.callFunctionOn').filter((c) => (c.params as { functionDeclaration?: string }).functionDeclaration === PICK_CHAIN.source).length
       await hovering(h)
-      expect(chainReads()).toBe(0)
-      h.clock.advance(CHAIN_REST_MS - 1)
-      h.contents.mouse('mouseMove', 100, 45) // onto the button before the label's rest ended
+      const sent = h.page.cdp.sent.length
+      h.clock.advance(1000)
       await settle()
-      h.clock.advance(CHAIN_REST_MS - 1)
-      await settle()
-      expect(chainReads()).toBe(0)
-      h.clock.advance(1)
-      await settle()
-      expect(chainReads()).toBe(1)
-      // Up then walks the chain already read.
-      h.pick.refine('parent')
-      await settle()
-      expect(chainReads()).toBe(1)
-      expect(h.pick.highlight.record?.label).toMatch(/^div#outer /)
-    })
-
-    it('reads the chain at the first Up when the pointer has not rested yet, and drops the rest timer', async () => {
-      await hovering(h)
+      expect(h.page.cdp.sent.length).toBe(sent)
       h.pick.refine('parent')
       await settle()
       expect(h.pick.highlight.record?.label).toMatch(/^button#save /)
-      const sent = h.page.cdp.sent.length
-      h.clock.advance(CHAIN_REST_MS)
-      await settle()
-      expect(h.page.cdp.sent.length).toBe(sent)
+      expect(chainReads()).toBe(0)
     })
 
-    it('keeps the new element outlined when the pointer moves on while the first Up reads the chain', async () => {
+    it('keeps the new element outlined when the pointer moves on while an Up reads the parent', async () => {
       await hovering(h)
-      // The chain read takes several round trips; the move to the frame's element lands before it ends.
+      // The read takes several round trips; the move to the frame's element lands before it ends.
       h.pick.refine('parent')
       h.contents.mouse('mouseMove', 415, 115)
       await settle()
@@ -353,9 +507,7 @@ describe('BrowserTabPick', () => {
 
     it('outlines the new element again when the pointer moves on while an Up draws its outline', async () => {
       await hovering(h)
-      h.clock.advance(CHAIN_REST_MS)
-      await settle()
-      // The chain is read: the Up goes straight to drawing, and the move lands (and is outlined) while it does.
+      // The move lands (and is outlined) while the Up draws the parent's outline.
       const highlight = h.pick.highlight
       const show = highlight.show.bind(highlight)
       vi.spyOn(highlight, 'show').mockImplementationOnce(async (node) => {
@@ -402,7 +554,10 @@ describe('BrowserTabPick', () => {
       }
       await confirmed(h)
       expect(atWait).toEqual({ hidden: true, captures: 0 })
-      expect(h.contents.scripts).toEqual([{ worldId: PAINT_WAIT_WORLD_ID, code: PAINT_WAIT_SCRIPT }])
+      expect(h.contents.scripts).toEqual([
+        { worldId: SELECTION_CLEAR_WORLD_ID, code: CLICK_GUARD_SCRIPT },
+        { worldId: PAINT_WAIT_WORLD_ID, code: PAINT_WAIT_SCRIPT }
+      ])
       expect(h.contents.captures).toBe(1)
     })
 
@@ -451,6 +606,63 @@ describe('BrowserTabPick', () => {
       zoomed.contents.zoom = 1.25
       await confirmed(zoomed)
       expect(zoomed.pick.capture?.moment.viewport?.width).toBeCloseTo(768 / 1.25, 6)
+    })
+
+    it('#530 slice 13: decides Add comment\'s target before the capture is announced – the top document\'s anchor steps, read before the freeze – and holds it with the capture (QG SEC-8)', async () => {
+      const seen: Array<{ frozen: boolean; input: unknown }> = []
+      const t = pickHarness({
+        projectRoot: '/project',
+        commentTarget: async (input) => {
+          seen.push({ frozen: t.pick.isFrozen, input })
+          return { state: 'unavailable', url: input.url }
+        }
+      })
+      await confirmed(t, true)
+      expect(seen).toHaveLength(1)
+      expect(seen[0].frozen).toBe(false)
+      expect(seen[0].input).toMatchObject({
+        url: t.contents.getURL(),
+        shownUrl: t.contents.getURL(),
+        projectRoot: '/project',
+        steps: [
+          { tag: 'html', nth: 1, id: '', classes: [] },
+          { tag: 'body', nth: 1, id: '', classes: [] },
+          { tag: 'div', nth: 1, id: 'outer', classes: [] },
+          { tag: 'button', nth: 1, id: 'save', classes: [] },
+          { tag: 'span', nth: 1, id: 'label', classes: [] }
+        ]
+      })
+      const captured = t.events.find((e) => e.kind === 'captured')
+      expect(captured?.kind === 'captured' ? captured.summary.comment : null).toEqual({ state: 'unavailable' })
+    })
+
+    it('#530 QG-7 S4: keys the target on the document address, not getURL(); no document address, no comment item', async () => {
+      const inputs: Array<{ url: string; shownUrl: string }> = []
+      const t = pickHarness({
+        projectRoot: '/project',
+        documentUrl: () => 'http://127.0.0.1:4100/tok/page.html',
+        commentTarget: async (input) => (inputs.push(input), null)
+      })
+      await confirmed(t, true)
+      expect(inputs).toEqual([expect.objectContaining({ url: 'http://127.0.0.1:4100/tok/page.html', shownUrl: t.contents.getURL() })])
+
+      const asked = vi.fn(async () => null)
+      const none = pickHarness({ projectRoot: '/project', documentUrl: () => null, commentTarget: asked })
+      await confirmed(none, true)
+      expect(asked).not.toHaveBeenCalled()
+    })
+
+    it('#530 slice 13: no comment item without the dep; an element inside a frame gets no anchor steps (main frame only, QG SEC-7)', async () => {
+      await confirmed(h)
+      const captured = h.events.find((e) => e.kind === 'captured')
+      expect(captured?.kind === 'captured' ? captured.summary : {}).not.toHaveProperty('comment')
+
+      const inputs: unknown[] = []
+      const t = pickHarness({ commentTarget: async (input) => (inputs.push(input), null) })
+      await hovering(t, 420, 115)
+      t.routing.dispatch({ type: 'enter', now: t.clock.now() })
+      await settle()
+      expect(inputs).toEqual([expect.objectContaining({ steps: null })])
     })
 
     it('#499 records the device and the page’s own pixel ratio, read with the capture before the freeze', async () => {
@@ -576,6 +788,16 @@ describe('BrowserTabPick', () => {
       expect(h.pick.capture?.entry.name.id).toBe('save')
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 25, y: 22 })
       // A pointer confirm opens the Select menu at the press point (plan D12).
+      expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 25, y: 22 } })
+    })
+
+    it('a press and its release in one task (sendInputEvent) still open the menu at the press point (#530 Fix A)', async () => {
+      await hovering(h)
+      // No await between them: the press's expiry is still queued when the release dispatches its confirm.
+      h.contents.mouse('mouseDown', 25, 22)
+      h.routing.dispatch({ type: 'pageClick', now: h.clock.now(), doubleClickMs: 500 })
+      h.contents.mouse('mouseUp', 25, 22)
+      await settle()
       expect(h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: { x: 25, y: 22 } })
     })
 
@@ -986,20 +1208,22 @@ describe('BrowserTabPick', () => {
       return () => enters
     }
 
-    it('Enter after a send with no move seeds the start target (plan D29): no seed asked again and again', async () => {
+    it('Enter after a send with no move confirms the element still under the pointer (#530): no seed asked again and again', async () => {
       h.page.focusedId = 4
       const id = await confirmed(h)
       expect(h.pick.close(id, 'sent')).toBe(true)
       await settle()
-      // The send leaves nothing outlined, for the routing and for the hover alike.
+      // The send leaves nothing outlined for the routing; the hover keeps the pointer's element (#530).
       expect(h.state().highlighted).toBe(false)
       const enters = countEnters(h)
+      // A deliberate Enter, after the double-press interval in which a stray one is dropped (#530).
+      h.clock.advance(DEFAULT_DOUBLE_CLICK_MS)
       h.routing.dispatch({ type: 'enter', now: h.clock.now() })
       await settle()
       expect(enters()).toBeLessThanOrEqual(2)
       const captures = h.events.filter((e) => e.kind === 'captured')
       expect(captures).toHaveLength(2)
-      expect(captures[1]).toMatchObject({ summary: { name: 'button#save' } })
+      expect(captures[1]).toMatchObject({ summary: { name: 'span#label' } })
       expect(h.state().surface).toBe('menu')
     })
 
@@ -1197,7 +1421,7 @@ describe('BrowserTabPick', () => {
       const id = await confirmed(h)
       expect(h.pick.close('other', 'esc')).toBe(false)
       expect(h.pick.close(id, 'sent')).toBe(true)
-      expect(h.routing.dispatched.at(-1)).toEqual({ type: 'sent' })
+      expect(h.routing.dispatched.at(-1)).toEqual({ type: 'sent', now: h.clock.now(), doubleClickMs: 500 })
       expect(h.pick.capture).toBeNull()
     })
 
@@ -1298,6 +1522,16 @@ describe('BrowserTabPick', () => {
       expect(h.page.cdp.disabled).toBe(h.page.cdp.enabled)
     })
 
+    it('turns pick mode back off, its click guard lifted, when the routing refuses the pick and pick mode was off (#530)', async () => {
+      h.routing.dispatch({ type: 'pageLoaded', loaded: false })
+      await h.pick.pickAt({ x: 25, y: 22 })
+      await settle()
+      expect(h.state().pick).toBe(false)
+      expect(h.pick.isActive).toBe(false)
+      expect(h.pick.capture).toBeNull()
+      expect(h.contents.scripts.filter((s) => s.worldId === SELECTION_CLEAR_WORLD_ID).map((s) => s.code)).toEqual([CLICK_GUARD_SCRIPT, CLICK_UNGUARD_SCRIPT])
+    })
+
     it('does nothing over nothing, on a detached session, or after dispose', async () => {
       await h.pick.pickAt({ x: 5000, y: 5000 })
       h.page.cdp.attached = false
@@ -1358,11 +1592,32 @@ describe('BrowserTabPick', () => {
       expect(log.indexOf('hide')).toBeLessThan(log.indexOf('paint wait'))
     })
 
-    it('a wheel hides the band, which comes back at the element once the wheel is still', async () => {
+    it('a wheel ends the hover outline at once; it comes back only when the pointer really moves (owner UAT 2026-12-16)', async () => {
       const { h, surface } = withBand()
       await hovering(h)
       h.contents.mouse('mouseWheel', 35, 30)
       expect(surface.hide).toHaveBeenCalledTimes(1)
+      await settle()
+      expect(h.pick.highlight.record).toBeNull()
+      expect(h.events.at(-1)).toMatchObject({ kind: 'highlight', label: null })
+      // The wheel is still, and the engine reports the pointer where it already was: nothing is outlined.
+      h.clock.advance(SCROLL_SETTLE_MS)
+      h.contents.mouse('mouseMove', 35, 30)
+      await settle()
+      expect(surface.draw).toHaveBeenCalledTimes(1)
+      h.contents.mouse('mouseMove', 36, 30)
+      await settle()
+      expect(surface.draw).toHaveBeenCalledTimes(2)
+    })
+
+    it('a real move while the page scrolls is hit-tested once the wheel is still', async () => {
+      const { h, surface } = withBand()
+      await hovering(h)
+      h.contents.mouse('mouseWheel', 35, 30)
+      h.contents.mouse('mouseMove', 36, 30)
+      h.contents.mouse('mouseWheel', 36, 30)
+      await settle()
+      expect(surface.draw).toHaveBeenCalledTimes(1)
       h.clock.advance(SCROLL_SETTLE_MS)
       await settle()
       expect(surface.draw).toHaveBeenCalledTimes(2)

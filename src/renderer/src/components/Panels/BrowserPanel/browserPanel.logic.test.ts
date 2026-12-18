@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import type { BrowserTabState } from '../../../stores/useBrowserTabStore'
 import {
   addressDisplay,
-  navGroupDescription,
   pathOf,
   refusedMessage,
   rowAddress,
@@ -153,17 +152,6 @@ describe('refusedMessage', () => {
     ['local-file', 'file:///x', "can't open this file"]
   ] as const)('%s for %s', (refused, input, text) => {
     expect(refusedMessage({ refused }, input)).toContain(text)
-  })
-})
-
-describe('navGroupDescription', () => {
-  it.each([
-    [false, false, 'No earlier or later page'],
-    [false, true, 'No earlier page'],
-    [true, false, 'No later page'],
-    [true, true, null]
-  ])('back %s forward %s → %s', (back, forward, text) => {
-    expect(navGroupDescription(back, forward)).toBe(text)
   })
 })
 

@@ -145,6 +145,8 @@ export interface ReactHints {
 export interface UntrustedContent {
   readonly url: string
   readonly title: string
+  /** The text the user selected on the page when the pick was for a selection (#530); absent otherwise. */
+  readonly selectedText?: string
   /** One selector per document or shadow root, top first (025-FR-033). */
   readonly selectorChain: readonly string[]
   /** Frame origins from the top page to the picked element's frame. */
@@ -200,12 +202,39 @@ function assertCapturePath(path: string): void {
   }
 }
 
-function assertResolvedSource(path: string): void {
+/** The resolved-source rule: a project-relative path with no empty, `.` or `..` part and no unsafe character. */
+function isResolvedSourceShape(path: string): boolean {
   const parts = path.split('/')
   const bad = path === '' || path.startsWith('/') || path.includes('\\') || /^[A-Za-z]:/.test(path)
-  if (bad || parts.some(p => p === '..' || p === '.' || p === '') || UNSAFE_PATH_CHARACTER.test(path)) {
-    throw new Error('resolved source must be a clean project-relative path')
-  }
+  return !bad && !parts.some(p => p === '..' || p === '.' || p === '') && !UNSAFE_PATH_CHARACTER.test(path)
+}
+
+function assertResolvedSource(path: string): void {
+  if (!isResolvedSourceShape(path)) throw new Error('resolved source must be a clean project-relative path')
+}
+
+/**
+ * What a path may not hold on an Erfana-written prompt line besides {@link UNSAFE_PATH_CHARACTER}: format
+ * characters (zero-width, bidi marks, the BOM, tag characters – Unicode Cf), private-use and lone surrogate
+ * code points, and the `<` `>` that could close or open a prompt's XML-style section.
+ */
+const UNSAFE_PROMPT_PATH_CHARACTER = /[<>\p{Cf}\p{Co}\p{Cs}]/u
+
+/**
+ * Whether a path Erfana knows (an open file, a path main resolved) is clean enough to print on an
+ * Erfana-written prompt line, outside any untrusted fence: not empty, and no control character (C0, C1),
+ * line or paragraph separator, bidi control, other format character, `<` or `>`.
+ */
+export function isCleanPromptPath(path: string): boolean {
+  return path !== '' && !UNSAFE_PATH_CHARACTER.test(path) && !UNSAFE_PROMPT_PATH_CHARACTER.test(path)
+}
+
+/**
+ * {@link isCleanPromptPath} plus the resolved-source rule of the context file: project-relative, forward
+ * slashes, no empty, `.` or `..` part.
+ */
+export function isCleanProjectRelativePath(path: string): boolean {
+  return isResolvedSourceShape(path) && isCleanPromptPath(path)
 }
 
 function deviceText(device: CaptureDevice): string {
@@ -289,6 +318,7 @@ function untrustedBody(page: UntrustedContent, html: string): string {
   const react = page.react
   const lines = [
     ...section('Page', [`URL: ${page.url}`, `Title: ${page.title}`]),
+    ...(page.selectedText === undefined ? [] : section('Selected text', [page.selectedText])),
     ...section('Selector chain', page.selectorChain),
     ...section('Frame chain', page.frameChain),
     ...(page.coveredBy === null ? [] : section('Covered by', [page.coveredBy])),

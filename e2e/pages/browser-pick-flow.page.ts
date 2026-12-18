@@ -13,9 +13,9 @@
  * - the menu's header (the element's label) and the dialog's field and
  *   buttons – there is no Parent, Child, path, ×, ← Actions or target
  *   chooser any more (#509);
- * - the status bar as the user reads it (its items, joined by " · "; #508),
- *   and a recorder that timestamps every change of it, so a note's duration
- *   is measured from when it showed to when it went – no timer decides;
+ * - Select mode's violet label as the user reads it (#530), and a recorder
+ *   that timestamps every change of it, so a note's duration is measured
+ *   from when it showed to when it went – no timer decides;
  * - raw input to the page (right button, double click, drag, auto-repeat);
  * - {@link AgentTerminal}: the app's terminal with the echo stand-in agent
  *   (`cat`; `node` on Windows) in front – a stub
@@ -39,6 +39,7 @@ import { mainHook, PICK_WAIT_MS, type Box, type HookPickState, type PickDriver }
 import { browserHook, testHook } from './browser-page.page'
 import { TerminalPage } from './terminal.page'
 import { ECHO_AGENT } from '../fixtures/browser/echoAgent'
+import { browserLabelForms, type BrowserLabelInput } from '../../src/renderer/src/components/Panels/BrowserPanel/pickRow.logic'
 import { EXEC_ACTION_CAP_MS, EXEC_READ_CAP_MS, installBoundedExec, type BoundedExecGlobal } from '../utils/bounded-exec'
 
 export { PICK_WAIT_MS }
@@ -61,29 +62,33 @@ export interface OutlineBandRead {
   hook: { bounds: Box; strips: Array<{ tone: 'line' | 'fill'; rect: Box }>; colours: { line: string; fill: string | null } } | null
 }
 
-/** One change of the status slot, stamped with the window's `performance.now()`. */
-export interface StatusChange {
+/** One change of the violet label, stamped with the window's `performance.now()`. */
+export interface LabelChange {
   t: number
   text: string
 }
 
-interface StatusRecorder {
-  __pickStatusLog?: Record<string, StatusChange[]>
+interface LabelRecorder {
+  __pickLabelLog?: Record<string, LabelChange[]>
 }
 
 /**
- * Select mode's words in the status bar as the user reads them (#508): the Select label, then a note, joined by
- * " · " – the old status slot's line. The hover label, Page paused and the values are left out (read them with
- * {@link PickFlow.statusItem}), so a recorded change is a change of what Select mode says.
+ * Select mode's violet label as the user reads it (#530): its one line, or '' while there is none (Select mode
+ * off, or a dialog open). Run in the window on the panel's root, so it is passed as source text to the recorder.
  */
-function readStatus(root: Element | null): string {
-  if (root === null) return ''
-  const parts: string[] = []
-  for (const item of root.querySelectorAll('[data-status-item="select"], [data-status-item="note"]')) {
-    const text = (item.textContent ?? '').trim()
-    if (text !== '') parts.push(text)
-  }
-  return parts.join(' · ')
+function readLabel(root: Element | null): string {
+  const label = root?.querySelector('[data-testid="browser-select-label"]') ?? null
+  return (label?.textContent ?? '').trim()
+}
+
+/**
+ * The violet label's longest form – what a tab of normal width shows – for one state of Select mode, in the
+ * renderer's own words (`browserLabelForms`). Defaults: Select mode on, focus in the page, no note, nothing
+ * hovered.
+ */
+export function selectLabel(input: Partial<BrowserLabelInput> = {}): string {
+  const forms = browserLabelForms({ on: true, held: false, place: 'page', note: null, capturing: false, hover: null, ...input })
+  return forms[0] ?? ''
 }
 
 /** The pick-and-send flow of one browser panel. */
@@ -118,7 +123,10 @@ export class PickFlow {
     await this.panel.load(url)
     await this.panel.waitForState({ committedUrl: url, loading: false })
     const page = await this.panel.page()
-    await page.waitForLoaded(url)
+    // A project file is served from its folder's loopback server (ADR 0012), so the page's own `location` is that
+    // address, never the file:// one the bar shows; the committed URL above already names the new document.
+    if (url.startsWith('file:')) await page.waitFor(`document.readyState === 'complete'`, `loaded ${url}`)
+    else await page.waitForLoaded(url)
     // A late web font reflows text, which moves elements between a read of their box and a hover.
     await page.waitFor(`document.fonts.status === 'loaded'`, 'fonts loaded')
     if (options.pointer !== false) await page.waitForInputReady()
@@ -134,8 +142,9 @@ export class PickFlow {
     return this.ui.pickButton
   }
 
-  get status(): Locator {
-    return this.ui.status
+  /** No visible status words `text` in the tab: the violet label and the toolbar (#530: no status bar). */
+  async expectNoStatusText(text: string | RegExp): Promise<void> {
+    await this.ui.expectNoStatusText(text)
   }
 
   get still(): Locator {
@@ -154,13 +163,22 @@ export class PickFlow {
     return this.ui.dialog
   }
 
-  action(name: string): Locator {
-    return this.ui.action(name)
+  get dialogContext(): Locator {
+    return this.ui.dialogContext
   }
 
-  /** The Select menu's header: "{name}, {size}". */
-  get chip(): Locator {
-    return this.ui.chip
+  /** Choose the Select menu's item `name` by pointer (`BrowserPickUi.chooseAction`). */
+  chooseAction(name: string): Promise<void> {
+    return this.ui.chooseAction(name)
+  }
+
+  /** A key press while the Select menu has the keys (`BrowserPickUi.pressInMenu`). */
+  pressInMenu(key: string): Promise<void> {
+    return this.ui.pressInMenu(key)
+  }
+
+  action(name: string): Locator {
+    return this.ui.action(name)
   }
 
   get dialogField(): Locator {
@@ -180,14 +198,9 @@ export class PickFlow {
     return this.panel.root.locator('.erf-brw-frame')
   }
 
-  /** The status bar's "Capturing…" / "Page paused" item (#508). */
-  get statusChip(): Locator {
-    return this.ui.statusItem('capture')
-  }
-
-  /** One item of the status bar, by its `data-status-item` id. */
-  statusItem(id: string): Locator {
-    return this.ui.statusItem(id)
+  /** Select mode's violet label above the page (#530). */
+  get label(): Locator {
+    return this.ui.label
   }
 
   /** The pick row's width in CSS px. */
@@ -239,26 +252,26 @@ export class PickFlow {
     await expect.poll(() => this.rowWidth(), { timeout: PICK_WAIT_MS }).toBeCloseTo(width, 0)
   }
 
-  /** Select mode's words in the status bar: the Select label, then a note (#508). */
-  async statusText(): Promise<string> {
-    return this.status.evaluate(readStatus)
+  /** Select mode's violet label, or '' while there is none (#530). */
+  async labelText(): Promise<string> {
+    return this.panel.root.evaluate(readLabel)
   }
 
-  async expectStatus(expected: string | RegExp): Promise<void> {
-    await expect.poll(() => this.statusText(), { timeout: PICK_WAIT_MS }).toEqual(expected instanceof RegExp ? expect.stringMatching(expected) : expected)
+  async expectLabel(expected: string | RegExp): Promise<void> {
+    await expect.poll(() => this.labelText(), { timeout: PICK_WAIT_MS }).toEqual(expected instanceof RegExp ? expect.stringMatching(expected) : expected)
   }
 
-  // ── The status recorder ─────────────────────────────────────────────────
+  // ── The label recorder ──────────────────────────────────────────────────
 
-  /** Start timestamping every change of the status slot's visible text. */
-  async recordStatus(): Promise<void> {
+  /** Start timestamping every change of the violet label's text (the panel is observed: the label comes and goes). */
+  async recordLabel(): Promise<void> {
     const tabId = await this.tabId()
-    await this.status.evaluate(
+    await this.panel.root.evaluate(
       (root, [id, readSource]) => {
-        const w = window as unknown as StatusRecorder
-        w.__pickStatusLog ??= {}
-        const log: StatusChange[] = []
-        w.__pickStatusLog[id] = log
+        const w = window as unknown as LabelRecorder
+        w.__pickLabelLog ??= {}
+        const log: LabelChange[] = []
+        w.__pickLabelLog[id] = log
         // The reader is shared with the Node side as source text.
         const read = new Function(`return (${readSource})`)() as (el: Element) => string
         const push = (): void => {
@@ -268,28 +281,28 @@ export class PickFlow {
         push()
         new MutationObserver(push).observe(root, { subtree: true, childList: true, characterData: true, attributes: true })
       },
-      [tabId, readStatus.toString()] as const
+      [tabId, readLabel.toString()] as const
     )
   }
 
-  async statusLog(): Promise<StatusChange[]> {
+  async labelLog(): Promise<LabelChange[]> {
     const tabId = await this.tabId()
-    return this.window.evaluate((id) => (window as unknown as StatusRecorder).__pickStatusLog?.[id] ?? [], tabId)
+    return this.window.evaluate((id) => (window as unknown as LabelRecorder).__pickLabelLog?.[id] ?? [], tabId)
   }
 
   /**
-   * How long the status slot read `text` (first time it showed after
+   * How long the violet label read `text` (first time it showed after
    * `after`), waiting until it went. Measured on the window's clock.
    */
   async shownFor(text: string, after = 0): Promise<number> {
     const span = async (): Promise<number | null> => {
-      const log = (await this.statusLog()).slice(after)
+      const log = (await this.labelLog()).slice(after)
       const start = log.findIndex((c) => c.text === text)
       if (start < 0) return null
       const end = log.findIndex((c, i) => i > start && c.text !== text)
       return end < 0 ? null : log[end].t - log[start].t
     }
-    await expect.poll(span, { timeout: PICK_WAIT_MS, message: `status "${text}" shown and gone` }).not.toBeNull()
+    await expect.poll(span, { timeout: PICK_WAIT_MS, message: `label "${text}" shown and gone` }).not.toBeNull()
     return (await span())!
   }
 
@@ -299,12 +312,35 @@ export class PickFlow {
     return mainHook(this.app, 'pick', 'state', await this.tabId())
   }
 
+  /** The outlined element's top-level box (page CSS px), as main holds it, or null while nothing is outlined. */
+  async highlightBox(): Promise<Box | null> {
+    return (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+  }
+
+  /**
+   * Select the outlined element with an arrow, when nothing is selected yet: owner decision 2026-12-17 – with nothing
+   * selected the first arrow selects the outlined element (its "…" bubble shows) and moves nothing; each later arrow
+   * moves the selection. Waits for the bubble. A selection already there is kept, and no key is pressed.
+   */
+  async selectByArrow(key: 'Up' | 'Down' | 'Left' | 'Right' = 'Up'): Promise<void> {
+    const box = await this.highlightBox()
+    expect(box, 'an element is outlined').not.toBeNull()
+    if ((await this.ui.readBubble(box!)) === null) await this.ui.selectByKey(box, () => this.key(key))
+  }
+
   async highlightLabel(): Promise<string | null> {
     return (await mainHook<{ label: string } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.label ?? null
   }
 
+  /**
+   * Wait until main has Select mode on (or off), then for the page to settle as the violet label's row comes (or
+   * goes), passing the click guard that move armed (`BrowserPickUi.settle`) – so a confirm, or a plain click once
+   * the mode is off, counts. A capture still held keeps the row after the mode ended (a dialog kept over a page
+   * change), so then nothing moves and nothing is waited for.
+   */
   async waitForActive(active: boolean): Promise<void> {
     await expect.poll(async () => (await this.state()).active, { timeout: PICK_WAIT_MS }).toBe(active)
+    if (active || (await this.state()).capture === null) await this.ui.settle(active)
   }
 
   /**
@@ -345,11 +381,8 @@ export class PickFlow {
    * of the last confirming click (025-FR-047, 025-FR-049), so the next page
    * click counts – instead of waiting them out.
    */
-  async passClickWindows(): Promise<void> {
-    const routing = (await this.routing()) as { clickGuardUntil: number; ignoreClicksUntil: number }
-    const now = await testHook<number>(this.app, 'clock', 'now')
-    const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil)
-    if (until >= now) await testHook(this.app, 'clock', 'advance', until - now + 1)
+  passClickWindows(): Promise<void> {
+    return this.ui.passClickWindows()
   }
 
   // ── Input to the page (main-side sendInputEvent) ────────────────────────
@@ -395,6 +428,11 @@ export class PickFlow {
     await testHook(this.app, 'browserInput', 'keyWithRepeats', await this.tabId(), keyCode, [], repeats)
   }
 
+  /** A user's click on the page area while the Select menu holds the page (`BrowserPickUi.clickPageWhileHeld`). */
+  clickPageWhileHeld(x: number, y: number): Promise<void> {
+    return this.ui.clickPageWhileHeld(x, y)
+  }
+
   /** Ctrl/Cmd+E to the page. */
   async pickKey(): Promise<void> {
     await this.key('e', [MOD])
@@ -407,8 +445,14 @@ export class PickFlow {
 
   /** Hover the centre of `selector` and wait until the highlight label starts with `prefix`. */
   async hover(selector: string, prefix: string): Promise<Box> {
-    const driver = await this.driver()
-    const box = await driver.rect(selector)
+    return this.hoverBox(await (await this.driver()).rect(selector), prefix)
+  }
+
+  /**
+   * Hover the centre of `box` (read earlier with {@link rect}) and wait until the highlight label starts with
+   * `prefix`. For a page that answers no script: one frozen for its selection (owner decision D9) or under a menu.
+   */
+  async hoverBox(box: Box, prefix: string): Promise<Box> {
     const { x, y } = await this.aim(box)
     // A page that never had the pointer may drop the first move (not ready for hit testing): send it again until it shows.
     let step = 0
@@ -442,7 +486,9 @@ export class PickFlow {
    * shrink-to-fit scale (Phone, Tablet) the two differ.
    */
   async aim(box: Box): Promise<{ x: number; y: number }> {
-    const view = await this.eval<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })')
+    // As last read while the page ran: one held for its selection (owner decision D9) answers no script.
+    const { innerW: width, innerH: height } = await this.ui.pageView()
+    const view = { width, height }
     const left = Math.max(box.x, 0)
     const top = Math.max(box.y, 0)
     const right = Math.min(box.x + box.width, view.width)
@@ -450,14 +496,31 @@ export class PickFlow {
     return browserHook(this.app, 'toView', await this.tabId(), (left + right) / 2, (top + bottom) / 2)
   }
 
-  /** In Select mode: hover `selector` and confirm it with a click – by default a left one; `how` picks the button and held keys. */
-  async pickByClick(selector: string, prefix: string, how: { readonly button?: 'left' | 'right'; readonly modifiers?: readonly string[] } = {}): Promise<Box> {
+  /**
+   * In Select mode: hover `selector`, select it with a left click – its "…" bubble shows and no menu opens (owner
+   * decisions 2026-12-16) – then click the bubble and wait for the Select menu. `modifiers` are held for the
+   * selecting click. When keyboard focus came back to the tab from elsewhere (the terminal), the first page click
+   * only gives the page focus (025-FR-048): that click is made first, and shown to pick nothing. Returns the
+   * element's box and where the bubble was clicked (page view DIP).
+   */
+  async pickByClick(selector: string, prefix: string, how: { readonly modifiers?: readonly string[] } = {}): Promise<Box> {
+    return (await this.selectByClick(selector, prefix, how)).box
+  }
+
+  /**
+   * {@link pickByClick}, also giving where the bubble was (page view DIP): the menu opens just below it.
+   */
+  async selectByClick(
+    selector: string,
+    prefix: string,
+    how: { readonly modifiers?: readonly string[]; readonly open?: boolean } = {}
+  ): Promise<{ box: Box; selected: Box; bubble: { x: number; y: number } | null }> {
     await this.waitForActive(true)
     const box = await this.hover(selector, prefix)
     const at = await this.aim(box)
     const routing = await this.routing()
     // Only focus that came back from outside the tab makes the first click a focusing one (025-FR-048); from the
-    // tab's own controls (the toolbar, the menu just closed) a click on the page confirms at once.
+    // tab's own controls (the toolbar, the menu just closed) a click on the page selects at once.
     if (routing.focus === 'out' || routing.firstClickOnlyFocuses === true) {
       await this.click(at.x, at.y)
       await expect
@@ -469,19 +532,30 @@ export class PickFlow {
       expect((await this.state()).capture, 'the focusing click picked nothing').toBeNull()
       await this.passClickWindows()
     }
+    // What the click selects: the outlined element.
+    const selected = (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+    expect(selected, `${selector} is outlined`).not.toBeNull()
     // A new pick is never part of the double click that confirmed the last one (025-FR-049).
     await this.passClickWindows()
-    await this.click(at.x, at.y, how.button ?? 'left', 1, how.modifiers ?? [])
-    await expect(this.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    return box
+    await this.click(at.x, at.y, 'left', 1, how.modifiers ?? [])
+    if (how.open === false) {
+      await this.ui.waitForBubble(selected!)
+      return { box, selected: selected!, bubble: null }
+    }
+    const bubble = await this.ui.openBubble(selected!)
+    return { box, selected: selected!, bubble }
   }
 
-  /** In pick mode: hover `selector`, press Ctrl/Cmd+E, and wait for the panel and the freeze. */
+  /**
+   * In Select mode: hover `selector` and open the Select menu with Ctrl/Cmd+E – a confirm key, so the first press
+   * selects the outlined element and the second, on the selected one, opens the menu (owner decisions 2026-12-16) –
+   * then wait for the freeze.
+   */
   async pickByShortcut(selector: string, prefix: string): Promise<Box> {
     await this.waitForActive(true)
     const box = await this.hover(selector, prefix)
-    await this.pickKey()
-    await expect(this.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    const selected = (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
+    await this.ui.selectAndOpenByKey(selected, () => this.pickKey())
     await this.waitForFrozen(true)
     return box
   }
@@ -489,21 +563,25 @@ export class PickFlow {
   /**
    * The live page as painted now (`webContents.capturePage`, engine overlay
    * included), as an RGBA reader in page CSS px.
+   *
+   * @param cssWidth - The page's `innerWidth`, read beforehand – required while the page is frozen, which runs no
+   *   script (ADR 0008); otherwise read from the page now
    */
-  async livePaint(): Promise<(x: number, y: number) => [number, number, number]> {
+  async livePaint(cssWidth?: number): Promise<(x: number, y: number) => [number, number, number]> {
     const id = (await this.panel.hookTab()).webContentsId
     await installBoundedExec(this.app)
     const shot = await this.app.evaluate(
-      async ({ webContents }, { contentsId, capMs }) => {
+      async ({ webContents }, { contentsId, capMs, knownWidth }) => {
         const { __erfanaE2eExec: exec } = globalThis as unknown as BoundedExecGlobal
         const contents = webContents.fromId(contentsId)
         if (contents === undefined || contents === null) throw new Error('The page is gone')
         const image = await contents.capturePage()
         const size = image.getSize()
         const bitmap = image.toBitmap()
-        return { width: size.width, height: size.height, data: bitmap.toString('base64'), cssWidth: await exec<number>(contents, 'innerWidth', capMs, 'livePaint') }
+        const width = knownWidth ?? (await exec<number>(contents, 'innerWidth', capMs, 'livePaint'))
+        return { width: size.width, height: size.height, data: bitmap.toString('base64'), cssWidth: width }
       },
-      { contentsId: id, capMs: EXEC_READ_CAP_MS }
+      { contentsId: id, capMs: EXEC_READ_CAP_MS, knownWidth: cssWidth ?? null }
     )
     const data = Buffer.from(shot.data, 'base64')
     const scale = shot.width / (shot.cssWidth as number)
@@ -587,10 +665,12 @@ export class PickFlow {
         const content = host.getContentBounds()
         const view = find(host.contentView, 0, 0)
         if (view === null) continue
-        // The band's window has no webContents: a BaseWindow, not a BrowserWindow.
+        // The band's window has no webContents: a BaseWindow, not a BrowserWindow, holding plain views only. The
+        // Select label's child window (#530 D14, `pickLabelWindow.ts`) is a BaseWindow too, but draws its words in a
+        // WebContentsView: it is not a band.
         const bands = host
           .getChildWindows()
-          .filter((w) => !w.isDestroyed() && !('webContents' in w))
+          .filter((w) => !w.isDestroyed() && !('webContents' in w) && !w.contentView.children.some((v) => v instanceof WebContentsView))
           .map((w) => ({
             visible: w.isVisible(),
             bounds: w.getContentBounds(),

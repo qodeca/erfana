@@ -287,7 +287,7 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
 
     const back = backButton(h.preview, 'pricing.html')
     await expect(back).not.toHaveAttribute('aria-disabled', 'true')
-    await expect(back).toHaveAttribute('title', /^Back to index\.html/)
+    await expect(back).toHaveAttribute('data-tip', /^Back to index\.html/)
     await back.click()
 
     await waitForPage(h.preview, INDEX, TITLE[INDEX])
@@ -328,7 +328,7 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
     await click(h, PRICING, 'jump-plans')
     await expect.poll(async () => (await scrollState(h.preview, target(PRICING)))?.hash, { timeout: PREVIEW_BUDGET_MS }).toBe('#plans')
     const back = backButton(h.preview, 'pricing.html')
-    await expect(back).toHaveAttribute('title', /^Back to pricing\.html/)
+    await expect(back).toHaveAttribute('data-tip', /^Back to pricing\.html/)
 
     await back.click()
     await expect.poll(async () => (await scrollState(h.preview, target(PRICING)))?.hash, { timeout: PREVIEW_BUDGET_MS }).toBe('')

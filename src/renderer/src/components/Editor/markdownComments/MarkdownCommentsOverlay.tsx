@@ -6,12 +6,14 @@
  * the pane's right edge, the target menu and the comment window – all in the
  * Markdown words (`CommentWordsContext`, C-03).
  *
- * The target menu is `PreviewContextMenu` in and outside Select mode (#509
- * D17): the comment items, a separator, then Explain, Ask…, Modify… and
- * Visualize…. In Select mode it carries the target's header and no Copy
- * selection unless it is about selected words; its prompts announce their
- * send in the tab's polite region (D33). Only a Select-mode click off every
- * block keeps the bare menu with its one disabled item (`targetlessMenu`).
+ * In Select mode the target menu is the Select menu, `PreviewContextMenu`
+ * (#509 D17, #530): "Open thread" on commented words, "Add comment", a
+ * separator, then Explain, Ask, Change, Prompt and Visualize; no header – the
+ * target is the menu's accessible name – and no Copy. Its prompts announce
+ * their send in the tab's polite region (D33). A Select-mode click off every
+ * block keeps the bare menu with its one greyed-out item (`targetlessMenu`).
+ * Outside Select mode a right-click shows only the basic menu, Copy and Select
+ * all (#530 A6).
  *
  * Rendered by `EditorContentLayout` in the preview-only view only, as a
  * sibling of the preview's scroller: nothing here is inside the content an
@@ -67,8 +69,10 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
   return (
     <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
       <span hidden ref={bindPane} />
-      <p className="erf-comment-sr" aria-live="polite" data-testid={TEST_IDS.COMMENT_STEP_LIVE}>
-        {host.stepSaid}
+      {/* #530 "Announcements": the tab's one polite region – mode, picker, step keys, sends, notes and errors.
+          Always mounted, so a sentence said as the preview shows is still heard. */}
+      <p className="erf-comment-sr" role="status" aria-live="polite" data-testid={TEST_IDS.COMMENT_ANNOUNCE}>
+        {host.polite}
       </p>
       {host.shown && (
         <CommentOverlayLayer
@@ -78,15 +82,15 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
           mode={host.mode}
           showIcons={host.showIcons}
           outlined={host.outlined}
+          selected={host.selected}
+          bubble={host.bubble}
+          avoidIcons={host.avoidIcons}
+          onBubble={host.onBubble}
           placements={host.placements}
           file={host.file}
           place={host.place}
           scrollTick={host.scrollTick}
-          polite={host.polite}
-          assertive={host.assertive}
           onOpenThreads={host.openThreads}
-          selectionButton={host.selectionButton}
-          onSelectionButton={host.onSelectionButton}
           markOwner={host.markOwner}
           activeThreads={host.activeThreads}
           flash={host.flash}
@@ -105,7 +109,7 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
             y={menu.y}
             items={menu.items}
             ariaLabel={menu.label}
-            containerTestId={TEST_IDS.COMMENT_CONTEXT_MENU}
+            containerTestId={menu.mode ? TEST_IDS.COMMENT_CONTEXT_MENU : TEST_IDS.CONTEXT_MENU_PREVIEW}
             onClose={host.closeMenu}
           />
         ) : (
@@ -118,10 +122,11 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
             startLine={adapter.lineOf(menu.target)}
             endLine={Number.parseInt(menu.target.dataset.lineEnd ?? '', 10) || adapter.lineOf(menu.target)}
             leadingItems={menu.items}
-            // Copy selection only when the menu is about a selection (M-11 vs M-12).
-            hideCopy={menu.selectedText === undefined}
             ariaLabel={menu.label}
-            header={menu.header}
+            targetElement={menu.target}
+            // The context box names the block ("Paragraph"); its place line carries the line.
+            targetName={menu.label.replace(/, line \d+$/, '')}
+            selection={menu.selectedText}
             onAnnounce={host.say}
             onClose={host.closeMenu}
           />

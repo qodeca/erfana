@@ -10,10 +10,8 @@
  * nothing cancelled (ADR 0006, PIN-S). What it decides waits a task, so the
  * page has had its turn at the event.
  *
- * - **The Comment button** follows a real drag or double-click that left
- *   words selected. A click on a part that selects by script earns nothing,
- *   so a page cannot raise the button by bait; a press on a page control
- *   earns nothing either.
+ * - **No Comment chip** over selected words (#530 UAT 10): words are
+ *   commented on through the Select menu, in Select mode.
  * - **A click on an underline** opens its thread by the ordinary `icon` pick,
  *   only when it was a plain click on plain text, on the marked element itself
  *   (a page part drawn over the mark keeps its click), and the page let it pass:
@@ -27,12 +25,9 @@
  */
 import { selectsOutsideMode } from '../../shared/comments/overlayCore/gesture'
 import { UNDERLINE_CLICK_WAIT_MS } from '../../shared/comments/overlayCore/selectionRules'
-import type { Box, Point } from './geometry'
+import type { Point } from './geometry'
 import type { MarkPlacement } from './marks'
-import { coversPageControl, onPageControl } from './pageControls'
-import type { SelectionButton } from './selectionButton'
-import type { TokenRegistry } from './tokens'
-import type { PageWords } from './words'
+import { onPageControl } from './pageControls'
 
 /** What the frame gives this reader. */
 export interface OutsideModeDeps {
@@ -40,20 +35,12 @@ export interface OutsideModeDeps {
   readonly doc: Document
   /** Select mode is off, and the frame can hold comments. */
   readonly open: () => boolean
-  /** Erfana's own overlay host. */
-  readonly isOverlay: (element: Element) => boolean
-  readonly button: SelectionButton
-  readonly tokens: TokenRegistry
-  /** The page's selected words, if any. */
-  readonly words: () => PageWords | null
   /** The comment mark drawn at a point whose element is on an event's `path`. */
   readonly markAt: (point: Point, path: readonly EventTarget[]) => MarkPlacement | null
   /** Counts the page's changes. */
   readonly pageVersion: () => number
   /** The click is the reader's: open the mark's thread. */
   readonly openMark: (mark: MarkPlacement, event: MouseEvent) => void
-  /** The button may have gone. */
-  readonly redraw: () => void
 }
 
 const pointOf = (event: MouseEvent): Point => ({ x: event.clientX, y: event.clientY })
@@ -73,13 +60,7 @@ export class OutsideMode {
   /** A trusted click-family event, Select mode off. `onOverlay`: it hit Erfana's overlay, never the page. */
   seen(event: Event, onOverlay: boolean): void {
     if (event.type === 'mousedown') this.press(event as MouseEvent, onOverlay)
-    else if (!onOverlay && event.type === 'mouseup') this.release(event as MouseEvent)
     else if (!onOverlay && event.type === 'click') this.click(event as MouseEvent)
-  }
-
-  /** Whether the page leaves `box` free of its controls, for the button. */
-  leavesFree(box: Box): boolean {
-    return !coversPageControl(this.deps.doc, this.deps.win, box, this.deps.isOverlay)
   }
 
   /** Stop the wait (tests, and the document's end). */
@@ -93,14 +74,6 @@ export class OutsideMode {
     if (onOverlay || event.button !== 0) return
     this.down = pointOf(event)
     this.onControl = onPageControl(event.composedPath(), this.deps.win)
-    this.deps.button.press(this.down)
-    this.deps.redraw()
-  }
-
-  private release(event: MouseEvent): void {
-    const { deps, down } = this
-    if (event.button !== 0 || down === null || this.onControl || !deps.open()) return
-    if (selectsOutsideMode({ down, up: pointOf(event), clicks: event.detail })) deps.button.selected(() => this.keptWords())
   }
 
   private click(event: MouseEvent): void {
@@ -122,12 +95,6 @@ export class OutsideMode {
         if (this.stillPlain(mark, at, path)) deps.openMark(mark, event)
       }, UNDERLINE_CLICK_WAIT_MS)
     }, 0)
-  }
-
-  /** The selected words a pick can carry to main, which keeps nothing else (a word alone in its element gives none). */
-  private keptWords(): PageWords | null {
-    const words = this.deps.open() ? this.deps.words() : null
-    return words?.sel !== undefined && this.deps.tokens.nearestTokened(words.target) !== undefined ? words : null
   }
 
   /** After the wait: still outside the mode, no words selected, the same mark under the click. */

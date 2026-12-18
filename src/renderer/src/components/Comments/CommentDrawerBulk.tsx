@@ -15,7 +15,7 @@ import { useId } from 'react'
 import { TEST_IDS } from '../../constants/testids'
 import { BULK_COPY } from './commentBulk'
 import { COPY, IDENTITY_COPY } from './commentCopy'
-import { ActionButton, CommentBanner, DialogButton, VisibleText } from './CommentParts'
+import { ActionButton, DialogButton, VisibleText } from './CommentParts'
 import { IdentityStep } from './IdentityStep'
 import { QuoteBox } from './ThreadStatus'
 import { WINDOW_COPY } from './commentWindowCopy'
@@ -23,38 +23,27 @@ import type { BulkItem } from './commentBulk'
 import type { DrawerBulk } from './useDrawerBulk'
 
 /**
- * The action this filter offers, its held-back reason, and how the last run ended.
+ * The action this filter offers, or its held-back reason. How a run ended is
+ * a toast (#530 A24), never drawn here.
  *
  * @param props - The drawer's {@link DrawerBulk}.
- * @returns The bar, or nothing when there is nothing to say.
+ * @returns The bar, or nothing when there is nothing to offer.
  */
 export function CommentDrawerBulkBar({ bulk }: { readonly bulk: DrawerBulk }): React.JSX.Element | null {
-  const { offered, paused, outcome, review } = bulk
-  if (review !== null) return null
+  const { offered, paused, review } = bulk
+  if (review !== null || offered === null) return null
   return (
-    <>
-      {offered !== null && (
-        <div className="erf-comment-drawer__bulk">
-          {paused === null ? (
-            <ActionButton buttonRef={bulk.actionRef} onClick={() => bulk.open(offered)} testId={TEST_IDS.COMMENT_BULK_ACTION}>
-              {BULK_COPY[offered].action}
-            </ActionButton>
-          ) : (
-            <p className="erf-comment-drawer__help" data-testid={TEST_IDS.COMMENT_BULK_PAUSED}>
-              {paused}
-            </p>
-          )}
-        </div>
+    <div className="erf-comment-drawer__bulk">
+      {paused === null ? (
+        <ActionButton buttonRef={bulk.actionRef} onClick={() => bulk.open(offered)} testId={TEST_IDS.COMMENT_BULK_ACTION}>
+          {BULK_COPY[offered].action}
+        </ActionButton>
+      ) : (
+        <p className="erf-comment-drawer__help" data-testid={TEST_IDS.COMMENT_BULK_PAUSED}>
+          {paused}
+        </p>
       )}
-      {/* Always mounted while there is news, so a reader hears how it ended. */}
-      {outcome !== null && (
-        <div className="erf-comment-drawer__note" role="status">
-          <CommentBanner kind={outcome.ok ? 'info' : 'warning'} testId={TEST_IDS.COMMENT_BULK_OUTCOME}>
-            {outcome.text}
-          </CommentBanner>
-        </div>
-      )}
-    </>
+    </div>
   )
 }
 

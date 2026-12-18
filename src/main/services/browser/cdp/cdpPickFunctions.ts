@@ -330,6 +330,150 @@ export const PICK_FOCUSED: CdpPageFunction = Object.freeze({
   throwOnSideEffect: true
 })
 
+/** Tags Left and Right step over: nothing of them is drawn (#530 "Keys"). */
+export const PICK_SIBLING_SKIPPED_TAGS: readonly string[] = Object.freeze(['script', 'style', 'template', 'noscript', 'link', 'meta', 'base', 'title'])
+
+/**
+ * Left and Right in Select mode (#530 "Keys"): the previous (`forward`
+ * false) or next element sibling that is drawn – a box wider and taller than
+ * 0 – by handle, or null at that end of the level. Steps over the tags of
+ * {@link PICK_SIBLING_SKIPPED_TAGS}; never climbs. Reads only.
+ */
+export const PICK_SIBLING: CdpPageFunction = Object.freeze({
+  name: 'pickSibling',
+  source: `function (forward) {
+  const skipped = ${JSON.stringify(PICK_SIBLING_SKIPPED_TAGS)};
+  let el = this;
+  for (let i = 0; el && i < ${PICK_CHAIN_MAX}; i += 1) {
+    el = forward ? el.nextElementSibling : el.previousElementSibling;
+    if (!el || skipped.includes(el.localName)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return el;
+  }
+  return null;
+}`,
+  throwOnSideEffect: true
+})
+
+/** Longest selected text a selection read returns, in UTF-16 units (the shared 4,000-character limit, #530). */
+export const PICK_SELECTION_TEXT_MAX = 4000
+/** Most line boxes a selection read returns. */
+export const PICK_SELECTION_RECTS_MAX = 64
+
+/**
+ * The text selection of the document this runs on (called on the document,
+ * in Erfana's isolated world – the selection is the document's, shared by
+ * every world): its text, cut to {@link PICK_SELECTION_TEXT_MAX}, and its
+ * line boxes in the layout viewport (CSS px), at most
+ * {@link PICK_SELECTION_RECTS_MAX}; null when nothing is selected (#530
+ * "Click and selection", plan T23). Reads only.
+ *
+ * Not in {@link PICK_PAGE_FUNCTIONS}, so CDP never runs it: Chromium's
+ * side-effect check rejects the Selection API, so pinned under
+ * `throwOnSideEffect` every call failed (Linux e2e, #530). `pick/pickSelection.ts`
+ * runs this source as a fixed isolated-world script instead.
+ */
+export const PICK_SELECTION: CdpPageFunction = Object.freeze({
+  name: 'pickSelection',
+  source: `function () {
+  const doc = this.nodeType === 9 ? this : this.ownerDocument;
+  const sel = doc ? doc.getSelection() : null;
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+  const text = sel.toString().slice(0, ${PICK_SELECTION_TEXT_MAX});
+  const rects = [];
+  for (let i = 0; i < sel.rangeCount && rects.length < ${PICK_SELECTION_RECTS_MAX}; i += 1) {
+    const list = sel.getRangeAt(i).getClientRects();
+    for (let j = 0; j < list.length && rects.length < ${PICK_SELECTION_RECTS_MAX}; j += 1) {
+      const r = list[j];
+      if (r.width > 0 && r.height > 0) rects.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+    }
+  }
+  return { text, rects };
+}`,
+  throwOnSideEffect: true
+})
+
+/** Most element siblings the anchor-facts read walks past, over the whole chain, before it gives up. */
+export const PICK_ANCHOR_SIBLINGS_MAX = 100_000
+
+/**
+ * The facts the shared anchor algorithm works from (`overlayCore/htmlAnchor.ts`,
+ * #530 slice 13, QG A7), the same the HTML Preview's preload reads from an
+ * element: for the element and each ancestor up to its document element,
+ * outermost first, its tag, its 1-based place among its parent's element
+ * children of that tag, its `id` and its `class` attribute, each cut to
+ * {@link PICK_STRING_MAX}. `shadow` when the element sits in a shadow root,
+ * which no file holds; `complete` false when the chain or the sibling walk
+ * passed its bound ({@link PICK_CHAIN_MAX}, {@link PICK_ANCHOR_SIBLINGS_MAX}).
+ * Written with the DOM reads `PICK_CHAIN` and `PICK_SIBLING` already pass V8's
+ * side-effect check with. Reads only.
+ */
+export const PICK_ANCHOR_FACTS: CdpPageFunction = Object.freeze({
+  name: 'pickAnchorFacts',
+  source: `function () {
+  const cut = (v) => (typeof v === 'string' ? v.slice(0, ${PICK_STRING_MAX}) : '');
+  const steps = [];
+  let walked = 0;
+  let complete = true;
+  let shadow = false;
+  for (let el = this; el;) {
+    if (steps.length >= ${PICK_CHAIN_MAX}) { complete = false; break; }
+    let nth = 1;
+    for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+      walked += 1;
+      if (walked > ${PICK_ANCHOR_SIBLINGS_MAX}) { complete = false; break; }
+      if (s.localName === el.localName) nth += 1;
+    }
+    if (!complete) break;
+    steps.unshift({ tag: cut(el.localName), nth, id: cut(el.getAttribute('id') || ''), cls: cut(el.getAttribute('class') || '') });
+    if (el.parentElement) { el = el.parentElement; continue; }
+    const p = el.parentNode;
+    shadow = !!p && p.nodeType === 11;
+    el = null;
+  }
+  return { steps, shadow, complete, connected: this.isConnected };
+}`,
+  throwOnSideEffect: true
+})
+
+/**
+ * Where the element sits in its document, as numbers only (owner UAT 2026-12-16, `pick/pickPageMark.ts`): the
+ * child-element index at each step from the document element down to it. A step into an open shadow root is
+ * written `-(index + 1)`: the index among the root's element children. Null when the element is out of its
+ * document, sits in a closed shadow root (no other world can walk into one), or a bound was passed
+ * ({@link PICK_CHAIN_MAX}, {@link PICK_ANCHOR_SIBLINGS_MAX}). Main checks every number before it builds the
+ * selected mark's script from them, so no page text ever reaches that script. Written with the DOM reads
+ * `PICK_CHAIN` and `PICK_ANCHOR_FACTS` already pass V8's side-effect check with. Reads only.
+ */
+export const PICK_PATH: CdpPageFunction = Object.freeze({
+  name: 'pickPath',
+  source: `function () {
+  const path = [];
+  let walked = 0;
+  for (let el = this; el && path.length < ${PICK_CHAIN_MAX};) {
+    const parent = el.parentNode;
+    if (!parent) return null;
+    if (parent.nodeType === 9) return path;
+    let i = 0;
+    for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+      i += 1;
+      walked += 1;
+      if (walked > ${PICK_ANCHOR_SIBLINGS_MAX}) return null;
+    }
+    if (parent.nodeType === 11) {
+      if (!parent.host || parent.mode === 'closed') return null;
+      path.unshift(-(i + 1));
+      el = parent.host;
+      continue;
+    }
+    path.unshift(i);
+    el = parent;
+  }
+  return null;
+}`,
+  throwOnSideEffect: true
+})
+
 /** Every pick function, for the registry in `cdpPinned.ts`. */
 export const PICK_PAGE_FUNCTIONS: readonly CdpPageFunction[] = Object.freeze([
   PICK_CHAIN,
@@ -337,5 +481,8 @@ export const PICK_PAGE_FUNCTIONS: readonly CdpPageFunction[] = Object.freeze([
   PICK_STYLES,
   REACT_LOOKUP,
   REACT_DEBUG_STACK,
-  PICK_FOCUSED
+  PICK_FOCUSED,
+  PICK_SIBLING,
+  PICK_ANCHOR_FACTS,
+  PICK_PATH
 ])

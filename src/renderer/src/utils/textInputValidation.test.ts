@@ -73,20 +73,20 @@ describe('textInputValidation', () => {
 
     describe('error state (maximum length)', () => {
       it('should return warning at exactly max length (above threshold)', () => {
-        const result = validateTextInput('a'.repeat(2000))
+        const result = validateTextInput('a'.repeat(4000))
         expect(result.state).toBe('warning') // Above warning threshold, at max
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
-        expect(result.charCount).toBe(2000)
+        expect(result.charCount).toBe(4000)
         expect(result.message).toBe('0 characters remaining')
       })
 
       it('should return error one over max length', () => {
-        const result = validateTextInput('a'.repeat(2001))
+        const result = validateTextInput('a'.repeat(4001))
         expect(result.state).toBe('error')
         expect(result.isValid).toBe(false)
         expect(result.canSubmit).toBe(false)
-        expect(result.message).toBe('Maximum 2000 characters exceeded')
+        expect(result.message).toBe('Maximum 4000 characters exceeded')
       })
 
       it('should use custom maxLength', () => {
@@ -96,57 +96,58 @@ describe('textInputValidation', () => {
       })
 
       it('should use raw length for max check (not trimmed)', () => {
-        // 1998 chars + 2 trailing spaces = 2000 raw, but trimmed = 1998
-        const result = validateTextInput('a'.repeat(1998) + '  ')
-        expect(result.state).toBe('warning') // Raw = 2000, above warning threshold
+        // 3998 chars + 2 trailing spaces = 4000 raw, but trimmed = 3998
+        const result = validateTextInput('a'.repeat(3998) + '  ')
+        expect(result.state).toBe('warning') // Raw = 4000, above warning threshold
         expect(result.canSubmit).toBe(true) // But still submittable
-        expect(result.charCount).toBe(2000)
-        expect(result.trimmedLength).toBe(1998)
+        expect(result.charCount).toBe(4000)
+        expect(result.trimmedLength).toBe(3998)
       })
 
       it('should error when raw exceeds max even if trimmed is under', () => {
-        // 1999 chars + 3 trailing spaces = 2002 raw
-        const result = validateTextInput('a'.repeat(1999) + '   ')
+        // 3999 chars + 3 trailing spaces = 4002 raw
+        const result = validateTextInput('a'.repeat(3999) + '   ')
         expect(result.state).toBe('error')
-        expect(result.charCount).toBe(2002)
-        expect(result.trimmedLength).toBe(1999)
+        expect(result.charCount).toBe(4002)
+        expect(result.trimmedLength).toBe(3999)
       })
     })
 
     describe('warning state (approaching limit)', () => {
-      it('should return warning just over threshold', () => {
-        const result = validateTextInput('a'.repeat(1001))
+      it('#530: should return warning at exactly the threshold – the counter warns from 3,600, not 3,601', () => {
+        const result = validateTextInput('a'.repeat(3600))
         expect(result.state).toBe('warning')
         expect(result.isValid).toBe(true)
         expect(result.canSubmit).toBe(true)
-        expect(result.message).toBe('999 characters remaining')
+        expect(result.message).toBe('400 characters remaining')
       })
 
-      it('should return valid at exactly threshold', () => {
-        const result = validateTextInput('a'.repeat(1000))
+      it('should return valid one below the threshold', () => {
+        const result = validateTextInput('a'.repeat(3599))
         expect(result.state).toBe('valid')
         expect(result.message).toBe(null)
       })
 
-      it('should show correct remaining count at 1500 chars', () => {
-        const result = validateTextInput('a'.repeat(1500))
+      it('should show correct remaining count at 3800 chars', () => {
+        const result = validateTextInput('a'.repeat(3800))
         expect(result.state).toBe('warning')
-        expect(result.message).toBe('500 characters remaining')
+        expect(result.message).toBe('200 characters remaining')
       })
 
-      it('should show correct remaining count at 1999 chars', () => {
-        const result = validateTextInput('a'.repeat(1999))
+      it('should show correct remaining count at 3999 chars', () => {
+        const result = validateTextInput('a'.repeat(3999))
         expect(result.state).toBe('warning')
         expect(result.message).toBe('1 characters remaining')
       })
 
       it('should use custom warningThreshold', () => {
-        const result = validateTextInput('a'.repeat(51), {
+        const result = validateTextInput('a'.repeat(50), {
           warningThreshold: 50,
           maxLength: 100
         })
         expect(result.state).toBe('warning')
-        expect(result.message).toBe('49 characters remaining')
+        expect(result.message).toBe('50 characters remaining')
+        expect(validateTextInput('a'.repeat(49), { warningThreshold: 50, maxLength: 100 }).state).toBe('valid')
       })
     })
 
@@ -229,19 +230,19 @@ describe('textInputValidation', () => {
 
   describe('formatCharCount', () => {
     it('should format zero chars', () => {
-      expect(formatCharCount(0)).toBe('0/2000')
+      expect(formatCharCount(0)).toBe('0/4000')
     })
 
     it('should format mid-range chars', () => {
-      expect(formatCharCount(100)).toBe('100/2000')
+      expect(formatCharCount(100)).toBe('100/4000')
     })
 
     it('should format at max', () => {
-      expect(formatCharCount(2000)).toBe('2000/2000')
+      expect(formatCharCount(4000)).toBe('4000/4000')
     })
 
     it('should format over max', () => {
-      expect(formatCharCount(2500)).toBe('2500/2000')
+      expect(formatCharCount(4500)).toBe('4500/4000')
     })
 
     it('should use custom maxLength', () => {
@@ -292,7 +293,7 @@ describe('textInputValidation', () => {
     })
 
     it('should use TEXT_INPUT_LIMITS.WARNING_THRESHOLD by default', () => {
-      const result = validateTextInput('a'.repeat(TEXT_INPUT_LIMITS.WARNING_THRESHOLD + 1))
+      const result = validateTextInput('a'.repeat(TEXT_INPUT_LIMITS.WARNING_THRESHOLD))
       expect(result.state).toBe('warning')
     })
   })

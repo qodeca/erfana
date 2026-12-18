@@ -14,12 +14,11 @@
  */
 import type { AnchorSelection } from '../../../../../../shared/comments/anchorSel'
 import type { CommentSaveRequest } from '../../../../../../shared/ipc/preview-comment-schema'
-import type { Box } from '../../../Comments/commentPlacement'
 import type { DrawerRow } from '../../../Comments/commentRows'
 import { pinDraftOf, type CommentWindowRequest, type ElementDraft, type NewCommentWords, type PinDraft } from '../../../Comments/commentWindowTypes'
 
 /**
- * The thread window a pin's event opens, with the draft main sent for "New comment".
+ * The thread window a pin's event opens, with the draft main sent on the element (I-23).
  *
  * @param panelId - The panel.
  * @param pin - Main's event: an icon click, or a pick on a commented element.
@@ -34,7 +33,6 @@ export function pinWindowRequest(panelId: string, pin: PinDraft, listAfter: numb
     fileKey: pin.fileKey,
     threadKeys: pin.threadKeys,
     blockKeys: pin.blockKeys,
-    point: pin.point,
     opener: 'page',
     listAfter,
     ...(mode ? {} : { outsideMode: true as const }),
@@ -46,7 +44,7 @@ export function pinWindowRequest(panelId: string, pin: PinDraft, listAfter: numb
 
 /**
  * The Select menu's "Open thread" (#509 M33): the threads on the commented words the click landed on,
- * opened as the pin's window opens them – no damaged blocks – with the menu's draft for "New comment".
+ * opened as the pin's window opens them – no damaged blocks – with the menu's draft on the element.
  *
  * @returns The threads-view request, or `null` when the menu names no thread.
  */
@@ -55,7 +53,9 @@ export function openThreadsRequest(panelId: string, menu: ElementDraft, listAfte
   if (threadKeys === undefined || threadKeys.length === 0) return null
   const { point, displayPath, filePath, frame, fileKey, draftToken, draftKey, target } = menu
   const pin: PinDraft = { panelId, kind: 'icon', point, displayPath, filePath, frame, fileKey, threadKeys, blockKeys: [], draftToken, draftKey, target }
-  return pinWindowRequest(panelId, pin, listAfter, mode)
+  const request = pinWindowRequest(panelId, pin, listAfter, mode)
+  // The Select menu's thumbnail: the dialog's context box shows it (#530 slice 7).
+  return menu.thumbnail === undefined || request.kind !== 'threads' ? request : { ...request, thumbnail: menu.thumbnail }
 }
 
 /** What a menu item or a pick comments on: the selected words, or the whole element. */
@@ -87,11 +87,14 @@ export function newCommentRequest(
     draftKey,
     target,
     file: draft,
-    point: draft.point,
     opener: 'page',
     ...(words === undefined ? {} : { words }),
     // The words are not in the file as written: the window says the comment is on the whole element (024-FR-004).
-    ...(scope === 'words' && draft.wordsMissing === true ? { wordsMissing: true as const } : {})
+    ...(scope === 'words' && draft.wordsMissing === true ? { wordsMissing: true as const } : {}),
+    // The Select menu's thumbnail: the dialog's context box shows it (#530 slice 7).
+    ...(draft.thumbnail === undefined ? {} : { thumbnail: draft.thumbnail }),
+    // The page's kind and name for the context box, as the prompt dialog shows it (#530).
+    ...(draft.kind === 'menu' && draft.label !== undefined ? { label: draft.label } : {})
   }
 }
 
@@ -121,7 +124,6 @@ export type RowTarget = Pick<DrawerRow, 'fileKey' | 'displayPath' | 'filePath' |
  *
  * @param panelId - The panel.
  * @param row - The row, or a step key's target in a row's shape.
- * @param point - Where the window is anchored.
  * @param listAfter - The list generation the window must not be older than (M2).
  * @param opener - `'page'` for a step key pressed in the page: closing the window hands focus back to it.
  * @returns The threads-view request.
@@ -129,7 +131,6 @@ export type RowTarget = Pick<DrawerRow, 'fileKey' | 'displayPath' | 'filePath' |
 export function rowWindowRequest(
   panelId: string,
   row: RowTarget,
-  point: { readonly x: number; readonly y: number },
   listAfter: number,
   opener: 'page' | 'drawer' = 'drawer'
 ): CommentWindowRequest {
@@ -139,16 +140,9 @@ export function rowWindowRequest(
     fileKey: row.fileKey,
     threadKeys: row.threadKey !== undefined ? [row.threadKey] : [],
     blockKeys: row.blockKey !== undefined ? [row.blockKey] : [],
-    point,
     opener,
     listAfter,
     // The file, so a failed list read can name it (M7).
     file: { fileKey: row.fileKey, displayPath: row.displayPath, filePath: row.filePath, frame: row.frame }
   }
-}
-
-/** The middle of a box: where a window opened from the drawer is anchored. */
-export function centreOf(box: Box | null): { x: number; y: number } {
-  if (box === null) return { x: 0, y: 0 }
-  return { x: box.left + box.width / 2, y: box.top + box.height / 3 }
 }

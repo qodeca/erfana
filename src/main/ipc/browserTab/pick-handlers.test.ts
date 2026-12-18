@@ -35,18 +35,19 @@ const input = {
   })
 }
 const stillImage = { toBitmap: () => Buffer.alloc(16, 255), getSize: () => ({ width: 2, height: 2 }) }
-const tab = { id: TAB, contents: { isDestroyed: () => false, capturePage: vi.fn(async () => stillImage) } }
+const pageFocused = { value: false }
+const tab = { id: TAB, contents: { isDestroyed: () => false, isFocused: () => pageFocused.value, capturePage: vi.fn(async () => stillImage) } }
 const pick = { capture: { id: CAPTURE } as { id: string } | null, close: vi.fn(() => true) }
 const tabs = { tabOf: vi.fn((w: number, id: string) => (w === 3 && id === TAB ? tab : null)), inputFor: vi.fn(() => input as unknown) }
 const picks = {
   forTab: vi.fn(() => pick as unknown),
   writeCapture: vi.fn(async () => ({ paths: { context: 'a.md', screenshot: 'a.png', crop: 'a-crop.png' } })),
   discardCaptureFiles: vi.fn(async () => true),
-  targetStatus: vi.fn(() => ({ kind: 'agent' as const, process: null, fresh: true })),
-  targetStatusAtSend: vi.fn(async () => ({ kind: 'shell' as const, process: 'zsh', fresh: true }))
+  targetStatus: vi.fn(() => ({ kind: 'agent' as const, process: null, fresh: true }))
 }
 
-const event = (trusted = true) => ({ sender: { id: SENDER }, trusted })
+const senderFocus = vi.fn()
+const event = (trusted = true) => ({ sender: { id: SENDER, isDestroyed: () => false, focus: senderFocus }, trusted })
 const call = (channel: string, e: unknown, arg: unknown) => handles.get(channel)!(e, arg)
 
 beforeEach(() => {
@@ -54,6 +55,7 @@ beforeEach(() => {
   removed.length = 0
   vi.clearAllMocks()
   pickState = false
+  pageFocused.value = false
   pick.capture = { id: CAPTURE }
   registerBrowserTabPickHandlers({
     tabs: tabs as never,
@@ -112,7 +114,9 @@ describe('registerBrowserTabPickHandlers', () => {
     const request = { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1' }
     expect(await call('browser-tab:writeCapture', event(), request)).toEqual({ paths: { context: 'a.md', screenshot: 'a.png', crop: 'a-crop.png' } })
     expect(picks.writeCapture).toHaveBeenCalledWith(tab, pick, SENDER, request)
+    // Strict: the retired Send anyway field is refused, whatever its value (#530 N2)
     expect(await call('browser-tab:writeCapture', event(), { ...request, sendAnyway: false })).toEqual({ error: 'Request refused' })
+    expect(await call('browser-tab:writeCapture', event(), { ...request, sendAnyway: true })).toEqual({ error: 'Request refused' })
     expect(await call('browser-tab:writeCapture', event(false), request)).toEqual({ error: 'Request refused' })
     picks.writeCapture.mockRejectedValueOnce(new Error('disk'))
     expect(await call('browser-tab:writeCapture', event(), request)).toEqual({ error: 'The capture could not be saved' })
@@ -128,7 +132,6 @@ describe('registerBrowserTabPickHandlers', () => {
   it('targetStatus asks for the sender\'s terminal; a refusal or failure reads unknown and not fresh', async () => {
     expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual({ kind: 'agent', process: null, fresh: true })
     expect(picks.targetStatus).toHaveBeenCalledWith(SENDER, 'terminal-1')
-    expect(picks.targetStatusAtSend).not.toHaveBeenCalled()
     const unknown = { kind: 'unknown', process: null, fresh: false }
     expect(await call('browser-tab:targetStatus', event(), { terminalId: 'bash' })).toEqual(unknown)
     picks.targetStatus.mockImplementationOnce(() => {
@@ -137,17 +140,9 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1' })).toEqual(unknown)
   })
 
-  it('QG-7 SEC-1: targetStatus with atSend makes the send-time read for the sender\'s terminal; a bad flag, an untrusted sender or a failure reads unknown', async () => {
-    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: true })).toEqual({ kind: 'shell', process: 'zsh', fresh: true })
-    expect(picks.targetStatusAtSend).toHaveBeenCalledExactlyOnceWith(SENDER, 'terminal-1')
+  it('targetStatus refuses the retired atSend flag: a send reads the foreground main-side', async () => {
+    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: true })).toEqual({ kind: 'unknown', process: null, fresh: false })
     expect(picks.targetStatus).not.toHaveBeenCalled()
-    const unknown = { kind: 'unknown', process: null, fresh: false }
-    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: false })).toEqual(unknown)
-    expect(await call('browser-tab:targetStatus', event(false), { terminalId: 'terminal-1', atSend: true })).toEqual(unknown)
-    expect(picks.targetStatusAtSend).toHaveBeenCalledTimes(1)
-    picks.targetStatusAtSend.mockRejectedValueOnce(new Error('boom'))
-    expect(await call('browser-tab:targetStatus', event(), { terminalId: 'terminal-1', atSend: true })).toEqual(unknown)
-    expect(logger.error).toHaveBeenCalledWith('Browser tab request failed', expect.anything(), { channel: 'browser-tab:targetStatus' })
   })
 
   it('resolves the window from the sender by default, and refuses a sender with no window', () => {
@@ -169,6 +164,19 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(input.dispatch).not.toHaveBeenCalled()
     tabs.inputFor.mockReturnValueOnce(null)
     expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: false })
+  })
+
+  it('#530 QG A9: pickSurface hands the window\'s own contents the keyboard back while the page holds it, before the reply', () => {
+    // The page does not hold focus: nothing is moved.
+    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: true })
+    expect(senderFocus).not.toHaveBeenCalled()
+    // The page holds it (the pick was a click in the page): the sender – the window that owns the tab – takes it.
+    pageFocused.value = true
+    expect(call('browser-tab:pickSurface', event(), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: true })
+    expect(senderFocus).toHaveBeenCalledTimes(1)
+    // A refused request moves nothing.
+    expect(call('browser-tab:pickSurface', event(false), { tabId: TAB, captureId: CAPTURE, surface: 'dialog' })).toEqual({ ok: false })
+    expect(senderFocus).toHaveBeenCalledTimes(1)
   })
 
   it('still answers the page as a bitmap, and an error for a refused request or a failed capture', async () => {

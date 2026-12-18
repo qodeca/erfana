@@ -23,7 +23,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EDGE_PX, WINDOW_MAX_HEIGHT_PX, WINDOW_MAX_WIDTH_PX } from '../../../Comments/commentPlacement'
 
 const REPO = resolve(__dirname, '../../../../../../..')
 const read = (path: string): string => readFileSync(resolve(REPO, path), 'utf8')
@@ -68,19 +67,6 @@ function resolveToken(name: string, depth = 0): string {
 }
 
 describe('R-012 comments tokens', () => {
-  describe('placement constants mirror the stylesheet', () => {
-    it('EDGE_PX is --space-4 and WINDOW_MAX_WIDTH_PX is --comments-window-max-width', () => {
-      expect(resolveToken('--space-4')).toBe(`${EDGE_PX}px`)
-      expect(resolveToken('--comments-window-max-width')).toBe(`${WINDOW_MAX_WIDTH_PX}px`)
-    })
-
-    it('WINDOW_MAX_HEIGHT_PX is the window rule\'s max-block-size literal', () => {
-      expect(withoutComments(CHROME_CSS['CommentWindow.css'])).toContain(
-        `max-block-size: min(${WINDOW_MAX_HEIGHT_PX}px,`
-      )
-    })
-  })
-
   describe('Erfana chrome', () => {
     it.each(Object.keys(CHROME_CSS))('%s references only defined tokens', file => {
       const used = [...withoutComments(CHROME_CSS[file]).matchAll(/var\(\s*(--[\w-]+)/g)].map(
@@ -114,13 +100,10 @@ describe('R-012 comments tokens', () => {
       }
     )
 
-    it('the comment window and drawer widths come from tokens', () => {
-      expect(resolveToken('--comments-window-width')).toBe('360px')
-      expect(resolveToken('--comments-window-max-width')).toBe('480px')
+    it('the comment window takes the prompt dialog\'s width (#530 slice 7); the drawer\'s comes from a token', () => {
+      // One dialog for prompts and comments: no width of the window's own, so it cannot drift from the prompt dialog.
+      expect(withoutComments(CHROME_CSS['CommentWindow.css'])).not.toMatch(/--comments-window-(max-)?width/)
       expect(resolveToken('--comments-drawer-width')).toBe('320px')
-      expect(withoutComments(CHROME_CSS['CommentWindow.css'])).toContain(
-        'var(--comments-window-width)'
-      )
       expect(withoutComments(CHROME_CSS['CommentDrawer.css'])).toContain(
         'var(--comments-drawer-width)'
       )
@@ -155,7 +138,9 @@ describe('R-012 comments tokens', () => {
       'muted',
       'warning',
       'font',
+      'sans',
       'size',
+      'labelSize',
       'ring',
       'pinTarget',
       'hairline',

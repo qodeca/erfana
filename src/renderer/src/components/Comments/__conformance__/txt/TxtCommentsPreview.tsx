@@ -94,18 +94,22 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
             place={host.place}
             showIcons={host.showIcons}
             outlined={host.outlined}
+            selected={host.selected}
+            bubble={host.bubble}
+          avoidIcons={host.avoidIcons}
+            onBubble={host.onBubble}
             placements={host.placements}
             file={host.file}
             scrollTick={host.scrollTick}
-            polite={host.polite}
-            assertive={host.assertive}
             onOpenThreads={host.openThreads}
-            selectionButton={host.selectionButton}
-            onSelectionButton={host.onSelectionButton}
             markOwner={host.markOwner}
             activeThreads={host.activeThreads}
           />
         )}
+        {/* #530: the tab's one polite region, always mounted. */}
+        <p className="erf-comment-sr" role="status" aria-live="polite" data-testid={TEST_IDS.COMMENT_ANNOUNCE}>
+          {host.polite}
+        </p>
         {host.drawer !== null && <CommentDrawer {...host.drawer} />}
         {/* #509 D17: a Select-mode click opens the host's menu; this test preview has no prompts, only the comment items. */}
         {host.menu !== null && (
@@ -114,7 +118,6 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
             y={host.menu.y}
             items={host.menu.items}
             ariaLabel={host.menu.label}
-            header={host.menu.header}
             containerTestId={TEST_IDS.COMMENT_CONTEXT_MENU}
             onClose={host.closeMenu}
           />

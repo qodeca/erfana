@@ -21,9 +21,11 @@
  * - **SEC-09.** A page cannot `pushState` to another path (Chromium throws),
  *   and after a same-document step a click still opens a draft on the file
  *   the load named.
- * - **New comment from a pin (§10.4).** A click on a pin opens its threads with
- *   a draft on the same element; saving through it adds a second thread there,
- *   and the list carries each thread's stored quote ("It was attached to:").
+ * - **A pin's draft (§10.4).** A click on a pin opens its threads with a draft
+ *   on the same element (the window no longer offers "New comment" – #530
+ *   slice 7 – but text carried by Pick again still uses it, I-23); saving
+ *   through it adds a second thread there, and the list carries each thread's
+ *   stored quote ("It was attached to:").
  * - **SEC-23 (residual S6).** A page that fetches its own URL reads its own
  *   blocks, authors included: documented, expected to pass.
  *
@@ -42,6 +44,7 @@ import {
   OVERLAY_HOSTS_EXPR,
   accentPixelsNear,
   clickAt,
+  clickBubbleOf,
   commentPanelState,
   listComments,
   recordDraftsOpened,
@@ -136,9 +139,19 @@ async function scrollToLow(preview: HtmlPreviewPage): Promise<number> {
   return Number(y)
 }
 
-/** Click `#low` in Select mode and save the draft main opens for its Select menu (#509 D17); returns the new thread's key. */
+/**
+ * In Select mode, open the Select menu on `#low` as a reviewer does: a click only selects it, and its "…" bubble
+ * opens the menu (owner decisions 2026-12-16) – the pick that reaches main as a `menu` draft.
+ */
+async function openMenuOnLow(app: ElectronApplication): Promise<void> {
+  const target = HtmlPreviewPage.target(PAGE)
+  expect(await clickAt(app, 'low', target), '#low not found').toBe(true)
+  await clickBubbleOf(app, 'low', target)
+}
+
+/** Open the Select menu on `#low` and save the draft main opens for it (#509 D17); returns the new thread's key. */
 async function addOnLow(app: ElectronApplication, page: Page, panelId: string, draftNumber: number): Promise<string> {
-  expect(await clickAt(app, 'low', HtmlPreviewPage.target(PAGE)), '#low not found').toBe(true)
+  await openMenuOnLow(app)
   const draft = await waitForDraftOpened(page, draftNumber)
   expect(draft, JSON.stringify({ ...draft, promptFacts: undefined })).toMatchObject({ panelId, kind: 'menu', displayPath: PAGE, draftKey: expect.stringMatching(/^[0-9a-f]{32}$/), target: { tag: 'p', elementId: 'low' } })
   if (draft.kind === 'icon' || draft.draftToken === undefined) throw new Error(`no draft token: ${JSON.stringify(draft)}`)
@@ -156,6 +169,9 @@ async function addOnLow(app: ElectronApplication, page: Page, panelId: string, d
 const ALLOWED_PATH_LINES: readonly RegExp[] = [
   // Main: git status polling and its watcher, started when the project opens.
   /GitPollingService: Started polling \{"projectPath":/,
+  // Main: the first poll of a folder that is no git repository, 5 s after the project opens – so only a run that
+  // lasts that long shows it.
+  /GitPollingService: \.git\/index not found \(non-repo\); polling silently \{"indexPath":/,
   /GitWatcherService: Starting watcher \{"projectPath":/,
   // Main: the project tree's directory watcher (it also reports the comment write's own change).
   / Starting directory watch for: /,
@@ -394,12 +410,12 @@ test.describe('HTML Preview comments – service and IPC (P5 exit)', () => {
     expect(moved).toBe('?moved=1#elsewhere')
 
     await scrollToLow(preview)
-    expect(await clickAt(app, 'low', target), '#low not found').toBe(true)
+    await openMenuOnLow(app)
     const draft = await waitForDraftOpened(page, 1)
     expect(draft).toMatchObject({ panelId, kind: 'menu', displayPath: PAGE, target: { tag: 'p', elementId: 'low' } })
   })
 
-  test('§10.4 a pin offers "New comment": its draft saves a second thread on the element, and the list carries the stored quote', async ({
+  test('§10.4 a pin carries a draft: it saves a second thread on the element, and the list carries the stored quote', async ({
     windowWithTestProject,
     appWithTestProject
   }) => {

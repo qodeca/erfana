@@ -43,7 +43,7 @@ import { runGit } from './utils/git-helpers'
 import { commentLoads, newestLoad, waitForCommentLoad } from './pages/html-preview.comments'
 import {
   CommentChrome,
-  clickElement,
+  openSelectMenu,
   diskBytes,
   expectPin,
   openCommentPage,
@@ -126,7 +126,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const scrolled = await deckNumber(preview, "(document.getElementById('s3-p12').scrollIntoView({ block: 'center' }), Math.round(scrollY))")
     expect(scrolled).toBeGreaterThan(200)
 
-    await clickElement(app, 's3-p12', 'left', DECK_TARGET)
+    await openSelectMenu(app, 's3-p12', DECK_TARGET)
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     // Built by the script: anchored to the nearest element in the file (§10.10).
@@ -178,10 +178,10 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     await chrome.modeOn(app, panelId, HOST_TARGET)
     await waitForOverlay(preview, app, HOST_TARGET, CHILD_STEP.frameUrlIncludes)
 
-    // Hover and right-click inside the frame: the element menu, then the window.
-    await clickElement(app, 'child-note', 'right', IN_CHILD)
+    // Click inside the frame (it selects), then its "…" bubble: the element menu, then the window.
+    await openSelectMenu(app, 'child-note', IN_CHILD)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await page.getByTestId('comment-menu-add').click()
+    await chrome.chooseMenuItem(chrome.menu().getByTestId('comment-menu-add'))
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toContainText(`${CHILD}, line `)
     await expect(chrome.window().locator(`[data-target="p#child-note"]`)).toHaveCount(1)
@@ -215,7 +215,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const panelId = await openCommentPage(preview, app, HOST, '-HPC-FRAMES-')
     await chrome.modeOn(app, panelId, HOST_TARGET)
     await waitForOverlay(preview, app, HOST_TARGET, '/iframe-host/grandchild.html')
-    await clickElement(app, 'grand-note', 'left', IN_GRAND)
+    await openSelectMenu(app, 'grand-note', IN_GRAND)
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.window()).toContainText(`${GRAND}, line `)
@@ -248,7 +248,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const panelId = await openCommentPage(preview, app, HOST, '-HPC-FRAMES-')
     await chrome.modeOn(app, panelId, HOST_TARGET)
     await waitForOverlay(preview, app, HOST_TARGET, '/ignored/page.html')
-    await clickElement(app, 'ignored-note', 'left', IN_IGNORED)
+    await openSelectMenu(app, 'ignored-note', IN_IGNORED)
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Ignored-P7: still reviewable', IGNORED)
@@ -276,7 +276,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     }
 
     for (const id of ['inline', 'blank', 'remote']) {
-      await clickElement(app, id, 'left', HOST_TARGET)
+      await openSelectMenu(app, id, HOST_TARGET)
       await chrome.chooseAddComment()
       await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
       await expect(chrome.window()).toContainText(`${HOST}, line `)
@@ -319,7 +319,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     let attempt = 0
     await expect(async () => {
       if ((await chrome.window().count()) > 0) await page.keyboard.press('Escape')
-      if ((await chrome.menu().count()) > 0) await page.keyboard.press('Escape')
+      if ((await chrome.menu().count()) > 0) await chrome.pressInMenu('Escape')
       await expect(chrome.window()).toHaveCount(0)
       await expect(chrome.menu()).toHaveCount(0)
       await tabs.activate('child.html')
@@ -332,7 +332,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
       await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false', { timeout: PREVIEW_BUDGET_MS })
       await chrome.modeOn(app, panelId, HOST_TARGET)
       await waitForOverlay(preview, app, HOST_TARGET, CHILD_STEP.frameUrlIncludes)
-      await clickElement(app, 'child-note', 'left', IN_CHILD)
+      await openSelectMenu(app, 'child-note', IN_CHILD)
       await chrome.chooseAddComment()
       await expect(chrome.window()).toHaveAttribute('data-view', 'new')
       await expect(banner).toBeVisible({ timeout: 1000 })
@@ -361,7 +361,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const hostPanel = await openCommentPage(preview, app, HOST, '-HPC-FRAMES-')
     await hostChrome.modeOn(app, hostPanel, HOST_TARGET)
     await waitForOverlay(preview, app, HOST_TARGET, CHILD_STEP.frameUrlIncludes)
-    await clickElement(app, 'child-note', 'left', IN_CHILD)
+    await openSelectMenu(app, 'child-note', IN_CHILD)
     await hostChrome.chooseAddComment()
     await hostChrome.saveNewComment('Twice-P7: seen in both', CHILD)
     expect(await fsp.readFile(path.join(testProject.path, CHILD), 'utf-8')).toContain('Twice-P7')
@@ -402,7 +402,7 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const panelId = await openCommentPage(preview, app, VUE, '-HPC-VUE-')
     expect(await preview.eval('document.body.dataset.hydrated', target)).toBe('ok')
     await chrome.modeOn(app, panelId, target)
-    await clickElement(app, 'price', 'left', target)
+    await openSelectMenu(app, 'price', target)
     await chrome.chooseAddComment()
     await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
     await chrome.saveNewComment('Vue-P7: show the old price struck through', VUE)

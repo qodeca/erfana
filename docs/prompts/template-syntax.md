@@ -112,11 +112,11 @@ Templates use custom regex-based rendering (no eval):
 
 ## Icon Selection
 
-Only the names in `src/renderer/src/utils/iconRegistry.tsx` render their own icon; any other name silently falls back to `sparkles`:
+Only the names in `src/renderer/src/utils/iconRegistry.tsx` render their own icon; any other name silently falls back to `sparkles` (the Sparkles icon, no longer a registry name itself):
 
-`maximize2`, `minimize2`, `refresh`, `sparkles`, `copy`, `edit-3`, `help-circle`, `message-circle`, `file-text`, `alert-circle`, `alert-triangle`, `check-circle`, `arrow-right`, `arrow-down`, `arrow-up`, `arrow-left`, `mouse-pointer-click`, `check`, `chevron-down`, `chevron-up`, `circle-x`, `ellipsis`, `info`, `message-square`, `message-square-off`, `message-square-plus`, `messages-square`, `x`
+`minimize2`, `refresh`, `copy`, `help-circle`, `message-circle`, `file-text`, `alert-circle`, `alert-triangle`, `check-circle`, `arrow-right`, `arrow-down`, `arrow-up`, `arrow-left`, `mouse-pointer-click`, `check`, `chevron-down`, `chevron-up`, `circle-x`, `ellipsis`, `info`, `message-square`, `message-square-off`, `message-square-plus`, `messages-square`, `square-mouse-pointer`, `x`, `lightbulb`, `message-circle-question-mark`, `pencil`, `square-terminal`, `message-square-text`, `globe`, `plus`, `minus`, `eraser`, `trash-2`, `history`, `search`, `code-xml`, `external-link`, `chart-network`, `text-select`, `monitor`, `smartphone`, `tablet`, `scissors`, `clipboard-paste`, `trash`, `file-code`, `square-pen`, `file-plus`, `folder-plus`, `file-input`, `folder-open`
 
-Some shipped templates name icons outside this list (`layout-grid`, `bug`, `file-import`), so they show `sparkles`.
+The shared prompt actions use `lightbulb` (Explain), `message-circle-question-mark` (Ask), `pencil` (Change), `square-terminal` (Prompt) and `chart-network` (Visualize) in every menu (#530). Some shipped templates name icons outside this list (`bug`, `file-import`), so they show the fallback.
 
 ## Advanced Features
 

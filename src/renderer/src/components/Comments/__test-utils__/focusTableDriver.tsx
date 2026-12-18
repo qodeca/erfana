@@ -81,7 +81,6 @@ function Stage({ host, editor, controlRef, onPageFocus }: StageProps): React.JSX
   const [stable] = useState(() => ({
     notVisible: [] as readonly string[],
     identity: { authorName: 'Ada', identityNoticeSeen: true },
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     onRefresh: vi.fn(),
     onPickAgain: vi.fn(),
     onOpenInSource: vi.fn(),

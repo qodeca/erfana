@@ -3,7 +3,7 @@ id: editor-ask
 area: code-editor
 subArea: context-menu
 name: Ask
-icon: help-circle
+icon: message-circle-question-mark
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
@@ -11,15 +11,15 @@ inputLabel: What would you like to know?
 inputPlaceholder: e.g., What does this function do? Why is this pattern used? How can I test this?
 order: 2
 enabled: true
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}</context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>

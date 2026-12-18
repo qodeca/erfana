@@ -148,3 +148,27 @@ export class DialogPage {
     await this.waitForClosed()
   }
 }
+
+/** How far a centred dialog may sit from the window's centre, in CSS pixels. */
+const CENTRE_TOLERANCE_PX = 1
+
+/**
+ * Assert `dialog` is centred in the app window (±1 px on both axes) and wholly
+ * inside it (#530 A8: the one modal dialog, never anchored beside its target).
+ * Polled, because BaseDialog slides in from 20 px below: a box read during the
+ * entrance is not the box that settles.
+ *
+ * @param page - The app window.
+ * @param dialog - The dialog (`role="dialog"`).
+ */
+export async function expectCentredInWindow(page: Page, dialog: Locator): Promise<void> {
+  const offCentre = async (): Promise<number> => {
+    const box = await dialog.boundingBox()
+    const view = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+    if (box === null) return Number.POSITIVE_INFINITY
+    const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height
+    if (!inside) return Number.POSITIVE_INFINITY
+    return Math.max(Math.abs(box.x + box.width / 2 - view.width / 2), Math.abs(box.y + box.height / 2 - view.height / 2))
+  }
+  await expect.poll(offCentre, { message: 'the dialog is not centred inside the window' }).toBeLessThanOrEqual(CENTRE_TOLERANCE_PX)
+}

@@ -1,4 +1,4 @@
-<!-- @card group="Patterns" name="Dialog" subtitle="One modal shell – scrim, header, scrolling body, footer – and the focus contract BaseDialog keeps" status="proposed" reviewed="never" answers="Add a dialog; Ask the user to confirm a destructive action; Ask for a name in a dialog; Ask save or discard; Place a dialog beside what it is about; Confirm a delete inside a dialog" -->
+<!-- @card group="Patterns" name="Dialog" subtitle="One modal shell – scrim, header, scrolling body, footer – and the focus contract BaseDialog keeps" status="proposed" reviewed="never" answers="Add a dialog; Ask the user to confirm a destructive action; Ask for a name in a dialog; Ask save or discard; Show a comment or a thread in a dialog; Confirm a delete inside a dialog" -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 <!DOCTYPE html>
@@ -48,18 +48,15 @@
 
   .erf-dialog__icon svg { width: 100%; height: 100%; }
 
-  /* Anchored frames: a stand-in page with one picked element. Positions are the
-     component's job in the app; here they are fixed per frame. */
-  .dl-stage--narrow { max-inline-size: calc(var(--comments-window-width) + var(--space-10)); }
+  /* Comment frames: a stand-in page with one picked element behind the scrim. */
+  .dl-context { /* mockup: app scale – the context box */ display: block; margin-bottom: var(--space-6); padding: var(--space-4) var(--space-6);
+                background: var(--color-bg-secondary); border: var(--border-width) solid var(--color-border-default);
+                font-size: var(--text-sm); color: var(--color-text-tertiary); }
   .dl-page { padding: var(--space-8); }
   .dl-target { /* mockup: app scale */ inline-size: 30%; padding: var(--space-4) var(--space-6); margin-bottom: var(--space-6);
                outline: var(--border-width-thick) dashed var(--color-accent-primary); color: var(--color-text-primary);
                font-size: var(--text-lg); font-weight: var(--font-semibold); }
   .dl-target--right { margin-inline-start: auto; }
-  .dl-at-right { inset-block-start: var(--space-24); inset-inline-start: calc(30% + var(--space-16)); }
-  .dl-at-left { inset-block-start: var(--space-24); inset-inline-end: calc(30% + var(--space-16)); }
-  /* Frame-only cap so the picture shows the body scrolling. */
-  .dl-at-short { max-block-size: calc(var(--comments-window-width) - var(--space-8)); }
   .dl-textarea { /* mockup: app scale */ display: block; min-block-size: calc(var(--input-height-md) * 2); padding: var(--space-4) var(--space-6);
                  margin-bottom: var(--space-4); background: var(--color-bg-input); border: var(--border-width) solid var(--color-border-input);
                  color: var(--color-text-primary); font-size: var(--text-base); }
@@ -103,10 +100,8 @@
     <tr><td>Container</td><td><code>.erf-dialog</code></td><td><code>role="dialog"</code>, <code>aria-modal="true"</code>, <code>aria-labelledby</code> the title. Width from <code>--dialog-min-width</code> (<code data-token="--dialog-min-width">500px</code>) to <code>--dialog-max-width</code> (<code data-token="--dialog-max-width">800px</code>), shrinking with a narrow window. Edge <code>--color-border-subtle</code>, depth <code>--shadow-dialog</code>, corners 0.</td></tr>
     <tr><td>Header</td><td><code>.erf-dialog__header</code></td><td>The title, an <code>h2</code> in <code>--text-xl</code>, and an optional decorative icon. The title says what is being decided: “Delete 3 files?”, not “Confirm”.</td></tr>
     <tr><td>Body</td><td><code>.erf-dialog__body</code></td><td>The only part that scrolls. <code>aria-describedby</code> points at a short message when there is exactly one.</td></tr>
-    <tr><td>Footer</td><td><code>.erf-dialog__footer</code></td><td>Actions on the right: Cancel, then the action that answers the title. <code>.erf-dialog__footer-start</code> on the left holds one of: a hint, a count, a “Don't ask again” checkbox, or the <strong>discard answer</strong> of a save-or-discard question (“Don't save”, “Discard my changes”) as a danger button set apart from the default. The buttons are the <a href="../../components/button/index.html">Buttons</a> card's <code>.erf-button</code> variants; the dialogs ship <code>.dialog-btn</code> today, and its departures are listed in that card's <a href="../../components/button/index.html#exceptions">Exceptions</a>.</td></tr>
-    <tr><td>Clear layer</td><td><code>.erf-dialog-scrim--clear</code></td><td>The layer under an anchored dialog: it catches an outside click and paints nothing.</td></tr>
-    <tr><td>Anchored</td><td><code>.erf-dialog--anchored</code></td><td>Placed beside its target – right, left, below, above – inside the <a href="#anchored">anchored-dialog bounds</a>. Floating surface <code>--color-bg-elevated</code>.</td></tr>
-    <tr><td>Sheet</td><td><code>.erf-dialog--sheet</code></td><td>With <code>--anchored</code>, under 400px of room: full width across the foot of the area, top edge only.</td></tr>
+    <tr><td>Footer</td><td><code>.erf-dialog__footer</code></td><td>Actions on the right: Cancel, then the action that answers the title. <strong>Every button stays on one row</strong> – the footer never wraps. <code>.erf-dialog__footer-start</code> on the left holds one of: a count, a “Don't ask again” checkbox, or the <strong>discard answer</strong> of a save-or-discard question (“Don't save”, “Discard my changes”) as a danger button set apart from the default – or, in a comment thread, the thread's own actions (Open in file, Resolve; #530). The buttons are the <a href="../../components/button/index.html">Buttons</a> card's <code>.erf-button</code> variants; the dialogs ship <code>.dialog-btn</code> today, and its departures are listed in that card's <a href="../../components/button/index.html#exceptions">Exceptions</a>.</td></tr>
+    <tr><td>Keyboard hint</td><td><code>.erf-dialog__hint</code></td><td>A hint such as “<kbd>Enter</kbd> to rename” or “<kbd>⌘Enter</kbd> to reply” sits on its own line <strong>above</strong> the footer, aligned to the right – never inside the footer, so the buttons keep one row. The rule for every dialog (owner decision, 2026-12-17, #530 D3); the comment window ships it (<code>CommentWindow.css</code>, <code>.erf-comment-window__key-hint</code>).</td></tr>
     <tr><td>Inline confirm</td><td><code>.erf-dialog-confirm</code></td><td>A destructive question in place of the item, inside the body: <code>__text</code>, then <code>__actions</code> with Cancel (focused) and a danger verb. Never a second dialog.</td></tr>
   </tbody>
 </table>
@@ -177,15 +172,15 @@
         <span class="dl-input is-focus">notes/2026.md</span>
         <p class="dl-error"><span>✕</span><span>A name cannot contain a slash. Try <code>notes-2026.md</code>.</span></p>
       </div>
+      <p class="erf-dialog__hint"><kbd>Enter</kbd> to rename</p>
       <div class="erf-dialog__footer">
-        <span class="erf-dialog__footer-start"><kbd>Enter</kbd> to rename</span>
         <span class="erf-button erf-button--secondary">Cancel</span>
         <span class="erf-button erf-button--primary">Rename</span>
       </div>
     </div>
   </div>
 </div>
-<figcaption><strong>Prompt with a field error</strong> – focus stays in the field. The field carries <code>aria-invalid="true"</code> and <code>aria-describedby</code> the error, which says how to fix it. Rename stays enabled: pressing it re-shows the error rather than doing nothing silently.</figcaption>
+<figcaption><strong>Prompt with a field error</strong> – focus stays in the field. The field carries <code>aria-invalid="true"</code> and <code>aria-describedby</code> the error, which says how to fix it. Rename stays enabled: pressing it re-shows the error rather than doing nothing silently. The keyboard hint sits on its own line above the buttons, aligned to the right.</figcaption>
 </figure>
 
 <figure class="ds-frame dl-frame-overflow">
@@ -269,82 +264,58 @@
 
 </div>
 
-<h2 id="anchored">Anchored dialog</h2>
-<p>A dialog <strong>about one thing on screen</strong> – a comment on an element of the HTML preview – is placed beside
-that thing, so the reader can see what they are writing about. It is still modal: <code>role="dialog"</code>,
-<code>aria-modal="true"</code>, the same focus trap, <kbd>Esc</kbd> and focus return. What changes is where it sits
-and what is behind it.</p>
+<h2 id="comment">Comment and thread dialog – centred (#530)</h2>
+<p>A prompt or a comment <strong>about one thing on screen</strong> – an element of a page, a block of a Markdown preview –
+uses the same centred modal dialog as every other: the scrim, the focus trap, <kbd>Esc</kbd> and focus return. It is
+<strong>never anchored beside the element</strong>: a window beside an element is cut off by the panes around it and has to be
+placed differently in every tab (<a href="../../foundations/interaction.html#dialogs">Interaction rules</a> § Dialogs). What it is
+about is shown inside it instead.</p>
 <ul>
-  <li><strong>No scrim.</strong> The layer under it (<code>.erf-dialog-scrim--clear</code>) still catches a click
-    outside, which closes the dialog, but paints nothing, so the rest of the window stays readable.</li>
-  <li><strong>Placement order:</strong> right of the target, then left, then below, then above – the first side with
-    room wins, so it <strong>flips</strong> at the window's edges. It always stays inside the area, less a
-    <code>--space-4</code> (<code data-token="--space-4">8px</code>) margin.</li>
-  <li><strong>The anchored-dialog bounds</strong> are <code>--comments-window-width</code>
-    (<code data-token="--comments-window-width">360px</code>, its usual width) and
-    <code>--comments-window-max-width</code> (<code data-token="--comments-window-max-width">480px</code>, its widest).
-    Its height never passes the area less the margin.</li>
-  <li><strong>Header and footer stay fixed</strong>; only the body scrolls, as in every dialog.</li>
-  <li><strong>Under 400px of room</strong> it becomes a sheet across the foot of the area (<code>.erf-dialog--sheet</code>):
-    full width, top edge only.</li>
-  <li>It floats over content, so it takes the floating surface <code>--color-bg-elevated</code>, an edge and
-    <code>--shadow-dialog</code> (<a href="../../foundations/surfaces.html">Surfaces</a>).</li>
+  <li><strong>The title is the action only</strong>, with its menu icon – “Add comment”, “Ask” – the same in every tab.</li>
+  <li><strong>A context box under the title</strong> shows what was picked: a picture (decorative), its name, its place and,
+    for a prompt, the terminal it goes to – the name, place and target as real text.</li>
+  <li><strong>New comment, reply and thread are one dialog.</strong> A thread shows earlier comments above the reply field, in a
+    named scroll region that takes keyboard focus, and puts its own actions (Open in file, Resolve) in
+    <code>.erf-dialog__footer-start</code>; Cancel, then the action named by its verb, on the right.</li>
+  <li><strong>On close</strong> focus returns to the opener; when the opener is the page, to the page view with the same element
+    still outlined (<a href="../../foundations/focus.html#exceptions">Focus card</a>).</li>
 </ul>
+<p class="ds-muted"><strong>Retired (#530).</strong> The anchored form – beside the target, right, else left, else below, else
+above, with a clear layer and no scrim – and its sheet under 400px of room are gone from the app and from this card. The
+<code>.erf-dialog--anchored</code>, <code>.erf-dialog--sheet</code> and <code>.erf-dialog-scrim--clear</code> rules stay in
+<code>dialog.css</code> only because older proposed browser screens still draw them.</p>
 <div class="ds-frames dl-frames-wide">
 <figure class="ds-frame dl-frame-overflow">
 <div class="dl-stage" aria-hidden="true">
   <div class="dl-page"><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-target dl-target--left">Pricing</div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div></div>
-  <div class="erf-dialog-scrim erf-dialog-scrim--clear">
-    <div class="erf-dialog erf-dialog--anchored  dl-at-right">
-      <div class="erf-dialog__header"><h2 class="erf-dialog__title">New comment</h2></div>
-      <div class="erf-dialog__body"><span class="dl-label">Comment</span><span class="dl-textarea is-focus">Show the yearly price next to the monthly one.</span></div>
-      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Save</span></div>
+  <div class="erf-dialog-scrim">
+    <div class="erf-dialog">
+      <div class="erf-dialog__header"><h2 class="erf-dialog__title">Add comment</h2></div>
+      <div class="erf-dialog__body"><span class="dl-context">Heading “Pricing” · pricing.html, line 12</span><span class="dl-label">Your comment</span><span class="dl-textarea is-focus">Show the yearly price next to the monthly one.</span></div>
+      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Comment</span></div>
     </div>
   </div>
 </div>
-<figcaption><span class="ds-frame__step">1</span><strong>Right of the target</strong> – the first choice. The page behind is not dimmed; the target keeps its outline so the reader sees what the comment is about.</figcaption>
-</figure>
-<figure class="ds-frame dl-frame-overflow">
-<div class="dl-stage" aria-hidden="true">
-  <div class="dl-page"><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-target dl-target--right">Pricing</div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div></div>
-  <div class="erf-dialog-scrim erf-dialog-scrim--clear">
-    <div class="erf-dialog erf-dialog--anchored  dl-at-left">
-      <div class="erf-dialog__header"><h2 class="erf-dialog__title">New comment</h2></div>
-      <div class="erf-dialog__body"><span class="dl-label">Comment</span><span class="dl-textarea is-focus">Show the yearly price next to the monthly one.</span></div>
-      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Save</span></div>
-    </div>
-  </div>
-</div>
-<figcaption><span class="ds-frame__step">2</span><strong>Flipped to the left</strong> – the target is near the right edge, so there is no room on its right. Below and above are tried only when neither side fits.</figcaption>
+<figcaption><span class="ds-frame__step">1</span><strong>New comment</strong> – centred over the scrim, like every dialog. The context box names what the comment is about; the element itself stays outlined on the page behind.</figcaption>
 </figure>
 <figure class="ds-frame dl-frame-overflow">
 <div class="dl-stage dl-stage--tall" aria-hidden="true">
   <div class="dl-page"><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-target dl-target--left">Pricing</div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div></div>
-  <div class="erf-dialog-scrim erf-dialog-scrim--clear">
-    <div class="erf-dialog erf-dialog--anchored erf-dialog--scrolls dl-at-right dl-at-short">
-      <div class="erf-dialog__header"><h2 class="erf-dialog__title">Comments on Pricing</h2></div>
-      <div class="erf-dialog__body"><div class="dl-thread"><p class="dl-thread__meta">Ana · 2 days ago</p><p class="dl-thread__text">Should this say “per seat”?</p></div>
+  <div class="erf-dialog-scrim">
+    <div class="erf-dialog erf-dialog--scrolls">
+      <div class="erf-dialog__header"><h2 class="erf-dialog__title">Comment thread</h2></div>
+      <div class="erf-dialog__body"><span class="dl-context">Heading “Pricing” · pricing.html, line 12</span><div class="dl-thread"><p class="dl-thread__meta">Ana · 2 days ago</p><p class="dl-thread__text">Should this say “per seat”?</p></div>
         <div class="dl-thread"><p class="dl-thread__meta">Marek · yesterday</p><p class="dl-thread__text">Yes – the plan is billed per seat. I will change it in the source.</p></div>
         <div class="dl-thread"><p class="dl-thread__meta">Ana · today</p><p class="dl-thread__text">Thanks. Leaving this open until the page is rebuilt.</p></div>
-        <div class="dl-thread"><p class="dl-thread__meta">Marek · today</p><p class="dl-thread__text">Rebuilt – the heading now reads “Pricing per seat”.</p></div></div>
-      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Close</span><span class="erf-button erf-button--primary">Reply</span></div>
+        <span class="dl-label">Reply</span><span class="dl-textarea is-focus">Rebuilt – the heading now reads “Pricing per seat”.</span></div>
+      <div class="erf-dialog__footer">
+        <span class="erf-dialog__footer-start"><span class="erf-button erf-button--secondary">Open in file</span><span class="erf-button erf-button--secondary">Resolve</span></span>
+        <span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Reply</span>
+      </div>
     </div>
   </div>
 </div>
-<figcaption><span class="ds-frame__step">3</span><strong>A long thread</strong> – the title and the buttons stay put; only the thread scrolls, with a line above and below the body.</figcaption>
-</figure>
-<figure class="ds-frame dl-frame-overflow">
-<div class="dl-stage dl-stage--narrow" aria-hidden="true">
-  <div class="dl-page"><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-target dl-target--left">Pricing</div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div></div>
-  <div class="erf-dialog-scrim erf-dialog-scrim--clear">
-    <div class="erf-dialog erf-dialog--anchored erf-dialog--sheet ">
-      <div class="erf-dialog__header"><h2 class="erf-dialog__title">New comment</h2></div>
-      <div class="erf-dialog__body"><span class="dl-label">Comment</span><span class="dl-textarea is-focus">Show the yearly price next to the monthly one.</span></div>
-      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Save</span></div>
-    </div>
-  </div>
-</div>
-<figcaption><span class="ds-frame__step">4</span><strong>Sheet, under 400px</strong> – too narrow to sit beside anything, so it spans the foot of the area and leaves the target visible above it.</figcaption>
+<figcaption><span class="ds-frame__step">2</span><strong>A thread</strong> – earlier comments above the reply field; only the body scrolls. Open in file and Resolve sit in the footer's start, Cancel and Reply on the right.</figcaption>
 </figure>
 </div>
 
@@ -359,19 +330,19 @@ first and takes focus</strong>; the danger button is on the right and its label 
 <figure class="ds-frame dl-frame-overflow">
 <div class="dl-stage" aria-hidden="true">
   <div class="dl-page"><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-target dl-target--left">Pricing</div><div class="dl-app__line"></div><div class="dl-app__line"></div><div class="dl-app__line"></div></div>
-  <div class="erf-dialog-scrim erf-dialog-scrim--clear">
-    <div class="erf-dialog erf-dialog--anchored  dl-at-right">
-      <div class="erf-dialog__header"><h2 class="erf-dialog__title">Comment on Pricing</h2></div>
+  <div class="erf-dialog-scrim">
+    <div class="erf-dialog">
+      <div class="erf-dialog__header"><h2 class="erf-dialog__title">Comment thread</h2></div>
       <div class="erf-dialog__body"><div class="dl-thread"><p class="dl-thread__meta">Ana · 2 days ago</p><p class="dl-thread__text">Should this say “per seat”?</p></div>
         <div class="erf-dialog-confirm" role="group" aria-labelledby="dl-confirm-text">
           <p class="erf-dialog-confirm__text" id="dl-confirm-text">Delete this comment? It is removed from <code>pricing.html</code>. Git history keeps earlier versions.</p>
           <div class="erf-dialog-confirm__actions"><span class="erf-button erf-button--secondary is-focus">Cancel</span><span class="erf-button erf-button--danger">Delete comment</span></div>
         </div></div>
-      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Close</span><span class="erf-button erf-button--primary">Reply</span></div>
+      <div class="erf-dialog__footer"><span class="erf-button erf-button--secondary">Cancel</span><span class="erf-button erf-button--primary">Reply</span></div>
     </div>
   </div>
 </div>
-<figcaption><strong>Asking in place</strong> – the comment being deleted is replaced by the question; the one above it stays. Focus is on Cancel. After Cancel or <kbd>Esc</kbd> the comment comes back and focus returns to its Delete… button; after Delete comment, focus goes to the next comment, or to the body if none is left.</figcaption>
+<figcaption><strong>Asking in place</strong> – the comment being deleted is replaced by the question; the one above it stays. Focus is on Cancel. After Cancel or <kbd>Esc</kbd> the comment comes back and focus returns to its Delete button; after Delete comment, focus goes to the next comment, or to the body if none is left.</figcaption>
 </figure>
 </div>
 
@@ -387,8 +358,7 @@ the app test that holds the shipping component to each row; a row without one is
     <tr><td>Focus escapes (a backdrop click, a control disabled while focused)</td><td>The next <kbd>Tab</kbd> or the focusout rescue pulls focus back.</td><td>The first control, or <code>focusRescueRef</code>.</td><td><code>BaseDialog.test.tsx</code> – “trapFocus recovery of escaped focus”, “trapFocus focusout rescue”</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Closes the <strong>topmost</strong> dialog only, unless it sets <code>closeOnEscape={false}</code> – then nothing happens; it does not fall through.</td><td>The opener (next row).</td><td><code>overlayStack.test.ts</code> – “Escape”: runs only the topmost handler when two overlays are stacked</td></tr>
     <tr><td>The dialog closes</td><td>Focus goes back to the opener; if the opener is gone, to the tree or <code>[data-focus-return]</code> region it lived in. Focus the close action already moved elsewhere is left alone.</td><td>The opener.</td><td><code>BaseDialog.test.tsx</code> – “focus return on close”</td></tr>
-    <tr><td>A click outside an anchored dialog</td><td>The clear layer takes it and the dialog closes; a draft is kept, not lost.</td><td>The opener.</td><td>No app test named here</td></tr>
-    <tr><td><kbd>Esc</kbd> in an inline confirm</td><td>Cancels the question only; the item comes back. The dialog stays open.</td><td>The control that asked (for example Delete…).</td><td>No app test named here</td></tr>
+    <tr><td><kbd>Esc</kbd> in an inline confirm</td><td>Cancels the question only; the item comes back. The dialog stays open.</td><td>The control that asked (for example Delete).</td><td>No app test named here</td></tr>
     <tr><td><kbd>Enter</kbd> <kbd>Space</kbd></td><td>Activate the focused button. There is no hidden default button: <kbd>Enter</kbd> on Cancel cancels.</td><td>The opener, once the dialog closes.</td><td>No app test</td></tr>
     <tr><td>Screen reader</td><td><code>role="dialog"</code>, <code>aria-modal="true"</code> exactly while the trap is on, <code>aria-labelledby</code> the title, <code>aria-describedby</code> the message.</td><td>–</td><td><code>BaseDialog.test.tsx</code> – “modality and the trap travel together (#91)”. <code>aria-labelledby</code> on every dialog: <strong>no app test</strong></td></tr>
     <tr><td>Everything behind the scrim</td><td>Should be <code>inert</code>, so a pointer, <kbd>Tab</kbd> or a screen reader's virtual cursor cannot reach it.</td><td>–</td><td><strong>Not implemented, no app test</strong> – the app relies on <code>aria-modal</code> and the Tab trap alone (see Open defects)</td></tr>
@@ -427,7 +397,7 @@ the app test that holds the shipping component to each row; a row without one is
   <tbody>
     <tr><td>The shell</td><td><code>Dialog/Dialog.css</code>, <code>BaseDialog.tsx</code></td><td>Ships as <code>.dialog-*</code>; differs in the container scroll (see Open defects).</td></tr>
     <tr><td>Discard answer in <code>footer-start</code></td><td><code>Dialog/UnsavedChangesDialog.tsx</code> (the <code>.dialog-actions-left</code> slot)</td><td><strong>Matches.</strong> Don't save or Discard my changes as danger, set apart; Save focused, or Cancel in the conflict variant.</td></tr>
-    <tr><td>Anchored dialog and sheet</td><td><code>components/Comments/CommentWindow.css</code>, <code>commentPlacement.ts</code></td><td>Ships as <code>.erf-comment-layer</code>, <code>.erf-comment-shell</code> and <code>.erf-comment-window</code> composed on <code>BaseDialog</code>. Its 560px height cap is a literal recorded on the comment window design, not here.</td></tr>
+    <tr><td>Comment dialog</td><td><code>components/Comments/CommentWindowShell.tsx</code>, <code>CommentWindow.css</code></td><td>Ships as <code>.dialog-prompt.erf-comment-shell</code> on <code>BaseDialog</code> – centred over the scrim, the prompt dialog's width (#530); <code>.erf-comment-window</code> is its body. Nothing is anchored beside an element any more.</td></tr>
     <tr><td>Inline confirm</td><td><code>components/Comments/CommentWindow.css</code> (<code>.erf-comment-confirm</code>)</td><td>Ships under the comment name; would become <code>.erf-dialog-confirm</code> on adoption.</td></tr>
   </tbody>
 </table>
@@ -438,8 +408,7 @@ the app test that holds the shipping component to each row; a row without one is
   <tbody>
     <tr><td>Scrim</td><td><code>--color-overlay-dialog</code></td><td><code data-token="--color-overlay-dialog">rgba(0, 0, 0, 0.75)</code></td></tr>
     <tr><td>Centred width</td><td><code>--dialog-min-width</code> – <code>--dialog-max-width</code></td><td><code data-token="--dialog-min-width">500px</code> – <code data-token="--dialog-max-width">800px</code></td></tr>
-    <tr><td>Anchored width</td><td><code>--comments-window-width</code> – <code>--comments-window-max-width</code></td><td><code data-token="--comments-window-width">360px</code> – <code data-token="--comments-window-max-width">480px</code></td></tr>
-    <tr><td>Anchored surface</td><td><code>--color-bg-elevated</code></td><td><code data-token="--color-bg-elevated">#2d2d30</code></td></tr>
+    <tr><td>Dialog surface</td><td><code>--color-bg-elevated</code></td><td><code data-token="--color-bg-elevated">#2d2d30</code></td></tr>
     <tr><td>Inline confirm</td><td><code>--color-error-bg</code>, <code>--color-error-border</code></td><td><code data-token="--color-error-bg">#3c1f1f</code>, <code data-token="--color-error-border">#5c2e2e</code></td></tr>
   </tbody>
 </table>
@@ -461,30 +430,18 @@ the app test that holds the shipping component to each row; a row without one is
 <ul class="ds-muted">
   <li><a href="../../components/button/index.html">Buttons</a>: every footer and confirm button.</li>
   <li><a href="../../foundations/focus.html">Focus</a>: the one ring, and why it never sits on a danger fill.</li>
-  <li><a href="../../foundations/layering.html">Layering</a>: the dialog rungs, including the clear layer.</li>
-  <li><a href="../../foundations/surfaces.html">Surfaces</a>: the elevated surface an anchored dialog floats on.</li>
+  <li><a href="../../foundations/layering.html">Layering</a>: the dialog rungs.</li>
+  <li><a href="../../foundations/surfaces.html">Surfaces</a>: the elevated surface a dialog sits on.</li>
   <li><a href="../states/index.html">Empty, loading and error states</a>: what a dialog body shows while it waits.</li>
   <li><a href="../../foundations/writing.html">Writing</a>: titles, verbs on buttons, Cancel's wording.</li>
 </ul>
 
 <section id="exceptions">
 <h2>Exceptions</h2>
-<p class="ds-muted">A shipping dialog that departs from this card carries a
-<code>deviates:</code> marker at the site and gets a row here, naming the file.</p>
-<table>
-  <thead><tr><th>Where</th><th>The card</th><th>The dialog, and why</th></tr></thead>
-  <tbody>
-    <tr>
-      <td>Built-in browser, Select mode prompt dialog</td>
-      <td>One modal shell on <code>BaseDialog</code>: scrim, portal, focus trap, <code>aria-modal</code>, an overlay-stack entry.</td>
-      <td>Non-modal and in the panel, over the page's still image: <code>role="dialog"</code> with no <code>aria-modal</code>,
-        no trap, no portal or scrim, no overlay-stack entry. The terminal stays reachable while it is open, so an Esc typed
-        there never closes it; Tab past either end goes to the tab's toolbar, and F6 brings focus back (#509, plan D9).
-        It shares the body (<code>PromptDialogBody</code>), the header classes and the buttons with the modal prompt dialog.
-        See <code>SelectPromptDialog.tsx</code>.</td>
-    </tr>
-  </tbody>
-</table>
+<p class="ds-muted">None recorded. A shipping dialog that departs from this card carries a
+<code>deviates:</code> marker at the site and gets a row here, naming the file. The browser's
+Select mode prompt dialog, once non-modal and in the panel (#509), is the shared modal prompt
+dialog since #530.</p>
 </section>
 </main>
 </body>

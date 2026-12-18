@@ -6,8 +6,14 @@
  *
  * {@link runPickerKeySuite} presses the picker's keys in the page, and
  * {@link runPanelKeySuite} the panel's keys around it. Neither uses a mouse:
- * every case gets where it starts with keys alone. The hosts share
+ * every case gets where it starts with keys alone – but for the KEY-3x cases,
+ * which are about the keys and the pointer together. The hosts share
  * `overlayCore/pickerKeys`; this proves each one is wired to it.
+ *
+ * Owner decision 2026-12-17 (#530): a move key moves the SELECTION – the
+ * outline and the "…" bubble go to the new element, the old one loses both –
+ * and Down is always the first child. With nothing selected the first move key
+ * selects what is outlined, which is how every walk here starts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModeLeavePlace, OverlayDriver, OverlayTargetId, PanelKeyDriver, PickerKeyPress } from './overlayDriver'
@@ -19,12 +25,14 @@ const ALT_DOWN: PickerKeyPress = { key: 'ArrowDown', code: 'ArrowDown', alt: tru
 /** #507: the level keys are the bare arrows now; Alt+Up and Alt+Down stay as aliases for one release. */
 const UP: PickerKeyPress = { key: 'ArrowUp', code: 'ArrowUp' }
 const DOWN: PickerKeyPress = { key: 'ArrowDown', code: 'ArrowDown' }
+const LEFT: PickerKeyPress = { key: 'ArrowLeft', code: 'ArrowLeft' }
+const RIGHT: PickerKeyPress = { key: 'ArrowRight', code: 'ArrowRight' }
 const ENTER: PickerKeyPress = { key: 'Enter', code: 'Enter' }
 const SHIFT_F10: PickerKeyPress = { key: 'F10', code: 'F10', shift: true }
 const MENU_KEY: PickerKeyPress = { key: 'ContextMenu', code: 'ContextMenu' }
 const ESCAPE: PickerKeyPress = { key: 'Escape', code: 'Escape' }
 
-/** The keys from the start of the walk, `container`, to each target. */
+/** The keys from the start of the walk – `container`, selected – to each target. */
 const WALK: Readonly<Record<OverlayTargetId, readonly PickerKeyPress[]>> = {
   container: [],
   first: [ALT_DOWN],
@@ -46,16 +54,23 @@ const MOVES: ReadonlyArray<readonly [OverlayTargetId, string, PickerKeyPress, Ov
   ['inner', 'Up', UP, 'first'],
   ['second', 'Up', UP, 'container'],
   ['first', 'Down', DOWN, 'inner'],
-  ['container', 'Down', DOWN, 'first']
+  ['container', 'Down', DOWN, 'first'],
+  ['first', 'Right', RIGHT, 'second'],
+  ['second', 'Right', RIGHT, 'long'],
+  ['long', 'Left', LEFT, 'second'],
+  ['second', 'Left', LEFT, 'first']
 ]
 
 /** From, key, and what is said: the picker stays where it is. Tab never climbs out of its level (A-15). */
 const ENDS: ReadonlyArray<readonly [OverlayTargetId, string, PickerKeyPress, (kind: string) => string]> = [
-  ['long', 'Tab', TAB, kind => `Last ${kind} at this level – Alt+Up for the parent.`],
-  ['inner', 'Tab', TAB, kind => `Last ${kind} at this level – Alt+Up for the parent.`],
+  ['long', 'Tab', TAB, kind => `Last ${kind} at this level – Up for the parent.`],
+  ['inner', 'Tab', TAB, kind => `Last ${kind} at this level – Up for the parent.`],
   ['first', 'Shift+Tab', SHIFT_TAB, kind => `First ${kind} at this level.`],
   ['inner', 'Shift+Tab', SHIFT_TAB, kind => `First ${kind} at this level.`],
-  ['inner', 'Alt+Down', ALT_DOWN, () => 'Nothing inside to select.']
+  ['inner', 'Alt+Down', ALT_DOWN, () => 'Nothing inside to select.'],
+  ['inner', 'Down', DOWN, () => 'Nothing inside to select.'],
+  ['long', 'Right', RIGHT, kind => `Last ${kind} at this level – Up for the parent.`],
+  ['first', 'Left', LEFT, kind => `First ${kind} at this level.`]
 ]
 
 /** Keys the picker leaves alone: they stay the page's, in both previews. */
@@ -99,19 +114,31 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       await d.dispose()
     })
 
-    /** Comment mode on from the keyboard, and the keys that reach `target`. */
+    /** The bubble's menu is for `target`: what is selected. Asked with the bubble's own click. */
+    const expectSelected = (target: OverlayTargetId): void => {
+      expect(d.bubbleShown()).toBe(true)
+      d.activateBubble()
+      expect(d.picks().at(-1)).toEqual({ kind: d.selectPick, via: 'pointer', target })
+    }
+
+    /** Comment mode on from the keyboard, the first move key (it selects what is outlined), and the keys that reach `target`. */
     const walkTo = async (target: OverlayTargetId): Promise<void> => {
       await d.modeOnByKeys()
       expect(d.outlinedTarget()).toBe('container')
+      expect(d.bubbleShown()).toBe(false)
+      d.pressKey(DOWN)
+      expect(d.outlinedTarget()).toBe('container')
+      expect(d.bubbleShown()).toBe(true)
       for (const press of WALK[target]) d.pressKey(press)
       expect(d.outlinedTarget()).toBe(target)
     }
 
-    it.each(MOVES)(`${title}KEY-01 from %s, %s moves`, async (from, _key, press, to) => {
+    it.each(MOVES)(`${title}KEY-01 from %s, %s moves the selection: the outline and the bubble`, async (from, _key, press, to) => {
       await walkTo(from)
       d.pressKey(press)
       expect(d.outlinedTarget()).toBe(to)
       expect(d.pageSaw()).toEqual([])
+      expectSelected(to)
     })
 
     it.each(ENDS)(`${title}KEY-02 from %s, %s stays and says so`, async (from, _key, press, sentence) => {
@@ -119,6 +146,7 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       d.pressKey(press)
       expect(d.outlinedTarget()).toBe(from)
       expect(d.saidAtEnd()).toBe(sentence(d.kinds[from]))
+      expectSelected(from)
     })
 
     it(`${title}KEY-03 Alt+Up at the top says so`, async () => {
@@ -129,33 +157,32 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       expect(d.saidAtEnd()).toBe('Top level – no parent to select.')
     })
 
-    it.each(['first', 'second', 'long'] as const)(`${title}KEY-04 Alt+Down goes back to %s, the way Alt+Up came`, async from => {
+    // Owner decision 2026-12-17: Down is always the first child – it no longer goes back the way Up came.
+    it.each(
+      (['first', 'second', 'long'] as const).flatMap(from => [
+        [from, 'Alt+Up, Alt+Down', ALT_UP, ALT_DOWN] as const,
+        [from, 'Up, Down', UP, DOWN] as const
+      ])
+    )(`${title}KEY-04 from %s, %s: Down from the parent is the first child, wherever Up came from`, async (from, _keys, up, down) => {
       await walkTo(from)
-      d.pressKey(ALT_UP)
+      d.pressKey(up)
       expect(d.outlinedTarget()).toBe('container')
-      d.pressKey(ALT_DOWN)
-      expect(d.outlinedTarget()).toBe(from)
-    })
-
-    it.each(['first', 'second', 'long'] as const)(`${title}KEY-04b #507 Down goes back to %s, the way Up came`, async from => {
-      await walkTo(from)
-      d.pressKey(UP)
-      expect(d.outlinedTarget()).toBe('container')
-      d.pressKey(DOWN)
-      expect(d.outlinedTarget()).toBe(from)
+      d.pressKey(down)
+      expect(d.outlinedTarget()).toBe('first')
       expect(d.pageSaw()).not.toContain('keydown')
+      expectSelected('first')
     })
 
-    it(`${title}KEY-05 Alt+Down keeps the whole way back, and a Tab ends it`, async () => {
-      await walkTo('inner')
-      d.pressKey(ALT_UP)
-      d.pressKey(ALT_UP)
-      d.pressKey(ALT_DOWN)
-      d.pressKey(ALT_DOWN)
+    it(`${title}KEY-05 Down keeps no way back over two levels either, and the selection ends where the keys did`, async () => {
+      await walkTo('second')
+      d.pressKey(UP)
+      d.pressKey(DOWN)
+      d.pressKey(DOWN)
       expect(d.outlinedTarget()).toBe('inner')
       d.pressKey(ALT_UP)
       d.pressKey(TAB)
       expect(d.outlinedTarget()).toBe('second')
+      expectSelected('second')
     })
 
     it.each(NOT_PICKER_KEYS)(`${title}KEY-06 %s is not a picker key: the page keeps it`, async (_key, press) => {
@@ -168,7 +195,22 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       expect(d.pageSaw()).toContain('keydown')
     })
 
-    it(`${title}KEY-07 Enter opens what is outlined`, async () => {
+    /** Enter selects what is outlined and asks for nothing; Enter again opens it (owner decision 7, 2026-12-16). */
+    const enterTwice = (): void => {
+      const before = d.picks().length
+      d.pressKey(ENTER)
+      expect(d.picks()).toHaveLength(before)
+      d.pressKey(ENTER)
+    }
+
+    it(`${title}KEY-07 Enter selects what is outlined, Enter again opens it`, async () => {
+      await d.modeOnByKeys()
+      expect(d.bubbleShown()).toBe(false)
+      enterTwice()
+      expect(d.picks().at(-1)).toEqual({ kind: d.selectPick, via: 'keyboard', target: 'container' })
+    })
+
+    it(`${title}KEY-07b after a move the new element is the selected one: one Enter opens its menu`, async () => {
       await walkTo('long')
       d.pressKey(ENTER)
       expect(d.picks().at(-1)).toEqual({ kind: d.selectPick, via: 'keyboard', target: 'long' })
@@ -193,7 +235,17 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
     })
 
     it(`${title}KEY-09 Esc leaves the mode and the page never sees it`, async () => {
+      await d.modeOnByKeys()
+      d.pressKey(ESCAPE)
+      expect(d.isModeOn()).toBe(false)
+      expect(d.pageSaw()).not.toContain('keydown')
+    })
+
+    it(`${title}KEY-09b Esc takes a selection the keys made away first, then leaves the mode`, async () => {
       await walkTo('second')
+      d.pressKey(ESCAPE)
+      expect(d.isModeOn()).toBe(true)
+      expect(d.bubbleShown()).toBe(false)
       d.pressKey(ESCAPE)
       expect(d.isModeOn()).toBe(false)
       expect(d.pageSaw()).not.toContain('keydown')
@@ -211,8 +263,9 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       ['the Menu key', MENU_KEY, 'menu']
     ] as const)(`${title}KEY-11 %s with nothing outlined acts on the start target`, (_key, press, kind) => {
       d.modeOn()
-      d.pressKey(press)
-      // Enter asks for what a click asks for: the Select menu where the host has switched (#509 D17).
+      // Enter selects the start target first; the second asks for what the bubble asks for (#509 D17).
+      if (kind === 'select') enterTwice()
+      else d.pressKey(press)
       expect(d.picks().at(-1)).toEqual({ kind: kind === 'select' ? d.selectPick : kind, via: 'keyboard', target: 'container' })
     })
 
@@ -220,22 +273,85 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       d.modeOn()
       d.pressKey(TAB)
       expect(d.outlinedTarget()).toBe('container')
+      expectSelected('container')
     })
 
-    it(`${title}KEY-13 K-11: after a move away from selected words, Enter opens the outlined target`, async () => {
+    // The words' element is where the selection is: the move goes from it, and the new element is selected.
+    it(`${title}KEY-13 K-11: after a move away from selected words, Enter opens the element moved to`, async () => {
       d.selectText('second')
       await d.modeOnByKeys()
       expect(d.outlinedTarget()).toBe('second')
       d.pressKey(TAB)
+      expect(d.outlinedTarget()).toBe('long')
       d.pressKey(ENTER)
       expect(d.picks().at(-1)).toEqual({ kind: d.selectPick, via: 'keyboard', target: 'long' })
     })
 
+    // The words are what is selected when the mode comes on around them: one Enter opens their menu.
     it(`${title}KEY-14 K-11: with no move, the words' target is what Enter opens`, async () => {
       d.selectText('second')
       await d.modeOnByKeys()
       d.pressKey(ENTER)
       expect(d.picks().at(-1)).toEqual({ kind: d.selectPick, via: 'keyboard', target: 'second' })
+    })
+
+    // ---- owner decision 2026-12-17: the keys and the pointer together ----
+
+    it.each([
+      ['Up', UP],
+      ['Down', DOWN],
+      ['Left', LEFT],
+      ['Right', RIGHT]
+    ] as const)(`${title}KEY-30 with only the hover outline, the first %s selects the outlined element and moves nothing`, (_key, press) => {
+      d.modeOn()
+      d.hover({ target: 'second' })
+      expect(d.bubbleShown()).toBe(false)
+      d.pressKey(press)
+      expect(d.outlinedTarget()).toBe('second')
+      expectSelected('second')
+    })
+
+    it(`${title}KEY-31 the press after that moves the selection`, () => {
+      d.modeOn()
+      d.hover({ target: 'second' })
+      d.pressKey(UP)
+      d.pressKey(UP)
+      expect(d.outlinedTarget()).toBe('container')
+      expectSelected('container')
+    })
+
+    it(`${title}KEY-32 a click selects, and the arrows move that selection`, () => {
+      d.modeOn()
+      d.click('first')
+      d.pressKey(DOWN)
+      expect(d.outlinedTarget()).toBe('inner')
+      d.pressKey(UP)
+      d.pressKey(RIGHT)
+      expect(d.outlinedTarget()).toBe('second')
+      expectSelected('second')
+    })
+
+    it(`${title}KEY-33 a pointer move after a key move never takes the selection away`, async () => {
+      await walkTo('second')
+      d.hover({ target: 'first' })
+      expectSelected('second')
+    })
+
+    it(`${title}KEY-34 the next key moves from the selection, not from where the pointer's outline went`, async () => {
+      await walkTo('second')
+      d.hover({ target: 'first' })
+      d.pressKey(RIGHT)
+      expect(d.outlinedTarget()).toBe('long')
+      expectSelected('long')
+    })
+
+    it(`${title}KEY-35 a click inside a level Up reached selects the element under the pointer`, async () => {
+      await walkTo('inner')
+      d.pressKey(UP)
+      expect(d.outlinedTarget()).toBe('first')
+      d.click('inner')
+      expect(d.outlinedTarget()).toBe('inner')
+      expectSelected('inner')
     })
   })
 }

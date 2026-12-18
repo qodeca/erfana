@@ -27,6 +27,7 @@ import * as path from 'path'
 import { promisify } from 'util'
 import { execFile } from 'child_process'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import {
   TEST_IDS,
   waitForAppReady,
@@ -127,7 +128,7 @@ test.describe('Git status badge auto-refresh on editor save', () => {
         }
       })
 
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
 

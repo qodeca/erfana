@@ -80,6 +80,26 @@ export interface NativeView {
   readonly panelId: string
 }
 
+/**
+ * Where a still-backed view's occlusion picture stands (#530 slice 3, QG A1):
+ * `pending` while the capture runs, `shown` once the picture covers the page,
+ * `failed` when no picture could be taken.
+ */
+export type OcclusionStillState = 'pending' | 'shown' | 'failed'
+
+/**
+ * A kind whose views are swapped for a still picture before an overlay hides
+ * them (the built-in browser: its page has no main-side cached frame, so a
+ * bare hide leaves Erfana's background – UAT 6). Published by a subscriber
+ * OUTSIDE the guard (`browserOcclusionStill.ts`); the guard only reads it.
+ */
+export interface OcclusionStillSource {
+  /** The picture's state for `viewId`, or `null` when none is held for it. */
+  stateOf: (viewId: string) => OcclusionStillState | null
+  /** Notified after a state settles (`shown` / `failed`); never synchronously from a guard call. */
+  subscribe: (listener: () => void) => () => void
+}
+
 /** How the guard lists, gates and tells the views of one kind. */
 export interface NativeViewKind {
   /** Every view of this kind that main holds now (each with its own native view). */
@@ -94,6 +114,13 @@ export interface NativeViewKind {
   setVisibility: (viewId: string, visible: boolean, reason: string) => void
   /** Main's report of what it applied, for the guard's reconcile. Optional: no report means no reconcile. */
   subscribeVisibilityApplied?: (listener: (viewId: string, visible: boolean) => void) => () => void
+  /**
+   * Occlusion goes through a still picture (#530 slice 3): an occluded view
+   * is hidden only once its picture is shown, its capture failed, or
+   * `OCCLUSION_STILL_TIMEOUT_MS` passed. Absent: hidden at once, as before
+   * (the preview's main-side cached frame needs nothing more).
+   */
+  occlusionStill?: OcclusionStillSource
 }
 
 /** The gate reads a browser view takes: its panel's collapsed flag, and whether Erfana's DOM covers its page area. */

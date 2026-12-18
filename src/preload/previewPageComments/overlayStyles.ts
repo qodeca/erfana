@@ -35,8 +35,7 @@ const HIDDEN_CSS = '.erf-hpc-root { display: none !important; }'
 const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
   .erf-hpc-outline, .erf-hpc-flash, .erf-hpc-frame { border-color: Highlight; outline-color: CanvasText; }
   .erf-hpc-outline { outline-color: Highlight; background: transparent; }
-  .erf-hpc-label, .erf-hpc-tab { background: Highlight; color: HighlightText; border-color: HighlightText; }
-  .erf-hpc-label__tag, .erf-hpc-label__code, .erf-hpc-label__size { color: HighlightText; }
+  .erf-hpc-tab, .erf-hpc-bubble { background: Highlight; color: HighlightText; }
   .erf-hpc-pin .erf-hpc-pin__body { fill: Highlight; stroke: HighlightText; }
   .erf-hpc-pin .erf-hpc-pin__line, .erf-hpc-pin .erf-hpc-pin__count { fill: HighlightText; color: HighlightText; }
   .erf-hpc-pin--changed::before { background: CanvasText; box-shadow: 0 0 0 1px Canvas; }
@@ -44,8 +43,6 @@ const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
   .erf-hpc-pin.erf-hpc-pin--selected .erf-hpc-pin__line, .erf-hpc-pin.erf-hpc-pin--selected .erf-hpc-pin__count { fill: Highlight; color: Highlight; }
   .erf-hpc-mark, .erf-hpc-mark.erf-hpc-mark--light { background: Mark; border-bottom-color: CanvasText; }
   .erf-hpc-mark.erf-hpc-mark--changed:not(.erf-hpc-mark--active) { background: transparent; }
-  .erf-hpc-button { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
-  .erf-hpc-button svg { stroke: ButtonText; }
 }`
 
 /*
@@ -59,8 +56,21 @@ const FORCED_COLOURS_CSS = `@media (forced-colors: active) {
  * outline is a violet-active line with a muted fill, not the focus ring: it
  * marks the element Select mode acts on (issue #507).
  */
+/*
+ * deviates: docs/designs/comments/html-comments/overlay.html — no tag label at
+ * the outline; the mode tab in the UI font on violet-active and a solid
+ * violet-active frame, as in the other two tabs (card Exceptions, "Select mode
+ * label and frame", issue #530).
+ */
 /**
  * The CSS text of the overlay for `theme`; `hidden` draws none of it.
+ *
+ * Select mode looks as in the other two tabs (#530 "The HTML preview"): the
+ * mode frame is a solid `ring` line in `select` (violet-active) in every
+ * state; the one label is the mode tab, top centre, in the UI font (`sans`
+ * at `labelSize`) on `select`; no second label on the element and no Comment
+ * chip. The tab's width is capped two `space4` short of the viewport, and the
+ * view fits its words to it (`overlayView.ts`).
  *
  * The outline (Select mode, issue #507) is a `ring` line in `select` with
  * the `selectFill` fill over the element's box. The line is a CSS `outline`
@@ -81,9 +91,6 @@ export function overlayCss(t: OverlayTheme, hidden = false, zoom = 1): string {
 .erf-hpc-root { position: fixed; inset: 0; pointer-events: none; font-family: ${t.font}; font-size: ${t.size}; line-height: ${t.leading}; color: ${t.paper}; }
 .erf-hpc-outline { position: fixed; pointer-events: none; outline: calc(${t.ring} / ${zoom}) solid ${t.select}; outline-offset: 0; background: ${t.selectFill}; }
 .erf-hpc-flash { position: fixed; pointer-events: none; border: ${t.ring} solid ${t.accent}; background: color-mix(in srgb, ${t.accent} 24%, transparent); }
-.erf-hpc-label { position: fixed; pointer-events: none; padding: 0 ${t.space2}; white-space: nowrap; direction: ltr; unicode-bidi: isolate; background: ${t.ink}; color: ${t.paper}; border: ${t.hairline} solid ${t.accent}; }
-.erf-hpc-label__tag { color: ${t.accent}; }
-.erf-hpc-label__code, .erf-hpc-label__size { color: ${t.muted}; margin-left: 1ch; }
 .erf-hpc-pin { position: fixed; pointer-events: auto; cursor: pointer; display: block; }
 .erf-hpc-pin svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .erf-hpc-pin__body { fill: ${t.accent}; stroke: ${t.ink}; stroke-width: 1.5; stroke-linejoin: miter; }
@@ -112,12 +119,15 @@ export function overlayCss(t: OverlayTheme, hidden = false, zoom = 1): string {
 .erf-hpc-mark--active.erf-hpc-mark--light { border-bottom-color: ${t.accentDeep}; }
 /* Changed words (C-06, S-04): a dashed bar and no fill, unless their comment is open (Text highlights card). */
 .erf-hpc-mark--changed:not(.erf-hpc-mark--active) { background: transparent; border-bottom-style: dashed; }
-/* The Comment button over a selection (C-16): the ink ground with an accent edge, because the page's ground is unknown (D-37) – square, small text. */
-.erf-hpc-button { position: fixed; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: ${t.space2}; padding: 0 ${t.space4}; font: inherit; color: ${t.paper}; background: ${t.ink}; border: ${t.hairline} solid ${t.accent}; }
-.erf-hpc-button svg { width: calc(2 * ${t.space4}); height: calc(2 * ${t.space4}); fill: none; stroke: ${t.paper}; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Select mode's "…" bubble (owner decisions 2026-12-16): ink dots on violet-active, the brand violet on hover – the Markdown preview's look. Its tooltip is generated content (E-022). */
+.erf-hpc-bubble { position: fixed; pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; background: ${t.select}; color: ${t.ink}; }
+.erf-hpc-bubble:hover { background: ${t.accent}; }
+.erf-hpc-bubble svg { width: calc(100% - 2 * ${t.space2}); height: calc(100% - 2 * ${t.space2}); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.erf-hpc-bubble:hover::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + ${t.space2}); white-space: nowrap; padding: ${t.space1} ${t.space4}; font-family: ${t.sans}; font-size: ${t.labelSize}; background: ${t.ink}; color: ${t.paper}; border: ${t.hairline} solid ${t.muted}; }
+.erf-hpc-bubble--tip-below:hover::after { bottom: auto; top: calc(100% + ${t.space2}); }
 .erf-hpc-shield { position: fixed; pointer-events: auto; background: transparent; cursor: default; }
-.erf-hpc-frame { position: fixed; inset: 0; pointer-events: none; border: ${t.ring} solid ${t.accent}; }
-.erf-hpc-tab { position: fixed; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; padding: ${t.space1} ${t.space4}; white-space: nowrap; background: ${t.accent}; color: ${t.ink}; }
+.erf-hpc-frame { position: fixed; inset: 0; pointer-events: none; border: ${t.ring} solid ${t.select}; }
+.erf-hpc-tab { position: fixed; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; max-width: calc(100% - 2 * ${t.space4}); overflow: hidden; text-overflow: ellipsis; padding: ${t.space1} ${t.space4}; white-space: nowrap; direction: ltr; unicode-bidi: isolate; font-family: ${t.sans}; font-size: ${t.labelSize}; background: ${t.select}; color: ${t.ink}; }
 .erf-hpc-tab--bottom { top: auto; bottom: 0; }
 .erf-hpc-hidden { display: none; }
 .erf-hpc-text::before { content: attr(data-text); }

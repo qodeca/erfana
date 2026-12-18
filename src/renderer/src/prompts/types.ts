@@ -73,6 +73,13 @@ export interface PromptVariables {
   cropRef?: string
 
   /**
+   * Browser capture: the fenced "where to look" block (page URL, element, position),
+   * built by `browserCaptureWhere.ts` from main's answer. Page-derived, so it is
+   * only ever the fenced untrusted block.
+   */
+  browserWhere?: string
+
+  /**
    * HTML preview pick: the element's DOM path (`tag:nth-of-type(n)` steps with
    * escaped id and classes). Page-derived: rendered only inside the untrusted block.
    */
@@ -91,6 +98,56 @@ export interface PromptVariables {
    * passes here is replaced, never rendered.
    */
   htmlPreviewCapture?: string
+
+  /**
+   * Preview pick (HTML or Markdown): the picked element's tag, `button` or `p`.
+   * Rendered only inside the untrusted block.
+   */
+  elementTag?: string
+
+  /**
+   * Preview pick: the element's kind and name – `Button “Dark mode”` (HTML, the
+   * page's words) or `Paragraph` (Markdown). Rendered only inside the untrusted block.
+   */
+  elementName?: string
+
+  /**
+   * Preview pick: the words the user selected in the element, when they did.
+   * Document- or page-derived: rendered only inside the untrusted block.
+   */
+  selectionText?: string
+
+  /** HTML preview pick: the tag of the in-file element on `startLine`. Rendered only inside the untrusted block. */
+  sourceTag?: string
+
+  /**
+   * HTML preview pick: the picked element's own tag when a script built it, so
+   * `startLine` is the nearest element written in the file. Rendered only inside the untrusted block.
+   */
+  runtimeTag?: string
+
+  /**
+   * Markdown preview pick: the headings above the block, outermost first
+   * (`# Guide › ## Install`). Document-derived: rendered only inside the untrusted block.
+   */
+  headingTrail?: string
+
+  /** Markdown preview pick: the id of the nearest heading above the block (`install`). Rendered only inside the untrusted block. */
+  headingAnchor?: string
+
+  /**
+   * Markdown preview pick: the fenced untrusted block (file, lines, section,
+   * element, selected text, source lines), built by `executePromptTemplate`
+   * just before rendering. A value a caller passes here is replaced, never rendered.
+   */
+  markdownPreviewCapture?: string
+
+  /**
+   * Editor selection: the fenced untrusted block (file, lines, selected text),
+   * built by `executePromptTemplate` just before rendering (`editorCapture.ts`).
+   * A value a caller passes here is replaced, never rendered.
+   */
+  editorCapture?: string
 }
 
 /**
@@ -159,4 +216,10 @@ export interface PromptConfig {
 
   /** Whether this prompt sends an HTML preview pick (its page text goes in one fenced untrusted block) */
   htmlPreviewCapture?: boolean
+
+  /** Whether this prompt sends a Markdown preview pick (its document text goes in one fenced untrusted block) */
+  markdownPreviewCapture?: boolean
+
+  /** Whether this prompt sends an editor selection (its text goes in one fenced untrusted block) */
+  editorCapture?: boolean
 }

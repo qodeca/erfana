@@ -114,11 +114,11 @@ describe('Actionable toast (items 64/65)', () => {
     // toast used to hide EVERY live preview simply by existing, including ones
     // it never overlapped, and an actionable toast never auto-dismisses — so the
     // "Approve this host?" prompt the preview itself raises hid every preview
-    // indefinitely. The occluder is now registered only when the stack cannot be
-    // placed clear of a live view.
+    // indefinitely. The occluder is now registered only when the stack crosses
+    // a live view and the menu layer cannot draw it (#530 slice 12).
     // A LIVE preview must actually exist, and the toast must actually have a
     // box, or this proves nothing: with no rect published and jsdom's 0x0
-    // container, `placeToastContainer` short-circuits and the answer would be
+    // container, `toastRoute` short-circuits and the answer would be
     // `false` however the placement behaved. The rect sits top-right; the
     // stack's anchor is bottom-left.
     stubToastContainerRect({ left: 16, top: 660, width: 300, height: 100 })

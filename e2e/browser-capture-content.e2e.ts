@@ -37,6 +37,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { imageScaleOf, listItems, parseContextFile, parseNumbers, type ParsedContextFile } from './fixtures/browser/contextFile.parse'
 import { BrowserSendUi, CAPTURES_REL, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
+import { MenuLayerPage } from './pages/menu-layer.page'
 import { appMainLogPath, LogTail } from './fixtures/logTail'
 
 const IS_POSIX = process.platform !== 'win32'
@@ -350,7 +351,7 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
         // The live outline's line and fill and the label in colours of their own, so the image can be searched for them.
         await send.fault('setHighlightColours', { line: { ...LIVE_LINE_TEST, a: 1 }, fill: { ...LIVE_FILL_TEST, a: 1 } })
         await windowWithTestProject.addStyleTag({
-          content: `.erf-brw-statusbar__item--hover { background-color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; }`
+          content: `.erf-brw-select-label { background-color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; color: rgb(${LABEL_TEST.r}, ${LABEL_TEST.g}, ${LABEL_TEST.b}) !important; }`
         })
         let files: { context: string; screenshotPath: string; cropPath: string }
         try {
@@ -363,7 +364,16 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
           // below the page's viewport: bring it in, so the pointer reaches it.
           await driver.page.eval(`document.getElementById('1abc').scrollIntoView({ block: 'center', inline: 'center' }); 0`)
           const target = await driver.rect('[id="1abc"]')
-          await driver.move(Math.round(target.x + target.width / 2), Math.round(target.y + target.height / 2))
+          const centre = { x: Math.round(target.x + target.width / 2), y: Math.round(target.y + target.height / 2) }
+          // At scale 2 the offer hides the page while it shows, which takes keyboard focus out of it: the label then
+          // says "click the page to continue" (#530), and that first click only gives the page its focus back (025-FR-048).
+          if ((await send.routingFocus()) !== 'page') {
+            await driver.page.click(centre.x, centre.y)
+            await expect.poll(() => send.routingFocus(), { timeout: SEND_WAIT_MS }).toBe('page')
+            expect((await driver.state()).capture, 'the focusing click picked nothing').toBeNull()
+            await send.passClickGuard()
+          }
+          await driver.move(centre.x, centre.y)
           await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS }).toMatch(/^div/)
           // Positive control: Erfana's band is up around the highlighted element, in both test colours.
           const tabId = await send.panel.tabId()
@@ -383,10 +393,20 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
           expect(countWhere(live, isLineTest), 'band line in the page capture').toBe(0)
           expect(countWhere(live, isFillTest), 'band fill in the page capture').toBe(0)
           expect(await send.fault('band', tabId), 'band still drawn after the page capture').not.toBeNull()
-          const label = send.pick.statusItem('hover')
-          await expect(label).toHaveText(/^div/)
-          expect(countWhere(await decodePng(await label.screenshot()), isLabelTest), 'label drawn in its test colour').toBeGreaterThan(0)
-          await driver.key('Return')
+          // #530: the element is named in the violet label above the page.
+          const label = send.pick.label
+          await expect(label).toHaveText(/^Select mode · div/)
+          if (send.pick.menuInLayer) {
+            // In the menu layer (#530 D14) main draws the label over the page in a child window of its own – outside
+            // the page, like the band – and the DOM row only fits the words, hidden: so the test colour cannot reach
+            // it, and the label pixels counted below are the DOM path's check alone. Here: it is shown over the page.
+            const over = await new MenuLayerPage(appWithTestProject).waitForLabel(tabId, /^Select mode · div/)
+            expect(over?.visible, 'label shown over the page').toBe(true)
+          } else {
+            expect(countWhere(await decodePng(await label.screenshot()), isLabelTest), 'label drawn in its test colour').toBeGreaterThan(0)
+          }
+          // Return selects the outlined element, Return again opens the menu (owner decisions 2026-12-16).
+          await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('Return'))
           await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
           files = await send.explainAndRead(agent)
         } finally {
@@ -466,7 +486,9 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     expect(parseNumbers(canvas.parsed.facts['Pick point (top-level viewport, CSS px)'])).toEqual(canvasPoint)
     await crosshairAt(canvas.screenshot, canvasPoint, imageScaleOf(canvas.parsed.facts))
 
-    // A canvas pick by the second Ctrl/Cmd+E with the mouse still: the crosshair is at the mouse.
+    // The canvas stays selected after the send (owner decisions 2026-12-16), so Ctrl/Cmd+E with the mouse at another
+    // point of it opens the menu for the selection as it was made: the pick point – and the crosshair – stay where
+    // the canvas was clicked, not where the mouse is now (decided 2026-12-17).
     const driver = await send.driver()
     // Select mode stays on after the send and nothing flashes (plan D24), so the next Ctrl/Cmd+E picks what is under
     // the mouse. The pointer is still over the canvas: it moves off first, so the canvas label waited for below comes
@@ -487,8 +509,8 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     const byKey = await send.explainAndRead(agent)
     const byKeyFacts = parseContextFile(byKey.context).facts
-    expect(parseNumbers(byKeyFacts['Pick point (top-level viewport, CSS px)'])).toEqual(stillPoint)
-    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), stillPoint, imageScaleOf(byKeyFacts))
+    expect(parseNumbers(byKeyFacts['Pick point (top-level viewport, CSS px)'])).toEqual(canvasPoint)
+    await crosshairAt(path.join(send.projectRoot, byKey.screenshotPath), canvasPoint, imageScaleOf(byKeyFacts))
 
     await send.load(browserServers.sites.static.url('/shadow.html'))
     const shadow = await capture(send, agent, '#closed-host')
@@ -509,7 +531,9 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
       if ((await send.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await send.pick.pickButton.click()
       const emptyDriver = await send.driver()
       await expect.poll(async () => (await emptyDriver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
-      await emptyDriver.hoverSelector('#save-label', 'span#save-label ')
+      const outlined = await emptyDriver.hoverSelector('#save-label', 'span#save-label ')
+      // Return selects (no capture yet, owner decisions 2026-12-16); Return again on it takes the capture, which fails.
+      await send.pick.selectByKey(outlined.box, () => emptyDriver.key('Return'))
       await emptyDriver.key('Return')
       const toast = send.errorToasts().filter({ hasText: "Couldn't capture this element" })
       await expect(toast).toHaveCount(1, { timeout: SEND_WAIT_MS })
@@ -579,6 +603,10 @@ test.describe('025-AC-038 recent errors in the context file', () => {
 
     // Exactly 21 failed requests: the last 20.
     await send.load(url)
+    // The new document ends Select mode: its violet label row goes and the page moves up under it (#530), which
+    // would drop a click right after as "the page moved" – so the page is let settle first.
+    await expect.poll(async () => (await send.pickState()).active, { timeout: SEND_WAIT_MS }).toBe(false)
+    await send.pick.settle(false)
     await (await send.panel.page()).clickSelector('#fetch-21')
     await (await send.panel.page()).waitFor(`window.__fixture.count('response') >= 21`, '21 requests settled')
     const last = (await capture(send, agent, 'h1')).parsed

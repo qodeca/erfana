@@ -8,8 +8,8 @@
  * - Paste is offered on a FILE row and lands in that file's folder.
  * - A Settings text field, which has no menu of its own, gets the app-level
  *   Cut / Copy / Paste / Delete menu, and its Delete removes the selection.
- * - The HTML preview's right-click menu outside Select mode (#463, part 3)
- *   ends with Copy selection: on selected words it copies them – main runs
+ * - The HTML preview's right-click menu outside Select mode (#463, part 3;
+ *   #530 A6: the basic menu) is Copy: on selected words it copies them – main runs
  *   the page's own Copy command – and without a selection it is shown,
  *   disabled. In Select mode the menu is the Select menu, which holds only
  *   the comment and prompt actions (Select mode UAT spec, "Rules for the whole
@@ -226,14 +226,14 @@ async function readSystemClipboard(app: ElectronApplication): Promise<string> {
 /** The hint the menu exposes to assistive tech on this host. */
 const COPY_KEYSHORTCUT = process.platform === 'darwin' ? 'Meta+C' : 'Control+C'
 
-test.describe('HTML preview – Copy selection in the right-click menu (#463)', () => {
+test.describe('HTML preview – Copy in the right-click menu outside Select mode (#463, #530)', () => {
   test.use({ testProjectFiles: { [HTML_PAGE]: HTML_TEXT } })
 
   test.afterEach(async ({ windowWithTestProject }) => {
     await resetCommentSettings(windowWithTestProject)
   })
 
-  test('on selected words Copy selection copies them; elsewhere it is shown, disabled', async ({
+  test('on selected words Copy copies them; elsewhere it is shown, disabled; the menu holds nothing else', async ({
     windowWithTestProject: page,
     appWithTestProject: app
   }) => {
@@ -241,9 +241,9 @@ test.describe('HTML preview – Copy selection in the right-click menu (#463)', 
     const chrome = new CommentChrome(page, preview, 'copy.html')
     await writeSystemClipboard(app, CLIPBOARD_SENTINEL)
 
-    // Outside Select mode: there a right-click opens the Select menu, which has no Copy selection (Select mode UAT
-    // spec § Menus: "In Select mode a left or a right click opens the Select menu"). With comments on, main instruments
-    // every page (OD-01), so once it says hello as commentable a right-click opens Erfana's menu.
+    // Outside Select mode: in Select mode a right-click opens the Select menu, which has no Copy (Select mode UAT
+    // spec § Menus). Outside it the menu is the basic one (#530 A6): Copy, and no comment or prompt item. With
+    // comments on, main instruments every page (OD-01), so once it says hello as commentable a right-click opens it.
     await openCommentPage(preview, app, HTML_PAGE, HTML_TITLE)
     await waitForCommentPanel(app)
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false')
@@ -255,10 +255,13 @@ test.describe('HTML preview – Copy selection in the right-click menu (#463)', 
     expect(await mouseAt(app, away, 'right', HTML_TARGET), 'no preview to right-click').toBe(true)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     const idleCopy = chrome.menu().getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)
-    await expect(idleCopy).toHaveAccessibleName('Copy selection')
+    await expect(idleCopy).toHaveAccessibleName('Copy')
     await expect(idleCopy).toHaveAttribute('aria-disabled', 'true')
+    await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
     await expect(idleCopy).toHaveAttribute('aria-keyshortcuts', COPY_KEYSHORTCUT)
-    await page.keyboard.press('Escape')
+    // Where the menu is drawn: over the live page it is in the menu layer, which holds the keys (#530 D14).
+    await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
 
     // Select the first half of the line, then right-click on the words.
@@ -270,12 +273,13 @@ test.describe('HTML preview – Copy selection in the right-click menu (#463)', 
     expect(await dragInPage(app, from, to, HTML_TARGET), 'no preview to drag in').toBe(true)
     const on = { x: Math.round((from.x + to.x) / 2), y }
     expect(await mouseAt(app, on, 'right', HTML_TARGET), 'no preview to right-click').toBe(true)
-    await expect(chrome.menu()).toHaveAttribute('aria-label', 'Selection', { timeout: PREVIEW_BUDGET_MS })
+    await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions', { timeout: PREVIEW_BUDGET_MS })
 
     const copy = chrome.menu().getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)
     await expect(copy).not.toHaveAttribute('aria-disabled', 'true')
     await expect(copy).toHaveAttribute('aria-keyshortcuts', COPY_KEYSHORTCUT)
-    await copy.click()
+    // As a user clicks it: in the menu layer its pointer guard is waited out first, so the click is not dropped.
+    await chrome.chooseMenuItem(copy)
     await expect(chrome.menu()).toHaveCount(0)
 
     // The words went from the page to the system clipboard, and nothing else did.

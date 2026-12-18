@@ -14,6 +14,7 @@ import type { OutlineBand } from '../pickBand'
 import { PickBench, PickFaults } from '../pickSupport'
 import type { FakePage } from './fakePage'
 import { samplePage } from './samplePage'
+import { SELECTION_READ_SCRIPT } from '../pickSelection'
 
 export class FakePickContents extends EventEmitter implements PickContents {
   destroyed = false
@@ -31,6 +32,8 @@ export class FakePickContents extends EventEmitter implements PickContents {
   paint: 'drawn' | 'never' | 'fails' = 'drawn'
   /** Called as a fixed script starts, before it answers (a test reads what had happened by then). */
   onScript: (() => void) | null = null
+  /** What the selection read script answers (#530): the harness wires it to the fake page's selection. */
+  selection: () => unknown = () => null
   readonly css: string[] = []
   readonly removedCss: string[] = []
 
@@ -46,6 +49,7 @@ export class FakePickContents extends EventEmitter implements PickContents {
   executeJavaScriptInIsolatedWorld(worldId: number, scripts: Array<{ code: string }>): Promise<unknown> {
     for (const script of scripts) this.scripts.push({ worldId, code: script.code })
     this.onScript?.()
+    if (scripts.some((script) => script.code === SELECTION_READ_SCRIPT)) return Promise.resolve(this.selection())
     if (this.paint === 'never') return new Promise(() => undefined)
     return this.paint === 'fails' ? Promise.reject(new Error('Script failed to execute')) : Promise.resolve(0)
   }
@@ -72,9 +76,11 @@ export class FakePickContents extends EventEmitter implements PickContents {
   async removeInsertedCSS(key: string): Promise<void> {
     this.removedCss.push(key)
   }
-  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0). */
-  mouse(type: string, x: number, y: number, button = 'left'): void {
-    this.emit('before-mouse-event', {}, { type, x, y, globalX: 0, globalY: 0, button })
+  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from the page. */
+  mouse(type: string, x: number, y: number, button = 'left'): boolean {
+    let kept = false
+    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button })
+    return kept
   }
 }
 
@@ -106,6 +112,12 @@ export function pickHarness(
     deviceImage?: BrowserTabPickDeps['deviceImage']
     /** Told when pick mode ended (#499); absent leaves the dep out. */
     pickEnded?: () => void
+    /** Told when the page froze or ran again (#499); absent leaves the dep out. */
+    deviceFrozen?: (frozen: boolean) => void
+    /** Add comment's target (#530 slice 13); absent leaves the dep out. */
+    commentTarget?: BrowserTabPickDeps['commentTarget']
+    /** The main frame's document address (#530 QG-7 S4); absent reads the fake page's address. */
+    documentUrl?: () => string | null
   } = {}
 ): PickHarness {
   const contents = new FakePickContents()
@@ -147,6 +159,9 @@ export function pickHarness(
         captureDevice: options.captureDevice,
         deviceImage: options.deviceImage,
         pickEnded: options.pickEnded,
+        deviceFrozen: options.deviceFrozen,
+        commentTarget: options.commentTarget,
+        documentAddress: { current: options.documentUrl ?? (() => contents.getURL()) },
         events: { pick: (e) => events.push(e) },
         faults,
         bench,
@@ -154,6 +169,7 @@ export function pickHarness(
       })
     }
   })
+  contents.selection = () => page.selection
   return { page, contents, pick: pick!, events, clock, faults, bench, routing, state: () => state }
 }
 

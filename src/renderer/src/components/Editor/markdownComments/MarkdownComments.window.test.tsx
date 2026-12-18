@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The Markdown host's wiring of the comment window and of the marks it draws
- * into the content (spec 024 commit 14): the dock (C-18), the reveal of a
+ * into the content (spec 024 commit 14): the centred dialog (#530 slice 7, was the C-18 dock), the reveal of a
  * stepped-to thread (C-13), the parent retarget and the known refusal
  * (C-19.3, W-07, W-08), the draft keep-alive (C-14.2), words dropped said
  * once (024-FR-004), the Changed state on icons and words (C-06), and
@@ -21,7 +21,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { CHANGE_MARK_COPY, MARKDOWN_WORDS, SELECTION_COPY } from '../../Comments/commentCopyWords'
 import { COMMENT_CHANGED_HIGHLIGHT, COMMENT_HIGHLIGHT } from '../../Comments/overlay/commentHighlights'
 import { DRAFT_REFRESH_MS } from '../../Comments/overlay/hostWindow'
-import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock } from './__test-utils__/harness'
+import { DRAFT_TOKEN, FILE_PATH, Harness, PANEL_ID, addCommentOn, fileView, findCommentDialog, installApi, resetStores, setSettings, thread, wordsMenuOn, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = [
   '# Plan',
@@ -42,8 +42,8 @@ const DOC = [
 const WORDS: ThreadPlacement = { threadKey: 'w1', line: 3, tag: 'p', sel: { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' } }
 const ON_ITEM: ThreadPlacement = { threadKey: 't1', line: 6, tag: 'li' }
 
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
-const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
+const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture)')!
 const paragraph = (line = 3): HTMLElement => content().querySelector<HTMLElement>(`p[data-line-start="${line}"]`)!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
@@ -96,27 +96,29 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST)).toHaveAccessibleName(/^2 comments/))
   }
 
-  async function newCommentOn(user: ReturnType<typeof userEvent.setup>, target: HTMLElement, name: string | RegExp): Promise<HTMLElement> {
+  async function newCommentOn(user: ReturnType<typeof userEvent.setup>, target: HTMLElement, name: string): Promise<HTMLElement> {
     await user.click(modeTool())
     // #509 D17: the click opens the Select menu; its Add comment opens the window.
     await addCommentOn(user, target)
-    return screen.findByRole('dialog', { name })
+    return findCommentDialog('new', name)
   }
 
-  describe('C-18 (Markdown) the docked window', () => {
-    it('C-18 (Markdown) a new comment follows the picked block: scrolled out of the pane, it folds to the edge tab, which brings the block back', async () => {
+  describe('#530 slice 7 (Markdown) the comment window is the centred modal dialog', () => {
+    it('#530 A8 (Markdown) a new comment opens as the modal prompt dialog, and a scroll neither moves nor folds it', async () => {
       const user = userEvent.setup()
       await ready()
-      await newCommentOn(user, listItem(5), 'New comment on list item')
+      const dialog = await newCommentOn(user, listItem(5), 'List item')
+      expect(dialog).toHaveAttribute('aria-modal', 'true')
+      expect(dialog).toHaveClass('dialog-prompt')
+      const style = screen.getByTestId(TEST_IDS.COMMENT_WINDOW).getAttribute('style')
       boxesWith(() => listItem(5))
       fireEvent(window, new Event('resize'))
-      const tab = await screen.findByTestId(TEST_IDS.COMMENT_EDGE_TAB)
-      const scrolled = vi.spyOn(listItem(5), 'scrollIntoView')
-      await user.click(tab)
-      expect(scrolled).toHaveBeenCalled()
+      fireEvent.scroll(scroller())
+      expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW).getAttribute('style')).toBe(style)
+      expect(dialog).toBeVisible()
     })
 
-    it("C-18 (Markdown) a thread's window follows the thread's block, and F6 moves between the window and the preview", async () => {
+    it("#530 A9 (Markdown) a thread's dialog takes focus, keeps Tab inside, and Esc hands focus back to the icon it was opened from", async () => {
       const user = userEvent.setup()
       // #509 D17: in Select mode a click on the block opens the menu; its thread opens from its icon. Icons are placed
       // from the boxes read at render, so the boxes get a size before the first render: set later, they show only if
@@ -124,27 +126,26 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       boxesWith(() => null)
       await ready()
       await user.click(modeTool())
-      await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
-      const dialog = await screen.findByRole('dialog', { name: 'Comment on list item' })
+      const opener = await screen.findByRole('button', { name: /on list item, line 6/ })
+      await user.click(opener)
+      const dialog = await findCommentDialog('threads', 'List item')
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
-      await user.keyboard('{F6}')
-      expect(scroller()).toHaveFocus()
-      await user.keyboard('{F6}')
+      for (let i = 0; i < 12; i++) await user.tab()
       expect(dialog.contains(document.activeElement)).toBe(true)
-      boxesWith(() => listItem(6))
-      fireEvent(window, new Event('resize'))
-      expect(await screen.findByTestId(TEST_IDS.COMMENT_EDGE_TAB)).toBeVisible()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Comment thread' })).toBeNull())
+      await waitFor(() => expect(opener).toHaveFocus())
     })
   })
 
   it('C-13 (Markdown) stepping to the next comment brings its block into view', async () => {
     const user = userEvent.setup()
-    // #509 D17: the thread opens from its icon, placed from the boxes read at render (see C-18 above).
+    // #509 D17: the thread opens from its icon, placed from the boxes read at render (see #530 slice 7 above).
     boxesWith(() => null)
     await ready()
     await user.click(modeTool())
     await user.click(await screen.findByRole('button', { name: /on list item, line 6/ }))
-    await screen.findByRole('dialog', { name: 'Comment on list item' })
+    await findCommentDialog('threads', 'List item')
     const revealed = vi.spyOn(paragraph(), 'scrollIntoView')
     const next = screen.queryByTestId(TEST_IDS.COMMENT_STEP_NEXT) ?? screen.getByTestId(TEST_IDS.COMMENT_STEP_PREVIOUS)
     await user.click(next)
@@ -161,17 +162,17 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       const revealed = vi.spyOn(listItem(6), 'scrollIntoView')
       scroller().focus()
       altF9()
-      await screen.findByRole('dialog', { name: 'Comment on list item' })
+      await findCommentDialog('threads', 'List item')
       expect(revealed).toHaveBeenCalled()
-      await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_STEP_LIVE)).toHaveTextContent('Comment 1 of 2, on list item, line 6.'))
+      await waitFor(() => expect(polite()).toHaveTextContent('Comment 1 of 2, on list item, line 6.'))
     })
 
     it('024-AC-019 C-13 (Markdown) with the window open, Alt+F9 and Alt+Shift+F9 in the preview step the window itself', async () => {
       await ready()
       altF9(true)
-      await screen.findByRole('dialog', { name: 'Comment on paragraph' })
+      await findCommentDialog('threads', 'Paragraph')
       altF9()
-      await screen.findByRole('dialog', { name: 'Comment on list item' })
+      await findCommentDialog('threads', 'List item')
       await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW_POLITE)).toHaveTextContent('Comment 1 of 2, on list item, line 6.'))
     })
 
@@ -189,11 +190,11 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       const user = userEvent.setup()
       api.save.mockResolvedValueOnce({ ok: false, code: ErrorCode.COMMENT_RENDER_CHANGED, reason: 'render-changed' } as never)
       await ready()
-      await newCommentOn(user, listItem(5), 'New comment on list item')
+      await newCommentOn(user, listItem(5), 'List item')
       await user.type(await screen.findByTestId('comment-new-field'), 'Too narrow')
       await user.click(screen.getByTestId('comment-save'))
       await user.click(await screen.findByRole('button', { name: /Comment on the whole list/ }))
-      expect(await screen.findByRole('dialog', { name: 'New comment on list' })).toBeVisible()
+      expect(await findCommentDialog('new', 'List')).toBeVisible()
       expect(api.openDraft).toHaveBeenCalledTimes(2)
     })
 
@@ -204,7 +205,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
         request.target?.lineStart === 10 ? { ok: true, draftToken: DRAFT_TOKEN, refused: 'generated-region' } : { ok: true, draftToken: DRAFT_TOKEN }
       )
       await ready()
-      const dialog = await newCommentOn(user, paragraph(10), 'New comment on paragraph')
+      const dialog = await newCommentOn(user, paragraph(10), 'Paragraph')
       expect(api.openDraft).toHaveBeenCalledWith({ panelId: PANEL_ID, filePath: FILE_PATH, target: expect.objectContaining({ lineStart: 10, tag: 'p' }) })
       expect(dialog).toHaveTextContent(MARKDOWN_WORDS.saveFailure(ErrorCode.COMMENT_TARGET_MOVED, 'notes.md', 'p', 'generated-region').text)
       await user.type(await screen.findByTestId('comment-new-field'), 'Edit the generator')
@@ -217,7 +218,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     const user = userEvent.setup()
     const renewed = 'f'.repeat(32)
     await ready()
-    await newCommentOn(user, listItem(5), 'New comment on list item')
+    await newCommentOn(user, listItem(5), 'List item')
     await user.type(await screen.findByTestId('comment-new-field'), 'Still here')
     api.openDraft.mockResolvedValue({ ok: true, draftToken: renewed })
     const start = Date.now()
@@ -232,13 +233,18 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     const user = userEvent.setup()
     api.save.mockResolvedValue({ ok: true, threadKey: 'saved', wordsDropped: true } as never)
     await ready()
-    const range = document.createRange()
-    const text = paragraph().firstChild!
-    range.setStart(text, 9)
-    range.setEnd(text, 13)
-    window.getSelection()!.addRange(range)
-    fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
-    await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_SELECTION))
+    // #530: comments are added in Select mode, through the Select menu's Add comment – a drag selects the words,
+    // and their "…" bubble opens the menu (owner decisions 2026-12-16).
+    await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE))
+    await wordsMenuOn(user, paragraph(), () => {
+      const range = document.createRange()
+      const text = paragraph().firstChild!
+      range.setStart(text, 9)
+      range.setEnd(text, 13)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+    })
+    await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
     api.list.mockResolvedValue({ ok: true, file: fileView([thread('saved', 3, 'p')]), placements: [{ threadKey: 'saved', line: 3, tag: 'p' }] })
     await user.type(await screen.findByTestId('comment-new-field'), 'Which beta?')
     await user.click(screen.getByTestId('comment-save'))

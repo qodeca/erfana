@@ -29,6 +29,8 @@
  * write is one reload, and the reader's place comes back after it.
  */
 
+import { webContents as electronWebContents } from 'electron'
+import { windowViewStack } from '../windowViews/WindowViewStack'
 import type { PreviewFailureInput } from '../../../shared/ipc/preview-types'
 import { stablePathDigest } from '../../../shared/stablePathDigest'
 import { logger } from '../LoggingService'
@@ -64,6 +66,9 @@ import {
 } from './previewStillFrameFreshness'
 import { PREVIEW_COMMENT_TOGGLE } from './previewInputForward'
 import { createPreviewLiveComments } from './previewLiveComments'
+import { attachLoadFocusGuard, type LoadFocusGuard } from './previewLoadFocusGuard'
+import { isHiddenLayerContents } from '../menuLayer/layerContentsShown'
+import { realClock } from '../../../shared/clock'
 import type { PreviewCommentService } from './comments/PreviewCommentService'
 
 /** What the wiring needs from the view it builds the parts for. */
@@ -112,6 +117,8 @@ export interface PreviewLiveParts {
    * (QG-7 S1, QG-8 T1).
    */
   readonly freshness: PreviewStillFrameFreshness
+  /** Keeps a load from taking the keyboard the reader has elsewhere (#530). */
+  readonly loadFocus: LoadFocusGuard
   /** HTML Preview comments, when the session was built with them. */
   readonly comments?: PreviewCommentService
 }
@@ -381,7 +388,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     // up; each page's frame counters and over-limit timer live in its scope.
     frameEvents = attachPreviewFrameEvents({ panelId, contents: wc, pageScopes, ownToken: token })
 
-    params.window.contentView.addChildView(view)
+    windowViewStack(params.window).add(view, 'page') // the menu layer stays above it (#530 QG A5)
     viewAttached = true
     bounds.place(params.initialBounds)
     backdrop.apply()
@@ -392,7 +399,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     // has dropped its children already, and removing from it would throw.
     if (viewAttached && !params.window.isDestroyed()) {
       try {
-        params.window.contentView.removeChildView(view)
+        windowViewStack(params.window).remove(view)
       } catch (removeError) {
         logger.warn('Preview construction unwind: removeChildView failed', {
           panelId: stablePathDigest(panelId),
@@ -425,6 +432,17 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     now: () => deps.now(),
     pagePress: (phase) => late.comments?.pagePressed(phase)
   })
+  // A load must not take the keyboard from where the reader has it (#530). Attached with the input watch, for
+  // the same reason; the view's teardown detaches it.
+  const loadFocus = attachLoadFocusGuard({
+    page: wc,
+    focusedContents: () => electronWebContents?.getFocusedWebContents?.() ?? null,
+    windowFocused: () => !params.window.isDestroyed() && params.window.isFocused?.() === true,
+    // Only the page's own window: `focus()` on another window's contents would raise that window.
+    mayReceive: (holder) => windowViewStack(params.window).ownsContents(holder) && !isHiddenLayerContents(holder),
+    // Real time: the grace measures Chromium's own event order, which a test clock does not move.
+    clock: realClock
+  })
   // Last: it never throws (a failure leaves the view without comments).
   const comments = createPreviewLiveComments(params, { page, pipeline, bounds, visibility })
   late.comments = comments
@@ -443,6 +461,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     lifecycle,
     frameEvents,
     freshness,
+    loadFocus,
     ...(comments === undefined ? {} : { comments })
   }
 }

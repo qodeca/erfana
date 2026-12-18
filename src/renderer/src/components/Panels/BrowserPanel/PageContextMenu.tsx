@@ -5,15 +5,17 @@
  * menu; deck *Page right-click menu*; Menu card, decided). Main decides what
  * is in it (`browser-tab:contextMenu`) and does what an item names
  * (`contextAction`, checked against the live menu); this draws it with the
- * shared {@link ContextMenu}, named "Page actions", at the point the page was
- * clicked, with the link's host as a header line on a link menu (OD-12).
+ * shared {@link ContextMenu} at the point the page was clicked. It is named
+ * "Page actions"; a link menu is named by the link's host instead (OD-12) – a
+ * menu draws no header line (#530).
  *
- * The menu cannot draw over a live page (ADR 0011 decision 3): the window's
+ * Where the window's menu layer is ready (#530 D14, slice 12), the menu is
+ * drawn in it, above the live page, and no picture is taken. Without it the
+ * DOM menu cannot draw over a live page (ADR 0011 decision 3): the window's
  * event wiring (`browserTabEvents`) puts the page's still image up before the
- * menu opens, and the menu registers as an occluder, so the native-view guard
- * takes the page off screen while it is open and the page area shows its
- * picture (commit 19). Closing lets the picture go and returns focus to the
- * page.
+ * menu opens, and the menu registers as an occluder, so the page area shows
+ * its picture while it is open (commit 19). Closing lets any picture go and
+ * returns focus to the page.
  */
 import { useCallback } from 'react'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
@@ -23,7 +25,10 @@ import { browserStill, CONTEXT_MENU_STILL_HOLDER } from '../../../services/brows
 import { isMacOS } from '../../../utils/platform'
 import { logger } from '../../../utils/logger'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
-import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkHeader, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
+import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkMenuName, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
+
+/** The page menu's accessible name when it is not about a link. */
+const PAGE_MENU_NAME = 'Page actions'
 
 /** Props for {@link PageContextMenu}. */
 export interface PageContextMenuProps {
@@ -79,8 +84,7 @@ export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenu
       x={x}
       y={y}
       items={items}
-      ariaLabel="Page actions"
-      header={linkHeader(menu.linkOrigin)}
+      ariaLabel={linkMenuName(menu.linkOrigin) ?? PAGE_MENU_NAME}
       onClose={close}
     />
   )

@@ -13,8 +13,8 @@
  *   over it, on a native surface over the page that takes no input and is
  *   never in the page's `capturePage`. In forced colours the line takes the
  *   system highlight colour and the fill goes (`forcedOutline`). While the
- *   page scrolls the band is hidden; once the wheel has been still for
- *   {@link SCROLL_SETTLE_MS} the box is read again and the band follows it.
+ *   page scrolls nothing is outlined: a wheel ends the hover, which comes
+ *   back when the pointer really moves (`pickHover.ts`, owner UAT 2026-12-16).
  * - **The engine's outline**, where the band cannot be placed (Wayland) or
  *   failed: `Overlay.highlightQuad` on the session that owns the node, the
  *   element's border-box quad, in the violet-active line colour and with no
@@ -32,7 +32,6 @@
  * engine's overlay is in the image; the band never is, but the still image
  * replaces it) – {@link PickHighlight.hide}.
  */
-import type { Clock, TimerHandle } from '../../../../shared/clock'
 import { elementLabel } from '../../../../shared/browser/elementLabel'
 import { pickOutlineParams } from '../cdp/cdpPinned'
 import type { BandState, OutlineBand } from './pickBand'
@@ -43,7 +42,7 @@ import { boxInView, describeForLabel } from './pickElement'
 import type { PickFrames } from './pickFrames'
 import type { FaultPair } from './pickSupport'
 
-/** How long the wheel must be still before the band follows the scrolled element. */
+/** How long the wheel must be still before a pointer move is hit-tested again (`pickHover.ts`). */
 export const SCROLL_SETTLE_MS = 150
 
 export interface PickHighlightOptions {
@@ -61,8 +60,6 @@ export interface PickHighlightOptions {
   readonly forcedHighlight?: () => string | null
   /** Erfana's band; without one (or where it cannot be placed) the engine draws the outline. */
   readonly band?: OutlineBand | null
-  /** For the scroll settle; required with a band. */
-  readonly clock?: Pick<Clock, 'setTimeout' | 'clearTimeout'>
   /**
    * Read the page's pan and pinch again before the band is drawn, so its synchronous placement maps the box
    * with fresh facts (`pageGeometry.ts`); without it the band uses the last ones read.
@@ -83,7 +80,6 @@ export class PickHighlight {
   private current: HighlightRecord | null = null
   /** Generation of the latest request; an older one that finishes later is dropped. */
   private generation = 0
-  private settle: TimerHandle | undefined
 
   constructor(
     private readonly reader: PickReader,
@@ -107,7 +103,6 @@ export class PickHighlight {
    */
   async show(node: PickNode): Promise<HighlightRecord | null> {
     const generation = ++this.generation
-    this.cancelSettle()
     const label = await describeForLabel(this.reader, node)
     if (generation !== this.generation) return null
     if (label === null) return null
@@ -128,10 +123,28 @@ export class PickHighlight {
     return this.current
   }
 
+  /**
+   * Draw the band again around a confirmed element while its Select menu is open (UAT U5): the capture hid it for
+   * the screenshot. Line only, as the owner saw it. The band's window sits above the menu layer, so the band cuts the
+   * open menu out of its strips (`OutlineBandDeps.covered`, UAT U12) and never crosses it. The
+   * record stays empty, so hover and the frame-gone watch do not act on it; {@link hide} (menu
+   * close, pick end) or the next {@link show} takes it down. The band is Erfana's own surface, so a frozen page
+   * (ADR 0008) does not block it; the box is read before the freeze. Engine fallback (Wayland): nothing redrawn.
+   */
+  async showHeld(node: PickNode): Promise<void> {
+    const band = this.usableBand()
+    if (band === null) return
+    const generation = ++this.generation
+    const box = await Promise.all([boxInView(this.reader, this.frames, node), this.options.refreshViewport?.()])
+      .then(([read]) => read)
+      .catch(() => null)
+    if (generation !== this.generation || box === null) return
+    band.show(box, { ...this.colours(), fill: null })
+  }
+
   /** Hide the outline (before a capture, at pick end, when the node went). Never rejects. */
   async hide(): Promise<void> {
     this.generation++
-    this.cancelSettle()
     this.current = null
     this.options.band?.hide()
     const on = this.shownOn
@@ -142,29 +155,14 @@ export class PickHighlight {
   /** Forget what is shown without a command (the session's pick domains are already off); the band goes too. */
   forget(): void {
     this.generation++
-    this.cancelSettle()
     this.current = null
     this.shownOn = null
     this.options.band?.hide()
   }
 
-  /**
-   * The page scrolls under the band (a wheel event): hide the band at once,
-   * and once the wheel has been still for {@link SCROLL_SETTLE_MS}, read the
-   * element's box again and outline it where it is now. The engine's outline
-   * is left as it is.
-   */
-  scrolled(): void {
-    const band = this.options.band
-    const clock = this.options.clock
-    if (band === undefined || band === null || clock === undefined || this.current === null || this.shownOn !== null) return
-    band.suspend()
-    this.cancelSettle()
-    const generation = this.generation
-    this.settle = clock.setTimeout(() => {
-      this.settle = undefined
-      void this.follow(band, generation)
-    }, SCROLL_SETTLE_MS)
+  /** The outline's line colour now (`#rrggbb`): the selected element's line and its bubble take it (`pickSelected.ts`). */
+  lineColour(): string {
+    return this.colours().line
   }
 
   /** Close the band's surface (the tab is closing). */
@@ -200,22 +198,6 @@ export class PickHighlight {
     else band.show(box, this.colours())
     this.current = { node, box, label: elementLabel({ ...label.name, width: label.width, height: label.height }) }
     return this.current
-  }
-
-  private async follow(band: OutlineBand, generation: number): Promise<void> {
-    const current = this.current
-    if (current === null || generation !== this.generation) return
-    const [box] = await Promise.all([boxInView(this.reader, this.frames, current.node), this.options.refreshViewport?.()])
-    if (generation !== this.generation || this.current !== current) return
-    if (box === null) return band.hide()
-    band.show(box, this.colours())
-    this.current = { ...current, box }
-  }
-
-  private cancelSettle(): void {
-    if (this.settle === undefined) return
-    this.options.clock?.clearTimeout(this.settle)
-    this.settle = undefined
   }
 
   private hideOn(sessionKey: string): void {

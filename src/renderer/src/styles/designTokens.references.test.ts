@@ -97,6 +97,13 @@ const LOCAL_PROPERTIES: readonly LocalProperty[] = [
     why:
       'A host row (ProjectTree.css on .project-header) sets it to a spacing token so the ' +
       'toolbar overflow group (ToolbarOverflow.css) keeps that row’s button rhythm (#451).'
+  },
+  {
+    name: '--erf-select-label-gutter',
+    why:
+      'The Select mode tab (CommentOverlayLayer.css) declares it as a spacing token and caps its ' +
+      'width with it; useSelectLabelFit reads the same value to measure the room, so the fit and ' +
+      'the cap cannot disagree (#530).'
   }
 ]
 
@@ -175,12 +182,11 @@ function scanScript(source: Source): ScriptTokens {
  */
 const KNOWN_TOKEN_READERS = [
   'src/renderer/src/components/Dialog/CameraDialog.tsx',
-  'src/renderer/src/components/Dialog/PromptDialogBody.tsx',
   'src/renderer/src/components/Editor/MarkdownEditorPanel/components/EditorErrorBoundary.tsx',
   'src/renderer/src/providers/search/MonacoSearchProvider.ts',
   'src/renderer/src/utils/gitStatus.logic.ts',
-  // These two hand the overlay stack a z-index token name as a string.
-  'src/renderer/src/components/ContextMenu/ContextMenu.tsx',
+  // These two hand the overlay stack a z-index token name as a string (the menu's DOM host since #530 slice 12).
+  'src/renderer/src/components/ContextMenu/DomMenuHost.tsx',
   'src/renderer/src/components/Settings/SettingsOverlay.tsx'
 ] as const
 

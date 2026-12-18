@@ -8,23 +8,24 @@
  * module does the engine work:
  *
  * - **On and off**: the engine side is `pickModeSwitch.ts`.
- * - **Hover** and **Up and Down before a confirm** (`pickHover.ts`): each move is hit-tested, the latest wins, and
- *   the element is outlined (`pickHighlight.ts`: Erfana's band, or the engine where it cannot be placed); its chain
- *   is read only for an Up or Down or once the pointer rests on it; a frame that goes ends the highlight
- *   (`pickFrameGone.ts`).
- * - **Confirm** ({@link BrowserTabPick.startCapture}, `capture/` modules): re-hit-test at the click, hide the
- *   highlight, take the screenshot (one retry when the first comes back empty), snapshot the chain, hold the capture
- *   and send the still image (`captured`); then read the facts and the hints and freeze the page – every confirm,
- *   behind the page-call gate (`pickFreezeGate.ts`, plan D10). A key confirm with nothing outlined first outlines the
- *   keyboard start target (`pickStartTarget.ts`, D29).
- * - **Menu**: close (`pickMenu.ts`), and the page navigating underneath. Up and Down move between the Select menu's
- *   items in the renderer: a held capture is never refined (plan D34). The capture reads themselves are
- *   `pickCaptureReads.ts`. A capture the routing cancelled while it was being taken (focus left the tab, Select mode
- *   ended) is dropped: it is never held and opens no menu.
+ * - **Hover** (`pickHover.ts`): each move is hit-tested, the latest wins, and the element is outlined
+ *   (`pickHighlight.ts`); a frame that goes ends the highlight (`pickFrameGone.ts`).
+ * - **Select** (`pickSelected.ts`, owner decisions 2026-12-16): a click, or Enter on the outlined element, only
+ *   selects – the element keeps its line and gets the "…" bubble; dragged words (`pickSelection.ts`) get the bubble
+ *   after their end. **The arrows** move that selection (`pickWalk.ts`, owner decision 2026-12-17): Up to the
+ *   parent, Down to the first child, Left and Right to a sibling. Without a surface for the bubble (Wayland) a click
+ *   confirms at once.
+ * - **Confirm** ({@link BrowserTabPick.startCapture}, `capture/` modules) – the bubble, Enter on the selected
+ *   element, Shift+F10, the Menu key: hide the highlight, take the screenshot, snapshot the chain, hold the capture
+ *   and send the still image (`captured`); then read the facts and the hints and freeze the page, behind the
+ *   page-call gate (`pickFreezeGate.ts`, plan D10). A key with nothing outlined first outlines the keyboard start
+ *   target (`pickStartTarget.ts`, D29).
+ * - **Menu**: close (`pickMenu.ts`), and the page navigating underneath; a held capture is never refined (plan D34).
+ *   A capture the routing cancelled while it was being taken is dropped: it is never held and opens no menu.
  *
  * Every exit releases the capture (except after a navigation, when only an open dialog may still send it) and
  * unfreezes the page. Select mode stays on after a send, and a menu closed without sending outlines its element
- * again, so the next Enter confirms it (QG-4b M5). Nothing is flashed after a send (plan D24).
+ * again (QG-4b M5); what is selected stays selected until another click, Esc, a navigation or the mode's end.
  */
 import type { RoutingEffect, RoutingEvent } from '../../../../shared/browser/routingState'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
@@ -33,21 +34,27 @@ import { logger } from '../../LoggingService'
 import type { BrowserCapture } from '../capture/BrowserCapture'
 import { downscaleBitmap } from '../capture/captureImage'
 import { PickReader, type PickCdp, type PickNode } from './pickCdp'
-import { CaptureFailure, PickCaptureReads } from './pickCaptureReads'
-import { takeCapture } from './pickCaptureTake'
+import { CaptureFailure, type PickCaptureReads } from './pickCaptureReads'
+import { captureReads, menuPoint, takeCapture, type CaptureTakeContext } from './pickCaptureTake'
 import { PickFrames } from './pickFrames'
 import { watchFrameGone } from './pickFrameGone'
 import { PickFreeze } from './pickFreeze'
-import { centre, type Point, type PointerReport } from './pickGeometry'
-import { PickHighlight, type HighlightRecord } from './pickHighlight'
+import type { Box, Point, PointerReport } from './pickGeometry'
+import { PickHighlight } from './pickHighlight'
 import { PickHitTest } from './pickHitTest'
-import { layoutBoxToView, PageViewportCache } from './pageGeometry'
-import { PickHover } from './pickHover'
+import { layoutBoxToView, PageViewportCache, viewPerCss } from './pageGeometry'
+import { PickHover, type RefineMove } from './pickHover'
+import { PickWalkQueue } from './pickWalk'
+import { PickSelection } from './pickSelection'
+import { PickSelected, type SelectedTarget } from './pickSelected'
+import { PickPageMark } from './pickPageMark'
+import { PickPointers, type PickMouse } from './pickPointers'
+import { routePickMouse, type PickMouseEvent } from './pickMouse'
+import { PickSelectHold } from './pickSelectHold'
 import { closeEvent, navigationKind } from './pickMenu'
 import { freezeAfterReads } from './pickFreezeGate'
 import { PickModeSwitch } from './pickModeSwitch'
 import { findStartTarget } from './pickStartTarget'
-import { pagePainted } from './pickPainted'
 import type { BrowserTabPickDeps, Listener } from './browserTabPickDeps'
 
 /** The still image's longest side; 4096² × 4 bytes is the event's 64 MiB cap. */
@@ -62,17 +69,22 @@ export class BrowserTabPick {
   readonly highlight: PickHighlight
   /** The top document's scroll, pan and pinch, shared by the hit test, the outline and the capture (`pageGeometry.ts`). */
   readonly viewport: PageViewportCache
+  /** The page's text selection in Select mode (#530); the mouse router asks it where a click lands. */
+  readonly selection: PickSelection
+  /** What Select mode has selected, and its "…" bubble; the routers ask it what a press or a confirm key does. */
+  readonly selected: PickSelected
   private readonly hovering: PickHover
   readonly freeze: PickFreeze
+  /** The selected element holds the page: frozen, the pointer where the page last saw it (D9, `pickSelectHold.ts`). */
+  readonly hold: PickSelectHold
   private readonly reads: PickCaptureReads
   private readonly modeSwitch: PickModeSwitch
   private readonly offs: Array<() => void> = []
   private readonly listeners: Array<[string, Listener]> = []
   private active = false
-  private lastPointer: PointerReport | null = null
-  private clickPointer: PointerReport | null = null
+  readonly pointers = new PickPointers()
   /** The element **Pick this element** hit, for the confirm the reducer queues next (025-FR-057). */
-  private menuTarget: { node: PickNode; viewPoint: Point } | null = null
+  private menuTarget: SelectedTarget | null = null
   private held: BrowserCapture | null = null
   /** Aborts when the held capture is released: the device-size image lets the view back in (#499). */
   private menuClosed: AbortController | null = null
@@ -80,6 +92,9 @@ export class BrowserTabPick {
   private captureTurn = 0
   private navigating = false
   private disposed = false
+  private readonly walks = new PickWalkQueue()
+  /** The arrow moves pressed so far while one still runs, else null: a confirm key waits for them (`BrowserTabInput`). */
+  readonly walking = (): Promise<void> | null => this.walks.pending()
 
   constructor(private readonly deps: BrowserTabPickDeps) {
     this.reader = new PickReader(deps.cdp)
@@ -87,42 +102,36 @@ export class BrowserTabPick {
     this.frames = new PickFrames(deps.cdp, this.reader, () => this.viewport.get())
     this.highlight = new PickHighlight(this.reader, this.frames, {
       testColours: () => deps.faults?.highlightColours() ?? null,
-      band: deps.band, forcedHighlight: deps.forcedHighlight, clock: deps.clock,
+      band: deps.band, forcedHighlight: deps.forcedHighlight,
       refreshViewport: () => this.viewport.get()
     })
     this.hovering = new PickHover({
-      reader: this.reader,
-      frames: this.frames,
-      highlight: this.highlight,
+      reader: this.reader, frames: this.frames, highlight: this.highlight,
       hitTest: new PickHitTest(this.reader, this.frames, 'click', this.viewport),
-      clock: deps.clock,
-      bench: deps.bench,
-      viewOrigin: deps.viewOrigin,
+      clock: deps.clock, bench: deps.bench, viewOrigin: deps.viewOrigin,
       zoom: () => (deps.contents.isDestroyed() ? 1 : this.pageScale()),
-      canHover: () => this.active && this.held === null,
-      routing: (event) => this.routing(event),
-      emit: (event) => this.emit(event),
+      canHover: () => this.active && this.held === null, moreWalks: () => this.walks.more(),
+      routing: (event) => this.routing(event), emit: (event) => this.emit(event),
+      selected: () => this.selected, wordsOff: () => (this.selection.text !== null ? this.selection.clear() : undefined),
       startTarget: () =>
-        findStartTarget({ reader: this.reader, atViewDip: (point) => this.hovering.atViewDip(point), viewSize: () => deps.viewSize?.() ?? null, serialise: this.reads.serialise })
+        // `stillWanted`: Select mode ending stops the search between points.
+        findStartTarget({ reader: this.reader, atViewDip: (point) => this.hovering.atViewDip(point), viewSize: () => deps.viewSize?.() ?? null, serialise: this.reads.serialise, stillWanted: () => this.active })
     })
     this.freeze = new PickFreeze(deps.cdp, this.reader, deps.contents, () => this.externalResume())
     this.modeSwitch = new PickModeSwitch(deps.cdp, this.reader, this.frames, deps.contents, deps.suspendTouch)
-    this.reads = new PickCaptureReads({
-      reader: this.reader,
-      frames: this.frames,
-      // The image is copied from the last frame drawn: the frame without the live outline must be drawn first.
-      capturePage: async () => {
-        await pagePainted(deps.contents, deps.clock)
-        return deps.contents.capturePage()
-      },
-      // Closed gate: the page is about to freeze, or a call is stuck – the snapshot answers (plan D10).
-      isFrozen: () => this.freeze.isFrozen || this.reader.gate.isClosed,
-      projectRoot: deps.projectRoot,
-      clock: deps.clock,
-      faults: deps.faults,
-      fetchFromPage: deps.fetchFromPage,
-      isGitIgnored: deps.isGitIgnored
+    // Closed gate: the page is about to freeze, or a call is stuck – the snapshot answers (plan D10).
+    this.reads = captureReads(deps, this.reader, this.frames, () => this.freeze.isFrozen || this.reader.gate.isClosed)
+    const toView = (box: Box): Box => layoutBoxToView(box, this.pageScale(), this.viewport.latest())
+    this.selection = new PickSelection({ contents: deps.contents, active: () => this.active, toView, changed: () => this.selected.words(this.selection.lastLine(deps.viewSize?.() ?? null)) })
+    const pageMark = new PickPageMark(deps.contents, (call) => this.reader.gate.track(call))
+    this.selected = new PickSelected({
+      reader: this.reader, frames: this.frames, band: deps.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
+      refreshViewport: () => this.viewport.get(), line: () => this.highlight.lineColour(), live: () => this.active && this.held === null && !deps.routing.state().capturing && !this.hold.isOn,
+      outlined: () => this.outlined(), hitAt: (point) => this.hovering.atViewDip(point), pageMark, scale: () => viewPerCss(this.pageScale(), this.viewport.latest()),
+      drawn: () => this.hold.drawn(), released: () => void this.hold.release()
     })
+    const holds = (): boolean => { const s = deps.routing.state(); return this.active && this.held === null && s.pick && s.surface === 'none' && !s.capturing && this.selected.target !== null } // prettier-ignore
+    this.hold = new PickSelectHold({ clock: deps.clock, gate: this.reader.gate, wanted: holds, painted: () => pageMark.painted(), freeze: () => this.freeze.freeze(), frozen: () => deps.deviceFrozen?.(true), thaw: () => this.thaw() })
     this.offs.push(
       deps.cdp.on('protocolEvent', (event) => {
         if (event.method === 'CSS.styleSheetAdded') this.reads.recordStyleSheet(event.params)
@@ -135,7 +144,10 @@ export class BrowserTabPick {
       deps.cdp.on('detached', () => this.routing({ type: 'endSilently' })),
       deps.watchPlacement?.(() => this.viewport.invalidate()) ?? (() => undefined)
     )
-    this.listen('before-mouse-event', (_event: unknown, mouse: PointerReport & { type: string; button?: string }) => this.onMouse(mouse))
+    const hovers = (): boolean => this.active && this.held === null && !this.modeSwitch.starting && deps.routing.state().surface === 'none'
+    this.listen('before-mouse-event', (event: PickMouseEvent, mouse: PickMouse) => routePickMouse({ pointers: this.pointers, selected: this.selected, selection: this.selection, hovering: this.hovering, viewport: this.viewport, hold: this.hold, hovers }, event, mouse))
+    // A navigation starts under a page held for its selection (D9): it must run to leave.
+    this.listen('did-start-navigation', (details: { isMainFrame?: boolean; isSameDocument?: boolean }) => void (details.isMainFrame === true && details.isSameDocument !== true && this.hold.release()))
     this.listen('did-navigate', (_event: unknown, url?: string) => this.onNavigated(url))
     this.listen('did-frame-navigate', () => this.reader.reset())
   }
@@ -151,13 +163,11 @@ export class BrowserTabPick {
   }
 
   get isFrozen(): boolean {
-    return this.freeze.isFrozen
+    return this.freeze.isPaused
   }
 
   /** Every target the tab's CDP session holds (the test hook, T14). */
-  attachedTargets(): ReturnType<PickCdp['attachedTargets']> {
-    return this.deps.cdp.attachedTargets()
-  }
+  attachedTargets = (): ReturnType<PickCdp['attachedTargets']> => this.deps.cdp.attachedTargets()
 
   /** The tab's routing turned pick mode on or off. */
   setMode(on: boolean): void {
@@ -170,7 +180,10 @@ export class BrowserTabPick {
     switch (effect.type) {
       case 'startCapture':
         // Deferred one microtask: the click's own `before-mouse-event` listener below records the point first.
-        queueMicrotask(() => void this.startCapture())
+        queueMicrotask(() => void this.startCapture(effect.forSelected === true))
+        return
+      case 'select':
+        queueMicrotask(() => void this.select())
         return
       case 'seedThenConfirm':
         void this.seedThenConfirm()
@@ -187,14 +200,13 @@ export class BrowserTabPick {
     }
   }
 
-  /**
-   * Up or Down (and their Alt aliases) in Select mode, before a confirm
-   * (025-FR-027). With a capture held the menu or the dialog has the keys,
-   * and a held capture is never refined (plan D34): nothing happens.
-   */
-  refine(move: 'parent' | 'child'): void {
+  /** An arrow in Select mode before a confirm (025-FR-027, `pickWalk.ts`). With a capture held the menu or the dialog has the keys (plan D34): nothing happens. */
+  refine(move: RefineMove): void {
     if (this.held !== null) return
-    void (this.active ? this.modeSwitch.ready().then(() => this.hovering.refine(move)) : this.note('moveTheMouse'))
+    // D9: the walk reads the live page; the page is held again once the moved selection is drawn – or at once at an end of the tree.
+    if (!this.active) return void this.note('moveTheMouse')
+    const walked = (): void => this.hold.walkEnd()
+    this.walks.add((started) => this.modeSwitch.ready().then(() => this.hold.walkStart()).then(() => this.hovering.refine(move, started)).then(walked, walked))
   }
 
   /**
@@ -215,15 +227,8 @@ export class BrowserTabPick {
     queueMicrotask(() => {
       this.menuTarget = null
     })
-  }
-
-  /**
-   * A layout-viewport point (CSS px, as the capture records it) in page view DIP, where the renderer opens the menu:
-   * at a zoom or a shrink-to-fit scale (Phone) the two differ (plan D12).
-   */
-  private async inViewDip(point: Point): Promise<Point> {
-    const view = layoutBoxToView({ x: point.x, y: point.y, width: 0, height: 0 }, this.pageScale(), await this.viewport.get())
-    return { x: view.x, y: view.y }
+    // Refused (a menu or dialog open): pick mode went on only for this pick, so it ends – its click guard with it.
+    if (!wasActive && !this.deps.routing.state().pick) await this.stop()
   }
 
   /** View DIP per page CSS px before the pinch: the page's zoom times the shrink-to-fit scale. */
@@ -254,6 +259,8 @@ export class BrowserTabPick {
       if (!this.deps.contents.isDestroyed()) this.deps.contents.removeListener(event, listener)
     }
     this.held = null
+    this.selected.clear()
+    void this.hold.release()
     this.highlight.dispose()
     void this.thaw()
     this.freeze.dispose()
@@ -265,14 +272,18 @@ export class BrowserTabPick {
   private async start(): Promise<void> {
     if (this.active || this.disposed || !this.deps.cdp.attached) return this.modeSwitch.ready()
     this.active = true
+    this.selection.guardClicks() // until `stop` forgets the selection: no click that ends a drag reaches the page (#530)
     this.reads.clearStyleSheets()
-    await this.modeSwitch.on(() => this.active, () => this.hovering.replayLatest(() => (this.active && this.held === null ? this.lastPointer : null))) // F-02: a seed waits for it
+    await this.modeSwitch.on(() => this.active, () => this.hovering.replayLatest(() => (this.active && this.held === null ? this.pointers.last : null))) // F-02: a seed waits for it
   }
 
   private async stop(): Promise<void> {
     if (!this.active) return
     this.active = false
     this.hovering.reset()
+    this.selection.forget()
+    this.selected.clear()
+    void this.hold.release()
     this.reads.forgetSourceMaps()
     if (this.held !== null && this.held.afterNavigation === null) this.release()
     await this.unfreeze()
@@ -285,31 +296,6 @@ export class BrowserTabPick {
     if (!this.active) await this.modeSwitch.off()
   }
 
-  // ── Hover ───────────────────────────────────────────────────────────────
-
-  private onMouse(mouse: PointerReport & { type: string; button?: string }): void {
-    if (mouse.type === 'mouseLeave') return void (this.lastPointer = null) // nothing to replay at a start (delta review F-02)
-    if (mouse.type === 'mouseMove' || mouse.type === 'mouseEnter') {
-      this.lastPointer = mouse
-      if (this.active && this.held === null && !this.modeSwitch.starting && this.deps.routing.state().surface === 'none') void this.hovering.move(mouse)
-      return
-    }
-    if (mouse.type === 'mouseWheel') {
-      this.viewport.invalidate()
-      return this.highlight.scrolled()
-    }
-    // A right press confirms like a left one in Select mode (plan D11): both record the point.
-    const button = mouse.button ?? 'left'
-    if (mouse.type === 'mouseDown' && (button === 'left' || button === 'right')) {
-      this.lastPointer = mouse
-      this.clickPointer = mouse
-      // Only the confirm the reducer queued in this same event may use it.
-      queueMicrotask(() => {
-        this.clickPointer = null
-      })
-    }
-  }
-
   // ── Confirm and the held capture ──────────────────────────────────────
 
   /** A key confirm with nothing outlined: outline the keyboard start target, then confirm it (plan D29). */
@@ -319,30 +305,42 @@ export class BrowserTabPick {
     const seeded = await this.hovering.seed()
     // Select mode may have ended, or another confirm taken a capture, while the seed ran (QG-8 F8).
     if (!this.active || this.held !== null) return
-    if (seeded) this.routing({ type: 'enter', now: this.deps.clock.now() })
-    else this.note('moveTheMouse')
+    if (!seeded) return this.note('moveTheMouse')
+    // Only while the routing sees the element: an `enter` it answers with another seed would loop without end (#530).
+    if (this.deps.routing.state().highlighted) this.routing({ type: 'enter', now: this.deps.clock.now(), ...(this.selected.enabled ? { select: true } : {}) })
   }
 
-  /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. */
-  async startCapture(): Promise<void> {
+  /** A click, or Enter on the outlined element, selects it: its line stays and the "…" bubble shows; no capture. */
+  private async select(): Promise<void> {
+    const click = this.pointers.takeClick()
+    await this.modeSwitch.ready()
+    await this.hold.lift() // D9: selecting reads the live page; a new selection holds it again once drawn
+    const target = await this.confirmTarget(click)
+    if (!this.active || this.held !== null) return
+    // A key with the outline gone meanwhile: outline the keyboard start target, as a key confirm with none does.
+    if (target === null) return click === null ? this.seedThenConfirm() : void this.hold.restore()
+    if (this.selection.text !== null) this.selection.clear()
+    await this.selected.select(target.node, target.viewPoint)
+  }
+
+  /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. `forSelected`: for what is selected. */
+  async startCapture(forSelected = false): Promise<void> {
     const turn = ++this.captureTurn
     const startedAt = this.deps.clock.now()
-    const click = this.clickPointer
+    const click = this.pointers.takeClick()
     const fromMenu = this.menuTarget
-    this.clickPointer = null
+    const selected = this.selection.takeArmed()
     this.menuTarget = null
     this.emit({ kind: 'capturing' })
     try {
       await this.modeSwitch.ready()
-      const target = fromMenu ?? (await this.confirmTarget(click))
+      await this.hold.pause() // D9: the capture's reads need the page running; the pointer stays held, so it shows what it showed
+      const target = fromMenu ?? (await (forSelected ? this.selected.captureTarget(click !== null, selected !== null) : this.confirmTarget(click)))
       if (target === null) throw new CaptureFailure('The element under the pointer could not be read')
-      const capture = await takeCapture(
-        { deps: this.deps, reads: this.reads, reader: this.reader, frames: this.frames, viewport: this.viewport, highlight: this.highlight, pageScale: () => this.pageScale(), isFrozen: () => this.freeze.isFrozen },
-        target
-      )
-      // A pointer confirm (a click, a right press, Select this element) opens the menu at its point; a key confirm at the outline (plan D12).
-      const pointer = click !== null || fromMenu !== null
-      const at = pointer ? { pickPoint: await this.inViewDip(capture.moment.pickPoint) } : {}
+      const ctx: CaptureTakeContext = { deps: this.deps, reads: this.reads, reader: this.reader, frames: this.frames, viewport: this.viewport, highlight: this.highlight, mark: this.selected, pageScale: () => this.pageScale(), isFrozen: () => this.freeze.isFrozen }
+      const capture = await takeCapture(ctx, target, selected)
+      // The menu opens at the bubble; without one a pointer confirm opens it at its point, a key confirm at the outline (plan D12).
+      const at = await menuPoint(ctx, capture, forSelected ? this.selected.anchor() : null, click !== null || fromMenu !== null)
       // Still this very capture's turn, or a held capture would open a menu main does not track (025-AC-063).
       if (turn !== this.captureTurn || !this.deps.routing.state().capturing) return this.dropCancelled()
       this.held = capture
@@ -391,12 +389,13 @@ export class BrowserTabPick {
   }
 
   /** The node to capture: re-hit-tested at a click, else the highlighted (or refined) element. */
-  private async confirmTarget(click: PointerReport | null): Promise<{ node: PickNode; viewPoint: Point } | null> {
-    if (click !== null) return this.hovering.hit(click)
-    const record: HighlightRecord | null = this.highlight.record
-    if (record === null) return null
-    const point = this.hovering.lastViewPoint ?? centre(record.box)
-    return { node: record.node, viewPoint: point }
+  private async confirmTarget(click: PointerReport | null): Promise<SelectedTarget | null> {
+    return click !== null ? this.hovering.hit(click) : this.outlined()
+  }
+
+  /** The highlighted (or refined) element and where the pointer last hit it, or null. */
+  private outlined(): SelectedTarget | null {
+    return this.hovering.outlined()
   }
 
   private onNavigated(url: string | undefined): void {
@@ -404,6 +403,8 @@ export class BrowserTabPick {
     this.viewport.reset()
     this.highlight.forget()
     this.hovering.forget()
+    this.selection.forget()
+    this.selected.clear()
     const state = this.deps.routing.state()
     if (!state.pick && this.held === null) return
     // A reload keeps the capture for an open dialog; another address marks it, so a send is refused (plan D32).
@@ -433,9 +434,9 @@ export class BrowserTabPick {
   private async unfreeze(): Promise<void> {
     const thawed = this.held
     if (thawed !== null) thawed.frozen = false
+    this.hold.forget() // the page runs again whoever froze it, and sees the pointer again
     await this.thaw()
-    // The page runs again: page functions may go out (plan D10) – unless a
-    // newer capture took hold meanwhile, whose own gate this is (QG-8 F3).
+    // The page runs again: page functions may go out (plan D10) – unless a newer capture took hold meanwhile, whose own gate this is (QG-8 F3).
     if (this.held === null || this.held === thawed) this.reader.gate.open()
   }
 
@@ -458,16 +459,15 @@ export class BrowserTabPick {
   close(id: string, reason: ClosePickReason): boolean {
     const held = this.held
     if (held === null || held.id !== id) return false
-    const event = closeEvent(reason, this.deps.routing.state().surface)
+    const event = closeEvent(reason, this.deps.routing.state().surface, this.deps.clock.now())
     const again = reason === 'sent' || held.afterNavigation !== null ? null : held.entry.node // read before the release (QG-4b M5)
-    if (reason === 'sent') this.hovering.forget() // a send outlines nothing (the routing clears `highlighted`): the next Enter seeds (plan D29)
     this.routing(event)
     // A capture the reducer no longer tracks (after a navigation, or a `sent`) is released here.
     if (this.held?.id === id && (reason === 'sent' || held.afterNavigation !== null || this.deps.routing.state().surface === 'none')) {
       this.release()
       void this.unfreeze()
     }
-    if (again !== null && this.held === null) void this.outlineAgain(again, held.moment.pickPoint)
+    void (again !== null && this.held === null ? this.outlineAgain(again, held.moment.pickPoint) : this.highlight.hide()) // U5: menu's outline goes
     return true
   }
 

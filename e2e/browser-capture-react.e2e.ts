@@ -140,10 +140,12 @@ test.describe('React hints in the context file', () => {
     const keyPick = async (): Promise<void> => {
       await driver.key('e', [MOD])
       await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+      await send.pick.settle()
       await driver.hoverSelector('.save-label', 'span.save-label')
-      await driver.key('e', [MOD])
+      // Owner decisions 2026-12-16: Ctrl/Cmd+E in Select mode selects the outlined element, and again opens the menu.
+      await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
       await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
-      await expect(send.pick.chip).toHaveText(/^span\.save-label, /)
+      await expect(send.pick.actions).toHaveAccessibleName(/^span\.save-label, /)
       // The hints were taken before the freeze: the page is frozen with the menu open.
       await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     }
@@ -160,14 +162,16 @@ test.describe('React hints in the context file', () => {
     // Again – Select mode stayed on after the send (#509), so Ctrl/Cmd+E picks at once – then Up in the menu:
     // it moves between the items and the frozen capture stays the label, with the hints taken before the freeze.
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+    await send.pick.settle()
     await driver.hoverSelector('.save-label', 'span.save-label')
-    await driver.key('e', [MOD])
+    // The label stayed selected after the send (owner decisions 2026-12-16), so one Ctrl/Cmd+E opens the menu.
+    await send.pick.selectAndOpenByKey((await driver.highlight())?.box ?? null, () => driver.key('e', [MOD]))
     await expect(send.pick.actions).toBeVisible({ timeout: SEND_WAIT_MS })
     await expect.poll(async () => (await send.pickState()).frozen, { timeout: SEND_WAIT_MS }).toBe(true)
     await send.pick.action('Explain').focus()
-    await windowWithTestProject.keyboard.press('ArrowUp')
+    await send.pick.pressInMenu('ArrowUp')
     await expect(send.pick.action('Prompt')).toBeFocused()
-    await expect(send.pick.chip).toHaveText(/^span\.save-label, /)
+    await expect(send.pick.actions).toHaveAccessibleName(/^span\.save-label, /)
     expect((await send.pickState()).frozen).toBe(true)
     const again = parseContextFile((await send.explainAndRead(agent)).context)
     expect(listItems(again.sections['React'])).toContain('Source: src/components/ItemRow.tsx:16')

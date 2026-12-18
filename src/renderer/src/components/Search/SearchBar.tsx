@@ -7,6 +7,7 @@ import { useSearchStore, type SearchOptions } from '../../stores/useSearchStore'
 import { TEST_IDS } from '../../constants/testids'
 import { isMacOS } from '../../utils/platform'
 import { formatShortcut } from '../../utils/shortcutLabel'
+import { useSearchBarLayer, type SearchBarNativePage } from './useSearchBarLayer'
 import './SearchBar.css'
 
 /** Debounce delay for search execution in milliseconds */
@@ -56,7 +57,16 @@ function debounce<T extends (...args: Parameters<T>) => void>(
 
 interface SearchBarProps {
   provider: SearchProvider | null
+  /**
+   * The content under the bar is a native page (the HTML preview), which
+   * paints above the DOM: the bar is then mirrored to the window's find layer
+   * so it shows over the live page (`useSearchBarLayer.ts`). Leave it out for
+   * DOM content.
+   */
+  nativePage?: SearchBarNativePage
 }
+
+const PLACEHOLDER = 'Search...'
 
 /**
  * SearchBar - Unified search overlay component for editor and preview panes.
@@ -70,7 +80,7 @@ interface SearchBarProps {
  * - Auto-focus on mount
  * - Accessible with ARIA labels and live regions
  */
-export function SearchBar({ provider }: SearchBarProps) {
+export function SearchBar({ provider, nativePage }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -290,8 +300,6 @@ export function SearchBar({ provider }: SearchBarProps) {
     [updateOptions]
   )
 
-  if (!isOpen) return null
-
   // Label source depends on the provider shape:
   // - matchList providers own the list, so read it directly (currentIndex+1 of
   //   matches.length) — reading count.activeOrdinal here would freeze Monaco at
@@ -302,6 +310,31 @@ export function SearchBar({ provider }: SearchBarProps) {
   const hasMatches = total > 0
   const matchCountText = hasMatches ? `${ordinal} of ${total}` : query ? 'No results' : ''
 
+  // Over a native page the bar is mirrored to the find layer; a press on that copy runs here.
+  const layer = useSearchBarLayer({
+    nativePage,
+    open: isOpen,
+    barRef: containerRef,
+    inputRef,
+    query,
+    placeholder: PLACEHOLDER,
+    caseSensitive: options.caseSensitive,
+    wholeWord: options.wholeWord,
+    wholeWordSupported: capabilities.wholeWord,
+    count: matchCountText,
+    canStep: hasMatches,
+    onPress: (control) => {
+      const current = useSearchStore.getState().options
+      if (control === 'close') handleClose()
+      else if (control === 'case') updateOptions({ caseSensitive: !current.caseSensitive })
+      else if (control === 'word' && capabilities.wholeWord) updateOptions({ wholeWord: !current.wholeWord })
+      else if (control === 'next' && hasMatches) nextMatch()
+      else if (control === 'previous' && hasMatches) previousMatch()
+    }
+  })
+
+  if (!isOpen) return null
+
   return (
     <div
       ref={containerRef}
@@ -311,18 +344,25 @@ export function SearchBar({ provider }: SearchBarProps) {
       onKeyDown={handleContainerKeyDown}
       onClick={stopPropagation}
       onMouseDown={stopPropagation}
+      onFocus={layer.onFocus}
+      onBlur={layer.onBlur}
       data-testid={TEST_IDS.SEARCH_BAR}
     >
       <input
         ref={inputRef}
         type="text"
         value={query}
-        onChange={(e) => updateQuery(e.target.value)}
+        onChange={(e) => {
+          updateQuery(e.target.value)
+          layer.onSelect()
+        }}
+        onSelect={layer.onSelect}
         onKeyDown={(e) => {
           stopPropagation(e)
           handleInputKeyDown(e)
         }}
-        placeholder="Search..."
+        placeholder={PLACEHOLDER}
+        data-find-control="field"
         aria-label="Search in document"
         className="search-input"
         data-testid={TEST_IDS.SEARCH_BAR_INPUT}
@@ -336,6 +376,7 @@ export function SearchBar({ provider }: SearchBarProps) {
           onKeyDown={(e) => handleToggleKeyDown(e, 'caseSensitive')}
           aria-pressed={options.caseSensitive}
           title={`Case sensitive (${caseShortcutLabel})`}
+          data-find-control="case"
           data-testid={TEST_IDS.SEARCH_BAR_TOGGLE_CASE}
         >
           Aa
@@ -352,6 +393,7 @@ export function SearchBar({ provider }: SearchBarProps) {
               ? `Whole word (${wordShortcutLabel})`
               : 'Whole word (not supported by this view)'
           }
+          data-find-control="word"
           data-testid={TEST_IDS.SEARCH_BAR_TOGGLE_WORD}
         >
           ab
@@ -369,6 +411,7 @@ export function SearchBar({ provider }: SearchBarProps) {
           onClick={previousMatch}
           disabled={!hasMatches}
           aria-label="Previous match (Shift+Enter)"
+          data-find-control="previous"
           data-testid={TEST_IDS.SEARCH_BAR_BTN_PREV}
         >
           <ChevronUp size={16} />
@@ -379,6 +422,7 @@ export function SearchBar({ provider }: SearchBarProps) {
           onClick={nextMatch}
           disabled={!hasMatches}
           aria-label="Next match (Enter)"
+          data-find-control="next"
           data-testid={TEST_IDS.SEARCH_BAR_BTN_NEXT}
         >
           <ChevronDown size={16} />
@@ -390,6 +434,7 @@ export function SearchBar({ provider }: SearchBarProps) {
         className="search-close-btn"
         onClick={handleClose}
         aria-label="Close search (Escape)"
+        data-find-control="close"
         data-testid={TEST_IDS.SEARCH_BAR_BTN_CLOSE}
       >
         <X size={16} />

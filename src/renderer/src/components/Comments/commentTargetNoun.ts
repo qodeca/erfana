@@ -7,7 +7,7 @@
  *
  * Every place the Markdown Preview names a target – the window title, a
  * drawer row, an icon's name, an announcement, a menu item, a picker step,
- * the window's edge tab, the comment-mode tab – reads it through
+ * the window's context box, the comment-mode tab – reads it through
  * `MARKDOWN_WORDS` (`commentCopyWords.ts`), which calls
  * {@link markdownTargetNoun}. What they pass is a {@link NounSource}: a tag,
  * or a target with its tag, its inner target (`runtime`, the target a

@@ -22,6 +22,20 @@ const ICONS: Readonly<Record<WidthPresetId, typeof Monitor>> = {
   tabletLandscape: Tablet
 }
 
+/** The preset's icon as a registry name, for a menu drawn in the menu layer (#530 slice 12). */
+const ICON_NAMES: Readonly<Record<WidthPresetId, 'monitor' | 'smartphone' | 'tablet'>> = {
+  full: 'monitor',
+  phone: 'smartphone',
+  phoneLandscape: 'smartphone',
+  tablet: 'tablet',
+  tabletLandscape: 'tablet'
+}
+
+/** The registry name of `preset`'s icon (the layer turns it for a landscape preset, as {@link WidthPresetIcon} does). */
+export function widthPresetIconName(preset: WidthPresetId): 'monitor' | 'smartphone' | 'tablet' {
+  return ICON_NAMES[preset]
+}
+
 /** The class that turns a landscape preset's icon (PickRow.css). */
 export const LANDSCAPE_ICON_CLASS = 'erf-brw-width__icon--landscape'
 

@@ -93,6 +93,16 @@ export const COMPONENT_CSS = [
     // Back, the link-mode toggle and the band's narrow-width tiers (issue #124).
     src: 'src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css',
     rel: 'system/components/permission-band/nav.css'
+  },
+  {
+    // The app tooltip (#530): hover and focus, floating in #portal-root.
+    src: 'src/renderer/src/components/Tooltip/tooltip.css',
+    rel: 'system/components/tooltip/tooltip.css'
+  },
+  {
+    // Field error, counter and fields for every prompt and comment dialog (#530).
+    src: 'src/renderer/src/styles/form.css',
+    rel: 'system/components/form/form.css'
   }
 ]
 

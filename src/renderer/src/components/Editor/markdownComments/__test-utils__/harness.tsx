@@ -7,8 +7,8 @@
  * what `useMarkdownComments` needs.
  */
 import { useState } from 'react'
-import { vi, type Mock } from 'vitest'
-import { screen } from '@testing-library/react'
+import { expect, vi, type Mock } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { TEST_IDS } from '../../../../constants/testids'
 import type { CommentFileView, CommentThreadView } from '../../../../../../shared/ipc/comment-common-schema'
@@ -27,21 +27,126 @@ import { useMarkdownComments, type UseMarkdownCommentsOptions } from '../useMark
 import { SearchBar } from '../../../Search'
 import type { SearchProvider } from '../../../../providers/search'
 
+/** The boxes {@link layOutForBubble} gives where jsdom has none: the scroller, and a block inside it. */
+const SCROLLER_BOX = { x: 0, y: 0, width: 800, height: 600 } as const
+const BLOCK_BOX = { x: 40, y: 100, width: 300, height: 20 } as const
+
+function giveBox(element: Element, box: { x: number; y: number; width: number; height: number }): void {
+  const rect = element.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) return
+  vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => DOMRect.fromRect(box))
+}
+
 /**
- * Select mode's way to a new comment (#509 D17): a click on the block opens
- * the Select menu, and its "Add comment" item opens the window.
+ * jsdom lays nothing out, and the "…" bubble only shows for a target in view
+ * (`selectBubble.ts`): give the preview's scroller and `element` a box where
+ * they have none. A box a test already gave is kept.
+ *
+ * @param element - The block the bubble is about.
+ */
+export function layOutForBubble(element: HTMLElement): void {
+  const scroller = element.closest('.markdown-preview')
+  if (scroller !== null) giveBox(scroller, SCROLLER_BOX)
+  giveBox(element, BLOCK_BOX)
+}
+
+/**
+ * Click the "…" bubble of what Select mode has selected (owner decisions
+ * 2026-12-16), and wait for the Select menu it opens.
+ *
+ * @param user - The test's user.
+ * @returns The open Select menu.
+ */
+export async function openSelectMenu(user: UserEvent): Promise<HTMLElement> {
+  await user.click(await screen.findByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE))
+  return screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+}
+
+/**
+ * Select mode's way to a block's Select menu (owner decisions 2026-12-16): a
+ * click selects the block and shows its "…" bubble; the bubble opens the menu.
+ *
+ * @param user - The test's user.
+ * @param block - The block; Select mode must be on.
+ * @returns The open Select menu.
+ */
+export async function selectMenuOn(user: UserEvent, block: HTMLElement): Promise<HTMLElement> {
+  layOutForBubble(block)
+  await user.click(block)
+  return openSelectMenu(user)
+}
+
+/** Where {@link dragWords} presses and lets go: farther apart than a click may travel (`overlayCore/gesture`). */
+const DRAG_FROM = { clientX: 10, clientY: 10 } as const
+const DRAG_TO = { clientX: 80, clientY: 10 } as const
+
+/**
+ * A drag over `element` that leaves the words `select` sets selected, as a
+ * drag does: in Select mode it selects them and puts the "…" bubble at their
+ * end, and opens nothing. The test gives the selection its line boxes (jsdom
+ * has no layout for ranges); the scroller gets a box here.
+ *
+ * @param element - Where the drag runs.
+ * @param select - Sets the selection the drag leaves.
+ */
+export function dragWords(element: HTMLElement, select: () => void): void {
+  const scroller = element.closest('.markdown-preview')
+  if (scroller !== null) giveBox(scroller, SCROLLER_BOX)
+  fireEvent.mouseDown(element, { button: 0, ...DRAG_FROM })
+  select()
+  fireEvent.mouseUp(element, { button: 0, ...DRAG_TO })
+  fireEvent.click(element, { button: 0, ...DRAG_TO })
+}
+
+/**
+ * Select mode's way to the menu about words: a drag selects them, and their
+ * "…" bubble opens the Select menu.
+ *
+ * @param user - The test's user.
+ * @param element - Where the drag runs; Select mode must be on.
+ * @param select - Sets the selection the drag leaves.
+ * @returns The open Select menu.
+ */
+export async function wordsMenuOn(user: UserEvent, element: HTMLElement, select: () => void): Promise<HTMLElement> {
+  dragWords(element, select)
+  return openSelectMenu(user)
+}
+
+/**
+ * Select mode's way to a new comment: a click selects the block, its "…"
+ * bubble opens the Select menu, and the menu's "Add comment" opens the window.
  *
  * @param user - The test's user.
  * @param block - The block to comment on; Select mode must be on.
  */
 export async function addCommentOn(user: UserEvent, block: HTMLElement): Promise<void> {
-  await user.click(block)
+  await selectMenuOn(user, block)
   await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
+}
+
+const COMMENT_DIALOG_TITLE = { new: 'Add comment', threads: 'Comment thread' } as const
+
+/**
+ * The comment dialog (#530 slice 7): titled with its action, the target named
+ * once – in its context box. Waits until the box names `name` exactly.
+ *
+ * @param kind - `new` ("Add comment") or `threads` ("Comment thread").
+ * @param name - The context box's name line, e.g. "List item".
+ * @returns The dialog.
+ */
+export async function findCommentDialog(kind: keyof typeof COMMENT_DIALOG_TITLE, name: string): Promise<HTMLElement> {
+  let found: HTMLElement | null = null
+  await waitFor(() => {
+    const dialog = screen.getByRole('dialog', { name: COMMENT_DIALOG_TITLE[kind] })
+    expect(dialog.querySelector('.erf-context-box__name')?.textContent?.trim()).toBe(name)
+    found = dialog
+  })
+  return found as unknown as HTMLElement
 }
 
 export const PANEL_ID = 'editor-notes'
 export const FILE_PATH = '/project/notes.md'
-export const DRAFT_TOKEN = '0123456789abcdef0123456789abcdef'
+export const DRAFT_TOKEN = '0123456789abcdef'.repeat(2)
 export const RAW_HASH = 'a'.repeat(64)
 
 /** The mocked `window.api.fileComments`. */
@@ -194,6 +299,7 @@ export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, 
       <DialogProvider>
       <div className="markdown-editor-panel" data-testid="harness-panel" {...comments.panelKeys}>
       <div className="markdown-toolbar" role="toolbar" aria-label="Markdown formatting" data-testid="harness-toolbar">
+        {comments.modeTool}
         {comments.tools}
       </div>
       {comments.band}

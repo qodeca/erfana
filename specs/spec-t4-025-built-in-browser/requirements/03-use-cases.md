@@ -25,40 +25,46 @@ Fixed sentences quoted in the flows ("The page reloaded – …", "No agent is r
 
 **Description:** The reviewer sees a wrong element on a page and has the agent fix it.
 
+*Updated 2026-12-17 to the current flow (#509 Select mode, #530 owner decisions D4 and D6): a click selects, the "…" bubble opens the Select menu, and the selection stays after a send.*
+
 **Preconditions:**
-- A project is open and a CLI agent (Claude Code) runs in Erfana's terminal.
-- The reviewer opened a browser tab (025-FR-001), which showed recent addresses and the pick hint (025-FR-063), and loaded the page from the address bar (025-FR-002).
+- A project is open and a CLI agent (Claude Code) runs in Erfana's terminal, the most recently focused terminal of the project (025-FR-061).
+- The reviewer opened a browser tab (025-FR-001), which showed recent addresses and the Select mode hint (025-FR-063), and loaded the page from the address bar (025-FR-002).
 
 **Main flow:**
-1. The reviewer presses Ctrl/Cmd+E; pick mode starts and the pick banner shows (025-FR-025, 025-FR-065).
-2. The reviewer moves the mouse; the element under it is outlined with a label (025-FR-026).
-3. The reviewer presses Up once to select the parent button instead of its text (025-FR-027) and presses Enter.
-4. The prompt-actions menu opens (025-FR-030); the reviewer selects **Change**.
-5. The instruction dialog opens (025-FR-031); the reviewer types "the label is cut off on the right" and presses Ctrl/Cmd+Enter.
-6. Erfana writes the screenshot and the context file (025-FR-033, 025-FR-034, 025-FR-036, 025-FR-037, 025-FR-038).
-7. Erfana sends the rendered prompt to the terminal and submits it (025-FR-032).
-8. The agent reads the context file and screenshot and edits the source.
+1. The reviewer presses Ctrl/Cmd+E, or clicks the **Select mode** toggle; Select mode starts, the violet frame and label show and the page keeps focus (025-FR-025, 025-FR-065).
+2. The reviewer moves the mouse; the element under it gets the violet outline, and the label names it (025-FR-026).
+3. The reviewer clicks the element. It is selected: it keeps its outline and gets a "…" bubble at one corner; no menu opens and no link is followed (025-FR-027, 025-FR-030). To take the parent button instead of its text, the reviewer presses Up once, which moves the selection and its bubble to the parent (025-FR-027).
+4. The reviewer clicks the "…" bubble (or presses Enter, Shift+F10 or the Menu key). Erfana takes the capture, pauses the page and opens the **Select menu** under the bubble (025-FR-028, 025-FR-030, 025-FR-054); the reviewer chooses **Change**.
+5. The prompt dialog opens (025-FR-031); the reviewer types "the label is cut off on the right" and presses Ctrl/Cmd+Enter or clicks **Send**.
+6. Erfana writes the outlined screenshot, the close-up and the context file (025-FR-033, 025-FR-034, 025-FR-036, 025-FR-037, 025-FR-038).
+7. Erfana sends the rendered prompt to the target terminal and submits it (025-FR-032). The prompt carries the page address and title, the element, its selector chain, the selected text, its position and the source file inside its own untrusted fence, and names the screenshot, the close-up and the context file (025-FR-032, 025-FR-036).
+8. The agent reads the prompt, the context file and the pictures, and edits the source.
 
 **Postconditions:**
 - The capture files exist in `.erfana/browser/captures/`.
-- The menu and dialog are closed, the page runs and pick mode is off (025-FR-032).
+- The menu and dialog are closed and the page runs again; Select mode stays on, and the same element stays selected with its outline and "…" bubble, so the next action needs one click (025-FR-060).
 - The prompt was submitted to the agent once.
-- A notice names the terminal that received the prompt (025-FR-060).
+- Nothing new shows over the page; the tab's live region says "Sent Change to {terminal name}" (025-FR-060).
 
 **Alternative flows:**
-- A1: At step 4 the reviewer selects **Explain**; no dialog opens and step 6 follows at once.
+- A1: At step 4 the reviewer chooses **Explain**; no dialog opens and step 6 follows at once. The menu stays open and unchanged while it sends (025-FR-031).
 - A2: The element sits in an iframe; steps 2–7 work the same and the context file records the frame chain (025-FR-029).
 - A3: The element is partly off-screen; the screenshot is clipped and the context file says so (025-FR-035).
 - A4: The page is a production build; the context file says "source not found" and the send proceeds (025-FR-037).
-- A5: While the **Change** dialog is open the page reloads on its own; the dialog stays open with the instruction and the note "The page reloaded – the capture shows the page as you picked it", and **Send** uses the capture taken at the pick (025-FR-053).
-- A6: The reviewer works with the mouse alone: clicks **Pick element** (step 1), moves the mouse (step 2), clicks the element (step 3), and in the menu clicks **Parent element** or a name in the ancestor path instead of pressing Up; clicks **Change** (step 4); types the instruction – the only key use – and clicks **Send** (step 5). Steps 6–8 follow, and the send notice's **Show terminal** and **Open capture** are clicks too (025-FR-027, 025-FR-031, 025-FR-060, 025-NFR-011). A right-click on the element with **Pick this element** replaces steps 1–3 and opens the menu at once (025-FR-057).
+- A5: While the **Change** dialog is open the page reloads on its own; the dialog stays open with the instruction and the note "The page reloaded – the capture shows the page as you picked it", and **Send** uses the capture taken when the menu opened (025-FR-053).
+- A6: The reviewer works with the mouse alone: clicks the **Select mode** toggle (step 1), moves the mouse (step 2), clicks the element to select it (step 3), clicks its "…" bubble and then **Change** (step 4), types the instruction – the only key use – and clicks **Send** (step 5). Steps 6–8 follow (025-FR-027, 025-FR-030, 025-FR-031, 025-NFR-011). A right-click on the page outside Select mode with **Select this element** replaces steps 1–3: Select mode turns on with the element selected, and its bubble opens the menu (025-FR-057).
+- A7: The reviewer selects words on the page by dragging; the bubble shows after the last word, and steps 4–8 act on the selected text (025-FR-030).
+- A8: Esc acts in steps: it closes the menu or the dialog, then takes the selection away, then leaves Select mode (025-FR-025, 025-FR-030).
+- A9: Under Wayland, where Erfana cannot draw the bubble, the click at step 3 opens the menu at once, as before (025-FR-030).
 
 **Error flows:**
 - E1: The reviewer submits an empty instruction; the dialog stays open with an inline error (025-FR-031).
-- E2: No terminal is open, or the target terminal runs a plain shell; Erfana types nothing and shows "No agent is running in …" with **Open terminal** (no terminal open) or **Choose terminal** (a plain shell); the dialog keeps the instruction and focus moves to the banner's button (025-FR-061).
+- E2: No terminal is open, or the target terminal runs a bare shell; Erfana types nothing and the dialog shows "No agent is running in …" with **Open terminal** (no terminal open) or **Show terminal** (a bare shell); the dialog keeps the instruction and focus moves to the banner's button (025-FR-061).
 - E3: Writing the capture fails (disk full, permission); no prompt is sent and an error toast names the reason (025-FR-046).
+- E4: A right-click in Select mode does nothing – it opens neither the page menu nor the Select menu (025-FR-030, 025-FR-057).
 
-**Traces to:** 025-FR-001, 025-FR-002, 025-FR-025, 025-FR-026, 025-FR-027, 025-FR-029, 025-FR-030, 025-FR-031, 025-FR-032, 025-FR-033, 025-FR-034, 025-FR-035, 025-FR-036, 025-FR-037, 025-FR-038, 025-FR-046, 025-FR-053, 025-FR-054, 025-FR-057, 025-FR-060, 025-FR-061, 025-FR-063, 025-FR-065, 025-NFR-011
+**Traces to:** 025-FR-001, 025-FR-002, 025-FR-025, 025-FR-026, 025-FR-027, 025-FR-028, 025-FR-029, 025-FR-030, 025-FR-031, 025-FR-032, 025-FR-033, 025-FR-034, 025-FR-035, 025-FR-036, 025-FR-037, 025-FR-038, 025-FR-046, 025-FR-053, 025-FR-054, 025-FR-057, 025-FR-060, 025-FR-061, 025-FR-063, 025-FR-065, 025-NFR-011
 
 ---
 

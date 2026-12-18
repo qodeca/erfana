@@ -45,9 +45,9 @@ function service(overrides: Partial<CommentServiceApi> = {}): CommentServiceApi 
     setMode: vi.fn(async (on: boolean, showIcons: boolean) => ({ ok: true as const, on, showIcons })),
     list: vi.fn(async () => ({ ok: true as const, files: [] })),
     reveal: vi.fn(() => ({ ok: true as const })),
-    newOnThread: vi.fn(async () => ({ ok: true as const })),
     keepDraft: vi.fn(() => ({ ok: true as const })),
     selectMenu: vi.fn(() => ({ ok: true as const })),
+    setLabel: vi.fn(async () => ({ ok: true as const })),
     save: vi.fn(async () => ({ ok: true as const, threadKey: 't1' })),
     bulk: vi.fn(async () => ({ ok: true as const, files: [{ fileKey: 'k'.repeat(32), ok: true as const, done: 1 }] })),
     e2eState: vi.fn(),
@@ -92,8 +92,8 @@ describe('preview comment handlers', () => {
     expect(await invoke(PreviewCommentChannels.LIST, { panelId: PANEL })).toEqual({ ok: true, files: [] })
     expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'reveal', threadKey: 't1' })).toEqual({ ok: true })
     expect(svc.reveal).toHaveBeenCalledWith('t1')
-    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'new-on-thread', threadKey: 't1' })).toEqual({ ok: true })
-    expect(svc.newOnThread).toHaveBeenCalledWith('t1')
+    // #530: the retired C-22 command is no longer part of the channel's schema.
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'new-on-thread', threadKey: 't1' })).toEqual(KEY_INVALID)
     const save = { panelId: PANEL, op: 'add', draftToken: DRAFT, text: SECRET_TEXT }
     expect(await invoke(PreviewCommentChannels.SAVE, save)).toEqual({ ok: true, threadKey: 't1' })
     expect(svc.save).toHaveBeenCalledWith(save)
@@ -228,6 +228,38 @@ describe('preview comment handlers', () => {
     register({ svc: foreign })
     expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'select-menu' })).toEqual(KEY_INVALID)
     expect(foreign.selectMenu).not.toHaveBeenCalled()
+  })
+
+  it('#530 F14 label hands the window\'s forms (or null, the page\'s own words) to the sender\'s own panel only, and the strict variant refuses anything else', async () => {
+    const { svc } = register()
+    const forms = ['Select mode · click the preview to continue · Esc to leave', 'Select mode · Esc to leave']
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'label', labelShortenings: forms })).toEqual({ ok: true })
+    expect(svc.setLabel).toHaveBeenLastCalledWith(forms)
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'label', labelShortenings: [] })).toEqual({ ok: true })
+    expect(svc.setLabel).toHaveBeenLastCalledWith([])
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'label', labelShortenings: null })).toEqual({ ok: true })
+    expect(svc.setLabel).toHaveBeenLastCalledWith(null)
+    for (const bad of [
+      { panelId: PANEL, command: 'label' },
+      { panelId: PANEL, command: 'label', labelShortenings: 'Select mode' },
+      { panelId: PANEL, command: 'label', labelShortenings: [42] },
+      { panelId: PANEL, command: 'label', labelShortenings: forms, threadKey: 't1' },
+      { command: 'label', labelShortenings: forms }
+    ]) {
+      expect(await invoke(PreviewCommentChannels.COMMAND, bad), JSON.stringify(bad)).toEqual(KEY_INVALID)
+    }
+    expect(svc.setLabel).toHaveBeenCalledTimes(3)
+    dispose?.()
+    const foreign = service({ windowId: 2 })
+    register({ svc: foreign })
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'label', labelShortenings: forms })).toEqual(KEY_INVALID)
+    expect(foreign.setLabel).not.toHaveBeenCalled()
+  })
+
+  it('#530 label passes the service\'s own refusal through unchanged', async () => {
+    const refused = { ok: false as const, code: ErrorCode.COMMENT_WRITE_FAILED }
+    register({ svc: service({ setLabel: vi.fn(async () => refused) }) })
+    expect(await invoke(PreviewCommentChannels.COMMAND, { panelId: PANEL, command: 'label', labelShortenings: null })).toEqual(refused)
   })
 
   it('a window\'s unsaved files are forgotten when it closes, and watched once', async () => {

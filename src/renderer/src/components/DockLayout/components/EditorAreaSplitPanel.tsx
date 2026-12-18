@@ -22,6 +22,7 @@ import { mountPreviewLinkRouter } from '../../../services/preview/PreviewLinkRou
 import { useUnsavedSourcesFeed } from '../../../hooks/useUnsavedSourcesFeed'
 import { useActivityBarStore } from '../../../stores/useActivityBarStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
+import { usePromptDraftStore } from '../../../stores/usePromptDraftStore'
 import { usePreviewTabStore } from '../../../stores/usePreviewTabStore'
 import { logger } from '../../../utils/logger'
 import { useProjectManagementContext } from '../../../context/ProjectManagementContext'
@@ -193,6 +194,8 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
     // So it is dropped here, when dockview removes the panel, and nowhere else.
     event.api.onDidRemovePanel((panel) => {
       usePreviewTabStore.getState().removePanel(panel.id)
+      // A tab's prompt drafts last until it closes (#530): the editor's and the previews' are keyed by panel id.
+      usePromptDraftStore.getState().forgetTab(panel.id)
       // A browser tab lives as long as its editor tab: main closes it now.
       if (isBrowserPanelId(panel.id)) closeBrowserTab(panel.id)
     })

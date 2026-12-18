@@ -12,19 +12,20 @@ Leave a comment on part of an HTML page or a Markdown document, then ask an agen
 ## Comment on a part of the document
 
 1. Select **Select mode** in the preview toolbar, or press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>. (<kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> still works for one more release.)
-2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any section of an HTML page. You can also press <kbd>Tab</kbd> to move the outline and <kbd>Enter</kbd> to choose. The **Select menu** opens.
-3. Choose **Add comment**. The first time, enter your name in **Before your first comment** and select **Continue**.
-4. Type the comment and select **Save**. A comment icon marks the part you commented on.
+2. Select the part you want to comment on: a paragraph, list item or heading in Markdown, any element of an HTML page. The part keeps its outline and gets a small **…** button at one corner. A press inside the selected part selects the part under the pointer. You can also use the arrow keys: the first one selects the outlined part, and each later one moves the selection – <kbd>↑</kbd> to the part around it, <kbd>↓</kbd> to the first part inside, <kbd>←</kbd> and <kbd>→</kbd> to the parts beside it.
+3. Select **…**, or press <kbd>Enter</kbd>. The **Select menu** opens.
+4. Choose **Add comment**. A dialog opens in the middle of the window, with a box that shows the part, its line and the file. The first time, enter your name in **Before your first comment** and select **Continue**.
+5. Type the comment and select **Comment**, or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. A comment icon marks the part you commented on.
 
-The same menu holds prompt actions, such as **Explain** and **Ask…**, which send the part to the agent in the terminal you used last. In Select mode, selecting words that already have a comment opens the menu too, with **Open thread** first.
+The same menu holds the prompt actions **Explain**, **Ask**, **Change** and **Prompt**, which send the part to the agent in the terminal you used last. In Select mode, words that already have a comment can be selected too: their **…** button opens the menu with **Open thread** first. The part stays selected after you send, so the next action takes a single press on **…**. <kbd>Esc</kbd> closes the menu, then clears the selection, then leaves Select mode. **Add comment** is greyed out on a part that can't take a comment, such as the Markdown frontmatter or an element a script added to an HTML page.
 
-Outside Select mode, right-click the part and choose the comment item, such as **Comment on paragraph**. The item names what you right-clicked.
+In Select mode a right-click does nothing. Outside it, a right-click in a preview offers only **Copy** and **Select all**: comments start from Select mode.
 
 ## Comment on selected words
 
-1. Select some words in the preview.
-2. Select **Comment** next to the selection, or right-click it and choose **Comment on selection**. In the HTML preview, outside Select mode, **Comment** moves or stays away if the page has a button in that spot, and a page that blocks selecting shows none; the right-click menu still works there.
-3. Type the comment and select **Save**. The words are underlined in the preview.
+1. Turn on Select mode and drag across some words in the preview. Dragging selects the words and opens nothing.
+2. Select the **…** button just after the last selected word. The **Select menu** opens for the words; choose **Add comment**.
+3. Type the comment and select **Comment**. The words are underlined in the preview.
 
 To comment on fewer words, select them in **Comment on specific words** in the comment window. To comment on the whole part instead, choose **Comment on the whole paragraph** (the item names the part). If the selected words are not in the file as written – for example, a script on the page added them – Erfana saves the comment on the whole part and says so.
 
@@ -37,18 +38,18 @@ To comment on fewer words, select them in **Comment on specific words** in the c
 
 ## Step through open comments
 
-In an open comment, select **Previous comment** or **Next comment** next to the title, or press <kbd>⌥F9</kbd> / <kbd>Alt+F9</kbd> for the next one and <kbd>⌥⇧F9</kbd> / <kbd>Alt+Shift+F9</kbd> for the previous one. The window shows where you are, such as **3 of 12**. **Resolve and next** resolves the comment and moves on; **Reply and resolve** sends your reply and resolves the comment in one step.
+In an open comment thread, select **Previous comment** or **Next comment** next to the title, or press <kbd>⌥F9</kbd> / <kbd>Alt+F9</kbd> for the next one and <kbd>⌥⇧F9</kbd> / <kbd>Alt+Shift+F9</kbd> for the previous one. The window shows where you are, such as **3 of 12**. **Resolve and next** resolves the comment and moves on; **Reply and resolve** sends your reply and resolves the comment in one step.
 
 ## Work with a comment
 
-Open a comment by selecting its icon or underlined words, or its row in the **Comments** list. Then:
+Open a comment by selecting its icon, or its row in the **Comments** list. The thread opens in the same centred dialog, titled **Comment thread**, with the earlier comments above the reply field. A new comment on the same part starts from the Select menu, not from the thread. Then:
 
 - **Reply:** type in the **Reply** field and select **Reply**, or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>.
 - **Edit:** select **…** next to a message, choose **Edit**, change the text and select **Save changes**.
 - **Copy the text:** select **…** next to a message and choose **Copy text**, for example to paste it into an agent.
 - **Resolve:** select **Resolve** when the work is done. The comment moves to **Resolved** in the **Comments** list.
 - **Reopen:** select **Resolved** in the **Comments** list, open the comment and select **Reopen**.
-- **Delete:** select **…** next to a message, choose **Delete…**, then **Delete comment**. If it is the first message and has replies, the button is **Delete conversation**, and it removes them too. If the file is in git, old versions still keep the comment.
+- **Delete:** select **…** next to a message, choose **Delete**, then **Delete comment**. If it is the first message and has replies, the button is **Delete conversation**, and it removes them too. If the file is in git, old versions still keep the comment.
 
 ### After an agent changes the file
 
@@ -71,7 +72,7 @@ To clear finished comments from the file, select **Resolved**, then **Delete all
 When someone edits a comment's readable lines by hand but leaves its data line intact, Erfana can repair those lines from the data.
 
 1. In the **Comments** list, select **Problems** and open the comment.
-2. Select **Repair comment…**. Erfana shows each differing line as **What you see now** and **Saved copy**.
+2. Select **Repair comment**. Erfana shows each differing line as **What you see now** and **Saved copy**.
 3. Select **Repair comment**. When only the status line differs, choose **Mark resolved** or **Keep open** instead.
 
 Nothing in the data changes, and Erfana never repairs a comment on its own.
@@ -81,7 +82,7 @@ Nothing in the data changes, and Erfana never repairs a comment on its own.
 - **Comments are paused and a band shows above the preview.** The file has unsaved changes in the editor. The band has one button: select **Save** with your file's name. If the file also changed on disk, the button is **Go to editor** in Markdown or **Go to tab** in HTML, so you can choose which version to keep.
 - **Erfana says the file has unsaved changes in another window.** Save it in that window, then try again. In Markdown, your comment waits in the window, and **Save** stays so you can try again.
 - **Erfana did not save the comment and says it would change how the file looks.** A comment in that place would change how the Markdown file renders. Comment on the whole parent part, or on a nearby paragraph – your text is kept.
-- **Comment on file settings is turned off.** Comments can't be added to a Markdown file's frontmatter, the settings at the top of the file. The menu item stays visible and gives this reason.
+- **Add comment is greyed out.** The part can't take a comment: a Markdown file's frontmatter (the settings at the top of the file), or an element a script added to an HTML page, which is not in the file as written. The item stays in its place in the menu.
 - **The file is too large for comments.** A Markdown file over 2 MB, or one nested very deeply, still opens in the preview, but Erfana shows no comments for it and takes no new ones. See [Markdown preview § Comments](../reference/markdown-preview.md#comments).
 - **A site build fails on a file with comments.** Erfana saves comments as HTML comments, which strict MDX refuses. Set the tool to read `.md` files as plain Markdown. Docusaurus builds these files with its default settings, but without a `description` in the frontmatter, a comment at the top of the file can show as the page description.
 

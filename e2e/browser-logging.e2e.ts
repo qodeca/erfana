@@ -71,7 +71,7 @@ test.describe('built-in browser logging', () => {
     const pick = new BrowserPickUi(panel, appWithTestProject)
     await pick.pickButton.click()
     await pick.confirm('#username', 'input#username')
-    await pick.action('Ask').click()
+    await pick.chooseAction('Ask')
     await pick.dialog.getByRole('textbox', { name: 'Your question' }).fill(canary.instruction)
     await pick.dialog.getByRole('button', { name: 'Send', exact: true }).click()
     await terminalPage.waitForOutput(canary.instruction, { timeout: WAIT_MS })

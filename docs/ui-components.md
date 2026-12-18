@@ -138,7 +138,7 @@ The three capture buttons appear only on platforms where screenshot capture is s
 
 **Modular architecture** (started v0.6.5, **not finished**):
 - Extraction is partial. `TerminalPanel.tsx` consumes the extracted session hooks `useXtermSession` (start-up, the single `teardownTerminal`, the start-up guard) and `useTerminalFileDrop`, plus `useScreenshotCapture`, `restartGuard.ts`, `outputAck.ts` (flow-control acks) and the `TerminalStatusContent.tsx` and `ClaudeStatusBar.tsx` components; its header toolbar is still inlined in `TerminalPanel.tsx`.
-- `useTerminalDragDrop`, `useTerminalResize`, `useTerminalPortal` and `TerminalToolbar.tsx` exist and are re-exported from `TerminalPanel/index.ts`, but nothing outside their own tests imports them yet.
+- `useTerminalDragDrop`, `useTerminalResize` and `useTerminalPortal` exist and are re-exported from `TerminalPanel/index.ts`, but nothing outside their own tests imports them yet. The unrendered `TerminalToolbar.tsx` was removed in #530.
 - `TerminalPanel/index.ts` still re-exports the component from its old location with a `// Will be moved here in Phase 6` comment, so the module boundary is not yet real.
 - `TerminalStatusContent.tsx` – Status state display (checking, unavailable, error, ready). In use.
 - `activityBarConfig.ts` owns panel `testId` values (no more parallel mapping in `ActivityBarItem`).

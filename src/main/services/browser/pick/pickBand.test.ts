@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it, vi } from 'vitest'
-import { BAND_LINE_PX, BAND_STRIP_COUNT, bandStrips, OutlineBand, type BandHostEvents, type BandPlacement, type BandStrip, type BandSurface } from './pickBand'
+import { BAND_LINE_PX, BAND_PIECE_COUNT, BAND_STRIP_COUNT, bandStrips, OutlineBand, type BandHostEvents, type BandPlacement, type BandStrip, type BandSurface } from './pickBand'
 import type { Box } from './pickGeometry'
 
 const PAIR = { line: '#7680ff', fill: '#33a0a8ff' }
@@ -297,5 +297,64 @@ describe('OutlineBand', () => {
     band.show({ x: 5, y: 5, width: 5, height: 5 }, PAIR)
     band.dispose()
     expect(surface.destroyed).toBe(1)
+  })
+
+  it('UAT U12 cuts an open layer menu out of the strips and draws again when it opens, moves or closes', () => {
+    const surface = new FakeSurface()
+    let cover: Box[] = []
+    const listeners = new Set<() => void>()
+    const band = new OutlineBand({
+      open: () => surface,
+      // The surface sits at screen (100, 200); the menu comes in screen DIP.
+      placement: () => ({ clip: { x: 100, y: 200, width: 200, height: 200 }, view: { x: 100, y: 200, width: 200, height: 200 }, zoom: 1 }),
+      covered: () => cover,
+      watchCovered: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      }
+    })
+    const lineOnly = { ...PAIR, fill: null }
+    band.show({ x: 10, y: 10, width: 100, height: 40 }, lineOnly)
+    expect(surface.draws.at(-1)!.strips).toHaveLength(BAND_STRIP_COUNT)
+    // A menu over the box's lower right, crossing its bottom and right lines.
+    cover = [{ x: 100 + 60, y: 200 + 30, width: 80, height: 60 }]
+    for (const listener of listeners) listener()
+    const cut = surface.draws.at(-1)!.strips
+    const hole = { x: 60, y: 30, width: 80, height: 60 }
+    for (const strip of cut) expect(intersectsBox(strip.rect, hole)).toBe(false)
+    // Elsewhere the line stays: the top line and the left line are whole, the bottom line keeps its left part.
+    expect(toneAt(cut, 50, 9)).toBe('line')
+    expect(toneAt(cut, 9, 30)).toBe('line')
+    expect(toneAt(cut, 30, 50)).toBe('line')
+    expect(toneAt(cut, 80, 50)).toBeNull()
+    expect(cut.length).toBeLessThanOrEqual(BAND_PIECE_COUNT)
+    cover = []
+    for (const listener of listeners) listener()
+    expect(surface.draws.at(-1)!.strips).toHaveLength(BAND_STRIP_COUNT)
+    band.dispose()
+    expect(listeners.size).toBe(0)
+  })
+
+  it('UAT U12 hides the band when the menu covers all of it', () => {
+    const surface = new FakeSurface()
+    const band = new OutlineBand({
+      open: () => surface,
+      placement: () => ({ clip: { x: 0, y: 0, width: 200, height: 200 }, view: { x: 0, y: 0, width: 200, height: 200 }, zoom: 1 }),
+      covered: () => [{ x: 0, y: 0, width: 200, height: 200 }]
+    })
+    band.show({ x: 10, y: 10, width: 20, height: 20 }, PAIR)
+    expect(surface.draws).toHaveLength(0)
+    expect(band.state).toBeNull()
+  })
+  it('draws a mark’s line but no bubble while the page view lies wholly outside the visible page area', () => {
+    const surface = new FakeSurface()
+    // The page view starts right of the clip (scrolled away sideways): nothing of the view is visible for a bubble.
+    const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 200, height: 200 }, view: { x: 300, y: 0, width: 200, height: 200 }, zoom: 1 }) })
+    band.mark({ outline: { x: -290, y: 10, width: 20, height: 10 }, anchor: { x: -290, y: 10, width: 20, height: 10 }, after: false, line: '#112233', bubble: { body: '#445566', ink: '#ffffff' } })
+    const drawn = surface.draws.at(-1)!
+    expect(drawn.strips.length).toBeGreaterThan(0)
+    expect(drawn.strips.every((s) => s.tone === 'line' && (s as BandStrip & { colour?: string }).colour === '#112233')).toBe(true)
+    expect(drawn.colours).toEqual({ line: '#112233', fill: null })
+    expect(band.bubble).toBeNull()
   })
 })

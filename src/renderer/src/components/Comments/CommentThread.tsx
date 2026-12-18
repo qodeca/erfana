@@ -30,19 +30,16 @@
  * @module HtmlPreviewPanel/comments/CommentThread
  */
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { ReplyField, replyButtons, useThreadReply } from './useThreadReply'
 import { renderIcon } from '../../utils/iconRegistry'
 import type {
   CommentSaveRequest,
   CommentThreadView
 } from '../../../../shared/ipc/preview-comment-schema'
-import { commentDrafts } from '../../stores/usePreviewCommentStore'
-import { COPY, fieldHint, saveShortcutAria, saveShortcutLabel } from './commentCopy'
+import { COPY } from './commentCopy'
 import { formatCommentTime, visibleString } from './commentFormat'
-import { replyDraftKey } from './commentLive'
-import { onCommentWriteSettled, useCommentWritePending } from './commentPendingWrites'
 import { CommentMessageView } from './CommentMessage'
-import { validateCommentText } from './commentSchemas'
-import { CommentField, DialogButton, VisibleText } from './CommentParts'
+import { DialogButton, VisibleText } from './CommentParts'
 import { WINDOW_COPY } from './commentWindowCopy'
 import { TEST_IDS } from '../../constants/testids'
 
@@ -83,11 +80,6 @@ export interface ThreadContext {
   readonly focusAfter: FocusAfter | null
   /** Ask for (or, with `null`, drop) the focus after a status change. */
   readonly setFocusAfter: (next: FocusAfter | null) => void
-  /**
-   * The stepper is shown over one open thread (C-13, R-06): its Resolve is
-   * the foot's "Resolve and next", so the thread offers none of its own.
-   */
-  readonly stepFoot?: boolean
   /** Message ids each thread had when the window first showed it (W-03 "New since you opened"). */
   readonly seen?: ReadonlyMap<string, ReadonlySet<string>>
   /** The file changed under the window (W-03): the divider is drawn. */
@@ -107,151 +99,27 @@ export interface CommentThreadProps {
   readonly resolveRef?: React.Ref<HTMLButtonElement>
 }
 
-/** A reply box with Resolve: the open thread's foot. */
+/** A reply box with Resolve, inside its thread: a view with several open threads (R-21). */
 function ReplyBox({ ctx, thread, resolveLeads = false, resolveRef }: CommentThreadProps): React.JSX.Element {
-  const key = replyDraftKey(ctx.panelId, ctx.fileKey, thread.threadKey)
-  const [text, setText] = useState(() => commentDrafts.get(key))
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  // A write on this thread still being written: no second one (H1).
-  const pending = useCommentWritePending(ctx.panelId, thread.threadKey)
-  const fieldRef = useRef<HTMLTextAreaElement>(null)
-  const { focusAfter, setFocusAfter } = ctx
-  // A reply answered "still saving" landed: its text is spent (the draft is cleared already).
-  useEffect(
-    () =>
-      onCommentWriteSettled(({ event, request }) => {
-        if (event.ok && request.op === 'reply' && request.panelId === ctx.panelId && request.threadKey === thread.threadKey) {
-          setText('')
-        }
-      }),
-    [ctx.panelId, thread.threadKey]
-  )
-  // Re-opened from the resolved line: the reply field replaces Re-open.
-  useEffect(() => {
-    if (focusAfter?.threadKey !== thread.threadKey || focusAfter.target !== 'reply') return
-    fieldRef.current?.focus()
-    setFocusAfter(null)
-  }, [focusAfter, setFocusAfter, thread.threadKey])
-  const target = {
-    panelId: ctx.panelId,
-    fileKey: ctx.fileKey,
-    threadKey: thread.threadKey,
-    rawHash: thread.rawHash
-  }
-
-  const reply = async (): Promise<void> => {
-    if (busy || pending) return
-    const result = validateCommentText(text)
-    if (!result.ok) {
-      setError(result.error)
-      fieldRef.current?.focus()
-      return
-    }
-    setBusy(true)
-    const ok = await ctx.run({ ...target, op: 'reply', text: result.text })
-    setBusy(false)
-    if (ok) {
-      setText('')
-      commentDrafts.clear(key)
-    }
-  }
-
-  const resolve = async (): Promise<void> => {
-    if (pending) return
-    setFocusAfter({ threadKey: thread.threadKey, target: 'reopen' })
-    const ok = await ctx.run({ ...target, op: 'setStatus', status: 'resolved' })
-    if (!ok) setFocusAfter(null)
-  }
-
-  // "Reply and resolve" (C-13): one write that adds the reply and resolves the thread.
-  const replyAndResolve = async (): Promise<void> => {
-    if (busy || pending) return
-    const result = validateCommentText(text)
-    if (!result.ok) {
-      setError(result.error)
-      fieldRef.current?.focus()
-      return
-    }
-    setBusy(true)
-    setFocusAfter({ threadKey: thread.threadKey, target: 'reopen' })
-    const ok = await ctx.run({ ...target, op: 'reply', text: result.text, resolve: true })
-    setBusy(false)
-    if (ok) {
-      setText('')
-      commentDrafts.clear(key)
-    } else setFocusAfter(null)
-  }
-
-  const hasText = text.trim() !== ''
-  // C-21: an empty reply is blocked – dimmed, and it says what is missing.
-  const replyBlocked = hasText ? null : WINDOW_COPY.writeReplyFirst
-  const resolveButton = (
-    <DialogButton
-      variant={resolveLeads ? 'primary' : 'secondary'}
-      buttonRef={resolveRef}
-      onClick={() => void resolve()}
-      testId={TEST_IDS.COMMENT_RESOLVE}
-    >
-      {COPY.resolve}
-    </DialogButton>
-  )
-  const replyAndResolveButton = hasText ? (
-    <DialogButton variant="secondary" busy={busy || pending} onClick={() => void replyAndResolve()} testId={TEST_IDS.COMMENT_REPLY_RESOLVE}>
-      {WINDOW_COPY.replyAndResolve}
-    </DialogButton>
-  ) : null
-  const replyButton = (
-    <DialogButton
-      variant={ctx.replyIsPrimary && !resolveLeads ? 'primary' : 'secondary'}
-      busy={busy || pending}
-      blocked={replyBlocked}
-      title={`${COPY.reply} (${saveShortcutLabel()})`}
-      keyShortcut={saveShortcutAria()}
-      onClick={() => void reply()}
-      testId={TEST_IDS.COMMENT_REPLY}
-    >
-      {busy || pending ? COPY.saving : COPY.reply}
-    </DialogButton>
-  )
-  // One row, primary last: Resolve leads in S-03 – S-05; with the stepper it is the foot's (R-06).
-  const actions = ctx.stepFoot ? (
+  const box = useThreadReply(ctx, thread)
+  const buttons = replyButtons(ctx, box, resolveLeads, resolveRef)
+  // One row, primary last: Resolve leads in S-03 – S-05.
+  const actions = resolveLeads ? (
     <>
-      {replyAndResolveButton}
-      {replyButton}
-    </>
-  ) : resolveLeads ? (
-    <>
-      {replyAndResolveButton}
-      {replyButton}
-      {resolveButton}
+      {buttons.replyAndResolve}
+      {buttons.reply}
+      {buttons.resolve}
     </>
   ) : (
     <>
-      {resolveButton}
-      {replyAndResolveButton}
-      {replyButton}
+      {buttons.resolve}
+      {buttons.replyAndResolve}
+      {buttons.reply}
     </>
   )
-
   return (
     <div className="erf-comment-thread__reply">
-      <CommentField
-        label={COPY.reply}
-        value={text}
-        onChange={value => {
-          setText(value)
-          commentDrafts.set(key, value)
-          setError(null)
-        }}
-        onSubmit={() => void reply()}
-        hint={fieldHint(ctx.file)}
-        error={error}
-        compact
-        readOnly={pending && !busy}
-        textareaRef={fieldRef}
-        testId={TEST_IDS.COMMENT_REPLY_FIELD}
-      />
+      <ReplyField ctx={ctx} box={box} compact />
       <div className="erf-comment-thread__actions">{actions}</div>
     </div>
   )
@@ -275,13 +143,14 @@ function NewSince(): React.JSX.Element {
 }
 
 /**
- * An open thread: its messages, its replies indented one level, and the
+ * An open thread: its messages, its replies indented one level, and – unless
+ * the dialog draws them under the list (`replyInFoot`, one open thread) – the
  * reply box with Resolve.
  *
  * @param props - {@link CommentThreadProps}
  * @returns The thread section.
  */
-export function CommentThread({ ctx, thread, resolveLeads, resolveRef }: CommentThreadProps): React.JSX.Element {
+export function CommentThread({ ctx, thread, resolveLeads, resolveRef, replyInFoot = false }: CommentThreadProps & { readonly replyInFoot?: boolean }): React.JSX.Element {
   const [first, ...replies] = thread.messages
   return (
     <section
@@ -300,7 +169,7 @@ export function CommentThread({ ctx, thread, resolveLeads, resolveRef }: Comment
           ))}
         </div>
       )}
-      {!ctx.readOnly && <ReplyBox ctx={ctx} thread={thread} resolveLeads={resolveLeads} resolveRef={resolveRef} />}
+      {!ctx.readOnly && !replyInFoot && <ReplyBox ctx={ctx} thread={thread} resolveLeads={resolveLeads} resolveRef={resolveRef} />}
     </section>
   )
 }

@@ -21,11 +21,15 @@ export const previewCommentsBridge: PreviewCommentsBridge = {
   list: (panelId) => ipcRenderer.invoke(PreviewCommentChannels.LIST, { panelId }),
   reveal: (panelId, threadKey) =>
     ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'reveal', threadKey }),
-  newOnThread: (panelId, threadKey) =>
-    ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'new-on-thread', threadKey }),
   keepDraft: (panelId, draftToken) =>
     ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'keep-draft', draftToken }),
   selectMenu: (panelId) => ipcRenderer.invoke(PreviewCommentChannels.COMMAND, { panelId, command: 'select-menu' }),
+  setLabel: (panelId, labelShortenings) =>
+    ipcRenderer.invoke(PreviewCommentChannels.COMMAND, {
+      panelId,
+      command: 'label',
+      labelShortenings: labelShortenings === null ? null : [...labelShortenings]
+    }),
   save: (request) => ipcRenderer.invoke(PreviewCommentChannels.SAVE, request),
   bulk: (request) => ipcRenderer.invoke(PreviewCommentChannels.BULK, request),
   setUnsavedSources: (paths) =>

@@ -22,6 +22,7 @@
  *   any other (a project switch, Close all) is closed as Erfana's close
  *   (`byUser: false`), which never asks (S-31) – nothing would show the prompt.
  */
+import { usePromptDraftStore } from '../../stores/usePromptDraftStore'
 import { browserTabGateway } from '../browserTabGateway'
 import { browserViewBounds } from './browserViewBounds'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
@@ -111,6 +112,8 @@ export function closeBrowserTab(panelId: string): void {
     useBrowserChromeStore.getState().dropTab(tabId)
     // Its still image and every holder go too, whatever the panel's effects managed before unmounting.
     browserStill.forget(tabId)
+    // Its prompt drafts are kept until the tab closes, and no longer (#530).
+    usePromptDraftStore.getState().forgetTab(tabId)
     if (!closedInMain.delete(tabId)) {
       browserTabGateway.close(tabId, false).catch((error: unknown) => {
         logger.error('Browser tab could not be closed', error instanceof Error ? error : undefined)

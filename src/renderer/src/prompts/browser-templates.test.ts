@@ -91,8 +91,8 @@ describe('browser prompt templates', () => {
     expect(flagged).toEqual([...BROWSER_TEMPLATE_IDS].sort())
   })
 
-  it('025-AC-030 lists exactly Explain, Ask…, Change… and Prompt…, in that order', () => {
-    expect(getPromptsForArea('browser').map((p) => p.label)).toEqual(['Explain', 'Ask…', 'Change…', 'Prompt…'])
+  it('025-AC-030 lists exactly Explain, Ask, Change and Prompt, in that order – no "…" (#530 A2)', () => {
+    expect(getPromptsForArea('browser').map((p) => p.label)).toEqual(['Explain', 'Ask', 'Change', 'Prompt'])
     expect(getPromptsForArea('browser').map((p) => p.id)).toEqual([...BROWSER_TEMPLATE_IDS])
   })
 

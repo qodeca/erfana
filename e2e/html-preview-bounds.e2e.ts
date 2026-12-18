@@ -124,7 +124,7 @@ test.describe('HTML preview – native view bounds (#124 part 1)', () => {
       await bounds.expectOnPlaceholder('after the burst ended')
     })
 
-    test('should inset the page below the find bar and release it when the bar closes', async ({ bounds }) => {
+    test('should inset the page below the find bar (the band fallback; over it with the menu layer) and release it when the bar closes', async ({ bounds }) => {
       await bounds.open()
       const find = new SearchBarPage(bounds.page)
       await bounds.page.getByTestId('preview-band-find').click()

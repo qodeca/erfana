@@ -33,7 +33,7 @@ interface CharacterCountProps {
  *   charCount={42}
  *   validationState="warning"
  * />
- * // Renders: "42/2000 characters" in warning color
+ * // Renders: "42/4000 characters" in warning color
  * ```
  */
 export function CharacterCount({

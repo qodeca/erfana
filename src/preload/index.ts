@@ -26,6 +26,7 @@ import { screenshotBridge } from './screenshotBridge'
 import { claudeStatusBridge } from './claudeStatusBridge'
 import { previewCommentsBridge } from './previewCommentsBridge'
 import { fileCommentsBridge } from './fileCommentsBridge'
+import { menuLayerBridge } from './menuLayerBridge'
 import type { FileNode, FileStats } from '../shared/ipc/file-schema'
 
 export type { FileNode, FileStats }
@@ -161,6 +162,9 @@ const api = {
    * main-minted tokens and keys – never an author.
    */
   fileComments: fileCommentsBridge,
+
+  // Menus and toasts drawn above a live page (#530 D14, see menuLayerBridge.ts)
+  menuLayer: menuLayerBridge,
 
   // Quit confirmation operations (see quitBridge.ts)
   quit: quitBridge,

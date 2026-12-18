@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { defineConfig, type ReporterDescription } from '@playwright/test'
 import dotenv from 'dotenv'
+import { adoptWorkerDisplay } from './e2e/fixtures/workerDisplay'
 
 // Load .env file so E2E tests can access API keys (e.g., OPENAI_API_KEY)
 dotenv.config()
@@ -14,6 +15,10 @@ dotenv.config()
 if (process.env.ERFANA_E2E_TRANSCRIPTION !== '1') {
   delete process.env.OPENAI_API_KEY
 }
+
+// The Linux container gives every worker its own X display (e2e/docker/run-under-xvfb.sh): this config is loaded
+// in each worker first, so the worker's DISPLAY – and every app it launches – is its own (e2e/fixtures/workerDisplay.ts).
+adoptWorkerDisplay()
 
 // A sharded run (ERFANA_E2E_SHARD=i/n, set by e2e-linux.yml through
 // scripts/e2e-linux.sh) also writes a blob report: the workflow's merge job

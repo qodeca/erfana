@@ -18,13 +18,14 @@ import {
   WriteCaptureRequestSchema
 } from '../shared/ipc/browser-tab-schema'
 import { PickSurfaceRequestSchema, StillRequestSchema } from '../shared/ipc/browser-tab-pick-schema'
+import { AddCommentRequestSchema } from '../shared/ipc/browser-tab-comment-schema'
 import { browserTabBridge } from './browserTabBridge'
 
 const invoke = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ ipcRenderer: { on: vi.fn(), removeListener: vi.fn(), invoke, send: vi.fn() } }))
 
 const TAB = 'browser-tab-3'
-const CAPTURE = '0123456789abcdef0123456789abcdef'
+const CAPTURE = '0123456789abcdef'.repeat(2)
 
 beforeEach(() => {
   invoke.mockReset()
@@ -35,21 +36,26 @@ describe('browserTabBridge pick and send', () => {
   it('wraps each pick request in the payload main validates, on its own channel', async () => {
     expect(await browserTabBridge.pickMode(TAB, true)).toEqual({ ok: true })
     await browserTabBridge.closePick({ tabId: TAB, captureId: CAPTURE, reason: 'sent' })
-    await browserTabBridge.writeCapture({ tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', sendAnyway: true })
+    await browserTabBridge.writeCapture({ tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1' })
     await browserTabBridge.discardCaptureFiles(TAB, CAPTURE)
     await browserTabBridge.targetStatus('terminal-1')
-    await browserTabBridge.targetStatus('terminal-1', { atSend: true })
 
     expect(invoke.mock.calls).toEqual([
       [C.pickMode, { tabId: TAB, on: true }],
       [C.closePick, { tabId: TAB, captureId: CAPTURE, reason: 'sent' }],
-      [C.writeCapture, { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', sendAnyway: true }],
+      [C.writeCapture, { tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1' }],
       [C.discardCaptureFiles, { tabId: TAB, captureId: CAPTURE }],
-      [C.targetStatus, { terminalId: 'terminal-1' }],
-      [C.targetStatus, { terminalId: 'terminal-1', atSend: true }]
+      [C.targetStatus, { terminalId: 'terminal-1' }]
     ])
-    const schemas = [PickModeRequestSchema, ClosePickRequestSchema, WriteCaptureRequestSchema, DiscardCaptureFilesRequestSchema, TargetStatusRequestSchema, TargetStatusRequestSchema]
+    const schemas = [PickModeRequestSchema, ClosePickRequestSchema, WriteCaptureRequestSchema, DiscardCaptureFilesRequestSchema, TargetStatusRequestSchema]
     invoke.mock.calls.forEach(([, payload], i) => expect(schemas[i].safeParse(payload).success, String(invoke.mock.calls[i][0])).toBe(true))
+  })
+
+  it('sends Add comment with the tab, the capture and the text only (#530 slice 13)', async () => {
+    const request = { tabId: TAB, captureId: CAPTURE, text: 'Make it bold', sel: { exact: 'bold', prefix: '', suffix: '' } }
+    await browserTabBridge.addComment(request)
+    expect(invoke.mock.calls).toEqual([[C.addComment, request]])
+    expect(AddCommentRequestSchema.safeParse(invoke.mock.calls[0][1]).success).toBe(true)
   })
 
   it('sends the surface change and the still-image request in the payloads main validates', async () => {

@@ -129,14 +129,14 @@ export const IMPORT = {
   MAX_BATCH_SIZE: 100
 } as const
 
-/** Text input character limits for AI prompts (PromptDialog, ChatBubble) */
+/** One limit for every prompt and comment field (#530 A20); `COMMENT_MAX_CHARS` / `COMMENT_WARN_CHARS` derive from it */
 export const TEXT_INPUT_LIMITS = {
   /** Minimum characters required (uses trimmed length) */
   MIN_LENGTH: 3,
   /** Character count at which warning appears */
-  WARNING_THRESHOLD: 1000,
+  WARNING_THRESHOLD: 3600,
   /** Maximum characters allowed (uses raw length to match HTML maxLength) */
-  MAX_LENGTH: 2000
+  MAX_LENGTH: 4000
 } as const
 
 /**

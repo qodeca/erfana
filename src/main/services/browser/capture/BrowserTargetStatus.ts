@@ -10,7 +10,8 @@
  * - The executable's basename, lower case, `.exe` removed and a leading `-`
  *   (a login shell) stripped, in the 025-FR-061 list → `shell`: blocked.
  * - `ssh`, `sudo`, `tmux`, `screen` → `wrapper`; an unreadable foreground →
- *   `unknown`: both show a banner with **Send anyway** (S-23).
+ *   `unknown`: both are sent to (owner decision 2026-12-14; the rule is
+ *   `terminal/promptGuard.ts`).
  * - Anything else → `agent`, including a dev server (the documented limit).
  * - No such terminal (or another window's) → the guard's `noTerminal`.
  *
@@ -26,14 +27,19 @@
  */
 import type { TargetStatusResponse } from '../../../../shared/ipc/browser-tab-schema'
 import type { ForegroundRead } from '../../terminalForegroundRead'
+import { verdictOfRead, type TargetVerdict } from '../../terminal/promptGuard'
 
-/** The shells of 025-FR-061. */
-export const SHELL_NAMES: ReadonlySet<string> = new Set([
-  'bash', 'zsh', 'fish', 'sh', 'dash', 'ksh', 'tcsh', 'csh', 'nu', 'pwsh', 'powershell', 'cmd', 'wsl'
-])
-
-/** Programs that stand between the terminal and what runs inside them (S-23). */
-export const WRAPPER_NAMES: ReadonlySet<string> = new Set(['ssh', 'sudo', 'tmux', 'screen'])
+// The guard rule and the name classes live with the terminal (`terminal/promptGuard.ts`, QG A8).
+export {
+  SHELL_NAMES,
+  WRAPPER_NAMES,
+  classifyForeground,
+  guardOf,
+  normaliseExecutable,
+  type GuardRefusal,
+  type TargetKind,
+  type TargetVerdict
+} from '../../terminal/promptGuard'
 
 /** What the guard needs from the terminal service. */
 export interface TargetTerminals {
@@ -45,27 +51,6 @@ export interface TargetTerminals {
   getForeground?(terminalId: string): ForegroundRead | null
   /** The foreground at send, after a bounded refresh where the platform needs one; null for an unknown id. */
   getForegroundAtSend?(terminalId: string): Promise<ForegroundRead | null>
-}
-
-export type TargetKind = TargetStatusResponse['kind']
-
-export type TargetVerdict =
-  | { readonly kind: 'noTerminal' }
-  | { readonly kind: TargetKind; readonly process: string | null; readonly fresh?: boolean }
-
-/** The executable name as 025-FR-061 compares it. */
-export function normaliseExecutable(name: string): string {
-  const base = name.trim().split(/[\\/]/).pop() ?? ''
-  return base.replace(/^-+/, '').toLowerCase().replace(/\.exe$/, '')
-}
-
-/** The class of a foreground executable name (025-FR-061, S-23). */
-export function classifyForeground(name: string): TargetKind {
-  const exe = normaliseExecutable(name)
-  if (exe === '') return 'unknown'
-  if (SHELL_NAMES.has(exe)) return 'shell'
-  if (WRAPPER_NAMES.has(exe)) return 'wrapper'
-  return 'agent'
 }
 
 /** The status of `terminalId` for the window whose renderer is `ownerWebContentsId`, for display: never waits. */
@@ -97,12 +82,8 @@ export async function targetStatusAtSend(terminals: TargetTerminals, ownerWebCon
 
 /** The verdict for a foreground read; `undefined` (no read, or it failed) falls back to the activity. */
 function verdictOf(terminals: TargetTerminals, terminalId: string, read: ForegroundRead | null | undefined): TargetVerdict {
-  if (read === null) return { kind: 'noTerminal' }
   if (read === undefined) return activityVerdict(terminals, terminalId)
-  if (read.kind === 'unknown') return { kind: 'unknown', process: null, fresh: read.fresh }
-  const process = normaliseExecutable(read.name)
-  if (process === '') return { kind: 'unknown', process: null }
-  return { kind: read.kind === 'shell' ? 'shell' : classifyForeground(process), process }
+  return verdictOfRead(read)
 }
 
 function activityVerdict(terminals: TargetTerminals, terminalId: string): TargetVerdict {
@@ -110,14 +91,6 @@ function activityVerdict(terminals: TargetTerminals, terminalId: string): Target
   if (activity === null) return { kind: 'noTerminal' }
   if (!activity.known) return { kind: 'unknown', process: null }
   return { kind: activity.busy ? 'agent' : 'shell', process: null }
-}
-
-/** The guard's refusal for a verdict, or null when the prompt may be typed. `sendAnyway` passes a wrapper or unknown (S-23). */
-export function guardOf(verdict: TargetVerdict, sendAnyway: boolean): { kind: 'shell' | 'wrapper' | 'unknown' | 'noTerminal'; process: string | null } | null {
-  if (verdict.kind === 'noTerminal') return { kind: 'noTerminal', process: null }
-  if (verdict.kind === 'agent') return null
-  if (verdict.kind === 'shell') return { kind: 'shell', process: verdict.process }
-  return sendAnyway ? null : { kind: verdict.kind, process: verdict.process }
 }
 
 /** The `targetStatus` answer; `noTerminal` reads as `unknown` with no process. */

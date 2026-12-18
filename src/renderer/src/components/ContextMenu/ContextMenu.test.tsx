@@ -268,17 +268,14 @@ describe('ContextMenu', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('draws an optional header line that describes the menu and takes no focus', () => {
-    renderMenu({ ariaLabel: 'Page actions', header: 'www.a.test' })
-    const menu = screen.getByRole('menu', { name: 'Page actions' })
-    expect(menu).toHaveAccessibleDescription('www.a.test')
+  // #530: a menu holds only action items – no header line; what it is about is its accessible name.
+  it('names the menu by its target and draws nothing but the items', () => {
+    const { container } = renderMenu({ ariaLabel: 'www.a.test' })
+    const menu = screen.getByRole('menu', { name: 'www.a.test' })
+    expect(menu).not.toHaveAttribute('aria-describedby')
+    expect(container.ownerDocument.querySelector('.context-menu-header')).toBeNull()
+    expect([...menu.children].every(child => child.getAttribute('role') === 'menuitem' || child.getAttribute('role') === 'separator')).toBe(true)
     expect(screen.getAllByRole('menuitem')).toHaveLength(defaultItems.length)
-    expect(screen.getByText('www.a.test')).not.toHaveAttribute('tabindex')
-  })
-
-  it('has no description without a header', () => {
-    renderMenu({ ariaLabel: 'Actions' })
-    expect(screen.getByRole('menu', { name: 'Actions' })).not.toHaveAttribute('aria-describedby')
   })
 
 })

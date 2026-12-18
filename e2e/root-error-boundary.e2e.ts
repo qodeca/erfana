@@ -18,6 +18,7 @@
  */
 
 import { expect, _electron as electron, ElectronApplication } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import * as path from 'path'
@@ -63,7 +64,7 @@ test.describe('Root error boundary', () => {
       const electronApp = await launchApp(userDataDir, { ERFANA_E2E_FORCE_CRASH: '1' })
 
       try {
-        const window = await electronApp.firstWindow()
+        const window = await appWindow(electronApp)
         await window.waitForLoadState('domcontentloaded')
 
         // The fallback container replaces the whole app tree.
@@ -113,7 +114,7 @@ test.describe('Root error boundary', () => {
       const electronApp = await launchApp(userDataDir)
 
       try {
-        const window = await electronApp.firstWindow()
+        const window = await appWindow(electronApp)
         await window.waitForLoadState('domcontentloaded')
 
         await expect(byTestId(window, TEST_IDS.ACTIVITY_BAR)).toBeVisible({ timeout: 15000 })

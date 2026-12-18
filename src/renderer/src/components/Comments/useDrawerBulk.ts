@@ -12,19 +12,22 @@
  * (024-FR-022); Cancel there goes back to the review. Focus goes to Cancel
  * when the review opens, and back to the drawer when it ends.
  *
- * A file answered "still saving" goes on in main; the sentence follows main's
- * word on how it ended (security review L-2), so a late refusal reaches the
- * reader while the drawer is up. With the drawer closed, the list shows the
- * outcome the next time it opens.
+ * How a run ended is a toast, never a note in the drawer (#530 A24, T3–T5,
+ * T15): the drawer keeps only its list, and the toast stack's own polite and
+ * alert regions speak it. A file answered "still saving" goes on in main; when
+ * main says how it ended (security review L-2) a new toast follows, so a late
+ * refusal reaches the reader whether or not the drawer is still open.
  *
  * @module components/Comments/useDrawerBulk
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { showGlobalToast } from '../Toast/toastService'
 import type { CommentBulkChange, CommentBulkRequest, CommentBulkResult, CommentBulkSettled } from '../../../../shared/ipc/comment-common-schema'
 import type { CommentIdentitySettings } from '../../../../shared/ipc/global-settings-schema'
 import { useCommentDirtyGuard } from '../../hooks/useCommentDirtyGuard'
+import { useLatestRef } from '../../hooks/useLatestRef'
 import type { CommentListState } from '../../stores/usePreviewCommentStore'
-import { bulkFiles, bulkItems, bulkOutcome, settleBulkFile, type BulkItem, type BulkOutcome } from './commentBulk'
+import { bulkFiles, bulkItems, bulkOutcome, settleBulkFile, type BulkItem, type BulkToast } from './commentBulk'
 import { MD_SURFACE_COPY } from './commentCopyWords'
 import type { DrawerFilter } from './commentRows'
 import type { IdentityFormData } from './commentSchemas'
@@ -49,7 +52,6 @@ export interface DrawerBulk {
   readonly paused: string | null
   readonly review: { readonly change: CommentBulkChange; readonly items: readonly BulkItem[]; readonly askName: boolean } | null
   readonly busy: boolean
-  readonly outcome: BulkOutcome | null
   readonly identity: CommentIdentitySettings | null
   readonly actionRef: React.RefObject<HTMLButtonElement>
   readonly cancelRef: React.RefObject<HTMLButtonElement>
@@ -58,6 +60,9 @@ export interface DrawerBulk {
   confirm(): void
   saveIdentity(identity: IdentityFormData): Promise<boolean>
 }
+
+/** Raises one bulk toast in the app's stack (bottom left). */
+const toast = (shown: BulkToast): void => showGlobalToast(shown)
 
 const FILTER_ACTION: Readonly<Partial<Record<DrawerFilter, CommentBulkChange>>> = { open: 'resolve', resolved: 'deleteResolved' }
 
@@ -73,8 +78,9 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
   const words = useCommentWords()
   const [step, setStep] = useState<{ readonly change: CommentBulkChange; readonly askName: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
-  /** The last run, as main has answered for it so far: what the sentence is derived from. */
-  const [lastRun, setLastRun] = useState<{ readonly change: CommentBulkChange; readonly items: readonly BulkItem[]; readonly result: CommentBulkResult } | null>(null)
+  /** The last run, as main has answered for it so far: a late ending updates it and toasts again. */
+  const lastRunRef = useRef<{ readonly change: CommentBulkChange; readonly items: readonly BulkItem[]; readonly result: CommentBulkResult } | null>(null)
+  const wordsRef = useLatestRef(words)
   const actionRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const files = useMemo(() => (list.status === 'ready' ? list.files : []), [list])
@@ -89,16 +95,22 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
   const reviewItems = useMemo(() => (step === null ? [] : bulkItems(files, step.change, words)), [files, step, words])
   const review = step !== null && reviewItems.length > 0 && paused === null ? { ...step, items: reviewItems } : null
 
-  const outcome = useMemo(() => (lastRun === null ? null : bulkOutcome(lastRun.change, lastRun.items.length, lastRun.result, lastRun.items, words)), [lastRun, words])
-
   const onSettled = host?.onSettled
   useEffect(
     () =>
       onSettled?.(event => {
-        setLastRun(run => (run === null ? null : { ...run, result: settleBulkFile(run.result, event, run.items) }))
+        const last = lastRunRef.current
+        if (last !== null) {
+          const next = { ...last, result: settleBulkFile(last.result, event, last.items) }
+          lastRunRef.current = next
+          const outcome = bulkOutcome(next.change, next.items.length, next.result, next.items, wordsRef.current)
+          toast(outcome.summary)
+          // The changed-file note only for the file that just ended, so an earlier one is not repeated.
+          if (outcome.changed !== null && outcome.changed.fileKey === event.fileKey) toast(outcome.changed.toast)
+        }
         relist()
       }),
-    [onSettled, relist]
+    [onSettled, relist, wordsRef]
   )
 
   const reviewing = review !== null && !review.askName
@@ -121,7 +133,10 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
     const { items, change: running } = review
     const result = await host.run({ change: running, files: bulkFiles(items) })
     setBusy(false)
-    setLastRun({ change: running, items, result })
+    lastRunRef.current = { change: running, items, result }
+    const outcome = bulkOutcome(running, items.length, result, items, words)
+    toast(outcome.summary)
+    if (outcome.changed !== null) toast(outcome.changed.toast)
     backToDrawer()
     relist()
   }
@@ -131,12 +146,11 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
     paused: offered === null ? null : paused,
     review,
     busy,
-    outcome,
     identity: host?.identity ?? null,
     actionRef,
     cancelRef,
     open: next => {
-      setLastRun(null)
+      lastRunRef.current = null
       setStep({ change: next, askName: false })
     },
     cancel: () => {

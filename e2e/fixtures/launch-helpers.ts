@@ -8,6 +8,7 @@
  */
 
 import type { ElectronApplication } from '@playwright/test'
+import { appWindow } from './appWindow'
 import * as path from 'path'
 
 import { buildAppEnv, closeAppAndWait, E2E_CHROMIUM_ARGS } from './isolation'
@@ -69,7 +70,7 @@ export async function resizeBrowserWindow(
   width: number,
   height: number
 ): Promise<void> {
-  await app.firstWindow()
+  await appWindow(app)
   const granted = await app.evaluate(
     async ({ BrowserWindow }, size) => {
       await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt

@@ -45,7 +45,14 @@ describe('useBrowserPickStore', () => {
 
   it('holds the capture, marks a refinement as changed, freezes only the held capture', () => {
     store().apply(captured)
-    expect(tab().capture).toEqual({ captureId: CAPTURE, summary: SUMMARY, changedAt: null, afterNavigation: null, pickPoint: null })
+    expect(tab().capture).toEqual({
+      captureId: CAPTURE,
+      summary: SUMMARY,
+      changedAt: null,
+      afterNavigation: null,
+      pickPoint: null,
+      still: { data: captured.kind === 'captured' ? captured.still : null, width: 1, height: 1 }
+    })
     store().apply({ tabId: TAB, kind: 'refined', captureId: CAPTURE, summary: { ...SUMMARY, name: 'main' } }, 1234)
     expect(tab().capture).toMatchObject({ summary: { name: 'main' }, changedAt: 1234 })
     const before = tab()
@@ -82,17 +89,16 @@ describe('useBrowserPickStore', () => {
     expect(tab().keySeq).toBe(2)
   })
 
-  it('plan D9: keeps one typed instruction per tab until it is replaced or the tab goes', () => {
-    store().setDraft(TAB, 'why?')
-    expect(tab().draft).toBe('why?')
+  it('#530 QG M9: keeps the capture\'s own still image with the capture – the same bytes, no copy', () => {
     store().apply(captured)
+    expect(tab().capture?.still.data).toBe(captured.kind === 'captured' ? captured.still : undefined)
     store().apply({ tabId: TAB, kind: 'ended', reason: 'user' })
-    expect(tab().draft).toBe('why?')
-    store().setDraft(TAB, '')
-    expect(tab().draft).toBe('')
-    store().setDraft(TAB, 'kept')
-    store().forget(TAB)
-    expect(tab().draft).toBe('')
+    expect(tab().capture).toBeNull()
+  })
+
+  it('#530: holds no typed instruction – that is a prompt draft (usePromptDraftStore)', () => {
+    expect('draft' in tab()).toBe(false)
+    expect('setDraft' in store()).toBe(false)
   })
 
   it('ends a capture, but keeps a page change\'s capture for the dialog with main\'s kind of navigation (025-FR-053, plan D32)', () => {

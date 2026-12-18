@@ -147,4 +147,16 @@ describe('PickAnnouncer (design § Announcements; plan D15, D24, D30, M9)', () =
     act(() => useBrowserPickStore.getState().showNote(TAB, 'loadAPage'))
     expect(region()).toHaveTextContent('Load a page to use Select mode.')
   })
+
+  it('#530 T10: says a site request held behind the menu or dialog once it arrives, never its release', () => {
+    const { rerender } = render(<PickAnnouncer tabId={TAB} sent={null} heldRequests={0} />)
+    expect(region()).toHaveTextContent('')
+    rerender(<PickAnnouncer tabId={TAB} sent={null} heldRequests={1} />)
+    expect(region()).toHaveTextContent('1 site request waiting.')
+    rerender(<PickAnnouncer tabId={TAB} sent={null} heldRequests={2} />)
+    expect(region()).toHaveTextContent('2 site requests waiting.')
+    // Released into the strip: the rows speak for themselves; nothing new is said.
+    rerender(<PickAnnouncer tabId={TAB} sent={null} heldRequests={0} />)
+    expect(region()).toHaveTextContent('2 site requests waiting.')
+  })
 })

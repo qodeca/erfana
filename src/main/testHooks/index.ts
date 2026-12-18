@@ -43,6 +43,7 @@ import { directoryWatcherService } from '../services/DirectoryWatcherService'
 import { replaceTrash } from '../services/file/trashEntry'
 import { textWriter } from '../services/freshness/textWrite'
 import { createTrashTestHook, type TrashTestHook } from './trashHook'
+import { createMenuLayerTestHook, type MenuLayerTestHook } from './menuLayerHook'
 import { offInterrupt, type OffInterrupt } from './offInterrupt'
 
 /** The string `scripts/check-no-test-hooks.mjs` looks for in a production build. */
@@ -72,6 +73,8 @@ export interface TestHooks {
   readonly freshness: FreshnessTestHook
   /** The project tree's Delete: a stub trash, its record, and forced refusals (#486). */
   readonly trash: TrashTestHook
+  /** The menu layer: menus, toasts and the Select label over a live page (#530 slice 12, D14). */
+  readonly menuLayer: MenuLayerTestHook
 }
 
 /** What `globalThis.__erfanaTestHooks` holds: every hook, each method deferred off the interrupt. */
@@ -93,6 +96,7 @@ export interface TestHookDependencies {
   readonly createDevice?: () => BrowserDeviceTestHook
   readonly createFreshness?: () => FreshnessTestHook
   readonly createTrash?: () => TrashTestHook
+  readonly createMenuLayer?: () => MenuLayerTestHook
 }
 
 const defaultDependencies: TestHookDependencies = {
@@ -132,7 +136,8 @@ export function createTestHooks(
     pick: offInterrupt((deps.createPick ?? (() => createBrowserPickTestHook(getBrowserRuntime)))()),
     device: offInterrupt((deps.createDevice ?? (() => createBrowserDeviceTestHook(getBrowserRuntime)))()),
     freshness: offInterrupt((deps.createFreshness ?? createAppFreshnessHook)()),
-    trash: offInterrupt((deps.createTrash ?? createAppTrashHook)())
+    trash: offInterrupt((deps.createTrash ?? createAppTrashHook)()),
+    menuLayer: offInterrupt((deps.createMenuLayer ?? createMenuLayerTestHook)())
   })
 }
 

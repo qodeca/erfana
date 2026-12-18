@@ -173,6 +173,24 @@ describe('pick mode, dialog and keys meant for an Erfana control', () => {
     expect(actions.reservedKey).toHaveBeenCalledWith({ kind: 'app', action: 'nextEditorTab' })
   })
 
+  it('a held confirm key whose press went elsewhere – the menu layer – confirms nothing by its repeats; a fresh press does (#530)', () => {
+    state = PICK
+    const r = router('linux')
+    const confirms = [keyDown('Enter'), keyDown('F10', ['shift']), keyDown('ContextMenu'), keyDown('e', ['control'])]
+    for (const press of confirms) expect(send(r, autoRepeat(press)), press.key).toBe(true)
+    noAction()
+    for (const press of confirms) send(r, press)
+    expect(actions.pickKey.mock.calls.map(([a]) => a)).toEqual(['confirm', 'menu', 'menu'])
+    expect(actions.browserKey).toHaveBeenCalledExactlyOnceWith('pick')
+  })
+
+  it('a held Up or Down still walks the chain on each repeat', () => {
+    state = PICK
+    const r = router('linux')
+    send(r, autoRepeat(keyDown('ArrowUp')))
+    expect(actions.pickKey).toHaveBeenCalledExactlyOnceWith('parent')
+  })
+
   it('consumes a key release that reaches the page outside the browsing state', () => {
     state = PICK
     expect(send(router('linux'), keyUp(keyDown('a')))).toBe(true)

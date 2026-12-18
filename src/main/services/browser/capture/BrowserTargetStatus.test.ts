@@ -28,7 +28,7 @@ describe('BrowserTargetStatus', () => {
 
   it('classifies every shell of 025-FR-061 as shell, the wrappers as wrapper, anything else as agent', () => {
     for (const shell of SHELL_NAMES) expect(classifyForeground(shell)).toBe('shell')
-    expect(SHELL_NAMES.size).toBe(13)
+    expect(SHELL_NAMES.size).toBe(21)
     for (const wrapper of ['ssh', 'sudo', 'tmux', 'screen']) expect(classifyForeground(wrapper)).toBe('wrapper')
     expect(classifyForeground('claude')).toBe('agent')
     expect(classifyForeground('node')).toBe('agent')
@@ -108,14 +108,12 @@ describe('BrowserTargetStatus', () => {
     })
   })
 
-  it('guards: a shell and a missing terminal always refuse; a wrapper and unknown refuse unless Send anyway (S-23); an agent passes', () => {
-    expect(guardOf({ kind: 'noTerminal' }, true)).toEqual({ kind: 'noTerminal', process: null })
-    expect(guardOf({ kind: 'shell', process: 'bash' }, true)).toEqual({ kind: 'shell', process: 'bash' })
-    expect(guardOf({ kind: 'wrapper', process: 'ssh' }, false)).toEqual({ kind: 'wrapper', process: 'ssh' })
-    expect(guardOf({ kind: 'wrapper', process: 'ssh' }, true)).toBeNull()
-    expect(guardOf({ kind: 'unknown', process: null }, false)).toEqual({ kind: 'unknown', process: null })
-    expect(guardOf({ kind: 'unknown', process: null }, true)).toBeNull()
-    expect(guardOf({ kind: 'agent', process: 'claude' }, false)).toBeNull()
+  it('guards (one rule, terminal/promptGuard.ts): a shell and a missing terminal refuse; a wrapper, unknown and an agent pass (#530, SEC-2)', () => {
+    expect(guardOf({ kind: 'noTerminal' })).toEqual({ kind: 'noTerminal', process: null })
+    expect(guardOf({ kind: 'shell', process: 'bash' })).toEqual({ kind: 'shell', process: 'bash' })
+    expect(guardOf({ kind: 'wrapper', process: 'ssh' })).toBeNull()
+    expect(guardOf({ kind: 'unknown', process: null })).toBeNull()
+    expect(guardOf({ kind: 'agent', process: 'claude' })).toBeNull()
   })
 
   it('answers the toolbar status, with a missing terminal read as unknown', () => {

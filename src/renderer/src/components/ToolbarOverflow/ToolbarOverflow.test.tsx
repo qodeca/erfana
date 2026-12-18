@@ -11,7 +11,14 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
-import { ToolbarOverflow, MORE_ACTIONS_LABEL, overflowItemTestId, type ToolbarAction } from './ToolbarOverflow'
+import {
+  ToolbarOverflow,
+  MORE_ACTIONS_LABEL,
+  overflowItemTestId,
+  toMenuItem,
+  type ToolbarAction,
+  type ToolbarOverflowProps
+} from './ToolbarOverflow'
 
 const BTN = 24
 const ICON = 16
@@ -69,7 +76,7 @@ function makeActions(overrides: Partial<Record<string, Partial<ToolbarAction>>> 
   return base.map((action) => ({ ...action, ...overrides[action.id] }))
 }
 
-function renderRow(actions: ToolbarAction[] = makeActions()) {
+function renderRow(actions: ToolbarAction[] = makeActions(), extra: Partial<ToolbarOverflowProps> = {}) {
   return render(
     <ToolbarOverflow
       className="row"
@@ -80,6 +87,7 @@ function renderRow(actions: ToolbarAction[] = makeActions()) {
       menuLabel="Terminal actions"
       actions={actions}
       testId="row"
+      {...extra}
     />
   )
 }
@@ -208,6 +216,11 @@ describe('ToolbarOverflow', () => {
       expect(delta).toHaveAttribute('data-testid', overflowItemTestId({ testId: 'btn-d' }))
     })
 
+    it('carries a button\'s iconName into its menu item, so the layer draws the icon too (QG-6 M1)', () => {
+      expect(toMenuItem({ ...makeActions()[0], iconName: 'search' })).toMatchObject({ label: 'Alpha', iconName: 'search' })
+      expect(toMenuItem(makeActions()[0])).not.toHaveProperty('iconName')
+    })
+
     it('makes a choice a radio item with the lime check, while the row button keeps aria-pressed', () => {
       renderRow(makeActions({ c: { choice: true } }))
       expect(screen.getByTestId('btn-c')).toHaveAttribute('aria-pressed', 'true')
@@ -253,6 +266,64 @@ describe('ToolbarOverflow', () => {
       fireEvent.mouseDown(more())
       fireEvent.click(more())
       expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    describe('the opener exemption (QG-8 #3)', () => {
+      const closeByEscape = (): void => {
+        fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' })
+      }
+
+      it('the menu closing between the press and its click (as the layer does when it loses focus) does not reopen it', () => {
+        renderRow()
+        resizeTo(NARROW)
+        fireEvent.click(more())
+        fireEvent(more(), new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+        closeByEscape()
+        expect(screen.queryByRole('menu')).toBeNull()
+        fireEvent.click(more())
+        expect(screen.queryByRole('menu')).toBeNull()
+        expect(more()).toHaveAttribute('aria-expanded', 'false')
+      })
+
+      // The layer's own dismissal for a press on … (`outside`; `blur` is the window losing focus) is covered where it is decided:
+      // useOpenerPress.test.ts and useMoreMenu.test.ts. The DOM menu here closes with no reason.
+
+      it('choosing an item, then pressing … at once, opens the menu again', () => {
+        const actions = makeActions()
+        renderRow(actions)
+        resizeTo(NARROW)
+        fireEvent.click(more())
+        fireEvent.click(menuItems()[0])
+        expect(screen.queryByRole('menu')).toBeNull()
+        fireEvent(more(), new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+        fireEvent.click(more())
+        expect(screen.getByRole('menu')).toBeInTheDocument()
+      })
+
+      it('Escape, then pressing … at once, opens the menu again; so does a key', () => {
+        renderRow()
+        resizeTo(NARROW)
+        fireEvent.click(more())
+        closeByEscape()
+        fireEvent(more(), new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+        fireEvent.click(more())
+        expect(screen.getByRole('menu')).toBeInTheDocument()
+        closeByEscape()
+        fireEvent.keyDown(more(), { key: 'Enter' })
+        fireEvent.click(more())
+        expect(screen.getByRole('menu')).toBeInTheDocument()
+      })
+
+      it('a resize closing the menu starts no grace: the next press opens it', () => {
+        renderRow()
+        resizeTo(NARROW)
+        fireEvent.click(more())
+        resizeTo(NARROW - 1)
+        expect(screen.queryByRole('menu')).toBeNull()
+        fireEvent(more(), new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+        fireEvent.click(more())
+        expect(screen.getByRole('menu')).toBeInTheDocument()
+      })
     })
 
     it('closes an open menu when the row resizes', () => {
@@ -390,6 +461,83 @@ describe('ToolbarOverflow', () => {
       renderRow(actions)
       fireEvent.click(screen.getByTestId('btn-a'))
       expect(actions[0].onSelect).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('the app tooltip, opted in (#530, design § Tooltips and button text)', () => {
+    const tip = (): HTMLElement | null => screen.queryByRole('tooltip')
+
+    it('without appTooltip keeps the native title and draws no app tooltip', () => {
+      renderRow()
+      const a = screen.getByTestId('btn-a')
+      expect(a).toHaveAttribute('title', 'Alpha')
+      expect(a).not.toHaveAttribute('data-tip')
+      act(() => a.focus())
+      expect(tip()).toBeNull()
+    })
+
+    it('moves every row button and … from title to data-tip', () => {
+      renderRow(makeActions(), { appTooltip: true })
+      resizeTo(NARROW)
+      for (const button of within(screen.getByTestId('row')).getAllByRole('button')) {
+        expect(button).not.toHaveAttribute('title')
+        expect(button.getAttribute('data-tip')).toBeTruthy()
+      }
+      expect(more()).toHaveAttribute('data-tip', MORE_ACTIONS_LABEL)
+    })
+
+    it('describes a button only when the tooltip says more than its name, as a title did', () => {
+      renderRow(makeActions(), { appTooltip: true })
+      const max = screen.getByTestId('btn-max')
+      expect(max).toHaveAttribute('data-tip', 'Maximize (Ctrl+Shift+M)')
+      expect(max).toHaveAccessibleDescription('Maximize (Ctrl+Shift+M)')
+      expect(screen.getByTestId('btn-a')).not.toHaveAttribute('aria-description')
+    })
+
+    it('a toggle whose tooltip follows its state is described by the current words', () => {
+      renderRow(makeActions({ c: { title: 'Disable Charlie lock' } }), { appTooltip: true })
+      expect(screen.getByTestId('btn-c')).toHaveAccessibleName('Charlie lock')
+      expect(screen.getByTestId('btn-c')).toHaveAccessibleDescription('Disable Charlie lock')
+    })
+
+    it('shows the bubble on keyboard focus, in #portal-root, with the button’s words', () => {
+      renderRow(makeActions(), { appTooltip: true })
+      act(() => screen.getByTestId('btn-max').focus())
+      expect(tip()).toHaveTextContent('Maximize Ctrl+Shift+M')
+      expect(document.getElementById('portal-root')).toContainElement(tip())
+    })
+
+    it('covers pinned content that carries data-tip', () => {
+      const pinned = { kind: 'pinned' as const, id: 'p', content: <button type="button" aria-label="Pinned" data-tip="Pinned tool" /> }
+      renderRow([...makeActions(), pinned] as unknown as ToolbarAction[], { appTooltip: true })
+      act(() => screen.getByRole('button', { name: 'Pinned' }).focus())
+      expect(tip()).toHaveTextContent('Pinned tool')
+    })
+
+    it('takes the first Esc for the tooltip; with tooltipEscRoutes the Esc also reaches the panel', () => {
+      const routed = vi.fn()
+      const { unmount } = render(
+        <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && routed()}>
+          <ToolbarOverflow className="row" buttonClassName="b" menuLabel="m" actions={makeActions()} appTooltip />
+        </div>
+      )
+      act(() => screen.getByTestId('btn-a').focus())
+      expect(tip()).toHaveTextContent('Alpha')
+      fireEvent.keyDown(screen.getByTestId('btn-a'), { key: 'Escape' })
+      expect(tip()).toBeNull()
+      expect(routed).not.toHaveBeenCalled()
+      unmount()
+
+      render(
+        <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && routed()}>
+          <ToolbarOverflow className="row" buttonClassName="b" menuLabel="m" actions={makeActions()} appTooltip tooltipEscRoutes />
+        </div>
+      )
+      act(() => screen.getByTestId('btn-a').focus())
+      expect(tip()).toHaveTextContent('Alpha')
+      fireEvent.keyDown(screen.getByTestId('btn-a'), { key: 'Escape' })
+      expect(tip()).toBeNull()
+      expect(routed).toHaveBeenCalledOnce()
     })
   })
 })

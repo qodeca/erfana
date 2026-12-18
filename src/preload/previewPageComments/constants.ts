@@ -141,5 +141,13 @@ export const TINY_ELEMENT_PX = 8
 export const TINY_RING_OUTSET_PX = 2
 /** Longest overlay label (§10.2). */
 export const LABEL_MAX_CHARS = 40
+
+/**
+ * The Select mode label's forms a state may carry, and each form's length
+ * (#530 QG F14) – `SELECT_LABEL_MAX_SHORTENINGS` and the IPC bound in
+ * `preview-comment-schema.ts`; `contract.test.ts` pins the copies together.
+ */
+export const LABEL_SHORTENINGS_MAX = 6
+export const LABEL_SHORTENING_MAX_CHARS = 200
 /** Classes a label shows before `…` (§10.2). */
 export const LABEL_MAX_CLASSES = 2

@@ -5,8 +5,8 @@
  * "body tr → row 2", "thead tr → header row", "td/th → row 2, column 3",
  * "Mermaid → diagram"; spec 024 024-FR-007). The noun function itself, then
  * each place that names a target: the window title and its new-comment
- * title, the drawer row and the removed-outside note, the menu label and its
- * items, a picker step, an icon's name, the mode tab, the edge tab, a
+ * title, the drawer row and the removed-outside note, the menu label, a
+ * picker step, an icon's name, the mode tab, the edge tab, a
  * stepper announcement, the hidden-target line and a refused save.
  */
 import { describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ import { openThreadsOf } from './commentRemovedOutside'
 import { headingOf } from './commentWindowHeading'
 import { WINDOW_COPY, windowRefusal } from './commentWindowCopy'
 import { markdownKindNoun, markdownTargetNoun, nounTagOf, placeNoun } from './commentTargetNoun'
-import { hostMenuItems, hostMenuLabel } from './overlay/hostMenu'
+import { hostMenuLabel } from './overlay/hostMenu'
 import { spokenTarget } from './overlay/hostParts'
 import { newRequestExtras } from './overlay/hostWindow'
 import { targetNounOf, type PreviewCommentAdapter } from './overlay/previewAdapter'
@@ -61,10 +61,10 @@ describe('024-AC-008 C-03 the Markdown noun of a target', () => {
 })
 
 describe('024-AC-008 C-03 every place that names a Markdown target says the same noun', () => {
-  it('024-AC-008 C-03 the thread window title and context line, and the new-comment title', () => {
+  it('024-AC-008 C-03 the thread window\'s context box name and context line, and the new comment\'s', () => {
     const selection = { file: fileView({ displayPath: 'plan.md', threads: [cellThread] }), threads: [cellThread], damaged: [], newer: [] }
-    const request = { kind: 'threads', panelId: 'p', fileKey: 'f1', threadKeys: ['t1'], blockKeys: [], point: { x: 0, y: 0 }, opener: 'page', listAfter: 0 } as const
-    expect(headingOf(request, selection as never, MARKDOWN_WORDS).title).toBe('Comment on row 2, column 3')
+    const request = { kind: 'threads', panelId: 'p', fileKey: 'f1', threadKeys: ['t1'], blockKeys: [], opener: 'page', listAfter: 0 } as const
+    expect(headingOf(request, selection as never, MARKDOWN_WORDS).name).toBe('Row 2, column 3')
     const lost = { ...selection, threads: [{ ...cellThread, attached: false }] }
     expect(headingOf(request, lost as never, MARKDOWN_WORDS).context).toContain('Row 2, column 3')
     const draft: CommentWindowRequest = {
@@ -74,10 +74,9 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
       draftKey: 'b'.repeat(32),
       target: { tag: 'pre', classes: [], line: 9, excerpt: '', place: DIAGRAM },
       file: { fileKey: 'f1', displayPath: 'plan.md', filePath: '/p/plan.md', frame: false },
-      point: { x: 0, y: 0 },
       opener: 'page'
     }
-    expect(headingOf(draft, null, MARKDOWN_WORDS).title).toBe('New comment on diagram')
+    expect(headingOf(draft, null, MARKDOWN_WORDS).name).toBe('Diagram')
   })
 
   it('024-AC-008 C-03 the drawer row and the removed-outside note: "Row 2, column 3 · line 5", never the bare tag', () => {
@@ -88,12 +87,11 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(drawerRows(files, new Set(), HTML_WORDS).open[0]).toMatchObject({ label: 'Section · line 5', code: 'td' })
   })
 
-  it('024-AC-008 C-03 the menu label and its items', () => {
-    const input = { mode: false, tag: 'tr', place: ROW_2, blocked: null, refused: null, words: MARKDOWN_WORDS }
+  // #530: the items say "Add comment" only (one comment item, no header); the target is the menu's name.
+  it('024-AC-008 C-03 the menu label', () => {
+    const input = { tag: 'tr', place: ROW_2, blocked: null, refused: null, words: MARKDOWN_WORDS }
     expect(hostMenuLabel(input)).toBe('Row 2')
-    expect(hostMenuItems(input, { open: () => {} })[0].label).toBe('Comment on row 2')
-    const words = hostMenuItems({ ...input, place: DIAGRAM, tag: 'pre', selection: true }, { open: () => {}, openWords: () => {} })
-    expect(words[1].label).toBe('Comment on the whole diagram')
+    expect(hostMenuLabel({ ...input, place: DIAGRAM, tag: 'pre' })).toBe('Diagram')
   })
 
   it('024-AC-008 C-03 a picker step, an icon name and the mode tab read the adapter\'s place', () => {

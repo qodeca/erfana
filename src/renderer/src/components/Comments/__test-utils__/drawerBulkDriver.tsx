@@ -5,23 +5,27 @@
  * (`shared/comments/__conformance__/drawerBulk.suite.ts`). Main is a fake that
  * applies a request to the list the way a landed write would, and refuses the
  * file a setup names. The preview's conformance test mocks
- * `useCommentDirtyGuard` to the `guard` it passes in.
+ * `useCommentDirtyGuard` to the `guard` it passes in. How a run ended is read
+ * from the toasts the drawer raises (#530 A24), heard on the app's global
+ * toast channel.
  */
 import { useState } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect } from 'vitest'
 import { ErrorCode } from '../../../../../shared/errors'
-import type { DrawerBulkDriver, DrawerBulkSetup, BulkThreadState, SentBulk } from '../../../../../shared/comments/__conformance__/drawerBulk.suite'
+import type { DrawerBulkDriver, DrawerBulkSetup, BulkThreadState, BulkToastSeen, SentBulk } from '../../../../../shared/comments/__conformance__/drawerBulk.suite'
 import type { CommentBulkRequest, CommentBulkResult, CommentBulkSettled, CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { CommentDirtyGuard } from '../../../hooks/useCommentDirtyGuard'
 import { TEST_IDS } from '../../../constants/testids'
 import type { CommentListState } from '../../../stores/usePreviewCommentStore'
 import { fileView, hex, thread } from '../../Panels/HtmlPreviewPanel/comments/__test-helpers__/commentTestKit'
+import { BULK_CHANGED_TITLE } from '../commentBulk'
 import type { CommentWords } from '../commentCopyWords'
 import { CommentDrawer } from '../CommentDrawer'
 import { CommentWordsContext } from '../commentWords'
 import { useDrawerFilterState } from '../commentDrawerFilter'
+import { subscribeGlobalToasts } from '../../Toast/toastService'
 
 const PATCH: Readonly<Record<BulkThreadState, Parameters<typeof thread>[1]>> = {
   open: {},
@@ -59,6 +63,8 @@ interface Fake {
   settled: Set<(event: CommentBulkSettled) => void>
   /** The file main answered "still saving" for. */
   pendingKey?: string
+  /** Every toast the drawer raised, in order. */
+  readonly toasts: BulkToastSeen[]
 }
 
 /** The drawer, with main's fake answers landing in the list it shows. */
@@ -138,6 +144,7 @@ export function drawerBulkDriver(words: CommentWords, guard: { current: CommentD
   const fake: Fake = {
     sent: [],
     settled: new Set(),
+    toasts: [],
     turnOn: () => {
       turnedOn += 1
     }
@@ -148,8 +155,10 @@ export function drawerBulkDriver(words: CommentWords, guard: { current: CommentD
     await user.keyboard('{Enter}')
     await settled()
   }
+  let unhear: (() => void) | null = null
   return {
     async open(setup) {
+      unhear ??= subscribeGlobalToasts(({ type, title, message }) => fake.toasts.push({ type, title, message }))
       guard.current = { state: setup.editor ?? 'clean', justSaved: false, cleared: null, goToTab: () => {}, save: async () => true, holdForWrite: () => () => {} }
       render(<Stage setup={setup} words={words} fake={fake} />)
       await settled()
@@ -185,10 +194,10 @@ export function drawerBulkDriver(words: CommentWords, guard: { current: CommentD
       await press(TEST_IDS.COMMENT_IDENTITY_CONTINUE)
     },
     sent: () => fake.sent,
-    outcome: () => {
-      const shown = screen.queryByTestId(TEST_IDS.COMMENT_BULK_OUTCOME)
-      return shown === null ? null : within(shown).getByText(/./).textContent
-    },
+    outcome: () => fake.toasts.filter(toast => toast.title !== BULK_CHANGED_TITLE).at(-1)?.message ?? null,
+    toasts: () => fake.toasts,
+    // No toast stack is rendered here, so any copy of a toast's words on screen is the drawer's own.
+    drawsOutcome: () => fake.toasts.some(toast => screen.queryByText(toast.message, { exact: false }) !== null),
     async settleLate(ending) {
       const fileKey = fake.pendingKey as string
       const event: CommentBulkSettled =
@@ -201,6 +210,10 @@ export function drawerBulkDriver(words: CommentWords, guard: { current: CommentD
     turnOnMode: () => screen.queryByTestId(TEST_IDS.COMMENT_DRAWER_TURN_ON_MODE)?.textContent ?? null,
     turnOnModeByKeys: () => press(TEST_IDS.COMMENT_DRAWER_TURN_ON_MODE),
     modeTurnedOn: () => turnedOn,
-    dispose: () => cleanup()
+    dispose: () => {
+      unhear?.()
+      unhear = null
+      cleanup()
+    }
   }
 }

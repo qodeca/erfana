@@ -3,14 +3,14 @@ id: editor-visualize
 area: code-editor
 subArea: context-menu
 name: Visualize
-icon: layout-grid
+icon: chart-network
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 textareaOptional: true
 inputLabel: Additional instructions
 inputPlaceholder: e.g., focus on the main flow, highlight decision points, show only the key steps...
-order: 3
+order: 5
 mutatesDocument: true
 dropdown:
   label: Diagram type
@@ -60,16 +60,16 @@ dropdown:
       label: User Journey
     - value: xychart-beta
       label: XY Charts
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-Diagram type: {{diagramType}}
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}Diagram type: {{diagramType}}
 </context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>

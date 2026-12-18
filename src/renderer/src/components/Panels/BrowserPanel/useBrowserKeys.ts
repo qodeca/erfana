@@ -14,24 +14,23 @@
  *   (Ctrl/Cmd+R must reload the page, not Erfana).
  * - **F6, Shift+F6 and Esc in the toolbar** (reserved keys reach the
  *   renderer unchanged): F6 and Shift+F6 move forward and back round the
- *   zones – the toolbar (the navigation and pick rows, one `role="toolbar"`,
- *   #508), the strip, the find row, the page and the status bar while it
- *   holds a button (025-FR-047, #508 D14) – and wrap. F6 into the toolbar
- *   lands on the address bar; into the status bar, on its current button.
- *   From the page main forwards them: F6 goes to the status bar, else the
- *   address bar; Shift+F6 to the last control of the find row, else the
- *   strip, else the toolbar. With the Select menu open they close it first,
- *   like a toolbar click (025-FR-049). With the in-panel dialog open it
- *   takes the page's place in the cycle, so F6 always comes back to it
- *   (design UX-02).
- * - **Esc on a toolbar button** returns focus to the page – or, while the
- *   dialog is open, to the dialog (UX-02). The address bar handles its own
- *   Esc.
+ *   zones – the toolbar (both rows, one `role="toolbar"`, #508), the strip,
+ *   the find row and the page (025-FR-047) – and wrap. The status bar is gone
+ *   (#530). F6 into the toolbar lands on the address bar; Shift+F6 into it
+ *   on its current roving stop (the control last focused there). From the
+ *   page main forwards them: F6 goes to the address bar; Shift+F6 to the last
+ *   control of the find row, else the strip, else the toolbar's stop. With
+ *   the Select menu open they close it first, like a toolbar click
+ *   (025-FR-049). The prompt dialog is modal (#530):
+ *   while it is open the panel's keys never reach here.
+ * - **Esc on a toolbar button** returns focus to the page. The address bar
+ *   handles its own Esc.
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { DockviewApi, DockviewPanelApi } from 'dockview'
 import type { ForwardedKeyAction } from '../../../../../shared/ipc/browser-tab-schema'
 import { browserTabGateway } from '../../../services/browserTabGateway'
+import { blurIntoMenuLayer } from '../../../services/menuLayer/layerMenuOpen'
 import { openBrowserTab } from '../../../utils/openBrowserTab'
 import { requestBrowserPanelClose } from '../../../services/browser/browserTabLifecycle'
 import { logger } from '../../../utils/logger'
@@ -53,27 +52,21 @@ export interface UseBrowserKeysOptions {
   readonly navRef: React.RefObject<HTMLElement>
   /** Focus and select the address bar. */
   readonly focusAddress: () => void
-  /** Focus the navigation row's last control (Shift+F6 from the page). */
-  readonly focusLastTool: () => void
   /** Move focus into the page area: the live page, or an Erfana page's content. */
   readonly focusPageArea: () => void
   /** The pick surface open over the page (#509: the Select menu or the prompt dialog). */
   readonly pickSurface?: 'none' | 'menu' | 'dialog'
   /** Close the Select menu without sending, as a toolbar click does. */
   readonly closeMenu?: () => void
-  /** Move focus into the open prompt dialog (design UX-02). */
-  readonly focusDialog?: () => void
 }
 
-/** The tab's one toolbar: the navigation row and the pick row (#508). */
+/** The tab's one toolbar: the navigation row and the second row (#508, #530). */
 const TOOLBAR_ZONE = '[data-brw-zone="toolbar"]'
-/** The status bar's button cluster, a zone after the page while it holds a button (#508, D14). */
-const STATUS_ZONE = '[data-brw-zone="status"]'
 /** The F6 zones before the page, in order (025-FR-047). */
 const ZONE_SELECTORS = [TOOLBAR_ZONE, '[data-testid="browser-strip"]', '[data-testid="browser-find-row"]'] as const
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
 
-/** One stop of the F6 cycle: a zone, or the page (the dialog while it is open). */
+/** One stop of the F6 cycle: a zone, or the page. */
 type ZoneStop = HTMLElement | 'page'
 
 function holdsControl(zone: HTMLElement | null): zone is HTMLElement {
@@ -85,29 +78,30 @@ function liveZones(root: HTMLElement): HTMLElement[] {
   return ZONE_SELECTORS.map(selector => root.querySelector<HTMLElement>(selector)).filter(holdsControl)
 }
 
-/** The status bar's cluster while it holds a button, else `null`. */
-function liveStatus(root: HTMLElement): HTMLElement | null {
-  const status = root.querySelector<HTMLElement>(STATUS_ZONE)
-  return holdsControl(status) ? status : null
-}
-
-/** The F6 cycle: the zones before the page, the page, then the status bar while it holds a button. */
+/** The F6 cycle: the zones before the page, then the page. */
 function zoneStops(root: HTMLElement): ZoneStop[] {
-  const status = liveStatus(root)
-  return [...liveZones(root), 'page', ...(status === null ? [] : [status])]
+  return [...liveZones(root), 'page']
 }
 
-/** Focus the status bar's current button: the one its roving tabindex holds, else its first. */
-function focusStatus(zone: HTMLElement): void {
-  ;(zone.querySelector<HTMLElement>('[tabindex="0"]') ?? zone.querySelector<HTMLElement>(FOCUSABLE))?.focus()
+/**
+ * F6 is keyboard navigation, but the key often reaches the renderer from the native page (main forwards it), so the
+ * renderer has seen no key of its own and a script focus would not match `:focus-visible`: no ring and no app
+ * tooltip on the control it lands on. Ask for the keyboard look explicitly (Chromium 144+, as useHostPointerKeys does).
+ */
+const KEYBOARD_FOCUS: FocusOptions = { focusVisible: true }
+
+/** Focus the toolbar's current roving stop (#530: where Shift+F6 lands now More is gone), else its last control. */
+function focusToolbarStop(toolbar: HTMLElement | null): void {
+  if (toolbar === null) return
+  const controls = [...toolbar.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  ;(toolbar.querySelector<HTMLElement>('[tabindex="0"]:not(input)') ?? controls[controls.length - 1])?.focus(KEYBOARD_FOCUS)
 }
 
-/** Focus the first or the last control of `zone`; the toolbar starts at the address bar, the status bar at its current button. */
+/** Focus the first or the last control of `zone`; the toolbar starts at the address bar and ends at its roving stop. */
 function focusZone(zone: HTMLElement, end: 'first' | 'last', focusAddress: () => void): void {
-  if (zone.matches(STATUS_ZONE)) return focusStatus(zone)
-  if (end === 'first' && zone.matches(TOOLBAR_ZONE)) return focusAddress()
+  if (zone.matches(TOOLBAR_ZONE)) return end === 'first' ? focusAddress() : focusToolbarStop(zone)
   const controls = [...zone.querySelectorAll<HTMLElement>(FOCUSABLE)]
-  ;(end === 'first' ? controls[0] : controls[controls.length - 1])?.focus()
+  ;(end === 'first' ? controls[0] : controls[controls.length - 1])?.focus(KEYBOARD_FOCUS)
 }
 
 /** Handlers the panel root wires. */
@@ -143,7 +137,7 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
 
   const act = useCallback(
     (action: ForwardedKeyAction): void => {
-      const { tabId: tab, api, containerApi, focusAddress, focusLastTool, rootRef } = latest.current
+      const { tabId: tab, api, containerApi, focusAddress, rootRef } = latest.current
       if (tab === null) return
       const fail = (error: unknown): void =>
         logger.warn('Browser key action failed', {
@@ -155,16 +149,15 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
           // With the Select menu open, Ctrl/Cmd+L closes it without sending first (025-FR-049).
           if (latest.current.pickSurface === 'menu') latest.current.closeMenu?.()
           return focusAddress()
-        case 'focusNextZone': {
-          // F6 from the page: the status bar while it holds a button, else round to the address bar (#508, D14).
-          const status = rootRef.current === null ? null : liveStatus(rootRef.current)
-          return status === null ? focusAddress() : focusStatus(status)
-        }
+        case 'focusNextZone':
+          // F6 from the page: round to the address bar.
+          return focusAddress()
         case 'focusPreviousZone': {
-          const zones = rootRef.current === null ? [] : liveZones(rootRef.current)
+          const root = rootRef.current
+          const zones = root === null ? [] : liveZones(root)
           const last = zones[zones.length - 1]
-          // With no zone laid out yet, More – the navigation row's last control, always shown (OD-22).
-          return last === undefined ? focusLastTool() : focusZone(last, 'last', focusAddress)
+          // With no zone laid out yet, the toolbar's current stop.
+          return last === undefined ? focusToolbarStop(root?.querySelector<HTMLElement>(TOOLBAR_ZONE) ?? null) : focusZone(last, 'last', focusAddress)
         }
         case 'reload':
           return void browserTabGateway.history(tab, 'reload').catch(fail)
@@ -229,9 +222,11 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
     (event: React.FocusEvent<HTMLElement>) => {
       const next = event.relatedTarget
       if (next instanceof Node && rootRef.current?.contains(next)) return
-      // A menu this tab opened (the Select menu, More) draws in the portal: focus there has not left the
+      // A menu this tab opened (the Select menu, a row-2 dropdown, "…") draws in the portal: focus there has not left the
       // tab, and main must not close the open Select menu as if it had (025-FR-030).
       if (next instanceof Element && next.closest('#portal-root') !== null) return
+      // Nor has focus the menu layer took (#530 D14): a layer menu is the tab's own surface too.
+      if (blurIntoMenuLayer(next)) return
       report(null, false)
     },
     [rootRef, report]
@@ -244,25 +239,25 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
       const root = rootRef.current
       if (root === null) return
       if (pickSurface === 'menu') {
-        // Closes like a toolbar click: F6 to the Select mode toggle, Shift+F6 to the strip's last control, else More (025-FR-049).
+        // Closes like a toolbar click: F6 to the Select mode toggle, Shift+F6 to the strip's last control, else the
+        // toolbar's current stop (025-FR-049).
         closeMenu?.()
         const strip = root.querySelector<HTMLElement>('[data-testid="browser-strip"]')
-        if (!back) root.querySelector<HTMLElement>('[data-brw-zone="pick"]')?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+        if (!back) root.querySelector<HTMLElement>('[data-brw-zone="pick"]')?.querySelector<HTMLElement>(FOCUSABLE)?.focus(KEYBOARD_FOCUS)
         else if (holdsControl(strip)) focusZone(strip, 'last', focusAddress)
-        else latest.current.focusLastTool()
+        else focusToolbarStop(root.querySelector<HTMLElement>(TOOLBAR_ZONE))
         return
       }
       const stops = zoneStops(root)
       const at = target === null ? -1 : stops.findIndex(stop => stop !== 'page' && stop.contains(target))
       if (at === -1) {
-        // Anywhere outside the zones – the page area, an Erfana page, the dialog – is the page's stop:
+        // Anywhere outside the zones – the page area, an Erfana page – is the page's stop:
         // F6 from there goes where main's forwarded F6 from the page goes.
         act(back ? 'focusPreviousZone' : 'focusNextZone')
         return
       }
       const next = stops[(at + (back ? -1 : 1) + stops.length) % stops.length]
       if (next !== 'page') focusZone(next, back ? 'last' : 'first', focusAddress)
-      else if (pickSurface === 'dialog') latest.current.focusDialog?.()
       else focusPageArea()
     },
     [latest, rootRef, act]
@@ -271,6 +266,9 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
       if (event.defaultPrevented || event.nativeEvent.isComposing) return
+      // The modal prompt dialog portals out of the panel, but React still bubbles its keys here: they are
+      // the dialog's alone (#530 – Tab stays inside, F6 and Ctrl+Tab move nothing behind it).
+      if (latest.current.pickSurface === 'dialog') return
       const target = event.target instanceof Node ? event.target : null
       const inNav = target !== null && navRef.current?.contains(target) === true
       if (event.key === 'F6' && !event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -278,19 +276,16 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
         moveZone(target, event.shiftKey)
         return
       }
-      if (event.key === 'Tab' && event.ctrlKey && !event.metaKey && !event.altKey && latest.current.pickSurface !== 'dialog') {
+      if (event.key === 'Tab' && event.ctrlKey && !event.metaKey && !event.altKey) {
         // Ctrl+Tab from the tab's own controls, the menu included: the next editor tab (025-FR-049, 025-FR-051).
         event.preventDefault()
         act(event.shiftKey ? 'previousEditorTab' : 'nextEditorTab')
         return
       }
-      // The status bar's buttons too: its label says Esc returns there as well (QG-8 UX-02).
-      const inToolbar = target instanceof Element && target.closest(`${TOOLBAR_ZONE}, ${STATUS_ZONE}`) !== null
+      const inToolbar = target instanceof Element && target.closest(TOOLBAR_ZONE) !== null
       if (event.key === 'Escape' && (inNav || inToolbar) && target instanceof HTMLButtonElement) {
         event.preventDefault()
-        // With the dialog open, Esc in the toolbar returns to the dialog, not to the page (design UX-02).
-        if (latest.current.pickSurface === 'dialog') latest.current.focusDialog?.()
-        else latest.current.focusPageArea()
+        latest.current.focusPageArea()
       }
     },
     [navRef, latest, moveZone, act]

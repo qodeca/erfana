@@ -25,9 +25,11 @@
  * Uses the manual launch pattern of context-menu-explain.e2e.ts.
  */
 
-import { test, expect, _electron as electron, type Page } from '@playwright/test'
+import { test, expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 import * as path from 'path'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
+import { MarkdownCommentsPage } from './pages/markdown-comments.page'
 import { TerminalPage } from './pages/terminal.page'
 import {
   TEST_IDS,
@@ -59,38 +61,11 @@ const AGENT_SCRIPT = path.join(__dirname, 'fixtures', 'pasteSubmitAgent.cjs').re
 /** Long enough for a paste of this size on a loaded Windows host. */
 const SUBMIT_TIMEOUT_MS = 30_000
 
-/** The fixed Enter delay before #449 (ENTER_MIN_DELAY_MS in terminalInputSettle.ts). */
+/** The fixed Enter delay before #449 (ENTER_MIN_DELAY_MS in src/shared/terminal/inputSettle.ts). */
 const OLD_FIXED_ENTER_DELAY_MS = 200
 
 /** `AGENT-SUBMIT <characters> took=<ms>` – see pasteSubmitAgent.cjs. */
 const SUBMIT_LINE = /^AGENT-SUBMIT (\d+) took=(\d+)$/
-
-/**
- * Select the paragraph and fire the context menu on it in one step, so no
- * re-render can clear the selection in between (see context-menu-explain.e2e.ts).
- */
-async function selectParagraphAndOpenMenu(page: Page): Promise<void> {
-  await page.evaluate((tid) => {
-    const p = document.querySelector(`[data-testid="${tid}"] .markdown-preview-content p`)
-    if (!p) throw new Error('Paragraph not found in preview')
-    const range = document.createRange()
-    range.selectNodeContents(p)
-    const sel = window.getSelection()
-    if (!sel) throw new Error('No selection object')
-    sel.removeAllRanges()
-    sel.addRange(range)
-    const rect = p.getBoundingClientRect()
-    p.dispatchEvent(
-      new MouseEvent('contextmenu', {
-        bubbles: true,
-        cancelable: true,
-        button: 2,
-        clientX: rect.left + 50,
-        clientY: rect.top + 10
-      })
-    )
-  }, TEST_IDS.EDITOR_PREVIEW)
-}
 
 test.describe('Prompt commands submit by themselves (#449)', () => {
   test('Explain on a long multi-line selection is submitted, not left in the prompt box', async () => {
@@ -111,7 +86,7 @@ test.describe('Prompt commands submit by themselves (#449)', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await waitForTestId(window, TEST_IDS.PROJECT_TREE, { timeout: 10_000 })
@@ -126,7 +101,20 @@ test.describe('Prompt commands submit by themselves (#449)', () => {
       const paragraph = byTestId(window, TEST_IDS.EDITOR_PREVIEW).locator('.markdown-preview-content p').first()
       await expect(paragraph).toBeVisible({ timeout: 10_000 })
 
-      await selectParagraphAndOpenMenu(window)
+      // The prompts are on the Select menu: outside Select mode the preview's menu is Copy and Select all (#530 A6).
+      // Words selected when Select mode turns on are its selection, and their "…" bubble opens the Select menu (owner
+      // decisions 2026-12-16: a right-click does nothing there). The whole long paragraph runs past the bottom of the
+      // view, where no drag can reach, so it is selected first and the mode turned on after.
+      await paragraph.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const selection = el.ownerDocument.getSelection()!
+        selection.removeAllRanges()
+        selection.addRange(range)
+      })
+      const md = new MarkdownCommentsPage(window)
+      await md.modeOn()
+      await md.openWordsMenu()
       const menu = byTestId(window, TEST_IDS.CONTEXT_MENU_PREVIEW)
       await expect(menu).toBeVisible({ timeout: 3000 })
       await byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN).click()

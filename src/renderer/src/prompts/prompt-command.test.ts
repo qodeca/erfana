@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, it, expect } from 'vitest'
 import { getPrompt, getPromptsForArea } from './registry'
-import { promptRenderer } from './renderer'
 import { mockPromptVariables } from './__test-utils__/fixtures'
+import { renderAsSent } from './__test-utils__/renderAsSent'
 
 /**
  * Comprehensive tests for the new "Prompt" command
@@ -24,10 +24,11 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.label).toBe('Prompt')
     })
 
-    it('should have sparkles icon', () => {
+    // #530 A1: your own words straight to the terminal – sparkles said "AI" about an app that only hosts the agent.
+    it('should have the square-terminal icon', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.icon).toBe('sparkles')
+      expect(prompt?.icon).toBe('square-terminal')
     })
 
     it('should require user input (requiresInput: true)', () => {
@@ -43,10 +44,10 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.autoExecute).toBe(true)
     })
 
-    it('should be positioned last in context menu (order: 3)', () => {
+    it('should be the last of the shared four (order: 4)', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.order).toBe(3)
+      expect(prompt?.order).toBe(4)
     })
 
     it('should target terminal panel', () => {
@@ -106,10 +107,11 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.template).toContain('{{userInput}}')
     })
 
-    it('should include {{selectedText}} variable in template', () => {
+    it('should carry the selected source only inside the fenced block (D6)', () => {
       const prompt = getPrompt('prompt')
 
-      expect(prompt?.template).toContain('{{selectedText}}')
+      expect(prompt?.template).toContain('{{markdownPreviewCapture}}')
+      expect(prompt?.template).not.toContain('{{selectedText}}')
     })
 
     it('should include file context conditionals', () => {
@@ -119,17 +121,16 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(prompt?.template).toContain('{{/if}}')
     })
 
-    it('should include file path variable for context', () => {
-      const prompt = getPrompt('prompt')
+    it('should include the file path in the fenced block', () => {
+      const result = renderAsSent('prompt', mockPromptVariables({ filePath: '/test/file.md', userInput: 'x' }))
 
-      // Uses basename helper for displaying file path
-      expect(prompt?.template).toContain('{{basename filePath}}')
+      expect(result).toContain('File: /test/file.md')
     })
 
-    it('should use formatLineRange helper for line numbers', () => {
-      const prompt = getPrompt('prompt')
+    it('should give the line range in the fenced block', () => {
+      const result = renderAsSent('prompt', mockPromptVariables({ startLine: 10, endLine: 15, userInput: 'x' }))
 
-      expect(prompt?.template).toContain('{{formatLineRange startLine endLine}}')
+      expect(result).toContain('Lines in the file: 10-15')
     })
   })
 
@@ -143,7 +144,7 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Summarize this in bullet points'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
       expect(result).toContain('Test content to process')
       expect(result).toContain('Summarize this in bullet points')
@@ -162,12 +163,11 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Explain this'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
-      expect(result).toContain('@/test/file.md:10-15')
-      expect(result).toContain('Source:')
-      expect(result).toContain('file.md')
-      expect(result).toContain('lines 10-15')
+      expect(result).toContain('Source lines: @/test/file.md:10-15')
+      expect(result).toContain('File: /test/file.md')
+      expect(result).toContain('Lines in the file: 10-15')
       expect(result).toContain('Selected content')
       expect(result).toContain('Explain this')
     })
@@ -183,7 +183,7 @@ describe('Prompt Command - New Feature Tests', () => {
         userInput: 'Process this'
       })
 
-      const result = promptRenderer.render(prompt!.template, variables)
+      const result = renderAsSent('prompt', variables)
 
       expect(result).not.toContain('From /test/file.md')
       expect(result).toContain('Content only')
@@ -208,7 +208,7 @@ describe('Prompt Command - New Feature Tests', () => {
           userInput
         })
 
-        const result = promptRenderer.render(prompt!.template, variables)
+        const result = renderAsSent('prompt', variables)
 
         expect(result).toContain(userInput)
         expect(result).toContain('Test text')
@@ -224,7 +224,7 @@ describe('Prompt Command - New Feature Tests', () => {
       expect(promptCommand).toBeDefined()
     })
 
-    it('should be the last item in context menu (sorted by order)', () => {
+    it('should be the last shared item, with only the tab\'s own Visualize after it (sorted by order)', () => {
       const prompts = getPromptsForArea('markdown-preview', 'context-menu')
 
       // Verify it's sorted by order
@@ -233,9 +233,8 @@ describe('Prompt Command - New Feature Tests', () => {
         expect(orders[i]).toBeLessThanOrEqual(orders[i + 1])
       }
 
-      // Verify prompt is last
-      const lastPrompt = prompts[prompts.length - 1]
-      expect(lastPrompt.id).toBe('prompt')
+      // #530 A4: a tab's own items come after the shared four, never between them
+      expect(prompts.slice(-2).map((p) => p.id)).toEqual(['prompt', 'visualize'])
     })
 
     it('should appear after Explain, Modify, and Ask commands', () => {

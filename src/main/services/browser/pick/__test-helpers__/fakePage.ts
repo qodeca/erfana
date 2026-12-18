@@ -12,7 +12,8 @@
  * ```
  */
 import { OUTER_HTML_CUT } from '../../cdp/cdpPinned'
-import { PICK_ANCESTOR, PICK_CHAIN, PICK_FOCUSED, PICK_STYLES, REACT_LOOKUP } from '../../cdp/cdpPickFunctions'
+import { PICK_ANCESTOR, PICK_ANCHOR_FACTS, PICK_CHAIN, PICK_FOCUSED, PICK_SIBLING, PICK_STYLES, REACT_LOOKUP } from '../../cdp/cdpPickFunctions'
+import { PICK_FIRST_CHILD } from '../../cdp/cdpPickWalkFunctions'
 import type { CdpTargetInfo } from '../../cdp/cdpSessionTypes'
 import { FakePickCdp, frameTarget } from './fakePickCdp'
 
@@ -65,6 +66,8 @@ export class FakePage {
   matchedStyles: unknown = { matchedCSSRules: [] }
   /** The top document's focused element (`PICK_FOCUSED`), or null for `body` or nothing. */
   focusedId: number | null = null
+  /** The top document's text selection as the selection read answers it (#530, through the contents' isolated world), or null for none. */
+  selection: { text: string; rects: Array<{ x: number; y: number; w: number; h: number }> } | null = null
   /**
    * A busy page: a page function whose source this answers with a promise
    * answers only once it settles (the page's main thread blocked); null or
@@ -211,9 +214,32 @@ export class FakePage {
         return { result: { value: this.react.get(node.id) ?? null } }
       case PICK_FOCUSED.source:
         return { result: this.focusedId === null ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(this.focusedId) } }
+      case PICK_SIBLING.source: {
+        // The drawn element siblings, in the order they were added (#530 Left and Right).
+        const level = [...this.nodes.values()].filter((n) => n.parent === node.parent && n.session === node.session && (n.box?.[2] ?? 0) > 0 && (n.box?.[3] ?? 0) > 0)
+        const at = level.findIndex((n) => n.id === node.id)
+        const next = level[at + (args[0] === true ? 1 : -1)]
+        return { result: next === undefined ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(next.id) } }
+      }
+      case PICK_FIRST_CHILD.source: {
+        // The first drawn element child, in the order they were added (Down, owner decision 2026-12-17).
+        const child = [...this.nodes.values()].find((n) => n.parent === node.id && n.session === node.session && (n.box?.[2] ?? 0) > 0 && (n.box?.[3] ?? 0) > 0)
+        return { result: child === undefined ? { type: 'object', subtype: 'null', value: null } : { type: 'object', objectId: objectIdOf(child.id) } }
+      }
+      case PICK_ANCHOR_FACTS.source:
+        return { result: { value: this.anchorValue(node) } }
       default:
         throw new Error('function not pinned')
     }
+  }
+
+  /** `pickAnchorFacts` (#530 slice 13): the steps from the document element down, nth among same-tag siblings. */
+  private anchorValue(node: FakeNode): unknown {
+    const steps = [...this.ancestry(node.id)].reverse().map((n) => {
+      const same = [...this.nodes.values()].filter((o) => o.parent === n.parent && o.session === n.session && o.tag === n.tag)
+      return { tag: n.tag, nth: same.findIndex((o) => o.id === n.id) + 1, id: n.attrs?.id ?? '', cls: n.attrs?.class ?? '' }
+    })
+    return { steps, shadow: this.ancestry(node.id).some((n) => n.shadow !== undefined && n.shadow !== null), complete: true, connected: !this.disconnected.has(node.id) }
   }
 
   private chainValue(node: FakeNode): unknown {

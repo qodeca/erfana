@@ -4,15 +4,18 @@
  * Form controls – the text field, the multi-line field, the select, the
  * checkbox, and the hint, error and counter that sit under them.
  *
- * PROPOSED – not adopted. The closest thing that ships is the comment window's
- * own copy (.erf-comment-field, .erf-comment-textarea, .erf-comment-input,
- * .erf-comment-counter, .erf-comment-error in
- * src/renderer/src/components/Comments/CommentWindow.css),
- * which this file follows value for value except where the Form controls card
- * says otherwise. Adopting this is a MOVE, not a copy: the rules land in src/,
- * and scripts/design-sync.mjs then syncs the file back here.
+ * ADOPTED (#530) – SOURCE OF TRUTH. This file lives in
+ * src/renderer/src/styles/form.css; scripts/design-sync.mjs copies it to
+ * docs/design-system/system/components/form/form.css so the Form controls card
+ * renders what ships, and `npm run design -- --check` fails CI on drift. Edit
+ * the src/ copy; never the one under docs/design-system/. Dialog/DialogField
+ * imports it (#530 plan slice 6). It replaced the comment window's own copy
+ * (.erf-comment-field, .erf-comment-textarea, .erf-comment-input,
+ * .erf-comment-counter, .erf-comment-error – removed from CommentWindow.css in
+ * #530 slice 7), which it followed value for value except where the Form
+ * controls card says otherwise.
  *
- * What it changes against CommentWindow.css, each for a stated reason:
+ * What it changed against that copy, each for a stated reason:
  *   - hover BRIGHTENS the edge to --color-gray-500; the shipped step to
  *     --color-border-subtle is darker than --color-border-input, so the edge
  *     faded under the pointer;
@@ -153,12 +156,14 @@
   border-color: var(--color-gray-500);
 }
 
-/* Outward, --space-1 off the edge: the one ring (Focus and keyboard card). */
-.erf-input:is(:focus-visible, [class~='is-focus']),
-.erf-textarea:is(:focus-visible, [class~='is-focus']),
-.erf-select:is(:focus-visible, [class~='is-focus']) {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
+/* Fields – text, multi-line and select – draw no focus ring and keep their
+   resting edge; a text field shows focus by its caret (owner, #530 UAT U3,
+   2026-12-17). Rule: docs/design-system/system/foundations/focus.html#fields
+   and the Form controls card. */
+.erf-input:focus-visible,
+.erf-textarea:focus-visible,
+.erf-select:focus-visible {
+  outline: none;
 }
 
 .erf-input[aria-invalid='true'],

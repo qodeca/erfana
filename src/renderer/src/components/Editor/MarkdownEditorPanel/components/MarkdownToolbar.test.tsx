@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MarkdownToolbar, type MarkdownToolbarProps, type ViewMode, type EditorFile } from './MarkdownToolbar'
 import { TEST_IDS } from '../../../../constants/testids'
 import type { MonacoEditorHandle } from '../../MonacoMarkdownEditor'
@@ -396,11 +396,11 @@ describe('MarkdownToolbar', () => {
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'editor' })} />)
 
       expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_PDF)).toHaveAttribute(
-        'title',
+        'data-tip',
         'Export to PDF (switch to preview or split mode)'
       )
       expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX)).toHaveAttribute(
-        'title',
+        'data-tip',
         'Export to Word (switch to preview or split mode)'
       )
     })
@@ -408,8 +408,8 @@ describe('MarkdownToolbar', () => {
     it('shows correct title when export is enabled', () => {
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'split' })} />)
 
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_PDF)).toHaveAttribute('title', 'Export to PDF')
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX)).toHaveAttribute('title', 'Export to Word')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_PDF)).toHaveAttribute('data-tip', 'Export to PDF')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX)).toHaveAttribute('data-tip', 'Export to Word')
     })
   })
 
@@ -513,50 +513,103 @@ describe('MarkdownToolbar', () => {
 
     it('has accessible title on bold button', () => {
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'editor' })} />)
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_BOLD)).toHaveAttribute('title', 'Bold (⌘B)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_BOLD)).toHaveAttribute('data-tip', 'Bold (⌘B)')
     })
 
     it('has accessible title on italic button', () => {
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'editor' })} />)
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_ITALIC)).toHaveAttribute('title', 'Italic (⌘I)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_ITALIC)).toHaveAttribute('data-tip', 'Italic (⌘I)')
     })
 
     it('has accessible title on search button', () => {
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'editor' })} />)
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('title', 'Find (⌘F)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('data-tip', 'Find (⌘F)')
     })
 
     it('shows Ctrl, not ⌘ or "Cmd", in shortcut titles on Windows (#143)', () => {
       mockIsMacOS.mockReturnValue(false)
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'editor' })} />)
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_BOLD)).toHaveAttribute('title', 'Bold (Ctrl+B)')
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_ITALIC)).toHaveAttribute('title', 'Italic (Ctrl+I)')
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_LINK)).toHaveAttribute('title', 'Insert Link (Ctrl+K)')
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('title', 'Find (Ctrl+F)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_BOLD)).toHaveAttribute('data-tip', 'Bold (Ctrl+B)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_ITALIC)).toHaveAttribute('data-tip', 'Italic (Ctrl+I)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_LINK)).toHaveAttribute('data-tip', 'Insert Link (Ctrl+K)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('data-tip', 'Find (Ctrl+F)')
       for (const button of screen.getAllByRole('button')) {
-        expect(button.getAttribute('title') ?? '').not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
+        expect(button.getAttribute('data-tip') ?? '').not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
       }
     })
 
     it('shows Ctrl on the preview-mode Find button on Windows (#143)', () => {
       mockIsMacOS.mockReturnValue(false)
       render(<MarkdownToolbar {...createDefaultProps({ viewMode: 'preview' })} />)
-      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('title', 'Find (Ctrl+F)')
+      expect(screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toHaveAttribute('data-tip', 'Find (Ctrl+F)')
     })
 
     it('has accessible titles on view mode buttons', () => {
       render(<MarkdownToolbar {...createDefaultProps()} />)
 
-      expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_EDITOR)).toHaveAttribute('title', 'Editor Only')
+      expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_EDITOR)).toHaveAttribute('data-tip', 'Editor Only')
       expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL)).toHaveAttribute(
-        'title',
+        'data-tip',
         'Split Horizontal (Preview Top)'
       )
       expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_SPLIT)).toHaveAttribute(
-        'title',
+        'data-tip',
         'Split Vertical (Side by Side)'
       )
-      expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_PREVIEW)).toHaveAttribute('title', 'Preview Only')
+      expect(screen.getByTestId(TEST_IDS.VIEW_MODE_BTN_PREVIEW)).toHaveAttribute('data-tip', 'Preview Only')
+    })
+  })
+
+  describe('#530 the app tooltip instead of a native title (audit A12)', () => {
+    let portalRoot: HTMLElement
+    beforeEach(() => {
+      portalRoot = document.createElement('div')
+      portalRoot.id = 'portal-root'
+      document.body.appendChild(portalRoot)
+      return () => portalRoot.remove()
+    })
+
+    it.each(['editor', 'preview'] as const)('no button carries a native title in the %s view', (viewMode) => {
+      render(
+        <MarkdownToolbar
+          {...createDefaultProps({ viewMode, commentTools: <button type="button" aria-label="Select mode" data-tip="Select mode (⌘E)" /> })}
+        />
+      )
+      for (const button of screen.getAllByRole('button')) expect(button).not.toHaveAttribute('title')
+    })
+
+    it('shows a button’s tooltip on keyboard focus, in #portal-root', () => {
+      vi.mocked(isMacOS).mockReturnValue(true)
+      render(<MarkdownToolbar {...createDefaultProps()} />)
+      act(() => screen.getByTestId(TEST_IDS.TOOLBAR_BTN_BOLD).focus())
+      const tip = screen.getByRole('tooltip')
+      expect(tip).toHaveTextContent('Bold ⌘B')
+      expect(portalRoot).toContainElement(tip)
+    })
+
+    it('draws the tooltip for the preview’s comment tools, which sit in the row as pinned content', () => {
+      render(
+        <MarkdownToolbar
+          {...createDefaultProps({ viewMode: 'preview', commentTools: <button type="button" aria-label="Select mode" data-tip="Select mode (⌘E)" /> })}
+        />
+      )
+      act(() => screen.getByRole('button', { name: 'Select mode' }).focus())
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Select mode ⌘E')
+    })
+
+    it('in Select mode one Esc hides a focus tooltip and still reaches the panel', () => {
+      const routed = vi.fn()
+      render(
+        <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && routed()}>
+          <MarkdownToolbar {...createDefaultProps({ viewMode: 'preview', selectModeOn: true })} />
+        </div>
+      )
+      const find = screen.getByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)
+      act(() => find.focus())
+      expect(screen.getByRole('tooltip')).toBeInTheDocument()
+      fireEvent.keyDown(find, { key: 'Escape' })
+      expect(screen.queryByRole('tooltip')).toBeNull()
+      expect(routed).toHaveBeenCalledOnce()
     })
   })
 

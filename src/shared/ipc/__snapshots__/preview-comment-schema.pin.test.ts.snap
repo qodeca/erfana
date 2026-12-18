@@ -238,6 +238,11 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
           ],
           "type": "string",
         },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string",
+        },
         "long": {
           "const": true,
           "type": "boolean",
@@ -493,10 +498,12 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
       "only a showing step reaches an added element",
       "a runtime element is described below a tokened ancestor",
       "only a menu pick carries prompt facts",
+      "only a menu pick carries a label",
       "(no message)",
       "too long",
       "too long",
       "too long",
+      "no control, format or lone surrogate characters",
     ],
   },
   "CommentPickSelSchema": {
@@ -686,6 +693,9 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
   "COMMENT_KEY_MAX_CHARS": 40,
   "COMMENT_PATH_MAX_CHARS": 4096,
   "COMMENT_RAW_PREVIEW_MAX_CHARS": 65536,
+  "COMMENT_THUMBNAIL_MAX_BYTES": 262144,
+  "COMMENT_THUMBNAIL_MAX_CHARS": 349550,
+  "COMMENT_THUMBNAIL_PREFIX": "data:image/png;base64,",
   "COMMENT_UNSAVED_SOURCES_MAX": 500,
   "COMMENT_WORDS_TEXT_MAX_CHARS": 10000,
   "CommentAckSchema": {
@@ -1040,32 +1050,6 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           "additionalProperties": false,
           "properties": {
             "command": {
-              "const": "new-on-thread",
-              "type": "string",
-            },
-            "panelId": {
-              "maxLength": 256,
-              "minLength": 1,
-              "type": "string",
-            },
-            "threadKey": {
-              "maxLength": 40,
-              "minLength": 1,
-              "pattern": "^[\\w-]+$",
-              "type": "string",
-            },
-          },
-          "required": [
-            "panelId",
-            "command",
-            "threadKey",
-          ],
-          "type": "object",
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "command": {
               "const": "keep-draft",
               "type": "string",
             },
@@ -1105,9 +1089,47 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           ],
           "type": "object",
         },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "const": "label",
+              "type": "string",
+            },
+            "labelShortenings": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "maxItems": 6,
+                  "type": "array",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "panelId": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string",
+            },
+          },
+          "required": [
+            "panelId",
+            "command",
+            "labelShortenings",
+          ],
+          "type": "object",
+        },
       ],
     },
-    "refinements": [],
+    "refinements": [
+      "no control or format characters",
+    ],
   },
   "CommentDraftOpenedSchema": {
     "jsonSchema": {
@@ -1146,6 +1168,11 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
                 "menu",
                 "open",
               ],
+              "type": "string",
+            },
+            "label": {
+              "maxLength": 80,
+              "minLength": 1,
               "type": "string",
             },
             "openThreadKeys": {
@@ -1319,6 +1346,11 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
                 "excerpt",
               ],
               "type": "object",
+            },
+            "thumbnail": {
+              "maxLength": 349550,
+              "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$",
+              "type": "string",
             },
             "words": {
               "additionalProperties": false,
@@ -1525,7 +1557,10 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "a reason comes only without a draft",
       "only a menu carries prompt facts",
       "only a menu names threads to open",
+      "only a menu carries a thumbnail",
+      "only a menu carries a label",
       "a range inside the text",
+      "no control, format or lone surrogate characters",
     ],
   },
   "CommentDraftTargetViewSchema": {
@@ -3140,6 +3175,11 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           ],
           "type": "string",
         },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string",
+        },
         "long": {
           "const": true,
           "type": "boolean",
@@ -3395,10 +3435,12 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "only a showing step reaches an added element",
       "a runtime element is described below a tokened ancestor",
       "only a menu pick carries prompt facts",
+      "only a menu pick carries a label",
       "(no message)",
       "too long",
       "too long",
       "too long",
+      "no control, format or lone surrogate characters",
     ],
   },
   "CommentPickSelSchema": {
@@ -5143,6 +5185,15 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
       "(no message)",
       "a range inside the text",
     ],
+  },
+  "CommentThumbnailSchema": {
+    "jsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "maxLength": 349550,
+      "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$",
+      "type": "string",
+    },
+    "refinements": [],
   },
   "CommentUnavailableReasonSchema": {
     "jsonSchema": {

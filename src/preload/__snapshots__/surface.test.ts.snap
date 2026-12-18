@@ -20,6 +20,7 @@ exports[`preload surface > window.api has the expected top-level groups 1`] = `
   "import",
   "logging",
   "markdownImage",
+  "menuLayer",
   "pdf",
   "preview",
   "previewComments",
@@ -44,6 +45,7 @@ exports[`preload surface > window.api.browser exposes the expected members 1`] =
 
 exports[`preload surface > window.api.browserTab exposes the expected members 1`] = `
 [
+  "addComment",
   "answerStrip",
   "certificate",
   "clearData",
@@ -76,6 +78,7 @@ exports[`preload surface > window.api.browserTab exposes the expected members 1`
   "pageClipboard",
   "pickMode",
   "pickSurface",
+  "selectLabel",
   "setBounds",
   "showDownload",
   "still",
@@ -179,6 +182,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
   "onError",
   "onExit",
   "resize",
+  "sendPrompt",
   "write",
 ]
 `;
@@ -283,6 +287,18 @@ exports[`preload surface > window.api.markdownImage exposes the expected members
 ]
 `;
 
+exports[`preload surface > window.api.menuLayer exposes the expected members 1`] = `
+[
+  "close",
+  "find",
+  "onEvent",
+  "open",
+  "status",
+  "toasts",
+  "update",
+]
+`;
+
 exports[`preload surface > window.api.pdf exposes the expected members 1`] = `
 [
   "exportToPdf",
@@ -325,7 +341,6 @@ exports[`preload surface > window.api.previewComments exposes the expected membe
   "bulk",
   "keepDraft",
   "list",
-  "newOnThread",
   "onAnchorStatus",
   "onBulkSettled",
   "onCommentsChanged",
@@ -335,6 +350,7 @@ exports[`preload surface > window.api.previewComments exposes the expected membe
   "reveal",
   "save",
   "selectMenu",
+  "setLabel",
   "setMode",
   "setUnsavedSources",
 ]

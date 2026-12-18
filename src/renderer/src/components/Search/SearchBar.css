@@ -42,9 +42,10 @@
   color: var(--color-text-placeholder);
 }
 
+/* Fields draw no focus ring; the caret marks focus (owner, #530 UAT U2/U3).
+   Rule: docs/design-system/system/foundations/focus.html#fields. */
 .search-input:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
+  outline: none;
 }
 
 /* Toggle buttons container */

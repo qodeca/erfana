@@ -45,14 +45,10 @@ export const COMMENT_TEST_IDS = {
   COMMENT_STILL_LABEL: 'comment-still-label',
   /** The tab's polite live region */
   COMMENT_ANNOUNCE: 'comment-announce',
-  /** The tab's assertive live region */
-  COMMENT_ALERT: 'comment-alert',
 
   // Comment window
   /** The comment window (data-view: identity / new / threads) */
   COMMENT_WINDOW: 'comment-window',
-  /** The docked window's hidden probe: the box its `position: fixed` resolves against (C-18) */
-  COMMENT_WINDOW_FRAME: 'comment-window-frame',
   /** Window title (takes focus in the threads view) */
   COMMENT_WINDOW_TITLE: 'comment-window-title',
   /** Close (x) in the window head */
@@ -101,12 +97,12 @@ export const COMMENT_TEST_IDS = {
   COMMENT_UNSAVED_SAVE: 'comment-unsaved-save',
   /** Unsaved-source banner: Go to tab */
   COMMENT_UNSAVED_GO_TO_TAB: 'comment-unsaved-go-to-tab',
-  /** The banner after the source tab became clean */
-  COMMENT_UNSAVED_CLEARED: 'comment-unsaved-cleared',
 
   // Threads
   /** An open thread */
   COMMENT_THREAD: 'comment-thread',
+  /** #530: the thread dialog's earlier comments – a named scroll region above the reply field */
+  COMMENT_THREAD_LIST: 'comment-thread-list',
   /** A resolved thread, folded */
   COMMENT_RESOLVED_THREAD: 'comment-resolved-thread',
   /** One message */
@@ -133,8 +129,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_RESOLVE: 'comment-resolve',
   /** Re-open a resolved thread */
   COMMENT_REOPEN: 'comment-reopen',
-  /** New comment on the pin's element */
-  COMMENT_NEW_ON_ELEMENT: 'comment-new-on-element',
   /** Open in source (window foot) */
   COMMENT_OPEN_IN_SOURCE: 'comment-open-in-source',
   /** Read-only file banner */
@@ -171,8 +165,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_BULK_ITEM: 'comment-bulk-item',
   COMMENT_BULK_CANCEL: 'comment-bulk-cancel',
   COMMENT_BULK_CONFIRM: 'comment-bulk-confirm',
-  /** How a bulk action ended. */
-  COMMENT_BULK_OUTCOME: 'comment-bulk-outcome',
   /** The empty drawer's "Turn on comment mode" (P-F21). */
   COMMENT_DRAWER_TURN_ON_MODE: 'comment-drawer-turn-on-mode',
   /** Close the drawer */
@@ -221,14 +213,14 @@ export const COMMENT_TEST_IDS = {
   // Renderer-hosted previews (spec 024 commit 13: the Markdown Preview)
   /** A menu item's reason line (Menu card #reason) */
   COMMENT_MENU_REASON: 'context-menu-reason',
-  /** Menu item outside comment mode: Comment on {kind} (menu matrix M-11) */
-  COMMENT_MENU_COMMENT_ON: 'comment-menu-comment-on',
-  /** Menu item on the frontmatter, always disabled (M-18) */
-  COMMENT_MENU_FRONTMATTER: 'comment-menu-frontmatter',
   /** The overlay over a renderer-hosted preview (outside the exported content) */
   COMMENT_HOST_OVERLAY: 'comment-host-overlay',
   /** The outline around the outlined or picked target */
   COMMENT_HOST_OUTLINE: 'comment-host-outline',
+  /** The selected element's own outline while hover outlines another (Select mode, owner decisions 2026-12-16). */
+  COMMENT_HOST_SELECTED_OUTLINE: 'comment-host-selected-outline',
+  /** Select mode's "…" actions bubble beside the selected element or words. */
+  COMMENT_HOST_ACTIONS_BUBBLE: 'comment-host-actions-bubble',
   /** The static highlight on a target "Show in preview" reached (K-22). */
   COMMENT_HOST_FLASH: 'comment-host-flash',
   /** The quiet outline on the target of the open window (I-9). */
@@ -246,12 +238,6 @@ export const COMMENT_TEST_IDS = {
   /** Paused band, changed on disk: Go to editor */
   COMMENT_HOST_PAUSED_GO_TO_EDITOR: 'comment-host-paused-go-to-editor',
   // Selection comments (spec 024 commit 14, 024-FR-004)
-  /** Menu item with a selection: Comment on selection (M-12, M-14, M-16, M-19, M-21) */
-  COMMENT_MENU_SELECTION: 'comment-menu-selection',
-  /** Menu item with a selection: Comment on the whole {kind} */
-  COMMENT_MENU_WHOLE: 'comment-menu-whole',
-  /** The floating Comment button over a selection (C-16) */
-  COMMENT_SELECTION_BUTTON: 'comment-selection-button',
   /** New-comment window: the words quote (C-21) */
   COMMENT_WORDS: 'comment-words',
   /** New-comment window: a notice about the words (cut, crossed, tie, blank) */
@@ -298,10 +284,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_STEP_PREVIOUS: 'comment-step-previous',
   /** C-13: Next comment */
   COMMENT_STEP_NEXT: 'comment-step-next',
-  /** C-13: the head's More actions (…) button */
-  COMMENT_MORE_ACTIONS: 'comment-more-actions',
-  /** W-11: All open comments are resolved */
-  COMMENT_ALL_DONE: 'comment-all-done',
   /** W-02: Your text from the last comment is here. */
   COMMENT_CARRIED: 'comment-carried',
   /** W-01: Pick again, in the foot */
@@ -318,8 +300,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_RETARGET: 'comment-retarget',
   /** 024-FR-004: saved on the whole target – the words were not kept */
   COMMENT_WORDS_DROPPED: 'comment-words-dropped',
-  /** C-18: the docked window's edge tab */
-  COMMENT_EDGE_TAB: 'comment-edge-tab',
   /** The window's polite live region (a step's announcement) */
   COMMENT_WINDOW_POLITE: 'comment-window-polite',
   /** OD-05: Rebuild from data… */
@@ -333,9 +313,5 @@ export const COMMENT_TEST_IDS = {
   /** OD-05: Mark resolved (only the status line differs) */
   COMMENT_REBUILD_MARK_RESOLVED: 'comment-rebuild-mark-resolved',
   /** 024-AC-004 (g): the selected words are not in the file – the window says the comment is on the whole target */
-  COMMENT_WORDS_MISSING: 'comment-words-missing',
-  /** C-19.5: the text field's polite region – the counter's crossings */
-  COMMENT_COUNTER_LIVE: 'comment-counter-live',
-  /** C-13: the Markdown Preview's polite region – where a step key from the preview landed */
-  COMMENT_STEP_LIVE: 'comment-step-live'
+  COMMENT_WORDS_MISSING: 'comment-words-missing'
 } as const

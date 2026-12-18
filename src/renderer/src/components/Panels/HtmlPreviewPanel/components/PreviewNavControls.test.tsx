@@ -82,7 +82,7 @@ describe('PreviewNavControls – Back', () => {
     renderControls({ canGoBack: true, backTarget: OVERVIEW })
     const back = screen.getByRole('button', { name: 'Back' })
 
-    expect(back).toHaveAttribute('title', 'Back to overview.html (Cmd+[)\nForward: Cmd+]')
+    expect(back).toHaveAttribute('data-tip', 'Back to overview.html (Cmd+[)\nForward: Cmd+]')
     expect(back).toHaveAttribute('aria-keyshortcuts', 'Meta+[')
   })
 
@@ -91,7 +91,7 @@ describe('PreviewNavControls – Back', () => {
     const back = screen.getByRole('button', { name: 'Back' })
 
     expect(back).toHaveAttribute(
-      'title',
+      'data-tip',
       'Back to overview.html (Alt+Left Arrow)\nForward: Alt+Right Arrow'
     )
     expect(back).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft')
@@ -118,6 +118,18 @@ describe('PreviewNavControls – Back', () => {
 })
 
 describe('PreviewNavControls – link-mode toggle', () => {
+  it('#530: both controls carry their tooltip for the app tooltip, not a native title', () => {
+    renderControls({ canGoBack: true, backTarget: OVERVIEW, platform: 'darwin' })
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).not.toHaveAttribute('title')
+      expect(button.getAttribute('data-tip')).toBeTruthy()
+    }
+    // Their tooltips say more than their names, so they describe them, as the title did.
+    expect(screen.getByRole('button', { name: 'Open links in this tab' })).toHaveAccessibleDescription(
+      'Open links in this tab – off: links open a new tab'
+    )
+  })
+
   it('is a toggle button: fixed name, state in aria-pressed', () => {
     const { rerender } = renderControls()
     const toggle = screen.getByRole('button', { name: 'Open links in this tab' })
@@ -132,10 +144,10 @@ describe('PreviewNavControls – link-mode toggle', () => {
   it('says what a plain link does in its tooltip', () => {
     const { rerender } = renderControls()
     const toggle = screen.getByRole('button', { name: 'Open links in this tab' })
-    expect(toggle).toHaveAttribute('title', 'Open links in this tab – off: links open a new tab')
+    expect(toggle).toHaveAttribute('data-tip', 'Open links in this tab – off: links open a new tab')
 
     rerender({ linkMode: 'same-tab' })
-    expect(toggle).toHaveAttribute('title', linkModeTooltip('same-tab'))
+    expect(toggle).toHaveAttribute('data-tip', linkModeTooltip('same-tab'))
     expect(linkModeTooltip('same-tab')).toBe('Open links in this tab – on: links replace this page')
   })
 

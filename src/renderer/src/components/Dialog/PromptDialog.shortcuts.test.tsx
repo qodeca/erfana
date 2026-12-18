@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * PromptDialog's keyboard-shortcut hint per platform (#143): "⌘Enter to
- * submit" on macOS, "Ctrl+Enter to submit" on Windows and Linux.
+ * send" on macOS, "Ctrl+Enter to send" on Windows and Linux – shown in the
+ * footer since #530 slice 6, no longer in an info tooltip.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -42,15 +43,16 @@ describe('PromptDialog shortcut hint (#143)', () => {
     mockIsMacOS.mockReturnValue(false)
     renderPrompt()
 
-    const tooltip = screen.getByRole('tooltip', { hidden: true })
-    expect(tooltip).toHaveTextContent('Ctrl+Enter to submit')
-    expect(tooltip.textContent).not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
+    const hint = document.querySelector('.dialog-hint') as HTMLElement
+    expect(hint).toHaveTextContent('Ctrl+Enter to send · Esc to close')
+    expect(hint.textContent).not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull()
   })
 
   it('shows ⌘Enter on macOS', () => {
     mockIsMacOS.mockReturnValue(true)
     renderPrompt()
 
-    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('⌘Enter to submit')
+    expect(document.querySelector('.dialog-hint')).toHaveTextContent('⌘Enter to send · Esc to close')
   })
 })

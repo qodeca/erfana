@@ -338,7 +338,7 @@
   "hpc-accent-ink": {
     "kind": "contrast",
     "card": "../designs/comments/html-comments/overlay.html",
-    "label": "--color-accent-primary against --color-brand-black: the pin fill against its ink stroke and content, the label tag, the mode tab text",
+    "label": "--color-accent-primary against --color-brand-black: the pin fill against its ink stroke and content",
     "foreground": "--color-accent-primary",
     "background": "--color-brand-black"
   },
@@ -355,34 +355,6 @@
     "label": "--color-brand-black on --color-warning: the ink ! on a damaged pin",
     "foreground": "--color-brand-black",
     "background": "--color-warning"
-  },
-  "hpc-label-paper": {
-    "kind": "contrast",
-    "card": "../designs/comments/html-comments/overlay.html",
-    "label": "--color-brand-white on --color-brand-black: the element label text",
-    "foreground": "--color-brand-white",
-    "background": "--color-brand-black"
-  },
-  "hpc-label-size": {
-    "kind": "contrast",
-    "card": "../designs/comments/html-comments/overlay.html",
-    "label": "--color-text-primary on --color-brand-black: the size in the element label",
-    "foreground": "--color-text-primary",
-    "background": "--color-brand-black"
-  },
-  "hpc-accent-on-white": {
-    "kind": "contrast",
-    "card": "../designs/comments/html-comments/overlay.html",
-    "label": "--color-accent-primary on --color-brand-white: why the accent ring alone fails on a light page",
-    "foreground": "--color-accent-primary",
-    "background": "--color-brand-white"
-  },
-  "hpc-ink-on-white": {
-    "kind": "contrast",
-    "card": "../designs/comments/html-comments/overlay.html",
-    "label": "--color-brand-black on --color-brand-white: the ink line that carries the ring on a light page",
-    "foreground": "--color-brand-black",
-    "background": "--color-brand-white"
   },
   "hpc-window-meta": {
     "kind": "contrast",
@@ -918,25 +890,25 @@
   "comment-max-chars": {
     "kind": "capture",
     "card": "system/foundations/writing.html",
-    "label": "COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold",
-    "dir": "src/renderer",
+    "label": "TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold",
+    "dir": "src/shared",
     "ext": [
       ".ts"
     ],
-    "includePath": "Comments/commentFormat\\.ts$",
-    "match": "export const COMMENT_MAX_CHARS = ([0-9_]+)\\b",
+    "includePath": "shared/constants\\.ts$",
+    "match": "^\\s*MAX_LENGTH: ([0-9_]+)\\b",
     "group": 1
   },
   "comment-warn-chars": {
     "kind": "capture",
     "card": "system/foundations/writing.html",
-    "label": "COMMENT_WARN_CHARS in commentFormat.ts – where the character counter starts warning",
-    "dir": "src/renderer",
+    "label": "TEXT_INPUT_LIMITS.WARNING_THRESHOLD in shared/constants.ts – where the character counter starts warning",
+    "dir": "src/shared",
     "ext": [
       ".ts"
     ],
-    "includePath": "Comments/commentFormat\\.ts$",
-    "match": "export const COMMENT_WARN_CHARS = ([0-9_]+)\\b",
+    "includePath": "shared/constants\\.ts$",
+    "match": "^\\s*WARNING_THRESHOLD: ([0-9_]+)\\b",
     "group": 1
   },
   "comment-max-replies": {

@@ -12,6 +12,8 @@
  * no email ever arrives here (§4.1 B1'): pins carry a key, a token and a count.
  */
 import {
+  LABEL_SHORTENINGS_MAX,
+  LABEL_SHORTENING_MAX_CHARS,
   MAX_ICONS,
   OPEN_SECTIONS_MAX,
   PICK_TAG_MAX_CHARS,
@@ -35,7 +37,11 @@ export interface OverlayTheme {
   readonly muted: string
   readonly warning: string
   readonly font: string
+  /** The UI font: the Select mode label's, as in the other two tabs (#530). */
+  readonly sans: string
   readonly size: string
+  /** The Select mode label's size (#530). */
+  readonly labelSize: string
   readonly ring: string
   readonly pinTarget: string
   readonly hairline: string
@@ -64,7 +70,9 @@ export const DEFAULT_THEME: OverlayTheme = Object.freeze({
   muted: '#cccccc', // --color-text-primary (--color-gray-300)
   warning: '#cca700', // --color-warning
   font: "'Cascadia Mono', 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace", // --font-mono
+  sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif", // --font-sans
   size: '11px', // --text-sm
+  labelSize: '13px', // --text-base
   ring: '2px', // --border-width-thick
   pinTarget: '24px', // --btn-height-sm
   hairline: '1px', // --border-width
@@ -140,6 +148,13 @@ export interface CommentState {
    * stays two screen pixels at any zoom. Absent: 1.
    */
   readonly zoom?: number
+  /**
+   * The Select mode label's forms, longest first, for a place the window knows
+   * (#530 QG F14: focus in another panel, a dialog): the page draws the first
+   * that fits, measured with its own fonts; empty – no label. Absent: the page's
+   * own words for its outlined target.
+   */
+  readonly labelShortenings?: readonly string[]
 }
 
 /** The state before main has said anything: no mode, no pins. */
@@ -172,7 +187,9 @@ const THEME_RULES: Readonly<Record<keyof OverlayTheme, RegExp>> = {
   muted: COLOUR,
   warning: COLOUR,
   font: FONT,
+  sans: FONT,
   size: LENGTH,
+  labelSize: LENGTH,
   ring: LENGTH,
   pinTarget: LENGTH,
   hairline: LENGTH,
@@ -288,6 +305,17 @@ function parseOpenSections(raw: unknown): number[] | undefined {
   return [...new Set(raw as number[])].sort((a, b) => a - b)
 }
 
+/**
+ * The label's forms (#530 QG F14): at most {@link LABEL_SHORTENINGS_MAX}, each
+ * a string of at most {@link LABEL_SHORTENING_MAX_CHARS}; anything else drops
+ * the list, and the page keeps its own words. Drawn as generated content only.
+ */
+function parseLabelShortenings(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw) || raw.length > LABEL_SHORTENINGS_MAX) return undefined
+  if (!raw.every(form => typeof form === 'string' && form.length > 0 && form.length <= LABEL_SHORTENING_MAX_CHARS)) return undefined
+  return [...(raw as string[])]
+}
+
 /** A page zoom factor in range, or undefined (the outline then assumes 100 %). */
 function parseZoom(raw: unknown): number | undefined {
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= ZOOM_MIN && raw <= ZOOM_MAX ? raw : undefined
@@ -298,7 +326,12 @@ export function parseCommentState(raw: unknown): CommentState | null {
   if (!isBag(raw) || typeof raw.mode !== 'boolean') return null
   const theme = parseTheme(raw.theme)
   const zoomFactor = parseZoom(raw.zoom)
-  const flags = { ...(raw.hidden === true ? { hidden: true as const } : {}), ...(zoomFactor === undefined ? {} : { zoom: zoomFactor }) }
+  const labelShortenings = parseLabelShortenings(raw.labelShortenings)
+  const flags = {
+    ...(raw.hidden === true ? { hidden: true as const } : {}),
+    ...(zoomFactor === undefined ? {} : { zoom: zoomFactor }),
+    ...(labelShortenings === undefined ? {} : { labelShortenings })
+  }
   // A page served raw after a save reload still gets its open sections back, like its scroll.
   const openSections = parseOpenSections(raw.openSections)
   const sections = openSections ? { openSections } : {}

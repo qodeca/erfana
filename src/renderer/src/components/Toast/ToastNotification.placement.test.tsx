@@ -1,93 +1,67 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Toast placement WIRING, as opposed to the placement arithmetic.
+ * Toast placement WIRING (#530 plan slice 12 step 9; QG M2, M3): the stack is
+ * never moved. It stays bottom left; where it crosses a live page it is drawn
+ * in the toast layer when that is ready, and otherwise it occludes exactly its
+ * own rect. The old move path – and its feedback-loop defect, a translate
+ * measured back into the next placement – is gone with it.
  *
- * `toastPlacement.test.ts` covers the pure function and covers it well. What
- * had no cover at all was the loop around it: measure → decide → apply a
- * `transform` → measure again. That loop had a defect the pure function cannot
- * express.
- *
- * THE DEFECT. `getBoundingClientRect()` returns the box AFTER the element's own
- * transform. `placeToastContainer` computes its offsets relative to the box it
- * is handed, and the result is applied as an ABSOLUTE translate from the
- * untransformed CSS anchor. So the second recompute measured the box the first
- * one had already moved, found it clear of every preview, and returned
- * `AT_REST` — dropping the transform and landing the stack back on top of the
- * native view. Nothing recomputed afterwards.
- *
- * Worse than a cosmetic snap-back: the verdict was `clear`, so the `toast`
- * occluder stayed unregistered and the preview was NOT hidden. The path fails
- * OPEN, and the toast it fails open for is the "Approve this host?" consent
- * prompt — invisible, and click-through to the untrusted page beneath it.
- *
- * The existing harness in `ToastAction.test.tsx` cannot see this: its
- * `getBoundingClientRect` stub returns a fixed rect however the element is
- * transformed, so the feedback loop it needs to model is stubbed away. The stub
- * here adds the applied translate, the way a browser does.
- *
- * @see ToastNotification.tsx - the `recompute` this exercises
- * @see toastPlacement.ts - the arithmetic it wraps
+ * @see useToastLayer.ts - the wiring this exercises
+ * @see toastPlacement.ts - the route decision it wraps
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
-
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
+import type { MenuLayerBridge, MenuLayerEvent, ToastsRequest } from '../../../../shared/ipc/menu-layer-schema'
 import { ToastProvider, useToast, type Toast } from './ToastContext'
 import { ToastNotification } from './ToastNotification'
 import { usePreviewViewportStore } from '../../stores/usePreviewViewportStore'
+import { useOverlayOccluderStore } from '../../stores/useOverlayOccluderStore'
+import { resetMenuLayerStatusForTests, useMenuLayerStatus } from '../../services/menuLayer/menuLayerStatus'
 import { TEST_IDS } from '../../constants/testids'
 
-/** Where the toast stack sits with no transform applied: bottom-left. */
-const ANCHOR = { left: 16, top: 660, width: 300, height: 100 }
+/** Where the toast stack sits: bottom-left. */
+const STACK = { left: 16, top: 660, width: 300, height: 100 }
 
-/** A preview covering the whole bottom-left quadrant, so the anchor is buried. */
+/** A preview covering the whole bottom-left quadrant. */
 const COVERING_PREVIEW = { left: 0, top: 600, width: 520, height: 200 }
 
 let restoreRect: (() => void) | null = null
+let sent: ToastsRequest[] = []
+let emit: (event: MenuLayerEvent) => void = () => undefined
 
-/**
- * Measure `.toast-container` as a browser would: the CSS anchor PLUS whatever
- * translate is currently on the element.
- *
- * This is the whole point of the file. A stub that ignores the transform makes
- * the defect unobservable.
- */
 function stubMeasuring(): void {
   const original = HTMLElement.prototype.getBoundingClientRect
   HTMLElement.prototype.getBoundingClientRect = function measured(this: HTMLElement): DOMRect {
-    if (!this.classList.contains('toast-container')) {
-      return original.call(this)
-    }
-    // An empty stack really is zero-sized, and `placeToastContainer` treats a
-    // degenerate box as covering nothing. Reporting a full-size rect with no
-    // toasts would make the container "overlap" a preview before any toast
-    // existed, which is not a state the real component can be in.
+    if (!this.classList.contains('toast-container')) return original.call(this)
     const empty = this.childElementCount === 0
-    const match = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(this.style.transform)
-    const dx = match === null ? 0 : Number.parseFloat(match[1])
-    const dy = match === null ? 0 : Number.parseFloat(match[2])
-    const left = ANCHOR.left + dx
-    const top = ANCHOR.top + dy
-    const width = empty ? 0 : ANCHOR.width
-    const height = empty ? 0 : ANCHOR.height
-    return {
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-      toJSON: () => ({})
-    } as DOMRect
+    const width = empty ? 0 : STACK.width
+    const height = empty ? 0 : STACK.height
+    return { ...STACK, width, height, right: STACK.left + width, bottom: STACK.top + height, x: STACK.left, y: STACK.top, toJSON: () => ({}) } as DOMRect
   }
   restoreRect = () => {
     HTMLElement.prototype.getBoundingClientRect = original
   }
 }
 
-/** Renders a button that raises `toast` on click. */
+function stubBridge(): void {
+  const bridge: MenuLayerBridge = {
+    open: vi.fn(),
+    update: vi.fn(),
+    close: vi.fn(),
+    find: vi.fn(),
+    toasts: (request) => {
+      sent.push(request)
+    },
+    status: () => Promise.resolve({ menu: true, toast: true, label: false }),
+    onEvent: (listener) => {
+      emit = listener
+      return () => undefined
+    }
+  }
+  ;(window as unknown as { api: { menuLayer: MenuLayerBridge } }).api = { ...(window as unknown as { api: object }).api, menuLayer: bridge }
+}
+
 function Trigger({ toast }: { toast: Omit<Toast, 'id'> }): JSX.Element {
   const { showToast } = useToast()
   return (
@@ -97,92 +71,140 @@ function Trigger({ toast }: { toast: Omit<Toast, 'id'> }): JSX.Element {
   )
 }
 
+function OtherTrigger({ toast }: { toast: Omit<Toast, 'id'> }): JSX.Element {
+  const { showToast } = useToast()
+  return (
+    <button data-testid="other-trigger" onClick={() => showToast(toast)}>
+      show another
+    </button>
+  )
+}
+
+const onApprove = vi.fn()
 const CONSENT: Omit<Toast, 'id'> = {
   type: 'warning',
   title: 'Approve a remote host?',
   message: 'The preview blocked cdn.example.com.',
-  action: { label: 'Approve', onClick: () => undefined }
+  action: { label: 'Approve', onClick: onApprove }
 }
 
-/** The translate currently on the container, or null when there is none. */
-function appliedTransform(): string | undefined {
-  const el = screen.getByTestId(TEST_IDS.TOAST_CONTAINER)
-  return el.style.transform === '' ? undefined : el.style.transform
+function container(): HTMLElement {
+  return screen.getByTestId(TEST_IDS.TOAST_CONTAINER)
 }
 
 beforeEach(() => {
   window.innerWidth = 1000
   window.innerHeight = 800
+  sent = []
+  onApprove.mockReset()
+  resetMenuLayerStatusForTests()
+  useOverlayOccluderStore.getState().reset()
   stubMeasuring()
-  // Seeded BEFORE the render, so the component never sees a frame without it.
+  stubBridge()
   usePreviewViewportStore.setState({ rects: new Map([['panel-A', COVERING_PREVIEW]]) })
-  render(
-    <ToastProvider>
-      <Trigger toast={CONSENT} />
-      <ToastNotification />
-    </ToastProvider>
-  )
 })
 
 afterEach(() => {
   restoreRect?.()
   restoreRect = null
   usePreviewViewportStore.setState({ rects: new Map() })
+  resetMenuLayerStatusForTests()
   vi.restoreAllMocks()
 })
 
-describe('ToastNotification placement', () => {
-  it('moves the stack clear of a preview it would otherwise sit under', () => {
-    // The control for everything below. If this ever stops holding, the two
-    // cases after it would pass for the wrong reason — an unmoved stack is
-    // trivially "still where it was".
-    fireEvent.click(screen.getByTestId('trigger'))
+function mount(): void {
+  render(
+    <ToastProvider>
+      <Trigger toast={CONSENT} />
+      <ToastNotification />
+    </ToastProvider>
+  )
+}
 
-    expect(appliedTransform()).toBeDefined()
+describe('ToastNotification placement (#530 slice 12)', () => {
+  it('never moves the stack: no transform, whatever it crosses', () => {
+    mount()
+    fireEvent.click(screen.getByTestId('trigger'))
+    expect(container().style.transform).toBe('')
   })
 
-  it('keeps the stack clear when a second toast arrives', () => {
-    // THE REGRESSION. The second toast re-runs the layout effect while the
-    // first one's transform is still applied. Measuring the displaced box finds
-    // no overlap, so the placement collapses to AT_REST and the stack drops
-    // back over the native view.
+  it('occludes exactly its own rect when it crosses a page and there is no layer', () => {
+    mount()
+    act(() => useMenuLayerStatus.setState({ menu: false, toast: false, label: false }))
     fireEvent.click(screen.getByTestId('trigger'))
-    const first = appliedTransform()
-
-    fireEvent.click(screen.getByTestId('trigger'))
-
-    expect(appliedTransform()).toBe(first)
+    expect(container().dataset.route).toBe('occluded')
+    expect(useOverlayOccluderStore.getState().isOccluded()).toBe(true)
+    expect(sent).toEqual([])
   })
 
-  it('keeps the stack clear when the preview rect changes', () => {
-    // Same loop, reached the other way: opening the find bar re-pushes the
-    // preview's rectangle, which recomputes placement through the store
-    // subscription rather than through the toast list.
+  it('draws in the layer when it crosses a page and the layer is ready, with no occluder', async () => {
+    mount()
+    await act(async () => undefined)
+    act(() => useMenuLayerStatus.setState({ menu: true, toast: true, label: false }))
     fireEvent.click(screen.getByTestId('trigger'))
-    const first = appliedTransform()
-
-    // Wrapped in `act`: the store notifies outside React, and without a flush
-    // the DOM would still show the previous transform — the assertion would
-    // then pass by reading a stale frame rather than by the fix working.
-    act(() => {
-      usePreviewViewportStore.setState({
-        rects: new Map([['panel-A', { ...COVERING_PREVIEW, top: COVERING_PREVIEW.top + 4 }]])
-      })
-    })
-
-    expect(appliedTransform()).toBeDefined()
-    expect(appliedTransform()).toBe(first)
+    expect(container().dataset.route).toBe('layer')
+    expect(container()).toHaveClass('toast-container--layered')
+    expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
+    const last = sent[sent.length - 1]
+    expect(last).toMatchObject({ placement: { left: STACK.left, bottom: STACK.top + STACK.height }, viewport: { width: 1000, height: 800 } })
+    expect(last.model?.toasts[0]).toMatchObject({ kind: 'warning', title: CONSENT.title, actionLabel: 'Approve' })
   })
 
-  it('returns to the anchor once the preview goes away', () => {
-    // The mirror: the correction must not pin a transform in place forever.
+  it('runs the action the layer reports, then dismisses and hides the layer copy', async () => {
+    mount()
+    await act(async () => undefined)
+    act(() => useMenuLayerStatus.setState({ menu: true, toast: true, label: false }))
     fireEvent.click(screen.getByTestId('trigger'))
-    expect(appliedTransform()).toBeDefined()
+    const id = sent[sent.length - 1].model?.toasts[0].id ?? ''
+    act(() => emit({ kind: 'toastAction', id }))
+    expect(onApprove).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(CONSENT.title)).not.toBeInTheDocument()
+    expect(sent[sent.length - 1]).toEqual({ model: null })
+  })
 
-    act(() => {
-      usePreviewViewportStore.setState({ rects: new Map() })
-    })
+  it('takes the stack back out of the layer while keyboard focus is inside it', async () => {
+    mount()
+    await act(async () => undefined)
+    act(() => useMenuLayerStatus.setState({ menu: true, toast: true, label: false }))
+    fireEvent.click(screen.getByTestId('trigger'))
+    act(() => screen.getByTestId(TEST_IDS.TOAST_BTN_ACTION).focus())
+    expect(container().dataset.route).toBe('occluded')
+    expect(sent[sent.length - 1]).toEqual({ model: null })
+  })
 
-    expect(appliedTransform()).toBeUndefined()
+  it('goes back to the layer when the focused toast is dismissed and another stays (no blur for a removed element)', async () => {
+    const NOTICE: Omit<Toast, 'id'> = { type: 'success', title: 'Project Opened', message: '/work/p', duration: 0 }
+    render(
+      <ToastProvider>
+        <Trigger toast={NOTICE} />
+        <ToastNotification />
+        <OtherTrigger toast={CONSENT} />
+      </ToastProvider>
+    )
+    await act(async () => undefined)
+    act(() => useMenuLayerStatus.setState({ menu: true, toast: true, label: false }))
+    fireEvent.click(screen.getByTestId('trigger'))
+    fireEvent.click(screen.getByTestId('other-trigger'))
+    const consent = screen.getByRole('group', { name: CONSENT.title })
+    const close = within(consent).getByTestId(TEST_IDS.TOAST_BTN_DISMISS)
+    act(() => close.focus())
+    expect(container().dataset.route).toBe('occluded')
+    fireEvent.click(close)
+    expect(screen.queryByText(CONSENT.title)).not.toBeInTheDocument()
+    expect(screen.getByText('Project Opened')).toBeInTheDocument()
+    // Focus left with the toast: the page under the stack must not stay swapped for its still picture.
+    expect(container().contains(document.activeElement)).toBe(false)
+    expect(container().dataset.route).toBe('layer')
+    expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
+  })
+
+  it('draws in the DOM once the page goes away', async () => {
+    mount()
+    await act(async () => undefined)
+    act(() => useMenuLayerStatus.setState({ menu: true, toast: true, label: false }))
+    fireEvent.click(screen.getByTestId('trigger'))
+    act(() => usePreviewViewportStore.setState({ rects: new Map() }))
+    expect(container().dataset.route).toBe('dom')
+    expect(sent[sent.length - 1]).toEqual({ model: null })
   })
 })

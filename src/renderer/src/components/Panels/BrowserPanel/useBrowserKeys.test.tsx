@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import type { DockviewApi } from 'dockview'
+import { markLayerMenu, resetLayerMenusForTests } from '../../../services/menuLayer/layerMenuOpen'
 
 const forwarded = vi.hoisted(() => ({
   listener: null as null | ((event: { tabId: string; action: string }) => void),
@@ -37,7 +38,7 @@ import { useBrowserKeys, type UseBrowserKeysOptions } from './useBrowserKeys'
 import { logger } from '../../../utils/logger'
 
 type Overrides = Partial<
-  Pick<UseBrowserKeysOptions, 'tabId' | 'focusAddress' | 'focusLastTool' | 'focusPageArea'>
+  Pick<UseBrowserKeysOptions, 'tabId' | 'focusAddress' | 'focusPageArea'>
 >
 
 function makeGroup(): {
@@ -53,15 +54,16 @@ function makeGroup(): {
 }
 
 /**
- * A panel with every F6 zone: the toolbar (the navigation row and the pick row, #508), the strip, a page-area
- * control, the dialog's place and the status bar's button cluster.
+ * A panel with every F6 zone: the toolbar (the navigation row and the second row, #508), the strip, a page-area
+ * control and the dialog's place. `stop` gives the second row's Select mode the roving stop (`tabindex="0"`), as
+ * `useRovingToolbar` does once it was focused. There is no status bar (#530).
  */
 function ZonesHarness(
   props: Overrides &
-    Pick<UseBrowserKeysOptions, 'pickSurface' | 'closeMenu' | 'focusDialog'> & {
+    Pick<UseBrowserKeysOptions, 'pickSurface' | 'closeMenu'> & {
       readonly pick?: boolean
       readonly strip?: 'buttons' | 'empty' | 'none'
-      readonly status?: boolean
+      readonly stop?: boolean
     }
 ): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -75,11 +77,9 @@ function ZonesHarness(
     rootRef,
     navRef,
     focusAddress: props.focusAddress ?? vi.fn(),
-    focusLastTool: props.focusLastTool ?? vi.fn(),
     focusPageArea: props.focusPageArea ?? vi.fn(),
     pickSurface: props.pickSurface,
-    closeMenu: props.closeMenu,
-    focusDialog: props.focusDialog
+    closeMenu: props.closeMenu
   })
   const strip = props.strip ?? 'buttons'
   return (
@@ -90,8 +90,12 @@ function ZonesHarness(
         </div>
         {props.pick !== false && (
           <div data-brw-zone="pick">
-            <button type="button">Select mode</button>
-            <button type="button">Width</button>
+            <button type="button" tabIndex={props.stop === true ? 0 : undefined}>
+              Select mode
+            </button>
+            <button type="button" tabIndex={props.stop === true ? -1 : undefined}>
+              Width
+            </button>
           </div>
         )}
       </div>
@@ -109,18 +113,6 @@ function ZonesHarness(
       <div className="erf-brw-select-surface">
         <button type="button">Explain</button>
       </div>
-      {props.status === true && (
-        <div className="erf-status-bar">
-          <span data-brw-zone="status" role="toolbar" aria-label="Browser status">
-            <button type="button" tabIndex={-1}>
-              125%
-            </button>
-            <button type="button" tabIndex={0}>
-              Pop-up blocked
-            </button>
-          </span>
-        </div>
-      )}
     </div>
   )
 }
@@ -137,7 +129,6 @@ function Harness(props: Overrides & { api: UseBrowserKeysOptions['api'] }): JSX.
     rootRef,
     navRef,
     focusAddress: props.focusAddress ?? vi.fn(),
-    focusLastTool: props.focusLastTool ?? vi.fn(),
     focusPageArea: props.focusPageArea ?? vi.fn()
   })
   return (
@@ -167,9 +158,8 @@ afterEach(() => {
 describe('useBrowserKeys – forwarded keys', () => {
   it('acts on this tab’s actions only', () => {
     const focusAddress = vi.fn()
-    const focusLastTool = vi.fn()
     const { api, panels } = makeGroup()
-    render(<Harness api={api} focusAddress={focusAddress} focusLastTool={focusLastTool} />)
+    render(<Harness api={api} focusAddress={focusAddress} />)
     send('focusAddress')
     send('focusNextZone')
     send('focusAddress', 'browser-tab-2')
@@ -177,7 +167,6 @@ describe('useBrowserKeys – forwarded keys', () => {
     // Shift+F6 from the page: the last zone's last control – the toolbar's, here the field.
     send('focusPreviousZone')
     expect(screen.getByRole('textbox', { name: 'field' })).toHaveFocus()
-    expect(focusLastTool).not.toHaveBeenCalled()
     send('reload')
     send('back')
     send('forward')
@@ -236,6 +225,13 @@ describe('useBrowserKeys – forwarded keys', () => {
     expect(panel.api.setActive).not.toHaveBeenCalled()
   })
 
+  it('logs a failure that is not an Error by its text', async () => {
+    gateway.history.mockRejectedValueOnce('gone')
+    render(<Harness api={makeGroup().api} />)
+    send('reload')
+    await vi.waitFor(() => expect(logger.warn).toHaveBeenCalledWith('Browser key action failed', { action: 'reload', error: 'gone' }))
+  })
+
   it('does not listen without a tab', () => {
     render(<Harness api={makeGroup().api} tabId={null} />)
     expect(gateway.onForwardedKey).not.toHaveBeenCalled()
@@ -285,6 +281,26 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(forwarded.focus).toBeNull()
   })
 
+  it('#530 D14: keeps toolbar focus while the menu layer holds the keys, and reports the leave once no layer menu is open', () => {
+    render(<Harness api={makeGroup().api} />)
+    const reload = screen.getByRole('button', { name: 'Reload' })
+    act(() => reload.focus())
+    markLayerMenu('menu-row', true)
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    try {
+      // The layer's view took the keys: the window's element blurs to nothing.
+      fireEvent.blur(reload, { relatedTarget: null })
+      expect(gateway.toolbarFocus.mock.calls).toEqual([['browser-tab-1', true]])
+      // No layer menu open: the same blur is focus leaving the tab.
+      markLayerMenu('menu-row', false)
+      fireEvent.blur(reload, { relatedTarget: null })
+      expect(gateway.toolbarFocus.mock.calls.at(-1)).toEqual(['browser-tab-1', false])
+    } finally {
+      hasFocus.mockRestore()
+      resetLayerMenusForTests()
+    }
+  })
+
   it('keeps toolbar focus while focus is in a menu the tab drew in the portal root (025-FR-030)', () => {
     const portalRoot = document.createElement('div')
     portalRoot.id = 'portal-root'
@@ -310,10 +326,7 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
   it('moves F6 between the toolbar and the page area, and Esc on a toolbar button to the page', () => {
     const focusAddress = vi.fn()
     const focusPageArea = vi.fn()
-    const focusLastTool = vi.fn()
-    render(
-      <Harness api={makeGroup().api} focusAddress={focusAddress} focusPageArea={focusPageArea} focusLastTool={focusLastTool} />
-    )
+    render(<Harness api={makeGroup().api} focusAddress={focusAddress} focusPageArea={focusPageArea} />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6' })
     expect(focusPageArea).toHaveBeenCalledOnce()
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6' })
@@ -324,7 +337,6 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
       shiftKey: true
     })
     expect(screen.getByRole('textbox', { name: 'field' })).toHaveFocus()
-    expect(focusLastTool).not.toHaveBeenCalled()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6', shiftKey: true })
     expect(focusPageArea).toHaveBeenCalledTimes(2)
     focusPageArea.mockClear()
@@ -359,32 +371,29 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(focusAddress).toHaveBeenCalledOnce()
   })
 
-  it('#508 D14: F6 reaches the status bar after the page, on its current button, and wraps on to the toolbar', () => {
-    const focusAddress = vi.fn()
-    const focusPageArea = vi.fn()
-    render(<ZonesHarness focusAddress={focusAddress} focusPageArea={focusPageArea} status />)
-    const popup = screen.getByRole('button', { name: 'Pop-up blocked' })
-    // From the page (and main's forwarded F6 from the page): the cluster's roving stop, not its first button.
-    fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6' })
-    expect(popup).toHaveFocus()
-    act(() => screen.getByRole('button', { name: 'In page' }).focus())
-    send('focusNextZone')
-    expect(popup).toHaveFocus()
-    // From the status bar: on round to the toolbar's address bar; back to the page.
-    fireEvent.keyDown(popup, { key: 'F6' })
-    expect(focusAddress).toHaveBeenCalledOnce()
-    fireEvent.keyDown(popup, { key: 'F6', shiftKey: true })
-    expect(focusPageArea).toHaveBeenCalledOnce()
-    // Shift+F6 from the toolbar goes back round to the status bar.
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6', shiftKey: true })
-    expect(popup).toHaveFocus()
-  })
-
-  it('#508 D14: a status bar with no button is no stop: F6 from the page wraps to the address bar', () => {
+  it('#530: with no status bar, F6 from the page – and main\'s forwarded F6 – goes round to the address bar', () => {
     const focusAddress = vi.fn()
     render(<ZonesHarness focusAddress={focusAddress} />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6' })
-    expect(focusAddress).toHaveBeenCalledOnce()
+    send('focusNextZone')
+    expect(focusAddress).toHaveBeenCalledTimes(2)
+  })
+
+  it('#530: Shift+F6 into the toolbar lands on its current roving stop, not its last control', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(<ZonesHarness stop />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Allow' }), { key: 'F6', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Select mode' })).toHaveFocus()
+    // F6 is keyboard navigation: the landing control gets the keyboard look (ring and app tooltip) even when the key
+    // came from the native page and the renderer saw none.
+    expect(focus).toHaveBeenLastCalledWith({ focusVisible: true })
+    focus.mockRestore()
+    // From the page with no strip control: main's forwarded Shift+F6 lands there too.
+    act(() => screen.getByRole('button', { name: 'In page' }).focus())
+    cleanup()
+    render(<ZonesHarness stop strip="empty" />)
+    send('focusPreviousZone')
+    expect(screen.getByRole('button', { name: 'Select mode' })).toHaveFocus()
   })
 
   it('takes main\'s forwarded Shift+F6 to the last zone\'s last control', () => {
@@ -393,13 +402,12 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(screen.getByRole('button', { name: 'Block' })).toHaveFocus()
   })
 
-  it('with the Select menu open and no strip controls, Shift+F6 lands on More; without a pick row F6 only closes', () => {
+  it('with the Select menu open and no strip controls, Shift+F6 lands on the toolbar\'s current stop; without a second row F6 only closes', () => {
     const closeMenu = vi.fn()
-    const focusLastTool = vi.fn()
-    const { rerender } = render(<ZonesHarness pickSurface="menu" closeMenu={closeMenu} focusLastTool={focusLastTool} strip="empty" />)
+    const { rerender } = render(<ZonesHarness pickSurface="menu" closeMenu={closeMenu} strip="empty" stop />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Explain' }), { key: 'F6', shiftKey: true })
-    expect(focusLastTool).toHaveBeenCalledOnce()
-    rerender(<ZonesHarness pickSurface="menu" closeMenu={closeMenu} focusLastTool={focusLastTool} strip="none" pick={false} />)
+    expect(screen.getByRole('button', { name: 'Select mode' })).toHaveFocus()
+    rerender(<ZonesHarness pickSurface="menu" closeMenu={closeMenu} strip="none" pick={false} />)
     screen.getByRole('button', { name: 'Explain' }).focus()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Explain' }), { key: 'F6' })
     expect(closeMenu).toHaveBeenCalledTimes(2)
@@ -407,11 +415,9 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
   })
 
   it('moves nothing on Shift+F6 from the page area before the tab exists', () => {
-    const focusLastTool = vi.fn()
-    render(<ZonesHarness tabId={null} focusLastTool={focusLastTool} />)
+    render(<ZonesHarness tabId={null} />)
     screen.getByRole('button', { name: 'In page' }).focus()
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6', shiftKey: true })
-    expect(focusLastTool).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'In page' })).toHaveFocus()
   })
 
@@ -425,49 +431,26 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(screen.getByRole('button', { name: 'Block' })).toHaveFocus()
   })
 
-  it('UX-02: with the dialog open F6 cycles toolbar → dialog → status bar, and Esc in the toolbar returns to the dialog', () => {
+  it('#530: with the modal dialog open the panel takes none of its keys – F6, Ctrl+Tab and Esc are the dialog\'s', () => {
     const closeMenu = vi.fn()
-    const focusDialog = vi.fn()
     const focusPageArea = vi.fn()
     const focusAddress = vi.fn()
-    render(
-      <ZonesHarness pickSurface="dialog" strip="none" status closeMenu={closeMenu} focusDialog={focusDialog} focusPageArea={focusPageArea} focusAddress={focusAddress} />
-    )
-    // The toolbar's next stop is the dialog, in the page's place.
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6' })
-    expect(focusDialog).toHaveBeenCalledOnce()
-    // From the dialog: on to the status bar, then round to the toolbar.
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Explain' }), { key: 'F6' })
-    const popup = screen.getByRole('button', { name: 'Pop-up blocked' })
-    expect(popup).toHaveFocus()
-    fireEvent.keyDown(popup, { key: 'F6' })
-    expect(focusAddress).toHaveBeenCalledOnce()
-    // Backwards from the status bar: the dialog again.
-    fireEvent.keyDown(popup, { key: 'F6', shiftKey: true })
-    expect(focusDialog).toHaveBeenCalledTimes(2)
-    // Esc on a toolbar button: back to the dialog, never the page.
+    render(<ZonesHarness pickSurface="dialog" strip="none" closeMenu={closeMenu} focusPageArea={focusPageArea} focusAddress={focusAddress} />)
+    // The dialog portals out of the panel, but React bubbles its keys here: they move nothing behind it.
+    for (const init of [{ key: 'F6' }, { key: 'F6', shiftKey: true }, { key: 'Tab', ctrlKey: true }]) {
+      const event = createEvent.keyDown(screen.getByRole('button', { name: 'Explain' }), init)
+      fireEvent(screen.getByRole('button', { name: 'Explain' }), event)
+      expect(event.defaultPrevented).toBe(false)
+    }
     fireEvent.keyDown(screen.getByRole('button', { name: 'Width' }), { key: 'Escape' })
-    expect(focusDialog).toHaveBeenCalledTimes(3)
     expect(focusPageArea).not.toHaveBeenCalled()
+    expect(focusAddress).not.toHaveBeenCalled()
     expect(closeMenu).not.toHaveBeenCalled()
-  })
-
-  it('QG-8 UX-02: Esc on a status-bar button returns to the page, or to the dialog while it is open', () => {
-    const focusPageArea = vi.fn()
-    const focusDialog = vi.fn()
-    const { rerender } = render(<ZonesHarness strip="none" status focusPageArea={focusPageArea} focusDialog={focusDialog} />)
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Pop-up blocked' }), { key: 'Escape' })
-    expect(focusPageArea).toHaveBeenCalledOnce()
-    expect(focusDialog).not.toHaveBeenCalled()
-    rerender(<ZonesHarness pickSurface="dialog" strip="none" status focusPageArea={focusPageArea} focusDialog={focusDialog} />)
-    fireEvent.keyDown(screen.getByRole('button', { name: '125%' }), { key: 'Escape' })
-    expect(focusDialog).toHaveBeenCalledOnce()
-    expect(focusPageArea).toHaveBeenCalledOnce()
   })
 
   it('QG-8 UX-02: Esc on a strip button is not taken: the strip keeps its own Esc', () => {
     const focusPageArea = vi.fn()
-    render(<ZonesHarness strip="buttons" status focusPageArea={focusPageArea} />)
+    render(<ZonesHarness strip="buttons" focusPageArea={focusPageArea} />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Allow' }), { key: 'Escape' })
     expect(focusPageArea).not.toHaveBeenCalled()
   })

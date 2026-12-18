@@ -20,6 +20,7 @@
  */
 import { ClipboardPaste, Copy, Scissors, Trash } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { MenuIconName } from '../../../../shared/menuLayer/menuIconNames'
 import type { ContextMenuItem } from './ContextMenu'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { isMacOS } from '../../utils/platform'
@@ -39,12 +40,6 @@ export const CLIPBOARD_LABELS: Readonly<Record<ClipboardAction, string>> = {
   paste: 'Paste',
   delete: 'Delete'
 }
-
-/**
- * The preview menus' Copy – Markdown and HTML preview alike. "Copy selection",
- * not "Copy": it pairs with "Comment on selection" (spec 024, C-16).
- */
-export const COPY_SELECTION_LABEL = 'Copy selection'
 
 /** Shortcut letter of the commands that have one. */
 const LETTERS: Readonly<Record<Exclude<ClipboardAction, 'delete'>, string>> = { cut: 'X', copy: 'C', paste: 'V' }
@@ -67,6 +62,14 @@ export function clipboardShortcut(action: ClipboardAction, target: DeleteTarget 
   // A Mac keyboard's "delete" is Backspace; Finder deletes an item with ⌘⌫.
   return isMacOS() ? formatShortcut('⌫', { mod: target === 'item' }) : formatShortcut('Delete')
 }
+
+/** The clipboard icons as registry names, for a menu drawn in the menu layer (#530 slice 12). */
+export const CLIPBOARD_ICON_NAMES = {
+  cut: 'scissors',
+  copy: 'copy',
+  paste: 'clipboard-paste',
+  delete: 'trash'
+} as const satisfies Record<ClipboardAction, MenuIconName>
 
 /**
  * The icon of a clipboard command, at the menu's icon size.
@@ -121,6 +124,7 @@ export function clipboardMenuItems(specs: readonly ClipboardItemSpec[]): Context
     label: CLIPBOARD_LABELS[action],
     shortcut: clipboardShortcut(action),
     icon: clipboardIcon(action),
+    iconName: CLIPBOARD_ICON_NAMES[action],
     disabled,
     testId,
     action: () => {

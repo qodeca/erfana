@@ -16,6 +16,7 @@ vi.mock('../../../services/browser/browserStill', () => ({ browserStill: still, 
 import { PageContextMenu } from './PageContextMenu'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
+import type { OriginPartsPayload } from '../../../../../shared/ipc/browser-tab-schema'
 
 const TAB = 'browser-tab-1'
 let portalRoot: HTMLDivElement
@@ -33,13 +34,13 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function open(): void {
+function open(linkOrigin: OriginPartsPayload | null = { kind: 'nonWeb', scheme: 'mailto' }): void {
   act(() => {
     useBrowserChromeStore.getState().openMenu({
       tabId: TAB,
       menuId: 'm1',
       items: ['back', 'reload', 'openLinkInNewTab'],
-      linkOrigin: { kind: 'nonWeb', scheme: 'mailto' },
+      linkOrigin,
       at: { x: 40, y: 30 }
     })
   })
@@ -54,17 +55,24 @@ describe('PageContextMenu', () => {
     expect(other.container).toBeEmptyDOMElement()
   })
 
-  it('shows "Page actions" with the link header and the keys, and sends the chosen action', () => {
+  it('names a link menu by the link (no header line, #530), shows the keys, and sends the chosen action', () => {
     const onClosed = vi.fn()
     render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50, width: 600 })} onClosed={onClosed} />)
     open()
-    const menu = screen.getByRole('menu', { name: 'Page actions' })
-    expect(menu).toHaveAccessibleDescription('mailto: link – opens your email app')
+    const menu = screen.getByRole('menu', { name: 'mailto: link – opens your email app' })
+    expect(menu).not.toHaveAttribute('aria-describedby')
+    expect(document.querySelector('.context-menu-header')).toBeNull()
     expect(screen.getByText('Alt+←')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitem', { name: /Reload/ }))
     expect(gateway.contextAction).toHaveBeenCalledWith({ tabId: TAB, menuId: 'm1', action: 'reload' })
     expect(useBrowserChromeStore.getState().menu).toBeNull()
     expect(onClosed).toHaveBeenCalled()
+  })
+
+  it('names a menu that is not about a link "Page actions"', () => {
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => null} onClosed={vi.fn()} />)
+    open(null)
+    expect(screen.getByRole('menu', { name: 'Page actions' })).toBeInTheDocument()
   })
 
   it('opens at the clicked point of the page view, which a Phone width centres in the page area (plan D12)', () => {
@@ -73,7 +81,7 @@ describe('PageContextMenu', () => {
     act(() => useBrowserStillStore.getState().set(TAB, { image: { data: new Uint8Array(0), width: 390, height: 700 }, source: 'page' }))
     render(<PageContextMenu tabId={TAB} pageOrigin={() => area} onClosed={vi.fn()} />)
     open()
-    const menu = screen.getByRole('menu', { name: 'Page actions' })
+    const menu = screen.getByRole('menu')
     // The anchor is 8 px up and left of the point and ContextMenu opens 8 px right of and below it: at the point.
     expect(menu.style.left).toBe(`${100 + 105 + 40}px`)
     expect(menu.style.top).toBe(`${50 + 30}px`)
@@ -82,7 +90,7 @@ describe('PageContextMenu', () => {
   it('at full width, or with no picture, the page view is the page area', () => {
     render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50, width: 600 })} onClosed={vi.fn()} />)
     open()
-    expect(screen.getByRole('menu', { name: 'Page actions' }).style.left).toBe(`${100 + 40}px`)
+    expect(screen.getByRole('menu').style.left).toBe(`${100 + 40}px`)
   })
 
   it('logs a refused action', async () => {

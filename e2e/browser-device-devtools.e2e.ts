@@ -228,7 +228,7 @@ test.describe('#499 DevTools device mode', () => {
           }
           await expect(pageMenu).toBeVisible({ timeout: 2000 })
         }).toPass({ timeout: WAIT_MS })
-        await pageMenu.getByRole('menuitem', { name: 'Select this element' }).click()
+        await send.panel.chooseMenuItem(pageMenu.getByRole('menuitem', { name: 'Select this element' }))
         await expect(send.pick.actions).toBeVisible({ timeout: WAIT_MS })
         const files = await send.explainAndRead(agent)
         const facts = parseContextFile(files.context).facts

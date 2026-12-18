@@ -3,22 +3,22 @@ id: editor-prompt
 area: code-editor
 subArea: context-menu
 name: Prompt
-icon: sparkles
+icon: square-terminal
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 inputLabel: Enter your prompt
 inputPlaceholder: e.g., summarize in bullet points, translate to Spanish, explain like I'm 5...
 order: 4
+editorCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user selected text in a file open in Erfana's editor, in this project.
+{{#if fileRef}}Selected lines: {{fileRef}}
+{{/if}}</context>
 
 <input>
-{{selectedText}}
+{{editorCapture}}
 </input>
 
 <task>

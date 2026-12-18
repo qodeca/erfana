@@ -23,7 +23,8 @@ import {
   newCapture,
   PickFlow,
   PICK_WAIT_MS as WAIT_MS,
-  readPng
+  readPng,
+  selectLabel
 } from './pages/browser-pick-flow.page'
 
 const MENU_DARK: [number, number, number] = [38, 50, 56] // #263238, the fixture's hover-menu background
@@ -48,7 +49,7 @@ async function openHoverMenu(flow: PickFlow): Promise<void> {
 test.use({ needsOsFocus: true })
 
 test.describe('025-AC-028 hover-only element and the freeze', () => {
-  test('the second Ctrl/Cmd+E picks a hover-menu item: the menu stays open and the still shows it, the page is held and muted while the menu or dialog is open, and a click while held is never delivered', async ({
+  test('the second Ctrl/Cmd+E picks a hover-menu item: the menu stays open and the page area (the still, or the live page in the menu layer) shows it, the page is held and muted while the menu or dialog is open, and a click while held is never delivered', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -67,31 +68,39 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
     // The item's neighbour, read while the page runs: the click below lands on it.
     const billing = await flow.rect('#item-billing')
-    await flow.pickKey()
+    const pageWidth = await flow.eval<number>('innerWidth')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^a#item-reports, /)
+    await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
     await flow.waitForFrozen(true)
-    await expect(flow.statusChip).toHaveText('Page paused')
+    // #530: the menu's label is the one label – no "Page paused" beside it.
+    await expect(flow.label).toHaveText(selectLabel({ place: 'menu', held: true }))
     expect(await flow.audioMuted()).toBe(true)
 
-    // The still image shows the open hover menu. Read from the still itself: the Select menu opens at the picked item's
-    // edge, over its neighbour.
+    // The page area shows the open hover menu: on the still image, or – in the menu layer (#530 D14) – on the frozen
+    // page itself. Read from the still's or the page's own pixels: the Select menu opens at the picked item's edge,
+    // over its neighbour. The frozen page runs no script, so its width was read before.
     const area = (await flow.panel.placeholder.boundingBox())!
-    await expect(flow.still).toBeVisible()
-    const still = await flow.stillPaint()
-    expect(near(still(billing.x + 4, billing.y + billing.height / 2), MENU_DARK, 12), 'the open menu on the still').toBe(true)
+    await flow.ui.expectPageAreaUnderMenu()
+    const shown = flow.ui.menuInLayer ? await flow.livePaint(pageWidth) : await flow.stillPaint()
+    expect(near(shown(billing.x + 4, billing.y + billing.height / 2), MENU_DARK, 12), 'the open menu on the page area').toBe(true)
 
-    // A click on the page outside the panel while held – it lands on the still image over the page – closes the
-    // menu (025-FR-049) and is never delivered to the page.
-    const panel = (await flow.actions.boundingBox())!
+    // A click on the page outside the panel while held – on the still image over the page, or on the page under the
+    // menu layer – closes the menu (025-FR-049) and is never delivered to the page.
+    const panel = (await flow.ui.menuBoxInWindow())!
     const at = { x: area.x + heading.x + 8, y: area.y + heading.y + heading.height / 2 }
     expect(at.x >= panel.x && at.x <= panel.x + panel.width && at.y >= panel.y && at.y <= panel.y + panel.height, 'the heading is outside the panel').toBe(false)
-    await windowWithTestProject.mouse.click(at.x, at.y)
+    await flow.clickPageWhileHeld(heading.x + 8, heading.y + heading.height / 2)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     expect(await flow.audioMuted()).toBe(false)
-    // Sentinel: the page runs again and answers; nothing was clicked in it.
-    expect(await flow.eval<boolean>('window.__fixture.menuOpen()')).toBe(true)
+    // Sentinel: the page runs again and answers; nothing was clicked in it. Over the still image the pointer never
+    // reached the page, so its hover menu is still open. In the menu layer the pointer is over the live page – on
+    // the heading – so once the page runs it sees the pointer there, as a user's page would, and may close it.
+    const hoverMenuOpen = await flow.eval<boolean>('window.__fixture.menuOpen()')
+    if (flow.ui.menuInLayer) expect(typeof hoverMenuOpen, 'the page answers').toBe('boolean')
+    else expect(hoverMenuOpen).toBe(true)
     expect((await flow.pageLog()).filter((e) => e.type === 'page-click' || e.type === 'item-click')).toEqual([])
     expect((await flow.state()).active).toBe(true)
 
@@ -99,13 +108,14 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     await flow.waitForPageFocus()
     await openHoverMenu(flow)
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await flow.waitForFrozen(true)
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
-    // "Page paused" is the status bar's (design § Browser status bar); the dialog leaves it there.
-    await expect(flow.statusChip).toHaveText('Page paused')
+    // #530 QG M7: a dialog has no label; the page stays paused under it.
+    await expect(flow.label).toHaveCount(0)
     expect((await flow.state()).frozen).toBe(true)
     expect(await flow.audioMuted()).toBe(true)
     await windowWithTestProject.keyboard.press('Escape')
@@ -131,13 +141,14 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^a#item-reports /)
     expect(await flow.eval<boolean>('window.__fixture.menuOpen()')).toBe(true)
     await flow.pickByClick('#item-reports', 'a#item-reports ')
-    await expect(flow.chip).toHaveText(/^a#item-reports, /)
-    await expect(flow.still).toBeVisible()
-    // Every confirm freezes now (#509, plan D10), after the screenshot: the still shows the open menu.
+    await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
+    // The page area under the menu: the still image, or the frozen page itself in the menu layer (#530 D14).
+    await flow.ui.expectPageAreaUnderMenu()
+    // Every confirm freezes now (#509, plan D10), after the screenshot: the page area shows the open menu.
     await flow.waitForFrozen(true)
     expect(await flow.audioMuted()).toBe(true)
     // The menu closes: the page resumes, still with its hover menu open.
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     expect(await flow.eval<boolean>('window.__fixture.menuOpen()')).toBe(true)
@@ -145,7 +156,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     await flow.waitForPageFocus()
     await flow.pickByClick('#item-reports', 'a#item-reports ')
     await flow.waitForFrozen(true)
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
     expect((await flow.state()).frozen).toBe(true)
     await flow.dialogCancel.click()
@@ -186,7 +197,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     expect(sessions, 'the top document and the cross-origin frame').toContain('')
     await openHoverMenu(flow)
     await flow.pickByClick('#item-reports', 'a#item-reports ')
-    await windowWithTestProject.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     await flow.pickButton.click()
     await flow.waitForActive(false)
@@ -231,7 +242,7 @@ test.describe('the capture is taken at the pick', () => {
     await flow.eval(`console.warn('logged before the pick'); 0`)
     await flow.pickButton.click()
     await flow.pickByClick('#changing', 'div#changing ')
-    await flow.action('Change').click()
+    await flow.chooseAction('Change')
     await expect(flow.dialog).toBeVisible()
     // Every confirm freezes the page under the menu and the dialog (ADR 0008, amended 2026-12-13): the log, the advance
     // and the removal sent now wait in the page and run only once it resumes, after the send.
@@ -270,16 +281,19 @@ test.describe('the capture is taken at the pick', () => {
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.hover('#changing', 'div#changing ')
+    // The first arrow selects the child (owner decision 2026-12-17); Up then moves the selection to its parent.
+    await flow.selectByArrow()
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^section#changing-parent /)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^section#changing-parent, /)
+    await expect(flow.actions).toHaveAccessibleName(/^section#changing-parent, /)
     // Up in the open menu moves between its items; the capture stays the parent.
-    await windowWithTestProject.keyboard.press('ArrowUp')
-    await expect(flow.chip).toHaveText(/^section#changing-parent, /)
+    await flow.pressInMenu('ArrowUp')
+    await expect(flow.actions).toHaveAccessibleName(/^section#changing-parent, /)
     let before = await contextFiles(testProject.path)
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     let capture = await newCapture(testProject.path, before)
     expect(capture.text).toMatch(/^- .*section#changing-parent$/m)
     const parent = await flow.rect('#changing-parent')
@@ -290,18 +304,21 @@ test.describe('the capture is taken at the pick', () => {
     const left = [1, 2].map((d) => png.at((box.x * dpr) - d, (box.y + box.height / 2) * dpr))
     expect(left.some((c) => near(c, ACCENT, 30)), `outline on the parent: ${JSON.stringify(left)}`).toBe(true)
 
-    // Up, Up, Down, Up as fast as they can be pressed before the confirm: body is where the last press leaves the outline.
-    // Select mode stays on after the send (#509): the next pick needs no second click on the toggle.
+    // Select mode stays on after the send (#509), and so does the selection – the parent section (owner decisions
+    // 2026-12-16). A hover never moves the selection (owner decision 2026-12-17), so the arrows walk on from the
+    // section: Up, Up, Down as fast as they can be pressed before the confirm – body, html, then html's first drawn
+    // child, body – and they are taken one at a time.
     await flow.waitForActive(true)
     await flow.waitForPageFocus()
     await flow.hover('#changing', 'div#changing ')
-    for (const key of ['Up', 'Up', 'Down', 'Up']) await flow.key(key)
+    for (const key of ['Up', 'Up', 'Down']) await flow.key(key)
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^body /)
-    await flow.key('Return')
+    // Enter after a move opens the menu for the selection with one press.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^body, /)
+    await expect(flow.actions).toHaveAccessibleName(/^body, /)
     before = await contextFiles(testProject.path)
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     capture = await newCapture(testProject.path, before)
     expect(capture.text).toMatch(/^- body$/m)
   })
@@ -316,18 +333,22 @@ test.describe('the capture is taken at the pick', () => {
     await new AgentTerminal(windowWithTestProject, flow).start()
     await flow.load(browserServers.sites.static.url('/changing.html'))
     await flow.pickButton.click()
+    await flow.waitForActive(true)
     const snapshot = await flow.rect('#changing-parent')
     await flow.hover('#changing', 'div#changing ')
+    // The first arrow selects the child (owner decision 2026-12-17); Up then moves the selection to its parent.
+    await flow.selectByArrow()
     await flow.key('Up')
     await expect.poll(async () => (await flow.highlightLabel()) ?? '', { timeout: WAIT_MS }).toMatch(/^section#changing-parent /)
-    await flow.key('Return')
-    await expect(flow.chip).toHaveText(/^section#changing-parent, /, { timeout: WAIT_MS })
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
+    await expect(flow.actions).toHaveAccessibleName(/^section#changing-parent, /, { timeout: WAIT_MS })
     // The page is frozen under the menu (ADR 0008, amended 2026-12-13): the move waits in it and lands once it resumes.
     await flow.waitForFrozen(true)
     const moved = flow.sendWhileFrozen(`document.getElementById('changing-parent').style.marginTop = '80px'; 0`)
     const before = await contextFiles(testProject.path)
     expect(moved.ran(), 'the frozen page has not moved it').toBe(false)
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     const capture = await newCapture(testProject.path, before)
     await flow.waitForFrozen(false)
     await expect.poll(async () => (await flow.rect('#changing-parent')).y, { timeout: WAIT_MS }).toBeGreaterThan(snapshot.y + 40)
@@ -338,7 +359,7 @@ test.describe('the capture is taken at the pick', () => {
     expect(atSnapshot.some((c) => near(c, ACCENT, 30)), `outline at the snapshot box: ${JSON.stringify(atSnapshot)}`).toBe(true)
   })
 
-  test('a strip prompt shifts the page under a resting pointer: a click after the click guard confirms the element under the pointer at the click', async ({
+  test('a strip prompt shifts the page under a resting pointer: a click after the click guard selects the element under the pointer at the click, and its bubble opens the menu for it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -359,8 +380,10 @@ test.describe('the capture is taken at the pick', () => {
     )
     await flow.passClickWindows()
     await flow.click(point.x, point.y)
-    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(new RegExp(`^${now.replace(/[.#]/g, '\\$&')}, `))
+    // Owner decisions 2026-12-16: the click selects; the "…" bubble of what it selected opens the menu.
+    await expect.poll(async () => ((await flow.highlightLabel()) ?? '').split(' ')[0], { timeout: WAIT_MS }).toBe(now)
+    await flow.ui.openBubble((await flow.highlightBox())!)
+    await expect(flow.actions).toHaveAccessibleName(new RegExp(`^${now.replace(/[.#]/g, '\\$&')}, `))
   })
 
   test('the page reloads under the Change dialog: the dialog keeps its text and says so, Send sends the held capture and the pick banner is gone; Cancel instead leaves pick mode off', async ({
@@ -376,17 +399,21 @@ test.describe('the capture is taken at the pick', () => {
     for (const finish of ['Send', 'Cancel'] as const) {
       await flow.pickButton.click()
       await flow.pickByClick('#changing', 'div#changing ')
-      await flow.action('Change').click()
+      await flow.chooseAction('Change')
       await flow.dialogField.fill(`kept across the reload (${finish})`)
-      // Frozen under the dialog (ADR 0008, amended 2026-12-13), the page runs no script of its own: the reload comes
-      // from the toolbar, which the non-modal dialog leaves reachable (UX-02).
+      // Frozen under the dialog (ADR 0008, amended 2026-12-13), the page runs no script of its own, and the modal
+      // dialog keeps the toolbar out of reach (#530 slice 6): the reload comes from main, into the tab's own view.
       await flow.waitForFrozen(true)
-      await flow.panel.tool('Reload').click()
+      const { webContentsId } = await flow.panel.hookTab()
+      await appWithTestProject.evaluate(async ({ webContents }, id) => {
+        await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+        webContents.fromId(id)!.reload()
+      }, webContentsId)
       await expect(flow.dialog).toContainText('The page reloaded – the capture shows the page as you selected it', { timeout: WAIT_MS })
       await expect(flow.dialogField).toHaveValue(`kept across the reload (${finish})`)
       await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'false')
-      // Select mode is off: the status bar's label is the open dialog's key hint, never Select mode's.
-      await expect(flow.statusItem('select')).not.toContainText('Select mode')
+      // Select mode is off and a dialog is open: no violet label (#530).
+      await expect(flow.label).toHaveCount(0)
       const before = await contextFiles(testProject.path)
       if (finish === 'Send') {
         await flow.dialogSend.click()
@@ -404,7 +431,7 @@ test.describe('the capture is taken at the pick', () => {
     }
   })
 
-  test('the page navigates under the open menu: the menu closes, "The page changed – select the element again" shows, nothing is sent and no capture file is written', async ({
+  test('the page navigates under the open menu: the menu closes, "The page changed – select the element again" is said, nothing is sent and no capture file is written', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -424,7 +451,9 @@ test.describe('the capture is taken at the pick', () => {
       return void webContents.fromId(id)!.loadURL(url).catch(() => undefined)
     }, [webContentsId, next] as const)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    await expect(flow.status).toContainText('The page changed – select the element again', { timeout: WAIT_MS })
+    // The new page ends Select mode, so the violet label goes with it (#530); the note is said in the polite region.
+    await expect(flow.announcer).toContainText('The page changed – select the element again', { timeout: WAIT_MS })
+    await expect(flow.label).toHaveCount(0)
     expect((await flow.state()).capture).toBeNull()
     expect(await captureFiles(testProject.path)).toEqual([])
   })

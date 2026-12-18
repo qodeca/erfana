@@ -13,6 +13,8 @@ export const TERMINAL_CHANNELS = {
   isAvailable: 'terminal:isAvailable',
   create: 'terminal:create',
   write: 'terminal:write',
+  /** Type a prompt: the shell guard, one bracketed paste, then Enter – all in main (#530 slice 4) */
+  sendPrompt: 'terminal:sendPrompt',
   /** `send`: fire-and-forget */
   resize: 'terminal:resize',
   kill: 'terminal:kill',

@@ -32,6 +32,7 @@
 import * as fsp from 'fs/promises'
 import { expect } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import { layerMenuPageOf, MenuLayerPage } from './menu-layer.page'
 
 import {
   EXEC_READ_CAP_MS,
@@ -45,6 +46,12 @@ import {
   PIN_TIP_OFFSET_PX
 } from '../../src/preload/previewPageComments/constants'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import {
+  ACTION_BUBBLE_GAP_PX,
+  ACTION_BUBBLE_SIZE_PX,
+  placeActionBubble,
+  placeActionBubbleAfter
+} from '../../src/shared/comments/overlayCore/actionBubble'
 import { evalInFrame } from './html-preview.frames'
 import { evalInPreview } from './html-preview.native'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type PreviewTarget } from './html-preview.page'
@@ -165,6 +172,9 @@ export class CommentChrome {
     private readonly basename: string
   ) {}
 
+  /** The last menu key or choice went into the menu layer, which then held the keys. */
+  private keysInLayer = false
+
   private panel(): Locator {
     return this.preview.panel(this.basename)
   }
@@ -198,9 +208,84 @@ export class CommentChrome {
     return this.panel().getByTestId('comment-announce')
   }
 
-  /** The element menu (a portal: one at a time in the window). */
+  /**
+   * Where a menu over the preview is drawn: the window, or – where the window has a menu layer (#530 D14) – the
+   * layer's page, since the preview is a live page and a menu at an element (or at a control over the page) crosses it.
+   */
+  private menuPage(): Page {
+    return layerMenuPageOf(this.page) ?? this.page
+  }
+
+  /** The element menu (a portal: one at a time in the window, or in the menu layer). */
   menu(): Locator {
-    return this.page.getByTestId('comment-context-menu')
+    return this.menuPage().getByTestId('comment-context-menu')
+  }
+
+  /** An item of the open menu, by its accessible name (the comment window's `…` menu has no test id of its own). */
+  menuItem(name: string): Locator {
+    return this.menuPage().getByRole('menuitem', { name })
+  }
+
+  /**
+   * The item `name` of the menu now open, wherever it is drawn: in the menu layer over a live page, or in the window
+   * when nothing live is under it – a menu inside the comment window while the window covers the preview takes the
+   * DOM path (`ContextMenu`'s host choice). Waits until one of them shows it.
+   */
+  async shownMenuItem(name: string): Promise<Locator> {
+    const inWindow = this.page.getByRole('menuitem', { name })
+    const layer = layerMenuPageOf(this.page)
+    if (layer === null) return inWindow
+    const inLayer = layer.getByRole('menuitem', { name })
+    const hit: { item: Locator | null } = { item: null }
+    await expect
+      .poll(
+        async () => {
+          if (await inWindow.isVisible()) hit.item = inWindow
+          else if (await inLayer.isVisible()) hit.item = inLayer
+          return hit.item !== null
+        },
+        { timeout: PREVIEW_BUDGET_MS, message: `the menu item "${name}" is shown` }
+      )
+      .toBe(true)
+    return hit.item ?? inWindow
+  }
+
+  /**
+   * Choose `item` of an open menu, as a user clicks it. In the menu layer the layer's pointer guard is waited out
+   * first, so the click is the user's (`MenuLayerPage.chooseItem`); in the window a plain click.
+   */
+  async chooseMenuItem(item: Locator): Promise<void> {
+    this.keysInLayer = item.page() !== this.page
+    if (!this.keysInLayer) await item.click()
+    else await new MenuLayerPage(this.preview.electronApp).chooseItem(item, item.toString())
+  }
+
+  /**
+   * A key while a menu is open, as the keyboard sends it: into the menu layer's view while the layer shows a menu
+   * (it holds the keys), else to the window. With no menu open it is the window's key, as for a user.
+   */
+  async pressInMenu(key: string): Promise<void> {
+    if (this.menuPage() !== this.page) {
+      const layer = new MenuLayerPage(this.preview.electronApp)
+      if ((await layer.state()).menuOpen) {
+        this.keysInLayer = true
+        await layer.press(key)
+        return
+      }
+    }
+    this.keysInLayer = false
+    await this.page.keyboard.press(key)
+  }
+
+  /**
+   * Before typing key by key into what a menu item opened: when the menu was in the menu layer, until the window has
+   * the keys back (`MenuLayerPage.waitForWindowKeys`). A no-op when the menu was drawn in the window – the keys never
+   * left it – and without the layer.
+   */
+  async waitForKeysInWindow(): Promise<void> {
+    if (!this.keysInLayer) return
+    this.keysInLayer = false
+    await new MenuLayerPage(this.preview.electronApp).waitForWindowKeys(this.page)
   }
 
   /** The comment window (a portal: one at a time in the window). */
@@ -231,25 +316,25 @@ export class CommentChrome {
   }
 
   /**
-   * In Select mode a click, Enter or Shift+F10 opens the Select menu, never the
-   * window (#509 D17): choose its "Add comment", which opens the window.
+   * In Select mode the "…" bubble, Enter on the selected element or Shift+F10 opens the Select menu, never the
+   * window (#509 D17; owner decisions 2026-12-16): choose its "Add comment", which opens the window.
    */
   async chooseAddComment(): Promise<void> {
     const menu = this.menu()
     await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
-    await menu.getByTestId('comment-menu-add').click()
+    await this.chooseMenuItem(menu.getByTestId('comment-menu-add'))
     await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   }
 
   /**
-   * In the open Selection menu (Select mode, words selected): choose "Comment on selection" – the comment window
-   * opens only from the menu (#509 D17).
+   * In the open Selection menu (Select mode, words selected): choose its one "Add comment", which takes the words
+   * (#530 T14) – the comment window opens only from the menu (#509 D17).
    */
-  async chooseCommentOnSelection(): Promise<void> {
+  async chooseAddCommentOnSelection(): Promise<void> {
     const menu = this.menu()
     await expect(menu).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(menu).toHaveAttribute('aria-label', 'Selection')
-    await menu.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    await this.chooseMenuItem(menu.getByTestId(TEST_IDS.COMMENT_MENU_ADD))
     await expect(menu).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   }
 
@@ -280,18 +365,18 @@ export class CommentChrome {
   }
 
   /**
-   * A window action in the header's "More actions" menu (C-13, C-19: with the
-   * comment stepper the foot keeps Close and Resolve and next only).
+   * A footer action of the comment dialog (#530 slice 7, #dialog-thread):
+   * every action is in the footer – Open in file and Resolve at its start,
+   * Cancel and Reply at its end. There is no More actions menu.
    */
-  async moreAction(testId: string): Promise<void> {
-    await this.window().getByTestId('comment-more-actions').click()
-    await this.page.getByTestId(testId).click()
+  async footerAction(testId: string): Promise<void> {
+    await this.window().locator('.erf-comment-window__foot').getByTestId(testId).click()
   }
 
-  /** Open a message's `…` menu in the window and choose `item` ("Edit" or "Delete…"). */
-  async messageAction(index: number, item: 'Edit' | 'Delete…'): Promise<void> {
+  /** Open a message's `…` menu in the window and choose `item` ("Edit" or "Delete"). */
+  async messageAction(index: number, item: 'Edit' | 'Delete'): Promise<void> {
     await this.window().getByTestId('comment-message-actions').nth(index).click()
-    await this.page.getByRole('menuitem', { name: item }).click()
+    await this.chooseMenuItem(await this.shownMenuItem(item))
   }
 }
 
@@ -338,6 +423,14 @@ export interface ElementBox {
    */
   visibleWidth: number
   visibleHeight: number
+  /**
+   * The innermost frame the element lives in (the page itself when `place.frames` names none): its content's
+   * top-left in the top-level viewport, and its own visible viewport – where Select mode's "…" bubble is kept.
+   */
+  frameLeft?: number
+  frameTop?: number
+  frameVisibleWidth?: number
+  frameVisibleHeight?: number
 }
 
 /**
@@ -398,7 +491,12 @@ export async function elementBox(
       }
       const r = await exec<{ left: number; top: number; width: number; height: number } | null>(scope, rectOf(id, false), capMs, `elementBox: #${id}`)
       if (r === null) return null
+      const inner = frames.length === 0 ? view : await exec<{ w: number; h: number; vw: number; vh: number }>(scope, viewExpr, capMs, 'elementBox: frame viewport')
       return {
+        frameLeft: x,
+        frameTop: y,
+        frameVisibleWidth: inner.vw,
+        frameVisibleHeight: inner.vh,
         left: x + r.left,
         top: y + r.top,
         right: x + r.left + r.width,
@@ -427,6 +525,107 @@ export async function waitForBox(app: ElectronApplication, elementId: string, pl
     })
     .toBe(true)
   return box as unknown as ElementBox
+}
+
+/**
+ * The centre of Select mode's "…" bubble for the element at `box` (owner decisions 2026-12-16), in the top-level
+ * viewport's whole CSS px: the shared rule (`overlayCore/actionBubble`) – outside a corner of the element, top-right
+ * first – inside the visible viewport of the frame the element lives in, as the page's overlay places it
+ * (`pageChoice.ts`).
+ */
+export function bubblePoint(box: ElementBox, pins: readonly { left: number; top: number }[] = []): { x: number; y: number } {
+  const fx = box.frameLeft ?? 0
+  const fy = box.frameTop ?? 0
+  const at = placeActionBubble(
+    { left: box.left - fx, top: box.top - fy, width: box.width, height: box.height },
+    { left: 0, top: 0, width: box.frameVisibleWidth ?? box.visibleWidth, height: box.frameVisibleHeight ?? box.visibleHeight },
+    ACTION_BUBBLE_SIZE_PX,
+    ACTION_BUBBLE_GAP_PX,
+    // The bubble never covers a comment pin (#530 M33): pass the pins drawn near the element (`pinBoxOf`).
+    pins.map((pin) => ({ left: pin.left - fx, top: pin.top - fy, width: PIN_BOX_PX, height: PIN_BOX_PX }))
+  )
+  return { x: Math.round(fx + at.left + ACTION_BUBBLE_SIZE_PX / 2), y: Math.round(fy + at.top + ACTION_BUBBLE_SIZE_PX / 2) }
+}
+
+/**
+ * The centre of the "…" bubble of the words selected in the page (top document only): just after the end of their
+ * last line, by the shared rule, in whole CSS px; `null` with nothing selected.
+ */
+export async function wordsBubblePoint(app: ElectronApplication, target: PreviewTarget = {}): Promise<{ x: number; y: number } | null> {
+  const read = await evalInPreview(
+    app,
+    `(() => {
+      const sel = getSelection()
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return 'none'
+      const root = document.compatMode === 'BackCompat' ? document.body : document.documentElement
+      const visible = (client, inner) => (client > 0 ? Math.min(client, inner) : inner)
+      const vw = visible(root ? root.clientWidth : 0, innerWidth)
+      const vh = visible(root ? root.clientHeight : 0, innerHeight)
+      // The last line that shows: words that run past the view keep their bubble in it (#530).
+      const rects = [...sel.getRangeAt(0).getClientRects()].filter(r => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw)
+      const last = rects[rects.length - 1]
+      if (!last) return 'none'
+      return JSON.stringify({ l: last.left, t: last.top, w: last.width, h: last.height, vw, vh })
+    })()`,
+    target
+  )
+  if (read === null || read === 'none') return null
+  const r = JSON.parse(read) as { l: number; t: number; w: number; h: number; vw: number; vh: number }
+  const at = placeActionBubbleAfter({ left: r.l, top: r.t, width: r.w, height: r.h }, { left: 0, top: 0, width: r.vw, height: r.vh })
+  return { x: Math.round(at.left + ACTION_BUBBLE_SIZE_PX / 2), y: Math.round(at.top + ACTION_BUBBLE_SIZE_PX / 2) }
+}
+
+/**
+ * A trusted click on Select mode's "…" bubble at `point` (top-level CSS px). The page draws the bubble a frame after
+ * what selected it, and hit-tests a press against what it drew: hover, let the page paint two frames, then press.
+ */
+export async function clickBubbleAt(app: ElectronApplication, point: { x: number; y: number }, target: PreviewTarget = {}): Promise<void> {
+  await expectPainted(app, target)
+  expect(await mouseAt(app, point, 'none', target), 'no preview to hover').toBe(true)
+  await expect
+    .poll(() => evalInPreview(app, TWO_FRAMES_EXPR, target), { timeout: PREVIEW_BUDGET_MS, message: 'the page never painted after the hover' })
+    .toBe('painted')
+  expect(await mouseAt(app, point, 'left', target), 'no preview to click').toBe(true)
+}
+
+/**
+ * Wait until the preview's page has drawn two frames: what a key or click just changed in the overlay is on screen,
+ * and the page has handled that input – a sync point before asserting that it opened nothing.
+ */
+export async function expectPainted(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
+  await expect
+    .poll(() => evalInPreview(app, TWO_FRAMES_EXPR, target), { timeout: PREVIEW_BUDGET_MS, message: 'the page never painted' })
+    .toBe('painted')
+}
+
+/**
+ * In Select mode: select `#elementId` with a click – it only selects, its "…" bubble shows (owner decisions
+ * 2026-12-16) – then click the bubble, which opens the Select menu. The caller waits for the menu.
+ */
+export async function openSelectMenu(app: ElectronApplication, elementId: string, place: ElementPlace = {}): Promise<void> {
+  await clickElement(app, elementId, 'left', place)
+  await clickBubbleAt(app, bubblePoint(await waitForBox(app, elementId, place)), place)
+}
+
+/**
+ * In Select mode: select `#elementId` with a click, then press Enter – on the selected element it opens the Select
+ * menu (owner decisions 2026-12-16). The keyboard route needs no drawn "…" bubble: for a page that hides or removes
+ * Erfana's overlay, where there is no bubble to click. The caller waits for the menu.
+ */
+export async function openSelectMenuByKey(app: ElectronApplication, elementId: string, place: ElementPlace = {}): Promise<void> {
+  await clickElement(app, elementId, 'left', place)
+  // The page handles the click that selected before the key arrives.
+  await expectPainted(app, place)
+  expect(await pressInPage(app, 'Enter', [], place), 'no preview to press Enter in').toBe(true)
+}
+
+/** In Select mode, with words selected by a drag: click their "…" bubble (top document), which opens the Selection menu. */
+export async function openWordsMenu(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
+  let point: { x: number; y: number } | null = null
+  await expect
+    .poll(async () => (point = await wordsBubblePoint(app, target)) !== null, { timeout: PREVIEW_BUDGET_MS, message: 'words are selected in the page' })
+    .toBe(true)
+  await clickBubbleAt(app, point!, target)
 }
 
 /** The centre of a box, in whole CSS px. */
@@ -804,6 +1003,43 @@ export async function accentInStill(
     }
     return count
   }, { url: dataUrl, b: box, rgb: [...SELECT_LINE_RGB] })
+}
+
+/**
+ * How many outline-line pixels the live preview view itself shows inside `box` grown by 4 CSS px – what
+ * {@link accentInStill} reads from the still, read from the page when nothing covers it (a menu drawn in the menu
+ * layer above the live page, #530 D14). `null` while the view cannot be captured.
+ */
+export async function accentInView(app: ElectronApplication, box: ElementBox, target: PreviewTarget = {}): Promise<number | null> {
+  return app.evaluate(async ({ webContents }, { b, rgb, urlIncludes }) => {
+    const wc = webContents.getAllWebContents().find((c) => {
+      try {
+        const url = c.getURL()
+        return url.startsWith('erfana-preview://') && (urlIncludes === undefined || url.includes(urlIncludes))
+      } catch {
+        return false
+      }
+    })
+    if (!wc) return null
+    const image = await wc.capturePage().catch(() => null)
+    if (image === null || image.isEmpty()) return null
+    const size = image.getSize()
+    const zoom = b.viewportWidth > 0 ? size.width / b.viewportWidth : 1
+    const left = Math.max(0, Math.floor((b.left - 4) * zoom))
+    const top = Math.max(0, Math.floor((b.top - 4) * zoom))
+    const width = Math.min(size.width - left, Math.ceil((b.width + 8) * zoom))
+    const height = Math.min(size.height - top, Math.ceil((b.height + 8) * zoom))
+    if (width <= 0 || height <= 0) return 0
+    const bitmap = image.crop({ x: left, y: top, width, height }).toBitmap()
+    const near = (a: number, c: number): boolean => Math.abs(a - c) <= 24
+    let count = 0
+    for (let i = 0; i + 3 < bitmap.length; i += 4) {
+      const bgra = near(bitmap[i], rgb[2]) && near(bitmap[i + 1], rgb[1]) && near(bitmap[i + 2], rgb[0])
+      const rgba = near(bitmap[i], rgb[0]) && near(bitmap[i + 1], rgb[1]) && near(bitmap[i + 2], rgb[2])
+      if (bgra || rgba) count += 1
+    }
+    return count
+  }, { b: box, rgb: [...SELECT_LINE_RGB], urlIncludes: target.urlIncludes })
 }
 
 // ---------------------------------------------------------------------------

@@ -37,6 +37,19 @@ export interface WindowFile {
   readonly frame: boolean
 }
 
+/**
+ * What a renderer-drawn preview tells the comment window about its page
+ * (#530 slice 7): the rendered element the window is about – the context box
+ * draws a copy of it – and where focus goes on close when the opener cannot
+ * take it.
+ */
+export interface CommentWindowPage {
+  /** The rendered target of the thread shown (`threadKey`), or of the new comment (`null`); `null` when it is not drawn. */
+  readonly target?: (threadKey: string | null) => HTMLElement | null
+  /** The preview's focusable scroller. */
+  readonly home?: () => HTMLElement | null
+}
+
 /** Where focus goes when the window closes (§10.4 "Focus"). */
 export type WindowOpener = 'page' | 'drawer'
 
@@ -64,7 +77,6 @@ export type CommentWindowRequest =
       readonly draftKey: string
       readonly target: NewCommentTarget
       readonly file: WindowFile
-      readonly point: { readonly x: number; readonly y: number }
       readonly opener: WindowOpener
       /** The target's text and the selected words; absent where the preview cannot offer words (HTML for now). */
       readonly words?: NewCommentWords
@@ -82,6 +94,13 @@ export type CommentWindowRequest =
        * opens with the refusal and Save blocked, before anything is typed.
        */
       readonly refused?: 'generated-region'
+      /** The Select menu's thumbnail of the element (HTML Preview, #530 slice 6 SEC-12): the context box's picture. */
+      readonly thumbnail?: string
+      /**
+       * The element's kind and name as the page words it, `Button “Dark mode”` (a `menu` pick's label): the
+       * context box names it so, as the prompt dialog does (#530 #dialog-new-comment). Page text, drawn as text.
+       */
+      readonly label?: string
     }
   | {
       readonly kind: 'threads'
@@ -89,7 +108,6 @@ export type CommentWindowRequest =
       readonly fileKey: string
       readonly threadKeys: readonly string[]
       readonly blockKeys: readonly string[]
-      readonly point: { readonly x: number; readonly y: number }
       readonly opener: WindowOpener
       /**
        * The generation of the list stored when the window opened: it closes
@@ -97,9 +115,10 @@ export type CommentWindowRequest =
        */
       readonly listAfter: number
       /**
-       * A pin's draft on its element, when main sent one: the thread view's
-       * "New comment" adds a thread there. Absent from a drawer row. A host
-       * that mints drafts on demand sends none: `CommentWindow`'s `newOnThread`.
+       * A pin's draft on its element, when main sent one: a pick that takes
+       * the panel's carried text opens a new comment with it (C-14.1). Absent
+       * from a drawer row. The thread dialog itself offers no "New comment"
+       * (#530: a new comment starts from the Select menu).
        */
       readonly draftToken?: string
       /** Main's element key for that draft (with `draftToken`). */
@@ -114,15 +133,19 @@ export type CommentWindowRequest =
        * first-focus exception).
        */
       readonly outsideMode?: true
+      /** The Select menu's thumbnail of the element, when "Open thread" opened it (HTML Preview): the context box's picture. */
+      readonly thumbnail?: string
     }
 
 /**
  * The draft a pin event carries – its token and element key – if well-formed
- * ones are there (docs/designs/comments/html-preview-comments.md §10.4 "[New comment]").
+ * ones are there (docs/designs/comments/html-preview-comments.md §10.4; since
+ * #530 slice 7 it serves text carried by Pick again, I-23 – the dialog offers
+ * no "New comment").
  *
  * Main's events are not schema-parsed again in the renderer; a malformed
  * token would only be refused at save, after the reader typed a comment, so
- * it is dropped here and "New comment" is simply not offered.
+ * it is dropped here and the request carries no draft.
  *
  * @param draft - A pin's draft event.
  * @returns The token and key, or `undefined`.

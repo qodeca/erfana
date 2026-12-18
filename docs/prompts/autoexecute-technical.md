@@ -10,101 +10,68 @@
 
 ## Terminal Write Pipeline
 
-### Complete Flow Diagram
+### Since #530: one guarded write in main
+
+Every prompt, from every tab, goes through one main-side write, `terminal:sendPrompt`. The renderer renders the template and hands over the text; main checks the target, pastes and presses Enter. The renderer never writes a prompt's Enter, and HTML preview templates submit like every other (`autoExecute: true`).
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    User Interaction                              │
-│  (Right-click in preview → Select template action)               │
+│  A menu action or a dialog's Send (editor, Markdown preview,    │
+│  HTML preview, built-in browser, Mermaid, diagram chat)          │
 └────────────────────────────┬─────────────────────────────────────┘
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│              PreviewContextMenu.tsx                              │
-│  - Build variables (selectedText, filePath, fileRef, etc.)      │
-│  - Call executePromptTemplate(config.id, variables)             │
-└────────────────────────────┬─────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│              utils/panelUtils.ts                                 │
+│  services/prompts/guardedPromptSend.ts → utils/panelUtils.ts     │
 │  - executePromptTemplate: registry lookup, validate, render     │
-│  - openPanelAndSendContent(rendered, autoExecute)               │
-│  - waitForTerminalReady (event-based, 5 s timeout)              │
-│  - Call sendToTerminal(content, autoExecute)                    │
+│  - the target: the most recently focused terminal               │
+│  - the outcome mapped to the send words (sendWords.ts)           │
 └────────────────────────────┬─────────────────────────────────────┘
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│         stores/useTerminalStore.ts                               │
-│  - sendToTerminal(text, autoExecute)                            │
-│  - Multi-line text: wrap in bracketed paste, \n → \r            │
-│  - AWAIT terminalOps.write(terminalId, text)  (injected)        │
-│  - If autoExecute: wait until output goes quiet (min 200ms)     │
-│  - If autoExecute: AWAIT terminalOps.write(id, '\r')            │
+│  stores/useTerminalStore.ts – sendToTerminalId                   │
+│  - terminalOps.sendPrompt({ terminalId, text, submit })         │
+└────────────────────────────┬─────────────────────────────────────┘
+                             │  terminal:sendPrompt (sender-gated, owner-checked)
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  main/services/terminal/promptSend.ts – PromptSender             │
+│  1. read the foreground; promptGuard: refuse a bare shell or    │
+│     no terminal with nothing written                            │
+│  2. strip control characters; write ONE bracketed paste         │
+│  3. wait until the paste is taken (shared/terminal/inputSettle) │
+│  4. read the foreground again; same program → write '\r'        │
+│     else, or a failed Enter write → pastedEnterFailed           │
 └────────────────────────────┬─────────────────────────────────────┘
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                  preload/terminalBridge.ts                      │
-│  - window.api.terminal.write(terminalId, data)                  │
-│  - ipcRenderer.invoke(TERMINAL_CHANNELS.write, ...)             │
-│  - Returns: Promise<{success: boolean, error?: string}>         │
-└────────────────────────────┬─────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│            main/ipc/terminal-handlers.ts                         │
-│  - registerHandle(TERMINAL_CHANNELS.write, (event, p) => {      │
-│  -   const success = terminalService.write(id, data)            │
-│  -   return {success}                                           │
-│  - })                                                           │
-└────────────────────────────┬─────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│          main/services/TerminalService.ts                        │
-│  - write(terminalId, data): boolean                             │
-│  - ptyProcess.write(data)  ← node-pty synchronous API          │
-│  - Returns immediately (fire-and-forget)                        │
-└────────────────────────────┬─────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                      PTY Process                                 │
-│  - Data written to pseudo-terminal                              │
-│  - Shell receives and displays text                             │
-│  - (If autoExecute) Enter key executes command                  │
+│  main/services/TerminalService.ts → node-pty (fire-and-forget)  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The answer is `{ outcome, process }`, `outcome` one of `sent`, `pastedEnterFailed`, `refusedShell`, `noTerminal`, `failed`. Text that reached the terminal is never reported as "not sent".
+
 ### Layer Responsibilities
 
-**Context Menu** (`PreviewContextMenu.tsx`)
-- Triggers template execution
-- Builds the variables and passes the template id to `executePromptTemplate`
+**Callers** (`EditorContextMenu.tsx`, `PreviewContextMenu.tsx`, the HTML preview's Select menu, `BrowserPanel/browserSend.ts`, `MermaidToolbar.tsx`, `MermaidDiagram.tsx`, `ChatBubble.tsx`, `useImport.ts`)
+- Build the variables and send through `executePromptTemplate` – directly, or through `guardedPromptSend`, which adds the send words and the polite announcement – or, in the browser, through the capture transport
 
 **Panel Utils** (`utils/panelUtils.ts`)
 - Looks up the template in `PROMPT_REGISTRY`, validates the variables and renders it (adding the apply-to-document footer for mutation prompts)
-- Ensures terminal panel is visible
+- Shows the terminal panel without taking focus
 - Waits for an active terminal with `waitForTerminalReady` – event-based through the terminal manager's `waitForReady` when available, otherwise polling every 50 ms – and fails with a toast after 5 s
-- Delegates to terminal store
 
 **Terminal Store** (`stores/useTerminalStore.ts`)
-- **CRITICAL LAYER**: Handles write coordination and timing
-- Receives its terminal operations by injection (`createTerminalStore(terminalOps)`; the default store passes `terminalGateway`, which forwards to `window.api.terminal`)
-- Wraps multi-line text in bracketed paste mode (`\x1b[200~` … `\x1b[201~`, line endings converted to `\r`) so the receiving CLI treats it as one paste
-- Awaits both text write and Enter key write for error handling
-- Waits between text and Enter until the paste has been taken (`stores/terminalInputSettle.ts`, #449)
-- Simple, reliable fire-and-forget approach
+- `sendToTerminalId` forwards a prompt to `terminal:sendPrompt` and marks the terminal as having user input when the text reached it
+- `sendToTerminal(text, false)` – a plain write with no Enter, for non-prompt text – still writes from the renderer: it wraps multi-line text in bracketed paste mode (`\x1b[200~` … `\x1b[201~`, line endings converted to `\r`), queued per terminal. The store receives its terminal operations by injection (`createTerminalStore(terminalOps)`; the default store passes `terminalGateway`, which forwards to `window.api.terminal`)
 
-**Preload Bridge** (`preload/terminalBridge.ts`, exposed through `preload/index.ts`)
-- Exposes async API to renderer
-- Type-safe IPC invocation
-
-**IPC Handlers** (`main/ipc/terminal-handlers.ts`)
-- Converts IPC calls to service calls
-- Returns success/error responses
+**Prompt guard and sender** (`main/services/terminal/promptGuard.ts`, `promptSend.ts`)
+- The one guard rule: only a bare shell or no terminal refuses. A wrapper (tmux, screen, ssh, sudo) or an unknown foreground is sent to – an owner-accepted risk ([security](../security.md))
+- Reads the foreground before the paste and again before Enter, so the check and the write cannot come from two different reads
+- Sends to one terminal run one at a time: a second paste waits for the first one's Enter (#449)
+- Logs every refusal as one line – kind, process name, start-up window, platform – never the prompt
 
 **Terminal Service** (`main/services/TerminalService.ts`)
 - Manages PTY instances
@@ -162,7 +129,7 @@ Write Call → Socket Buffer → PTY Buffer → Shell Input → Terminal Render 
 
 A fixed delay was not sufficient for long prompts. The program in the terminal reads a paste in pieces – on Windows ConPTY hands it over about 1 KiB per read, and far slower on a loaded machine (a 9.5 KB paste took about 700 ms on an idle host; on a busy one, seconds per piece). An Enter written 200 ms after the text sits in the input queue behind the rest of the paste and reaches the program **in the same read as the paste's last piece**. A prompt box takes a carriage return that shares a read with pasted text for a line break in that text, so the prompt was pasted and never sent.
 
-`waitForInputToSettle` (`stores/terminalInputSettle.ts`) waits the way a person does – until the paste has appeared. `TerminalPanel` records the time of every output batch (`useTerminalStore.noteOutput`, a plain map, not store state), and Enter goes once that output has been quiet for twice the longest pause seen while the paste was arriving (at least 400 ms), never sooner than 200 ms after the text:
+`waitForInputToSettle` (`src/shared/terminal/inputSettle.ts`, run in main by `PromptSender` since #530) waits the way a person does – until the paste has appeared. Main reads the time of the terminal's last output batch (`lastOutputAt`), and Enter goes once that output has been quiet for twice the longest pause seen while the paste was arriving (at least 400 ms), never sooner than 200 ms after the text:
 
 | Case | Enter goes |
 |------|-----------|
@@ -171,7 +138,7 @@ A fixed delay was not sufficient for long prompts. The program in the terminal r
 | Output that never pauses longer than 400 ms (a spinner) | after 8 s |
 | Long pauses that never end (a very slow paste) | after 60 s at most |
 
-Sends to one terminal run one at a time (`sendQueueById` in `useTerminalStore`) – separate from `prompts/executionQueue.ts`, which orders template runs; `sendQueueById` orders every `sendToTerminal` call to one terminal, whatever its source: a second prompt command fired while the first one's Enter is still waiting is pasted only after that Enter. Without the queue its paste landed in the prompt box first, so the first Enter submitted both prompts as one and the second Enter an empty one – rare with a fixed 200 ms, likely once Enter can wait seconds.
+Sends to one terminal run one at a time (`PromptSender`'s per-terminal queue in main since #530; `sendQueueById` in `useTerminalStore` still orders the renderer's plain writes) – separate from `prompts/executionQueue.ts`, which orders template runs: a second prompt command fired while the first one's Enter is still waiting is pasted only after that Enter. Without the queue its paste landed in the prompt box first, so the first Enter submitted both prompts as one and the second Enter an empty one – rare with a fixed 200 ms, likely once Enter can wait seconds.
 
 The e2e test `e2e/prompt-submit.e2e.ts` runs a stand-in agent (`e2e/fixtures/pasteSubmitAgent.cjs`) in the real terminal. The agent reads its input in ~1 KiB pieces with short pauses, as ConPTY delivers it, so the test fails with the old fixed delay on every platform, not only on Windows.
 

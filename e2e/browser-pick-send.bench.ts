@@ -254,7 +254,7 @@ async function runSends(
       return [from, Number(process.hrtime.bigint() / 1000n)]
     }, tabId)
     await expect(send.pick.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    await send.pick.action('Explain').click()
+    await send.pick.chooseAction('Explain')
     const receivedAt = await agent.waitForSubmitted()
     const events = await trace.stop()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a test-only record on main's globalThis

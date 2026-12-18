@@ -75,12 +75,15 @@ function resolveTokenValue(css: string, name: string): string {
  * `--color-accent-primary` as `#rrggbb` (the screenshot outline), and the
  * Select mode outline (issue #507; ADR 0007 decision 6) –
  * `__ERFANA_OUTLINE_LINE__` = `--color-brand-violet-active` as `#rrggbb` and
- * `__ERFANA_OUTLINE_FILL__` = `--color-brand-violet-muted` as `#aarrggbb`.
+ * `__ERFANA_OUTLINE_FILL__` = `--color-brand-violet-muted` as `#aarrggbb` –
+ * and the ink of Select mode's "…" bubble, `__ERFANA_BUBBLE_INK__` =
+ * `--color-brand-black` as `#rrggbb`.
  */
 export function mainDesignTokenDefines(css: string = readFileSync(DESIGN_TOKENS_CSS, 'utf-8')): Record<string, string> {
   return {
     __ERFANA_ACCENT_PRIMARY__: JSON.stringify(resolveTokenHex(css, '--color-accent-primary')),
     __ERFANA_OUTLINE_LINE__: JSON.stringify(resolveTokenHex(css, '--color-brand-violet-active')),
-    __ERFANA_OUTLINE_FILL__: JSON.stringify(resolveTokenArgb(css, '--color-brand-violet-muted'))
+    __ERFANA_OUTLINE_FILL__: JSON.stringify(resolveTokenArgb(css, '--color-brand-violet-muted')),
+    __ERFANA_BUBBLE_INK__: JSON.stringify(resolveTokenHex(css, '--color-brand-black'))
   }
 }

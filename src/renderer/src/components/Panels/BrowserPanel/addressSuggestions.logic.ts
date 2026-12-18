@@ -27,7 +27,9 @@ export type SuggestionOption =
  * @param typed - The field's text
  * @param matches - Main's history rows for it, most recent first
  * @returns At most {@link SUGGESTION_ROWS} history rows, the typed address
- *   itself left out, then the search row when the text would be searched
+ *   itself left out, then the search row when the text would be searched;
+ *   for empty text, the most recent addresses alone (the field was focused or
+ *   cleared – UAT: the empty field lists recent history)
  *
  * @example
  * ```ts
@@ -36,7 +38,7 @@ export type SuggestionOption =
  */
 export function suggestionOptions(typed: string, matches: readonly string[]): SuggestionOption[] {
   const text = typed.trim()
-  if (text === '') return []
+  if (text === '') return matches.slice(0, SUGGESTION_ROWS).map(url => ({ kind: 'history', url }))
   const rows: SuggestionOption[] = matches
     .filter(url => url !== text)
     .slice(0, SUGGESTION_ROWS)

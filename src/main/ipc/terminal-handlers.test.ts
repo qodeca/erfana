@@ -26,6 +26,9 @@ vi.mock('./registry', () => ({
   }
 }))
 
+// `terminal:sendPrompt`'s own sender gate has its tests in terminal-handlers.sendPrompt.test.ts.
+vi.mock('./senderValidation', () => ({ isTrustedSender: () => true }))
+
 const windowsById = new Map<number, { isDestroyed: () => boolean; send: Mock }>()
 vi.mock('electron', () => ({
   webContents: { fromId: (id: number) => windowsById.get(id) ?? null }
@@ -115,6 +118,7 @@ describe('terminal-handlers', () => {
         'terminal:isAvailable',
         'terminal:create',
         'terminal:write',
+        'terminal:sendPrompt',
         'terminal:kill',
         'terminal:getInfo',
         'terminal:getActivity',

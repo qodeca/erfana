@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { ContextMenu, ContextMenuItem } from './ContextMenu'
-import { COPY_SELECTION_LABEL, clipboardIcon, clipboardShortcut } from './clipboardMenuItems'
+import { joinSelectMenu, promptMenuItems } from '../Comments/overlay/selectMenuItems'
+import { BlockPicture } from '../Comments/overlay/blockPicture'
 import { useDialog } from '../Dialog'
-import { sendPreviewPrompt } from './previewPromptSend'
+import { fileLines, promptDialogWords, selectionName } from '../Dialog/dialogWords'
+import type { PromptDialogConfig } from '../Dialog/types'
+import { sendTextPromptFromDialog, sendTextPrompt, type DialogSendAnswer } from '../../services/prompts/guardedPromptSend'
+import { promptDraftKey } from '../../stores/usePromptDraftStore'
+import { getFilePanelId } from '../../utils/openFileInPanel'
+import { getBasename } from '../../utils/fileUtils'
+import type { SendPromptOutcome } from '../../../../shared/ipc/terminal-schema'
 import { PROMPT_REGISTRY, getPromptsForArea } from '../../prompts/registry'
 import { formatLineRange } from '../../prompts/helpers'
-import { renderIcon } from '../../utils/iconRegistry'
 import { TEXT_INPUT_LIMITS } from '../../../../shared/constants'
 import { TEST_IDS } from '../../constants/testids'
 import type { PromptVariables, PromptConfig } from '../../prompts/types'
@@ -14,8 +20,8 @@ import type { PromptDialogResult } from '../Dialog/PromptDialog'
 import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { scheduleScrollIfNeeded } from '../../utils/promptScrollScheduler.logic'
 import { logger } from '../../utils/logger'
-import { textClipboard } from '../../services/textClipboard'
 import { fileGateway } from '../../services/fileGateway'
+import { headingTrailOf } from './previewHeadingTrail'
 
 /**
  * Maps prompt IDs to their corresponding test IDs.
@@ -37,22 +43,25 @@ interface PreviewContextMenuProps {
   startLine?: number
   endLine?: number
   onClose: () => void
-  /** Items above the prompt items – the comment item of the menu matrix (spec 024 M-11, M-15, M-18). */
+  /** Items above the prompt items – Open thread and Add comment (`selectMenuItems.ts`). */
   leadingItems?: ContextMenuItem[]
-  /** No "Copy selection": the menu is about a block, not a selection (M-11). */
-  hideCopy?: boolean
-  /** The menu's accessible name (the kind noun when it is about a block). */
+  /** The menu's accessible name: what the menu is about (the kind noun, or "Selection"); there is no header (#530). */
   ariaLabel?: string
-  /**
-   * A first line that is not an item, naming what the menu is about (the
-   * Select mode target, issue #509); passed through to {@link ContextMenu}.
-   */
-  header?: string
   /**
    * Says a sentence in the tab's polite region: after a send, "Sent {action}
    * to {terminal}" (plan D33). Nothing is said without it.
    */
   onAnnounce?: (text: string) => void
+  /** The rendered block the menu is about: the prompt dialog's context box shows a clone of it (#530). */
+  targetElement?: HTMLElement | null
+  /** What the block is ("Paragraph", "Heading"): the context box's name. */
+  targetName?: string
+  /**
+   * The words the user selected in the block, when they did – `selectedText`
+   * falls back to the block's text. The prompts name them inside their
+   * untrusted block (owner decision D6).
+   */
+  selection?: string
 }
 
 /** When a send finished, for the scroll-to-bottom wait (issue #52); kept out of the component body (react-hooks/purity). */
@@ -97,135 +106,55 @@ export function PreviewContextMenu({
   endLine,
   onClose,
   leadingItems = [],
-  hideCopy = false,
   ariaLabel,
-  header,
-  onAnnounce = SAY_NOTHING
+  onAnnounce = SAY_NOTHING,
+  targetElement = null,
+  targetName,
+  selection
 }: PreviewContextMenuProps) {
-  // New unified dialog system
-  const { showPrompt, showConfirm } = useDialog()
+  const { showPrompt } = useDialog()
 
   // Terminal portal context for scroll scheduling (issue #52)
   const terminalPortal = useTerminalPortalOptional()
 
-  const handleAction = async (promptId: string) => {
-    // Get prompt configuration
-    const config = PROMPT_REGISTRY[promptId]
-
-    if (!config) {
-      logger.error(`Prompt not found: ${promptId}`)
-      return
-    }
-
-    // Check if prompt requires user input
-    if (config.requiresInput) {
-      // Read source text from file (not rendered preview text)
-      let sourceText = selectedText
-      if (startLine !== undefined && endLine !== undefined) {
-        const readSource = await readSourceLines(filePath, startLine, endLine)
-        if (readSource !== null) {
-          sourceText = readSource
-        }
-      }
-
-      // Close context menu first
-      onClose()
-
-      // Show prompt dialog using new unified system
-      // Pass dropdown configuration if present
-      const dialogResult = await showPrompt({
-        title: config.inputLabel || 'What would you like to do?',
-        message: '',
-        selectedText: sourceText,
-        inputLabel: 'Your input:',
-        inputPlaceholder: config.inputPlaceholder || 'Enter your instructions or question here...',
-        minLength: TEXT_INPUT_LIMITS.MIN_LENGTH,
-        maxLength: TEXT_INPUT_LIMITS.MAX_LENGTH,
-        // Dropdown configuration from prompt config
-        dropdownOptions: config.dropdownOptions,
-        dropdownLabel: config.dropdownLabel,
-        defaultDropdownValue: config.defaultDropdownValue,
-        textareaOptional: config.textareaOptional
-      })
-
-      // If user canceled or provided empty input, return early
-      if (!dialogResult || dialogResult.trim() === '') return
-
-      // Parse the result based on whether dropdown was present
-      let userInput: string | undefined
-      let diagramType: string | undefined
-
-      if (config.dropdownOptions && config.dropdownOptions.length > 0) {
-        // Dialog returns JSON when dropdown is present
-        try {
-          const parsed = JSON.parse(dialogResult) as PromptDialogResult
-          userInput = parsed.text || undefined
-          diagramType = parsed.dropdown
-        } catch (error) {
-          // Fail fast on malformed JSON - don't execute with corrupted data
-          logger.error(
-            'Failed to parse dropdown result as JSON - aborting prompt execution',
-            error instanceof Error ? error : undefined
-          )
-          return
-        }
-      } else {
-        // No dropdown: plain text result
-        userInput = dialogResult
-      }
-
-      // Execute prompt with user input and optional diagram type
-      try {
-        await executePrompt(config, userInput, diagramType)
-      } catch (error) {
-        logger.error(`❌ Failed to execute prompt:`, error instanceof Error ? error : undefined)
-      }
-
-      return
-    }
-
-    // Execute immediately for non-input prompts
-    await executePrompt(config, undefined, undefined)
+  /** The source lines when there is a range (not the rendered text), else the selected text. */
+  const sourceText = async (): Promise<string> => {
+    if (startLine === undefined || endLine === undefined) return selectedText
+    return (await readSourceLines(filePath, startLine, endLine)) ?? selectedText
   }
 
-  const executePrompt = async (config: PromptConfig, userInput?: string, diagramType?: string) => {
-    // Try to read source lines from file, fall back to selectedText if unavailable
-    let textToUse = selectedText
-    if (startLine !== undefined && endLine !== undefined) {
-      const sourceText = await readSourceLines(filePath, startLine, endLine)
-      if (sourceText !== null) {
-        textToUse = sourceText
-      }
-    }
-
-    // Prepare variables for template rendering
+  /** The template's variables for one send. */
+  const variablesFor = async (userInput?: string, diagramType?: string): Promise<PromptVariables> => {
     const lineRange = formatLineRange(startLine, endLine) || undefined
-
     const fileRef =
       startLine !== undefined && endLine !== undefined
         ? startLine === endLine
           ? `@${filePath}:${startLine}`
           : `@${filePath}:${startLine}-${endLine}`
         : undefined
-
-    const variables: PromptVariables = {
-      selectedText: textToUse,
+    // Where the block is and what it is, for the prompt's untrusted block (D6); read at send time.
+    const trail = targetElement === null ? null : headingTrailOf(targetElement)
+    return {
+      selectedText: await sourceText(),
       filePath,
       fullDocument,
       startLine,
       endLine,
       lineRange,
       fileRef,
-      userInput, // Add user input if provided
-      diagramType // Add diagram type from dropdown if provided
+      userInput,
+      diagramType,
+      elementTag: targetElement?.tagName.toLowerCase(),
+      elementName: targetName,
+      selectionText: selection?.trim() ? selection : undefined,
+      headingTrail: trail?.trail,
+      headingAnchor: trail?.anchor
     }
+  }
 
-    // #509 D33: the browser's send – the most recently focused terminal, one bracketed paste with control
-    // characters stripped, no panel switch before it; no terminal is an error toast, and nothing is written.
-    const outcome = await sendPreviewPrompt({ promptId: config.id, variables, confirm: showConfirm, announce: onAnnounce })
-
-    // Schedule scroll-to-bottom after prompt execution (issue #52)
-    if (outcome === 'sent' && terminalPortal?.lastUserScrollTsRef) {
+  /** After a send that reached the terminal: scroll it to the bottom unless the user scrolled (issue #52). */
+  const afterSend = (outcome: SendPromptOutcome): void => {
+    if ((outcome === 'sent' || outcome === 'pastedEnterFailed') && terminalPortal?.lastUserScrollTsRef) {
       scheduleScrollIfNeeded({
         completionTs: sentAt(),
         terminalPortal: {
@@ -236,7 +165,78 @@ export function PreviewContextMenu({
         delayMs: 1000
       })
     }
+  }
 
+  /** The dialog's send: the instruction (and the diagram type) to the terminal; a refusal stays in the dialog. */
+  const sendFromDialog = (config: PromptConfig) => async (value: string): Promise<DialogSendAnswer> => {
+    let userInput: string | undefined = value
+    let diagramType: string | undefined
+    if (config.dropdownOptions && config.dropdownOptions.length > 0) {
+      // The dialog answers JSON when a dropdown is present; fail fast on anything else.
+      try {
+        const parsed = JSON.parse(value) as PromptDialogResult
+        userInput = parsed.text || undefined
+        diagramType = parsed.dropdown
+      } catch (error) {
+        logger.error('Failed to parse dropdown result as JSON - aborting prompt execution', error instanceof Error ? error : undefined)
+        return null
+      }
+    }
+    const { outcome, answer } = await sendTextPromptFromDialog({
+      promptId: config.id,
+      variables: await variablesFor(userInput, diagramType),
+      announce: onAnnounce
+    })
+    afterSend(outcome)
+    return answer
+  }
+
+  /** The dialog of a prompt that needs words: the action's title and icon, the block, the draft. */
+  const dialogConfig = (config: PromptConfig): Omit<PromptDialogConfig, 'id'> => {
+    const words = promptDialogWords(config)
+    const optional = config.textareaOptional === true
+    return {
+      title: words.title,
+      icon: words.icon,
+      message: '',
+      inputLabel: words.fieldLabel,
+      inputPlaceholder: config.inputPlaceholder ?? '',
+      minLength: 1,
+      maxLength: TEXT_INPUT_LIMITS.MAX_LENGTH,
+      submitLabel: words.submitLabel,
+      hint: words.hint,
+      ...(optional ? {} : { emptyError: words.emptyError }),
+      dropdownOptions: config.dropdownOptions,
+      dropdownLabel: config.dropdownLabel,
+      defaultDropdownValue: config.defaultDropdownValue,
+      textareaOptional: config.textareaOptional,
+      context: {
+        picture: targetElement === null ? null : { kind: 'node', node: <BlockPicture source={targetElement} /> },
+        name: targetName ?? selectionName(selectedText),
+        place: fileLines(getBasename(filePath), startLine, endLine),
+        sendsToTerminal: true
+      },
+      draftKey: promptDraftKey(getFilePanelId(filePath), `${startLine ?? ''}-${endLine ?? ''}`, config.id),
+      send: sendFromDialog(config)
+    }
+  }
+
+  const handleAction = async (promptId: string) => {
+    const config = PROMPT_REGISTRY[promptId]
+    if (!config) {
+      logger.error(`Prompt not found: ${promptId}`)
+      return
+    }
+    if (config.requiresInput) {
+      // The menu closes first; the dialog sends itself, so its answer needs no handling here.
+      onClose()
+      await showPrompt(dialogConfig(config))
+      return
+    }
+    // #530 slice 4: the most recently focused terminal; main guards, pastes and presses Enter, no panel
+    // switch before it; a bare shell or no terminal is an error toast (T1, T2), and nothing is written.
+    const { outcome } = await sendTextPrompt({ promptId: config.id, variables: await variablesFor(), announce: onAnnounce })
+    afterSend(outcome)
     onClose()
   }
 
@@ -247,39 +247,21 @@ export function PreviewContextMenu({
   const hasText = selectedText.trim().length > 0
   const hasLines = startLine !== undefined && endLine !== undefined
 
-  const handleCopySelection = () => {
-    // Transport errors (incl. logging) are owned by the textClipboard service
-    // (issue #203). Result intentionally ignored — copy has nothing to roll back.
-    void textClipboard.writeText(selectedText)
-    onClose()
-  }
-
-  // Build context menu items from prompt registry
-  // Filter to only show prompts for markdown-preview context-menu area
-  const items: ContextMenuItem[] = [
-    ...leadingItems,
-    ...(leadingItems.length > 0 ? [{ separator: true } as ContextMenuItem] : []),
-    ...getPromptsForArea('markdown-preview', 'context-menu').map((prompt) => ({
-      label: prompt.label,
-      icon: renderIcon(prompt.icon),
-      action: () => handleAction(prompt.id),
-      disabled: !hasText && !hasLines,
-      testId: PROMPT_TEST_ID_MAP[prompt.id]
-    })),
-    ...(hideCopy
-      ? []
-      : [
-          { separator: true } as ContextMenuItem,
-          {
-            label: COPY_SELECTION_LABEL,
-            shortcut: clipboardShortcut('copy'),
-            icon: clipboardIcon('copy'),
-            action: handleCopySelection,
-            disabled: !hasText,
-            testId: TEST_IDS.CONTEXT_MENU_ITEM_COPY
-          }
-        ])
-  ]
+  // The Select menu (#530 § The shared Select menu): the comment items, a separator, then the
+  // markdown-preview prompts in template order – Explain, Ask, Change, Prompt, then Visualize. No Copy:
+  // outside Select mode the preview's basic menu has it.
+  const items: ContextMenuItem[] = joinSelectMenu(
+    leadingItems,
+    promptMenuItems(
+      getPromptsForArea('markdown-preview', 'context-menu').map((prompt) => ({
+        label: prompt.label,
+        iconName: prompt.icon,
+        action: () => handleAction(prompt.id),
+        disabled: !hasText && !hasLines,
+        testId: PROMPT_TEST_ID_MAP[prompt.id]
+      }))
+    )
+  )
 
   return (
     <ContextMenu
@@ -289,7 +271,6 @@ export function PreviewContextMenu({
       onClose={onClose}
       containerTestId={TEST_IDS.CONTEXT_MENU_PREVIEW}
       ariaLabel={ariaLabel}
-      header={header}
     />
   )
 }

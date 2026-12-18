@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 // The default dependencies load the browser hook, which imports Electron; these tests pass their own.
 vi.mock('./browserHook', () => ({ createBrowserTestHook: vi.fn() }))
 vi.mock('../services/browser/browserAppSetup', () => ({ getBrowserRuntime: vi.fn() }))
+vi.mock('./menuLayerHook', () => ({ createMenuLayerTestHook: vi.fn(() => ({})) }))
 import { realClock, type Clock } from '../../shared/clock'
 import { installClockTestHook, type ClockTestHook } from './clockHook'
 import type { BrowserTestHook } from './browserHook'
@@ -75,10 +76,11 @@ describe('test hooks', () => {
       createPick: () => probe('pick'),
       createDevice: () => probe('device'),
       createFreshness: () => probe('freshness'),
-      createTrash: () => probe('trash')
+      createTrash: () => probe('trash'),
+      createMenuLayer: () => probe('menuLayer')
     })
     const groups = Object.keys(hooks).filter(key => key !== 'sentinel')
-    expect(groups).toHaveLength(10)
+    expect(groups).toHaveLength(11)
 
     const pings = groups.map(group =>
       (hooks as unknown as Record<string, { ping(): Promise<unknown> }>)[group]!.ping()

@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The one Comment button rule and the menu's subject, against both previews
- * (plan step 9; I-10, I-12, I-22; comments-v2 C-16; differences table D-51,
+ * Selected words and the menu's subject, against both previews (plan step 9;
+ * I-12, I-22; #530 "Click and selection", UAT 8, 10; differences table D-51,
  * D-52). A file of its own beside `overlay.suite.ts`, as `pickerKeys.suite.ts`
  * is, because of the 500-line ratchet.
  *
- * The rule itself is `overlayCore/selectionRules`; this suite proves each host
- * follows it, in and out of comment mode (D-10). What only the HTML Preview
- * needs outside the mode, because a page owns its controls, is in
- * `previewPageComments/outsideMode.test.ts`. Line boxes are the suite's: jsdom
+ * There is no Comment chip any more, in or out of Select mode: the Select menu
+ * is the one way to comment on words. In Select mode a drag selects and opens
+ * nothing; a click on the selected words changes nothing, and the "…" bubble
+ * opens the menu about them; a click off them lets go of them and opens
+ * nothing; a right-click does nothing; Enter acts on the words while they
+ * show, and with them out of view selects the outlined target first, so the
+ * second Enter opens (owner decisions 2026-12-16). The click rule itself is `overlayCore/gesture` `selectModeClick`;
+ * this suite proves each host follows it. Line boxes are the suite's: jsdom
  * has no layout.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -18,13 +22,8 @@ import { OVERLAY_FIXTURE, type OverlayTargetBox, type SelectionDriver } from './
 const { left, top, width, height } = OVERLAY_FIXTURE.second.box
 /** The selection's one line, over the centre of `second`, where the driver's right-click lands. */
 const LINE: OverlayTargetBox = { left, top, width, height }
-/** The same line, scrolled up by this. */
-const SCROLLED_BY = 60
-const SCROLLED: OverlayTargetBox = { ...LINE, top: LINE.top - SCROLLED_BY }
 /** The line far below any view. */
 const OUT_OF_VIEW: OverlayTargetBox = { ...LINE, top: 50_000 }
-/** A line this near the top takes the button below it, in both previews. */
-const NEAR_TOP: OverlayTargetBox = { ...LINE, top: 40 }
 
 /**
  * Run the suite against one host.
@@ -33,7 +32,7 @@ const NEAR_TOP: OverlayTargetBox = { ...LINE, top: 40 }
  * @param makeDriver - A fresh driver on a laid-out fixture, comment mode off.
  */
 export function runSelectionSuite(name: string, makeDriver: () => SelectionDriver | Promise<SelectionDriver>): void {
-  describe(`the Comment button and the menu's subject – ${name}`, () => {
+  describe(`selected words and the menu's subject – ${name}`, () => {
     let d: SelectionDriver
 
     beforeEach(async () => {
@@ -44,99 +43,109 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
       await d.dispose()
     })
 
-    describe('the Comment button (C-16)', () => {
+    /** No menu or window opened. */
+    const nothingOpened = (): void => {
+      expect(['menu', 'window']).not.toContain(d.openLayer())
+    }
+    /** Enter selects the outlined target and asks for nothing; Enter again opens it (owner decision 7). */
+    const enterTwice = (): void => {
+      const before = d.picks().length
+      d.pressEnter()
+      expect(d.picks()).toHaveLength(before)
+      d.pressEnter()
+    }
+
+    describe('Select mode: click and selection (#530)', () => {
       beforeEach(() => {
         d.modeOn()
       })
 
-      it(`I-10 (${name}) SEL-01 it waits about 150 ms after a mouse selection, then shows`, async () => {
+      it(`#530 UAT 8 (${name}) SEL-01 a drag selects words and opens nothing; no Comment chip is drawn, even after the old wait`, async () => {
         d.dragSelect('second', LINE)
-        expect(d.commentButton()).toBeNull()
-        await d.waitForButton()
-        expect(d.commentButton()).not.toBeNull()
+        await d.waitPastChipDelay()
+        expect(d.selectedText()).not.toBe('')
+        expect(d.selectionChipShown()).toBe(false)
+        nothingOpened()
       })
 
-      it(`I-10 (${name}) SEL-02 it follows the selection on a scroll`, async () => {
+      it(`#530 (${name}) SEL-02 Enter after the drag opens the menu about the words`, async () => {
         d.dragSelect('second', LINE)
-        await d.waitForButton()
-        const before = d.commentButton()?.top ?? 0
-        d.scrollSelection(SCROLLED)
-        expect(d.commentButton()?.top).toBe(before - SCROLLED_BY)
+        d.pressEnter()
+        expect(await d.lastPickHadWords()).toBe(true)
       })
 
-      it(`I-12 (${name}) SEL-03 it goes while the selection is out of view, and comes back with it`, async () => {
+      it(`#530 (${name}) SEL-03 a click on the selected words keeps them and opens nothing; their bubble opens the menu about them`, async () => {
         d.dragSelect('second', LINE)
-        await d.waitForButton()
+        d.click('second')
+        nothingOpened()
+        expect(d.selectedText()).not.toBe('')
+        d.activateBubble()
+        expect(await d.menuAboutWords()).toBe(true)
+      })
+
+      it(`#530 (${name}) SEL-04 a click off the selected words lets go of them and opens nothing; Enter is then not about them`, async () => {
+        d.dragSelect('second', LINE)
+        d.click('long')
+        nothingOpened()
+        d.pressEnter()
+        expect(await d.lastPickHadWords()).toBe(false)
+      })
+
+      it(`I-12 (${name}) SEL-05 words scrolled out of view are ignored: Enter is not about them`, async () => {
+        d.dragSelect('second', LINE)
         d.scrollSelection(OUT_OF_VIEW)
-        expect(d.commentButton()).toBeNull()
-        d.scrollSelection(LINE)
-        expect(d.commentButton()).not.toBeNull()
-      })
-
-      it(`I-10 (${name}) SEL-04 it goes when a script clears the selection, with no press or scroll`, async () => {
-        d.dragSelect('second', LINE)
-        await d.waitForButton()
-        await d.clearSelectionByScript()
-        expect(d.commentButton()).toBeNull()
-      })
-
-      it(`I-10 (${name}) SEL-05 a line near the top takes the button below it`, async () => {
-        d.dragSelect('second', NEAR_TOP)
-        await d.waitForButton()
-        expect(d.commentButton()?.below).toBe(true)
+        enterTwice()
+        expect(await d.lastPickHadWords()).toBe(false)
       })
     })
 
-    describe('outside comment mode (D-10)', () => {
-      it(`D-10 (${name}) SEL-12 a mouse selection shows the button after its wait`, async () => {
+    describe('outside Select mode (#530 UAT 10)', () => {
+      it(`#530 UAT 10 (${name}) SEL-12 a mouse selection draws no Comment chip, even after the old wait`, async () => {
         d.dragSelect('second', LINE)
-        expect(d.commentButton()).toBeNull()
-        await d.waitForButton()
-        expect(d.commentButton()).not.toBeNull()
-      })
-
-      it(`D-10 (${name}) SEL-13 it goes when a script clears the selection`, async () => {
-        d.dragSelect('second', LINE)
-        await d.waitForButton()
-        await d.clearSelectionByScript()
-        expect(d.commentButton()).toBeNull()
-      })
-
-      it(`D-10 (${name}) SEL-14 a line near the top takes the button below it`, async () => {
-        d.dragSelect('second', NEAR_TOP)
-        await d.waitForButton()
-        expect(d.commentButton()?.below).toBe(true)
+        await d.waitPastChipDelay()
+        expect(d.selectionChipShown()).toBe(false)
+        nothingOpened()
       })
     })
 
-    describe('turning the mode on with words selected (C-16, A-12)', () => {
-      it(`C-16 (${name}) SEL-06 words in view: the button shows at once`, () => {
+    describe('turning the mode on with words selected (A-12)', () => {
+      it(`#530 (${name}) SEL-06 words in view: the mode comes on around them, with no chip; Enter is about them`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
-        expect(d.commentButton()).not.toBeNull()
+        expect(d.selectionChipShown()).toBe(false)
+        d.pressEnter()
+        expect(await d.lastPickHadWords()).toBe(true)
       })
 
-      it(`I-12 (${name}) SEL-07 words out of view are ignored: no button, and Enter is not about them`, async () => {
+      it(`I-12 (${name}) SEL-07 words out of view are ignored: Enter is not about them`, async () => {
         d.selectWords('second', OUT_OF_VIEW)
         d.modeOn()
-        expect(d.commentButton()).toBeNull()
-        d.pressEnter()
+        enterTwice()
         expect(await d.lastPickHadWords()).toBe(false)
       })
     })
 
     describe('the pointer decides the menu (I-22)', () => {
-      it(`I-22 (${name}) SEL-08 comment mode: a right-click inside the selection is about the words`, async () => {
+      // Owner decision 2 (2026-12-16): in Select mode a right-click does nothing; the bubble is the menu's way in.
+      it(`I-22 (${name}) SEL-08 Select mode: a right-click inside the selection opens nothing and keeps the words; the bubble is about them`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
         d.rightClick('second')
+        expect(d.picks()).toEqual([])
+        nothingOpened()
+        expect(d.selectedText()).not.toBe('')
+        d.activateBubble()
         expect(await d.menuAboutWords()).toBe(true)
       })
 
-      it(`I-22 (${name}) SEL-09 comment mode: a right-click away from the selection is about what is under the pointer`, async () => {
+      it(`I-22 (${name}) SEL-09 Select mode: a right-click away from the selection opens nothing; a click there makes the bubble about what is under the pointer`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
         d.rightClick('long')
+        expect(d.picks()).toEqual([])
+        nothingOpened()
+        d.click('long')
+        d.activateBubble()
         expect(await d.menuAboutWords()).toBe(false)
       })
 

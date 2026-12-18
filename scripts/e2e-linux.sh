@@ -8,6 +8,7 @@
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
 # .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 6 shards. Unset: the whole run.
+# ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
 #
 # CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
 #   ERFANA_E2E_LINUX_IMAGE_ARCHIVE=<file>  load the image from <file> (docker save, zstd) instead of
@@ -145,6 +146,7 @@ docker run --rm \
   -e ERFANA_E2E_BENCH="${ERFANA_E2E_BENCH:-}" \
   -e ERFANA_BENCH_LABEL="${ERFANA_BENCH_LABEL:-}" \
   -e ERFANA_E2E_SHARD="$SHARD" \
+  -e ERFANA_E2E_MENU_LAYER="${ERFANA_E2E_MENU_LAYER:-}" \
   -e REPORT_DIR="$REPORT_DIR" \
   -v "$ROOT":/work \
   -v "$NM_VOLUME":/work/node_modules \

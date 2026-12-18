@@ -10,7 +10,6 @@
 <title>Focus and keyboard – Erfana design system</title>
 <link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../../ds.css">
-<link rel="stylesheet" href="../patterns/picker/picker.css">
 <style>
   .demo { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: center;
           padding: var(--space-12); background: var(--color-bg-secondary); margin-bottom: var(--space-8); }
@@ -72,15 +71,6 @@
                     background: var(--color-gray-950); border-bottom: var(--border-width) solid var(--color-border-default);
                     font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text-primary); }
 
-  /* ---------- the browser picker's outline (exceptions row), on three pages ---------- */
-  .pick-pages { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-6); }
-  .pick-case { display: flex; flex-direction: column; gap: var(--space-2); }
-  .pick-page { position: relative; inline-size: calc(var(--btn-height-lg) * 3); block-size: calc(var(--btn-height-lg) * 1.5); }
-  .pick-page--paper { background: var(--color-white); }
-  .pick-page--accent { background: var(--color-accent-primary); }
-  .pick-page--ink { background: var(--color-brand-black); }
-  .pick-page .erf-picker-outline { inset: var(--space-6); }
-
   pre { margin: 0 0 var(--space-12); padding: var(--space-8); background: var(--color-bg-secondary);
         max-width: var(--ds-measure-wide); overflow-x: auto; color: var(--color-text-primary); }
 </style>
@@ -93,8 +83,10 @@
 <p class="ds-lede" id="decision">
   <strong>One ring: a 2px solid outline in <code>--color-border-focus</code>, offset 2px outward, shown on
   <code>:focus-visible</code>.</strong> It goes inset only inside a scroller, never on a violet, lime or danger fill,
-  and nothing on screen may cover it. <strong>Tab through this page</strong> – the live rings below are the real
-  one; the frames further down draw the states you cannot tab to.
+  and nothing on screen may cover it. <strong>Fields and menu items draw no ring</strong> – a text field, a
+  multi-line field, the address bar, Find in page and a select, and the browser's page area, show focus without one,
+  like every menu in the app (<a href="#exceptions">Exceptions</a>). <strong>Tab through this page</strong> – the
+  live rings below are the real one; the frames further down draw the states you cannot tab to.
 </p>
 
 <div class="ds-note">
@@ -232,6 +224,11 @@ keyboard. The ratio under each frame is the ring against what it actually touche
   <code>outline: none; /* Remove focus outline */</code> and stopped there. A keyboard user lands in the
   editor and has no idea. If an element takes focus, something must change on screen.
   <br><br>
+  <strong>Fields and menu items are the recorded exception.</strong> A text field drops the ring and shows focus by
+  its blinking caret; a menu item shows it by its fill (<a href="../components/menu/index.html">Menus</a>). The
+  select and the browser's page area drop it with nothing in its place – an owner decision, recorded in
+  <a href="#exceptions">Exceptions</a>, not a pattern to copy to another control.
+  <br><br>
   <strong><span data-claim="outline-none-unreplaced" title="stylesheets that remove an outline with no :focus-visible rule in the same file">4</span> stylesheets</strong> remove an outline
   without declaring a <code>:focus-visible</code> rule anywhere in the same file. That is a
   <em>signal</em>, not a verdict – a few of them replace the ring with a box-shadow or sit on an element
@@ -251,9 +248,9 @@ keyboard. The ratio under each frame is the ring against what it actually touche
 <p class="ds-muted">
   <code>--shadow-focus</code> – the 3px soft glow used on inputs – is retired as a focus indicator. It
   reads as a glow rather than an edge, it is a fourth idiom, and some dialogs hand-rolled its exact
-  geometry with a different colour instead of using the token. Inputs take the same outline as
-  everything else – and since #230 they do: the search bar, the settings controls and every dialog
-  input and select draw this ring, and the glow has no remaining use in <code>src/</code>.
+  geometry with a different colour instead of using the token. The glow has no remaining use in
+  <code>src/</code>. From #230 to #530 inputs drew the one ring; since #530 they draw none – fields keep no
+  focus ring at all, the glow included (<a href="#exceptions">Exceptions</a>, owner decision 2026-12-17).
 </p>
 
 <h2 id="keyboard">What a card must promise about the keyboard</h2>
@@ -266,7 +263,8 @@ keyboard. The ratio under each frame is the ring against what it actually touche
       <strong>role</strong>, an <strong>accessible name</strong>, <code>tabindex="0"</code> (or a roving
       <code>-1</code>/<code>0</code> inside a composite), and <strong>the keys its role promises</strong> – Enter and
       Space for a button, the arrows for a list, tree or menu. A <code>&lt;div onClick&gt;</code> has none of the four.</td></tr>
-    <tr><td>Can I tell where I am?</td><td>The ring above. Always, and never covered.</td></tr>
+    <tr><td>Can I tell where I am?</td><td>The ring above, never covered – except on a field, which shows its caret,
+      and a menu item, which shows its fill (<a href="#exceptions">Exceptions</a>).</td></tr>
     <tr><td>Can I move inside it?</td><td>Lists, trees and menus take arrow keys, and hold one Tab stop between them – not one per row.</td></tr>
     <tr><td>Can I get out?</td><td>Escape closes and returns focus to whatever opened it.</td></tr>
     <tr><td>Do I know what it is?</td><td>A visible label tied by <code>for</code>/<code>id</code>, or an <code>aria-label</code> – never both competing.</td></tr>
@@ -301,16 +299,35 @@ keyboard. The ratio under each frame is the ring against what it actually touche
   bug; a documented one is a decision.
 </p>
 <div class="ds-note" id="two-tone">
-  <strong>The two-tone ring is for a page Erfana does not own.</strong> The HTML Preview's comment overlay draws
-  its ring inside a third-party page, from literal colours, with an ink line or halo beside the accent (the
-  overlay row below), and the built-in browser's element picker draws a two-tone outline over the pages it shows, its 2px line in paper rather than the accent (the picker row below; owner decision OD-2, 2026-11-01, amended 2026-11-05). Those are the only places it is allowed. <strong>When the reader picks a block to comment on in
-  the Markdown Preview</strong> (comment mode), the picked block shows the one standard ring of this card –
-  <code>var(--color-border-focus)</code> at <code>--border-width-thick</code> – because Erfana renders that DOM
-  itself and its tokens apply. No Exceptions row allows the two-tone ring there. Owner decision, 2026-10-28.
+  <strong>No two-tone ring any more.</strong> The two-tone outline (an accent or paper line with an ink line beside
+  it) that the built-in browser's element picker and the HTML Preview's comment overlay drew over a page Erfana does
+  not own is retired, and so is the Markdown Preview's comment-mode ring on a picked block. All three tabs now mark
+  the picked element with the one Select mode outline (row below), and the content edge with the one Select mode
+  frame (#530, owner decision 2026-12-14, D2). The rows that allowed the two-tone look are gone; the
+  <a href="../patterns/picker/index.html#outline">Element picker</a> card keeps it as history.
 </div>
 <table>
   <thead><tr><th>Where</th><th>The card</th><th>The component, and why</th></tr></thead>
   <tbody>
+    <tr id="fields">
+      <td>Fields – single-line and multi-line text fields, the browser's address bar, Find in page, the select (#530, UAT U2/U3)</td>
+      <td>One ring on <code>:focus-visible</code>; <code>outline: none</code> only with a replacement.</td>
+      <td>No focus ring, and no other focus style in its place: the edge keeps its resting colour. A text field shows
+        focus by its blinking caret, the same as the search bar and the menus, which draw no ring either. The select has no
+        caret, so it shows no focus at all – the owner accepted that so that every field looks the same across the
+        app (owner decision, 2026-12-17). The checkbox, buttons, rows and lists keep the ring. Sites:
+        <code>form.css</code> (<code>.erf-input</code>, <code>.erf-textarea</code>, <code>.erf-select</code>),
+        <code>BrowserPanel.css</code> (the address field), <code>SearchBar.css</code>. See the
+        <a href="../components/form/index.html">Form controls</a> card.</td>
+    </tr>
+    <tr id="page-area">
+      <td>Browser page area, Select mode off (#530, UAT U10)</td>
+      <td>An element that takes focus shows the ring.</td>
+      <td>No ring and no frame around the page when it has focus: a violet frame round the page means Select mode only
+        (row at the end). Focus on the page is shown by the page itself – its own caret, ring or selection. Site:
+        <code>BrowserPanel.css</code> (<code>.erf-brw-frame</code>). The HTML Preview placeholder keeps its ring (next row).
+        Owner decision, 2026-12-17.</td>
+    </tr>
     <tr>
       <td>HTML-preview placeholder ring</td>
       <td>Offset 2px outward, or inset inside a scroller – the only permitted variation.</td>
@@ -352,54 +369,6 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         <code>MarkdownToolbar.css</code>).</td>
     </tr>
     <tr>
-      <td>HTML-preview comment overlay (outline and pin ring, inside the page)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
-      <td>Literal colours passed in by main as <code>commentState.theme</code> – the accent ring with an ink line or
-        halo beside it – because the overlay is drawn in the previewed page, where a <code>var()</code> would read
-        the page's own properties. HTML Preview only – the Markdown Preview takes the standard ring
-        (<a href="#two-tone">rule above</a>). See <code>overlayStyles.ts</code> and the
-        <a href="../../../designs/comments/html-comments/overlay.html">Comment overlay</a> card.</td>
-    </tr>
-    <tr>
-      <td>Built-in browser element picker (outline on the page and on its still image, spec 025)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
-      <td>The two-tone outline – a 2px <code>--color-white</code> line with a 1px <code>--color-brand-black</code> line
-        on both sides – over a page Erfana does not own, for the same reason as the comment overlay: one colour vanishes
-        on a page of that colour, and ink beside paper is the widest pair the tokens hold, so one of the two always
-        stands out. Erfana draws it itself both live (on a click-through native surface over the page) and on the
-        page's still image (<code>.erf-brw-still__outline</code> in <code>PickRow.css</code>), the same look on both; the
-        engine's one-colour accent outline is used only under Wayland (ADR 0007, amendment 2026-11-05). Owner decision
-        OD-2 (2026-11-01); the paper line and Erfana drawing the live outline are the owner's decision of 2026-11-05.
-        See the <a href="../patterns/picker/index.html">Element picker</a> card and
-        <a href="../../../designs/browser/picking.html">Picking</a>.
-        <div class="pick-pages">
-          <div class="pick-case">
-            <div class="pick-page pick-page--paper" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>White page – the ink line carries the edge:
-              <span data-contrast="--color-brand-black on --color-white" data-min="3" data-result="pass">18.48:1 · pass</span></span>
-          </div>
-          <div class="pick-case">
-            <div class="pick-page pick-page--accent" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>Page in the accent – the paper line alone is only
-              <span data-contrast="--color-white on --color-accent-primary">2.20:1</span>, so the ink line carries the edge:
-              <span data-contrast="--color-brand-black on --color-accent-primary" data-min="3" data-result="pass">8.39:1 · pass</span></span>
-          </div>
-          <div class="pick-case">
-            <div class="pick-page pick-page--ink" aria-hidden="true"><span class="erf-picker-outline erf-picker-outline--paper"></span></div>
-            <span>Black page – the paper line carries it:
-              <span data-contrast="--color-white on --color-brand-black" data-min="3" data-result="pass">18.48:1 · pass</span></span>
-          </div>
-        </div></td>
-    </tr>
-    <tr>
-      <td>Built-in browser address chips (zoom, pop-up blocked)</td>
-      <td>Offset 2px outward, inset inside a scroller, or the inner-gap form over a transparent border.</td>
-      <td>Inset by 2px over the chip's visible 1px edge. The chips sit inside the address field, whose own ring is
-        drawn outward around the whole field, so an outward chip ring would meet or double that ring (M-32); the
-        inner-gap form needs a transparent border, and these chips draw a visible one.
-        See <code>BrowserChrome.css</code> (spec 025).</td>
-    </tr>
-    <tr>
       <td>Comment pins</td>
       <td>Every control is reachable with Tab.</td>
       <td>Out of the Tab order in both previews: a page can carry hundreds, and the comments drawer is the
@@ -413,16 +382,19 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         C-11.</td>
     </tr>
     <tr>
-      <td>Closing the comment window or menu opened from the page</td>
+      <td>Closing the comment dialog or menu opened from the page</td>
       <td>Escape returns focus to whatever opened it.</td>
-      <td>The opener is page content, so focus returns <em>natively</em> to the page view, with the picker on the same
-        element – Erfana cannot focus a node inside the native view. Ships: closing a window the page opened
-        calls <code>focusPageSoon</code> (<code>usePreviewComments.ts</code>); see the
+      <td>New comment, reply and thread all open in the centred modal dialog (#530, D4) – nothing is anchored beside
+        the element. On close (Escape, Cancel or after saving), focus returns to the page view with the same element
+        still outlined, so Select mode carries on where it was. The opener is page content (the browser page, the HTML
+        Preview), so focus returns <em>natively</em> to the page view – Erfana cannot focus a node inside the native
+        view. Ships: closing a dialog the page opened calls <code>focusPageSoon</code>
+        (<code>usePreviewComments.ts</code>); see the
         <a href="../../../designs/comments/html-comments/window.html">Comment window</a> screen.</td>
     </tr>
     <tr>
       <td>Select mode outline – browser, HTML preview, Markdown preview (issue #507)</td>
-      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>; the two-tone ring only where the rows above allow it.</td>
+      <td>The ring is <code>var(--color-border-focus)</code> at <code>--border-width-thick</code>.</td>
       <td>A 2px <code>--color-brand-violet-active</code> line just outside the element's border box, with a
         <code>--color-brand-violet-muted</code> fill over it – one look in all three tabs (owner decision, 2026-12-12). It
         marks the element Select mode will act on, not keyboard focus, so it takes the pressed violet rather than the focus
@@ -430,20 +402,26 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         (<span data-contrast="--color-brand-violet-active on --color-white" data-min="3" data-result="pass">3.33:1 · pass</span>,
         <span data-contrast="--color-brand-violet-active on --color-brand-black" data-min="3" data-result="pass">5.54:1 · pass</span>) and falls below it on
         mid-tone and violet pages – recorded as accepted debt on the
-        <a href="../patterns/picker/index.html#contrast">Element picker</a> card. The sites will carry
-        <code>deviates:</code> markers: <code>pickBand.ts</code> (browser, drawn by main), <code>overlayStyles.ts</code>
-        (HTML preview, inside the page) and <code>CommentOverlayLayer.css</code> (Markdown preview). <strong>Pending owner
-        sign-off:</strong> once Select mode ships, the browser picker row, the HTML overlay row and the Markdown paragraph in
-        <a href="#two-tone">the two-tone note</a> above no longer describe the app; they stay until the owner retires them. See the
+        <a href="../patterns/picker/index.html#contrast">Element picker</a> card. The sites carry
+        <code>deviates:</code> markers: <code>pickBand.ts</code> (browser, drawn live by main), <code>PickRow.css</code>
+        (browser, on the page's still image), <code>overlayStyles.ts</code> (HTML preview, inside the page) and
+        <code>CommentOverlayLayer.css</code> (Markdown preview), and <code>pickPageMark.ts</code> (browser, the selected
+        element's line and "…" bubble drawn inside the page so they stay on the element while it scrolls – an interim
+        exception the owner accepted on 2026-12-17 (#530 D5) until the browser tab moves to Surface Embed, where a Chromium
+        outline patch draws it with nothing added to the page). It replaces the two-tone outline in the browser and the
+        HTML Preview and the standard ring on a picked Markdown block (<a href="#two-tone">note above</a>; #530, D2). See the
         <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#outline">Select mode screen</a>.</td>
     </tr>
     <tr>
-      <td>Select mode page frame – built-in browser (issue #507)</td>
-      <td>The page area's ring is the one standard ring.</td>
-      <td>While Select mode owns the keys, the page area's edge is a 2px <strong>dashed</strong>
-        <code>--color-brand-violet-active</code> frame (dotted while focus is outside the tab), in the same gutter and at the
-        same offset as the ring, replacing the lime pick frame. Dashed so it is never read as this card's solid page ring. The
-        site will carry a <code>deviates:</code> marker in <code>PickRow.css</code>. See the
+      <td>Select mode page frame – browser, HTML preview, Markdown preview (issues #507, #530)</td>
+      <td>No ring or frame on the page area while Select mode is off (<a href="#page-area">row above</a>).</td>
+      <td>While Select mode is on, the content's edge is a 2px <strong>solid</strong>
+        <code>--color-brand-violet-active</code> line inside the content edge, in all three tabs, solid in every state –
+        focus in another panel included; the violet label says where focus is instead (#530, one look). In the browser it
+        sits in the page area's gutter, at the same offset as the ring, so the page never resizes. It takes the violet of
+        the Select outline, not the focus violet: it marks the mode, not keyboard focus. The sites carry
+        <code>deviates:</code> markers in <code>PickRow.css</code> (browser) and <code>CommentOverlayLayer.css</code>
+        (Markdown preview). See the
         <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#frame">Select mode screen</a>.</td>
     </tr>
   </tbody>
@@ -457,6 +435,20 @@ keyboard. The ratio under each frame is the ring against what it actually touche
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-14 – the owner approved updating this card to the Select mode UAT design (<a href="https://github.com/qodeca/erfana/issues/530">#530</a>,
+  D1–D4): the Select mode frame is solid in all three tabs and every state (D1); the
+  browser picker's and the HTML overlay's two-tone rows and the Markdown comment-mode paragraph are retired (D2); the
+  browser address-chips row is retired with the chips (D3); comments close from a centred modal dialog with focus back
+  on the page view and the element still outlined (D4). The owner reviews the card at the #530 UAT; <code>reviewed</code>
+  is left as it was.
+</p>
+<p class="ds-muted">
+  2026-12-17 – the owner decided that fields draw no focus ring – text fields, the address bar, Find in page and the
+  select – and that the browser's page area draws no focus frame, to match the menus and keep one look across the app
+  (<a href="https://github.com/qodeca/erfana/issues/530">#530</a> UAT U2, U3, U10; polish D1). Recorded in the lede,
+  rule 2 and the <a href="#fields">Exceptions</a>; <code>reviewed</code> is left as it was.
 </p>
 </section>
 </body>

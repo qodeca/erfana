@@ -1,6 +1,6 @@
 # ADR 0011: Erfana surfaces around and over the page view, and key routing in the main process
 
-- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 7 amended 2026-11-03 for the engine-probe results of commit 8 (native page dialogs in v1, owner decision Q6); decision 6 amended 2026-11-26 for Phone and Tablet device mode (#499); **decisions 1, 5 and 10 amended 2026-12-13** (owner, #507/#508): zones are toolbar, page area and status bar – see [Amended 2026-12-13](#amended-2026-12-13-by-507508-zones-are-toolbar-page-area-and-status-bar)
+- **Status**: accepted (owner decision, 2026-11-03) – revised 2026-11-02 after the expert panel; decision 7 amended 2026-11-03 for the engine-probe results of commit 8 (native page dialogs in v1, owner decision Q6); decision 6 amended 2026-11-26 for Phone and Tablet device mode (#499); **decisions 1, 5 and 10 amended 2026-12-13** (owner, #507/#508): zones are toolbar, page area and status bar – see [Amended 2026-12-13](#amended-2026-12-13-by-507508-zones-are-toolbar-page-area-and-status-bar); **decisions 1, 3, 4 and 10 and the 2026-12-13 amendment amended 2026-12-14** (owner, #530, design D14): a menu layer draws menus, dropdowns and toasts over a live page, with the still picture as the fallback – see [Amended 2026-12-14](#amended-2026-12-14-by-530-d14-a-menu-layer-over-the-live-page); **context amended 2026-12-17** (owner): the "no patched Electron" stance is superseded by [ADR 0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md) – see [Amended 2026-12-17](#amended-2026-12-17-by-adr-0014-the-no-fork-stance-is-superseded)
 - **Date**: 2026-11-03
 - **Deciders**: Marcin Obel (owner), Claude Code
 - **Related**: [spec 025](../../specs/spec-t4-025-built-in-browser/requirements/02-requirements.md) 025-FR-011, 025-FR-012, 025-FR-014, 025-FR-019, 025-FR-030, 025-FR-031, 025-FR-047 to 025-FR-054, 025-FR-057, 025-FR-058, 025-FR-065 · [design note](../designs/browser/README.md) § Anatomy, § Key-routing states made visible · [Layering card](../design-system/system/foundations/layering.html) · [ADR 0007](./0007-pick-overlay-engine-drawn-through-cdp.md) · [ADR 0008](./0008-freeze-with-debugger-pause-after-capture.md) · [solution design](../../specs/spec-t4-025-built-in-browser/architecture/001-solution-design.md) § 4, § 7
@@ -52,16 +52,53 @@ While the page has focus, keys go to the page's process; 025-FR-047 to 025-FR-05
 
 **Esc and tooltips.** In Select mode one Esc with a focus-shown toolbar tooltip hides the tooltip and acts in the same press; outside Select mode the first Esc only hides it (025-FR-051).
 
+## Amended 2026-12-14 by #530 (D14): a menu layer over the live page
+
+**Found.** Swapping the page for a still picture whenever an Erfana menu crossed it froze the page under every menu, toolbar dropdown and toast, and the tree menu could blank the page entirely (UAT 6, #530). Design D14 (`docs/designs/2026-12-13-select-mode-uat/`) asks for menus over a live page. The owner approved this amendment on 2026-12-14. The probe results are in [Probe results (#530, D14)](#probe-results-530-d14).
+
+**Decision 1 (zones) and decision 3 (how the page leaves the screen) now read.** Over the page area, Erfana draws in a **menu layer**: two transparent `WebContentsView`s per app window, one for menus and dropdowns and one for the toast stack (`src/main/services/menuLayer/`). Each is attached to the window from the start, hidden with `setVisible(false)`, and sized exactly to the surface it draws. A menu, dropdown or toast whose rectangle crosses a visible page view is drawn there. The page stays on screen and live around and between them, so it is never swapped for a picture or moved off-screen for these surfaces. Page-kind views join a window only through `WindowViewStack` (`src/main/services/windowViews/`, ESLint-enforced), which re-adds the layers last, so they stay above every page. The browser's Select-mode label is drawn over the page in a mouse-transparent child window (`pickLabelWindow.ts`), so the page no longer shifts when Select mode turns on.
+
+**The still picture stays as the fallback**, unchanged from decision 3:
+
+- on **Windows**, where the layer is not yet probed, and anywhere with `ERFANA_MENU_LAYER=0` (`menuLayerSupport.ts`);
+- when a layer is not ready, or fails to report its size within 400 ms – the menu then opens in the DOM over the still picture;
+- for **modal dialogs** (they keep their scrim and the `dialog` occluder) and **full-window surfaces** such as Settings;
+- for the browser's own DOM label row above the page, where a child window cannot be placed (Wayland) – accepted debt.
+
+The menu routes before anything is visible: a hidden measure gives its size, the shared `menuPlacement` gives its rectangle, and only a rectangle that crosses a visible page view, with the layer ready, goes to the layer. A menu in the layer registers no occluder. The model the window sends is data only – labels, flags, shortcuts, registry icon names – and the actions stay in the main window, which runs the chosen item by its index.
+
+**The 2026-11-03 rejection, answered.** "A transparent Erfana view above the page" was rejected because it takes the mouse in its rectangle and adds a trusted surface the page could imitate. The layer meets both reasons:
+
+- **Input only at the layer's own pixels.** A view takes the mouse in its whole rectangle (electron#53841), so each layer is sized exactly to the menu or toast stack it draws, and a hidden layer takes nothing. The page keeps every pixel outside those rectangles, including the gap between a menu and a toast.
+- **Only Erfana draws there.** A layer loads Erfana's own bundled page under a strict CSP, in a sandbox with context isolation, its own in-memory partition and a deny-all `webRequest`; navigation and `window.open` are refused. A layer is not an app window (`appWebContents`), so its two report channels are frame-scoped on its own `webContents.ipc` and it reaches nothing on the global `ipcMain`.
+- **A page cannot paint over it.** The layers sit above the page views in the window's view stack, and `WindowViewStack` keeps them there after every page add.
+- **Clickjacking guards.** Every show and every changed item set ignores the pointer for 500 ms (decision 16's window). No consent or permission prompt is ever drawn in the layer: site prompts and dialogs stay in the main window with their scrim. The toast layer never takes keyboard focus. A menu closes when the layer loses focus, when the window loses focus, and on a press on a browser page view, which is dropped (a press in the HTML preview's page is not; the menu closes on blur – [technical debt](../technical-debt.md) entry 75).
+
+**Focus.** A shown menu takes the keyboard. Before main forwards a chosen item or a dismissal, it focuses the main window's `webContents`, so a dialog the item opens mounts with the keys in the main window, and a closed menu returns focus to its opener.
+
+**Decision 4 (held site requests).** The "1 site request waiting" chip and the status-bar count are gone. While a menu or dialog is open, a new site request is still held and enters the strip when it closes (S-28). Meanwhile the pick row's polite live region says "1 site request waiting", and nothing is drawn, because a count row would itself move the page S-28 holds still.
+
+**The 2026-12-13 zones amendment.** There is no status bar any more (#530): the zones are the toolbar – a navigation row and a second row on the shared `ToolbarOverflow`, with zoom pinned at its right end – then the page area. The F6 cycle is toolbar, strip, find row, page, and wraps. The items the status bar held moved: the Select-mode label over the page (above), notes and errors to toasts and the polite region, the width preset and zoom to the second row.
+
+**Decision 10 (focus rules) for the dialog.** The browser's prompt dialog is the shared modal dialog again (#530): the tab's other zones are `inert` while it is open, and it keeps the `dialog` occluder and the still picture. This replaces the non-modal, in-panel dialog of the 2026-12-13 amendment. Whether a dialog's page stays live under its scrim is left to a later change.
+
+**Find surface (#530 UAT U11/U14, U12/U15 – interim).** A third layer view per window, below the menu and toast views, draws a pointer-only copy of the find bar over the page's top-right corner (`FindLayer.ts`, channel `menu-layer:find`), so the page neither moves nor turns into a picture while the reader searches. The field, the keys and the screen-reader text stay in the main window's own find bar; a press that focuses the view hands focus back, and the 500 ms pointer guard applies. Where the layer is off (Windows, `ERFANA_MENU_LAYER=0`) or fails, the window draws its own bar in a band above the page. The Select outline's band and label, which float above the window in child windows, keep off the open menu and the find bar (`BrowserPicks.ts`). This is a workaround for the page being a native view, and it goes with the move to `<webview>`.
+
+## Amended 2026-12-17 by ADR 0014: the "no fork" stance is superseded
+
+This record, in decision 7, treats a patched Electron as something to avoid because it adds a fork to the 14-day security duty. On 2026-12-17 the owner decided the opposite for the browser tab: Erfana ships its own Electron build with Chromium Surface Embed, under the time limits, safety net and exit set out in [ADR 0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md). The decisions above are unchanged and stay in force for today's native-view engine and for the HTML preview until they move; the surfaces described here as workarounds for a native view are retired for the browser tab when it moves to the new engine.
+
 ## Consequences
 
 - Toasts and app dialogs work over browser tabs from the first browser commit, through the same guard as previews.
+- Since #530, menus, dropdowns and toasts over a page are drawn in the menu layer on macOS and Linux, so the page stays live under them. Each window costs two pre-warmed layer views, and the layer bundle is loaded once per view.
 - Off-screen views keep painting while a menu or dialog is open (cost while open only); hidden tabs cost nothing.
 - Popup host windows reach only their own channels.
 - Tested by 025-AC-014, 025-AC-061 to 025-AC-066, 025-AC-071, 025-AC-073 through the main-side input harness (solution design § 12).
 
 ## Alternatives considered
 
-- **A transparent Erfana view above the page** (or a menu-sized overlay view) – takes the mouse in its rectangle and adds a trusted surface the page could imitate. Rejected.
+- **A transparent Erfana view above the page** (or a menu-sized overlay view) – takes the mouse in its rectangle and adds a trusted surface the page could imitate. Rejected on 2026-11-03. **Adopted on 2026-12-14** as the menu layer, sized exactly to each surface and guarded as described in [Amended 2026-12-14](#amended-2026-12-14-by-530-d14-a-menu-layer-over-the-live-page).
 - **Off-screen rendering** – far too slow for 025-NFR-004. Rejected.
 - **Key routing in the renderer only** – with page focus the renderer never sees keys. Rejected.
 - **Detach for pick menus** – the engine marks the page hidden, which can close hover content and fire `visibilitychange`. Kept as the fallback of decision 3.
@@ -127,3 +164,26 @@ Electron 44.9.3 (Chromium 152.0.7977.167), macOS arm64 on one internal display a
 | `reload()` on a form-post result | Sends no request and shows nothing | The preset applies in place there |
 | Zoom on one tab | Changes every tab of the same site | A preset change resets the site's zoom |
 | Back after a preset change | Electron 44 does not restore from the back-forward cache, with or without a preset change | Back loads the page fresh with the current preset |
+
+## Probe results (#530, D14)
+
+Recorded 2026-12-14 for design D14 (a menu layer over a live page), before slice 12 builds it. Electron 44.9.3. Spec `e2e/menu-layer-probe.e2e.ts` (Playwright project `probe`) and hook `src/main/testHooks/menuLayerProbeHook.ts` – both removed once the layer was built. The built layer is covered by `e2e/menu-layer.e2e.ts`. Each layer is a `WebContentsView` with `setBackgroundColor('#00000000')`, `sandbox`, `contextIsolation`, its own in-memory partition and `backgroundThrottling: false`, loading a data-URL page that is transparent except for a 50 % green box and an opaque green button. The layers are a menu-sized one (200 × 120) and a toast-sized one (320 × 64), placed over a magenta page in a built-in browser tab and, separately, over a live HTML preview. Composited pixels are read from the screen (`desktopCapturer` on Linux, `screencapture -l` on macOS); real input is `xdotool` on Linux and `CGEventPost` on macOS. Raw numbers: `.local/issue-530/probe-results.md` (not committed).
+
+Hosts: **Linux X11** under xvfb (the `npm run test:e2e:linux` image, arm64), 2 runs. **macOS** 26.5.1 arm64, 1 run with the **screen locked**, so the window could not become key and `screencapture` could not read it: partial. A second macOS run on an unlocked screen followed the same day (below the table). **Windows** was not run.
+
+| Criterion | Linux X11 (xvfb) | macOS (screen locked) | Windows |
+|---|---|---|---|
+| (a) Composited above the page; page shows through transparent pixels | **Go.** Both page kinds, both runs: transparent pixel = page, 50 % box = green blended with the page, opaque pixel = layer | Not shown: screen unreadable. The page's own `capturePage` under the transparent point is the page colour | Not run |
+| (b) Input at the layer's own pixels; focus into the layer and back | **Go.** A real click on each layer's button reaches only that layer. A click between the two layers reaches the page. `layer.webContents.focus()` → layer focused; `win.webContents.focus()` → main window; `page.focus()` → page; a real key goes to whichever has focus. **A click on the layer's transparent pixels also goes to the layer**: the view takes the mouse in its whole rectangle (electron#53841) | Not shown: the window could not become key (all `isFocused()` false) and real input did not run. This terminal is not granted Accessibility, so `CGEventPost` may be dropped even when unlocked | Not run |
+| (c) Open ≤ 100 ms with a pre-warmed view | **Go only if the view stays on the window.** Shown with `setVisible(true)` while attached: 4–34 ms (40 samples). Shown with `addChildView` after being off the window: over the HTML preview 18–34 ms, but over the browser page the first show took **1028 / 1151 ms**, and run 2 had re-adds of 189 and 351 ms (others 22–52 ms) | 56–64 ms (median 61) either way, measured while locked – frame pacing is probably throttled, so this is an inferred upper bound | Not run |
+| (d) Two layers at once, page live between them | **Go.** Both drawn above the page, the page visible between them, the page's animation frames keep advancing | Partial: stacking order correct (page 0, layers 1 and 2); page frames advance; pixels not shown | Not run |
+| (e) Page view removed and re-added (tab switch); layers re-added last | **Go.** The re-added page view moves to the top (index 2 of 3) and covers the menu layer (pixel = page). `addChildView` of a layer already on the window moves it back to the top (indexes 1, 2), and both draw above the page again | Partial: same index order as Linux; pixels not shown | Not run |
+| (f) Hidden layer lays out a model and reports its size | **Go, with a constraint.** A synchronous `getBoundingClientRect` right after rendering equals the shown size, both off the window and attached but invisible. Off the window, neither `ResizeObserver` nor `requestAnimationFrame` fires; attached and invisible, both fire | **Go.** Synchronous size equals the shown size; `ResizeObserver` and `requestAnimationFrame` fire even off the window (as in commit 8: a detached view keeps painting on macOS) | Not run |
+
+`document.visibilityState` stays `visible` in every state (off the window, attached but invisible, shown), so a layer page cannot use it to tell whether it is shown.
+
+**Verdict.** Linux X11: **go** for (a)–(f), on two conditions that slice 12 must meet: (1) pre-warm each layer **attached to the window and invisible** (`setVisible(false)`) and show it with `setVisible(true)`, never by adding a detached view at open time; `WindowViewStack` re-adds hidden layers too; (2) the hidden size report is a synchronous measure, not a `ResizeObserver` or animation-frame callback. The layer's rectangle must be exactly the drawn surface, because it takes the mouse at its transparent pixels too (already T4). macOS: undecided after the locked run.
+
+**macOS re-run on an unlocked screen (2026-12-14).** (a) go – a transparent pixel shows the page, an opaque one the layer, the gap between layers the page, over a browser page and a live HTML preview. A half-transparent pixel is a blended colour, not exactly the probe's expected value (colour management). (b) programmatic focus go – layer, main window and page each take focus in turn. Real OS input could not be shown: the terminal had no Accessibility permission, so synthetic clicks and keys reached nothing, the page included. (c) go – first show 53–55 ms, re-add median 60–61 ms, `setVisible` median 62.7–63.9 ms, all under 100 ms. (d) go – page frames advance with two layers. (e) go – the re-raise puts the layers back on top. (f) go – the hidden size equals the shown size.
+
+**Verdict, as built.** macOS: **go** – the layer is on. Linux X11: **go** – on, on the two conditions above. Linux Wayland: on (inferred – a layer is a view inside the window, so Wayland's window-placement limit does not apply; not probed). Windows: **unverified** – off until probed (`ERFANA_MENU_LAYER=1` turns it on for a local check). Real input into the layer is covered by `e2e/menu-layer.e2e.ts`.

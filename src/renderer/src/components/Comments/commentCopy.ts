@@ -207,9 +207,7 @@ export function unsavedConflictText(file: string): string {
 
 /** §10.10 field and window strings. */
 export const COPY = {
-  newComment: 'New comment',
   damagedComment: 'Damaged comment',
-  fieldLabel: 'Comment',
   placeholder: 'What should change here?',
   emptyError: 'Write a comment first.',
   draftRestored: 'Draft restored',
@@ -221,7 +219,7 @@ export const COPY = {
   // C-19.4: the status action is "Reopen"; errors never say it.
   reopen: 'Reopen',
   edit: 'Edit',
-  delete: 'Delete…',
+  delete: 'Delete',
   saveChanges: 'Save changes',
   close: 'Close',
   open: 'Open',
@@ -235,16 +233,12 @@ export const COPY = {
   edited: 'edited',
   unsavedTitle: 'Save your edits first',
   goToTab: 'Go to tab',
-  unsavedCleared: 'Saved. You can add your comment now.',
-  // not in §10.10: the tab became clean without a save we made (its changes
-  // were discarded, or saved some other way we cannot tell apart).
-  unsavedGone: 'The other tab has no unsaved changes now. You can add your comment.',
   addComment: 'Add comment',
   menuLabel: 'Section',
   deleteComment: 'Delete comment',
   deleteThread: 'Delete conversation',
   deleteBlock: 'Delete damaged comment', // 024-FR-006 § 4: the Markdown words, in both
-  deleteBlockAction: 'Delete damaged comment…',
+  deleteBlockAction: 'Delete damaged comment',
   copyRaw: 'Copy comment text',
   rawLabel: 'Comment text as saved',
   // Spec 024 state table S-07 and S-08: "comment", never "comment block" (the shared sentences).
@@ -259,6 +253,19 @@ export const COPY = {
   thisFile: 'this file',
   // not in §10.10: the clipboard refused the raw text.
   copyFailed: "Couldn't copy the comment text."
+} as const
+
+/**
+ * The comment dialog's toasts (#530 T6 – T8, A25, A26): bottom left, never a
+ * line inside the dialog. T7 follows OUR Save of the other tab; T8 a tab that
+ * became clean some other way (its changes discarded, or saved elsewhere).
+ */
+export const COMMENT_TOAST_COPY = {
+  allResolvedTitle: 'All open comments are resolved',
+  savedTitle: 'Saved',
+  savedMessage: 'You can add your comment now.',
+  noUnsavedTitle: 'No unsaved changes',
+  noUnsavedMessage: 'The other tab has no unsaved changes now. You can add your comment.'
 } as const
 
 /** "Saves into {file}." – shown before a save, so it says what Save will do (P-F11). */
@@ -278,20 +285,11 @@ export function savedAnnouncement(file: string): string {
 
 /** Sentences both previews share with one `{kind}` slot (D-04, A-02, A-08, C-16): `noun` "element" / "list item", `clickTarget` "an element" / "a paragraph". */
 export const KIND_COPY = {
-  newCommentTitle: (noun: string): string => `New comment on ${noun}`,
   drawerNone: (clickTarget: string): string =>
     `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`,
   /** #507: the same on-sentence in all three tabs, whatever the click target. */
   modeOn: (_clickTarget: string): string => ANNOUNCE_ON
 } as const
-
-/**
- * A thread window's title (A-02, D-04; one thread "Comment on", several
- * "Comments on"). `noun` is the plain kind word: "section" in the HTML Preview.
- */
-export function threadsTitle(noun: string, threads: number): string {
-  return threads === 1 ? `Comment on ${noun}` : `Comments on ${noun}`
-}
 
 /** "Delete this comment from {file}? If the file is in git, old versions still keep it." */
 export function deleteCommentText(file: string): string {

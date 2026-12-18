@@ -141,7 +141,6 @@ export function newRequest(
     draftKey: draft.draftKey,
     target: draft.target,
     file: draft,
-    point: draft.point,
     opener: 'page',
     ...patch
   }
@@ -157,7 +156,6 @@ export function threadsRequest(
     fileKey: 'f1',
     threadKeys: ['t1'],
     blockKeys: [],
-    point: { x: 200, y: 150 },
     opener: 'page',
     listAfter: 0,
     ...patch
@@ -203,11 +201,11 @@ export function installCommentsBridge(): FakeCommentsBridge {
       showIcons: r.showIcons
     })),
     list: vi.fn(async () => ({ ok: true as const, files: [] as CommentFileView[] })),
-    newOnThread: vi.fn(async () => ({ ok: true as const })),
     reveal: vi.fn(async () => ({ ok: true as const })),
     bulk: vi.fn(async () => ({ ok: true as const, files: [{ fileKey: 'f', ok: true as const, done: 1 }] })),
     keepDraft: vi.fn(async () => ({ ok: true as const })),
     selectMenu: vi.fn(async () => ({ ok: true as const })),
+    setLabel: vi.fn(async () => ({ ok: true as const })),
     save: vi.fn(async () => ({ ok: true as const, threadKey: 't9' })),
     setUnsavedSources: vi.fn(async () => ({ ok: true as const })),
     onDraftOpened: vi.fn(subscribe(listeners.draft)),

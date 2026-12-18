@@ -10,6 +10,7 @@ import {
   KEY_MOVE_END_TEXT,
   SELECT_MODE_NAME,
   disabledReason,
+  selectLabelShortenings,
   selectModeLabel,
   sentAnnouncement,
   toggleTooltip,
@@ -17,34 +18,66 @@ import {
 } from './selectModeCopy'
 
 describe('selectModeCopy', () => {
-  it('names the mode and words the on/off announcements exactly as #507 does', () => {
+  it('drops control and format characters a page put in an id or class name (#530 QG-7 S5)', () => {
+    // A bidi override, a zero-width space, ESC, a line break and a line separator, all page-written.
+    const forms = selectLabelShortenings({
+      place: 'page',
+      target: { name: 'article', id: 'ma\u202ein', classes: ['ca\u200brd', '\u001b[31mred', 'x\ny\u2028z'], size: '344 × 193' }
+    })
+    expect(forms[0]).toBe('Select mode · article#main.card.[31mred.xyz 344 × 193 · Esc to leave')
+    for (const form of forms) expect(form).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u)
+    // A class name that is nothing but such characters drops whole.
+    expect(selectLabelShortenings({ place: 'page', target: { name: 'div', classes: ['\u200b'] } })[0]).toBe('Select mode · div · Esc to leave')
+  })
+
+  it('names the mode and words the on/off announcements exactly as #507 and #530 (D4: a click selects) do', () => {
     expect(SELECT_MODE_NAME).toBe('Select mode')
-    expect(ANNOUNCE_ON).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(ANNOUNCE_ON).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
     expect(ANNOUNCE_OFF).toBe('Select mode off.')
   })
 
-  it('words the ends of an Up/Down walk the same in every tab, and the routing notes match them (plan D30)', () => {
-    expect(KEY_MOVE_END_TEXT).toEqual({ topOfPage: 'Top of the page', backAtStart: 'Back at the element you started from' })
+  it('words the ends of an Up/Down walk the same in every tab, and the browser\'s Left/Right ends (plan D30, #530)', () => {
+    expect(KEY_MOVE_END_TEXT).toEqual({
+      topOfPage: 'Top of the page',
+      backAtStart: 'Back at the element you started from',
+      noChild: 'Nothing inside to select',
+      firstSibling: 'First element at this level',
+      lastSibling: 'Last element at this level'
+    })
     expect(Object.isFrozen(KEY_MOVE_END_TEXT)).toBe(true)
   })
 
-  it('selectModeLabel words each place where focus can be', () => {
+  it('selectModeLabel words each place where the tab can be (#530 "The violet label")', () => {
     expect(selectModeLabel('page')).toBe('Select mode · Esc to leave')
     expect(selectModeLabel('menu')).toBe('Esc closes the menu')
-    expect(selectModeLabel('dialog')).toBe('Esc or Cancel closes the dialog')
-    expect(selectModeLabel('toolbar')).toBe('Esc returns to the page')
     expect(selectModeLabel('out')).toBe('Select mode · click the page to continue')
+    expect(selectModeLabel('out', null, { surface: 'browser' })).toBe('Select mode · click the page to continue')
+    expect(selectModeLabel('out', null, { surface: 'preview' })).toBe('Select mode · click the preview to continue')
   })
 
-  it('selectModeLabel puts the previews\' target between the name and the hint, on the page only', () => {
+  it('#530: a dialog has no label – it would sit unreadable under the scrim', () => {
+    expect(selectModeLabel('dialog')).toBeNull()
+    expect(selectModeLabel('dialog', 'Paragraph, line 2')).toBeNull()
+  })
+
+  it('#530: a note takes the target\'s place, and the key that gets out stays', () => {
+    const note = { text: 'the page moved – click again', short: 'Page moved – click again' }
+    expect(selectModeLabel('note', 'article.card', { note })).toBe('Select mode · the page moved – click again · Esc to leave')
+  })
+
+  it('selectModeLabel puts the target between the name and the hint, on the page only', () => {
     expect(selectModeLabel('page', 'List item, line 14')).toBe('Select mode · List item, line 14 · Esc to leave')
     expect(selectModeLabel('page', '  ')).toBe('Select mode · Esc to leave')
     expect(selectModeLabel('page', '')).toBe('Select mode · Esc to leave')
+    expect(selectModeLabel('page', { name: 'article', classes: ['card'], size: '344 × 193' })).toBe(
+      'Select mode · article.card 344 × 193 · Esc to leave'
+    )
     expect(selectModeLabel('menu', 'List item, line 14')).toBe('Esc closes the menu')
   })
 
   it('selectModeLabel names no key while focus is outside the tab', () => {
     expect(selectModeLabel('out')).not.toMatch(/Esc|Enter|⌘|Ctrl/)
+    expect(selectModeLabel('out', null, { surface: 'preview' })).not.toMatch(/Esc|Enter|⌘|Ctrl/)
   })
 
   it('toggleTooltip names the shortcut, and both chords when the previews pass the second', () => {
@@ -73,7 +106,7 @@ describe('selectModeCopy', () => {
     const words = [
       ANNOUNCE_ON,
       ANNOUNCE_OFF,
-      ...(['page', 'menu', 'dialog', 'toolbar', 'out'] as const).map(p => selectModeLabel(p, 'Paragraph, line 2')),
+      ...(['page', 'menu', 'out', 'note'] as const).map(p => selectModeLabel(p, 'Paragraph, line 2', { note: { text: 'a note', short: 'note' } }) ?? ''),
       toggleTooltip('⌘E', '⌥⌘M'),
       disabledReason('emptyTab'),
       disabledReason('notLoaded')

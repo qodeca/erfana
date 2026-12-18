@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef } from 'react'
 import { subscribeGlobalDialogs } from './dialogService'
+import { DIALOG_BASE_ZINDEX } from './dialogLayer'
 import type {
   Dialog,
   DialogContextType,
@@ -23,7 +24,7 @@ import type {
 const DialogContext = createContext<DialogContextType | undefined>(undefined)
 
 // Base z-index for dialogs (similar to Toast system)
-const BASE_ZINDEX = 10000
+const BASE_ZINDEX = DIALOG_BASE_ZINDEX
 
 // Hook to use dialog system
 export function useDialog() {

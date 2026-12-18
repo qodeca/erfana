@@ -34,6 +34,12 @@ export interface OutlineColours {
 export const OUTLINE_COLOURS: OutlineColours = Object.freeze({ line: __ERFANA_OUTLINE_LINE__, fill: __ERFANA_OUTLINE_FILL__ })
 
 /**
+ * The ink of Select mode's "…" bubble (`pickBubble.ts`): `--color-brand-black`, as the build resolved it. The
+ * bubble's body is the outline's line colour, as the previews' bubble is ink on violet-active.
+ */
+export const BUBBLE_INK: string = __ERFANA_BUBBLE_INK__
+
+/**
  * The outline in forced colours: the line in the system's highlight colour,
  * no fill. `highlight` is what `systemPreferences.getColor('highlight')`
  * gives (`#rrggbbaa`, or `#rrggbb`); its alpha is dropped, because the line

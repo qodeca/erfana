@@ -38,17 +38,23 @@ const still = vi.hoisted(() => ({
 vi.mock('./browserStill', () => ({ browserStill: still, PICK_STILL_HOLDER: 'pick', CONTEXT_MENU_STILL_HOLDER: 'contextMenu' }))
 const toasts = vi.hoisted(() => ({ showErrorToast: vi.fn() }))
 vi.mock('../../utils/toastHelpers', () => toasts)
+const layer = vi.hoisted(() => ({ ready: false }))
+vi.mock('../menuLayer/menuLayerStatus', () => ({ ensureMenuLayerStatus: () => undefined, menuLayerReady: () => layer.ready }))
 
 import { mountBrowserTabEvents, type BrowserTabEventDeps } from './browserTabEvents'
 import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { useBrowserPickStore } from '../../stores/useBrowserPickStore'
+import { usePromptDraftStore } from '../../stores/usePromptDraftStore'
 
 function emit(name: string, event: unknown): void {
   listeners.get(name)?.(event as never)
 }
 
 afterEach(() => {
+  layer.ready = false
+  still.hold.mockClear()
+  still.showPick.mockClear()
   listeners.clear()
   unsubscribed.length = 0
   useBrowserTabStore.setState({
@@ -77,8 +83,11 @@ describe('mountBrowserTabEvents', () => {
     // The menu waits for the page's still image (ADR 0011).
     expect(still.hold).toHaveBeenCalledWith('browser-tab-1', 'contextMenu')
     await vi.waitFor(() => expect(useBrowserChromeStore.getState().menu).toEqual(menu))
+    usePromptDraftStore.getState().set('browser-tab-1|html > body|browser-ask', 'why?')
     emit('tabClosed', { tabId: 'browser-tab-1' })
     expect(lifecycle.browserTabClosedByMain).toHaveBeenCalledWith('browser-tab-1', d.removePanel)
+    // #530 F11: a tab main closed takes its prompt drafts with it.
+    expect(usePromptDraftStore.getState().drafts.size).toBe(0)
     emit('newTabCommand', { byKey: true })
     expect(d.newTabCommand).toHaveBeenCalledWith(true)
     useBrowserChromeStore.getState().dropTab('browser-tab-1')
@@ -165,5 +174,20 @@ describe('mountBrowserTabEvents', () => {
       listeners.get('contextMenu')?.({ tabId: 'browser-tab-1', menuId: 'm', items: [], linkOrigin: null, at: { x: 0, y: 0 } } as never)
     ]
     expect(results).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined])
+  })
+
+  it('opens the page menu at once and puts no pick picture up while the menu layer is ready (#530 slice 12, QG A6, M1)', () => {
+    layer.ready = true
+    mountBrowserTabEvents(deps())
+    const menu = { tabId: 'browser-tab-1', menuId: 'm2', items: ['reload'], linkOrigin: null, at: { x: 1, y: 2 } }
+    emit('contextMenu', menu)
+    expect(still.hold).not.toHaveBeenCalled()
+    expect(useBrowserChromeStore.getState().menu).toEqual(menu)
+    const summary = { name: 'button', size: '1 × 1', ancestors: [], box: { x: 0, y: 0, width: 1, height: 1 }, atTop: false, atStart: true, gone: false, changedAfterPick: false }
+    emit('pick', { tabId: 'browser-tab-1', kind: 'captured', captureId: 'b'.repeat(32), still: new Uint8Array(4), stillWidth: 1, stillHeight: 1, summary })
+    expect(useBrowserPickStore.getState().byTab.get('browser-tab-1')?.capture?.captureId).toBe('b'.repeat(32))
+    expect(still.showPick).not.toHaveBeenCalled()
+    useBrowserChromeStore.getState().dropTab('browser-tab-1')
+    useBrowserPickStore.getState().forget('browser-tab-1')
   })
 })

@@ -8,8 +8,10 @@
  * notes, "Capturing…", the held capture's summary, the freeze and the end of
  * a capture. The still image itself lives in `useBrowserStillStore`.
  *
- * - **`captured`** holds the capture's id, summary and – for a pointer
- *   confirm – the point the Select menu opens at (plan D12).
+ * - **`captured`** holds the capture's id, summary, its own still image (the
+ *   prompt dialog's context box crops it – #530 QG M9; never the displayed
+ *   still, which the menu layer may not show) and – for a pointer confirm –
+ *   the point the Select menu opens at (plan D12).
  * - **`refined`** replaces the summary (main adding the element's text and
  *   source once read); a summary for another element stamps the change.
  * - **`highlight`** with `byKey` (Up, Down, the keyboard start target) is
@@ -22,11 +24,13 @@
  *   with "select again"; the menu closes either way (025-FR-053, plan D32).
  * - A **note** carries a sequence number, so the same note twice restarts
  *   its timer.
- * - **`draft`** is the tab's typed instruction (plan D9): kept here, not in
- *   the dialog, so it survives the dialog unmounting while its tab is hidden.
+ *
+ * The typed instruction is a prompt draft (`usePromptDraftStore`, #530), not
+ * pick state.
  */
 import { create } from 'zustand'
 import type { PickEvent } from '../../../shared/ipc/browser-tab-schema'
+import type { StillBitmap } from './useBrowserStillStore'
 
 export type PickNote = Extract<PickEvent, { kind: 'note' }>['note']
 /** A status-slot note: main's, or the renderer's own "page changed" (025-FR-053). */
@@ -47,6 +51,8 @@ export interface HeldCapture {
   readonly afterNavigation: AfterNavigation
   /** A pointer confirm's point in the page view (DIP), or `null` for a key confirm (plan D12). */
   readonly pickPoint: { readonly x: number; readonly y: number } | null
+  /** The capture's own still image, as main sent it with `captured` (the same bytes, not a copy). */
+  readonly still: StillBitmap
 }
 
 /** One tab's pick state. */
@@ -64,8 +70,6 @@ export interface BrowserPickTab {
   readonly keyLabel: string | null
   /** Bumped with every key outline, so the same label said twice is said again. */
   readonly keySeq: number
-  /** The tab's typed instruction for Ask…, Change… and Prompt… (plan D9). */
-  readonly draft: string
 }
 
 /**
@@ -84,8 +88,7 @@ export const IDLE_PICK: BrowserPickTab = Object.freeze({
   capture: null,
   frozen: false,
   keyLabel: null,
-  keySeq: 0,
-  draft: ''
+  keySeq: 0
 })
 
 /** Store contract. */
@@ -99,8 +102,6 @@ export interface BrowserPickStoreState {
   clearNote: (tabId: string, seq: number) => void
   /** The renderer closed the menu or dialog: the capture is no longer shown. */
   dropCapture: (tabId: string, captureId: string) => void
-  /** The tab's typed instruction changed (plan D9). */
-  setDraft: (tabId: string, text: string) => void
   /** The tab is gone. */
   forget: (tabId: string) => void
 }
@@ -157,7 +158,8 @@ function reduce(tab: BrowserPickTab, event: PickEvent, now: number): BrowserPick
           summary: event.summary,
           changedAt: null,
           afterNavigation: null,
-          pickPoint: event.pickPoint === undefined ? null : { x: event.pickPoint.x, y: event.pickPoint.y }
+          pickPoint: event.pickPoint === undefined ? null : { x: event.pickPoint.x, y: event.pickPoint.y },
+          still: { data: event.still, width: event.stillWidth, height: event.stillHeight }
         }
       }
     case 'captureFailed':
@@ -195,12 +197,6 @@ export const useBrowserPickStore = create<BrowserPickStoreState>(set => ({
       const tab = state.byTab.get(tabId)
       if (tab?.capture?.captureId !== captureId) return state
       return { byTab: update(state.byTab, tabId, current => ({ ...current, capture: null, frozen: false })) }
-    }),
-
-  setDraft: (tabId, text) =>
-    set(state => {
-      if ((state.byTab.get(tabId) ?? IDLE_PICK).draft === text) return state
-      return { byTab: update(state.byTab, tabId, current => ({ ...current, draft: text })) }
     }),
 
   forget: tabId =>

@@ -35,7 +35,6 @@ import { COPY, IDENTITY_COPY } from './commentCopy'
 import { CommentWindow, type CommentWindowProps } from './CommentWindow'
 import { resetCommentPendingWrites } from './commentPendingWrites'
 
-const AREA = { left: 0, top: 0, width: 1000, height: 700 }
 
 function setup(patch: Partial<CommentWindowProps> = {}) {
   const props: CommentWindowProps = {
@@ -43,7 +42,6 @@ function setup(patch: Partial<CommentWindowProps> = {}) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada Lovelace', authorEmail: '', identityNoticeSeen: true },
     notVisible: [],
-    getArea: () => AREA,
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -118,13 +116,10 @@ describe('CommentWindow – first focus and the save key (§19 Rev 4 owner test)
 
     // A slow machine: the reader clicks into the reply field before the window's first focus
     // lands. That focus must not pull the keys back to the title mid-word.
-    it.each([
-      { name: 'modal (HTML)', modal: true },
-      { name: 'docked (Markdown)', modal: false }
-    ])('R-003 C-13 ($name) a click into the reply field before the first focus lands keeps every key there', async ({ modal }) => {
+    it('R-003 C-13 a click into the reply field before the first focus lands keeps every key there', async () => {
       // The click lands at once; each key then waits past the window's first-focus timer,
-      // as on the slow runs that kept only "Do".
-      setup({ request: threadsRequest(), list: ready([fileView({ threads: [thread(1)] })]), modal })
+      // as on the slow runs that kept only "Do". One dialog in every tab (#530 slice 7): one case.
+      setup({ request: threadsRequest(), list: ready([fileView({ threads: [thread(1)] })]) })
       await userEvent.setup({ delay: null }).click(screen.getByTestId('comment-reply-field'))
       await userEvent.setup({ delay: 30 }).keyboard('Done')
       expect(screen.getByTestId('comment-reply-field')).toHaveValue('Done')
@@ -140,7 +135,7 @@ describe('CommentWindow – first focus and the save key (§19 Rev 4 owner test)
     it(`Save names ${label}, and ${label} saves the new comment once`, async () => {
       const user = userEvent.setup()
       const { props } = setup()
-      expect(screen.getByTestId('comment-save')).toHaveAttribute('title', `${COPY.save} (${label})`)
+      expect(screen.getByTestId('comment-save')).toHaveAttribute('title', `Comment (${label})`)
       expect(screen.getByTestId('comment-save')).toHaveAttribute('aria-keyshortcuts', aria)
       await fieldFocused()
       await user.keyboard('Shorter, please')

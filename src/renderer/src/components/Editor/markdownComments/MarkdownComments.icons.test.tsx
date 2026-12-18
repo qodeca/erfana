@@ -43,7 +43,7 @@ const DOC = [
   ''
 ].join('\n')
 
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
 const block = (tag: string, line: number): HTMLElement => content().querySelector<HTMLElement>(`${tag}[data-line-start="${line}"]`)!
 const pane = (): HTMLElement => screen.getByTestId('harness-pane')
 const icons = (): HTMLElement[] => screen.queryAllByTestId(TEST_IDS.COMMENT_HOST_ICON)

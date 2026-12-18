@@ -436,11 +436,9 @@ describe('design folder hygiene', () => {
       'docs/design-system/system/components/splitter/splitter.css',
       'docs/design-system/system/components/tabs/tabs.css',
       'docs/design-system/system/components/toolbar/toolbar.css',
-      'docs/design-system/system/components/tooltip/tooltip.css',
       'docs/design-system/system/patterns/dialog/dialog.css',
       'docs/design-system/system/patterns/states/states.css',
       'docs/design-system/system/components/feedback/feedback.css',
-      'docs/design-system/system/components/form/form.css',
       'docs/design-system/system/components/origin-field/origin-field.css',
       'docs/design-system/system/patterns/picker/picker.css',
       'docs/design-system/system/patterns/site-prompts/site-prompts.css',
@@ -743,7 +741,8 @@ describe('generated regions read the code', () => {
     expect(entries.length).toBe([...union.matchAll(/\|\s*'/g)].length)
     const region = iconRegistryRegion()
     expect([...region.matchAll(/<li>/g)]).toHaveLength(entries.length)
-    expect(region).toContain('<span>edit-3 <span class="ic-glyphs__src">draws pen-line</span></span>')
+    // An alias shows the lucide glyph it really draws (edit-3 left the registry with #530; help-circle is an alias still in it).
+    expect(region).toContain('<span>help-circle <span class="ic-glyphs__src">draws circle-question-mark</span></span>')
     expect(region).toContain('<span>x</span>')
   })
 

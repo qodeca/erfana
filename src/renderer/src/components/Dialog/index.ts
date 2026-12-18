@@ -8,6 +8,9 @@ export { BaseDialog } from './BaseDialog'
 export { ConfirmDialog } from './ConfirmDialog'
 export { PromptDialog } from './PromptDialog'
 export { PromptDialogBody } from './PromptDialogBody'
+export { DialogField } from './DialogField'
+export { ContextBox } from './ContextBox'
+export { CONTEXT_BOX_TEST_ID } from './dialogTestIds'
 export { AlertDialog } from './AlertDialog'
 export { RenameDialog } from './RenameDialog'
 export { NewFileDialog } from './NewFileDialog'
@@ -22,6 +25,8 @@ export { ScreenPermissionDialog } from './ScreenPermissionDialog'
 export { showGlobalDialog, subscribeGlobalDialogs } from './dialogService'
 export type { PromptDialogResult } from './PromptDialog'
 export type { PromptDialogBodyConfig, PromptDialogBodyProps } from './PromptDialogBody'
+export type { DialogFieldProps } from './DialogField'
+export type { ContextBoxProps, ContextPicture, ContextTarget } from './ContextBox'
 
 // Re-export validation utilities for convenience
 export { ValidationErrorCode } from '../../utils/fileValidation'
@@ -32,6 +37,7 @@ export type {
   BaseDialogConfig,
   ConfirmDialogConfig,
   PromptDialogConfig,
+  PromptDialogContext,
   AlertDialogConfig,
   CustomDialogConfig,
   RenameDialogConfig,

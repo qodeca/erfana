@@ -140,10 +140,11 @@ export interface OverlayDriver {
    */
   readonly rightClickOutsideMode: 'page' | 'menu'
   /**
-   * What a click or Enter on a target asks for while the mode is on (#509
-   * D17, plan S8b/S8c): `menu` – the Select menu, where the host has switched
-   * to Select mode (the Markdown Preview); `open` – the comment window, where
-   * it still has comment mode (the HTML Preview until S8c).
+   * What the "…" bubble, or Enter on the selected target, asks for while the
+   * mode is on (#509 D17, plan S8b/S8c; owner decisions 2026-12-16): `menu` –
+   * the Select menu, where the host has switched to Select mode; `open` – the
+   * comment window, where it still has comment mode. A click itself only
+   * selects, and asks for nothing.
    */
   readonly selectPick: 'open' | 'menu'
   /** The word each target's end sentence uses (D-04: "section" in HTML, the kind noun in Markdown). */
@@ -170,7 +171,7 @@ export interface OverlayDriver {
 
   /** Move the pointer to `point` (no button). */
   hover(point: GesturePoint): void
-  /** One primary click. */
+  /** One primary click. In Select mode it selects the target (outline and "…" bubble) and opens nothing. */
   click(target: OverlayTargetId, modifiers?: GestureModifiers): void
   /** A primary double click: two clicks (`detail` 1, 2) and a `dblclick`. */
   doubleClick(target: OverlayTargetId): void
@@ -188,6 +189,14 @@ export interface OverlayDriver {
   selectedText(): string
   /** A secondary-button press: down, up, `contextmenu`, `auxclick`. */
   rightClick(target: OverlayTargetId): void
+  /** Whether Select mode's "…" actions bubble is drawn: something is selected (owner decisions 2026-12-16). */
+  bubbleShown(): boolean
+  /**
+   * A primary click on the "…" actions bubble of what is selected: it opens
+   * the Select menu. Starts a fresh gesture, as every gesture does; throws
+   * when no bubble is drawn.
+   */
+  activateBubble(): void
   /** A middle-button press: down, up, `auxclick`. */
   middleClick(target: OverlayTargetId): void
   /** Press and release Esc with focus in the page. */
@@ -228,17 +237,14 @@ export interface OverlayDriver {
 
   /** The top layer Esc would close now, or `null`. */
   openLayer(): OverlayLayer | null
-  /** Open a layer the host owns (`menu` and `window` on `target`), settled when it is shown. Optional: see `notOwned`. */
+  /**
+   * Open a layer the host owns (`menu` and `window` on `target`: select it, then its bubble, then – for the window –
+   * the menu's Add comment), settled when it is shown. Optional: see `notOwned`.
+   */
   open?(layer: HostedLayer, target?: OverlayTargetId): void | Promise<void>
 
   /** Remove everything the driver added. */
   dispose(): void | Promise<void>
-}
-
-/** The Comment button as drawn: where it is, and whether it went below the line. */
-export interface DrawnCommentButton {
-  readonly top: number
-  readonly below: boolean
 }
 
 /** {@link OverlayDriver} plus what `selection.suite.ts` needs: a selection drawn on a line the suite chooses. */
@@ -247,14 +253,12 @@ export interface SelectionDriver extends OverlayDriver {
   selectWords(target: OverlayTargetId, line: OverlayTargetBox): void
   /** The same by a mouse: press, words selected, release, and the `click` that ends it. */
   dragSelect(target: OverlayTargetId, line: OverlayTargetBox): void
-  /** Settled once the button's wait after a mouse selection has passed. */
-  waitForButton(): Promise<void>
+  /** Settled well past the wait a host once kept before drawing a Comment chip over a mouse selection. */
+  waitPastChipDelay(): Promise<void>
   /** The selection's line is now at `line`, and the preview says it scrolled. */
   scrollSelection(line: OverlayTargetBox): void
-  /** A page script clears the selection, with no input; settled well past any wait the host keeps. */
-  clearSelectionByScript(): Promise<void>
-  /** The Comment button, while it is drawn. Reading it forces no redraw. */
-  commentButton(): DrawnCommentButton | null
+  /** Whether anything is drawn over the selection to comment on it – the old Comment chip (#530 UAT 8, 10: never). */
+  selectionChipShown(): boolean
   /** Whether the last keyboard pick carried selected words. */
   lastPickHadWords(): Promise<boolean>
   /** Whether the menu the last right-click asked for is about the selected words. */
@@ -381,7 +385,7 @@ export interface WindowRulesDriver {
   stepByKeys(): Promise<void>
   /** The shown thread is removed outside Erfana while the window is open (W-04). */
   removeShown(): Promise<void>
-  /** The window's actions in order: the foot's buttons, then More actions' items, opened by keys. */
+  /** The window's actions in order: the footer's buttons (#530 slice 7: there is no More actions menu). */
   actions(): Promise<readonly string[]>
   /** Open a message's `…` menu and choose Copy text, by keys alone: the menu's items, and what reached the clipboard. */
   copyTextByKeys(): Promise<{ readonly items: readonly string[]; readonly copied: readonly string[] }>

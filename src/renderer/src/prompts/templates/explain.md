@@ -2,28 +2,30 @@
 area: markdown-preview
 subArea: context-menu
 name: Explain
-icon: maximize2
+icon: lightbulb
 targetPanel: terminal
 autoExecute: true
+order: 1
+markdownPreviewCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-</context>
+The user picked a block in Erfana's Markdown preview of a file in this project.
+{{#if fileRef}}Source lines: {{fileRef}}
+{{/if}}</context>
 
-<input>
-{{selectedText}}
-</input>
+<where_to_look>
+{{markdownPreviewCapture}}
+</where_to_look>
 
 <task>
-Explain and expand on the content below in 2-3 focused paragraphs. Do NOT edit or modify the source file.
+Explain and expand on the content in <where_to_look> in 2-3 focused paragraphs. Do NOT edit or modify the source file.
 </task>
 
 <instructions>
 - Cover relevant aspects: background, supporting details, examples, connections to related concepts, or practical implications
 - Adapt explanation style to the content type
-- Reference surrounding context only if the selection is unclear
+- When <where_to_look> names Selected text, focus on those words within the block
+- Use the section to place the content in the document; read the surrounding lines of the file only if the block is unclear
 </instructions>
 
 <constraints>

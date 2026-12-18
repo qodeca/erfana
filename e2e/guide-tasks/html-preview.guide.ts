@@ -18,7 +18,7 @@ import { stubDialog } from 'electron-playwright-helpers'
 import { test, expect } from '../fixtures'
 import { evalInPreview, livePreviews } from '../pages/html-preview.native'
 import { HtmlPreviewPage } from '../pages/html-preview.page'
-import { clickElement, waitForOverlay } from '../pages/html-preview.comments-ui'
+import { openSelectMenu, waitForOverlay } from '../pages/html-preview.comments-ui'
 
 const BUDGET = 20_000
 const INDEX = { urlIncludes: '/index.html' }
@@ -169,8 +169,9 @@ test('Guide: preview an HTML page', async ({
   })
 
   await test.step('Comment 2. Select or right-click a section, and choose Add comment in the Select menu. The first time, enter your name in Before your first comment and select Continue.', async () => {
-    await clickElement(app, 'intro', 'left', INDEX)
-    // A click opens the Select menu (#509 D17); its Add comment opens the comment window.
+    await openSelectMenu(app, 'intro', INDEX)
+    // A click selects, its "…" bubble opens the Select menu (#509 D17; owner decisions 2026-12-16); its Add comment
+    // opens the comment window.
     await window.getByTestId('comment-menu-add').click()
     const prompt = window.getByRole('dialog', { name: 'Before your first comment' })
     await expect(prompt).toBeVisible({ timeout: BUDGET })

@@ -14,15 +14,19 @@
  *   session, so Esc, an outside click or "Pick again" never loses it.
  * - **Unsaved source** (decision 13): the warning banner with Go to tab and
  *   Save {file} – Go to tab only in the changed-on-disk variant, which is
- *   worded for it – blocks Save, and turns into "Saved. You can add your
- *   comment now." on its own when OUR Save wrote the tab (a neutral line when
- *   the tab became clean some other way, e.g. its changes were discarded).
+ *   worded for it – blocks Save, and goes on its own once the tab is clean:
+ *   the toast T7 "Saved – You can add your comment now." when OUR Save wrote
+ *   the tab, T8 "No unsaved changes" when it became clean some other way, e.g.
+ *   its changes were discarded (#530 A26 – a toast, not a line in the dialog).
  *   Go to tab closes the window first (the text stays in the drafts) so the
  *   modal is not left over the editor. Main refusing with no such tab in this
  *   window gets one sentence and no buttons, and Save stays, to try again
  *   once that other window has saved (P-F02).
- * - Every refusal, and the unsaved banner clearing, is also spoken from the
- *   window's assertive region (`useCommentAlert`).
+ * - Every refusal is also spoken from the window's assertive region
+ *   (`useCommentAlert`); the toast speaks for the banner clearing.
+ * - **The dialog's shape** (#530 slice 7, #dialog-new-comment): the field
+ *   "Your comment" with "Saves into {file}." and its counter, then the footer –
+ *   the "⌘Enter to comment · Esc to close" hint, Cancel, and Comment.
  * - Busy is `aria-disabled` "Saving…": focus stays where the user pressed.
  * - **Still saving** (`COMMENT_SAVE_PENDING`): the info banner, the field
  *   read-only and no Save while a write for this element is outstanding
@@ -38,6 +42,7 @@
  * @module HtmlPreviewPanel/comments/NewCommentView
  */
 import { useEffect, useId, useRef, useState } from 'react'
+import { COMMENT_FIELD_LABEL, COMMENT_LABEL, dialogHint } from '../Dialog/dialogWords'
 import type { AnchorSelection } from '../../../../shared/comments/anchorSel'
 import { chooseWords, type WordsChoice } from '../../../../shared/comments/selectionWords'
 import type { CommentSaveResult } from '../../../../shared/ipc/preview-comment-schema'
@@ -60,7 +65,7 @@ import { counterState, countCharacters, visibleString } from './commentFormat'
 import { validateCommentText, type IdentityFormData } from './commentSchemas'
 import { CommentBanner, CommentField, DialogButton, VisibleText } from './CommentParts'
 import { IdentityEditor } from './IdentityStep'
-import { useCommentAlert, useInnerStep } from './commentLive'
+import { useClearedToast, useCommentAlert, useInnerStep } from './commentLive'
 import { onCommentWriteSettled, reasonOf, trackCommentWrite, useCommentWritePending } from './commentPendingWrites'
 import { draftKeyOf, type CommentWindowRequest } from './commentWindowTypes'
 import { useCommentWords } from './commentWords'
@@ -191,13 +196,7 @@ export function NewCommentView({
   })
   const fieldShowsError = fieldError !== null || counterState(count) === 'over'
   const saveBlocked = saving || pending || unsaved || fieldBlocked || closedOff || generated !== null
-  const clearedText =
-    guard.cleared === 'saved' ? COPY.unsavedCleared : guard.cleared === 'clean' ? COPY.unsavedGone : null
-
-  // The banner turning into its success line is news a screen reader is told.
-  useEffect(() => {
-    if (clearedText !== null && !unsaved) alert(clearedText)
-  }, [clearedText, unsaved, alert])
+  useClearedToast(guard.cleared, unsaved)
 
   // Esc backs out of the identity editor before it closes the window.
   const cancelIdentity = (): void => {
@@ -319,10 +318,6 @@ export function NewCommentView({
     <CommentBanner kind="warning" testId={TEST_IDS.COMMENT_UNSAVED_BANNER}>
       {unsavedElsewhereText(words, file)}
     </CommentBanner>
-  ) : clearedText !== null ? (
-    <CommentBanner kind="success" testId={TEST_IDS.COMMENT_UNSAVED_CLEARED}>
-      {clearedText}
-    </CommentBanner>
   ) : null
 
   return (
@@ -353,7 +348,7 @@ export function NewCommentView({
           />
         )}
         <CommentField
-          label={COPY.fieldLabel}
+          label={COMMENT_FIELD_LABEL}
           value={text}
           onChange={value => {
             setText(value)
@@ -468,6 +463,9 @@ export function NewCommentView({
           </DialogButton>
         ) : (
           <>
+            <span className="erf-comment-window__foot-start">
+              <span className="dialog-hint">{dialogHint('comment')}</span>
+            </span>
             <DialogButton variant="secondary" onClick={onCancel} testId={TEST_IDS.COMMENT_CANCEL}>
               {COPY.cancel}
             </DialogButton>
@@ -477,13 +475,13 @@ export function NewCommentView({
                 busy={saving || pending}
                 blocked={saveBlocked ? (blockedReason ?? WINDOW_COPY.writeCommentFirst) : null}
                 // The field's own error already says it: that line describes Save, not a second copy.
-                blockedBy={saveBlocked && fieldShowsError ? `${fieldId}-e` : null}
-                title={`${COPY.save} (${saveShortcutLabel()})`}
+                blockedBy={saveBlocked && fieldShowsError ? `${fieldId}-error` : null}
+                title={`${COMMENT_LABEL} (${saveShortcutLabel()})`}
                 keyShortcut={saveShortcutAria()}
                 onClick={() => void save()}
                 testId={TEST_IDS.COMMENT_SAVE}
               >
-                {saving ? COPY.saving : COPY.save}
+                {saving ? COPY.saving : COMMENT_LABEL}
               </DialogButton>
             )}
           </>

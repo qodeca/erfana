@@ -67,13 +67,21 @@ function attachInput(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabSer
   entry.features.add({
     name: 'input',
     detach: () => {
-      hooks.windowKeys.get(tab.windowId)?.clearTarget(input)
+      const keys = hooks.windowKeys.get(tab.windowId)
+      keys?.clearTarget(input)
+      keys?.trackTab(input, false)
       input.dispose()
     }
   })
   if (!hooks.windowKeys.has(host.id) && !host.webContents.isDestroyed()) {
     hooks.windowKeys.set(host.id, new AppWindowBrowserKeys(host.webContents, setup.platform))
   }
+  const keys = hooks.windowKeys.get(host.id)
+  if (keys === undefined) return
+  keys.trackTab(input, true)
+  // A menu in the window's menu layer holds the keys in its own view: browser keys there act as in a DOM menu.
+  const layer = host.isDestroyed() ? null : (setup.menuLayer?.(host)?.menuKeySource() ?? null)
+  if (layer !== null) keys.listenToLayer(layer)
 }
 
 /** Permission prompts, notices and downloads (`permissions/BrowserSite.ts`). */

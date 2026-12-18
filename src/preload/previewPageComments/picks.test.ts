@@ -7,7 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PICKS_PER_SECOND, PICK_BOX_MAX_PX, SNAPSHOT_MAX_BYTES, STEPS_PER_SECOND, TOKEN_ATTRIBUTE } from './constants'
 import { pathBelow, quoteOf, resolvePath, snapshotOf, whiteSpaceOf } from './domPath'
-import { boxOfElement, describeTarget, elementPoint, PickLimiter, type PickPayload, promptFactsPart, screenOf, StepSender, stepElementOf, viewOf } from './picks'
+import { boxOfElement, describeTarget, elementPoint, labelPart, PickLimiter, type PickPayload, promptFactsPart, screenOf, StepSender, stepElementOf, viewOf } from './picks'
+import { CommentElementLabelSchema } from '../../shared/ipc/preview-comment-label-schema'
 import { TokenRegistry } from './tokens'
 import { microtasks, token } from './__test-helpers__/harness'
 
@@ -225,6 +226,24 @@ describe('the pick payload (J-008, SEC-05)', () => {
     expect(facts).toEqual({ promptFacts: { domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > p#p:nth-of-type(1)', outerHtml: expect.stringContaining('Hi</p>') } })
     expect(structuredClone(facts)).toEqual(facts)
     for (const kind of ['open', 'icon', 'parent', 'exit', 'step', 'context'] as const) expect(promptFactsPart(kind, byId('p'))).toEqual({})
+  })
+
+  it('#530 a menu pick names its element by kind and name, as main accepts it; no other kind does', async () => {
+    await page(`<button id="b" ${TOKEN_ATTRIBUTE}="${token(1)}">Dark mode</button>`)
+    const part = labelPart('menu', byId('b'))
+    expect(part).toEqual({ label: 'Button “Dark mode”' })
+    expect(CommentElementLabelSchema.safeParse(part.label).success).toBe(true)
+    for (const kind of ['open', 'icon', 'parent', 'exit', 'step', 'context'] as const) expect(labelPart(kind, byId('b'))).toEqual({})
+  })
+
+  it('#530 a menu pick\'s label stays inside main\'s bound and printable, whatever the page wrote', async () => {
+    const hostile = `\u202E${'x'.repeat(500)}\u0000\u2028\uD800 ${'😀'.repeat(60)}`
+    await page(`<button id="b" ${TOKEN_ATTRIBUTE}="${token(1)}" aria-label="${hostile}"></button>`)
+    const { label } = labelPart('menu', byId('b'))
+    expect(label?.startsWith('Button “')).toBe(true)
+    expect(CommentElementLabelSchema.safeParse(label).success, label).toBe(true)
+    await page(`<p id="e" ${TOKEN_ATTRIBUTE}="${token(1)}"></p>`)
+    expect(labelPart('menu', byId('e'))).toEqual({ label: 'Paragraph' })
   })
 
   it('#509 M4 a menu pick on an element no DOM path can name carries no prompt facts', () => {

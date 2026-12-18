@@ -153,6 +153,16 @@
   margin-inline-start: var(--space-4);
 }
 
+/* Split across the row (#530 UAT 7): the Select mode toggle leads the toolbar,
+   the count starts the comment group after Find. */
+.markdown-toolbar .erf-md-comment-tool.erf-md-comment-tool--lead {
+  margin-inline: 0 var(--space-4);
+}
+
+.markdown-toolbar .erf-md-comment-tool.erf-md-comment-tool--group {
+  margin-inline-start: var(--space-4);
+}
+
 .markdown-toolbar .erf-md-comment-tool[aria-pressed='true'],
 .markdown-toolbar .erf-md-comment-tool[aria-pressed='true']:hover,
 .markdown-toolbar .erf-md-comment-tool[aria-expanded='true'],

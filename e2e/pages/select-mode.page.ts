@@ -58,6 +58,8 @@ export interface SelectModeTab {
   toggle(): Locator
   /** The Select menu while it is open. */
   menu(): Locator
+  /** Choose the open Select menu's item `name`, as a user clicks it – in the menu layer past its pointer guard (#530 D14). */
+  choose(name: string): Promise<void>
   /** The tab's polite region (what Select mode says). */
   announcer(): Locator
   /** Turn Select mode on with the toggle and wait until the tab agrees. */
@@ -70,6 +72,7 @@ function browserTab(flow: PickFlow): SelectModeTab {
     name: 'browser',
     toggle: () => flow.pickButton,
     menu: () => flow.actions,
+    choose: (name) => flow.ui.chooseAction(name),
     announcer: () => flow.announcer,
     async on() {
       if ((await flow.pickButton.getAttribute('aria-pressed')) !== 'true') await flow.pickButton.click()
@@ -85,6 +88,7 @@ function markdownTab(md: MarkdownCommentsPage): SelectModeTab {
     name: 'markdown',
     toggle: () => md.modeButton(),
     menu: () => md.selectMenu(),
+    choose: (name) => md.selectMenu().getByRole('menuitem', { name, exact: true }).click(),
     announcer: () => md.announce(),
     async on() {
       await md.modeOn()
@@ -99,6 +103,7 @@ function htmlTab(chrome: CommentChrome, app: ElectronApplication, panelId: strin
     name: 'html',
     toggle: () => chrome.modeButton(),
     menu: () => chrome.menu(),
+    choose: (name) => chrome.chooseMenuItem(chrome.menu().getByRole('menuitem', { name, exact: true })),
     announcer: () => chrome.announce(),
     async on() {
       await chrome.modeOn(app, panelId, target)

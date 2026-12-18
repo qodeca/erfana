@@ -94,6 +94,66 @@ describe('AppWindowBrowserKeys', () => {
   })
 })
 
+describe('AppWindowBrowserKeys – the menu layer (#530 D14)', () => {
+  let layer: EventEmitter
+
+  function sendInLayer(input: ReturnType<typeof keyDown>): boolean {
+    const event = fakeEvent()
+    layer.emit('before-input-event', event, input)
+    return event.prevented
+  }
+
+  function tab(menuOpen: boolean): { toolbarBrowserKey: Mock<(input: BrowserKeyInput) => boolean>; pickMenuOpen: () => boolean } {
+    return { toolbarBrowserKey: vi.fn((_input: BrowserKeyInput) => true), pickMenuOpen: () => menuOpen }
+  }
+
+  beforeEach(() => {
+    layer = new EventEmitter()
+    keys.listenToLayer(layer as unknown as AppWindowContents)
+  })
+
+  it('hands Ctrl/Cmd+L in a layer menu to the tab whose Select menu is open, as in a DOM menu', () => {
+    const closed = tab(false)
+    const picking = tab(true)
+    keys.trackTab(closed, true)
+    keys.trackTab(picking, true)
+    expect(sendInLayer(keyDown('l', ['meta']))).toBe(true)
+    expect(picking.toolbarBrowserKey).toHaveBeenCalledOnce()
+    expect(closed.toolbarBrowserKey).not.toHaveBeenCalled()
+  })
+
+  it('prefers the toolbar that has focus (a toolbar dropdown in the layer)', () => {
+    const picking = tab(true)
+    keys.trackTab(picking, true)
+    keys.setTarget(target)
+    expect(sendInLayer(keyDown('l', ['meta']))).toBe(true)
+    expect(target.toolbarBrowserKey).toHaveBeenCalledOnce()
+    expect(picking.toolbarBrowserKey).not.toHaveBeenCalled()
+  })
+
+  it('touches no key in the layer with no toolbar focused and no Select menu open, and none of a tab that went', () => {
+    const picking = tab(true)
+    keys.trackTab(picking, true)
+    keys.trackTab(picking, false)
+    expect(sendInLayer(keyDown('l', ['meta']))).toBe(false)
+    expect(sendInLayer(keyDown('ArrowDown'))).toBe(false)
+  })
+
+  it('leaves the menu its own keys – arrows, Enter, Esc, Tab, typing', () => {
+    const picking = tab(true)
+    keys.trackTab(picking, true)
+    for (const press of [keyDown('ArrowDown'), keyDown('Enter'), keyDown('Escape'), keyDown('Tab'), keyDown('e')]) expect(sendInLayer(press)).toBe(false)
+    expect(picking.toolbarBrowserKey).not.toHaveBeenCalled()
+  })
+
+  it('listens to one layer and stops on dispose', () => {
+    keys.listenToLayer(new EventEmitter() as unknown as AppWindowContents)
+    expect(layer.listenerCount('before-input-event')).toBe(1)
+    keys.dispose()
+    expect(layer.listenerCount('before-input-event')).toBe(0)
+  })
+})
+
 describe('isAppMenuForceReload', () => {
   it.each([
     ['darwin', keyDown('R', ['meta', 'shift']), true],

@@ -649,8 +649,6 @@ export const TEST_IDS = {
   SETTINGS_IMPORT_TOOL_STATUS: 'settings-import-tool-status',
   /** "Check again" button (Issue #250) */
   SETTINGS_BTN_IMPORT_TOOLS_RECHECK: 'settings-btn-import-tools-recheck',
-  /** Polite live region announcing the outcome of "Check again" */
-  SETTINGS_IMPORT_TOOLS_LIVE: 'settings-import-tools-live',
 
   // =========================================================================
   // Transcription Dialog (10)

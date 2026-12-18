@@ -1,18 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. */
 /**
- * Select mode in the browser tab (spec 025, commit 19; #507, #508): the pick
- * row – icons only, the Select mode toggle and the width preset – the
- * toolbar's tooltip, the Select mode page frame, the page's still image and
- * its outline, the dialog's banner slot and the address suggestions. The
- * statuses the row used to carry are in the status bar (BrowserStatusBar.css).
+ * The browser tab's second row and Select mode (spec 025, commit 19; #507,
+ * #508, #530 slice 10): the row – Select mode, every page action and the zoom
+ * trio, on the shared ToolbarOverflow – the Select mode page frame, the page's
+ * still image and its outline, the dialog's banner slot and the address
+ * suggestions. There is no status bar and no in-row tooltip strip (#530): the
+ * values live on their controls, the descriptions in the app tooltip.
  *
- * Built to docs/designs/select-mode/ (proposed) on the decided Focus card
- * (one 2px ring, offset outward) and the proposed Element picker card
- * (`.erf-select-outline`, `.erf-select-frame`).
+ * Built to docs/designs/2026-12-13-select-mode-uat/ (frames #browser-off,
+ * #row2-*, #browser-narrow) on the decided Focus card (one 2px ring, offset
+ * outward), the decided Toolbar overflow card and the proposed Element picker
+ * card (`.erf-select-outline`, `.erf-select-frame`).
  */
 
-/* ---------- pick row ---------- */
+/* ---------- second row (#530 slice 10) ---------- */
 
 .erf-brw-pick {
   position: relative;
@@ -25,6 +27,25 @@
   border-bottom: var(--border-width) solid var(--color-border-default);
   background: var(--color-bg-primary);
   user-select: none;
+}
+
+/*
+ * One gap between every pair of neighbouring controls (A19, design § Toolbars):
+ * --space-2, inside the zoom trio as much as between groups. A separator sits
+ * in the middle of an equal gap on each side (its own margin plus the row gap,
+ * the design's .sm-sep); a dropdown widens its own box for its caret.
+ */
+.erf-brw-pick__bar {
+  --erf-toolbar-overflow-gap: var(--space-2);
+
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+.erf-brw-pick__bar .erf-toolbar-overflow__separator {
+  align-self: center;
+  block-size: var(--space-10);
 }
 
 /* Icon only (#508): a square at the toolbar tool height, as the navigation row's tools. */
@@ -90,84 +111,22 @@
   }
 }
 
-.erf-brw-pickbtn:focus-visible,
-.erf-brw-banner__button:focus-visible {
+.erf-brw-pickbtn:focus-visible {
   outline: var(--border-width-thick) solid var(--color-border-focus);
   outline-offset: var(--space-1);
 }
 
-.erf-brw-spacer {
-  flex: 1 1 0;
-  min-width: var(--space-2);
-}
+/* ---------- the two dropdowns: Page width, Clear data (#530: the button widens for its caret, A19) ---------- */
 
-/* ---------- toolbar tooltip (ToolbarTooltip.tsx; design R2-H5, proposed Tooltip card) ---------- */
-
-/*
- * Drawn inside a band – this row for both toolbar rows, the status bar for
- * its icon-only button: the panel clips above the navigation row and the
- * native page paints over everything between this row and the status bar.
- * Left and width (or right, end-aligned) come from the script (after the
- * toggle, before the focused control); one line, cut with an ellipsis – the
- * full text stays in the control's description or name. Opaque, so what is
- * under it is hidden while it shows.
- */
-.erf-brw-tip {
-  position: absolute;
-  inset-block: var(--space-1);
-  z-index: var(--z-tooltip);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  max-width: 100%;
-  padding: 0 var(--space-4);
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--border-radius);
-  background: var(--color-gray-800);
-  box-shadow: var(--shadow-md);
-  color: var(--color-text-primary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  white-space: nowrap;
-}
-
-.erf-brw-tip__line {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.erf-brw-tip__line:first-child {
-  flex: 0 0 auto;
-  max-width: 100%;
-}
-
-/* A second line follows on the same line behind a CSS-drawn separator (VS-21). */
-.erf-brw-tip__line + .erf-brw-tip__line::before {
-  content: '·';
-  margin-inline-end: var(--space-2);
-  color: var(--color-text-tertiary);
-}
-
-@media (forced-colors: active) {
-  .erf-brw-tip {
-    border-color: CanvasText;
-  }
-}
-
-/* ---------- width preset (deck *Width presets*; § Tiers "Width preset") ---------- */
-
-/* Icon only (#508): the preset, scale and "Width only" are in the status bar; the name carries them all. */
-.erf-brw-width {
+.erf-brw-drop {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: var(--input-height-sm);
+  gap: 0;
+  min-inline-size: var(--input-height-sm);
   height: var(--input-height-sm);
-  padding: 0;
+  padding: 0 var(--space-2);
   border: var(--border-width) solid transparent;
   border-radius: var(--border-radius);
   background: transparent;
@@ -178,56 +137,107 @@
   cursor: pointer;
 }
 
+.erf-brw-drop__caret {
+  flex: 0 0 auto;
+}
+
 /* Phone landscape and Tablet landscape (#499 addition): the portrait icon turned as the device is held, at window.orientation 90 –
    on the width button and in the Page width menu items (WidthPresetIcon), which open in the portal, so the rule is unscoped. */
 .erf-brw-width__icon--landscape {
   transform: rotate(-90deg);
 }
 
-.erf-brw-width:hover {
+.erf-brw-drop:hover {
   background: var(--color-bg-hover-solid);
 }
 
+/* The open state on the button (design #row2-width): the menu button's open fill. */
+.erf-brw-drop[aria-expanded='true'] {
+  background: var(--color-bg-active);
+}
+
 /* While a pick menu or dialog is open (#499): reached by the keyboard, does nothing (Buttons card). */
-.erf-brw-width[aria-disabled='true'] > * {
+.erf-brw-drop[aria-disabled='true'] > * {
   opacity: var(--opacity-disabled);
 }
 
-.erf-brw-width[aria-disabled='true'] {
+.erf-brw-drop[aria-disabled='true'] {
   cursor: not-allowed;
 }
 
-.erf-brw-width[aria-disabled='true']:hover {
+.erf-brw-drop[aria-disabled='true']:hover {
   background: transparent;
 }
 
-.erf-brw-width:focus-visible {
+.erf-brw-drop:focus-visible {
   outline: var(--border-width-thick) solid var(--color-border-focus);
   outline-offset: var(--space-1);
 }
 
-/* ---------- Select mode page frame (Element picker card, `.erf-select-frame`; plan D21) ---------- */
+/* ---------- zoom − % + (#530: alone at the row's end; the percent resets) ---------- */
 
-/*
- * While Select mode owns the keys: a 2px dashed violet-active edge in the
- * frame's gutter, so it differs from the Focus card's solid page ring by
- * shape as well as by meaning; dotted while focus is outside the tab. The
- * same gutter as the ring, so the page never resizes. The cursor stays the
- * default arrow (#507).
- */
-.erf-brw-frame--pick {
-  border-color: var(--color-brand-violet-active);
-  border-style: dashed;
+.erf-brw-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.erf-brw-frame--pick-away {
+/* The percent widens its own box for its digits (design § Toolbars: a control with more content widens). */
+.erf-brw-zoom__pct {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--space-24);
+  height: var(--input-height-sm);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--border-radius);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.erf-brw-zoom__pct:hover {
+  background: var(--color-bg-hover-solid);
+}
+
+/* At 100% (or without a page): disabled with its reason, focus and tooltip kept (aria-disabled). */
+.erf-brw-zoom__pct[aria-disabled='true'] {
+  color: var(--color-text-tertiary);
+  cursor: default;
+}
+
+.erf-brw-zoom__pct[aria-disabled='true']:hover {
+  background: transparent;
+}
+
+.erf-brw-zoom__pct:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
+}
+
+/* ---------- Select mode page frame (#530: one look in all three tabs) ---------- */
+
+/*
+ * While Select mode is on: a 2px solid violet-active line inside the content
+ * edge – the frame's gutter, so the page never resizes – the Markdown
+ * preview's frame, solid in every state, focus outside the tab included (the
+ * violet label says so instead). The cursor stays the default arrow (#507).
+ */
+/* deviates: docs/design-system/system/foundations/focus.html – the Select mode frame takes the
+   violet-active line of the Select outline, not the focus ring's colour (issues #507, #530). */
+.erf-brw-frame--pick {
   border-color: var(--color-brand-violet-active);
-  border-style: dotted;
+  border-style: solid;
 }
 
 @media (forced-colors: active) {
-  .erf-brw-frame--pick,
-  .erf-brw-frame--pick-away {
+  .erf-brw-frame--pick {
     border-color: Highlight;
   }
 }
@@ -239,6 +249,13 @@
   inset: var(--space-1);
   overflow: hidden;
   background: var(--color-bg-primary);
+}
+
+/* The surface over the live page when the menu layer draws its menu (#530 slice 12): the still's box, nothing drawn. */
+.erf-brw-frame__overlay {
+  position: absolute;
+  inset: var(--space-1);
+  pointer-events: none;
 }
 
 .erf-brw-still {
@@ -281,7 +298,16 @@
   }
 }
 
-/* ---------- banner slot (the prompt dialog's guard, pre-warning and page notes, SelectPromptDialog) ---------- */
+/* PickSurface's zero-size probe: it only finds the page area to measure where a key-confirmed menu opens. */
+.erf-brw-select-probe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* ---------- the prompt dialog's page note (a reload or a move since the pick, PickSurface) ---------- */
 
 .erf-brw-banner {
   display: flex;
@@ -307,22 +333,6 @@
   margin: 0;
 }
 
-.erf-brw-banner__button {
-  height: var(--btn-height-sm);
-  padding: 0 var(--space-6);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--border-radius);
-  background: var(--color-btn-secondary-bg);
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: var(--text-base);
-  cursor: pointer;
-}
-
-.erf-brw-banner__button:hover {
-  background: var(--color-btn-secondary-hover);
-}
-
 /* ---------- address suggestions ---------- */
 
 .erf-brw-address {
@@ -339,7 +349,9 @@
   padding: var(--space-2) 0;
   border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--border-radius);
-  background: var(--color-bg-elevated);
+  /* The menus' surface (ContextMenu.css), so the hover fill shows (U18b: on
+     --color-bg-elevated the hover fill was almost the same colour). */
+  background: var(--color-bg-tertiary);
   box-shadow: var(--shadow-lg);
   list-style: none;
 }
@@ -349,20 +361,18 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-2) var(--space-4);
+  /* Block padding as the app's menu items (ContextMenu.css .context-menu-item). */
+  padding: var(--space-3) var(--space-4);
   color: var(--color-text-primary);
   font-size: var(--text-base);
   cursor: pointer;
 }
 
+/* One highlight, as in every menu (Menu card; ContextMenu.css): the fill only,
+   no ring, whether the pointer or the arrows reached the row. */
 .erf-brw-suggest__row:hover,
 .erf-brw-suggest__row--active {
   background: var(--color-bg-hover-solid);
-}
-
-.erf-brw-suggest__row--active {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: calc(var(--border-width-thick) * -1);
 }
 
 .erf-brw-suggest__text {

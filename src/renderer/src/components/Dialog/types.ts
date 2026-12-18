@@ -7,6 +7,9 @@
  * All dialogs use a Promise-based API accessible via the useDialog() hook.
  */
 
+import type { ContextPicture } from './ContextBox'
+import type { PromptSendAnswer } from '../../services/prompts/promptSendAnswer'
+
 /** Dialog type discriminator */
 export type DialogType = 'confirm' | 'prompt' | 'alert' | 'custom' | 'rename' | 'newFile' | 'newFolder' | 'dropMode' | 'conflict' | 'unsavedChanges'
 
@@ -146,7 +149,7 @@ export interface PromptDialogConfig extends BaseDialogConfig {
   inputPlaceholder?: string
   /** Pre-filled default value */
   defaultValue?: string
-  /** Maximum character length (default: TEXT_INPUT_LIMITS.MAX_LENGTH = 2000) */
+  /** Maximum character length (default: TEXT_INPUT_LIMITS.MAX_LENGTH = 4000, the one prompt and comment limit) */
   maxLength?: number
   /** Minimum character length (default: TEXT_INPUT_LIMITS.MIN_LENGTH = 3) */
   minLength?: number
@@ -164,6 +167,47 @@ export interface PromptDialogConfig extends BaseDialogConfig {
   dropdownLabel?: string
   /** Make textarea optional when dropdown is present (allows empty text submission) */
   textareaOptional?: boolean
+  /**
+   * The title's icon: the action's menu icon by its registry name, in the
+   * Dialog card's grey (#530). Default: `message-square`.
+   */
+  icon?: string
+  /** The context box under the title: what was selected and, for a prompt, where Send goes (#530). */
+  context?: PromptDialogContext
+  /** The primary button's words. Default "Submit". */
+  submitLabel?: string
+  /** The footer hint ("⌘Enter to send · Esc to close"); default: the platform's submit key. */
+  hint?: string
+  /**
+   * The inline error of a blank submit. With it the primary button stays
+   * pressable on a blank field, and a blank submit shows this error.
+   */
+  emptyError?: string
+  /** The helper line under the field ("Saves into README.md."). */
+  helper?: string
+  /**
+   * The prompt draft's key (`usePromptDraftStore`, `{tab}|{target}|{action}`):
+   * the dialog opens on the kept text and keeps every edit; a send clears it.
+   */
+  draftKey?: string
+  /**
+   * The send, run by the dialog itself (#530 slice 6): see {@link PromptSendAnswer}.
+   * While it runs, a further submit does nothing. Without it the dialog closes
+   * on submit and the caller sends.
+   */
+  send?: (value: string) => Promise<PromptSendAnswer>
+}
+
+/** The data of a prompt dialog's context box. */
+export interface PromptDialogContext {
+  /** A picture of the selection; none for the editor. */
+  readonly picture?: ContextPicture | null
+  /** What was selected. */
+  readonly name: string
+  /** Where it is. */
+  readonly place?: string
+  /** A prompt: the box names the terminal Send goes to (or warns before a send to a bare shell). */
+  readonly sendsToTerminal?: boolean
 }
 
 /**

@@ -13,7 +13,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { CommentWindowRequest, WindowOpener } from '../commentWindowTypes'
-import { pointOf } from './hostParts'
 import { drawn } from './hostWindow'
 import type { PreviewCommentAdapter } from './previewAdapter'
 
@@ -21,9 +20,6 @@ import type { PreviewCommentAdapter } from './previewAdapter'
 interface ThreadsWindowOn {
   readonly threadKeys: readonly string[]
   readonly blockKeys: readonly string[]
-  /** The pane the window is placed in, and the element it opens beside; `null`: the pane's upper middle. */
-  readonly area: HTMLElement | null
-  readonly anchor: HTMLElement | null
   readonly opener: WindowOpener
   /** A click in the preview opened it with comment mode off. */
   readonly outsideMode?: boolean
@@ -45,7 +41,6 @@ export function threadsWindowRequest(file: CommentFileView, panelId: string, lis
     fileKey: file.fileKey,
     threadKeys: on.threadKeys,
     blockKeys: on.blockKeys,
-    point: pointOf(on.anchor, on.area),
     opener: on.opener,
     listAfter,
     ...(on.outsideMode === true ? { outsideMode: true as const } : {}),
@@ -69,12 +64,6 @@ export function revealThread(threadKey: string | undefined, placements: readonly
   adapter.openFolds?.(target)
   target.scrollIntoView({ block: 'center' })
   return drawn(target)
-}
-
-/** The preview area's box on screen, for the comment window's placement. */
-export function areaBox(area: HTMLElement | null | undefined): { left: number; top: number; width: number; height: number } | null {
-  const box = area?.getBoundingClientRect()
-  return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null
 }
 
 const NOT_VISIBLE_NONE: readonly string[] = []

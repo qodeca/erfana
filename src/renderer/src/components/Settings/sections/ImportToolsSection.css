@@ -14,8 +14,7 @@
 .import-tools-intro,
 .import-tools-note,
 .import-tools-hint__text,
-.import-tools-extensions,
-.import-tools-live {
+.import-tools-extensions {
   margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
@@ -109,9 +108,4 @@
 .import-tools-btn[aria-disabled='true'] {
   opacity: var(--opacity-disabled);
   cursor: progress;
-}
-
-/* Reserve one line so the announcement does not push the row down (docs/design-system/system/components/feedback). */
-.import-tools-live {
-  min-height: calc(var(--text-sm) * var(--leading-normal));
 }

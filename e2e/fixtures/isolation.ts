@@ -112,6 +112,22 @@ export interface AppEnvOptions {
   extra?: Record<string, string>
 }
 
+/** Runs the suite with the menu layer on (`1`) or off (`0`, the default) where no spec chooses (#530). */
+export const E2E_MENU_LAYER_ENV = 'ERFANA_E2E_MENU_LAYER'
+
+/**
+ * The fixtures' `ERFANA_MENU_LAYER` when neither the environment nor a spec sets it.
+ *
+ * @param value - {@link E2E_MENU_LAYER_ENV}'s value
+ * @returns `'1'` for `1`, else `'0'`
+ * @throws Error for any value but unset, empty, `0` or `1` – a typo must not quietly run the other path
+ */
+export function defaultMenuLayer(value: string | undefined): '0' | '1' {
+  if (value === '1') return '1'
+  if (value === undefined || value === '' || value === '0') return '0'
+  throw new Error(`${E2E_MENU_LAYER_ENV} must be 0 or 1, got: ${value}`)
+}
+
 /**
  * Build the environment for a launched app from an allowlist.
  *
@@ -129,6 +145,11 @@ export function buildAppEnv(options: AppEnvOptions = {}): Record<string, string>
   env.NODE_ENV = 'development'
   // Switches on the app's e2e test hooks (window.__erfanaTest); main ignores it in a packaged build
   env.ERFANA_E2E_TEST_HOOKS = '1'
+  // The suite runs the DOM-menu path, menus and toasts over a live page's still picture (#530 slice 12): the
+  // menu-layer specs turn the layer on with `extra` (`test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })`), and
+  // `ERFANA_E2E_MENU_LAYER=1` (forwarded into the Linux container) or `ERFANA_MENU_LAYER=1` runs the whole suite
+  // with it where it is built for (macOS, Linux) – the path users get there.
+  env.ERFANA_MENU_LAYER ??= defaultMenuLayer(process.env[E2E_MENU_LAYER_ENV])
 
   if (options.homeDir) {
     const home = options.homeDir

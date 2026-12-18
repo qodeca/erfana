@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. */
+/*
+ * The menu layer's page (#530 D14): a transparent page – the live page shows
+ * wherever the layer draws nothing – holding one surface at its top-left
+ * corner, laid out at its own size whatever the view's size (a hidden view is
+ * measured before main gives it its bounds).
+ */
+html,
+body.erf-menu-layer,
+.erf-menu-layer #root {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-sans);
+}
+
+.erf-menu-layer__menu,
+.erf-menu-layer__toasts,
+.erf-menu-layer__label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: max-content;
+}
+
+/* The app's toast container sits at the window's corner with its margin; here the view is the stack itself. */
+.erf-menu-layer__toasts.toast-container {
+  inset-block-end: auto;
+  pointer-events: auto;
+}
+
+.erf-menu-layer__toasts .toast {
+  pointer-events: auto;
+}
+
+/* The label's room is the page area: its words are fitted in the main window, never cut here. */
+.erf-menu-layer__label.erf-brw-select-label {
+  max-inline-size: none;
+}
+
+/* The find bar (FindSurface.tsx): the previews' search bar (Search/SearchBar.css), here at the view's own corner –
+   main places the view on the page's top-right corner. The field is a drawing of the main window's field. */
+.erf-menu-layer__find.search-bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0 auto;
+  inline-size: max-content;
+  box-sizing: border-box;
+}
+
+.erf-menu-layer__find-field {
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: pre;
+  line-height: calc(var(--input-height-sm) - 2 * var(--space-2) - 2 * var(--border-width));
+  cursor: text;
+  user-select: none;
+}
+
+.erf-menu-layer__find-placeholder {
+  color: var(--color-text-placeholder);
+}
+
+.erf-menu-layer__find-selected {
+  background: var(--color-bg-selected);
+}
+
+.erf-menu-layer__find-caret {
+  display: inline-block;
+  inline-size: var(--border-width);
+  block-size: 1em;
+  margin-inline-end: calc(-1 * var(--border-width));
+  vertical-align: text-bottom;
+  background: var(--color-text-primary);
+}
+
+/* The browser's bar has no Aa/ab toggles, so the count keeps its own room from the field (BrowserChrome.css). */
+.erf-menu-layer__find-count {
+  margin-inline-start: var(--space-4);
+}
+
+.erf-menu-layer__find .search-nav-btn[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+  background: transparent;
+}
+
+/* Where the main window's keyboard focus is: the ring its own (covered) bar would show. */
+.erf-menu-layer__find button.erf-menu-layer__find-focus {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
+}
+
+/* A landscape width preset's icon, turned as the device is held (PickRow.css has the app's own rule). */
+.erf-menu-layer__icon--turned {
+  transform: rotate(-90deg);
+}

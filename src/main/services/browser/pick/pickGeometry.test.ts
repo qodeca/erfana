@@ -17,6 +17,7 @@ import {
   quadBounds,
   quadFrom,
   scaleBox,
+  subtract,
   visibilityNote,
   type Quad
 } from './pickGeometry'
@@ -150,5 +151,30 @@ describe('centre', () => {
   it('is the middle of a box, or the origin without one', () => {
     expect(centre({ x: 10, y: 20, width: 30, height: 40 })).toEqual({ x: 25, y: 40 })
     expect(centre(null)).toEqual({ x: 0, y: 0 })
+  })
+})
+
+describe('subtract', () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 }
+
+  it('keeps the box whole when the hole misses it, and leaves nothing when the hole covers it', () => {
+    expect(subtract(box, { x: 20, y: 20, width: 5, height: 5 })).toEqual([box])
+    expect(subtract(box, { x: -1, y: -1, width: 12, height: 12 })).toEqual([])
+  })
+
+  it('leaves the rows above and below, then the parts left and right, of a hole inside it', () => {
+    expect(subtract(box, { x: 3, y: 4, width: 2, height: 3 })).toEqual([
+      { x: 0, y: 0, width: 10, height: 4 },
+      { x: 0, y: 7, width: 10, height: 3 },
+      { x: 0, y: 4, width: 3, height: 3 },
+      { x: 5, y: 4, width: 5, height: 3 }
+    ])
+  })
+
+  it('cuts a thin line crossed by a hole into its two ends', () => {
+    expect(subtract({ x: 0, y: 0, width: 100, height: 2 }, { x: 40, y: -5, width: 20, height: 50 })).toEqual([
+      { x: 0, y: 0, width: 40, height: 2 },
+      { x: 60, y: 0, width: 40, height: 2 }
+    ])
   })
 })

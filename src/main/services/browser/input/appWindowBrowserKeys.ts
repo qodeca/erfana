@@ -16,6 +16,15 @@
  * ({@link ToolbarKeyTarget}). The menu's force-reload (Ctrl/Cmd+Shift+R) is
  * consumed too. Every other key – typing, Esc, Tab, the reserved keys, the
  * Edit roles – passes to the renderer and the menu unchanged.
+ *
+ * **The menu layer** (#530 D14, ADR 0011 amended): a menu drawn in the
+ * window's layer view holds the keyboard in that view's own `webContents`,
+ * where a DOM menu holds it in the window's. The same listener hears that view
+ * ({@link AppWindowBrowserKeys.listenToLayer}), so a browser key in a layer
+ * menu acts as it does in the DOM menu – Ctrl/Cmd+L closes the Select menu and
+ * focuses the address bar. A key there goes to the toolbar that has focus, or
+ * else to the tab whose Select menu is open: that menu opens from a press on
+ * the page, so no toolbar reported focus first.
  */
 import { isKeyPress, matchBrowserKey, type BrowserKeyInput } from '../../../../shared/browser/browserKeys'
 import { ConsumedKeys, type PreventableEvent } from './browserKeyRouter'
@@ -27,6 +36,12 @@ export interface ToolbarKeyTarget {
    * @returns whether the key acted (false: it does nothing in this state)
    */
   toolbarBrowserKey(input: BrowserKeyInput): boolean
+}
+
+/** A tab of the window that may hold an open Select menu in the menu layer. */
+export interface LayerKeyTarget extends ToolbarKeyTarget {
+  /** The tab's Select menu is open. */
+  pickMenuOpen(): boolean
 }
 
 /** The part of Erfana window's `webContents` the listener needs. */
@@ -50,7 +65,12 @@ export function isAppMenuForceReload(input: BrowserKeyInput, platform: string): 
 export class AppWindowBrowserKeys {
   private target: ToolbarKeyTarget | null = null
   private readonly consumed = new ConsumedKeys()
-  private readonly listener = (event: PreventableEvent, input: BrowserKeyInput): void => this.handle(event, input)
+  private readonly listener = (event: PreventableEvent, input: BrowserKeyInput): void => this.handle(event, input, null)
+  /** The window's menu-layer view, once heard. */
+  private layer: AppWindowContents | null = null
+  private readonly layerListener = (event: PreventableEvent, input: BrowserKeyInput): void => this.handle(event, input, this.pickMenuTab())
+  /** The window's tabs, for a key in the layer while no toolbar has focus. */
+  private readonly tabs = new Set<LayerKeyTarget>()
 
   constructor(
     private readonly contents: AppWindowContents,
@@ -70,6 +90,19 @@ export class AppWindowBrowserKeys {
     if (this.target === target) this.setTarget(null)
   }
 
+  /** Also hear the window's menu-layer view (once; later calls are ignored). */
+  listenToLayer(contents: AppWindowContents): void {
+    if (this.layer !== null) return
+    this.layer = contents
+    contents.on('before-input-event', this.layerListener)
+  }
+
+  /** `tab` is in this window (`true`) or gone (`false`). */
+  trackTab(tab: LayerKeyTarget, inWindow: boolean): void {
+    if (inWindow) this.tabs.add(tab)
+    else this.tabs.delete(tab)
+  }
+
   /** Whether some tab's toolbar has focus in this window. */
   hasTarget(): boolean {
     return this.target !== null
@@ -77,15 +110,24 @@ export class AppWindowBrowserKeys {
 
   dispose(): void {
     this.target = null
+    this.tabs.clear()
     this.contents.removeListener('before-input-event', this.listener)
+    this.layer?.removeListener('before-input-event', this.layerListener)
+    this.layer = null
   }
 
-  private handle(event: PreventableEvent, input: BrowserKeyInput): void {
+  private pickMenuTab(): ToolbarKeyTarget | null {
+    for (const tab of this.tabs) if (tab.pickMenuOpen()) return tab
+    return null
+  }
+
+  /** @param fallback - Who a key goes to when no toolbar has focus (the layer's Select-menu tab), or `null` */
+  private handle(event: PreventableEvent, input: BrowserKeyInput, fallback: ToolbarKeyTarget | null): void {
     if (this.consumed.isFollowUp(input)) {
       event.preventDefault()
       return
     }
-    const target = this.target
+    const target = this.target ?? fallback
     if (target === null || !isKeyPress(input)) return
     const isBrowserKey = matchBrowserKey(input, this.platform) !== null
     if (!isBrowserKey && !isAppMenuForceReload(input, this.platform)) return

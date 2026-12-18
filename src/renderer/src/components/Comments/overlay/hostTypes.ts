@@ -17,6 +17,7 @@ import type {
 } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
+import type { BubbleBox } from '../../../../../shared/comments/overlayCore/actionBubble'
 import type { ContextMenuItem } from '../../ContextMenu/ContextMenu'
 import type { CommentDrawerProps } from '../CommentDrawer'
 import type { ModeEscapeKey } from '../commentModeEscape'
@@ -24,7 +25,6 @@ import type { HostStepKey } from './useHostStepKeys'
 import type { CommentToolbarToolsProps } from '../CommentToolbarTools'
 import type { CommentWindowProps } from '../CommentWindow'
 import type { PreviewCommentAdapter } from './previewAdapter'
-import type { SelectionButton } from './useSelectionComments'
 
 /** One file's comments as the host reads and writes them (`fileCommentGateway`, bound to a panel and a file). */
 export interface RendererCommentSource {
@@ -60,6 +60,8 @@ export interface CommentOverlayHostOptions {
   readonly scroller: HTMLElement | null
   /** The pane the overlay covers: its box is the overlay's and the window's area. */
   readonly area: HTMLElement | null
+  /** The tab's own panel: focus outside it is "out" (#530 "The violet label"); none, focus is never out. */
+  readonly home?: () => HTMLElement | null
   /** The scroller's accessible name while live (C-08.1). */
   readonly scrollerLabel: string
   /** Why comments are paused (unsaved editor edits, F-02/F-03), or `null`. */
@@ -76,12 +78,13 @@ export interface HostMenu {
   readonly label: string
   readonly items: ContextMenuItem[]
   readonly mode: boolean
-  /** `null` only in comment mode, for a right-click off every target (`targetlessMenu`). */
+  /**
+   * `null` for a click in Select mode off every target (`targetlessMenu`), and
+   * for the basic menu outside it (`mode: false`; Copy, Select all – #530 A6).
+   */
   readonly target: HTMLElement | null
-  /** The selected text, when the menu is about a selection (the prompt items and Copy selection read it). */
+  /** The selected text, when the menu is about a selection (the prompt items read it). */
   readonly selectedText?: string
-  /** A Select-mode menu about a target: the target as the mode tab names it, drawn above the items (#509). */
-  readonly header?: string
 }
 
 /** Everything the preview draws for comments. */
@@ -99,16 +102,25 @@ export interface CommentOverlayHost {
   readonly menu: HostMenu | null
   readonly closeMenu: () => void
   readonly window: CommentWindowProps | null
+  /**
+   * The tab's one polite region's text (#530 "Announcements"): the mode, the picker, step keys, sends, notes
+   * and errors – one region per tab, always mounted by the panel.
+   */
   readonly polite: string
-  readonly assertive: string
   /** Says a sentence in the tab's polite region (`comment-announce`): a prompt's "Sent {action} to {terminal}" (D33). */
   readonly say: (text: string) => void
   /** Where focus is while Select mode is on: the mode tab's words follow it (D20). */
   readonly place: SelectModePlace
-  /** C-13: where a step key landed, or that it had nowhere to go. */
-  readonly stepSaid: string
   /** The target under the pointer or picked by key in comment mode. */
   readonly outlined: HTMLElement | null
+  /** The element Select mode has selected: its outline and the "…" bubble stay (owner decisions 2026-12-16). */
+  readonly selected: HTMLElement | null
+  /** The "…" bubble's viewport box, or `null` with nothing selected in view. */
+  readonly bubble: (avoid?: readonly BubbleBox[]) => BubbleBox | null
+  /** The comment icons the layer drew, told after its commit: a menu opened by key goes under the bubble as drawn. */
+  readonly avoidIcons: (avoid: readonly BubbleBox[]) => void
+  /** The bubble's click: the Select menu, anchored to the bubble. */
+  readonly onBubble: () => void
   readonly placements: readonly ThreadPlacement[]
   readonly file: CommentFileView | null
   /** Open the thread window on these threads, and the damaged blocks of a warning icon (an icon, S-07). */
@@ -121,9 +133,6 @@ export interface CommentOverlayHost {
   /** The same for a step key: the window shows the thread, and has left any target it was opened on (C-13). */
   readonly openStepped: (threadKeys: readonly string[], anchor: HTMLElement | null) => void
   readonly scrollTick: number
-  /** The Comment button over a selection (C-16), while it shows, and what it does. */
-  readonly selectionButton: SelectionButton | null
-  readonly onSelectionButton: () => void
   /** The key the layer registers its marks under; clicks are hit-tested against it (C-17). */
   readonly markOwner: string
   /** The threads of the open window: their words wear the active mark (R-01). */

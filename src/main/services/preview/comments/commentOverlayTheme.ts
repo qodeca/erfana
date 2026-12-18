@@ -21,7 +21,11 @@ export interface CommentOverlayTheme {
   readonly muted: string
   readonly warning: string
   readonly font: string
+  /** The UI font: the Select mode label's, as in the other two tabs (#530). */
+  readonly sans: string
   readonly size: string
+  /** The Select mode label's size (#530). */
+  readonly labelSize: string
   readonly ring: string
   readonly pinTarget: string
   readonly hairline: string
@@ -45,7 +49,9 @@ export const COMMENT_OVERLAY_THEME: CommentOverlayTheme = Object.freeze({
   muted: '#cccccc', // --color-text-primary (--color-gray-300)
   warning: '#cca700', // --color-warning
   font: "'Cascadia Mono', 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace", // --font-mono
+  sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif", // --font-sans
   size: '11px', // --text-sm
+  labelSize: '13px', // --text-base
   ring: '2px', // --border-width-thick
   pinTarget: '24px', // --btn-height-sm
   hairline: '1px', // --border-width

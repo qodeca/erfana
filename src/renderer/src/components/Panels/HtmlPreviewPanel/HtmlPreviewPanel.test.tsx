@@ -227,7 +227,7 @@ describe('HtmlPreviewPanel', () => {
     // `pushBounds` bails before it can update anything — but the clear effect
     // never fired either, leaving a rectangle published for a view that is not
     // there. Every later toast then dodged empty space, and on a large panel
-    // `placeToastContainer` returned `blocked`, which registers the toast
+    // the placement then returned `blocked` (now `toastRoute`'s `occluded`), which registers the toast
     // occluder and hides EVERY live preview in the window. An actionable toast
     // never auto-dismisses, so that hide had no end.
     render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)

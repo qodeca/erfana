@@ -2,14 +2,14 @@
 area: markdown-preview
 subArea: context-menu
 name: Visualize
-icon: layout-grid
+icon: chart-network
 targetPanel: terminal
 autoExecute: true
 requiresInput: true
 textareaOptional: true
 inputLabel: Additional instructions
 inputPlaceholder: e.g., focus on the main flow, highlight decision points, show only the key steps...
-order: 2.5
+order: 5
 mutatesDocument: true
 dropdown:
   label: Diagram type
@@ -59,20 +59,20 @@ dropdown:
       label: User Journey
     - value: xychart-beta
       label: XY Charts
+markdownPreviewCapture: true
 ---
 <context>
-{{#if fileRef}}{{fileRef}}
-Source: {{basename filePath}} ({{formatLineRange startLine endLine}})
-{{/if}}
-Diagram type: {{diagramType}}
+The user picked a block in Erfana's Markdown preview of a file in this project.
+{{#if fileRef}}Source lines: {{fileRef}}
+{{/if}}Diagram type: {{diagramType}}
 </context>
 
-<input>
-{{selectedText}}
-</input>
+<where_to_look>
+{{markdownPreviewCapture}}
+</where_to_look>
 
 <task>
-Think hard about how to best represent this content visually, then create a Mermaid {{diagramType}} diagram and insert it into the document immediately after the selected text. Insert a blank line, the mermaid fenced code block, then a trailing blank line, directly after the last line of the selection; leave the selected text and everything else unchanged.
+Think hard about how to best represent the content in <where_to_look> visually, then create a Mermaid {{diagramType}} diagram and insert it into the document immediately after those source lines. Insert a blank line, the mermaid fenced code block, then a trailing blank line, directly after the last of the source lines; leave those lines and everything else unchanged.
 {{#if userInput}}
 
 Additional instructions: {{userInput}}

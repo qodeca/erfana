@@ -6,7 +6,8 @@ import type { ITerminalOperations } from '../interfaces/ITerminalOperations'
 
 // Mock terminal operations (not used in these tests, but required for store creation)
 const mockTerminalOps: ITerminalOperations = {
-  write: vi.fn()
+  write: vi.fn(),
+  sendPrompt: vi.fn()
 }
 
 // Create store instance with mocked dependencies

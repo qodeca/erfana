@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+/**
+ * The Markdown preview's context picture (#530 slice 6): a copy of the
+ * rendered block at its own size, scaled from its top-left corner to fill the
+ * context box's frame, which clips it (UAT #530: a fitted full-width block was
+ * unreadable). A block that overflows the frame starts at its start edge; one
+ * that fits stays centred (auto margins collapse to 0 on overflow). It never
+ * takes the pointer.
+ */
+
+.erf-block-picture {
+  flex: none;
+  box-sizing: border-box;
+  margin: auto;
+  overflow: hidden;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.erf-block-picture__content {
+  margin: 0;
+  padding: 0;
+}
+
+/* Where a frame, an embed or a form control was: an empty box of its size. */
+.erf-block-picture__box {
+  display: inline-block;
+  vertical-align: middle;
+  background: var(--color-bg-tertiary);
+  border: var(--border-width) solid var(--color-border-default);
+}

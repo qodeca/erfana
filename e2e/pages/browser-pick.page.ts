@@ -13,7 +13,7 @@
  * Pointer and keys go through main-side `sendInputEvent` (S-27).
  * Condition-based waits only.
  */
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { expect } from '../fixtures/browserHarness'
 import { browserHook, type BrowserPagePage } from './browser-page.page'
 import type { BrowserTabPage } from './browser-tab.page'
@@ -60,6 +60,8 @@ export interface PickEventRecord {
 export interface HookPickState {
   active: boolean
   frozen: boolean
+  /** The page answers no script: held for its selection (owner decision D9), or a freeze has started. */
+  held: boolean
   capture: {
     id: string
     index: number
@@ -83,7 +85,7 @@ interface Recorder {
       onPick(cb: (e: PickEventRecord) => void): () => void
       pickMode(tabId: string, on: boolean): Promise<{ ok: boolean }>
       closePick(request: { tabId: string; captureId: string; reason: string }): Promise<{ ok: boolean }>
-      writeCapture(request: { tabId: string; captureId: string; terminalId: string; sendAnyway?: true }): Promise<WriteCaptureAnswer>
+      writeCapture(request: { tabId: string; captureId: string; terminalId: string }): Promise<WriteCaptureAnswer>
       discardCaptureFiles(tabId: string, captureId: string): Promise<{ ok: boolean }>
       targetStatus(terminalId: string): Promise<{ kind: string; process: string | null; fresh: boolean }>
     }
@@ -101,6 +103,68 @@ export async function mainHook<T>(app: ElectronApplication, hook: string, name: 
     },
     [hook, name, args] as const
   )) as T
+}
+
+/**
+ * The window-space top (DIP) of the page view's outermost view in main – the clip Erfana always puts it in, whose
+ * top is the page area's – and the host window's zoom factor; null while the page is not in a window (a hidden
+ * editor tab).
+ */
+async function pageViewTop(app: ElectronApplication, webContentsId: number): Promise<{ top: number; zoom: number } | null> {
+  return app.evaluate(({ BrowserWindow }, id) => {
+    type AnyView = { getBounds(): { y: number }; children?: AnyView[]; webContents?: { id: number } }
+    const holds = (view: AnyView): boolean => view.webContents?.id === id || (view.children ?? []).some(holds)
+    for (const win of BrowserWindow.getAllWindows()) {
+      const outer = (win.contentView.children as unknown as AnyView[]).find(holds)
+      if (outer !== undefined) return { top: outer.getBounds().y, zoom: win.webContents.getZoomFactor() }
+    }
+    return null
+  }, webContentsId)
+}
+
+/** The browser tab whose page {@link settleSelectMode} waits for. */
+export interface BrowserSettleTarget {
+  readonly app: ElectronApplication
+  readonly tabId: string
+  readonly webContentsId: number
+  /** The tab's violet label row (`BROWSER_TEST_IDS.SELECT_LABEL_ROW`). */
+  readonly labelRow: Locator
+  /** The tab's page area (`BROWSER_TEST_IDS.PAGE_PLACEHOLDER`). */
+  readonly pageArea: Locator
+}
+
+/**
+ * Wait until turning Select mode on (`on` true) or off has finished moving the page, then pass the click guard
+ * that move armed.
+ *
+ * Main reports Select mode on or off before the renderer draws or removes the violet label's row above the page
+ * (#530 slice 9, plan M5) – where the label is drawn over the page instead (slice 12), the row has no height and
+ * nothing moves; otherwise the row moves the page view, and with the pointer over the page main arms the click
+ * guard (025-FR-047) – a confirm inside it says "The page moved – click again" and opens nothing, a plain click
+ * inside it is dropped. So: the row shows (or goes), main's page view sits at the page area's new top, then main's
+ * test clock moves past the guard (as `PickFlow.passClickWindows` does). Condition-based; a page that is not in
+ * the window has nothing to move.
+ */
+export async function settleSelectMode(tab: BrowserSettleTarget, on: boolean): Promise<void> {
+  if (on) {
+    // Over the page (#530 slice 12, D14 – macOS and Linux): the row stays only to fit the words, with no height and
+    // hidden, and main draws the label in a child window, so nothing moves; the DOM row is the fallback elsewhere.
+    await expect(tab.labelRow).toBeAttached({ timeout: PICK_WAIT_MS })
+    if ((await tab.labelRow.getAttribute('data-over-page')) === null) await expect(tab.labelRow).toBeVisible({ timeout: PICK_WAIT_MS })
+  } else await expect(tab.labelRow).toHaveCount(0, { timeout: PICK_WAIT_MS })
+  await expect
+    .poll(
+      async () => {
+        const [view, area] = await Promise.all([pageViewTop(tab.app, tab.webContentsId), tab.pageArea.boundingBox()])
+        return view === null || area === null || Math.abs(view.top - Math.round(area.y * view.zoom)) <= 1
+      },
+      { timeout: PICK_WAIT_MS, message: 'the page view sits at the top of the page area' }
+    )
+    .toBe(true)
+  const routing = await mainHook<{ clickGuardUntil: number; ignoreClicksUntil: number }>(tab.app, 'browserInput', 'routingState', tab.tabId)
+  const now = await mainHook<number>(tab.app, 'clock', 'now')
+  const until = Math.max(routing.clickGuardUntil, routing.ignoreClicksUntil)
+  if (until >= now) await mainHook(tab.app, 'clock', 'advance', until - now + 1)
 }
 
 async function installRecorder(appWindow: Page): Promise<void> {
@@ -153,16 +217,10 @@ export class PickDriver {
     )
   }
 
-  write(captureId: string, terminalId: string, sendAnyway = false): Promise<WriteCaptureAnswer> {
+  write(captureId: string, terminalId: string): Promise<WriteCaptureAnswer> {
     return this.window.evaluate(
-      ([id, cid, tid, anyway]) =>
-        (window as unknown as Recorder).api.browserTab.writeCapture({
-          tabId: id,
-          captureId: cid,
-          terminalId: tid,
-          ...(anyway ? { sendAnyway: true as const } : {})
-        }),
-      [this.tabId, captureId, terminalId, sendAnyway] as const
+      ([id, cid, tid]) => (window as unknown as Recorder).api.browserTab.writeCapture({ tabId: id, captureId: cid, terminalId: tid }),
+      [this.tabId, captureId, terminalId] as const
     )
   }
 
@@ -198,8 +256,16 @@ export class PickDriver {
     return (await this.events()).slice(after).find(match)!
   }
 
-  /** The CSS-px box of `selector` in the top document (or in the same-origin frame `frame`). */
-  rect(selector: string, frame?: string): Promise<Box> {
+  /**
+   * The CSS-px box of `selector` in the top document (or in the same-origin frame `frame`). On a page held for its
+   * selection (owner decision D9) no script answers, so the top document's box is read from the protocol's DOM.
+   */
+  async rect(selector: string, frame?: string): Promise<Box> {
+    if (frame === undefined && (await this.state()).held) {
+      const box = await this.hook<Box | null>('elementBox', this.tabId, selector)
+      expect(box, `${selector} has a box in the held page`).not.toBeNull()
+      return box!
+    }
     const doc = frame === undefined ? 'document' : `document.getElementById(${JSON.stringify(frame)}).contentDocument`
     return this.page.eval<Box>(
       `(() => { const r = ${doc}.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`
@@ -212,6 +278,23 @@ export class PickDriver {
 
   async key(keyCode: string, modifiers: string[] = []): Promise<void> {
     await browserHook(this.app, 'key', this.tabId, keyCode, modifiers)
+  }
+
+  /**
+   * Open the Select menu for the outlined element from the keyboard: Return selects it (its "…" bubble shows, owner
+   * decisions 2026-12-16), then Shift+F10 – the menu key – opens the menu for what is selected and takes the capture.
+   * Main selects asynchronously and this driver has no view of the bubble, so Shift+F10 is pressed again until a
+   * capture is reported: a press before the selection landed opens nothing, and one while a capture is being taken or
+   * the menu is open is ignored, so a repeat never takes a second capture. (`BrowserPickUi.selectAndOpenByKey` waits
+   * for the bubble instead.)
+   */
+  async confirmByKeys(select: () => Promise<void> = () => this.key('Return')): Promise<void> {
+    const before = (await this.events()).length
+    await select()
+    await expect(async () => {
+      if (!(await this.events()).slice(before).some((e) => e.kind === 'captured' || e.kind === 'captureFailed')) await this.key('F10', ['shift'])
+      await expect.poll(async () => (await this.events()).slice(before).some((e) => e.kind === 'captured' || e.kind === 'captureFailed'), { timeout: 2_000 }).toBe(true)
+    }).toPass({ timeout: PICK_WAIT_MS })
   }
 
   /** Hover the centre of `box` and wait until the highlight shows a label starting with `prefix`. */

@@ -51,6 +51,18 @@ describe('BrowserCapture', () => {
     expect(cap.summary()).toMatchObject({ text: 'Save draft', source: 'src/Save.tsx:7' })
   })
 
+  it('#530 slice 13: carries the comment item – none off a project file, greyed out, or what the dialog shows – and never main\'s draft or path record', () => {
+    const { cap } = capture()
+    expect(cap.summary()).not.toHaveProperty('comment')
+    cap.comment = { state: 'unavailable', url: 'http://127.0.0.1:1/t/a.html' }
+    expect(cap.summary().comment).toEqual({ state: 'unavailable' })
+    const item = { state: 'enabled' as const, draftKey: 'c'.repeat(32), displayPath: 'a.html', filePath: '/p/a.html', target: { tag: 'p', classes: [], line: 3, excerpt: '<p>' } }
+    const draft = { realRoot: '/p', realPath: '/p/a.html', offset: 10, fileHash: 'h', anchor: { path: 'html > body > p:nth-of-type(1)' } as never }
+    cap.comment = { state: 'enabled', url: 'http://127.0.0.1:1/t/a.html', shownUrl: 'http://127.0.0.1:1/t/a.html', item, draft, view: { w: 1, h: 1, dpr: 1, x: 0, y: 0 } }
+    expect(cap.summary().comment).toEqual(item)
+    expect(JSON.stringify(cap.summary())).not.toContain('127.0.0.1')
+  })
+
   it('leaves the details out when the facts read fails', async () => {
     const { cap } = capture({ facts: vi.fn(async () => Promise.reject(new Error('gone'))) })
     await cap.facts().catch(() => undefined)

@@ -17,94 +17,26 @@
  * measures under 4.5:1 on --color-bg-elevated (the window card's claim).
  */
 
-/* The window composes on an unchanged BaseDialog (the Dialog framework's
-   rule). Its overlay stays the layer that takes an outside click (close,
-   keeping the draft), but paints nothing – the page under it is already a
-   still image, and the rest of Erfana stays readable. CommentWindow tags the
-   overlay with `erf-comment-layer` (BaseDialog takes no overlay class, and is
-   at its line budget); a `:has()` selector would do it in CSS alone, but
-   jsdom's selector engine cannot parse one and fails every style read in the
-   unit tests. The dialog container is a full-window shell that hit-tests
-   through to that layer; the window inside it is the only thing drawn,
-   anchored next to the element. */
-.dialog-overlay.erf-comment-layer {
-  display: block;
-  padding: 0;
-  background: none;
-  backdrop-filter: none;
-  animation: none;
-}
-
-.dialog-container.erf-comment-shell {
-  position: fixed;
-  inset: 0;
-  min-width: 0;
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  overflow: visible;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  animation: none;
-  pointer-events: none;
-}
-
-.erf-comment-shell > .erf-comment-window {
-  pointer-events: auto;
-}
-
+/* The window is the one prompt and comment dialog (#530 slice 7, § Dialogs):
+   BaseDialog's centred, modal container at the prompt dialog's standard width
+   (`.dialog-container.dialog-prompt`, Dialog.css), with its scrim. Nothing is
+   anchored beside an element any more, so nothing is cut off by the panes
+   around it. `.erf-comment-window` is a plain column inside the container. */
 .erf-comment-window {
-  position: absolute;
   display: flex;
   flex-direction: column;
-  inline-size: var(--comments-window-width);
-  /* deviates: docs/designs/comments/html-comments/window.html — 320px minimum and 560px maximum height are literals (card Exceptions, "Window size") */
-  min-inline-size: min(320px, 100vw - var(--space-8));
-  max-inline-size: min(var(--comments-window-max-width), 100vw - var(--space-8));
-  /* deviates: docs/designs/comments/html-comments/window.html — see "Window size" */
-  max-block-size: min(560px, 100vh - var(--space-8));
-  background: var(--color-bg-elevated);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--border-radius);
-  box-shadow: var(--shadow-dialog);
+  min-inline-size: 0;
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
 }
 
-/* Under 400px of page width: a sheet across the page area's foot. The
-   inline position is set by the component from the page area's box. */
-.erf-comment-window--sheet {
-  min-inline-size: 0;
-  max-inline-size: none;
-  border-inline: 0;
-  border-block-end: 0;
-}
-
-.erf-comment-window__head {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-6) var(--space-4) var(--space-8);
-  border-block-end: var(--border-width) solid var(--color-border-default);
-}
-
-.erf-comment-window__heading {
+/* The Dialog card's header (`.dialog-header-with-icon`): grey icon, the title
+   (the action only), then the stepper and the close button at the end. */
+.erf-comment-window__head .dialog-title {
   flex: 1 1 auto;
   min-inline-size: 0;
-}
-
-.erf-comment-window__title {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: var(--text-md);
-  font-weight: var(--font-semibold);
-  line-height: var(--leading-tight);
-  color: var(--color-text-emphasis);
   overflow-wrap: anywhere;
 }
 
@@ -118,15 +50,6 @@
   outline-offset: var(--space-1);
 }
 
-/* "{label} · {file}, line {n}" – mono, because a selector and a path are code. */
-.erf-comment-window__context {
-  margin: var(--space-2) 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-  overflow-wrap: anywhere;
-}
-
 /* A thread view stays mounted under the identity step: no box of its own while shown. */
 .erf-comment-window__threads {
   display: contents;
@@ -136,37 +59,63 @@
   display: none;
 }
 
+/* The body sits in the container's own padding; the container scrolls. */
 .erf-comment-window__body {
-  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
   min-block-size: 0;
-  overflow-y: auto;
-  padding: var(--space-8);
+  margin-block-end: var(--space-12);
 }
 
+/* The thread's earlier comments: a named scroll region that takes keyboard
+   focus (§ Dialogs "States a developer needs"), above the reply field. */
+.erf-comment-thread-list {
+  max-block-size: calc(var(--space-24) * 10);
+  overflow-y: auto;
+}
+.erf-comment-thread-list:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
+}
+
+/* The Dialog card's footer: actions of the view's own at the start (Open in
+   file, Resolve) and the key hint, then Cancel, then the action's verb. */
 .erf-comment-window__foot {
-  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-8);
-  border-block-start: var(--border-width) solid var(--color-border-default);
+  gap: var(--space-6);
 }
 
 .erf-comment-window__foot-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
   margin-inline-end: auto;
 }
 
-/* The foot's closing actions ("New comment", "Close") as one group: in a
-   narrow window the group wraps whole onto a second row, right-aligned, under
-   "Open in file", instead of leaving one button stranded. */
-.erf-comment-window__foot-end {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  margin-inline-start: auto;
+/* The thread dialog's footer (UAT #530): one row, the primary at the end.
+   Only the start group may wrap (Reply and resolve with text typed), so
+   Cancel and Reply never drop under it. The key hint sits above the footer. */
+.erf-comment-window__foot--one-row {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+
+.erf-comment-window__foot--one-row > .erf-comment-window__foot-start {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.erf-comment-window__foot--one-row .dialog-btn {
+  flex: none;
+}
+
+.erf-comment-window__key-hint {
+  align-self: flex-end;
 }
 
 /* aria-disabled, never disabled: "Saving…" keeps focus where the user pressed.
@@ -266,116 +215,22 @@
   outline-offset: var(--space-1);
 }
 
-/* ---------- fields ---------- */
+/* ---------- fields: the Form controls card (styles/form.css) ---------- */
 
-.erf-comment-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.erf-comment-field + .erf-comment-field {
+.erf-comment-window .erf-field + .erf-field {
   margin-block-start: var(--space-8);
 }
 
-.erf-comment-field__label {
-  font-size: var(--text-base);
-  color: var(--color-text-primary);
-}
 /* Settings with the feature off: the label and hint dim with the field. */
-.erf-comment-field--disabled .erf-comment-field__label,
+.erf-comment-field--disabled .erf-field__label,
+.erf-comment-field--disabled .erf-field__hint,
 .erf-comment-field--disabled .erf-comment-note {
   opacity: var(--opacity-disabled);
 }
 
-.erf-comment-textarea,
-.erf-comment-input {
-  inline-size: 100%;
-  padding: var(--space-4) var(--space-6);
-  background: var(--color-bg-input);
-  border: var(--border-width) solid var(--color-border-input);
-  border-radius: var(--border-radius);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-}
-.erf-comment-input {
-  block-size: var(--input-height-md);
-  padding-block: 0;
-}
-/* Four lines to start, grows by dragging; never sideways. */
-.erf-comment-textarea {
-  min-block-size: calc(var(--text-base) * var(--leading-normal) * 4 + var(--space-8));
-  resize: vertical;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.erf-comment-textarea--reply {
-  min-block-size: calc(var(--text-base) * var(--leading-normal) * 2 + var(--space-8));
-}
-.erf-comment-textarea::placeholder,
-.erf-comment-input::placeholder {
-  color: var(--color-text-placeholder);
-}
-.erf-comment-textarea:hover,
-.erf-comment-input:hover {
-  border-color: var(--color-border-subtle);
-}
-/* Outward, as the Form card. The window body's 16px padding holds the ring. */
-.erf-comment-textarea:focus-visible,
-.erf-comment-input:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
-}
-.erf-comment-textarea[aria-invalid='true'],
-.erf-comment-input[aria-invalid='true'] {
-  border-color: var(--color-error);
-}
-.erf-comment-input:disabled,
 .erf-comment-check:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
-}
-
-.erf-comment-field__foot {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-6);
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-.erf-comment-field__hint {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Always shown, tertiary. From 3,600 a warning glyph and colour; over 4,000
-   an error glyph, colour and the field error. Never colour alone. */
-.erf-comment-counter {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.erf-comment-counter--near {
-  color: var(--color-warning);
-}
-.erf-comment-counter--over {
-  color: var(--color-error);
-}
-
-/* The Form card's error: icon + text under the field, linked by aria-describedby. */
-.erf-comment-error {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-error);
 }
 
 .erf-comment-note {
@@ -720,55 +575,6 @@
 
 /* ---------- comments-v2 window states (C-05, C-06, C-13, C-14, C-18, OD-05) ---------- */
 
-/* C-18: the Markdown Preview's window is docked, not modal – no shell, no
-   catcher; it sits over the preview pane at the dialog rung, placed by
-   `placeDocked` in viewport pixels. */
-.erf-comment-window--docked {
-  position: fixed;
-  z-index: var(--z-dialog);
-}
-.erf-comment-window--docked:focus {
-  outline: none;
-}
-
-/* C-18: an invisible probe with the docked window's positioning. Its box is
-   the one `position: fixed` resolves against here – dockview's `contain:
-   layout` makes that its grid, not the viewport – so the shell can move the
-   viewport-pixel placement into it (`inFixedFrame`). */
-.erf-comment-window-frame {
-  position: fixed;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* C-18: the edge tab a docked window folds to while its target is scrolled away. */
-.erf-comment-edge-tab {
-  position: fixed;
-  z-index: var(--z-dialog);
-  block-size: var(--btn-height-md);
-  padding: 0 var(--space-6);
-  transform: translateX(-100%);
-  background: var(--color-bg-elevated);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--border-radius);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.erf-comment-edge-tab--below {
-  transform: translate(-100%, -100%);
-}
-.erf-comment-edge-tab:hover {
-  background: var(--color-bg-hover-solid);
-}
-.erf-comment-edge-tab:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
-}
-
 /* C-13: ‹ 3 of 12 › right of the title, a muted mono count between two icon buttons. */
 .erf-comment-stepper {
   flex: 0 0 auto;
@@ -788,12 +594,6 @@
 }
 .erf-comment-icon-btn[aria-disabled='true'] > svg {
   opacity: var(--opacity-disabled);
-}
-
-/* W-11: "All open comments are resolved". */
-.erf-comment-done {
-  margin: var(--space-8) 0 0;
-  color: var(--color-text-primary);
 }
 
 /* C-05: "The comment itself is on line {n} of {file}." under the not-found banner. */

@@ -6,8 +6,8 @@ import { logger } from '../utils/logger'
 import { terminalGateway } from '../services/terminalGateway'
 import type { ShellKind } from '../../../shared/shellKind'
 import { formatPathsForTerminal, platformDefaultShellKind } from '../utils/shellPathEscape'
-import { stripControlCharacters, toBracketedPaste } from '../utils/bracketedPaste'
-import { waitForInputToSettle } from './terminalInputSettle'
+import { stripControlCharacters } from '../../../shared/terminal/bracketedPaste'
+import type { SendPromptResponse } from '../../../shared/ipc/terminal-schema'
 
 /** Shortest gap between two recorded activity timestamps for one terminal. */
 export const ACTIVITY_THROTTLE_MS = 250
@@ -34,21 +34,22 @@ interface TerminalStore {
   markUserInput: (id: string) => void
   hasUserInteracted: () => boolean
   /**
-   * Record that a terminal printed output. Called for every output batch, so it
-   * writes a plain map, not store state: nothing re-renders on it. Read only by
-   * `sendToTerminal` and `sendToTerminalId`, to know when a paste has been taken.
+   * Type into the active terminal. Without `autoExecute` a plain write
+   * (drag-and-drop, project-tree paths): multi-line text as one bracketed
+   * paste, no Enter, queued per terminal. With `autoExecute` it is a prompt:
+   * {@link sendToTerminalId} on the active terminal, true only when it was sent.
    */
-  noteOutput: (id: string) => void
   sendToTerminal: (text: string, autoExecute?: boolean) => Promise<boolean>
   /**
-   * Type a prompt into the named terminal (active or not): control characters
-   * except line breaks removed, one bracketed paste, then Enter once the paste
-   * has settled – unless `options.submit` is false, when the paste is left in
-   * the prompt for the user to submit (an HTML preview prompt, plan D33).
-   * Queued behind any other send to the same terminal, like `sendToTerminal`
-   * (#449). False when the id is empty, nothing is left to send, or a write fails.
+   * Type a prompt into the named terminal (active or not) through main's
+   * `terminal:sendPrompt` (#530 slice 4): main reads the foreground, refuses a
+   * bare shell or no terminal with nothing written, pastes the text as one
+   * bracketed paste with control characters stripped and, unless
+   * `options.submit` is false, presses Enter once the paste is taken and the
+   * same program is still in front. Main queues sends per terminal (#449).
+   * Never rejects: a transport error is `failed`.
    */
-  sendToTerminalId: (terminalId: string, text: string, options?: { submit?: boolean }) => Promise<boolean>
+  sendToTerminalId: (terminalId: string, text: string, options?: { submit?: boolean }) => Promise<SendPromptResponse>
 
   // Scroll lock state (global - affects all terminals)
   scrollLocked: boolean
@@ -62,12 +63,8 @@ interface TerminalStore {
 export function createTerminalStore(
   terminalOps: ITerminalOperations
 ): UseBoundStore<StoreApi<TerminalStore>> {
-  // Not store state: written on every output batch, read only while a send waits
-  const lastOutputById = new Map<string, number>()
-  // The send in progress for each terminal. Sends to one terminal run one at a
-  // time: a second prompt pasted while the first one's Enter is still waiting
-  // would otherwise land in the prompt box first, so the first Enter submits
-  // both prompts as one and the second Enter an empty one (#449)
+  // The plain send in progress for each terminal: plain sends to one terminal
+  // run one at a time, in order. Prompt sends are queued in main (#449, #530).
   const sendQueueById = new Map<string, Promise<boolean>>()
 
   return create<TerminalStore>((set, get) => ({
@@ -108,7 +105,6 @@ export function createTerminalStore(
   },
 
   clearActivity: (id: string) => {
-    lastOutputById.delete(id)
     const map = new Map(get().activityById)
     map.delete(id)
     set({ activityById: map })
@@ -140,10 +136,6 @@ export function createTerminalStore(
     return get().userInputById.has(id)
   },
 
-  noteOutput: (id: string) => {
-    lastOutputById.set(id, Date.now())
-  },
-
   sendToTerminal: (text: string, autoExecute = false): Promise<boolean> => {
     const terminalId = get().activeTerminalId
 
@@ -155,6 +147,9 @@ export function createTerminalStore(
       return Promise.resolve(false)
     }
 
+    // A prompt: main guards, pastes and presses Enter (#530 slice 4)
+    if (autoExecute) return get().sendToTerminalId(terminalId, text).then(({ outcome }) => outcome === 'sent')
+
     // For multi-line text, wrap in bracketed paste mode so the receiving
     // terminal program (e.g. Claude CLI) treats it as a single paste event
     // rather than character-by-character input. Convert line endings to \r
@@ -165,21 +160,33 @@ export function createTerminalStore(
       ? `\x1b[200~${text.replace(/\r?\n/g, '\r')}\x1b[201~`
       : text
 
-    return enqueueSend(terminalId, () => sendNow(get, terminalId, textToWrite, autoExecute, 'sendToTerminal'))
+    return enqueueSend(terminalId, () => sendNow(get, terminalId, textToWrite, 'sendToTerminal'))
   },
 
-  sendToTerminalId: (terminalId: string, text: string, { submit = true }: { submit?: boolean } = {}): Promise<boolean> => {
+  sendToTerminalId: async (terminalId: string, text: string, { submit = true }: { submit?: boolean } = {}): Promise<SendPromptResponse> => {
     if (!terminalId) {
       logger.warn('sendToTerminalId: No terminal id given')
-      return Promise.resolve(false)
+      return { outcome: 'noTerminal', process: null }
     }
     if (stripControlCharacters(text).trim() === '') {
       logger.warn(`sendToTerminalId: Nothing to send to ${terminalId}`)
-      return Promise.resolve(false)
+      return { outcome: 'failed', process: null }
     }
-
-    const paste = toBracketedPaste(text)
-    return enqueueSend(terminalId, () => sendNow(get, terminalId, paste, submit, 'sendToTerminalId'))
+    let response: SendPromptResponse
+    try {
+      response = await terminalOps.sendPrompt({ terminalId, text, submit })
+    } catch (error) {
+      logger.error('sendToTerminalId: sendPrompt failed', error instanceof Error ? error : undefined)
+      return { outcome: 'failed', process: null }
+    }
+    logger.info(`sendToTerminalId: ${response.outcome}`)
+    // The text reached the terminal: it starts work just as typing does, and
+    // the restart and quit guards must see it.
+    if (response.outcome === 'sent' || response.outcome === 'pastedEnterFailed') {
+      get().markUserInput(terminalId)
+      get().markActivity(terminalId)
+    }
+    return response
   },
 
   // Scroll lock state - ephemeral, resets on app restart
@@ -192,8 +199,7 @@ export function createTerminalStore(
   }))
 
   /**
-   * Run `send` once the previous send to `terminalId` – its Enter included – has
-   * finished (none pending: start at once, so a lone send writes in the same
+   * Run `send` once the previous plain send to `terminalId` has finished (none pending: start at once, so a lone send writes in the same
    * tick). `send` must not reject, or every later send to that terminal would.
    */
   function enqueueSend(terminalId: string, send: () => Promise<boolean>): Promise<boolean> {
@@ -207,48 +213,27 @@ export function createTerminalStore(
   }
 
   /**
-   * Write one send to `terminalId` – `data` as given, then Enter when
-   * `autoExecute` – never throwing. `label` names the caller in the log.
+   * Write one plain send to `terminalId` – `data` as given, never Enter – never
+   * throwing. `label` names the caller in the log.
    */
   async function sendNow(
     get: () => TerminalStore,
     terminalId: string,
     data: string,
-    autoExecute: boolean,
     label: string
   ): Promise<boolean> {
     try {
       const writeResult = await terminalOps.write(terminalId, data)
-      const writtenAt = Date.now()
-
       if (!writeResult.success) {
         logger.error(`${label}: Write failed: ${writeResult.error}`)
         return false
       }
 
-      // Programmatic input counts as user input: a prompt the app sent on the
-      // user's behalf (prompt sends, drag-and-drop, ProjectTree actions) starts
-      // work just as typing does, and the restart and quit guards must see it.
+      // Programmatic input counts as user input: a path the app typed on the
+      // user's behalf (drag-and-drop, ProjectTree actions) starts work just as
+      // typing does, and the restart and quit guards must see it.
       get().markUserInput(terminalId)
       get().markActivity(terminalId)
-
-      // Enter goes once the program has taken the paste, not on a fixed timer:
-      // written too early it reaches the program in the same read as the end of
-      // a long paste and counts as a line break in it (#449, terminalInputSettle.ts)
-      if (autoExecute) {
-        const reason = await waitForInputToSettle(() => lastOutputById.get(terminalId), writtenAt)
-        logger.info(`${label}: sending Enter (${reason}) ${Date.now() - writtenAt} ms after the text`)
-
-        // Send Enter key (carriage return)
-        const enterResult = await terminalOps.write(terminalId, '\r')
-
-        if (!enterResult.success) {
-          logger.error(`${label}: Failed to send Enter: ${enterResult.error}`)
-          return false
-        }
-        logger.info(`${label}: Enter sent successfully`)
-      }
-
       logger.info(`${label}: Write successful`)
       return true
     } catch (error) {

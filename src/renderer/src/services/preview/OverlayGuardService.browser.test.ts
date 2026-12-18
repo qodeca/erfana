@@ -14,6 +14,7 @@ import { useOverlayOccluderStore } from '../../stores/useOverlayOccluderStore'
 import { usePreviewCollapsedStore } from '../../stores/usePreviewCollapsedStore'
 import { usePreviewStore } from '../../stores/usePreviewStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
+import { usePreviewViewportStore } from '../../stores/usePreviewViewportStore'
 import { browserViewBounds, createBrowserViewBounds } from '../browser/browserViewBounds'
 import { createBrowserViewKind } from './nativeViewKinds'
 import { createOverlayGuard, getOverlayGuard, resetOverlayGuard } from './OverlayGuardService'
@@ -183,14 +184,17 @@ describe('native-view guard – browser tab views', () => {
 
 describe('native-view guard – production wiring of browser views', () => {
   const setBounds = vi.fn()
+  // No picture can be taken here: the occlusion still fails, so the guard hides at once (fail-closed).
+  const still = vi.fn(async () => ({ error: 'The page could not be captured' }))
 
   beforeEach(() => {
     setBounds.mockClear()
+    still.mockClear()
     Object.defineProperty(window, 'api', {
       configurable: true,
       value: {
         preview: { setVisibility: vi.fn(), onVisibilityApplied: () => () => {} },
-        browserTab: { setBounds, onBoundsApplied: () => () => undefined }
+        browserTab: { setBounds, still, onBoundsApplied: () => () => undefined }
       }
     })
     useOverlayOccluderStore.getState().reset()
@@ -242,19 +246,41 @@ describe('native-view guard – production wiring of browser views', () => {
   const lastVisible = (): boolean | undefined => (setBounds.mock.lastCall?.[0] as BoundsRequest | undefined)?.visible
 
   it.each(['settings', 'toast', 'dialog', 'menu', 'overlay'] as const)(
-    'hides the page while a %s is on screen, and shows it after',
+    'hides the page while a %s is on screen once its still settles, and shows it after',
     async (kind) => {
       expect(lastVisible()).toBe(true)
 
       useOverlayOccluderStore.getState().register(kind)
       await Promise.resolve()
-      expect(lastVisible()).toBe(false)
+      // #530 slice 3: the page stays while its still picture is taken…
+      expect(lastVisible()).toBe(true)
+      // …and goes once the capture settles – here it failed, so fail-closed.
+      await vi.waitFor(() => expect(lastVisible()).toBe(false))
+      expect(still).toHaveBeenCalledWith(TAB)
 
       useOverlayOccluderStore.getState().unregister(kind)
       await Promise.resolve()
       expect(lastVisible()).toBe(true)
     }
   )
+
+  it('keeps the page under a menu rect that misses it, and stills then hides it under one that crosses it (#530 UAT 6)', async () => {
+    usePreviewViewportStore.getState().setRect(PANEL, { left: 300, top: 100, width: 800, height: 500 })
+    try {
+      const tree = useOverlayOccluderStore.getState().register('menu', { left: 10, top: 120, width: 200, height: 240 })
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(lastVisible()).toBe(true)
+      expect(still).not.toHaveBeenCalled()
+      useOverlayOccluderStore.getState().release(tree)
+
+      useOverlayOccluderStore.getState().register('menu', { left: 250, top: 120, width: 200, height: 240 })
+      await vi.waitFor(() => expect(lastVisible()).toBe(false))
+      expect(still).toHaveBeenCalledWith(TAB)
+    } finally {
+      usePreviewViewportStore.getState().clearRect(PANEL)
+    }
+  })
 
   it('hides on the collapsed store and shows when it clears', () => {
     usePreviewCollapsedStore.getState().setCollapsed(PANEL)

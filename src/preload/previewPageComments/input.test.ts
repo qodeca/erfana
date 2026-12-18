@@ -5,6 +5,7 @@
  * §3, §7.1–§7.3, decision 19; J-003, J-004, J-009, J-012, J-013, J-015,
  * SEC-02, SEC-03, SEC-29).
  */
+import { PICK_TAB_HOLD_MS } from './modeTab'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   COMMENT_ANCHORS_CHANNEL,
@@ -72,6 +73,21 @@ function pageListeners(): { seen: string[]; remove: () => void } {
 const picks = (): Array<Record<string, unknown>> =>
   (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
 
+/**
+ * A trusted click on the overlay inside the "…" bubble, drawn now: #530 (owner decisions 2026-12-16) a click only
+ * selects, and the bubble is what asks main for the Select menu. `init` carries the screen point.
+ */
+function clickBubble(init: MouseEventInit = {}): void {
+  h.controller.renderNow()
+  const bubble = h.root()?.querySelector<HTMLElement>('.erf-hpc-bubble')
+  if (bubble === null || bubble === undefined || bubble.classList.contains('erf-hpc-hidden')) throw new Error('no bubble drawn')
+  const at = { x: Number.parseFloat(bubble.style.left) + 2, y: Number.parseFloat(bubble.style.top) + 2, button: 0, ...init }
+  const host = h.host() as HTMLElement
+  userMouse(host, 'mousedown', at)
+  userMouse(host, 'mouseup', at)
+  userMouse(host, 'click', at)
+}
+
 describe('the guards', () => {
   it('J-004 in comment mode every click-family event is stopped in capture; contextmenu and a primary press keep their default (024-FR-004: a drag selects)', () => {
     const page = pageListeners()
@@ -119,9 +135,11 @@ describe('the guards', () => {
     expect(picks()).toEqual([])
   })
 
-  it('J-012 #509 D17 a left click in Select mode asks for the Select menu (never the window), with the trusted screen point', () => {
+  it('J-012 #509 D17 #530 a left click in Select mode selects; its bubble asks for the Select menu (never the window), with the trusted screen point', () => {
     h.state({ mode: true })
-    userMouse(byId('cta'), 'click', { x: 120, y: 110, screenX: 520.4, screenY: 310, button: 0 })
+    userMouse(byId('cta'), 'click', { x: 120, y: 110, screenX: 1, screenY: 2, button: 0 })
+    expect(picks()).toEqual([])
+    clickBubble({ screenX: 520.4, screenY: 310 })
     expect(picks()).toEqual([
       {
         kind: 'menu',
@@ -132,29 +150,42 @@ describe('the guards', () => {
         box: { x: 100, y: 100, w: 80, h: 30 },
         screen: { x: 520, y: 310 },
         promptFacts: expect.objectContaining({ domPath: expect.stringMatching(/button(?:[#.][^ ]*)?:nth-of-type\(\d+\)$/) }),
+        // #530: the menu's and the dialog's name for it – its kind and name.
+        label: 'Button “Buy”',
         view: expect.objectContaining({ w: window.innerWidth, h: window.innerHeight })
       }
     ])
     expect(picks().some(pick => pick.kind === 'open')).toBe(false)
   })
 
-  it('a right click in comment mode sends kind menu; middle clicks and keyboard-made clicks send nothing', () => {
+  it('#530 a right click, middle clicks and keyboard-made clicks in comment mode send nothing; the bubble of a click sends kind menu', () => {
     h.state({ mode: true })
     userMouse(byId('em'), 'contextmenu', { x: 50, y: 215, button: 2, screenX: 9, screenY: 8 })
     userMouse(byId('em'), 'auxclick', { button: 1 })
     userMouse(byId('em'), 'click', { button: 0, detail: 0 })
+    h.controller.renderNow()
+    expect(picks()).toEqual([])
+    expect(h.root()?.querySelector('.erf-hpc-bubble')?.classList.contains('erf-hpc-hidden')).toBe(true)
+    userMouse(byId('em'), 'click', { x: 50, y: 215, button: 0 })
+    clickBubble({ screenX: 9, screenY: 8 })
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(4) })])
     // #509 M4: the menu pick carries the element's prompt facts
     expect(picks()[0]).toMatchObject({ promptFacts: { domPath: expect.stringMatching(/ > em(?:[#.][^ ]*)?:nth-of-type\(\d+\)$/), outerHtml: expect.stringContaining('<em') } })
   })
 
-  it('picks the level the pointer holds (after Alt+↑) when the click lands inside it', () => {
+  // Owner decision 2026-12-17: a click selects the element under the pointer, inside a level the keys reached too.
+  it('a click inside the level Alt+↑ reached selects the clicked element, not the level', () => {
     h.state({ mode: true })
     userMove(50, 215)
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    clickBubble()
+    expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', token: token(3) }))
+    h.clock.now += 1_000
     userMove(52, 216)
     userMouse(byId('em'), 'click', { x: 52, y: 216, button: 0 })
-    expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', token: token(3) }))
+    clickBubble()
+    expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', token: token(4) }))
   })
 
   it('SEC-03 page-made clicks, context menus and pin clicks send nothing and are not stopped', () => {
@@ -237,16 +268,18 @@ describe('pins and shields', () => {
     h.state({ mode: true })
     h.controller.renderNow()
     userMouse(h.host() as HTMLElement, 'contextmenu', { x: 10, y: 460, button: 2 })
-    userMouse(h.host() as HTMLElement, 'click', { x: 10, y: 460, button: 0 })
-    // #509 D17: a left click and a right-click both ask for the Select menu.
-    expect(picks().map(p => [p.kind, p.token])).toEqual([
-      ['menu', token(9)],
-      ['menu', token(9)]
-    ])
-    // The shield is hovered as the iframe, labelled as an inline frame.
+    const click = userMouse(h.host() as HTMLElement, 'click', { x: 10, y: 460, button: 0 })
+    expect(click.defaultPrevented).toBe(true)
+    // #530: a right-click does nothing; a left click selects the <iframe>, and its bubble asks for the Select menu.
+    expect(picks()).toEqual([])
+    clickBubble()
+    expect(picks().map(p => [p.kind, p.token])).toEqual([['menu', token(9)]])
+    // The shield is hovered as the iframe, named as an inline frame in the mode tab (#530: the one label) –
+    // once the picks' hold has run out with nothing covering the page (N1).
+    h.clock.now += PICK_TAB_HOLD_MS
     userMove(10, 460, h.host() as HTMLElement)
     h.controller.renderNow()
-    expect(drawnText(h.root()?.querySelector('.erf-hpc-label'))).toBe('Section · inline frameiframe#frame300×100')
+    expect(drawnText(h.root()?.querySelector('.erf-hpc-tab'))).toBe('Select mode · Section · inline frame · Esc to leave')
   })
 })
 
@@ -263,8 +296,9 @@ describe('keys', () => {
     const outside = userKey({ key: 'Tab' })
     h.state({ mode: true })
     const plain = userKey({ key: 'a' })
-    const arrow = userKey({ key: 'ArrowLeft', code: 'ArrowLeft' })
-    const shiftArrow = userKey({ key: 'ArrowDown', code: 'ArrowDown', shiftKey: true })
+    // Every bare arrow is a picker key now (←/→ step between siblings, #530); a scroll key and Shift+← stay the page's.
+    const arrow = userKey({ key: 'PageDown', code: 'PageDown' })
+    const shiftArrow = userKey({ key: 'ArrowLeft', code: 'ArrowLeft', shiftKey: true })
     expect([outside, plain, arrow, shiftArrow].map(e => e.defaultPrevented)).toEqual([false, false, false, false])
   })
 
@@ -315,6 +349,9 @@ describe('keys', () => {
       const enter = userKey({ key: 'Enter', code: 'Enter' })
       const enterUp = userUp({ key: 'Enter', code: 'Enter' })
       const plainUp = userUp({ key: 'a', code: 'KeyA' })
+      // #530: Enter selected the outlined element, so the first Esc clears that selection and the second leaves the mode.
+      userKey({ key: 'Escape', code: 'Escape' })
+      expect(h.controller.mode).toBe(true)
       userKey({ key: 'Escape', code: 'Escape' })
       expect(h.controller.mode).toBe(false)
       const escUp = userUp({ key: 'Escape', code: 'Escape' })
@@ -414,6 +451,23 @@ describe('the window taking focus starts the picker (K-6)', () => {
     expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
   })
 
+  it('K-6 a document with no body and nothing at the centre starts nothing – and starts once it has one', () => {
+    const body = document.body
+    h.state({ mode: false })
+    h.state({ mode: true })
+    body.remove()
+    try {
+      expect(document.body).toBeNull()
+      expect(() => h.controller.startPicker()).not.toThrow()
+      expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toEqual([])
+    } finally {
+      document.documentElement.append(body)
+    }
+    // Nothing was picked, so the mode is still just entering: the next focus starts the picker.
+    h.controller.startPicker()
+    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
+  })
+
   it('K-6 a page loaded with the mode on stays quiet when focus comes back: it would talk over "Comment saved"', () => {
     h.state({ mode: true })
     h.controller.startPicker()
@@ -497,9 +551,15 @@ describe('pick budgets (L4)', () => {
     await microtasks()
     h.controller.documentReady()
     h.state({ mode: true })
-    for (let i = 0; i < PICKS_PER_SECOND + 2; i += 1) userMouse(byId('cta'), 'click', { x: 120, y: 110, button: 0 })
-    // cta → main → body, then out of the frame, more often than its budget.
-    for (let i = 0; i < 2 + CONTROL_PICKS_PER_SECOND + 2; i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    // #530: a click selects; the burst of menu picks is the bubble's.
+    userMouse(byId('cta'), 'click', { x: 120, y: 110, button: 0 })
+    for (let i = 0; i < PICKS_PER_SECOND + 2; i += 1) clickBubble()
+    // cta → main → body, then out of the frame, more often than its budget: an ask that went out leaves nothing
+    // selected here, so the next press selects <body> again and the one after asks again.
+    for (let i = 0; i < 2 + 2 * (CONTROL_PICKS_PER_SECOND + 2); i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    // #530 Esc order: the first Esc clears the selection (nothing to main), the second leaves the mode.
+    userKey({ key: 'Escape', code: 'Escape' })
+    expect(h.controller.mode).toBe(true)
     userKey({ key: 'Escape', code: 'Escape' })
     expect(picks().map(p => p.kind)).toEqual([
       ...Array<string>(PICKS_PER_SECOND).fill('menu'),
@@ -535,6 +595,7 @@ describe('document.open (M1)', () => {
       expect(h.host()?.parentNode).toBe(newRoot)
       mount('<button id="written">Written</button>', { written: { left: 10, top: 10, width: 50, height: 20 } }, h.doubles)
       userMouse(byId('written'), 'click', { x: 20, y: 15, button: 0 })
+      clickBubble()
       expect(picks().at(-1)).toEqual(expect.objectContaining({ kind: 'menu', via: 'pointer' }))
       expect(picks().at(-1)).not.toHaveProperty('token')
     } finally {
@@ -551,7 +612,7 @@ describe('hover (J-009)', () => {
     h.state({ mode: true })
     userMove(120, 110)
     h.controller.renderNow()
-    expect(drawnText(h.root()?.querySelector('.erf-hpc-label'))).toContain('button#cta.btn')
+    expect(h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-hidden')).toBe(false)
     byId('cta').remove()
     expect(() => h.controller.renderNow()).not.toThrow()
     expect(h.root()?.querySelector('.erf-hpc-outline')?.classList.contains('erf-hpc-hidden')).toBe(true)
@@ -629,6 +690,13 @@ describe('#507 D16 M24 the second Cmd/Ctrl+E: a one-shot selectMenu on the state
     userMove(120, 110)
     h.state({ mode: true, selectMenu: true })
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', token: token(2) })])
+  })
+
+  it('a leave before the pointer was ever in the frame (the view hid first) leaves the top frame opening it', () => {
+    h.state({ mode: true })
+    h.controller.pointerLeft()
+    h.state({ mode: true, selectMenu: true })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'keyboard' })])
   })
 
   it('the top frame leaves it to a child frame the pointer went into', async () => {

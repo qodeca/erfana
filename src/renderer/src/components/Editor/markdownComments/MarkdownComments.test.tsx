@@ -41,8 +41,12 @@ import {
   PANEL_ID,
   addCommentOn,
   fileView,
+  findCommentDialog,
   installApi,
+  layOutForBubble,
+  openSelectMenu,
   resetStores,
+  selectMenuOn,
   setSettings,
   thread,
   type FileCommentsMock
@@ -52,7 +56,7 @@ import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 const DOC = ['---', 'title: Notes', '---', '# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content')!
+const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="6"]')!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
@@ -159,30 +163,33 @@ describe('Markdown Preview comments', () => {
   })
 
   describe('picking and writing (M-13, M-22, A-01)', () => {
-    it('M-13 #509 D17: in Select mode a click on a paragraph opens the Select menu – comment items, a separator, then the prompts – and its Add comment opens "New comment on paragraph" and saves the pick main locates', async () => {
+    it('M-13: in Select mode a click selects a paragraph and its "…" bubble opens the Select menu – comment items, a separator, then the prompts – and its Add comment opens "New comment on paragraph" and saves the pick main locates', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
       expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)).toHaveTextContent('Select mode · Esc to leave')
+      layOutForBubble(paragraph())
       await user.click(paragraph())
-      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu).toHaveAccessibleName('Paragraph')
-      // The header names the target; it is not an item.
-      expect(menu).toHaveAccessibleDescription('Paragraph, line 6')
+      // Owner decisions 2026-12-16: the click only selects – no menu until the bubble is clicked.
+      expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeNull()
+      const menu = await openSelectMenu(user)
+      // #530: no header line – the target it named is the menu's accessible name.
+      expect(menu).toHaveAccessibleName('Paragraph, line 6')
+      expect(menu).not.toHaveAttribute('aria-describedby')
       expect(within(menu).getAllByRole('menuitem').map(el => el.querySelector('.context-menu-label')?.textContent ?? el.textContent)).toEqual([
         MD_SURFACE_COPY.addComment,
         'Explain',
-        'Modify',
         'Ask',
-        'Visualize',
-        'Prompt'
+        'Change',
+        'Prompt',
+        'Visualize'
       ])
       expect(within(menu).getAllByRole('separator')).toHaveLength(1)
       expect(screen.queryByTestId('comment-window')).toBeNull()
       // D20: the mode tab follows focus into the menu.
       expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)).toHaveTextContent('Esc closes the menu')
       await user.click(within(menu).getByTestId(TEST_IDS.COMMENT_MENU_ADD))
-      const dialog = await screen.findByRole('dialog', { name: 'New comment on paragraph' })
+      const dialog = await findCommentDialog('new', 'Paragraph')
       expect(within(dialog).getByText('notes.md, line 6')).toBeVisible()
       await user.type(screen.getByTestId('comment-new-field'), 'Tighten this')
       await user.click(screen.getByTestId('comment-save'))
@@ -199,88 +206,92 @@ describe('Markdown Preview comments', () => {
       expect(api.list.mock.calls.length).toBeGreaterThanOrEqual(2)
     })
 
-    it('M-22: a click in Select mode never follows a link inside the target: it opens the Select menu', async () => {
+    it('M-22: a click in Select mode never follows a link inside the target: it selects the target, whose bubble opens the Select menu', async () => {
       const user = userEvent.setup()
       const onLink = vi.fn()
       render(<Harness content={'[go](https://example.com)\n'} />)
       content().addEventListener('click', onLink)
       await turnModeOn(user)
+      layOutForBubble(content().querySelector<HTMLElement>('p')!)
       await user.click(content().querySelector('a')!)
+      expect(onLink).not.toHaveBeenCalled()
+      await openSelectMenu(user)
       expect(onLink).not.toHaveBeenCalled()
       await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
       expect(onLink).not.toHaveBeenCalled()
-      expect(await screen.findByRole('dialog', { name: 'New comment on paragraph' })).toBeVisible()
+      expect(await findCommentDialog('new', 'Paragraph')).toBeVisible()
     })
 
-    it('M-11: outside comment mode a right-click offers "Comment on list item", which opens the window in one step', async () => {
-      const user = userEvent.setup()
+    it('M-11 #530 A6: outside Select mode a right-click on a block shows only the basic menu – Copy and Select all', async () => {
       renderPanel()
       fireEvent.contextMenu(listItem(8), { clientX: 10, clientY: 10 })
-      const item = await screen.findByTestId(TEST_IDS.COMMENT_MENU_COMMENT_ON)
-      expect(item).toHaveTextContent('Comment on list item')
-      expect(screen.getByRole('menu', { name: 'List item' })).toBeVisible()
-      await user.click(item)
-      expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
+      const menu = await screen.findByRole('menu', { name: 'Preview actions' })
+      expect(within(menu).getAllByRole('menuitem').map(el => el.querySelector('.context-menu-label')?.textContent)).toEqual(['Copy', 'Select all'])
+      expect(within(menu).getByRole('menuitem', { name: 'Copy' })).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeNull()
+      expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('M-13 #509 D17: in Select mode a right-click opens the same Select menu as a click: Add comment, then the prompts, and no Copy selection', async () => {
+    it('M-13: in Select mode a right-click does nothing; the bubble\'s Select menu is Add comment, then the prompts, and no Copy selection', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
-      fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
-      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      // Owner decision 2 (2026-12-16): no Select menu, no native menu, nothing selected.
+      expect(fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })).toBe(false)
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeNull()
+      const menu = await selectMenuOn(user, paragraph())
       const labels = within(menu).getAllByRole('menuitem').map(el => el.querySelector('.context-menu-label')?.textContent ?? el.textContent)
-      expect(labels[0]).toBe(MD_SURFACE_COPY.addComment)
-      expect(labels.slice(1, 5)).toEqual(['Explain', 'Modify', 'Ask', 'Visualize'])
-      expect(labels).not.toContain('Copy selection')
-      expect(menu).toHaveAccessibleDescription('Paragraph, line 6')
+      expect(labels).toEqual([MD_SURFACE_COPY.addComment, 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
+      expect(labels).not.toContain('Copy')
+      expect(menu).toHaveAccessibleName('Paragraph, line 6')
     })
 
-    it('M-18: the frontmatter offers "Comment on file settings", disabled with its reason', async () => {
+    it('M-18 #530 A6: outside Select mode a right-click on the frontmatter shows the basic menu, no comment item', async () => {
       renderPanel()
       const frontmatter = content().querySelector<HTMLElement>('.frontmatter-wrapper, .frontmatter-error-wrapper')!
       fireEvent.contextMenu(frontmatter, { clientX: 10, clientY: 10 })
-      const item = await screen.findByTestId(TEST_IDS.COMMENT_MENU_FRONTMATTER)
-      expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(within(item).getByTestId(TEST_IDS.COMMENT_MENU_REASON)).toHaveTextContent(MARKDOWN_COPY.frontmatter)
-      expect(item).toHaveAccessibleDescription(MARKDOWN_COPY.frontmatter)
+      const menu = await screen.findByRole('menu', { name: 'Preview actions' })
+      expect(within(menu).getAllByRole('menuitem').map(el => el.querySelector('.context-menu-label')?.textContent)).toEqual(['Copy', 'Select all'])
+      expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('M-20: in comment mode a right-click on the frontmatter offers "Add comment", disabled with its reason', async () => {
+    it('M-20: in Select mode the frontmatter\'s Select menu offers "Add comment" greyed out, with no reason line (owner, 2026-12-14)', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
       const frontmatter = content().querySelector<HTMLElement>('.frontmatter-wrapper, .frontmatter-error-wrapper')!
-      fireEvent.contextMenu(frontmatter, { clientX: 10, clientY: 10 })
-      // #509 D17: the Select menu – its comment item first, then the prompts.
-      const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+      // A click selects it; its bubble opens the Select menu – its comment item first, then the prompts.
+      const menu = await selectMenuOn(user, frontmatter)
       const items = within(menu).getAllByRole('menuitem')
       expect(items.length).toBeGreaterThan(1)
-      expect(items[0]).toHaveTextContent(MD_SURFACE_COPY.addComment)
+      expect(items[0]).toHaveTextContent(new RegExp(`^${MD_SURFACE_COPY.addComment}$`))
       expect(items[0]).toHaveAttribute('aria-disabled', 'true')
-      expect(within(items[0]).getByTestId(TEST_IDS.COMMENT_MENU_REASON)).toHaveTextContent(MARKDOWN_COPY.frontmatter)
-      expect(items[0]).toHaveAccessibleDescription(MARKDOWN_COPY.frontmatter)
+      expect(within(items[0]).queryByTestId(TEST_IDS.COMMENT_MENU_REASON)).toBeNull()
+      expect(items[0]).not.toHaveAttribute('aria-describedby')
       await user.click(items[0])
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('024-AC-035: M-08 (Markdown) in comment mode a right-click off every block offers "Add comment", disabled with its reason, as the HTML Preview does', async () => {
+    it('024-AC-035: M-08 (Markdown) in Select mode a right-click off every block does nothing, and a click there selects nothing', async () => {
       const user = userEvent.setup()
       renderPanel()
-      // Outside comment mode the gap between blocks has no comment menu (the shipped preview menu needs a selection).
+      // Outside Select mode the gap between blocks has no comment menu: the preview's basic menu (#530 A6).
       fireEvent.contextMenu(content(), { clientX: 10, clientY: 10 })
       expect(screen.queryByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)).toBeNull()
+      expect(screen.getByRole('menu', { name: 'Preview actions' })).toBeVisible()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
       await turnModeOn(user)
+      // Owner decision 2 (2026-12-16): the right-click is kept from the page (no native menu) and opens nothing.
       const shown = fireEvent.contextMenu(content(), { clientX: 10, clientY: 10 })
       expect(shown).toBe(false)
-      const menu = await screen.findByRole('menu', { name: 'Preview' })
-      const items = within(menu).getAllByRole('menuitem')
-      expect(items).toHaveLength(1)
-      expect(items[0]).toHaveTextContent(MD_SURFACE_COPY.addComment)
-      expect(items[0]).toHaveAttribute('aria-disabled', 'true')
-      expect(within(items[0]).getByTestId(TEST_IDS.COMMENT_MENU_REASON)).toHaveTextContent(MARKDOWN_COPY.noTarget)
-      expect(items[0]).toHaveAccessibleDescription(MARKDOWN_COPY.noTarget)
-      await user.click(items[0])
+      expect(screen.queryByRole('menu')).toBeNull()
+      // Off every block a click has nothing to select: no bubble, no menu, no window.
+      layOutForBubble(content())
+      await user.click(content())
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeNull()
+      expect(screen.queryByRole('menu')).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
@@ -290,7 +301,7 @@ describe('Markdown Preview comments', () => {
       fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
       fireEvent.contextMenu(listItem(8), { clientX: 10, clientY: 10 })
       expect(screen.queryByTestId(TEST_IDS.COMMENT_CONTEXT_MENU)).toBeNull()
-      for (const id of [TEST_IDS.COMMENT_MENU_COMMENT_ON, TEST_IDS.COMMENT_MENU_ADD, TEST_IDS.COMMENT_MENU_SELECTION, TEST_IDS.COMMENT_MENU_WHOLE]) {
+      for (const id of [TEST_IDS.COMMENT_MENU_ADD, TEST_IDS.COMMENT_MENU_OPEN_THREAD]) {
         expect(screen.queryByTestId(id)).toBeNull()
       }
       expect(screen.queryByText(/^Comment on /)).toBeNull()
@@ -319,6 +330,9 @@ describe('Markdown Preview comments', () => {
       const heading = content().querySelector<HTMLElement>('h1')!
       await waitFor(() => expect(heading).toHaveFocus())
 
+      // The first move key selects the outlined heading; from then on each one moves the selection (owner decision 2026-12-17).
+      await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
+      expect(heading).toHaveFocus()
       await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
       await waitFor(() => expect(polite()).toHaveTextContent(MARKDOWN_COPY.pickerTop))
       await user.keyboard('{Tab}')
@@ -334,14 +348,16 @@ describe('Markdown Preview comments', () => {
       expect(listItem(8)).toHaveFocus()
       expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)).toHaveTextContent('Select mode · List item, line 8 · Esc to leave')
 
-      // #509 D17: Enter opens the Select menu; its Add comment, chosen by keys, opens the window.
+      // The keys moved the selection to the item, and nothing opened on the way: Enter opens its Select menu; its
+      // Add comment, chosen by keys, opens the window.
+      expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeNull()
       await user.keyboard('{Enter}')
       const menu = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
-      expect(menu).toHaveAccessibleDescription('List item, line 8')
+      expect(menu).toHaveAccessibleName('List item, line 8')
       expect(screen.queryByRole('dialog')).toBeNull()
       act(() => within(menu).getByTestId(TEST_IDS.COMMENT_MENU_ADD).focus())
       await user.keyboard('{Enter}')
-      expect(await screen.findByRole('dialog', { name: 'New comment on list item' })).toBeVisible()
+      expect(await findCommentDialog('new', 'List item')).toBeVisible()
     })
 
     it('024-AC-029 Esc order: with a window open and focus back on the preview, Esc closes the window, not comment mode', async () => {
@@ -355,14 +371,20 @@ describe('Markdown Preview comments', () => {
       await user.keyboard('{Escape}')
       await waitFor(() => expect(screen.queryByTestId('comment-window')).toBeNull())
       expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
-      // The next Esc is comment mode's: it turns off and focus goes to its button (#445)
+      // The next Esc clears the selection the click made; Select mode stays on (owner decision 5).
+      expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeInTheDocument()
+      act(() => paragraph().focus())
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE)).toBeNull())
+      expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
+      // The one after is comment mode's: it turns off and focus goes to its button (#445)
       act(() => paragraph().focus())
       await user.keyboard('{Escape}')
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
       expect(modeTool()).toHaveFocus()
     })
 
-    it('024-AC-029: Esc leaves comment mode and returns focus to the toggle; Shift+F10 opens the menu on the picked target', async () => {
+    it('024-AC-029: Esc leaves comment mode and returns focus to the toggle; Shift+F10 opens the menu on the picked target, and Esc then closes it, clears the selection, and leaves', async () => {
       const user = userEvent.setup()
       renderPanel()
       await user.click(modeTool())
@@ -378,6 +400,10 @@ describe('Markdown Preview comments', () => {
       expect(await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeVisible()
       await user.keyboard('{Escape}')
       await waitFor(() => expect(screen.queryByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toBeNull())
+      // Shift+F10 selected the heading first: one Esc clears that selection, and Select mode stays on.
+      act(() => content().querySelector<HTMLElement>('h1')!.focus())
+      await user.keyboard('{Escape}')
+      expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
       act(() => content().querySelector<HTMLElement>('h1')!.focus())
       await user.keyboard('{Escape}')
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
@@ -395,15 +421,16 @@ describe('Markdown Preview comments', () => {
       expect(band).toHaveTextContent(MD_SURFACE_COPY.paused('notes.md'))
       const sentence = MARKDOWN_WORDS.modeUnavailable(MD_SURFACE_COPY.paused('notes.md'))
       expect(modeTool()).toHaveAttribute('aria-disabled', 'true')
-      expect(modeTool()).toHaveAttribute('title', sentence)
+      expect(modeTool()).toHaveAttribute('data-tip', sentence)
       await user.click(modeTool())
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
       await waitFor(() => expect(api.list).toHaveBeenCalledWith({ panelId: PANEL_ID, filePath: FILE_PATH, bufferText: DOC }))
 
+      // #530 A6: Select mode cannot turn on, so a right-click shows the basic menu – no comment item to disable.
       fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
-      const item = await screen.findByTestId(TEST_IDS.COMMENT_MENU_COMMENT_ON)
-      expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(within(item).getByTestId(TEST_IDS.COMMENT_MENU_REASON)).toHaveTextContent(MD_SURFACE_COPY.paused('notes.md'))
+      expect(await screen.findByRole('menu', { name: 'Preview actions' })).toBeVisible()
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeNull()
+      await user.keyboard('{Escape}')
 
       await user.click(within(band).getByRole('button', { name: 'Save notes.md' }))
       expect(dock.save).toHaveBeenCalledTimes(1)
@@ -417,7 +444,7 @@ describe('Markdown Preview comments', () => {
       await user.click(await screen.findByTestId(TEST_IDS.COMMENT_DRAWER_ROW_OPEN))
       const banner = await screen.findByTestId(TEST_IDS.COMMENT_READ_ONLY)
       expect(banner).toHaveTextContent(MD_SURFACE_COPY.paused('notes.md'))
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_NEW_ON_ELEMENT)).toBeNull()
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_REPLY_FIELD)).toBeNull()
     })
 
     it('024-AC-016 C-09: changed on disk too, the band warns and Go to editor opens this panel\'s editor view (F-03)', async () => {
@@ -449,26 +476,25 @@ describe('Markdown Preview comments', () => {
       api.list.mockResolvedValue({ ok: true, file: fileView([], { writable: false, readOnlyReason: 'too-many-blocks' }), placements: [] })
       renderPanel()
       await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
-      expect(modeTool()).toHaveAttribute('title', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.tooMany('notes.md')))
+      expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.tooMany('notes.md')))
     })
 
-    it('024-AC-035 F-04 M-15: a writable file at 500 comments disables the toggle and the add item with the "500 comments" sentence', async () => {
+    it('024-AC-035 F-04 M-15: a writable file at 500 comments disables the toggle with the "500 comments" sentence; the right-click menu has no add item', async () => {
       api.list.mockResolvedValue({ ok: true, file: fileView([], { writable: true, addRefusal: 'too-many-blocks' }), placements: [] })
       renderPanel()
       const sentence = MARKDOWN_COPY.tooMany('notes.md')
       expect(sentence).toBe('notes.md has 500 comments, which is the limit. Delete resolved comments to add more.')
       await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
-      expect(modeTool()).toHaveAttribute('title', MARKDOWN_WORDS.modeUnavailable(sentence))
+      expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(sentence))
       fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
-      const item = await screen.findByTestId(TEST_IDS.COMMENT_MENU_COMMENT_ON)
-      expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(within(item).getByTestId(TEST_IDS.COMMENT_MENU_REASON)).toHaveTextContent(sentence)
+      expect(await screen.findByRole('menu', { name: 'Preview actions' })).toBeVisible()
+      expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeNull()
     })
 
     it('024-FR-022: a list refused because comments were turned off in Settings disables the toggle and lists nothing', async () => {
       api.list.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_WRITE_FAILED, reason: 'comments-off' })
       renderPanel()
-      await waitFor(() => expect(modeTool()).toHaveAttribute('title', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.off)))
+      await waitFor(() => expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.off)))
       expect(screen.queryByTestId(TEST_IDS.COMMENT_DRAWER_ERROR)).toBeNull()
     })
 
@@ -477,7 +503,7 @@ describe('Markdown Preview comments', () => {
       renderPanel()
       await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
       expect(MARKDOWN_COPY.off).toMatch(/^You can't comment on this file: .+\.$/)
-      expect(modeTool()).toHaveAttribute('title', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.off))
+      expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.off))
       expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ICON)).toBeNull()
     })
 
@@ -504,7 +530,7 @@ describe('Markdown Preview comments', () => {
       expect(dialog).toHaveTextContent(IDENTITY_COPY.notice)
       await user.type(screen.getByTestId('comment-identity-name'), 'Grace')
       await user.click(screen.getByTestId('comment-identity-continue'))
-      expect(await screen.findByRole('dialog', { name: 'New comment on paragraph' })).toBeVisible()
+      expect(await findCommentDialog('new', 'Paragraph')).toBeVisible()
       const { updateCommentIdentity } = (await import('../../../stores/useGlobalSettingsStore')).useGlobalSettingsStore.getState()
       expect(updateCommentIdentity).toHaveBeenCalledWith({ authorName: 'Grace', authorEmail: undefined, identityNoticeSeen: true })
     })
@@ -513,8 +539,8 @@ describe('Markdown Preview comments', () => {
       setSettings({ authorName: 'Ada', identityNoticeSeen: false })
       const user = userEvent.setup()
       renderPanel()
-      fireEvent.contextMenu(listItem(8), { clientX: 10, clientY: 10 })
-      await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_COMMENT_ON))
+      await turnModeOn(user)
+      await addCommentOn(user, listItem(8))
       const dialog = await screen.findByRole('dialog', { name: 'Before your first comment' })
       // One notice: the HTML-only sentence stays in it, so a reviewer who starts in Markdown still learns it.
       expect(dialog).toHaveTextContent(IDENTITY_COPY.notice)
@@ -529,7 +555,7 @@ describe('Markdown Preview comments', () => {
       renderPanel()
       await turnModeOn(user)
       await addCommentOn(user, paragraph())
-      expect(await screen.findByRole('dialog', { name: 'New comment on paragraph' })).toBeVisible()
+      expect(await findCommentDialog('new', 'Paragraph')).toBeVisible()
       expect(screen.queryByTestId('comment-identity-name')).toBeNull()
     })
   })
@@ -593,7 +619,7 @@ describe('Markdown Preview comments', () => {
       expect(await screen.findByTestId(TEST_IDS.COMMENT_HOST_OUTLINE)).toBeInTheDocument()
       // C-11: the host's marked aria-details and tabindex are the only change, and every export and copy strips them.
       expect(htmlWithoutCommentAttributes(content())).toBe(before)
-      const scroller = document.querySelector('.markdown-preview')!
+      const scroller = document.querySelector('.markdown-preview:not(.erf-block-picture)')!
       expect(scroller.querySelector('[data-testid^="comment-"]')).toBeNull()
       expect(scroller.textContent).not.toMatch(/Comment mode|comment on/i)
       expect(usePreviewCommentStore.getState().panels.get(PANEL_ID)?.mode).toBe(true)

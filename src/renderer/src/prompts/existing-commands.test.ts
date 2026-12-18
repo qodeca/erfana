@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { getPrompt, getPromptsForArea } from './registry'
 import { promptRenderer } from './renderer'
 import { mockPromptVariables } from './__test-utils__/fixtures'
+import { renderAsSent } from './__test-utils__/renderAsSent'
 
 /**
  * Regression tests to ensure existing commands still work after adding "Prompt"
@@ -39,23 +40,24 @@ describe('Existing Commands - Regression Tests', () => {
         selectedText: 'Test content to explain'
       })
 
-      const result = promptRenderer.render(explain!.template, variables)
+      const result = renderAsSent('explain', variables)
 
       expect(result).toContain('Test content to explain')
       // Template uses XML structure with "Explain" task
       expect(result).toContain('Explain')
     })
 
-    it('should maintain maximize2 icon', () => {
+    // #530 A1: the lightbulb – "help me understand" – replaced the expand arrows.
+    it('should use the lightbulb icon', () => {
       const explain = getPrompt('explain')
 
-      expect(explain?.icon).toBe('maximize2')
+      expect(explain?.icon).toBe('lightbulb')
     })
 
-    it('should be positioned first in context menu (order: 0 or undefined)', () => {
+    it('should be positioned first in context menu (order: 1)', () => {
       const explain = getPrompt('explain')
 
-      expect(explain?.order || 0).toBe(0)
+      expect(explain?.order).toBe(1)
     })
   })
 
@@ -64,8 +66,9 @@ describe('Existing Commands - Regression Tests', () => {
       const modify = getPrompt('modify')
 
       expect(modify).not.toBeNull()
+      // #530 A3 / T9: one action, one name – the id stays `modify` for stored references.
       expect(modify?.id).toBe('modify')
-      expect(modify?.label).toBe('Modify')
+      expect(modify?.label).toBe('Change')
     })
 
     it('should still require user input', () => {
@@ -97,22 +100,22 @@ describe('Existing Commands - Regression Tests', () => {
         userInput: 'Make it more concise'
       })
 
-      const result = promptRenderer.render(modify!.template, variables)
+      const result = renderAsSent('modify', variables)
 
       expect(result).toContain('Original text')
       expect(result).toContain('Make it more concise')
     })
 
-    it('should maintain edit-3 icon', () => {
+    it('should use the pencil icon', () => {
       const modify = getPrompt('modify')
 
-      expect(modify?.icon).toBe('edit-3')
+      expect(modify?.icon).toBe('pencil')
     })
 
-    it('should maintain order: 1', () => {
+    it('should be third: order 3', () => {
       const modify = getPrompt('modify')
 
-      expect(modify?.order).toBe(1)
+      expect(modify?.order).toBe(3)
     })
   })
 
@@ -154,16 +157,16 @@ describe('Existing Commands - Regression Tests', () => {
         userInput: 'What does this mean?'
       })
 
-      const result = promptRenderer.render(ask!.template, variables)
+      const result = renderAsSent('ask', variables)
 
       expect(result).toContain('Complex explanation')
       expect(result).toContain('What does this mean?')
     })
 
-    it('should maintain help-circle icon', () => {
+    it('should use the message-circle-question-mark icon', () => {
       const ask = getPrompt('ask')
 
-      expect(ask?.icon).toBe('help-circle')
+      expect(ask?.icon).toBe('message-circle-question-mark')
     })
 
     it('should maintain order: 2', () => {
@@ -217,15 +220,12 @@ describe('Existing Commands - Regression Tests', () => {
   })
 
   describe('Context Menu Ordering - No Regression', () => {
-    it('should maintain correct order: Explain, Modify, Ask, Prompt', () => {
+    // #530 A4: the shared four in one order, the tab's own Visualize after them.
+    it('should keep the shared order: Explain, Ask, Change, Prompt, then Visualize', () => {
       const prompts = getPromptsForArea('markdown-preview', 'context-menu')
       const ids = prompts.map((p) => p.id)
 
-      expect(ids[0]).toBe('explain')
-      expect(ids[1]).toBe('modify')
-      expect(ids[2]).toBe('ask')
-      expect(ids[3]).toBe('visualize')
-      expect(ids[4]).toBe('prompt')
+      expect(ids).toEqual(['explain', 'ask', 'modify', 'prompt', 'visualize'])
     })
 
     it('should still have 5 context menu commands', () => {
@@ -234,14 +234,10 @@ describe('Existing Commands - Regression Tests', () => {
       expect(prompts.length).toBe(5)
     })
 
-    it('should maintain order values: 0, 1, 2, 2.5, 3', () => {
+    it('should keep order values 1 to 5', () => {
       const prompts = getPromptsForArea('markdown-preview', 'context-menu')
 
-      expect(prompts[0].order || 0).toBe(0)
-      expect(prompts[1].order).toBe(1)
-      expect(prompts[2].order).toBe(2)
-      expect(prompts[3].order).toBe(2.5)
-      expect(prompts[4].order).toBe(3)
+      expect(prompts.map((p) => p.order)).toEqual([1, 2, 3, 4, 5])
     })
   })
 
@@ -314,8 +310,10 @@ describe('Existing Commands - Regression Tests', () => {
       const commands = ['explain', 'modify', 'ask', 'visualize', 'prompt']
 
       commands.forEach((cmdId) => {
-        const cmd = getPrompt(cmdId)
-        expect(cmd?.template).toContain('{{selectedText}}')
+        // D6: the selected source travels in the fenced block, never raw
+        const result = renderAsSent(cmdId, mockPromptVariables({ selectedText: 'Common content', userInput: 'x', diagramType: 'flowchart' }))
+        expect(result).toContain('Common content')
+        expect(getPrompt(cmdId)?.template).not.toContain('{{selectedText}}')
       })
     })
 
@@ -324,8 +322,9 @@ describe('Existing Commands - Regression Tests', () => {
       const modify = getPrompt('modify')
 
       expect(explain?.template).toContain('{{#if fileRef}}')
-      // Templates now use basename helper for displaying file path
-      expect(modify?.template).toContain('{{basename filePath}}')
+      // The file path travels in the fenced block (D6)
+      expect(renderAsSent('modify', mockPromptVariables({ filePath: '/p/doc.md', userInput: 'x' }))).toContain('File: /p/doc.md')
+      expect(modify?.template).toContain('{{#if fileRef}}')
     })
   })
 })

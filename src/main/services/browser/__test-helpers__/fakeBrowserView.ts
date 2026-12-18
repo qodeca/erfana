@@ -113,6 +113,8 @@ export interface FakeHost {
   windowEvents: EventEmitter
   /** What the window's `isFocused` answers. */
   windowFocused: boolean
+  /** The app window's own events (`focus`), fired by hand. */
+  appEvents: EventEmitter
 }
 
 let nextWindowId = 1
@@ -120,9 +122,11 @@ let nextWindowId = 1
 export function fakeHost(): FakeHost {
   let destroyed = false
   const windowEvents = new EventEmitter()
+  const appEvents = new EventEmitter()
   const fake = {
     zoom: 1,
     windowEvents,
+    appEvents,
     windowFocused: true,
     addChildView: vi.fn(),
     removeChildView: vi.fn(),
@@ -136,6 +140,8 @@ export function fakeHost(): FakeHost {
     id: nextWindowId++,
     isDestroyed: () => destroyed,
     isFocused: () => fake.windowFocused,
+    on: (event: string, listener: (...args: unknown[]) => void) => appEvents.on(event, listener),
+    removeListener: (event: string, listener: (...args: unknown[]) => void) => appEvents.removeListener(event, listener),
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
     webContents: {

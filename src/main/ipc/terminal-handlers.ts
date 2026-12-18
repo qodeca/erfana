@@ -18,6 +18,9 @@
  *   before the terminal's exit event
  * - `terminal:ackOutput` (flow control) counts only when it comes from the
  *   owning window
+ * - `terminal:sendPrompt` is sender-gated (`isTrustedSender`) before its
+ *   payload is parsed, then owner-checked like `write`; the guard, the paste
+ *   and Enter all run in main (`services/terminal/promptSend.ts`, #530 slice 4)
  */
 
 import { webContents } from 'electron'
@@ -28,6 +31,8 @@ import type { ProjectSession } from '../services/session/ProjectSession'
 import { redactPath, redactedLogError } from '../utils/redactUserInput'
 import { registerHandle, registerOn } from './registry'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
+import { isTrustedSender } from './senderValidation'
+import { PromptSender } from '../services/terminal/promptSend'
 import {
   TERMINAL_MAX_PER_WINDOW,
   TerminalCreateRequestSchema,
@@ -36,6 +41,8 @@ import {
   TerminalOutputAckRequestSchema,
   TerminalResizeRequestSchema,
   TerminalWriteRequestSchema,
+  SendPromptRequestSchema,
+  type SendPromptResponse,
   type TerminalCreateRequest,
   type TerminalCreateResponse
 } from '../../shared/ipc/terminal-schema'
@@ -51,6 +58,9 @@ const INVALID_RESIZE_LOG_INTERVAL_MS = 5_000
 let lastInvalidResizeLogAt = 0
 
 const NOT_FOUND = 'Terminal not found'
+
+/** A prompt request refused before anything was read or written (untrusted sender, malformed payload). */
+const PROMPT_REFUSED: SendPromptResponse = { outcome: 'failed', process: null }
 
 /** Whether `senderId` created `terminalId`. An unknown id is not owned by anyone. */
 function ownsTerminal(senderId: number | undefined, terminalId: string): boolean {
@@ -197,6 +207,28 @@ export function registerTerminalHandlers(session: ProjectSession): void {
       logger.error('❌ Failed to write to terminal', redactedLogError(error))
       return { success: false, error: errorMessage(error) }
     }
+  })
+
+  /**
+   * Type a prompt (#530 slice 4): trusted sender, then the payload, then the
+   * owner; another window's terminal answers like an unknown one.
+   */
+  const promptSender = new PromptSender({
+    getOwner: (terminalId) => terminalService.getOwner(terminalId),
+    getForegroundAtSend: (terminalId) => terminalService.getForegroundAtSend(terminalId),
+    isStartingUp: (terminalId) => terminalService.isStartingUp(terminalId),
+    write: (terminalId, data) => terminalService.write(terminalId, data),
+    lastOutputAt: (terminalId) => terminalService.lastOutputAt(terminalId)
+  })
+  registerHandle(TERMINAL_CHANNELS.sendPrompt, async (event, payload: unknown): Promise<SendPromptResponse> => {
+    if (!isTrustedSender(event)) {
+      logger.warn('Rejected terminal:sendPrompt from an untrusted sender')
+      return PROMPT_REFUSED
+    }
+    const parsed = SendPromptRequestSchema.safeParse(payload)
+    if (!parsed.success) return PROMPT_REFUSED
+    if (!ownsTerminal(event.sender?.id, parsed.data.terminalId)) return { outcome: 'noTerminal', process: null }
+    return promptSender.send(event.sender.id, parsed.data)
   })
 
   /**

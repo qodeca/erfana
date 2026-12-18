@@ -7,7 +7,7 @@
  */
 import type { ContextFileInput } from '../contextFile'
 
-export const GOLDEN_TOKEN = '0123456789abcdef0123456789abcdef'
+export const GOLDEN_TOKEN = '0123456789abcdef'.repeat(2)
 
 export const GOLDEN_CAPTURE: ContextFileInput = {
   token: GOLDEN_TOKEN,

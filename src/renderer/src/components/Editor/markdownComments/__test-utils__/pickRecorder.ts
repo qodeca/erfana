@@ -7,8 +7,10 @@
  * In the HTML Preview the overlay's asks are `commentPick` messages to main.
  * In a renderer-hosted preview they are the callbacks `useHostPointerKeys`
  * (the pointer and keys of the overlay) calls on `useCommentOverlayHost`:
- * `onMenu` the Select menu – a click, Enter, Shift+F10 and a right-click all
- * ask for it (#509 D17) – `onExit` leaves Select mode, `onOpenMark` opens
+ * `onMenu` the Select menu – a click on the selected target's "…" bubble,
+ * Enter on a selected target, Shift+F10 or the Menu key ask for it; a click
+ * or Enter on an unselected target only selects it, and a right-click does
+ * nothing (#530 D4, 2026-12-17) – `onExit` leaves Select mode, `onOpenMark` opens
  * the thread under commented words outside the mode (an `open`). A test wraps
  * the real hook with {@link recordPicks} through `vi.mock`, so every call
  * still reaches the host unchanged.

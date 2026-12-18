@@ -33,7 +33,6 @@ function setup(patch: Partial<CommentWindowProps> = {}, markdown = false) {
     list: ready([fileView({ threads: [thread(1)] })]),
     identity: null,
     notVisible: [],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     onClose: vi.fn(),
     onSaveIdentity: vi.fn(async () => true),
     onSave: vi.fn(async (): Promise<CommentSaveResult> => ({ ok: true, threadKey: 't1' })),
@@ -47,7 +46,7 @@ function setup(patch: Partial<CommentWindowProps> = {}, markdown = false) {
   const tree = (next: CommentWindowProps): React.JSX.Element =>
     markdown ? (
       <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
-        <CommentWindow {...next} modal={false} />
+        <CommentWindow {...next} />
       </CommentWordsContext.Provider>
     ) : (
       <CommentWindow {...next} />
@@ -124,6 +123,17 @@ describe('CommentWindow – a first write, and unsaved edits', () => {
     expect(screen.queryByTestId('comment-save-error')).toBeNull()
     await answer(user)
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+  })
+
+  it('P-F01 main still wants a name and the window closes at the step: the write is not sent again', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn<CommentWindowProps['onSave']>().mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_IDENTITY_REQUIRED })
+    setup({ identity: READY, onSave })
+    await press(user, 'comment-resolve')
+    await waitFor(() => expect(screen.getByTestId('comment-window')).toHaveAttribute('data-view', 'identity'))
+    cleanup()
+    await act(async () => {})
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 
   it('P-F01 a window closed at the step sends nothing', async () => {

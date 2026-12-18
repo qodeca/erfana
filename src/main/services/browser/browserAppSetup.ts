@@ -41,6 +41,7 @@ import { RENDERER_FILE_URL } from '../../ipc/senderValidation'
 import { registerAppSchemes } from '../appSchemes'
 import { registerWebContentsBaseline } from '../../utils/webContentsBaseline'
 import { hasHmacKey, signForPurpose, verifyForPurpose } from '../../utils/lockHmac'
+import { menuLayerOf } from '../menuLayer/menuLayerWindows'
 import { mainClock } from '../../utils/mainClock'
 import { redactedLogError } from '../../utils/redactUserInput'
 import type { IProjectLockService } from '../../interfaces/IProjectLockService'
@@ -79,6 +80,7 @@ import { electronPopupWindows } from './popups/popupWindowElectron'
 import { enablePageDialogEvents } from './dialogs/pageDialogs'
 import { browserWebPreferencesFor } from './browserWebPreferences'
 import { installBrowserPicks, registerPickSession } from './pick/pickAppSetup'
+import type { BrowserCommentAccess } from './comments/BrowserComments'
 import type { BrowserPicks } from './pick/BrowserPicks'
 import type { TargetTerminals } from './capture/BrowserTargetStatus'
 import { PageClipboardMarks, watchPageClipboard } from './site/pageClipboardMarks'
@@ -127,11 +129,10 @@ export interface BrowserAfterReadyDeps {
   readonly registerPageHandlers?: typeof registerBrowserTabPageHandlers
   /** Registers `browser-tab:contextAction` and the popup channels; a test seam. */
   readonly registerPopupHandlers?: typeof registerBrowserTabPopupHandlers
-  /**
-   * The terminals' output (`TerminalService`'s `data` and `exit` events), for
-   * the empty tab's local addresses (025-FR-063); without it none are seen.
-   */
+  /** The terminals' output (`TerminalService`'s `data` and `exit` events), for the empty tab's local addresses (025-FR-063); none without it. */
   readonly terminalOutput?: TerminalOutputSource & Partial<TargetTerminals>
+  /** What Add comment writes with (#530 slice 13: unsaved editors, reviewer, Settings); none – its item greys out. */
+  readonly commentAccess?: BrowserCommentAccess | null
 }
 
 /** The part of `TerminalService` the empty tab's local-address scan listens to. */
@@ -286,7 +287,9 @@ export function installBrowserAfterReady(deps: BrowserAfterReadyDeps): BrowserRu
     tabs: () => tabs,
     projectSession: deps.projectSession,
     terminals: () => terminalTargets(deps.terminalOutput),
-    teardown
+    teardown,
+    displayAddress: (url) => localFiles.displayAddress(url),
+    commentAccess: deps.commentAccess ?? null
   })
   const pages = new BrowserPages({
     clock: mainClock,
@@ -409,7 +412,8 @@ function tabInputSetup(): TabInputSetup {
         app,
         sendActionToFirstResponder: (action) => Menu.sendActionToFirstResponder(action),
         window: () => BrowserWindow.fromId(host.id)
-      })
+      }),
+    menuLayer: (host) => menuLayerOf(host.webContents)
   }
 }
 

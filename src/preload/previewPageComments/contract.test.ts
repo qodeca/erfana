@@ -16,6 +16,7 @@ import { PREVIEW_COMMENTS_ARGUMENT } from '../../main/services/preview/previewSe
 import { PREVIEW_LIMITS } from '../../shared/preview-limits'
 import { PreviewCommentPageChannels } from '../../shared/ipc/preview-comment-channels'
 import { CommentPickSchema } from '../../shared/ipc/preview-comment-schema'
+import { COMMENT_LABEL_FORMS_MAX, COMMENT_LABEL_FORM_MAX_CHARS } from '../../shared/ipc/preview-comment-label-schema'
 import { TAG_MAX_CHARS as SHARED_TAG_MAX_CHARS } from '../../shared/comments/format'
 import * as sharedPromptFacts from '../../shared/comments/promptFacts'
 import {
@@ -29,6 +30,8 @@ import {
   COMMENTS_ARGUMENT,
   DOM_PATH_PATTERN,
   DOM_PATH_STEP_PATTERN,
+  LABEL_SHORTENINGS_MAX,
+  LABEL_SHORTENING_MAX_CHARS,
   PROMPT_FACTS_DOM_PATH_MAX_CHARS,
   PROMPT_FACTS_OUTER_HTML_MAX_CHARS,
   COMMENT_ANCHORS_CHANNEL,
@@ -59,6 +62,11 @@ describe('previewPageComments constants match main', () => {
       ANCHORS: COMMENT_ANCHORS_CHANNEL,
       STATE: COMMENT_STATE_CHANNEL
     }).toEqual(PreviewCommentPageChannels)
+  })
+
+  it('#530 QG F14 reads at most the label forms main lets through, each as long', () => {
+    expect(LABEL_SHORTENINGS_MAX).toBe(COMMENT_LABEL_FORMS_MAX)
+    expect(LABEL_SHORTENING_MAX_CHARS).toBe(COMMENT_LABEL_FORM_MAX_CHARS)
   })
 
   it('installs on the same renderer argument main passes with the flag on (the kill switch)', () => {

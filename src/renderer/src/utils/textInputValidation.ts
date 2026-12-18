@@ -36,7 +36,7 @@ export interface TextInputValidationOptions {
   minLength?: number
   /** Maximum characters (raw). Default: TEXT_INPUT_LIMITS.MAX_LENGTH */
   maxLength?: number
-  /** Character count at which warning appears. Default: TEXT_INPUT_LIMITS.WARNING_THRESHOLD */
+  /** Character count at which the warning starts (inclusive). Default: TEXT_INPUT_LIMITS.WARNING_THRESHOLD */
   warningThreshold?: number
   /** Custom validation function. Return true or error message string. */
   customValidation?: (value: string) => boolean | string
@@ -110,8 +110,9 @@ export function validateTextInput(
     }
   }
 
-  // Check warning threshold (raw) - user is approaching limit
-  if (charCount > warningThreshold) {
+  // Check warning threshold (raw) - user is approaching limit. It starts AT the
+  // threshold, as the dialog's counter does (#530: a screen reader hears 3,600).
+  if (charCount >= warningThreshold) {
     return {
       state: 'warning',
       isValid: true,

@@ -44,7 +44,7 @@ vi.mock('./LoggingService', () => ({
   logger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }
 }))
 
-async function loadService(platform: 'darwin' | 'win32' = 'darwin') {
+async function loadService(platform: 'darwin' | 'linux' | 'win32' = 'darwin') {
   vi.resetModules()
   ;(globalThis as Record<string, unknown>)[PTY_GLOBAL] = mockNodePty
   vi.doMock('os', async () => ({ ...(await vi.importActual<object>('os')), platform: () => platform }))
@@ -112,6 +112,26 @@ describe('TerminalService owner and activity', () => {
       const id = await createTerminal(service, 1)
       spawned[0].process = 'sh'
       expect(service.getActivity(id)).toEqual({ busy: false, known: true })
+    })
+
+    it('with no SHELL, hands the PTY the spawned shell, so the shell the bootstrap execs reads as the shell (#530)', async () => {
+      // Unset, bash would fill SHELL in itself (/bin/sh without a passwd entry) and that idle shell read as busy.
+      delete process.env.SHELL
+      const service = await loadService('linux')
+      const id = await createTerminal(service, 1)
+      const options = mockNodePty.spawn.mock.calls[0][2] as { env: Record<string, string | undefined> }
+      expect(options.env.SHELL).toBe('/bin/bash')
+      spawned[0].process = '-/bin/bash'
+      expect(service.getActivity(id)).toEqual({ busy: false, known: true })
+      spawned[0].process = '-/bin/sh'
+      expect(service.getActivity(id)).toEqual({ busy: true, known: true })
+    })
+
+    it('keeps the environment\'s own SHELL for the PTY', async () => {
+      const service = await loadService('linux')
+      await createTerminal(service, 1)
+      const options = mockNodePty.spawn.mock.calls[0][2] as { env: Record<string, string | undefined> }
+      expect(options.env.SHELL).toBe('/bin/zsh')
     })
 
     it('returns null for an unknown terminal', async () => {

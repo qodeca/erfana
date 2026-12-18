@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+/**
+ * The dialog's context box (#530 slice 6; design frames #dialog-ask,
+ * #dialog-new-comment): a picture of the selection fitted into a 168 x 96
+ * frame, beside its name, its place and the terminal a prompt goes to.
+ */
+
+.erf-context-box {
+  display: grid;
+  grid-template-columns: calc(var(--space-24) * 3.5) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+  margin-block-end: var(--space-8);
+  padding: var(--space-4);
+  background: var(--color-bg-secondary);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--border-radius);
+}
+
+/* No picture (the editor): the text takes the whole box. */
+.erf-context-box--text {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 168 x 96: the picture is scaled to fit, centred, never cropped further. */
+.erf-context-box__picture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(var(--space-24) * 3.5);
+  block-size: calc(var(--space-24) * 2);
+  overflow: hidden;
+  background: var(--color-bg-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--border-radius);
+}
+
+/* Shrinks to the image, so the outline's fractions are fractions of the image. */
+.erf-context-box__frame {
+  position: relative;
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.erf-context-box__image {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: calc(var(--space-24) * 2 - 2 * var(--border-width));
+  object-fit: contain;
+}
+
+/* The Select mode outline, kept on the picture: the live band's look. */
+.erf-context-box__outline {
+  position: absolute;
+  box-sizing: border-box;
+  outline: var(--border-width-thick) solid var(--color-brand-violet-active);
+  background-color: var(--color-brand-violet-muted);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .erf-context-box__outline {
+    outline-color: Highlight;
+    background-color: transparent;
+  }
+}
+
+.erf-context-box__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.erf-context-box__name {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.erf-context-box__line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+/* A bare shell or no terminal: the warning glyph AND colour. */
+.erf-context-box__line--warn {
+  color: var(--color-warning);
+}
+
+.erf-context-box__line svg {
+  flex: 0 0 auto;
+  inline-size: var(--icon-size-xs);
+  block-size: var(--icon-size-xs);
+  margin-block-start: var(--space-1);
+}

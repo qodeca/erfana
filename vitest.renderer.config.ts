@@ -142,11 +142,6 @@ export default defineConfig({
         'src/renderer/src/components/Panels/BrowserPanel/useBrowserKeys.ts': { lines: 98, functions: 98, branches: 92, statements: 96 },
         // measured 100/100/95/100
         'src/renderer/src/components/Panels/BrowserPanel/useBrowserPageFocus.ts': { lines: 98, functions: 98, branches: 93, statements: 98 },
-        // Toolbar fold steps 3–7 (design § States › Tiers): a regression shows as a tool folding
-        // too early or too late, or the row flipping between steps. measured 100/100/100/100
-        'src/renderer/src/components/Panels/BrowserPanel/navFold.logic.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // measured 98.39/95/84.62 (lines/functions/branches; statements not split out by lcov)
-        'src/renderer/src/components/Panels/BrowserPanel/useNavFold.ts': { lines: 96, functions: 93, branches: 82, statements: 94 },
         // Built-in browser, renderer side (spec 025, commit 18): the strip rows and their
         // input guard, the Erfana pages' words, the menus and the data actions. A
         // regression here shows as an answer sent inside the guard, a wrong sentence on
@@ -213,8 +208,6 @@ export default defineConfig({
         'src/renderer/src/components/Panels/BrowserPanel/WidthPresetMenu.tsx': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/components/Panels/BrowserPanel/ForgetDataDialog.tsx': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // measured 99.05/100/90.69/97.61 – the uncovered branch is the engine without :focus-visible
-        'src/renderer/src/components/Panels/BrowserPanel/ToolbarTooltip.tsx': { lines: 98, functions: 98, branches: 88, statements: 95 },
         // measured 100/100/100/100
         'src/renderer/src/components/Panels/BrowserPanel/PickAnnouncer.tsx': { lines: 98, functions: 98, branches: 98, statements: 98 },
       },

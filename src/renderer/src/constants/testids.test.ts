@@ -122,10 +122,10 @@ describe('TEST_IDS', () => {
       expect(gitIds).toHaveLength(4)
     })
 
-    it('should have 30 Settings Overlay IDs (3 screen-reader ids removed, #440)', async () => {
+    it('should have 29 Settings Overlay IDs (3 screen-reader ids removed, #440; SETTINGS_IMPORT_TOOLS_LIVE removed, #530)', async () => {
       const { TEST_IDS } = await getTestIds()
       const settingsIds = Object.keys(TEST_IDS).filter((k) => k.startsWith('SETTINGS_'))
-      expect(settingsIds).toHaveLength(30)
+      expect(settingsIds).toHaveLength(29)
     })
 
     it('should have 10 Transcription Dialog IDs', async () => {
@@ -340,10 +340,10 @@ describe('TEST_IDS', () => {
       expect(ids).toHaveLength(6)
     })
 
-    it('should have 149 comment IDs (HTML Preview, then the renderer-hosted previews)', async () => {
+    it('should have 137 comment IDs (HTML Preview, then the renderer-hosted previews)', async () => {
       const { TEST_IDS } = await getTestIds()
       const ids = Object.keys(TEST_IDS).filter((k) => k.startsWith('COMMENT_'))
-      expect(ids).toHaveLength(149)
+      expect(ids).toHaveLength(137)
     })
 
     it('should have 20 Markdown Toolbar IDs', async () => {

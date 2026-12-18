@@ -26,11 +26,21 @@ export class ProjectTreePage {
   }
 
   // TODO(spec-018): Extract to SettingsPage or AppPage when scope grows
+  /**
+   * Open Settings from the activity bar and wait for its opening focus: the overlay moves focus to its close button
+   * a moment after it shows (`SettingsOverlay`, `FOCUS_DELAY_MS`). A test that moved focus before that saw it taken
+   * from the control it had just focused. Read from the DOM, so a host without OS window focus waits too.
+   */
   async openSettings(): Promise<void> {
     const settings = byTestId(this.page, TEST_IDS.ACTIVITY_BAR_BTN_SETTINGS)
     await dismissToastsOver(this.page, settings)
     await settings.click()
     await waitForTestId(this.page, TEST_IDS.SETTINGS_OVERLAY)
+    await expect
+      .poll(() => this.page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null), {
+        message: 'Settings put focus on its close button'
+      })
+      .toBe(TEST_IDS.SETTINGS_BTN_CLOSE)
   }
 
   async closeSettings(): Promise<void> {

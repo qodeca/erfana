@@ -5,10 +5,13 @@
  *
  * Validates the Explain prompt works end-to-end in both preview and editor
  * contexts: right-click → context menu → click Explain → the prompt reaches
- * the terminal. In the preview (#509 D33) the prompt goes to the terminal the
- * user last focused – here the one opened with the project (#55). With none
- * open an error toast says so (unit-tested in `previewPromptSend.test.ts`: this
- * launch opens one with the project, so it never has none).
+ * the terminal. In the preview the prompts are in the Select menu only: outside
+ * Select mode a right-click opens the basic menu – Copy and Select all, no
+ * prompt and no comment item (#530 A6). There (#509, #530) the prompt goes to the terminal
+ * the user last focused – here the one opened with the project (#55). With
+ * none open the "No terminal is open" toast says so (unit-tested in
+ * `guardedPromptSend.test.ts`: this launch opens one with the project, so it
+ * never has none).
  *
  * Uses manual launch pattern (not composed fixtures) because
  * appWithTestProject/withOpenFile are fixme'd (fixture-smoke.e2e.ts:97-121).
@@ -19,12 +22,15 @@
 
 import { IS_LINUX_CONTAINER } from './utils/linux-container'
 import { expect, _electron as electron, type Page } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import * as path from 'path'
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
 import { TerminalPage } from './pages/terminal.page'
+import { MarkdownCommentsPage } from './pages/markdown-comments.page'
 import { toastWithText } from './utils/toast'
+import { ECHO_AGENT } from './fixtures/browser/echoAgent'
 import {
   TEST_IDS,
   byTestId,
@@ -52,10 +58,9 @@ const testSeed = {
  *
  * Why one atomic step. Doing select-then-dispatch as two separate Playwright
  * calls leaves an async gap during which React re-renders / focus changes
- * can clear `window.getSelection()`. MarkdownPreview's handler at
- * handleContextMenu reads `window.getSelection()` directly and returns
- * early when the selection is empty, so any gap that loses the selection
- * silently kills the menu render and the test times out waiting for it.
+ * can clear `window.getSelection()`. The menu reads the selection when it
+ * opens (the basic menu's Copy, the Select menu's selection subject), so any
+ * gap that loses the selection opens a different menu than the one asserted.
  *
  * Why dispatchEvent and not click({button:'right'}). Playwright's synthetic
  * right-click emits a mousedown that clears the selection BEFORE the
@@ -63,7 +68,7 @@ const testSeed = {
  * mousedown step entirely; React's synthetic-event system at the root
  * still catches the bubbled native event and runs onContextMenu.
  *
- * For the "no-selection right-click does NOT open the menu" path, keep a
+ * For the no-selection right-click path, keep a
  * real `paragraph.click({button:'right'})` — that exercises the actual
  * user gesture where there is nothing selected.
  */
@@ -93,7 +98,7 @@ async function selectAndOpenPreviewContextMenu(
 }
 
 test.describe('Context Menu – Explain prompt', () => {
-  test('Preview: right-click with selection shows menu, Explain dispatches to terminal', async () => {
+  test('Preview: outside Select mode the right-click menu is Copy and Select all; in Select mode a right-click does nothing and the bubble of selected words shows the prompts, and Explain dispatches to terminal', async () => {
     test.setTimeout(90_000)
 
     const { projectPath, cleanup: cleanupProject } = await createTestProject(testSeed)
@@ -114,7 +119,7 @@ test.describe('Context Menu – Explain prompt', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
 
       await openProject(window, projectPath)
@@ -130,41 +135,50 @@ test.describe('Context Menu – Explain prompt', () => {
       const paragraph = previewPane.locator('.markdown-preview-content p').first()
       await expect(paragraph).toBeVisible({ timeout: 5000 })
 
-      // ── Step 1: Right-click WITHOUT selection – the comment item only ──
-      // Changed expectation under spec 024 C-16 (comments-v2, owner-approved
-      // 2026-10-29): with Markdown comments on, a right-click with nothing
-      // selected opens the menu with "Comment on {kind}" aimed at the block,
-      // and "Copy selection" stays hidden.
+      // ── Step 1: outside Select mode, a right-click WITHOUT selection – the basic menu (#530 A6) ──
+      // Copy (greyed out: nothing is selected) and Select all; no prompt and no comment item.
       await paragraph.click({ button: 'right' })
       const previewMenu = byTestId(window, TEST_IDS.CONTEXT_MENU_PREVIEW)
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
-      await expect(byTestId(window, TEST_IDS.COMMENT_MENU_COMMENT_ON)).toContainText('Comment on paragraph')
-      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_COPY)).toHaveCount(0)
+      await expect(previewMenu).toHaveAttribute('aria-label', 'Preview actions')
+      await expect(previewMenu.getByRole('menuitem')).toHaveText([/^Copy/, /^Select all/])
+      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_COPY)).toHaveAttribute('aria-disabled', 'true')
       await window.keyboard.press('Escape')
       await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
 
-      // ── Step 2+3: Select text and open context menu (atomic) ──
+      // ── Step 2: outside Select mode WITH a selection – still the basic menu, Copy now usable ──
       await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
+      await expect(previewMenu.getByRole('menuitem')).toHaveText([/^Copy/, /^Select all/])
+      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_COPY)).not.toHaveAttribute('aria-disabled', 'true')
+      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN)).toHaveCount(0)
 
-      // ── Step 4: Verify prompt items are present ──
-      const explainItem = byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN)
-      await expect(explainItem).toBeVisible()
-      await expect(explainItem).toContainText('Explain')
+      // ── Step 3: Click-outside dismissal (separate code path from Escape) ──
+      await previewPane.click({ position: { x: 5, y: 5 } })
+      await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
 
-      // Other prompt items should also be present
-      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_MODIFY)).toBeVisible()
-      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_ASK)).toBeVisible()
-      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_VISUALIZE)).toBeVisible()
+      // ── Step 4: in Select mode a right-click does nothing; the "…" bubble of selected words opens the Select menu,
+      // in one order (#530; owner decisions 2026-12-16) ──
+      const md = new MarkdownCommentsPage(window)
+      await md.modeOn()
+      await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
+      // A later render (the hover's label) proves the right-click was handled before the menu is counted.
+      await paragraph.hover()
+      await expect(md.modeTab()).toContainText('Paragraph')
+      await expect(previewMenu).toHaveCount(0)
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
+      await expect(previewMenu).toBeVisible({ timeout: 3000 })
+      const items = previewMenu.getByRole('menuitem')
+      await expect(items).toHaveText(['Add comment', 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'])
+      // #530 D8: no item asks for more with "…", and the menu has no header.
+      expect((await items.allTextContents()).filter(item => item.endsWith('…'))).toEqual([])
+      await expect(previewMenu.locator('.context-menu-header')).toHaveCount(0)
+      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN)).toBeVisible()
+      await expect(byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_MODIFY)).toHaveText('Change')
 
       // ── Step 5: Dismiss with Escape ──
       await window.keyboard.press('Escape')
-      await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
-
-      // ── Step 6: Click-outside dismissal (separate code path from Escape) ──
-      await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
-      await expect(previewMenu).toBeVisible({ timeout: 3000 })
-      await previewPane.click({ position: { x: 5, y: 5 } })
       await expect(previewMenu).not.toBeVisible({ timeout: 1000 })
 
       // The terminal opened with the project (#55) is the most recently focused one: wait until its shell is ready.
@@ -172,8 +186,40 @@ test.describe('Context Menu – Explain prompt', () => {
       await expect(byTestId(window, TEST_IDS.TERMINAL_INSTANCE)).toBeVisible({ timeout: 15000 })
       await terminal.waitForPrompt()
 
-      // ── Step 7: Re-select, right-click, click Explain ──
-      await selectAndOpenPreviewContextMenu(window, TEST_IDS.EDITOR_PREVIEW)
+      // ── Step 7a: a bare shell is refused (#530 T1): the toast, and nothing typed ──
+      // Typed input ends the terminal's start-up window, so main reads the shell itself.
+      await terminal.sendCommand('echo ERFANA_$((40+2))')
+      await terminal.waitForOutputLine('ERFANA_42')
+      await md.modeOn()
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
+      await byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN).click()
+      await expect(toastWithText(window, 'shows a shell with nothing running')).toHaveCount(1, { timeout: 15000 })
+      expect((await terminal.readScreen()).lines.join('\n')).not.toContain('important concept')
+
+      // An agent stand-in in front (echo off, then cat): main reads a program, not a shell.
+      await terminal.sendCommand(ECHO_AGENT.command)
+      const terminalId = await window.evaluate(async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the preload bridge, untyped in e2e
+        const listed = await (window as any).api.terminal.list()
+        return listed.success && listed.terminals.length > 0 ? (listed.terminals[listed.terminals.length - 1].id as string) : null
+      })
+      expect(terminalId).not.toBeNull()
+      await expect
+        .poll(
+          () =>
+            window!.evaluate(async (tid) => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the preload bridge, untyped in e2e
+              return ((await (window as any).api.browserTab.targetStatus(tid)) as { process: string | null }).process
+            }, terminalId),
+          { timeout: 15000, message: 'the terminal reads as the echo agent' }
+        )
+        .toBe(ECHO_AGENT.name)
+
+      // ── Step 7: Re-select, open the words' bubble menu, click Explain ──
+      await md.modeOn()
+      await md.dragSelect(paragraph, null)
+      await md.openWordsMenu()
       await expect(previewMenu).toBeVisible({ timeout: 3000 })
 
       // Click "Explain"
@@ -190,7 +236,9 @@ test.describe('Context Menu – Explain prompt', () => {
         })
         .toContain('important concept')
       await expect(byTestId(window, TEST_IDS.TERMINAL_INSTANCE)).toHaveCount(1)
-      await expect(toastWithText(window, 'Prompt not sent')).toHaveCount(0)
+      // The T1 toast above may still show; this send adds neither a second refusal nor a held-back Enter.
+      await expect(toastWithText(window, 'shows a shell with nothing running')).toHaveCount(1)
+      await expect(toastWithText(window, 'Prompt pasted, not sent')).toHaveCount(0)
     } finally {
       await closeApp(electronApp, window)
       await cleanupProject()
@@ -223,7 +271,7 @@ test.describe('Context Menu – Explain prompt', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
 
       await openProject(window, projectPath)
@@ -246,6 +294,10 @@ test.describe('Context Menu – Explain prompt', () => {
 
       const editorMenu = byTestId(window, TEST_IDS.CONTEXT_MENU_EDITOR)
       await expect(editorMenu).toBeVisible({ timeout: 3000 })
+      // #530: the editing actions, then the prompts in the shared order, with no "…"
+      await expect(editorMenu.getByRole('menuitem')).toHaveText([
+        /^Cut/, /^Copy/, /^Paste/, /^Delete/, 'Explain', 'Ask', 'Change', 'Prompt', 'Visualize'
+      ])
 
       // Explain should be present but disabled (aria-disabled)
       const explainItem = byTestId(window, TEST_IDS.CONTEXT_MENU_ITEM_EXPLAIN)

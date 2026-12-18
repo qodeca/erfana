@@ -2,19 +2,25 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The overlay's element label (docs/designs/comments/html-preview-comments.md §10.2,
- * §10.10; test J-001; owner decision 2026-11-01, differences table D-03, D-05):
- * plain words, `Section · “Buy now”`, within 40 characters, plus a suffix –
- * ` · script` for a JS-built element, ` · frame other.html` for a same-project
- * frame, ` · 2 comments`, ` · refused frame` or ` · inline frame` for a frame
- * that is not commentable inside. The code (`button#buy.cta.primary`: at most
- * two classes then `…`) and the size stay apart: the view shows them only while
+ * §10.10; test J-001; owner decision 2026-11-01, differences table D-03, D-05;
+ * #530 "The HTML preview"): the element's kind and its name in plain words,
+ * `Button “Buy now”`, within 40 characters, plus a suffix – ` · script` for a
+ * JS-built element, ` · frame other.html` for a same-project frame,
+ * ` · 2 comments`, ` · refused frame` or ` · inline frame` for a frame that is
+ * not commentable inside. The code (`button#buy.cta.primary`: at most two
+ * classes then `…`) and the size stay apart: the view shows them only while
  * Alt is held, the one hover a label the pointer cannot reach can offer.
  *
- * The page gives no line number here (D-34), so the part's opening words tell
- * nested parts apart. They, like the ids and classes, are page text: only ever
- * set as `textContent`, never parsed as markup, and never sent to main.
+ * The page gives no line number here (D-34), so the name – the element's
+ * accessible name or its opening words (`elementName.ts`) – tells nested parts
+ * apart. It, like the ids and classes, is page text: only ever set as
+ * `textContent`, never parsed as markup. Only the kind and name
+ * ({@link kindAndName}) goes to main, on a `menu` pick, for the Select menu's
+ * accessible name and the prompt dialog's context box (#530); main's schema
+ * bounds it and refuses control and format characters.
  */
 import { LABEL_MAX_CHARS, LABEL_MAX_CLASSES } from './constants'
+import { cut, elementKind, elementName } from './elementName'
 import type { Box } from './geometry'
 
 /** The styled runs of a label: the kind word (accent), the rest (paper), the code and the size (muted). */
@@ -33,19 +39,9 @@ export type LabelSuffix =
   | { readonly kind: 'refused-frame' }
   | { readonly kind: 'inline-frame' }
 
-/** The HTML Preview's `{kind}` word (`commentCopyWords.ts`, HTML_NOUN), as a label starts it. */
-const KIND_WORD = 'Section'
 const ELLIPSIS = '…'
-/** The quote marks and separator around the opening words: ` · “` and `”`. */
-const WORDS_FRAME_CHARS = 5
-/** Text a reader never sees as words. */
-const UNREAD_PARENTS: ReadonlySet<string | undefined> = new Set(['script', 'style', 'noscript', 'template'])
-
-/** `text` cut to `max` characters, ending in `…` when it was longer. */
-function cut(text: string, max: number): string {
-  const chars = [...text]
-  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}${ELLIPSIS}`
-}
+/** The space and quote marks around the name: ` “` and `”`. */
+const NAME_FRAME_CHARS = 3
 
 /** `#id.cls1.cls2…` – the id and at most two classes. */
 function nameOf(element: Element): string {
@@ -76,24 +72,6 @@ function commentsText(count: number): string {
 }
 
 /**
- * The first `room` characters of the words in `element`, and no more of the
- * page than that: this runs as the pointer moves, over elements of any size.
- * Controls and format characters go, so a bidi control cannot reorder the label.
- */
-function openingWords(element: Element, room: number): string {
-  const walker = element.ownerDocument.createTreeWalker(element, 4 /* NodeFilter.SHOW_TEXT */)
-  let words = ''
-  while ([...words].length <= room) {
-    // SHOW_TEXT yields only text nodes, each below `element`, so each has a parent.
-    const node = walker.nextNode() as Text | null
-    if (node === null) break
-    if (UNREAD_PARENTS.has(node.parentElement?.localName)) continue
-    words = `${words} ${node.data.replace(/[\p{Cc}\p{Cf}]/gu, ' ')}`.replace(/\s+/g, ' ').trimStart()
-  }
-  return cut(words.trimEnd(), room).replace(/ …$/, ELLIPSIS)
-}
-
-/**
  * The label of `element`, sized from `box` (its border box).
  *
  * @param comments - Open comments on the element's pin, if it has one.
@@ -104,17 +82,32 @@ export function labelOf(
   suffix: LabelSuffix,
   comments: number
 ): LabelParts {
-  // The suffix says what the element is; its opening words give way to it.
+  // The suffix says what the element is; its name gives way to it.
+  const kind = elementKind(element)
   const after = `${suffixText(suffix)}${commentsText(comments)}`
-  const room = LABEL_MAX_CHARS - KIND_WORD.length - [...after].length
-  const words = room > WORDS_FRAME_CHARS ? openingWords(element, room - WORDS_FRAME_CHARS) : ''
-  const rest = cut(`${words === '' ? '' : ` · “${words}”`}${after}`, LABEL_MAX_CHARS - KIND_WORD.length)
+  const room = LABEL_MAX_CHARS - [...kind].length - [...after].length
+  const name = room > NAME_FRAME_CHARS ? elementName(element, room - NAME_FRAME_CHARS) : ''
+  const rest = cut(`${name === '' ? '' : ` “${name}”`}${after}`, LABEL_MAX_CHARS - [...kind].length)
   return {
-    tag: KIND_WORD,
+    tag: kind,
     rest,
     code: cut(`${element.localName}${nameOf(element)}`, LABEL_MAX_CHARS),
     size: `${Math.round(box.width)}×${Math.round(box.height)}`
   }
+}
+
+/**
+ * The element's kind and name without a suffix – `Button “Dark mode”`, or the
+ * kind alone when it has no name – within the label's
+ * {@link LABEL_MAX_CHARS}: what a `menu` pick tells main (#530, spec frame
+ * #dialog-change). Cleaned as the label is (`elementName.ts`), so it carries
+ * no control, format or lone surrogate character.
+ */
+export function kindAndName(element: Element): string {
+  const kind = elementKind(element)
+  const room = LABEL_MAX_CHARS - [...kind].length
+  const name = room > NAME_FRAME_CHARS ? elementName(element, room - NAME_FRAME_CHARS) : ''
+  return name === '' ? kind : `${kind} “${name}”`
 }
 
 /** The label as one line of text (a pin's label). Never sent to main: the live region words main's facts (S-L-A). */

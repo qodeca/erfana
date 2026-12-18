@@ -17,6 +17,7 @@ export const terminalGateway: TerminalBridge = {
   isAvailable: (...args) => bridge().isAvailable(...args),
   create: (...args) => bridge().create(...args),
   write: (...args) => bridge().write(...args),
+  sendPrompt: (...args) => bridge().sendPrompt(...args),
   resize: (...args) => bridge().resize(...args),
   kill: (...args) => bridge().kill(...args),
   getInfo: (...args) => bridge().getInfo(...args),

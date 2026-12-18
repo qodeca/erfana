@@ -26,6 +26,7 @@ export const terminalBridge: TerminalBridge = {
   isAvailable: (terminalId) => ipcRenderer.invoke(TERMINAL_CHANNELS.isAvailable, terminalId),
   create: (config) => ipcRenderer.invoke(TERMINAL_CHANNELS.create, config),
   write: (terminalId, data) => ipcRenderer.invoke(TERMINAL_CHANNELS.write, { terminalId, data }),
+  sendPrompt: ({ terminalId, text, submit }) => ipcRenderer.invoke(TERMINAL_CHANNELS.sendPrompt, { terminalId, text, submit }),
   resize: (terminalId, cols, rows) => {
     ipcRenderer.send(TERMINAL_CHANNELS.resize, { terminalId, cols, rows })
   },

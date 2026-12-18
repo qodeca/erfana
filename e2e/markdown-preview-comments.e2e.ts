@@ -38,6 +38,7 @@
 import * as fsp from 'fs/promises'
 import * as path from 'path'
 import { test, expect, CLIPBOARD_TAG } from './fixtures/index'
+import { expectCentredInWindow } from './pages/dialog.page'
 import { KeyboardHelper } from './pages/keyboard.helper'
 import { MarkdownCommentsPage, MD_COMMENT_BUDGET_MS } from './pages/markdown-comments.page'
 import { MonacoPage } from './pages/monaco.page'
@@ -45,7 +46,9 @@ import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import { reviewer, setGlobalSetting } from './pages/html-preview.comments-ui'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
+import { CONTEXT_BOX_TEST_ID } from '../src/renderer/src/components/Dialog/dialogTestIds'
 import { ACCENT_RGB, barRowsIn, type BarRows } from './utils/bar-rows'
+import { toastOfType } from './utils/toast'
 import { PIN_BOX_PX, placePin, type Box } from '../src/shared/comments/overlayCore/pinLayout'
 
 const FILE = 'review.md'
@@ -149,7 +152,7 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.announce()).toHaveText('Comment reopened.', { timeout: MD_COMMENT_BUDGET_MS })
 
     // Deleting the first message deletes the thread; the bytes come back.
-    await md.messageAction(0, 'Delete…')
+    await md.messageAction(0, 'Delete')
     await page.getByTestId('comment-delete-confirm').click()
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
     await expect.poll(async () => (await fsp.readFile(file)).equals(original), { timeout: MD_COMMENT_BUDGET_MS }).toBe(true)
@@ -182,7 +185,7 @@ test.describe('Markdown Preview comments', () => {
     expect(await fsp.readFile(file, 'utf-8')).toContain(REPLY)
   })
 
-  test('024-AC-029 keyboard only: the shortcut, Tab and Alt+Down to a list item, Enter, Add comment, save, Esc', async ({
+  test('024-AC-029 keyboard only: the shortcut, Tab to select and to move, Alt+Down to a list item, one Enter, Add comment, save, Esc twice', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -195,61 +198,90 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: MD_COMMENT_BUDGET_MS })
     // Focus moves to the first target in view: the heading.
     await expect(md.target('h1', 1)).toBeFocused({ timeout: MD_COMMENT_BUDGET_MS })
+    // Owner decision 2026-12-17: with nothing selected the first move key – Tab is one, like an arrow – selects the
+    // focused heading: its outline stays and the "…" bubble shows, no menu opens – and moves nothing.
+    await page.keyboard.press('Tab')
+    await md.waitForSelected(md.target('h1', 1))
+    await expect(md.target('h1', 1)).toBeFocused()
+    await expect(md.selectMenu()).toHaveCount(0)
+    // The next Tab moves the selection, and focus with it, to the next block at the same level.
     await page.keyboard.press('Tab')
     await expect(md.target('p', 3)).toBeFocused()
+    await md.waitForSelected(md.target('p', 3))
     // C-10: the step names the kind, line and opening words (was "Showing paragraph, line 3.").
     await expect(md.announce()).toHaveText(
       'Paragraph, line 3: “First paragraph of the review.”. Enter or Shift+F10 for actions.'
     )
     await page.keyboard.press('Tab')
     await expect(md.target('ul', 5)).toBeFocused()
+    await md.waitForSelected(md.target('ul', 5))
+    await expect(md.selectMenu()).toHaveCount(0)
+    // An arrow moves the selection too: Down to the list's first item.
     await page.keyboard.press('Alt+ArrowDown')
     await expect(md.target('li', 5)).toBeFocused()
+    await md.waitForSelected(md.target('li', 5))
     await expect(md.modeTab()).toHaveText('Select mode · List item, line 5 · Esc to leave')
 
-    // #509 D17: Enter opens the Select menu on the item; its first item, Add comment, has focus.
+    // #509 D17: Enter after a move opens the Select menu with one press; its first item, Add comment, has focus.
     await page.keyboard.press('Enter')
     await expect(md.selectMenu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(md.selectMenu()).toHaveAccessibleDescription('List item, line 5')
+    await expect(md.selectMenu()).toHaveAccessibleName('List item, line 5')
     await expect(md.modeTab()).toHaveText('Esc closes the menu')
     await expect(md.selectMenu().getByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeFocused()
     await page.keyboard.press('Enter')
     const win = md.window()
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: MD_COMMENT_BUDGET_MS })
-    await expect(win.getByTestId('comment-window-title')).toHaveText('New comment on list item')
+    // #530 slice 7: the title is the action; the context box names the target.
+    await expect(win.getByTestId('comment-window-title')).toHaveText('Add comment')
+    await expect(win.locator('.erf-context-box__name')).toHaveText('List item')
     await expect(page.getByTestId('comment-new-field')).toBeFocused()
     await page.keyboard.insertText(NOTE)
     await page.keyboard.press(`${MOD}+Enter`)
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
     await expect.poll(async () => (await fsp.readFile(file, 'utf-8')).includes(NOTE), { timeout: MD_COMMENT_BUDGET_MS }).toBe(true)
 
-    // Focus came back to the list item; Esc leaves Select mode for the toggle. The block went in above
-    // the item, so the redraw after the save moves it down: find it by its words, not its line.
+    // Focus came back to the list item. The block went in above the item, so the redraw after the save moves it
+    // down: find it by its words, not its line. Esc clears the selection first, then leaves Select mode for the toggle
+    // (owner decisions 2026-12-16: the selection stays after the action).
     await expect(md.content().locator('li', { hasText: 'alpha' })).toBeFocused({ timeout: MD_COMMENT_BUDGET_MS })
+    await page.keyboard.press('Escape')
+    await expect(md.actionsBubble()).toHaveCount(0)
+    await expect(md.selectedOutline()).toHaveCount(0)
+    await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Escape')
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'false')
     await expect(md.modeButton()).toBeFocused()
   })
 
-  test('A-15, K-12 keyboard only: Tab stays at its level and says so; Alt+Down goes back the way Alt+Up came', async ({ windowWithTestProject }) => {
+  test('A-15, K-12 keyboard only: the first Tab selects, then Tab stays at its level and says so; Alt+Down always goes to the first child', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     // The old chord still turns Select mode on, for one release (#507 D16).
     await page.keyboard.press(MODE_KEY)
     await expect(md.target('h1', 1)).toBeFocused({ timeout: MD_COMMENT_BUDGET_MS })
+    // Owner decision 2026-12-17: the first move key selects the focused heading and moves nothing; the next two Tabs
+    // move the selection along the level to the list, and Down goes to its first item.
+    await page.keyboard.press('Tab')
+    await md.waitForSelected(md.target('h1', 1))
+    await expect(md.target('h1', 1)).toBeFocused()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     await expect(md.target('ul', 5)).toBeFocused()
+    await md.waitForSelected(md.target('ul', 5))
     await page.keyboard.press('Alt+ArrowDown')
+    await expect(md.target('li', 5)).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(md.target('li', 6)).toBeFocused()
     await page.keyboard.press('Alt+ArrowUp')
     await expect(md.target('ul', 5)).toBeFocused()
+    // Down is always the first child – there is no way back to the item Up came from.
     await page.keyboard.press('Alt+ArrowDown')
+    await expect(md.target('li', 5)).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(md.target('li', 6)).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(md.target('li', 6)).toBeFocused()
-    await expect(md.announce()).toHaveText('Last list item at this level – Alt+Up for the parent.')
+    await expect(md.announce()).toHaveText('Last list item at this level – Up for the parent.')
   })
 
   test('I-25, K-26 Alt+F9 from the toolbar: with no comment it says so, in the panel, with no mouse', async ({ windowWithTestProject }) => {
@@ -257,7 +289,8 @@ test.describe('Markdown Preview comments', () => {
     const md = await openReview(page)
     await md.modeButton().focus()
     await page.keyboard.press('Alt+F9')
-    await expect(page.getByTestId('comment-step-live')).toHaveText('No comments to go to.')
+    // The tab's one polite region says it (#530 – one announcement region per tab).
+    await expect(md.announce()).toHaveText('No comments to go to.')
     await expect(md.modeButton()).toBeFocused()
   })
 
@@ -277,21 +310,23 @@ test.describe('Markdown Preview comments', () => {
     await setGlobalSetting(page, 'comments', reviewer(NAME))
     const md = await openReview(page)
     await md.modeOn()
-    await md.target('p', 3).click()
-    await expect(md.selectMenu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(md.selectMenu()).toHaveAccessibleDescription('Paragraph, line 3')
+    await md.openSelectMenuOn(md.target('p', 3))
+    await expect(md.selectMenu()).toHaveAccessibleName('Paragraph, line 3')
     await page.keyboard.press('Escape')
     await expect(md.selectMenu()).toHaveCount(0)
     await expect(md.window()).toHaveCount(0)
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true')
+    // Esc closed the menu only: the paragraph stays selected (owner decisions 2026-12-16).
+    await expect(md.actionsBubble()).toBeVisible()
     await expect(md.modeTab()).toHaveText('Select mode · Paragraph, line 3 · Esc to leave')
     await md.target('h1', 1).hover()
     await expect(md.modeTab()).toHaveText('Select mode · H1 heading, line 1 · Esc to leave')
     await md.addCommentOn(md.target('h1', 1))
-    await expect(md.window().getByTestId('comment-window-title')).toContainText('New comment on H1 heading', { timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.window().getByTestId('comment-window-title')).toHaveText('Add comment', { timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.window().locator('.erf-context-box__name')).toContainText('H1 heading')
   })
 
-  test('#507 D16 a second Cmd/Ctrl+E opens the Select menu for the hovered block; Ask… then Cancel puts focus back on it', async ({ windowWithTestProject }) => {
+  test('#507 D16 a second Cmd/Ctrl+E opens the Select menu for the hovered block; Ask then Cancel puts focus back on it', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     await md.preview().focus()
@@ -301,13 +336,25 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.modeTab()).toHaveText('Select mode · Paragraph, line 3 · Esc to leave')
     await page.keyboard.press(SELECT_KEY)
     await expect(md.selectMenu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(md.selectMenu()).toHaveAccessibleDescription('Paragraph, line 3')
+    await expect(md.selectMenu()).toHaveAccessibleName('Paragraph, line 3')
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true')
     // F9: a prompt dialog opened from the menu and cancelled hands focus back to the block, still outlined.
     await md.selectMenu().getByRole('menuitem', { name: 'Ask' }).click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('dialog', { name: 'Ask' })
     await expect(dialog).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(md.modeTab()).toHaveText('Esc or Cancel closes the dialog')
+    // #530 QG M7: a dialog shows no Select label.
+    await expect(md.modeTab()).toHaveCount(0)
+    // #530 slice 6: the context box names the block and its line, beside an inert, unread copy of it (QG SEC-13).
+    const context = dialog.getByTestId(CONTEXT_BOX_TEST_ID)
+    await expect(context).toContainText('Paragraph')
+    await expect(context.locator('.erf-context-box__line').first()).toHaveText('review.md, line 3')
+    const picture = context.locator('.erf-block-picture')
+    await expect(picture).toHaveAttribute('aria-hidden', 'true')
+    await expect(picture).toHaveAttribute('inert', '')
+    await expect(picture.locator('script, iframe, input, button')).toHaveCount(0)
+    // Typing reaches the field with no click (QG A9).
+    await page.keyboard.type('abc')
+    await expect(dialog.getByRole('textbox', { name: 'Your question' })).toHaveValue('abc')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(md.target('p', 3)).toBeFocused()
@@ -396,7 +443,7 @@ test.describe('Markdown Preview comments', () => {
       await expect(band).toHaveAttribute('data-state', 'paused')
       await expect(band).toContainText(`${FILE} has unsaved changes. Save the file to change comments.`)
       await expect(md.modeButton()).toHaveAttribute('aria-disabled', 'true')
-      await expect(md.modeButton()).toHaveAttribute('title', /^Select mode is unavailable: /)
+      await expect(md.modeButton()).toHaveAttribute('data-tip', /^Select mode is unavailable: /)
       await band.getByTestId('comment-host-paused-save').click({ timeout: 1000 })
     }).toPass({ timeout: MD_COMMENT_BUDGET_MS * 2 })
 
@@ -406,7 +453,7 @@ test.describe('Markdown Preview comments', () => {
     await md.modeOn()
   })
 
-  test('024-AC-005 (a) select words, Comment on selection, save: anchor.sel is on disk and the words are marked', async ({
+  test('024-AC-005 (a) select words, Add comment in the Selection menu, save: anchor.sel is on disk and the words are marked', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -414,10 +461,7 @@ test.describe('Markdown Preview comments', () => {
     const file = path.join(testProject.path, FILE)
     const md = await openReview(page)
 
-    const at = await md.selectWords('p', 3, 'paragraph of')
-    await page.mouse.click(at.x, at.y, { button: 'right' })
-    await expect(page.getByRole('menu', { name: 'Selection' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await page.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    await md.addCommentOnWords('p', 3, 'paragraph of')
     await md.passIdentity(NAME)
     await expect(md.window().getByTestId(TEST_IDS.COMMENT_WORDS)).toHaveText('Comment on: “paragraph of”')
     await md.saveNewComment(NOTE, FILE, NAME)
@@ -427,7 +471,7 @@ test.describe('Markdown Preview comments', () => {
     await expect.poll(() => md.markedWords(), { timeout: MD_COMMENT_BUDGET_MS }).toEqual(['paragraph of'])
   })
 
-  test('024-AC-005 (b) in Select mode a drag selects words in a list item; the Comment button saves them', async ({
+  test('024-AC-005 (b) in Select mode a drag selects words in a list item; a click on them, Add comment, saves them', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -445,10 +489,10 @@ test.describe('Markdown Preview comments', () => {
     await page.mouse.down()
     await page.mouse.move(word.right + 1, word.y, { steps: 5 })
     await page.mouse.up()
-    // A drag is no pick: no window, and the Comment button shows over the words.
-    await expect(md.selectionButton()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    // A drag is no pick: no window and no menu; the words stay selected (#530 – no Comment chip).
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain('beta')
     await expect(md.window()).toHaveCount(0)
-    await md.selectionButton().click()
+    await md.addCommentOnSelection()
     await md.passIdentity(NAME)
     await expect(md.window().getByTestId(TEST_IDS.COMMENT_WORDS)).toContainText('beta')
     await md.saveNewComment(NOTE, FILE, NAME)
@@ -470,14 +514,15 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const file = path.join(testProject.path, FILE)
     const md = await openReview(page)
+    // Comments on words are a Select mode action (#530 A6, UAT 10).
+    await md.modeOn()
 
     const from = await md.selectWords('li', 5, 'alpha')
     const to = await md.selectWords('li', 6, 'release')
     await dragBetween(page, from, to)
-    await expect(md.selectionButton()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await md.selectionButton().click()
+    await md.addCommentOnSelection()
     await md.passIdentity(NAME)
-    await expect(md.window()).toContainText('New comment on list')
+    await expect(md.window().locator('.erf-context-box__name')).toHaveText('List')
     await expect(md.window()).not.toContainText('list item where')
     await md.saveNewComment(NOTE, FILE, NAME)
 
@@ -489,12 +534,12 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const file = path.join(testProject.path, FILE)
     const md = await openReview(page)
+    await md.modeOn()
 
     const from = await md.selectWordsIn(md.content().locator('td', { hasText: 'Ada' }), 'Ada')
     const to = await md.selectWordsIn(md.content().locator('td', { hasText: 'Core' }), 'Core')
     await dragBetween(page, from, to)
-    await expect(md.selectionButton()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await md.selectionButton().click()
+    await md.addCommentOnSelection()
     await md.passIdentity(NAME)
     await md.saveNewComment(NOTE, FILE, NAME)
 
@@ -503,46 +548,50 @@ test.describe('Markdown Preview comments', () => {
     expect(written).toMatch(/"exact":"[^"]*da[^"]*Co/)
   })
 
-  test('I-10 I-11 the Comment button is 28 px, and follows the selection on a scroll', async ({ windowWithTestProject }) => {
-    const page = windowWithTestProject
-    const md = await openReview(page)
-    await md.target('p', 3).evaluate(el => {
-      // Room to scroll, in the rendered content only: nothing here reaches the file.
-      el.closest<HTMLElement>('.markdown-preview-content')!.style.paddingBottom = '3000px'
-    })
-
-    const line = md.content().locator('p', { hasText: 'Closing paragraph.' })
-    const from = await md.selectWordsIn(line, 'Closing')
-    const to = await md.selectWordsIn(line, 'paragraph')
-    await dragBetween(page, from, to)
-    await expect(md.selectionButton()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    const before = (await md.selectionButton().boundingBox())!
-    expect(before.height).toBe(28)
-    await md.preview().evaluate(el => el.scrollBy(0, 30))
-    await expect.poll(async () => (await md.selectionButton().boundingBox())?.y).toBeLessThan(before.y)
-    await page.evaluate(() => window.getSelection()?.removeAllRanges())
-    await expect(md.selectionButton()).toHaveCount(0)
-  })
-
-  test('I-22 a right-click away from a selection is about what is under the pointer; on a bare word the menu matches what the system selected', async ({ windowWithTestProject }) => {
+  test('I-22 outside Select mode a right-click away from a selection is about what is under the pointer; in Select mode a right-click does nothing and a click selects what is under the pointer', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const closing = (await md.content().locator('p', { hasText: 'Closing paragraph.' }).boundingBox())!
     const y = closing.y + closing.height / 2
 
+    // Outside Select mode the menu is the basic one (#530 A6): away from the selected words its Copy is greyed out.
     await md.selectWords('p', 3, 'paragraph of')
     await page.mouse.click(closing.x + closing.width - 4, y, { button: 'right' })
-    await expect(page.getByRole('menu', { name: 'Paragraph' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    const basic = page.getByRole('menu', { name: 'Preview actions' })
+    await expect(basic).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(basic.getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)).toHaveAttribute('aria-disabled', 'true')
     await page.keyboard.press('Escape')
+    await expect(basic).toHaveCount(0)
 
+    // In Select mode a right-click does nothing at all (owner decision 2): no Select menu, no basic menu. A later
+    // hover's label proves the preview handled the press before the menus are counted.
+    await md.modeOn()
+    await md.selectWords('p', 3, 'paragraph of')
+    await page.mouse.click(closing.x + closing.width - 4, y, { button: 'right' })
+    await md.target('h1', 1).hover()
+    await expect(md.modeTab()).toHaveText('Select mode · H1 heading, line 1 · Esc to leave')
+    await expect(md.selectMenu()).toHaveCount(0)
+    await expect(basic).toHaveCount(0)
+    await expect(md.window()).toHaveCount(0)
+
+    // A left click away from the words selects what is under the pointer – the closing paragraph, not the words:
+    // its bubble's Select menu names it.
+    await page.mouse.click(closing.x + closing.width - 4, y)
+    await expect(md.actionsBubble()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.selectMenu()).toHaveCount(0)
+    await md.actionsBubble().click()
+    await expect(md.selectMenu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.selectMenu()).toHaveAccessibleName(/^Paragraph, line \d+$/)
+    await page.keyboard.press('Escape')
+    await expect(md.selectMenu()).toHaveCount(0)
+
+    // A right-click on a bare word does nothing either: still no menu of any kind.
     await page.evaluate(() => window.getSelection()?.removeAllRanges())
     await page.mouse.click(closing.x + 20, y, { button: 'right' })
-    await expect(page.getByRole('menu').first()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    // macOS may select the word under a right-click. Blink does so only in a focused, active window, so `focused` says what this run proves.
-    const { word, focused } = await page.evaluate(() => ({ word: window.getSelection()?.toString().trim() ?? '', focused: document.hasFocus() }))
-    test.info().annotations.push({ type: 'I-22', description: `${process.platform}: window focused ${focused}, right-click selected "${word}"` })
-    await expect(page.getByRole('menu').first()).toHaveAttribute('aria-label', word === '' ? 'Paragraph' : 'Selection')
-    await page.keyboard.press('Escape')
+    await md.target('p', 3).hover()
+    await expect(md.modeTab()).toHaveText('Select mode · Paragraph, line 3 · Esc to leave')
+    await expect(md.selectMenu()).toHaveCount(0)
+    await expect(basic).toHaveCount(0)
   })
 
   /** Comment on a target in Select mode and leave the mode on. */
@@ -563,7 +612,7 @@ test.describe('Markdown Preview comments', () => {
     await commentOn(md, 'li', 5)
     await expect(md.listButton()).toHaveAccessibleName('1 comment', { timeout: MD_COMMENT_BUDGET_MS })
     await expect(md.listButton()).toHaveText('1')
-    await expect(md.listButton()).toHaveAttribute('title', '1 comment')
+    await expect(md.listButton()).toHaveAttribute('data-tip', '1 comment')
 
     await md.listButton().click()
     await expect(md.listButton()).toHaveAttribute('aria-expanded', 'true')
@@ -630,15 +679,13 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.sortButton()).toBeFocused()
   })
 
-  test('#509 M33 (Markdown) in Select mode a click on commented words opens the Select menu with Open thread first', async ({
+  test('#509 M33 (Markdown) in Select mode a click on commented words selects them; their bubble opens the Select menu with Open thread first', async ({
     windowWithTestProject
   }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
-    // Words in the first paragraph, commented from the right-click menu.
-    const at = await md.selectWords('p', 3, 'paragraph of')
-    await page.mouse.click(at.x, at.y, { button: 'right' })
-    await page.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    // Words in the first paragraph, commented from the Selection menu.
+    await md.addCommentOnWords('p', 3, 'paragraph of')
     await md.saveNewComment(NOTE, FILE, NAME)
     // The words are "commented" once the list says so: the underline lands after "Comment saved".
     await expect.poll(() => md.markedWords(), { timeout: MD_COMMENT_BUDGET_MS }).toEqual(['paragraph of'])
@@ -647,6 +694,9 @@ test.describe('Markdown Preview comments', () => {
     await page.evaluate(() => window.getSelection()?.removeAllRanges())
     await page.mouse.click(marked.x, marked.y)
     const menu = md.selectMenu()
+    await expect(md.actionsBubble()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(menu).toHaveCount(0)
+    await md.actionsBubble().click()
     await expect(menu).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
     const items = menu.getByRole('menuitem')
     await expect(items.nth(0)).toHaveText('Open thread')
@@ -658,8 +708,7 @@ test.describe('Markdown Preview comments', () => {
     await page.keyboard.press('Escape')
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
     // A paragraph with no comment: the menu has no Open thread, and Add comment opens a new one.
-    await md.content().locator('p', { hasText: 'Closing paragraph.' }).click()
-    await expect(menu).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await md.openSelectMenuOn(md.content().locator('p', { hasText: 'Closing paragraph.' }))
     await expect(menu.getByTestId(TEST_IDS.COMMENT_MENU_OPEN_THREAD)).toHaveCount(0)
     await menu.getByTestId(TEST_IDS.COMMENT_MENU_ADD).click()
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: MD_COMMENT_BUDGET_MS })
@@ -698,11 +747,12 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.announce()).toHaveText('Comment resolved.', { timeout: MD_COMMENT_BUDGET_MS })
     await expect(stepper).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
     await win.getByTestId(TEST_IDS.COMMENT_RESOLVE).click()
-    await expect(win.getByTestId(TEST_IDS.COMMENT_ALL_DONE)).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(win.getByTestId(TEST_IDS.COMMENT_CLOSE)).toBeFocused()
+    // #530 T6: a toast says so; Cancel takes focus.
+    await expect(page.getByTestId('toast-success').filter({ hasText: 'All open comments are resolved' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(win.getByTestId(TEST_IDS.COMMENT_CANCEL)).toBeFocused()
   })
 
-  test('C-18 (Markdown) the comment window is non-modal: F6 moves between it and the preview, Esc closes it', async ({
+  test('#530 A8 (Markdown) the comment window is the centred modal dialog: inside the window, focus kept, Esc closes it', async ({
     windowWithTestProject
   }) => {
     const page = windowWithTestProject
@@ -711,25 +761,17 @@ test.describe('Markdown Preview comments', () => {
     await md.addCommentOn(md.target('p', 3))
     const win = md.window()
     await md.passIdentity(NAME)
-    await expect(win).toHaveAttribute('role', 'dialog')
-    await expect(win).not.toHaveAttribute('aria-modal', 'true')
-    await expect(win).toHaveClass(/erf-comment-window--docked/)
-    // C-18: placed in viewport pixels inside dockview's `contain: layout` grid, the window still overlaps the
-    // preview pane – it once landed shifted right by the grid's offset, off the pane under the activity bar.
-    const [winBox, paneBox] = [await win.boundingBox(), await md.preview().boundingBox()]
-    expect(winBox).not.toBeNull()
-    expect(paneBox).not.toBeNull()
-    expect(winBox!.x).toBeLessThan(paneBox!.x + paneBox!.width)
-    expect(winBox!.x + winBox!.width).toBeGreaterThan(paneBox!.x)
-    // No occluder: the preview is not covered while the window is open.
-    await expect(page.locator('.dialog-overlay')).toHaveCount(0)
+    const dialog = page.getByRole('dialog', { name: 'Add comment' })
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+    await expect(dialog).toContainText('Your comment')
+    // Centred in the app window (±1 px) and wholly inside it – never anchored beside the block, so no pane can cut it off.
+    await expectCentredInWindow(page, dialog)
     const field = win.getByTestId(TEST_IDS.COMMENT_NEW_FIELD)
     await expect(field).toBeFocused()
     await field.fill(NOTE)
+    // F6 no longer leaves a modal dialog: the keys stay with the field.
     await page.keyboard.press('F6')
-    await expect(md.preview()).toBeFocused()
-    await page.keyboard.press('F6')
-    await expect(field).toBeFocused()
+    await expect(md.preview()).not.toBeFocused()
     await expect(field).toHaveValue(NOTE)
     await page.keyboard.press('Escape')
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
@@ -741,17 +783,15 @@ test.describe('Markdown Preview comments', () => {
     const page = windowWithTestProject
     const md = await openReview(page)
 
-    // Words in the first paragraph, from the right-click menu; then the whole closing paragraph, from the Select menu.
-    const at = await md.selectWords('p', 3, 'paragraph of')
-    await page.mouse.click(at.x, at.y, { button: 'right' })
-    await page.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    // Words in the first paragraph, from the Selection menu; then the whole closing paragraph, from the Select menu.
+    await md.addCommentOnWords('p', 3, 'paragraph of')
     await md.saveNewComment(NOTE, FILE, NAME)
     // The written file is on screen once its icon is (see C-13): a pick before that is refused as changed.
     await expect(md.icons()).toHaveCount(1, { timeout: MD_COMMENT_BUDGET_MS })
     await md.modeOn()
     // The first block moved the lines: find the paragraph by its text.
     await md.addCommentOn(md.content().locator('p', { hasText: 'Closing paragraph.' }))
-    await expect(page.getByRole('dialog', { name: 'New comment on paragraph' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(page.getByRole('dialog', { name: 'Add comment' }).locator('.erf-context-box__name')).toHaveText('Paragraph', { timeout: MD_COMMENT_BUDGET_MS })
     await md.saveNewComment(NOTE, FILE, NAME)
     await md.modeButton().click()
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'false')
@@ -935,9 +975,7 @@ test.describe('Markdown Preview comments – reveal, marks and the drawer (plan 
     const page = windowWithTestProject
     const file = path.join(testProject.path, FILE)
     const md = await openFile(page, FILE)
-    const at = await md.selectWords('p', 3, 'paragraph of')
-    await page.mouse.click(at.x, at.y, { button: 'right' })
-    await page.getByTestId(TEST_IDS.COMMENT_MENU_SELECTION).click()
+    await md.addCommentOnWords('p', 3, 'paragraph of')
     await md.saveNewComment(NOTE, FILE, NAME)
     await expect.poll(() => md.markedWords(), { timeout: MD_COMMENT_BUDGET_MS }).toEqual(['paragraph of'])
 
@@ -970,7 +1008,10 @@ test.describe('Markdown Preview comments – reveal, marks and the drawer (plan 
     await expect(paragraph).toHaveCSS('cursor', /^(auto|text)$/)
   })
 
-  test('I-20 (Markdown) the drawer sits beside the preview: it covers no icon, and the window stays out of it', async ({ windowWithTestProject, appWithTestProject }, testInfo) => {
+  // Changed expectation under #530 slice 7 (was "the window stays out of the drawer": the comment window was anchored
+  // beside its block). The window is now the centred modal dialog, so the drawer no longer pushes it aside: it opens
+  // centred in the app window and wholly inside it, whether or not the drawer is open.
+  test('I-20 (Markdown) the drawer sits beside the preview: it covers no icon, and the thread opens as the centred dialog', async ({ windowWithTestProject, appWithTestProject }, testInfo) => {
     const page = windowWithTestProject
     await widen(appWithTestProject)
     const md = await openFile(page, FILE)
@@ -987,8 +1028,9 @@ test.describe('Markdown Preview comments – reveal, marks and the drawer (plan 
     expect(icon.x + icon.width, 'the icon runs under the drawer').toBeLessThanOrEqual(drawer.x)
     await md.icons().click()
     await expect(md.window()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    const win = (await md.window().boundingBox())!
-    expect(win.x + win.width, 'the window runs over the drawer').toBeLessThanOrEqual(drawer.x)
+    const dialog = page.getByRole('dialog', { name: 'Comment thread' })
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+    await expectCentredInWindow(page, dialog)
     await page.screenshot({ path: testInfo.outputPath('i20-drawer-beside.png') })
   })
 })
@@ -1030,19 +1072,22 @@ test.describe('Markdown Preview comments – focus never gets lost', () => {
     await md.drawer().getByTestId(TEST_IDS.COMMENT_DRAWER_ROW_OPEN).click()
     const win = md.window()
     await expect(win).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
-    await expect(page.getByTestId(TEST_IDS.COMMENT_EDGE_TAB)).toHaveCount(0)
     await expect(win.getByTestId('comment-window-title')).toBeFocused()
   })
 
-  test('K-2, K-3, K-7 (Markdown) with no mouse: fold, edge tab, typed text and mode off each keep focus', async ({ windowWithTestProject }) => {
+  test('K-5, K-7 (Markdown) with no mouse: the dialog holds focus over a scroll, Esc hands it to the picked block, mode off to the preview', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     await setGlobalSetting(page, 'comments', { authorName: NAME, identityNoticeSeen: true })
     const md = await openTall(page)
     await md.preview().focus()
     await page.keyboard.press(MODE_KEY)
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true')
-    // The keyboard entry picks a block a frame later: Enter opens the Select menu on it (#509 D17), Add comment first.
+    // The keyboard entry picks a block a frame later: Enter selects it (its "…" bubble shows), and Enter again opens
+    // the Select menu on it (owner decisions 2026-12-16, #509 D17), Add comment first.
     await expect(md.content().locator('[data-line-start]:focus')).toHaveCount(1)
+    await page.keyboard.press('Enter')
+    await expect(md.actionsBubble()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.selectMenu()).toHaveCount(0)
     await page.keyboard.press('Enter')
     await expect(md.selectMenu().getByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeFocused({ timeout: MD_COMMENT_BUDGET_MS })
     await page.keyboard.press('Enter')
@@ -1051,26 +1096,19 @@ test.describe('Markdown Preview comments – focus never gets lost', () => {
     const field = win.getByTestId(TEST_IDS.COMMENT_NEW_FIELD)
     await expect(field).toBeFocused()
 
-    // K-2: the target scrolls away with focus in the empty window: the tab takes focus before the window hides.
+    // The target scrolls away behind the dialog: the centred dialog neither moves nor folds, and keeps focus.
+    const dialog = page.getByRole('dialog', { name: 'Add comment' })
+    await expectCentredInWindow(page, dialog)
     await scrollToEnd(md)
-    const tab = page.getByTestId(TEST_IDS.COMMENT_EDGE_TAB)
-    await expect(tab).toBeFocused()
-
-    // K-3: pressed with the keyboard, it brings the window back with focus inside.
-    await page.keyboard.press('Enter')
-    await expect(tab).toHaveCount(0)
     await expect(field).toBeFocused()
-
-    // K-2: typed text holds the window open.
+    await expectCentredInWindow(page, dialog)
     await page.keyboard.type(NOTE)
-    await scrollToEnd(md)
-    await expect(field).toBeFocused()
-    await expect(tab).toHaveCount(0)
-    await expect(win).toBeVisible()
+    await expect(field).toHaveValue(NOTE)
 
     // K-5: closed, focus goes back to the picked block; K-7: leaving the mode from there hands it to the preview.
     await page.keyboard.press('Escape')
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
+    await expect(md.content().locator('[data-line-start]:focus')).toHaveCount(1)
     await page.keyboard.press(MODE_KEY)
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'false')
     await expect(md.preview()).toBeFocused()
@@ -1140,7 +1178,8 @@ test.describe('Markdown Preview comments – the review loop (plan step 13)', ()
 
     await action.click()
     await md.drawer().getByTestId(TEST_IDS.COMMENT_BULK_CONFIRM).click()
-    await expect(md.drawer().getByTestId(TEST_IDS.COMMENT_BULK_OUTCOME)).toHaveText('Resolved 1 comment.', { timeout: MD_COMMENT_BUDGET_MS })
+    // #530 A24: the result is a toast (T3 / T5), not a note in the drawer.
+    await expect(toastOfType(page, 'success').filter({ hasText: 'Resolved 1 comment.' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
     const after = await fsp.readFile(file, 'utf-8')
     expect(after.match(/status: resolved/g)?.length).toBe(1)
     expect(after.match(/status: open/g)?.length).toBe(1)
@@ -1151,7 +1190,8 @@ test.describe('Markdown Preview comments – the review loop (plan step 13)', ()
     await remove.click()
     await expect(md.drawer().getByTestId(TEST_IDS.COMMENT_BULK_ITEM)).toHaveCount(1)
     await md.drawer().getByTestId(TEST_IDS.COMMENT_BULK_CONFIRM).click()
-    await expect(md.drawer().getByTestId(TEST_IDS.COMMENT_BULK_OUTCOME)).toHaveText('Deleted 1 comment.', { timeout: MD_COMMENT_BUDGET_MS })
+    // #530 A24: the result is a toast (T3 / T5), not a note in the drawer.
+    await expect(toastOfType(page, 'success').filter({ hasText: 'Deleted 1 comment.' })).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
     const last = await fsp.readFile(file, 'utf-8')
     expect(last).not.toContain(`${NOTE}\n`)
     expect(last).toContain(`${NOTE} (closing)`)

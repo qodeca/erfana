@@ -20,17 +20,19 @@
  * - pointer and keyboard picking – `useHostPointerKeys.ts`. In Select mode
  *   (#507, #509 D17) a click, Enter, Shift+F10, the Menu key or a second
  *   Cmd/Ctrl+E opens the Select menu – the comment items, a separator, then
- *   the preview's prompts, under a header naming the target; its "Add
- *   comment" is the one way to the new-comment window, and after a click on
- *   commented words "Open thread" comes first (M33). Outside the mode a click
- *   on commented words opens that thread (C-17). Turning the mode on with
- *   words selected only turns it on and shows the Comment button (C-16);
- *   the mode tab follows focus (`useSelectPlace.ts`, D20);
+ *   the preview's prompts, its accessible name naming the target (no header,
+ *   #530); its "Add comment" is the one way to the new-comment window, and
+ *   after a click on commented words "Open thread" comes first (M33). Outside
+ *   the mode a right-click opens only the basic menu, Copy and Select all
+ *   (#530 A6), and a click on commented words opens that thread (C-17). Turning the mode on with
+ *   words selected only turns it on – no floating Comment chip, the menu is the one way (#530 UAT 8);
+ *   the mode label follows focus (`useSelectPlace.ts`, D20), and the tab has one polite region (#530);
  * - a slow save – `useCommentSettleNotices.ts` says how a "still saving" write
  *   ended (W-10), `useSavingSign.ts` stands until a new icon is drawn (P-F17);
  * - the removed-outside note (OD-06, `commentRemovedOutside.ts`);
- * - the window's dock, its reveal of a stepped-to thread, the parent retarget
- *   and the draft keep-alive (C-18, C-13, W-07, C-14.2 – `hostWindow.ts`).
+ * - the window's page – the target its context box pictures and the scroller
+ *   focus goes home to (#530 slice 7) – its reveal of a stepped-to thread, the
+ *   parent retarget and the draft keep-alive (C-13, W-07, C-14.2 – `hostWindow.ts`).
  *
  * Nothing here writes to the preview's content: outline, icons and the mode
  * tab are drawn by `CommentOverlayLayer` outside it (024-FR-024).
@@ -53,7 +55,7 @@ import type { CommentDrawerProps } from '../CommentDrawer'
 import { useNarrowElement } from '../useNarrowPanel'
 import { selectModeTool, type CommentToolbarToolsProps } from '../CommentToolbarTools'
 import type { CommentWindowProps } from '../CommentWindow'
-import type { CommentWindowRequest, NewCommentWords } from '../commentWindowTypes'
+import type { CommentWindowPage, CommentWindowRequest, NewCommentWords } from '../commentWindowTypes'
 import { useLiveText } from '../commentLive'
 import { renewTrackedDraft } from '../commentPendingWrites'
 import { useSaveCommentIdentity } from '../useIdentityGate'
@@ -62,10 +64,11 @@ import { useCommentSettleNotices } from '../useCommentSettleNotices'
 import type { AnchorSelection } from '../../../../../shared/comments/anchorSel'
 import { pointerOnLines } from '../../../../../shared/comments/overlayCore/selectionRules'
 import { targetText } from './domWords'
-import { areaBox, useNotVisible } from './hostDrawer'
-import { draftKeyOf, noNewCommentText, pointOf, toolbarCounts, unavailableOf, viewOf } from './hostParts'
-import { hostMenuHeader, hostMenuItems, hostMenuLabel, targetlessMenu } from './hostMenu'
-import { drawn, newRequestExtras, newTargetOf, threadTarget, useDraftKeepAlive, windowTargetOf, type HostDock } from './hostWindow'
+import { useNotVisible } from './hostDrawer'
+import { draftKeyOf, noNewCommentText, toolbarCounts, unavailableOf, viewOf } from './hostParts'
+import { hostMenuItems, hostSelectMenuName, targetlessMenu } from './hostMenu'
+import { BASIC_PREVIEW_MENU_LABEL, domPreviewMenuItems } from '../../ContextMenu/basicPreviewMenu'
+import { drawn, newRequestExtras, threadTarget, useDraftKeepAlive, windowTargetOf } from './hostWindow'
 import type { CommentOverlayHost, CommentOverlayHostOptions, HostMenu } from './hostTypes'
 import { useSelectionComments, useWordsCheck } from './useSelectionComments'
 import { nounTargetOf } from './previewAdapter'
@@ -97,13 +100,14 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const state = usePanelCommentState(panelId)
   const store = usePreviewCommentStore
   const drawerId = `comment-drawer-${useId().replace(/[^\w-]/g, '')}`
+  // #530 "Announcements": one polite region per tab – errors are said there too.
   const [polite, announce] = useLiveText()
-  const [assertive, alert] = useLiveText()
+  const alert = announce
   const [request, setRequest] = useState<CommentWindowRequest | null>(null)
   const [menu, setMenu] = useState<HostMenu | null>(null)
   const [scrollTick, setScrollTick] = useState(0)
   const picks = useRef(new Map<string, PickedTargetRequest>())
-  // The picked element of each new-comment draft: the dock follows it, a retarget climbs from it.
+  // The picked element of each new-comment draft: the context box pictures it, a retarget climbs from it.
   const pickedTargets = useRef(new Map<string, HTMLElement>())
   const listButtonRef = useRef<HTMLButtonElement>(null)
   const modeButtonRef = useRef<HTMLButtonElement>(null)
@@ -123,7 +127,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const mode = live && blocked === null && state.mode
 
   const setMode = useHostCommentMode({ panelId, inPreview: enabled && previewView, live, blocked, activePanel, unavailableText: words.modeUnavailable, announce })
-  const selection = useSelectionComments({ live, blocked, adapter, scroller, area })
+  const selection = useSelectionComments({ adapter, scroller, area })
   const reveal = useHostReveal(adapter, placements, announce)
   const { openedOn } = reveal
 
@@ -135,8 +139,8 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
         return
       }
       setMode(on)
-      // C-16: words selected in view – the mode only turns on, with the Comment button over them.
-      const selected = on && selection.showButton()
+      // C-16: words selected in view – the mode only turns on; the menu acts on them (#530: no chip).
+      const selected = on && selection.readInView()?.refused === null
       // C-10, QG-8 UX-03: a keyboard entry says one sentence, a frame later, as it focuses the first block –
       // two in the same frame and the region keeps only the second.
       const saysLater = on && byKeyboard && !selected
@@ -181,7 +185,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
           filePath: listed?.filePath ?? filePath,
           frame: false
         },
-        point: pointOf(target, optionsRef.current.area),
         opener,
         // The target's text, for the words and Comment on specific words (C-07); a selection brings its range.
         words: chosen ?? { text: targetText(target), start: 0, end: 0, cut: false },
@@ -191,10 +194,9 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     [blocked, adapter, store, panelId, optionsRef, alert, words, fileName, filePath, openedOn]
   )
 
-  const { onTarget, openThreads, openStepped, openRow } = useHostThreads({
+  const { openThreads, openStepped, openRow } = useHostThreads({
     panelId,
     adapter,
-    area,
     onRequest: next => (setMenu(null), setRequest(next)),
     openNew: target => void openNew(target, 'page')
   })
@@ -206,40 +208,39 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     (under: HTMLElement | null, at: { x: number; y: number }, byKey = false, threadKey?: string) => {
       const on = store.getState().panels.get(panelId)?.mode === true
       const read = selection.read()
-      const subject = byKey ? !on || read?.target === under : read !== null && pointerOnLines(read.lines, at)
+      if (!on) {
+        // Outside Select mode a preview offers only the basic menu (A6): no comment and no prompt items. Its Copy follows
+        // the pointer rule too: only a right-click on the selected words copies them.
+        if (scroller === null) return
+        const onWords = read === null || byKey || pointerOnLines(read.lines, at)
+        setMenu({ ...at, label: BASIC_PREVIEW_MENU_LABEL, items: domPreviewMenuItems(scroller, onWords), mode: false, target: null })
+        return
+      }
+      const subject = byKey ? read?.target === under : read !== null && pointerOnLines(read.lines, at)
       const pick = subject ? read : null
       const target = pick?.target ?? under
       if (target === null) {
-        if (on) setMenu({ ...at, ...targetlessMenu(words) })
+        setMenu({ ...at, ...targetlessMenu(words) })
         return
       }
-      selection.hideButton()
       const can = adapter.canComment(target)
-      const input = { mode: on, ...nounTargetOf(adapter, target), blocked, refused: can.ok ? null : can.reason, words, selection: pick !== null }
+      const input = { ...nounTargetOf(adapter, target), blocked, refused: can.ok ? null : can.reason, words, selection: pick !== null }
       const open = (): void => void openNew(target, 'page')
       const openWords = pick === null ? {} : { openWords: () => void openNew(target, 'page', pick.words) }
-      const openThread = threadKey === undefined || !on ? {} : { openThread: () => openThreads([threadKey], target) }
-      const header = hostMenuHeader(input, adapter.lineOf(target))
+      const openThread = threadKey === undefined ? {} : { openThread: () => openThreads([threadKey], target) }
       setMenu({
         ...at,
-        label: hostMenuLabel(input),
+        label: hostSelectMenuName(input, adapter.lineOf(target)),
         items: hostMenuItems(input, { open, ...openWords, ...openThread }),
-        mode: on,
+        mode: true,
         target,
-        ...(header === undefined ? {} : { header }),
         ...(pick === null ? {} : { selectedText: pick.text })
       })
     },
-    [store, panelId, adapter, blocked, words, openNew, selection, openThreads]
+    [store, panelId, adapter, blocked, words, openNew, selection, openThreads, scroller]
   )
 
-  const onSelectionButton = useCallback(() => {
-    const pick = selection.read()
-    selection.hideButton()
-    if (pick !== null && pick.refused === null) void openNew(pick.target, 'page', pick.words)
-  }, [selection, openNew])
-
-  const panelKeys = useHostPanelKeys({ live, adapter, file, placements, drawerId, reveal: reveal.showThread, openThreads: openStepped, mode, windowOpen: request !== null, menuOpen: menu !== null, leaveMode: () => (setMode(false), announce(words.modeOff)), closeWindow: () => setRequest(null) })
+  const panelKeys = useHostPanelKeys({ live, adapter, file, placements, drawerId, reveal: reveal.showThread, openThreads: openStepped, announce, mode, windowOpen: request !== null, menuOpen: menu !== null, leaveMode: () => (setMode(false), announce(words.modeOff)), closeWindow: () => setRequest(null) })
 
   const pointer = useHostPointer({
     ...{ live, mode, activePanel, adapter, scroller, placements, file, markOwner, selection, setMode, openThreads },
@@ -327,22 +328,21 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     [panelId, store, refreshList]
   )
 
-  // C-18: the docked window follows its target and sits beside the text column; F6 goes to the scroller.
+  // #530 slice 7: the dialog's context box pictures the target; focus goes home to the scroller on close.
   const placementsRef = useLatestRef(placements)
-  const dock = useMemo<HostDock>(
+  const page = useMemo<CommentWindowPage>(
     () => ({
-      anchor: threadKey => {
+      target: threadKey => {
         if (threadKey !== null) return drawn(threadTarget(threadKey, placementsRef.current, adapter))
         return drawn(request?.kind === 'new' ? (pickedTargets.current.get(request.draftToken) ?? null) : null)
       },
-      column: () => adapter.root?.() ?? null,
-      preview: () => optionsRef.current.scroller
+      home: () => optionsRef.current.scroller
     }),
     [adapter, placementsRef, optionsRef, request]
   )
 
   const outlined = mode ? pointer.outlined : null
-  const place = useSelectPlace(mode, menu !== null)
+  const place = useSelectPlace(mode, menu !== null, () => optionsRef.current.home?.() ?? null)
   const { counts, changed } = useMemo(() => toolbarCounts(file), [file])
   const notVisible = useNotVisible(live, adapter, placements, file, scroller)
   const narrow = useNarrowElement(area, state.drawerOpen)
@@ -401,11 +401,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
         }
       : null
 
-  const newOnThread = (threadKey: string): (() => void) | null => {
-    if (request?.kind !== 'threads' || blocked !== null) return null
-    const target = newTargetOf(threadKey, { threadKeys: request.threadKeys, target: onTarget }, placements, adapter)
-    return target === null ? null : () => void openNew(target, 'page')
-  }
   const shownThread = reveal.steppedIn(request)
   const window_: CommentWindowProps | null =
     live && request !== null
@@ -414,10 +409,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
           list: state.list,
           identity,
           notVisible,
-          getArea: () => areaBox(optionsRef.current.scroller ?? optionsRef.current.area),
           onClose: closeWindow,
-          onNewComment: next => setRequest(next),
-          newOnThread,
           onSaveIdentity: saveCommentIdentity,
           onSave: save,
           onWritten,
@@ -434,7 +426,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
             void textClipboard.writeText(text).then(ok => (ok ? announce(COPY.rawCopied) : alert(COPY.copyFailed)))
           },
           pausedText: paused,
-          dock,
+          page,
           // C-13: a step reached this thread – bring its target into view.
           onReveal: threadKey => reveal.stepTo(request, threadKey),
           // W-07: "Comment on the whole {parent}".
@@ -457,18 +449,18 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     closeMenu: () => setMenu(null),
     window: window_,
     polite,
-    assertive,
     say: announce,
     place,
-    stepSaid: panelKeys.stepSaid,
     outlined,
+    selected: mode ? pointer.selected : null,
+    bubble: pointer.bubble,
+    avoidIcons: pointer.avoidIcons,
+    onBubble: pointer.onBubble,
     placements,
     file,
     openThreads,
     openStepped,
     scrollTick,
-    selectionButton: request === null && menu === null ? selection.button : null,
-    onSelectionButton,
     onPanelKey: panelKeys.onPanelKey,
     onPanelKeyCapture: panelKeys.onPanelKeyCapture,
     markOwner,

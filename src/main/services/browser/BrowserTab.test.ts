@@ -5,7 +5,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({}))
+// The page focus asks which contents hold focus (`TabPageFocus.focusInAnotherView`): none here.
+vi.mock('electron', () => ({ webContents: { getFocusedWebContents: () => null } }))
 vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { TabStateEventSchema } from '../../../shared/ipc/browser-tab-schema'
@@ -457,10 +458,19 @@ describe('applyBounds (025-FR-007)', () => {
       const { logger } = await import('../LoggingService')
       vi.mocked(logger.warn).mockClear()
       tab.applyBounds(RECT, 1, true)
-      host.windowFocused = false
       tab.focusPage()
       expect(contents.focus).toHaveBeenCalledTimes(1)
-      expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: false })
+      expect(logger.warn).toHaveBeenCalledWith(DROPPED, { tabId: 'browser-tab-1', reason: 'not-taken', windowFocused: true })
+    })
+
+    it('#530 does not focus the page while the window is not the active one (that would raise it), but once it is', () => {
+      tab.applyBounds(RECT, 1, true)
+      host.windowFocused = false
+      tab.focusPage()
+      expect(contents.focus).not.toHaveBeenCalled()
+      host.windowFocused = true
+      host.appEvents.emit('focus')
+      expect(contents.focus).toHaveBeenCalledTimes(1)
     })
 
     it('logs no drop when the page takes focus, only which call moved it there (focusSourceLog)', async () => {

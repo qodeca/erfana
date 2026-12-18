@@ -16,6 +16,7 @@
  */
 
 import { expect, _electron as electron } from '@playwright/test'
+import { appWindow } from './fixtures/appWindow'
 // The fixtures' `test`, for its auto OS-focus lock (e2e/fixtures/osFocusLock.ts).
 import { test } from './fixtures/index'
 import * as path from 'path'
@@ -85,7 +86,7 @@ test.describe('Document import', () => {
     let window: Awaited<ReturnType<typeof electronApp.firstWindow>> | undefined
 
     try {
-      window = await electronApp.firstWindow()
+      window = await appWindow(electronApp)
       await waitForAppReady(window)
       await openProject(window, projectPath)
 

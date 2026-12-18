@@ -13,7 +13,7 @@
  *   **Home / End** go to the first / last.
  * - **Skipped:** natively `disabled` controls (an `aria-disabled` one is
  *   reached, as the card asks) and hidden ones – `hidden`, `inert`,
- *   `display: none` or `visibility: hidden` (a tool folded into More).
+ *   `display: none` or `visibility: hidden`.
  * - **A text field keeps its own keys** (←, →, Home, End move the caret);
  *   Tab leaves it, as from any control. It never holds the one stop: its
  *   arrows are the caret's, so a toolbar entered there could not be walked
@@ -110,13 +110,13 @@ export function useRovingToolbar(container: HTMLElement | null): void {
     }
 
     sync()
-    // A control that appears, goes, disables or folds changes which one can hold the stop.
+    // A control that appears, goes or disables (a button moved into "…") changes which one can hold the stop.
     const observer = new MutationObserver(() => sync())
     observer.observe(container, {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['disabled', 'hidden', 'inert', 'class', 'style', 'data-fold']
+      attributeFilter: ['disabled', 'hidden', 'inert', 'class', 'style']
     })
     container.addEventListener('focusin', onFocusIn)
     container.addEventListener('keydown', onKeyDown)

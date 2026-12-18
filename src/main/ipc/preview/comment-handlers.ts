@@ -138,12 +138,12 @@ export function registerPreviewCommentHandlers(deps: PreviewCommentHandlerDeps):
       switch (request.command) {
         case 'reveal':
           return service.reveal(request.threadKey)
-        case 'new-on-thread':
-          return service.newOnThread(request.threadKey)
         case 'keep-draft':
           return service.keepDraft(request.draftToken)
         case 'select-menu':
           return service.selectMenu()
+        case 'label':
+          return service.setLabel(request.labelShortenings)
       }
     }
   })

@@ -36,6 +36,7 @@ import {
   urlString
 } from './browser-tab-base-schema'
 import { OriginPartsSchema } from './browser-tab-state-schema'
+import { BrowserCommentItemSchema } from './browser-tab-comment-schema'
 import { WIDTH_PRESET_IDS } from '../browser/widthPresets'
 
 export {
@@ -142,32 +143,59 @@ export const ClosePickRequestSchema = z
 
 /**
  * `writeCapture` (design § 6.2): main runs the shell guard on `terminalId`
- * first. `sendAnyway` answers a wrapper or unknown banner (S-23); it never
- * passes a shell or a missing terminal.
+ * first (`terminal/promptGuard.ts`): only a bare shell or no terminal refuses.
+ * Strict: the old `sendAnyway` field is refused – nothing is asked any more (#530 N2).
  */
 export const WriteCaptureRequestSchema = z
   .object({
     tabId: BrowserTabIdSchema,
     captureId: CaptureIdSchema,
-    terminalId: TerminalIdSchema,
-    sendAnyway: z.literal(true).optional()
+    terminalId: TerminalIdSchema
   })
   .strict()
 const projectPath = z.string().min(1).max(BROWSER_PATH_MAX_CHARS)
-/** What the guard found when it refused (025-FR-061, S-23). */
+/** What the guard found when it refused (025-FR-061): a bare shell or no terminal. */
 export const CaptureGuardSchema = z
-  .object({ kind: z.enum(['shell', 'wrapper', 'unknown', 'noTerminal']), process: text.nullable() })
+  .object({ kind: z.enum(['shell', 'noTerminal']), process: text.nullable() })
+  .strict()
+/** Longest selector chain the prompt's "where to look" names (one selector per frame or shadow root). */
+export const CAPTURE_WHERE_MAX_SELECTORS = 16
+/**
+ * Where the picked element is, for the prompt itself (UAT: the agent is told the page and the element without
+ * opening the context file first). Page-derived: the renderer prints it only inside an ERFANA-UNTRUSTED fence.
+ * Main cuts every string to these caps before answering.
+ */
+export const CaptureWhereSchema = z
+  .object({
+    url: z.string().max(BROWSER_URL_MAX_CHARS),
+    title: text,
+    tag: text,
+    selectors: z.array(text).max(CAPTURE_WHERE_MAX_SELECTORS),
+    selectedText: text.nullable(),
+    /** The element's box in the screenshot, in CSS px; `null` when it has none. */
+    box: z.object({ x: px, y: px, width: px, height: px }).strict().nullable(),
+    viewport: z.object({ width: px, height: px }).strict(),
+    /** The outline is drawn on the screenshot (the element is on-screen and has a size). */
+    outlined: z.boolean(),
+    /** A project file the page reported and main confirmed exists, with its line. */
+    source: text.nullable()
+  })
   .strict()
 export const WriteCaptureResponseSchema = z.union([
-  z.object({ paths: z.object({ context: projectPath, screenshot: projectPath, crop: projectPath }).strict() }).strict(),
+  z
+    .object({
+      paths: z.object({ context: projectPath, screenshot: projectPath, crop: projectPath }).strict(),
+      where: CaptureWhereSchema.optional()
+    })
+    .strict(),
   z.object({ guard: CaptureGuardSchema }).strict(),
   z.object({ error: text }).strict()
 ])
 export const DiscardCaptureFilesRequestSchema = z
   .object({ tabId: BrowserTabIdSchema, captureId: CaptureIdSchema })
   .strict()
-/** `atSend`: read the foreground as a send would (a stale Windows snapshot is refreshed first), not the toolbar's cached read. */
-export const TargetStatusRequestSchema = z.object({ terminalId: TerminalIdSchema, atSend: z.literal(true).optional() }).strict()
+/** The display read of a terminal's foreground; a send never asks for it – main reads the foreground itself (`terminal:sendPrompt`). */
+export const TargetStatusRequestSchema = z.object({ terminalId: TerminalIdSchema }).strict()
 export const TargetStatusResponseSchema = z
   .object({ kind: z.enum(['agent', 'shell', 'wrapper', 'unknown']), process: text.nullable(), fresh: z.boolean() })
   .strict()
@@ -270,6 +298,7 @@ export type NavigateResponse = z.infer<typeof NavigateResponseSchema>
 export type BoundsRequest = z.infer<typeof BoundsRequestSchema>
 export type WriteCaptureRequest = z.infer<typeof WriteCaptureRequestSchema>
 export type WriteCaptureResponse = z.infer<typeof WriteCaptureResponseSchema>
+export type CaptureWhere = z.infer<typeof CaptureWhereSchema>
 export type TargetStatusResponse = z.infer<typeof TargetStatusResponseSchema>
 export type AnswerStripRequest = z.infer<typeof AnswerStripRequestSchema>
 export type AnswerStripResponse = z.infer<typeof AnswerStripResponseSchema>
@@ -315,7 +344,11 @@ const PickSummarySchema = z
     /** The element's visible text, page-written (`capture/pickDetails.ts`); absent until read. */
     text: z.string().max(200).optional(),
     /** `path:line` of the source confirmed inside the project (025-FR-037, S-13); absent when not confirmed. */
-    source: z.string().max(600).optional()
+    source: z.string().max(600).optional(),
+    /** The page text the pick is for, when a click landed on a selection (#530 "Click and selection"); page-written. */
+    selection: z.string().max(4000).optional(),
+    /** Add comment (#530 slice 13, `browser-tab-comment-schema.ts`): absent – no project file, no item. */
+    comment: BrowserCommentItemSchema.optional()
   })
   .strict()
 const pickBase = { tabId: BrowserTabIdSchema }
@@ -334,7 +367,7 @@ export const PickEventSchema = z.discriminatedUnion('kind', [
     .object({
       ...pickBase,
       kind: z.literal('note'),
-      note: z.enum(['loadAPage', 'moveTheMouse', 'pageMoved', 'topOfPage', 'backAtStart', 'elementGone'])
+      note: z.enum(['loadAPage', 'moveTheMouse', 'pageMoved', 'topOfPage', 'backAtStart', 'noChild', 'firstSibling', 'lastSibling', 'elementGone'])
     })
     .strict(),
   z.object({ ...pickBase, kind: z.literal('capturing') }).strict(),

@@ -8,8 +8,8 @@
 <script src="/fixture.js"></script>
 </head>
 <body>
-<!-- Plan #507 D29: nothing to select. No element is focused, and the page's first content point and its centre
-     are both the body, so a keyboard confirm before the mouse reaches the page has no start target. Keys are
+<!-- Plan #507 D29: nothing to select. No element is focused, and no element is in view – every point of the page
+     is the body – so a keyboard confirm before the mouse reaches the page has no start target. Keys are
      logged to __fixture.log like the event log fixture's. -->
 <script>
   document.addEventListener('keydown', function (e) { window.__fixture.record('keydown', e.key + ' ' + e.code) }, true)

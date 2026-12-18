@@ -4,7 +4,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { PICK_FOCUSED } from '../cdp/cdpPickFunctions'
 import { PickReader, type PickNode } from './pickCdp'
 import { PICK_OBJECT_GROUP } from '../cdp/cdpPinned'
-import { FIRST_CONTENT_INSET_DIP, FOCUSED_MIN_VISIBLE_CSS_PX, findStartTarget, type StartTargetDeps } from './pickStartTarget'
+import {
+  FIRST_CONTENT_INSET_DIP,
+  FOCUSED_MIN_VISIBLE_CSS_PX,
+  START_GRID_COLUMNS,
+  START_GRID_ROWS,
+  findStartTarget,
+  readingOrderPoints,
+  type StartTargetDeps
+} from './pickStartTarget'
 import { samplePage } from './__test-helpers__/samplePage'
 
 const top = (id: number): PickNode => ({ sessionKey: '', backendNodeId: id, frameId: 'top' })
@@ -98,32 +106,107 @@ describe('findStartTarget (plan D29)', () => {
     expect(await findStartTarget(s.deps)).toEqual({ node: top(3), viewPoint: { x: 16, y: 16 } })
   })
 
-  it('takes the centre when the corner holds only html or body', async () => {
+  it('#530 025-FR-027: a gap at the view\'s centre is no blank page – the first element in view below the corner is found', async () => {
+    const s = setup()
+    s.hits.set('16,16', 2)
+    // The centre falls between two blocks: the body (the run that showed "move the mouse" on a page full of content).
+    s.hits.set('400,300', 2)
+    // The first point of the second row, at the left edge: under the corner.
+    const below = readingOrderPoints({ width: 800, height: 600 }).find((p) => p.y > FIRST_CONTENT_INSET_DIP && p.x === FIRST_CONTENT_INSET_DIP)!
+    s.hits.set(`${below.x},${below.y}`, 5)
+    expect(await findStartTarget(s.deps)).toEqual({ node: top(5), viewPoint: below })
+  })
+
+  it('takes the first element in reading order: a row before the next, left to right in a row', async () => {
+    const s = setup()
+    s.hits.set('16,16', 2)
+    const points = readingOrderPoints({ width: 800, height: 600 })
+    const firstRowRight = points.find((p) => p.y === 16 && p.x > 400)!
+    const nextRowLeft = points.find((p) => p.y > 16 && p.x === 16)!
+    s.hits.set(`${nextRowLeft.x},${nextRowLeft.y}`, 6)
+    s.hits.set(`${firstRowRight.x},${firstRowRight.y}`, 5)
+    expect(await findStartTarget(s.deps)).toEqual({ node: top(5), viewPoint: firstRowRight })
+  })
+
+  it('still finds an element that fills only the middle of the view, between the grid\'s points', async () => {
     const s = setup()
     s.hits.set('16,16', 2)
     s.hits.set('400,300', 5)
     expect(await findStartTarget(s.deps)).toEqual({ node: top(5), viewPoint: { x: 400, y: 300 } })
   })
 
-  it('never starts on html or body (plan D29 run decision): none when the centre holds nothing, only html or body, or the view is not placed', async () => {
+  it('takes the first element in view when the corner holds nothing at all', async () => {
+    const s = setup()
+    s.hits.delete('16,16')
+    s.hits.set('208,16', 5)
+    expect(await findStartTarget(s.deps)).toEqual({ node: top(5), viewPoint: { x: 208, y: 16 } })
+  })
+
+  it('never starts on html or body (plan D29 run decision): none on a blank page, after a bounded number of hit tests', async () => {
+    const blank = setup()
+    const points = readingOrderPoints({ width: 800, height: 600 })
+    for (const p of points) blank.hits.set(`${p.x},${p.y}`, p.y % 2 === 0 ? 1 : 2)
+    await expect(findStartTarget(blank.deps)).resolves.toBeNull()
+    expect(blank.atViewDip).toHaveBeenCalledTimes(points.length)
+    expect(points.length).toBeLessThanOrEqual(2 + START_GRID_ROWS * START_GRID_COLUMNS)
     const empty = setup()
     empty.hits.set('16,16', 2)
     await expect(findStartTarget(empty.deps)).resolves.toBeNull()
-    const blank = setup()
-    blank.hits.set('16,16', 2)
-    blank.hits.set('400,300', 1)
-    await expect(findStartTarget(blank.deps)).resolves.toBeNull()
-    expect(blank.atViewDip).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops between points once it is no longer wanted (Select mode ended)', async () => {
+    let wanted = true
+    const s = setup({ stillWanted: () => wanted })
+    s.hits.set('16,16', 2)
+    s.atViewDip.mockImplementation(async (p) => {
+      wanted = false
+      return { node: top(2), viewPoint: p }
+    })
+    await expect(findStartTarget(s.deps)).resolves.toBeNull()
+    expect(s.atViewDip).toHaveBeenCalledOnce()
+  })
+
+  it('describes the page\'s html or body once per search, however many points hit it', async () => {
+    const s = setup()
+    const points = readingOrderPoints({ width: 800, height: 600 })
+    for (const p of points) s.hits.set(`${p.x},${p.y}`, 2)
+    await expect(findStartTarget(s.deps)).resolves.toBeNull()
+    expect(s.atViewDip).toHaveBeenCalledTimes(points.length)
+    expect(s.page.cdp.calls('DOM.describeNode').filter((c) => (c.params as { backendNodeId?: number }).backendNodeId === 2)).toHaveLength(1)
+  })
+
+  it('tries only the first content point while the view is not placed', async () => {
     const unplaced = setup({ viewSize: () => null })
     unplaced.hits.set('16,16', 2)
     await expect(findStartTarget(unplaced.deps)).resolves.toBeNull()
+    expect(unplaced.atViewDip).toHaveBeenCalledOnce()
   })
 
-  it('takes the centre when the corner holds nothing at all', async () => {
-    const s = setup()
-    s.hits.delete('16,16')
-    s.hits.set('400,300', 5)
-    expect(await findStartTarget(s.deps)).toEqual({ node: top(5), viewPoint: { x: 400, y: 300 } })
+  describe('readingOrderPoints', () => {
+    it('starts at the first content point, then reads the grid row by row, left to right, each point once and inside the view', () => {
+      const points = readingOrderPoints({ width: 800, height: 600 })
+      expect(points[0]).toEqual({ x: FIRST_CONTENT_INSET_DIP, y: FIRST_CONTENT_INSET_DIP })
+      expect(new Set(points.map((p) => `${p.x},${p.y}`)).size).toBe(points.length)
+      // The grid with the centre; the grid's own first point is the first content point.
+      expect(points).toHaveLength(START_GRID_ROWS * START_GRID_COLUMNS + 1)
+      expect(points).toContainEqual({ x: 400, y: 300 })
+      for (const p of points) {
+        expect(p.x).toBeGreaterThanOrEqual(FIRST_CONTENT_INSET_DIP)
+        expect(p.x).toBeLessThanOrEqual(800 - FIRST_CONTENT_INSET_DIP)
+        expect(p.y).toBeGreaterThanOrEqual(FIRST_CONTENT_INSET_DIP)
+        expect(p.y).toBeLessThanOrEqual(600 - FIRST_CONTENT_INSET_DIP)
+      }
+      const order = points.slice(1).map((p) => p.y * 10_000 + p.x)
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+    })
+
+    it('folds the grid on a view smaller than its insets to the points inside it, and gives only the corner for a view not placed or empty', () => {
+      expect(readingOrderPoints({ width: 20, height: 20 })).toEqual([{ x: 16, y: 16 }, { x: 10, y: 10 }])
+      // Narrower than the inset: the corner and the grid fall outside, the centre is all that is left.
+      expect(readingOrderPoints({ width: 12, height: 300 })).toEqual([{ x: 6, y: 150 }])
+      expect(readingOrderPoints(null)).toEqual([{ x: 16, y: 16 }])
+      expect(readingOrderPoints({ width: 0, height: 600 })).toEqual([{ x: 16, y: 16 }])
+    })
   })
 
   it('moves on when a read fails, and answers null when the page offers nothing; never rejects', async () => {

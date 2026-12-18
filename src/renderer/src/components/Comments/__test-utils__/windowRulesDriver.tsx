@@ -28,7 +28,7 @@ type ThreadsRequest = Extract<CommentWindowProps['request'], { kind: 'threads' }
 /** What every host's window is given. */
 export type WindowRulesProps = Pick<
   CommentWindowProps,
-  'request' | 'list' | 'identity' | 'notVisible' | 'getArea' | 'onClose' | 'onSaveIdentity' | 'onSave' | 'onWritten' | 'onRefresh' | 'onPickAgain' | 'onOpenInSource' | 'onCopyRaw' | 'newOnThread'
+  'request' | 'list' | 'identity' | 'notVisible' | 'onClose' | 'onSaveIdentity' | 'onSave' | 'onWritten' | 'onRefresh' | 'onPickAgain' | 'onOpenInSource' | 'onCopyRaw'
 >
 
 /** One preview, for {@link windowRulesDriver}. */
@@ -37,11 +37,11 @@ export interface WindowRulesHost {
   readonly seesOtherWindows: boolean
   /**
    * Draw the window the way the preview does; `editor` is what its host knows
-   * of the file, `preview` what a docked window hands focus to.
+   * of the file, `preview` where focus goes home when nothing else can take it.
    */
   readonly mount: (props: WindowRulesProps, editor: 'clean' | 'dirty' | 'conflict', preview?: () => HTMLElement | null) => ReactNode
-  /** How a window opened on its target differs in this preview: what its request and its props carry for "New comment". */
-  readonly onTarget: { readonly request?: Partial<ThreadsRequest>; readonly props?: Pick<CommentWindowProps, 'newOnThread'> }
+  /** How a window opened on its target differs in this preview: what its request carries (a pin's draft). */
+  readonly onTarget: { readonly request?: Partial<ThreadsRequest> }
   /** The host's own close: `true` when it hands native focus to the page. Absent: focus stays in this document. */
   readonly closeFocusesPage?: (request: WindowRulesProps['request'], returnFocus: boolean) => boolean
 }
@@ -82,7 +82,6 @@ function Stage({ host, setup, onSave, onStage, onCopy }: { readonly host: Window
   const [props] = useState(() => ({
     request: threadsRequest({ listAfter: 1, ...onTarget.request, ...(setup.outsideMode === true ? { outsideMode: true as const } : {}) }),
     notVisible: [] as readonly string[],
-    getArea: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
     onClose: vi.fn(),
     onWritten: vi.fn(),
     onRefresh: vi.fn(),
@@ -90,24 +89,13 @@ function Stage({ host, setup, onSave, onStage, onCopy }: { readonly host: Window
     onOpenInSource: vi.fn(),
     onCopyRaw: onCopy
   }))
-  // Each host finds a listed thread's target its own way; a removed thread has none (its tests cover the finding).
-  const listed = (threadKey: string): boolean => list.files.some(file => file.threads.some(shown => shown.threadKey === threadKey))
-  const newOnThread: CommentWindowProps['newOnThread'] = threadKey => (listed(threadKey) ? () => {} : null)
-  return <>{host.mount({ ...props, newOnThread, ...onTarget.props, list, identity, onSaveIdentity: saveIdentity, onSave }, setup.editor ?? 'clean')}</>
+  return <>{host.mount({ ...props, list, identity, onSaveIdentity: saveIdentity, onSave }, setup.editor ?? 'clean')}</>
 }
 
-/** The names of the window's foot buttons, then of More actions' items: opened with the keyboard, then closed. */
-async function windowActions(user: ReturnType<typeof userEvent.setup>): Promise<string[]> {
+/** The names of the window's footer buttons, in order (#530: every action is in the footer – no More actions menu). */
+function windowActions(): string[] {
   const foot = win().querySelector<HTMLElement>('.erf-comment-window__foot')
-  const names = foot === null ? [] : within(foot).queryAllByRole('button').map(button => button.textContent ?? '')
-  const more = screen.queryByTestId(TEST_IDS.COMMENT_MORE_ACTIONS)
-  if (more === null) return names
-  more.focus()
-  await user.keyboard('{Enter}')
-  const menu = await screen.findByRole('menu')
-  const items = within(menu).getAllByRole('menuitem').map(item => item.textContent ?? '')
-  await user.keyboard('{Escape}')
-  return [...names, ...items]
+  return foot === null ? [] : within(foot).queryAllByRole('button').map(button => button.textContent ?? '')
 }
 
 /** What holds focus in the window now. */
@@ -220,7 +208,7 @@ export function windowRulesDriver(host: WindowRulesHost, guard: { current: Comme
       act(() => removeShown())
       await settled()
     },
-    actions: () => windowActions(user),
+    actions: async () => windowActions(),
     async copyTextByKeys() {
       screen.getByTestId(TEST_IDS.COMMENT_MESSAGE_ACTIONS).focus()
       await user.keyboard('{Enter}')

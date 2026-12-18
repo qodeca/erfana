@@ -400,7 +400,6 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
       const parsed = acker.received(data.data.length, document.visibilityState === 'hidden')
       if (xtermRef.current) {
         xtermRef.current.write(data.data, parsed)
-        useTerminalStore.getState().noteOutput(terminalId) // unthrottled: a prompt send waits on it (#449)
 
         // Record recent activity (ignore warmup period noise)
         if (Date.now() >= warmupUntilRef.current) {
@@ -861,8 +860,8 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     <div ref={mainContainerRef} className="terminal-portal-shell">
       {/* Terminal panel - rendered here initially, moved by useLayoutEffect */}
       <div ref={terminalPanelRef} className="terminal-panel sidebar-panel" role="region" aria-label="Terminal" data-testid={TEST_IDS.TERMINAL_PANEL}>
-        {/* Hide header when portalled to DiagramViewer (issue #37). Buttons
-          * that do not fit move into a "More actions" menu (#451). */}
+        {/* Hide header when portalled to DiagramViewer (issue #37). Buttons that do not
+          * fit move into a "More actions" menu (#451); tooltips are the app tooltip (#530). */}
         {portalTarget !== 'diagram-viewer' && (
           <ToolbarOverflow
             className="sidebar-panel-header"
@@ -871,7 +870,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
             titleClassName="sidebar-panel-title"
             buttonClassName="icon-btn"
             menuLabel="Terminal actions"
-            actions={headerActions}
+            actions={headerActions} appTooltip
           />
         )}
         {/* Screenshot capture dialogs (#86 macOS → #164 cross-platform). They

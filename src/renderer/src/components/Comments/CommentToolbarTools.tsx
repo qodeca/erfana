@@ -17,7 +17,7 @@
  * counter for damaged comments beside it (C-15, the Badges card's
  * `.erf-counter--attention`; the ▲ is generated content with empty alternative
  * text, so the words are in the tool's name). The number alone does not say
- * what it counts, so the count's `title` repeats its name. In the HTML Preview a
+ * what it counts, so the count's tooltip repeats its name. In the HTML Preview a
  * "2 not found" hint sits beside it (P-F22): those comments have no icon there. While the drawer is open the count wears the pressed signature, like every on/off
  * tool in the row (R-19) – it stays a disclosure.
  *
@@ -28,19 +28,28 @@
  *
  * There is deliberately no "Send to agent" control (decision 9, R-011).
  *
+ * The Select mode toggle is the first toolbar icon in both previews (#530 UAT
+ * 7, as row 2's first icon in the browser): a host renders `part="mode"` at the
+ * start of its row and `part="list"` where the comment tools were.
+ *
  * The mode toggle's icon, name, chords and tooltip come from the host
  * (`modeTool`, #507 plan M3): both previews pass {@link selectModeTool}
  * (the Markdown Preview since plan S8b, the HTML Preview since S8c), which
  * is also the default. A tool with a
  * `description` also points the toggle at a visually hidden text through
  * `aria-describedby` – the reason it cannot be used, if any, and both chords
- * – so keyboard focus reaches what the `title` tooltip only shows on hover
- * (M13).
+ * – so a screen reader hears it on focus (M13).
+ *
+ * Tooltips are the app tooltip (`data-tip`, #530), drawn by the row the tools
+ * sit in – the permission band or the Markdown toolbar – on hover and on
+ * keyboard focus; never a native `title`. A toggle described by its hidden
+ * text takes the bubble only, so nothing is read twice.
  *
  * @module components/Comments/CommentToolbarTools
  */
 import { useId } from 'react'
 import { renderIcon, type IconName } from '../../utils/iconRegistry'
+import { tooltipFor, tooltipOnly } from '../Tooltip/tooltipProps'
 import { SELECT_MODE_NAME } from '../../../../shared/selectMode/selectModeCopy'
 import type { CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
 import type { CommentCounts } from '../../stores/usePreviewCommentStore'
@@ -140,6 +149,8 @@ export interface CommentToolbarToolsProps {
   readonly modeUnavailableText?: string | null
   /** The host's mode toggle (M3); the Select-mode toggle by default. */
   readonly modeTool?: ModeTool
+  /** Which tools to draw: both (default), the mode toggle alone – first in the row (#530) – or the count alone. */
+  readonly part?: 'all' | 'mode' | 'list'
 }
 
 /** Each tool's class, per row. */
@@ -151,6 +162,18 @@ const TOOL_CLASS = {
   toolbar: {
     mode: 'toolbar-btn erf-md-comment-tool',
     list: 'toolbar-btn erf-md-comment-tool erf-md-comment-tool--count erf-comment-count'
+  }
+} as const
+
+/** Split across the row (#530): the toggle leads the row, the count starts the comment group after Find. */
+const SPLIT_CLASS = {
+  band: {
+    mode: 'erf-band__tool erf-band__tool--toggle erf-band__tool--comment erf-band__tool--select-lead',
+    list: 'erf-band__tool erf-band__tool--toggle erf-band__tool--comment erf-band__tool--comment-first erf-band__tool--count erf-comment-count'
+  },
+  toolbar: {
+    mode: 'toolbar-btn erf-md-comment-tool erf-md-comment-tool--lead',
+    list: 'toolbar-btn erf-md-comment-tool erf-md-comment-tool--count erf-md-comment-tool--group erf-comment-count'
   }
 } as const
 
@@ -182,11 +205,12 @@ export function CommentToolbarTools({
   listRef,
   variant = 'band',
   modeUnavailableText = null,
-  modeTool = selectModeTool()
+  modeTool = selectModeTool(),
+  part = 'all'
 }: CommentToolbarToolsProps): React.JSX.Element {
   const words = useCommentWords()
   const describedId = `erf-mode-tool-${useId().replace(/[^\w-]/g, '')}`
-  const classes = TOOL_CLASS[variant]
+  const classes = part === 'all' ? TOOL_CLASS[variant] : SPLIT_CLASS[variant]
   const modeBlocked = !ready || unavailable !== null || modeUnavailableText !== null
   const modeTitle =
     modeUnavailableText !== null
@@ -198,7 +222,9 @@ export function CommentToolbarTools({
           : (modeTool.tooltip ?? words.modeTooltip)(mode)
   // M13: the reason the toggle cannot be used (when it cannot) and both chords, for keyboard focus.
   const description =
-    modeTool.description === undefined ? null : [modeBlocked ? modeTitle : '', modeTool.description].filter(Boolean).join(' ')
+    modeTool.description === undefined
+      ? null
+      : [modeBlocked ? modeTitle : '', modeTool.description].filter(Boolean).join(' ')
   const readBlocked = unavailable !== null && UNREADABLE.has(unavailable)
   const open = counts?.open ?? 0
   const damaged = counts?.attention ?? 0
@@ -206,55 +232,72 @@ export function CommentToolbarTools({
 
   return (
     <>
-      <button
-        ref={modeRef}
-        type="button"
-        className={classes.mode}
-        aria-label={modeTool.name}
-        aria-pressed={mode}
-        aria-keyshortcuts={modeTool.keyShortcuts}
-        aria-describedby={description === null ? undefined : describedId}
-        aria-disabled={modeBlocked ? 'true' : undefined}
-        title={modeTitle}
-        data-testid={TEST_IDS.COMMENT_TOOL_MODE}
-        onClick={event => {
-          // aria-disabled stops nothing by itself; turning OFF stays possible.
-          if (modeBlocked && !mode) return
-          onToggleMode(event.detail === 0)
-        }}
-      >
-        {renderIcon(modeTool.icon, { size: 16, 'aria-hidden': true })}
-      </button>
-      {description !== null && (
-        <span id={describedId} className="erf-comment-sr" data-testid={TEST_IDS.COMMENT_TOOL_MODE_DESCRIPTION}>
-          {description}
-        </span>
+      {part !== 'list' && (
+        <>
+          <button
+            ref={modeRef}
+            type="button"
+            className={classes.mode}
+            aria-label={modeTool.name}
+            aria-pressed={mode}
+            aria-keyshortcuts={modeTool.keyShortcuts}
+            aria-describedby={description === null ? undefined : describedId}
+            aria-disabled={modeBlocked ? 'true' : undefined}
+            {...(description === null
+              ? tooltipFor(modeTitle, modeTool.name)
+              : tooltipOnly(modeTitle))}
+            data-testid={TEST_IDS.COMMENT_TOOL_MODE}
+            onClick={event => {
+              // aria-disabled stops nothing by itself; turning OFF stays possible.
+              if (modeBlocked && !mode) return
+              onToggleMode(event.detail === 0)
+            }}
+          >
+            {renderIcon(modeTool.icon, { size: 16, 'aria-hidden': true })}
+          </button>
+          {description !== null && (
+            <span
+              id={describedId}
+              className="erf-comment-sr"
+              data-testid={TEST_IDS.COMMENT_TOOL_MODE_DESCRIPTION}
+            >
+              {description}
+            </span>
+          )}
+        </>
       )}
-      <button
-        ref={listRef}
-        type="button"
-        className={classes.list}
-        aria-label={listName}
-        aria-expanded={drawerOpen}
-        aria-controls={drawerOpen ? drawerId : undefined}
-        aria-disabled={readBlocked ? 'true' : undefined}
-        aria-busy={saving ? 'true' : undefined}
-        // Icons only: the tooltip says what the count is, or why it is unavailable.
-        title={readBlocked && unavailable !== null ? words.unavailableText(unavailable) : listName}
-        data-testid={TEST_IDS.COMMENT_TOOL_LIST}
-        onClick={() => {
-          if (readBlocked && !drawerOpen) return
-          onToggleDrawer()
-        }}
-      >
-        <span className="erf-comment-count__icon" aria-hidden="true">
-          {renderIcon('messages-square', { size: 16, 'aria-hidden': true })}
-        </span>
-        {open > 0 && <span className="erf-comment-count__number">{open}</span>}
-        {saving && <span className="erf-counter">{COPY.saving}</span>}
-        {notFound > 0 && <span className="erf-counter">{COMMENT_LIST_COPY.notFoundCount(notFound)}</span>}
-        {damaged > 0 && <span className="erf-counter erf-counter--attention">{damaged}</span>}
-      </button>
+      {part !== 'mode' && (
+        <button
+          ref={listRef}
+          type="button"
+          className={classes.list}
+          aria-label={listName}
+          aria-expanded={drawerOpen}
+          aria-controls={drawerOpen ? drawerId : undefined}
+          aria-disabled={readBlocked ? 'true' : undefined}
+          aria-busy={saving ? 'true' : undefined}
+          // Icons only: the tooltip says what the count is, or why it is unavailable.
+          {...tooltipFor(
+            readBlocked && unavailable !== null ? words.unavailableText(unavailable) : listName,
+            listName
+          )}
+          data-testid={TEST_IDS.COMMENT_TOOL_LIST}
+          onClick={() => {
+            if (readBlocked && !drawerOpen) return
+            onToggleDrawer()
+          }}
+        >
+          <span className="erf-comment-count__icon" aria-hidden="true">
+            {renderIcon('messages-square', { size: 16, 'aria-hidden': true })}
+          </span>
+          {open > 0 && <span className="erf-comment-count__number">{open}</span>}
+          {saving && <span className="erf-counter">{COPY.saving}</span>}
+          {notFound > 0 && (
+            <span className="erf-counter">{COMMENT_LIST_COPY.notFoundCount(notFound)}</span>
+          )}
+          {damaged > 0 && <span className="erf-counter erf-counter--attention">{damaged}</span>}
+        </button>
+      )}
     </>
   )
 }

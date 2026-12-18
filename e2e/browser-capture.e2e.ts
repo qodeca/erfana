@@ -99,13 +99,13 @@ async function killTerminal(pick: PickDriver, terminalId: string): Promise<void>
   await pick.window.evaluate((id) => (window as unknown as TerminalApi).api.terminal.kill(id), terminalId)
 }
 
-/** Hover `selector`, press Return, and wait for the capture. */
+/** Hover `selector`, select it and open the menu by key (Return, Shift+F10), and wait for the capture. */
 async function confirmPick(pick: PickDriver, selector: string, labelPrefix: string): Promise<string> {
   await pick.mode(true)
   await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(true)
   await pick.hoverSelector(selector, labelPrefix)
   const before = (await pick.events()).length
-  await pick.key('Return')
+  await pick.confirmByKeys()
   const captured = await pick.waitForEvent((e) => e.kind === 'captured', before)
   return captured.captureId!
 }
@@ -152,9 +152,9 @@ test.describe('built-in browser capture and send (main side)', () => {
     expect(await pick.write(captureId, 'terminal-999999')).toEqual({ guard: { kind: 'noTerminal', process: null } })
     expect((await pick.targetStatus('terminal-999999')).kind).toBe('unknown')
 
-    // A bare shell: refused even with Send anyway.
+    // A bare shell: refused – the one refusal besides no terminal; nothing can ask past it (#530).
     const terminalId = await createTerminal(pick)
-    expect(await pick.write(captureId, terminalId, true)).toMatchObject({ guard: { kind: 'shell' } })
+    expect(await pick.write(captureId, terminalId)).toMatchObject({ guard: { kind: 'shell' } })
     expect(await captureFiles(testProject.path)).toEqual([])
 
     await runCat(pick, terminalId)
@@ -240,7 +240,7 @@ test.describe('built-in browser capture and send (main side)', () => {
       await pick.move(Math.round(button.x + 3), Math.round(button.y + 3))
       await pick.waitForLabel('button#save-button ')
       const before = (await pick.events()).length
-      await pick.key('Return')
+      await pick.confirmByKeys()
       const failed = await pick.waitForEvent((e) => e.kind === 'captureFailed', before)
       expect(failed.reason).toBeTruthy()
       expect((await pick.state()).active).toBe(true)
@@ -303,7 +303,8 @@ test.describe('built-in browser capture and send (main side)', () => {
     await pick.page.waitFor(`!document.getElementById('hover-menu').hidden`)
     await pick.hoverSelector('#item-reports', 'a#item-reports ')
     const before = (await pick.events()).length
-    await pick.key('e', [MOD])
+    // Owner decisions 2026-12-16: Ctrl/Cmd+E selects the outlined element; Shift+F10 then opens its menu (the confirm).
+    await pick.confirmByKeys(() => pick.key('e', [MOD]))
     const captured = await pick.waitForEvent((e) => e.kind === 'captured', before)
     expect(captured.summary?.name).toBe('a#item-reports')
     await pick.waitForEvent((e) => e.kind === 'frozen' && e.captureId === captured.captureId, before)

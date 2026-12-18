@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, expect, it } from 'vitest'
+import { TEXT_INPUT_LIMITS } from '../../../../shared/constants'
+import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
 import {
   COMMENT_MAX_CHARS,
+  COMMENT_WARN_CHARS,
   ancestorTag,
   countCharacters,
   counterState,
@@ -97,6 +100,14 @@ describe('commentFormat', () => {
       expect(counterState(3_600)).toBe('near')
       expect(counterState(COMMENT_MAX_CHARS)).toBe('near')
       expect(counterState(COMMENT_MAX_CHARS + 1)).toBe('over')
+    })
+
+    it('shares the one prompt and comment limit (#530, A20) and agrees with main', () => {
+      expect(COMMENT_MAX_CHARS).toBe(4_000)
+      expect(COMMENT_WARN_CHARS).toBe(3_600)
+      expect(COMMENT_MAX_CHARS).toBe(TEXT_INPUT_LIMITS.MAX_LENGTH)
+      expect(COMMENT_WARN_CHARS).toBe(TEXT_INPUT_LIMITS.WARNING_THRESHOLD)
+      expect(COMMENT_MAX_CHARS).toBe(PREVIEW_LIMITS.COMMENT_MESSAGE_MAX_CHARS)
     })
   })
 

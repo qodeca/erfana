@@ -112,22 +112,36 @@
 .erf-dialog--scrolls .erf-dialog__body { border-block: var(--border-width) solid var(--color-border-default); }
 
 /* Actions, right-aligned. Order: Cancel, then the action that answers the
-   title. A destructive action is the rightmost and never the initial focus. */
+   title. A destructive action is the rightmost and never the initial focus.
+   Every button stays on one row (owner, #530 D3, 2026-12-17): the footer
+   never wraps. */
 .erf-dialog__footer {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-6);
   padding: var(--space-12) var(--space-14) var(--space-14);
 }
 
+/* A keyboard hint ("Enter to rename", "⌘Enter to reply") sits on its own line
+   ABOVE the footer, aligned to the right, never inside the footer (owner,
+   #530 D3, 2026-12-17) – so the buttons keep one row. */
+.erf-dialog__hint {
+  margin: 0;
+  padding: var(--space-6) var(--space-14) 0;
+  text-align: end;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
 /* Left side of the footer, set apart from the answers on the right. It holds
-   one of: a hint, a character count, a "Don't ask again" checkbox – or the
-   one DISCARD answer of a save-or-discard question ("Don't save", "Discard my
+   one of: a character count, a "Don't ask again" checkbox – or the one
+   DISCARD answer of a save-or-discard question ("Don't save", "Discard my
    changes"), a danger button kept away from the safe default (the macOS alert
-   layout UnsavedChangesDialog ships). A button here keeps its own Buttons-card
-   size and colour; the small tertiary text below is for a hint or a count. */
+   layout UnsavedChangesDialog ships) – or a thread's own actions. A button
+   here keeps its own Buttons-card size and colour; the small tertiary text
+   below is for a count. A keyboard hint goes in .erf-dialog__hint instead. */
 .erf-dialog__footer-start {
   display: flex;
   align-items: center;
@@ -163,7 +177,10 @@
   margin-block-start: var(--space-6);
 }
 
-/* ---------- anchored dialog ----------
+/* ---------- anchored dialog – RETIRED (#530) ----------
+   The comment window is the centred dialog now; the card no longer documents
+   this form. The rules stay only because older proposed screens under
+   docs/designs/browser/ still draw it – do not use them for anything new.
    Still modal (aria-modal, the focus trap, Esc) but placed beside the thing it
    is about rather than centred, so the target stays visible. The layer under
    it catches an outside click (which closes it) and paints NO scrim: the rest

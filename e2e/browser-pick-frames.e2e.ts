@@ -144,19 +144,25 @@ test.describe('025-AC-029 picks inside frames', () => {
       expect(await flow.eval<Box>(FRAME_RECT(`#${kind.id}`)), `${kind.id}: the frame stayed put while its button was measured`).toEqual(frame)
       const button = shift(inner, offset)
 
-      // Select mode stays on after each send (plan D24): turned on only when it is off.
+      // Select mode stays on after each send (plan D24): turned on only when it is off. So does the selection – the
+      // previous frame's button – and the arrows walk from it, never from the hover (owner decision 2026-12-17): Esc
+      // clears it first.
+      if (kind.id !== 'same-origin' && (await flow.state()).active) await flow.key('Escape')
       if (!(await flow.state()).active) await flow.pickButton.click()
       await flow.waitForActive(true)
       // The button's left padding: the button itself, not its label.
       await hoverUntil(flow, { x: button.x + 3, y: button.y + 3 }, /^button#frame-button /, button, `${kind.id} outline`)
+      // The first arrow selects the button (owner decision 2026-12-17); Up then moves to its parent, Down to its first child.
+      await flow.selectByArrow()
       await flow.key('Up')
       await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^div\.wrap /)
       await flow.key('Down')
       await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(/^button#frame-button /)
-      await flow.key('Return')
+      // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+      await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
       await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
       const before = await contextFiles(testProject.path)
-      await flow.action('Explain').click()
+      await flow.chooseAction('Explain')
       await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
       const capture = await newCapture(testProject.path, before)
       expect(section(capture.text, 'Frame chain'), `${kind.id} frame chain`).toEqual(kind.origins)
@@ -264,7 +270,7 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
     expect(tall.height).toBeGreaterThan(viewport.height)
     await flow.pickByClick('#tall', 'div#tall ')
     const before = await contextFiles(testProject.path)
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     const capture = await newCapture(testProject.path, before)
     expect(await flow.eval<number>('window.scrollY')).toBe(scrollBefore)
     expect(capture.text).toMatch(/^- partly off-screen$/m)
@@ -289,12 +295,18 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
       await flow.waitForActive(true)
       // On a scrolled page (the first kind) this hover needs the hit test to add the scroll offset.
       await flow.hover(kind.child, kind.childLabel)
+      // The first arrow selects the child (owner decision 2026-12-17); Up then moves the selection to its parent.
+      await flow.selectByArrow()
       await flow.key('Up')
       await expect.poll(() => flow.highlightLabel(), { timeout: WAIT_MS }).toMatch(kind.parentLabel)
+      // Up moved the selection to the parent, so one Enter opens its menu (owner decision 2026-12-17). The parent is
+      // off screen or has no size, so it has no bubble to wait for.
       await flow.key('Return')
-      await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+      // Opened at the outline, which may be off the page: a menu that does not cross the page is drawn in the
+      // window's DOM rather than the menu layer (#530 D14) – found wherever it is.
+      await flow.ui.waitForMenu(WAIT_MS)
       const before = await contextFiles(testProject.path)
-      await flow.action('Explain').click()
+      await flow.chooseAction('Explain')
       const capture = await newCapture(testProject.path, before)
       expect(capture.text).toMatch(new RegExp(`^- ${kind.note}$`, 'm'))
       expect(await accentPixels(await readPng(appWithTestProject, capture.screenshot)), 'no outline in the screenshot').toBe(0)
@@ -332,9 +344,10 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
     // and confirm by key with no pointer move: the element picked is the covered one, and the overlay is on top.
     await flow.hover('#covered', 'div#covered ')
     await flow.eval(`document.getElementById('overlay').style.pointerEvents = 'auto'; 0`)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^div#covered, /)
+    await expect(flow.actions).toHaveAccessibleName(/^div#covered, /)
     await expectCoveredByDiv(flow, testProject.path)
   })
 })
@@ -342,7 +355,7 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
 /** Send Explain; the context file carries "covered by" and, inside the untrusted block, the covering tag div. */
 async function expectCoveredByDiv(flow: PickFlow, projectRoot: string): Promise<void> {
   const before = await contextFiles(projectRoot)
-  await flow.action('Explain').click()
+  await flow.chooseAction('Explain')
   const capture = await newCapture(projectRoot, before)
   expect(capture.text).toMatch(/^- covered by \(the covering element is named in the untrusted block\)$/m)
   const lines = capture.text.split('\n')

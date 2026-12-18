@@ -20,6 +20,7 @@
 
 import { test as base, expect } from './index'
 import { _electron as electron, ElectronApplication, Page } from '@playwright/test'
+import { appWindow } from './appWindow'
 import * as fs from 'fs'
 import * as path from 'path'
 import { sep } from 'path'
@@ -153,7 +154,7 @@ export const test = base.extend<GitProjectFixtures>({
       env: buildAppEnv({ homeDir })
     })
 
-    const window = await app.firstWindow()
+    const window = await appWindow(app)
     await window.waitForLoadState('domcontentloaded')
     await waitForAppShell(window)
 

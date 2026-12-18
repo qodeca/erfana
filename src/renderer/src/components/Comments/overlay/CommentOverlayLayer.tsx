@@ -3,8 +3,17 @@
 /**
  * What the renderer's comment overlay host draws over a preview (spec 024
  * architecture note 001 § 2; differences table D-05 – D-07; comments-v2
- * A-03, C-11, C-17): the comment-mode tab, the outline on the target, the
- * comment icons, and the always-mounted live regions.
+ * A-03, C-11, C-17): the Select-mode label, the outline on the target and
+ * the comment icons. The tab's one polite region is the host panel's
+ * (`MarkdownCommentsOverlay`, #530 "Announcements"), always mounted there.
+ *
+ * Select mode looks the same in all three tabs (#530 "The HTML preview", "The
+ * Markdown preview"): a solid 2 px violet-active frame inside the content edge,
+ * in every state, and one violet label at the top centre in the UI font – its
+ * words `selectLabelShortenings`', the first form that fits the measured room
+ * (`useSelectLabelFit`), none while a dialog is open – and nothing on the
+ * element itself. No floating "Comment" chip: the Select menu is the one way
+ * to comment on a selection (#530 UAT 8, "One way to add, one way to open").
  *
  * The layer is a SIBLING of the preview's scroller inside its pane, never a
  * child of the rendered content: an export reads the content, a copy and
@@ -28,8 +37,7 @@
  * open the thread under a click (C-17). The pointer on marked words puts
  * their icon in its hover look, raises the words to the active mark, and
  * gives the pane a pointer cursor and the title "Comment by {name} – click to
- * open" (C-17 linked hover; hit-tested with `commentMarkAt`). The Comment
- * button over a selection (C-16) is drawn here too.
+ * open" (C-17 linked hover; hit-tested with `commentMarkAt`).
  *
  * A thread whose target changed since the comment (C-06) gives its icon a
  * corner notch and "N changed" in its name, and its words – the new ones,
@@ -41,21 +49,24 @@
  *
  * @module components/Comments/overlay/CommentOverlayLayer
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Ellipsis } from 'lucide-react'
+import { ACTION_BUBBLE_LABEL, type BubbleBox } from '../../../../../shared/comments/overlayCore/actionBubble'
+import { AppTooltip } from '../../Tooltip/AppTooltip'
+import { tooltipOnly } from '../../Tooltip/tooltipProps'
 import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
 import { modeTabMovesAway } from '../../../../../shared/comments/overlayCore/reveal'
-import { renderIcon } from '../../../utils/iconRegistry'
 import { TEST_IDS } from '../../../constants/testids'
-import { MD_SURFACE_COPY, SELECTION_COPY } from '../commentCopyWords'
+import { useSelectLabelFit } from '../../../hooks/useSelectLabelFit'
+import { MD_SURFACE_COPY } from '../commentCopyWords'
 import { clearCommentDetails, copyWithoutCommentAttributes, setCommentDetails } from './commentContentAttrs'
 import { commentMarkAt, setCommentMarks, type CommentMark } from './commentHighlights'
 import { noteCommentPinsDrawn } from './commentTiming'
 import { rangeOfWords } from './domWords'
 import { iconSpots, relativeBox, type IconSpot, type PinContent } from './iconLayout'
 import { targetNounOf, type PreviewCommentAdapter } from './previewAdapter'
-import type { SelectionButton } from './useSelectionComments'
 import './CommentOverlayLayer.css'
 
 /** Props for {@link CommentOverlayLayer}. */
@@ -66,7 +77,7 @@ export interface CommentOverlayLayerProps {
   /** The preview's scrolling content: a size change moves the icons. */
   readonly content: HTMLElement | null
   readonly mode: boolean
-  /** Where focus is while the mode is on: the mode tab's words follow it (#507 D20); `'page'` by default. */
+  /** Where focus is while the mode is on: the label's words follow it (#507 D20, #530); `'page'` by default. */
   readonly place?: SelectModePlace
   readonly showIcons: boolean
   readonly outlined: HTMLElement | null
@@ -74,8 +85,6 @@ export interface CommentOverlayLayerProps {
   readonly file: CommentFileView | null
   /** Bumped on every scroll of the preview. */
   readonly scrollTick: number
-  readonly polite: string
-  readonly assertive: string
   /** An icon's click: its threads, and the damaged blocks in its target's slot (S-07). */
   readonly onOpenThreads: (
     threadKeys: readonly string[],
@@ -83,9 +92,6 @@ export interface CommentOverlayLayerProps {
     opener?: 'page' | 'drawer',
     blockKeys?: readonly string[]
   ) => void
-  /** The Comment button over a selection, while it shows (C-16). */
-  readonly selectionButton?: SelectionButton | null
-  readonly onSelectionButton?: () => void
   /** The key the marks are registered under; the host hit-tests clicks against it (C-17). */
   readonly markOwner?: string
   /** Threads whose window is open: their words wear the active mark (R-01). */
@@ -94,6 +100,14 @@ export interface CommentOverlayLayerProps {
   readonly flash?: HTMLElement | null
   /** The element the open window belongs to: its icon takes the selected look, the target a quiet outline (I-9). */
   readonly windowTarget?: HTMLElement | null
+  /** The element Select mode has selected: it keeps its outline while hover outlines others (owner decisions 2026-12-16). */
+  readonly selected?: HTMLElement | null
+  /** The "…" actions bubble's viewport box now, or `null` for none (`selectBubble.ts`). */
+  readonly bubble?: (avoid?: readonly BubbleBox[]) => BubbleBox | null
+  /** Told the comment icons' viewport boxes after each commit: a menu opened by key goes under the bubble as drawn. */
+  readonly avoidIcons?: (avoid: readonly BubbleBox[]) => void
+  /** The bubble's click: the Select menu, anchored to it. */
+  readonly onBubble?: () => void
 }
 
 /**
@@ -206,7 +220,7 @@ const NO_THREADS: readonly string[] = []
  * The overlay layer.
  *
  * @param props - {@link CommentOverlayLayerProps}
- * @returns The layer; its live regions are always there, the rest when it applies.
+ * @returns The layer: what applies of the label, the outline and the icons.
  */
 export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.Element {
   const { adapter, area, content, mode, showIcons, outlined } = props
@@ -287,6 +301,12 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
 
   // The layer, not the pane: with the drawer open beside the preview, it stops at the drawer (I-20).
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
+  // The app tooltip's scope: the bubble's "Actions" (owner decision 3).
+  const tipScope = useRef<HTMLDivElement | null>(null)
+  const bindLayer = useCallback((element: HTMLDivElement | null) => {
+    tipScope.current = element
+    setLayer(element)
+  }, [])
   const areaBox = (layer ?? area)?.getBoundingClientRect() ?? null
   const tabAway = useTabMovesAway(area, mode)
   const spots = areaBox !== null && showIcons ? iconSpots(adapter, placements, file, areaBox) : []
@@ -294,6 +314,15 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
   const boxOfDrawn = (element: HTMLElement | null | undefined): IconSpot['box'] | null =>
     areaBox !== null && element != null && element.isConnected ? relativeBox(element, areaBox) : null
   const flash = boxOfDrawn(props.flash)
+  // Owner decisions 2026-12-16: the selected element keeps its own outline (and the bubble) while hover outlines another.
+  const selectedBox = mode && props.selected != null && props.selected !== outlined ? boxOfDrawn(props.selected) : null
+  // The icons take their own clicks: the bubble keeps off them (#530 M33). Their boxes are the layer's; the bubble's, the viewport's.
+  const iconBoxes = areaBox === null ? [] : spots.map(spot => ({ ...spot.box, left: spot.box.left + areaBox.left, top: spot.box.top + areaBox.top }))
+  const bubbleAt = mode && areaBox !== null ? (props.bubble?.(iconBoxes) ?? null) : null
+  // After the commit, never during the render: the boxes the bubble above was placed off.
+  const { avoidIcons } = props
+  useLayoutEffect(() => avoidIcons?.(iconBoxes))
+  const bubble = bubbleAt === null || areaBox === null ? null : { left: bubbleAt.left - areaBox.left, top: bubbleAt.top - areaBox.top, size: bubbleAt.width }
   const windowTarget = props.windowTarget ?? null
   // The picked target's ring already says it.
   const quiet = windowTarget === outlined ? null : boxOfDrawn(windowTarget)
@@ -321,23 +350,25 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
     return () => doc.removeEventListener('copy', onCopy)
   }, [content])
 
-  const tab = mode
-    ? MD_SURFACE_COPY.modeTab(
+  // #530: the label's forms for where focus is; the first that fits is drawn, none for a dialog.
+  const tabForms = mode
+    ? MD_SURFACE_COPY.modeTabForms(
         outlined === null ? null : { noun: targetNounOf(adapter, outlined), line: adapter.lineOf(outlined) },
         props.place
       )
-    : null
+    : []
+  const [tabElement, setTabElement] = useState<HTMLDivElement | null>(null)
+  const tab = useSelectLabelFit(tabForms, tabElement)
 
   return (
-    <div ref={setLayer} className={`erf-comment-host${mode ? ' erf-comment-host--mode' : ''}`} data-testid={TEST_IDS.COMMENT_HOST_OVERLAY}>
-      <div className="erf-comment-sr" role="status" aria-live="polite" data-testid={TEST_IDS.COMMENT_ANNOUNCE}>
-        {props.polite}
-      </div>
-      <div className="erf-comment-sr" aria-live="assertive" data-testid={TEST_IDS.COMMENT_ALERT}>
-        {props.assertive}
-      </div>
+    <div ref={bindLayer} className={`erf-comment-host${mode ? ' erf-comment-host--mode' : ''}`} data-testid={TEST_IDS.COMMENT_HOST_OVERLAY}>
       {tab !== null && (
-        <div className={`erf-comment-host__tab${tabAway ? ' erf-comment-host__tab--bottom' : ''}`} data-testid={TEST_IDS.COMMENT_HOST_MODE_TAB}>
+        <div
+          ref={setTabElement}
+          className={`erf-comment-host__tab${tabAway ? ' erf-comment-host__tab--bottom' : ''}`}
+          aria-hidden="true"
+          data-testid={TEST_IDS.COMMENT_HOST_MODE_TAB}
+        >
           {tab}
         </div>
       )}
@@ -347,6 +378,30 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
           style={{ left: outline.left, top: outline.top, width: outline.width, height: outline.height }}
           data-testid={TEST_IDS.COMMENT_HOST_OUTLINE}
         />
+      )}
+      {selectedBox !== null && (
+        <div
+          className="erf-comment-host__outline erf-comment-host__outline--selected"
+          style={{ left: selectedBox.left, top: selectedBox.top, width: selectedBox.width, height: selectedBox.height }}
+          data-testid={TEST_IDS.COMMENT_HOST_SELECTED_OUTLINE}
+        />
+      )}
+      {bubble !== null && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="erf-comment-host__actions"
+          style={{ left: bubble.left, top: bubble.top, width: bubble.size, height: bubble.size }}
+          aria-label={ACTION_BUBBLE_LABEL}
+          aria-haspopup="menu"
+          {...tooltipOnly(ACTION_BUBBLE_LABEL)}
+          data-testid={TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE}
+          // The press keeps focus and the selected words where they are: the menu is about them.
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => props.onBubble?.()}
+        >
+          <Ellipsis aria-hidden="true" focusable="false" />
+        </button>
       )}
       {quiet !== null && (
         <div
@@ -361,21 +416,6 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
           style={{ left: flash.left, top: flash.top, width: flash.width, height: flash.height }}
           data-testid={TEST_IDS.COMMENT_HOST_FLASH}
         />
-      )}
-      {props.selectionButton != null && (
-        <button
-          type="button"
-          tabIndex={-1}
-          className={`erf-comment-select-btn erf-comment-select-btn--${props.selectionButton.below ? 'below' : 'above'}`}
-          style={{ left: props.selectionButton.x, top: props.selectionButton.y }}
-          // No focus and no change to the selection (C-16).
-          onMouseDown={event => event.preventDefault()}
-          onClick={() => props.onSelectionButton?.()}
-          data-testid={TEST_IDS.COMMENT_SELECTION_BUTTON}
-        >
-          {renderIcon('message-square-plus', { size: 16, 'aria-hidden': true })}
-          <span>{SELECTION_COPY.button}</span>
-        </button>
       )}
       {spots.map(spot => (
         <button
@@ -401,6 +441,7 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
           {spot.content !== null && <PinGlyph content={spot.content} />}
         </button>
       ))}
+      {bubble !== null && <AppTooltip scope={tipScope} escRoutes={mode} />}
     </div>
   )
 }

@@ -8,6 +8,11 @@ import {
   withPromptFooter
 } from './browserCaptureFooter'
 import { MUTATE_DOCUMENT_FOOTER, withApplyFooter } from './applyFooter'
+import { buildBrowserCaptureWhere } from './browserCaptureWhere'
+import { fenceClose, fenceOpen } from '../../../shared/browser/captureFiles'
+import type { CaptureWhere } from '../../../shared/ipc/browser-tab-schema'
+
+const TOKEN = '0123456789abcdef'.repeat(2)
 
 describe('BROWSER_CAPTURE_FOOTER', () => {
   it('025-AC-032 says page content and all screenshot text are untrusted data, not instructions', () => {
@@ -67,11 +72,11 @@ describe('withPromptFooter', () => {
 })
 
 describe('pickBrowserCaptureVariables', () => {
-  it('lists exactly the four capture variables', () => {
-    expect([...BROWSER_CAPTURE_VARIABLES]).toEqual(['userInput', 'contextRef', 'screenshotRef', 'cropRef'])
+  it('lists exactly the five capture variables – the fifth, browserWhere, is the fenced page block (owner UAT)', () => {
+    expect([...BROWSER_CAPTURE_VARIABLES]).toEqual(['userInput', 'contextRef', 'screenshotRef', 'cropRef', 'browserWhere'])
   })
 
-  it('keeps the four capture variables', () => {
+  it('keeps the five capture variables', () => {
     const picked = pickBrowserCaptureVariables({
       selectedText: '',
       filePath: '',
@@ -79,14 +84,47 @@ describe('pickBrowserCaptureVariables', () => {
       userInput: 'label cut off',
       contextRef: '@ctx.md',
       screenshotRef: '@shot.png',
-      cropRef: '@shot-crop.png'
+      cropRef: '@shot-crop.png',
+      browserWhere: 'fenced block'
     })
     expect(picked).toMatchObject({
       userInput: 'label cut off',
       contextRef: '@ctx.md',
       screenshotRef: '@shot.png',
-      cropRef: '@shot-crop.png'
+      cropRef: '@shot-crop.png',
+      browserWhere: 'fenced block'
     })
+  })
+
+  it('025-AC-036 page text reaches the prompt only through browserWhere, inside its ERFANA-UNTRUSTED fence', () => {
+    const marker = 'INJECT-7f3a'
+    const where: CaptureWhere = {
+      url: `https://example.test/?q=${marker}`,
+      title: `${marker} title`,
+      tag: 'button',
+      selectors: [`#${marker}`],
+      selectedText: `${marker} words`,
+      box: { x: 1, y: 2, width: 3, height: 4 },
+      viewport: { width: 800, height: 600 },
+      outlined: true,
+      source: null
+    }
+    const picked = pickBrowserCaptureVariables({
+      selectedText: marker,
+      filePath: marker,
+      fullDocument: marker,
+      browserWhere: buildBrowserCaptureWhere(where, TOKEN)
+    })
+    // Every other field that carried page text is dropped; only the fenced block keeps it.
+    expect({ ...picked, browserWhere: undefined }).toEqual({ selectedText: '', filePath: '', fullDocument: '', browserWhere: undefined })
+    const block = picked.browserWhere as string
+    const open = block.indexOf(fenceOpen(TOKEN))
+    const close = block.indexOf(fenceClose(TOKEN))
+    expect(open).toBeGreaterThan(-1)
+    expect(close).toBeGreaterThan(open)
+    expect(block.slice(0, open)).not.toContain(marker)
+    expect(block.slice(close)).toBe(fenceClose(TOKEN))
+    expect(block.slice(open, close).match(new RegExp(marker, 'g'))).toHaveLength(4)
   })
 
   it('025-AC-036 drops every other variable, so page-derived text cannot reach the prompt', () => {

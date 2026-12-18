@@ -65,3 +65,9 @@ export class FocusSourceLog {
     logger.info('Browser tab page focus moved', { tabId: this.tabId, source, ...context, ...suppressed })
   }
 }
+
+/** A new log for the tab `tabId`, as the callback a focus module is given: it reports the source alone. */
+export function focusSourceReporter(tabId: string): (source: FocusSource) => void {
+  const log = new FocusSourceLog(tabId)
+  return (source) => log.report(source)
+}

@@ -172,10 +172,15 @@ test.describe('origin spoofing – attacker pass (issue #448)', () => {
       await expect(panel.addressDisplay).toContainText(/^http:\/\/….*evil\.test:\d+/)
       const port = panel.addressParts.filter({ hasText: /^:\d+$/ })
       await expect.poll(() => insideHorizontally(port, panel.addressDisplay), { timeout: WAIT_MS }).toBe(true)
-      // More stays whole on the row at every width (§ States › Tiers, OD-22); the tools that folded are not on it.
-      await expect.poll(() => insideHorizontally(panel.tool('More'), panel.navigation), { timeout: WAIT_MS }).toBe(true)
-      if (width < 1280) await expect(panel.tool('DevTools')).toBeHidden()
-      else await expect(panel.tool('DevTools')).toBeVisible()
+      // #530 (replaces OD-22's fold): row 1 holds Back, Forward, Reload and the address only, at every width – the
+      // field keeps the row's remaining width. Row 2's zoom stays whole at its end; what does not fit goes into "…".
+      const rowOne = await panel.navigation.getByRole('button').evaluateAll(buttons =>
+        buttons.filter(b => (b as HTMLElement).offsetParent !== null).map(b => b.getAttribute('aria-label'))
+      )
+      expect(rowOne).toEqual(['Back', 'Forward', 'Reload'])
+      await expect.poll(() => insideHorizontally(panel.rowButton('Zoom in'), panel.rowTwo), { timeout: WAIT_MS }).toBe(true)
+      if (width === 1280) await expect(panel.overflowButton).toHaveCount(0)
+      if (width === 360) await expect(panel.overflowButton).toBeVisible()
     })
   }
 

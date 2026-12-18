@@ -318,10 +318,11 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
           return flow.highlightLabel()
         }, { timeout: PICK_WAIT_MS, message: "the highlight on the frame's paragraph" })
         .toMatch(/^p /)
-      await flow.key('Return')
+      // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+      await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
       await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-      await expect(flow.chip).toHaveText(/^p, /)
-      await windowWithTestProject.keyboard.press('Escape')
+      await expect(flow.actions).toHaveAccessibleName(/^p, /)
+      await flow.pressInMenu('Escape')
       await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
     })
   })
@@ -356,6 +357,13 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         await applyPreset(tabs, page, preset)
         // The page is drawn shrunk to fit the panel: the image is still at the device's size.
         await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).sentScale ?? 1, { timeout: WAIT_MS }).toBeLessThan(1)
+
+        // Select mode first: touch goes off, so the page takes mouse moves again.
+        await send.pick.pickButton.click()
+        await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
+        // Where the violet label is a row above the page (plan M5, the menu layer off) it shortens the page, and the
+        // fit shrinks the drawn view with it: settle first, so the size read is the one the capture sees.
+        await send.pick.settle()
         // Linux: the view-size image is the drawn view at the screen's scale. Read before the pick, while the
         // page view is placed (the menu's still takes it out).
         const viewSize = IS_LINUX
@@ -364,10 +372,6 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
               screenScale: await appWithTestProject.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
             }
           : null
-
-        // Select mode first: touch goes off, so the page takes mouse moves again.
-        await send.pick.pickButton.click()
-        await expect.poll(async () => (await deviceState(appWithTestProject, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
         await page.waitForInputReady()
         await send.pickAt('#target')
         // Touch is off while the Select menu is open.
@@ -421,11 +425,13 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
       await tabs.installRecorder()
       await applyPreset(tabs, page, 'phone')
       expect(await testHook<boolean>(app, 'device', 'fault', page.tabId, 'screenshotTimeout')).toBe(true)
-      // While the menu's still shows, the page view has no placement: the view's size is read first.
-      const placed = await testHook<{ view: { width: number } }>(app, 'page', 'placement', page.tabId)
-      const screenScale = await app.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
       await send.pick.pickButton.click()
       await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
+      // A label row above the page (plan M5) shrinks the fitted view: read its size once Select mode has settled,
+      // and before the pick – while the menu's still shows, the page view has no placement.
+      await send.pick.settle()
+      const placed = await testHook<{ view: { width: number } }>(app, 'page', 'placement', page.tabId)
+      const screenScale = await app.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
       await page.waitForInputReady()
       await send.pickAt('#target')
       const files = await send.explainAndRead(agent)

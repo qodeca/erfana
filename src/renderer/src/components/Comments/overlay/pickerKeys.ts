@@ -18,8 +18,7 @@ import type { PreviewCommentAdapter } from './previewAdapter'
 
 /**
  * The adapter's targets as the picker walks them: a target's level is the
- * targets with the same parent target. A target no longer drawn has no parent,
- * so a remembered way back through it ends.
+ * targets with the same parent target. A target no longer drawn has no parent.
  *
  * @param adapter - The preview's adapter.
  * @returns The tree.

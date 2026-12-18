@@ -51,12 +51,31 @@ describe('sendCapture', () => {
     expect(d.writeCapture).not.toHaveBeenCalled()
   })
 
-  it('passes main\'s guard on, and asks with sendAnyway only when the reviewer chose it', async () => {
+  it('passes main\'s guard on, and never asks past it: the request carries no sendAnyway (#530 N2)', async () => {
     const d = deps({ writeCapture: vi.fn(async () => ({ guard: { kind: 'shell' as const, process: 'zsh' } })) })
     expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'guard', guard: { kind: 'shell', process: 'zsh' } })
     expect(d.executePrompt).not.toHaveBeenCalled()
-    await sendCapture(d, { ...REQUEST, sendAnyway: true })
-    expect(d.writeCapture).toHaveBeenLastCalledWith(expect.objectContaining({ sendAnyway: true }))
+    expect(d.writeCapture).toHaveBeenCalledWith({ tabId: REQUEST.tabId, captureId: REQUEST.captureId, terminalId: 'terminal-1' })
+  })
+
+  it('maps main\'s prompt outcome: a refusal at the prompt deletes the files and answers the guard; nothing typed from here', async () => {
+    const shell = deps({ executePrompt: vi.fn(async () => ({ success: false, outcome: 'refusedShell' as const, process: 'bash' })) })
+    expect(await sendCapture(shell, REQUEST)).toEqual({ kind: 'guard', guard: { kind: 'shell', process: 'bash' } })
+    expect(shell.discardCaptureFiles).toHaveBeenCalledWith('browser-tab-1', 'a'.repeat(32))
+    expect(shell.closeSent).not.toHaveBeenCalled()
+    // A refusal that names no process still answers the shell guard.
+    const unnamed = deps({ executePrompt: vi.fn(async () => ({ success: false, outcome: 'refusedShell' as const })) })
+    expect(await sendCapture(unnamed, REQUEST)).toEqual({ kind: 'guard', guard: { kind: 'shell', process: null } })
+    const none = deps({ executePrompt: vi.fn(async () => ({ success: false, outcome: 'noTerminal' as const, process: null })) })
+    expect(await sendCapture(none, REQUEST)).toEqual({ kind: 'guard', guard: { kind: 'noTerminal', process: null } })
+    expect(none.discardCaptureFiles).toHaveBeenCalled()
+  })
+
+  it('pasted with Enter held back (QG L3): keeps the files the pasted text names and closes the pick as sent', async () => {
+    const d = deps({ executePrompt: vi.fn(async () => ({ success: false, outcome: 'pastedEnterFailed' as const, process: 'node' })) })
+    expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'pasted', contextPath: PATHS.context })
+    expect(d.discardCaptureFiles).not.toHaveBeenCalled()
+    expect(d.closeSent).toHaveBeenCalledWith('browser-tab-1', 'a'.repeat(32))
   })
 
   it('reports a write error or a refused write without sending', async () => {
@@ -74,6 +93,36 @@ describe('sendCapture', () => {
       expect(d.discardCaptureFiles).toHaveBeenCalledWith('browser-tab-1', 'a'.repeat(32))
       expect(d.closeSent).not.toHaveBeenCalled()
     }
+  })
+
+  it('adds the fenced "where to look" block when main answered where the element is (UAT)', async () => {
+    const where = {
+      url: 'https://app.test/orders',
+      title: 'Orders',
+      tag: 'button',
+      selectors: ['main > button.save'],
+      selectedText: null,
+      box: { x: 10, y: 20, width: 100, height: 30 },
+      viewport: { width: 800, height: 600 },
+      outlined: true,
+      source: 'src/Orders.tsx:42'
+    }
+    const d = deps({ writeCapture: vi.fn(async () => ({ paths: PATHS, where })) })
+    expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'sent', contextPath: PATHS.context })
+    const variables = vi.mocked(d.executePrompt).mock.calls[0][1]
+    expect(variables.contextRef).toBe(`@${PATHS.context}`)
+    const block = variables.browserWhere ?? ''
+    expect(block).toContain('Source file (reported by the page, confirmed by Erfana to exist in this project): src/Orders.tsx:42')
+    expect(block).toContain('Page URL: https://app.test/orders')
+    expect(block).toContain('Position: x 10, y 20, 100 × 30 CSS px in a 800 × 600 viewport – outlined in the screenshot')
+    expect(block).toMatch(/ERFANA-UNTRUSTED-[0-9a-f]{32}/)
+  })
+
+  it('still answers sent when closing the pick fails afterwards: the prompt is already in the terminal', async () => {
+    const d = deps({ closeSent: vi.fn(async () => Promise.reject(new Error('tab gone'))) })
+    expect(await sendCapture(d, REQUEST)).toEqual({ kind: 'sent', contextPath: PATHS.context })
+    expect(d.closeSent).toHaveBeenCalledWith('browser-tab-1', 'a'.repeat(32))
+    expect(d.discardCaptureFiles).not.toHaveBeenCalled()
   })
 
   it('names each action\'s template', () => {

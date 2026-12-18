@@ -71,6 +71,26 @@ describe('newTabInput', () => {
     expect(focusPage).toHaveBeenCalledTimes(1)
   })
 
+  it('#530 the page press and the open-menu check ask this tab\'s window\'s menu layer, and answer "no menu" once the window is gone', () => {
+    expect((deps() as { layerMenuPress?: unknown; layerMenuOpen?: unknown }).layerMenuOpen).toBeUndefined()
+    const layer = { pagePress: vi.fn(() => true), isMenuOpen: vi.fn(() => true), menuKeySource: () => null }
+    const menuLayer = vi.fn((of: TabHost) => (of === host ? layer : null))
+    newTabInput(
+      { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage } as never,
+      host,
+      { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => macAppKeys, menuLayer },
+      vi.fn()
+    )
+    const wired = captured.deps as { layerMenuPress: () => boolean; layerMenuOpen: () => boolean }
+    expect([wired.layerMenuPress(), wired.layerMenuOpen()]).toEqual([true, true])
+    expect(menuLayer).toHaveBeenCalledWith(host)
+    // A closed window's webContents throws when read: neither asks the layer then.
+    destroyed = true
+    menuLayer.mockClear()
+    expect([wired.layerMenuPress(), wired.layerMenuOpen()]).toEqual([false, false])
+    expect(menuLayer).not.toHaveBeenCalled()
+  })
+
   it('sends forwarded keys, page focus and pick events to the host window', () => {
     const { events, tabId, platform, macAppKeys: keys } = deps() as {
       events: { forwardedKey(a: string): void; pageFocus(f: boolean): void; pick(e: unknown): void }

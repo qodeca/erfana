@@ -15,6 +15,7 @@
  * drawn.
  */
 
+import { windowViewStack } from '../windowViews/WindowViewStack'
 import type { PreviewBounds, PreviewEmitters } from '../../../shared/ipc/preview-types'
 import type { IPreviewStillFrameCache, PreviewCaptureContents } from './PreviewStillFrameCache'
 import type { PreviewViewHandle } from './PreviewSessionFactory'
@@ -181,7 +182,8 @@ export function createPreviewLiveVisibility(
   /** Draw the view, topmost, and tell the renderer. */
   function show(): void {
     // Re-adding an already-present child reorders it topmost (design §5(d)).
-    deps.window.contentView.addChildView(deps.view)
+    // Through the window's view stack: the menu layer is re-added after it (#530 QG A5).
+    windowViewStack(deps.window).add(deps.view, 'page')
     deps.view.setVisible(true)
     deps.emit.visibilityApplied(deps.panelId, true)
   }

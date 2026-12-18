@@ -19,6 +19,11 @@ describe('024-AC-004 (renderer) the window a draft opens', () => {
     expect(newCommentRequest('preview-index', menuDraft(), 'whole')).not.toHaveProperty('words')
   })
 
+  it('#530 the pick\'s kind and name go to the context box, as in the prompt dialog', () => {
+    expect(newCommentRequest('preview-index', menuDraft({ label: 'Button “Dark mode”' }), 'whole')?.label).toBe('Button “Dark mode”')
+    expect(newCommentRequest('preview-index', menuDraft(), 'whole')).not.toHaveProperty('label')
+  })
+
   it('no draft from main: no window', () => {
     expect(newCommentRequest('preview-index', menuDraft({ draftToken: undefined }), 'whole')).toBeNull()
     expect(newCommentRequest('preview-index', menuDraft({ target: undefined }), 'words')).toBeNull()

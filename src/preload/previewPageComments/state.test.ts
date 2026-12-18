@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MAX_ICONS, OPEN_SECTIONS_MAX, SECTIONS_SCANNED_MAX } from './constants'
+import { LABEL_SHORTENINGS_MAX, LABEL_SHORTENING_MAX_CHARS, MAX_ICONS, OPEN_SECTIONS_MAX, SECTIONS_SCANNED_MAX } from './constants'
 import { DEFAULT_THEME, IDLE_STATE, parseCommentState, pxOf, type OverlayTheme } from './state'
 import { token } from './__test-helpers__/harness'
 
@@ -45,7 +45,9 @@ describe('DEFAULT_THEME', () => {
     muted: '--color-text-primary',
     warning: '--color-warning',
     font: '--font-mono',
+    sans: '--font-sans',
     size: '--text-sm',
+    labelSize: '--text-base',
     ring: '--border-width-thick',
     pinTarget: '--btn-height-sm',
     hairline: '--border-width',
@@ -244,5 +246,36 @@ describe('commentState zoom (#507 D3)', () => {
     expect(theme).toMatchObject({ select: '#123456', selectFill: 'rgba(1, 2, 3, 0.5)' })
     const bad = parseCommentState({ mode: true, theme: { ...DEFAULT_THEME, select: 'var(--x)', selectFill: 'url(x)' } })?.theme
     expect(bad).toMatchObject({ select: DEFAULT_THEME.select, selectFill: DEFAULT_THEME.selectFill })
+  })
+})
+
+describe('commentState labelShortenings (#530 QG F14, M7)', () => {
+  const forms = ['Select mode · click the preview to continue', 'Select · click the preview to continue']
+  const parse = (labelShortenings: unknown, commentable = true) =>
+    parseCommentState({ mode: true, commentable, theme: DEFAULT_THEME, labelShortenings })?.labelShortenings
+
+  it('carries the window’s forms in a commentable frame and in any other', () => {
+    expect(parse(forms)).toEqual(forms)
+    expect(parse(forms, false)).toEqual(forms)
+  })
+
+  it('an empty list is kept (a dialog: no label); absent stays absent (the page’s own words)', () => {
+    expect(parse([])).toEqual([])
+    expect(parseCommentState({ mode: true, theme: DEFAULT_THEME })).not.toHaveProperty('labelShortenings')
+  })
+
+  it('drops a list over the bounds or with a bad form, whole', () => {
+    expect(parse(Array.from({ length: LABEL_SHORTENINGS_MAX }, () => 'x'))).toHaveLength(LABEL_SHORTENINGS_MAX)
+    for (const bad of [
+      Array.from({ length: LABEL_SHORTENINGS_MAX + 1 }, () => 'x'),
+      ['x'.repeat(LABEL_SHORTENING_MAX_CHARS + 1)],
+      [''],
+      ['ok', 3],
+      'Select mode',
+      null
+    ]) {
+      expect(parse(bad), JSON.stringify(bad)).toBeUndefined()
+    }
+    expect(parse(['x'.repeat(LABEL_SHORTENING_MAX_CHARS)])).toHaveLength(1)
   })
 })

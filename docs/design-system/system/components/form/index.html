@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="./form.css">
 <style>
   /* Card-private layout only. Every control, hint, error and counter is drawn by
-     form.css, the file this card proposes for src/. .is-hover / .is-focus are the
+     form.css, adopted into src/ (#530) and synced here. .is-hover / .is-focus are the
      documentation-only state hooks from ds.css: every state rule in form.css names
      the real pseudo-class AND the hook, so a static frame and the live control
      cannot disagree. */
@@ -34,7 +34,9 @@
 <p class="ds-lede" id="decision">
   One text field, one multi-line field, one select and one checkbox, all drawn by
   <a href="form.css"><code>form.css</code></a>. The boundary is <code>--color-border-input</code>, hover brightens
-  it, focus draws the one ring, and a field has exactly one name. An error is three things at once –
+  it, and a field has exactly one name. <strong>Text fields and the select draw no focus ring</strong>: a text field
+  shows focus by its caret, as the search bar and the menus do; only the checkbox draws the one ring
+  (<a href="../../foundations/focus.html#fields">Focus card</a>, owner decision 2026-12-17). An error is three things at once –
   <code>aria-invalid</code>, a red edge with an icon, and a message the field names with
   <code>aria-describedby</code> – and on submit, focus goes to the first field that failed. A read-only field
   looks like a resting one, still takes focus and still lets its text be selected.
@@ -65,8 +67,8 @@
   different heights, and two entirely different checkboxes shipping in the same window. Two of the five
   dropdowns have no disabled style, so they still light up on hover when they cannot be used.
   <br><br>
-  <strong>The classes.</strong> <a href="form.css"><code>form.css</code></a> is proposed component CSS, not yet in
-  <code>src/</code>. It offers <code>.erf-field</code> with <code>__label</code>, <code>__error</code>,
+  <strong>The classes.</strong> <a href="form.css"><code>form.css</code></a> is adopted component CSS (#530): it lives in
+  <code>src/renderer/src/styles/form.css</code> and is synced here. It offers <code>.erf-field</code> with <code>__label</code>, <code>__error</code>,
   <code>__hint</code>, <code>__foot</code> and <code>__counter</code> (<code>--near</code>, <code>--over</code>);
   the controls <code>.erf-input</code>, <code>.erf-textarea</code> (<code>--reply</code>), <code>.erf-select</code>
   inside <code>.erf-select-wrap</code>, and <code>.erf-checkbox</code>; and the checkbox row <code>.erf-check</code>
@@ -99,7 +101,7 @@
     <textarea class="erf-textarea" id="f-note" rows="4" dir="auto" placeholder="Add a comment" aria-describedby="f-note-hint f-note-count"></textarea>
     <div class="erf-field__foot">
       <p class="erf-field__hint" id="f-note-hint">Saves intoindex.html.</p>
-      <span class="erf-field__counter" id="f-note-count">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span>
+      <span class="erf-field__counter" id="f-note-count">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span>
     </div>
   </div>
 
@@ -158,13 +160,13 @@ count as you type. Its warning and error states are drawn below.</p>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-hover" type="text" placeholder="my-notes"></div>
     <figcaption><strong>Hover</strong> – the edge brightens to <code>--color-gray-500</code>, <span data-contrast="--color-gray-500 on --color-bg-tertiary" data-min="3" data-result="pass">4.15:1 · pass</span>. Never darker than resting.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-focus" type="text" value="my-notes"></div>
-    <figcaption><strong>Focus-visible</strong> – the one ring, offset <code>--space-1</code>.</figcaption></figure>
+    <figcaption><strong>Focus-visible</strong> – no ring; the edge keeps its resting colour, and the caret, which a still picture cannot show, marks focus.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><input class="erf-input is-hover" type="text" value="my notes/2" aria-invalid="true">
     <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Cannot contain a space.</span></p></div>
     <figcaption><strong>Invalid</strong> – red edge, icon and message. Drawn under the pointer: hover does not repaint it grey.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><input class="erf-input is-focus" type="text" value="my notes/2" aria-invalid="true">
     <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Cannot contain a space.</span></p></div>
-    <figcaption><strong>Invalid and focused</strong> – after submit: the ring outside, the red edge inside.</figcaption></figure>
+    <figcaption><strong>Invalid and focused</strong> – after submit: the red edge, the icon and the message stay; no ring is added.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><input class="erf-input is-hover" type="text" value="my-notes" disabled></div>
     <figcaption><strong>Disabled</strong> – <code>--opacity-disabled</code>. Drawn under the pointer: no hover.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true"><div class="erf-check fm-check"><input class="erf-checkbox" type="checkbox"><span class="erf-check__label">Unchecked</span></div>
@@ -180,20 +182,20 @@ count as you type. Its warning and error states are drawn below.</p>
 <h3 id="states-textarea">Multi-line field</h3>
 <div class="ds-frames fm-frames">
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea" rows="4" placeholder="Add a comment"></textarea>
-    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span></div></div>
+    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
     <figcaption><strong>Resting</strong> – four lines to start, the counter always shown in <code>--color-text-tertiary</code>.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea is-focus" rows="4">The header logo is cropped on narrow windows – it should scale down with the column.</textarea>
-    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">85 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span></div></div>
-    <figcaption><strong>Focus-visible</strong> – the same ring as a single-line field. The corner grip drags it taller, never wider.</figcaption></figure>
+    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">85 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
+    <figcaption><strong>Focus-visible</strong> – no ring, as on a single-line field; the caret marks focus. The corner grip drags it taller, never wider.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea" rows="4">The header logo is cropped on narrow windows – it should scale down with the column.</textarea>
-    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter erf-field__counter--near"><svg data-icon="triangle-alert" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>3712 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span></div></div>
-    <figcaption><strong>Near the limit</strong> – from <span data-claim="comment-warn-chars" title="COMMENT_WARN_CHARS in commentFormat.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph <em>and</em> <code>--color-warning</code>, <span data-contrast="--color-warning on --color-bg-tertiary" data-min="4.5" data-result="pass">6.63:1 · pass</span>. Not an error yet: the field can still be saved.</figcaption></figure>
+    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter erf-field__counter--near"><svg data-icon="triangle-alert" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>3712 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
+    <figcaption><strong>Near the limit</strong> – from <span data-claim="comment-warn-chars" title="TEXT_INPUT_LIMITS.WARNING_THRESHOLD in shared/constants.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph <em>and</em> <code>--color-warning</code>, <span data-contrast="--color-warning on --color-bg-tertiary" data-min="4.5" data-result="pass">6.63:1 · pass</span>. Not an error yet: the field can still be saved.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea" rows="4" aria-invalid="true">The header logo is cropped on narrow windows – it should scale down with the column.</textarea>
-    <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Comments can be up to <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span> characters. This one is 4013.</span></p>
-    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter erf-field__counter--over"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>4013 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span></div></div>
-    <figcaption><strong>Over the limit</strong> – past <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span> the counter takes an error glyph and <code>--color-error</code>, <span data-contrast="--color-error on --color-bg-tertiary" data-min="4.5" data-result="pass">6.23:1 · pass</span>, and the field gets the full error contract: red edge, icon, message.</figcaption></figure>
+    <p class="erf-field__error"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Comments can be up to <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span> characters. This one is 4013.</span></p>
+    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter erf-field__counter--over"><svg data-icon="circle-x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>4013 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
+    <figcaption><strong>Over the limit</strong> – past <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span> the counter takes an error glyph and <code>--color-error</code>, <span data-contrast="--color-error on --color-bg-tertiary" data-min="4.5" data-result="pass">6.23:1 · pass</span>, and the field gets the full error contract: red edge, icon, message.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea erf-textarea--reply" rows="2" placeholder="Reply"></textarea>
-    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">0 / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span></span></div></div>
+    <div class="erf-field__foot"><p class="erf-field__hint">Saves intoindex.html.</p><span class="erf-field__counter">0 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
     <figcaption><strong>Reply</strong> – <code>.erf-textarea--reply</code>: two lines to start, inside a thread. Every other rule is the same.</figcaption></figure>
 </div>
 
@@ -204,14 +206,14 @@ count as you type. Its warning and error states are drawn below.</p>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea erf-textarea--reply is-hover" rows="2" readonly>The header logo is cropped on narrow windows – it should scale down with the column.</textarea></div>
     <figcaption><strong>Read-only, hover</strong> – drawn under the pointer, and nothing changes: an edge that brightens promises an edit that will not happen.</figcaption></figure>
   <figure class="ds-frame"><div inert aria-hidden="true" class="erf-field"><textarea class="erf-textarea erf-textarea--reply is-focus" rows="2" readonly>The header logo is cropped on narrow windows – it should scale down with the column.</textarea></div>
-    <figcaption><strong>Read-only, focused</strong> – it stays in the Tab order and draws the ring, so its text can be reached, selected and copied.</figcaption></figure>
+    <figcaption><strong>Read-only, focused</strong> – it stays in the Tab order, with no ring, so its text can be reached, selected and copied.</figcaption></figure>
 </div>
 
 <h2 id="errors">The error contract</h2>
 
 <div class="ds-note">
   <strong>The contract exists in one place and is missing in the rest.</strong> <code>aria-invalid</code>
-  appears in <span data-claim="aria-invalid-uses" title="places the renderer marks a field invalid to assistive tech">5</span> places in the renderer – the comment form fields in
+  appears in <span data-claim="aria-invalid-uses" title="places the renderer marks a field invalid to assistive tech">4</span> places in the renderer – the comment form fields in
   <code>CommentParts.tsx</code>, which also name their message with <code>aria-describedby</code>. That is the
   contract below, and it is the model to copy. The rename and new-file field in <code>FileSystemDialog.tsx</code>
   does none of it: its <code>&lt;label&gt;</code> is linked to nothing, it never sets <code>aria-invalid</code>,
@@ -261,7 +263,7 @@ count as you type. Its warning and error states are drawn below.</p>
 </div>
 
 <h2 id="textarea">The multi-line field</h2>
-<p class="ds-muted">Used where the text is prose – a comment, a reply, an edit. It keeps this card's border, ring and
+<p class="ds-muted">Used where the text is prose – a comment, a reply, an edit. It keeps this card's border, focus look and
 error contract unchanged and adds four things. The shipping copy is <code>CommentField</code> in
 <code>CommentParts.tsx</code>.</p>
 <table>
@@ -270,9 +272,9 @@ error contract unchanged and adds four things. The shipping copy is <code>Commen
     <tr><td>Four lines to start: <code>rows="4"</code> and the matching <code>min-block-size</code></td><td>Enough to show a paragraph is welcome; one line says “keep it short”.</td></tr>
     <tr><td>It grows by dragging, vertically only: <code>resize: vertical</code></td><td>A sideways drag breaks the panel's layout; a taller field breaks nothing.</td></tr>
     <tr><td>The reply variant, <code>.erf-textarea--reply</code>, starts at two lines</td><td>It sits inside a thread, under messages that matter more than the empty box.</td></tr>
-    <tr><td>A counter beside the hint, always shown: “count / <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span>”</td><td>The limit is visible before it is reached, not announced after.</td></tr>
-    <tr><td>From <span data-claim="comment-warn-chars" title="COMMENT_WARN_CHARS in commentFormat.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph and <code>--color-warning</code></td><td>Warns while there is still room to cut. The field is not invalid and can be saved.</td></tr>
-    <tr><td>Past <span data-claim="comment-max-chars" title="COMMENT_MAX_CHARS in commentFormat.ts – characters one comment or reply may hold">4000</span> the counter takes an error glyph and <code>--color-error</code>, and the field takes <code>aria-invalid</code>, a red edge and a message that names the limit and the count</td><td>Over the limit is an error like any other, so it gets the whole error contract above.</td></tr>
+    <tr><td>A counter beside the hint, always shown: “count / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span>”</td><td>The limit is visible before it is reached, not announced after.</td></tr>
+    <tr><td>From <span data-claim="comment-warn-chars" title="TEXT_INPUT_LIMITS.WARNING_THRESHOLD in shared/constants.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph and <code>--color-warning</code></td><td>Warns while there is still room to cut. The field is not invalid and can be saved.</td></tr>
+    <tr><td>Past <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span> the counter takes an error glyph and <code>--color-error</code>, and the field takes <code>aria-invalid</code>, a red edge and a message that names the limit and the count</td><td>Over the limit is an error like any other, so it gets the whole error contract above.</td></tr>
     <tr><td><strong>Never colour alone</strong>: each counter state changes the glyph as well as the colour</td><td>SC 1.4.1. A reader who cannot tell amber from grey still sees the triangle.</td></tr>
     <tr><td>The counter is in the field's <code>aria-describedby</code>, after the error and the hint – and is not a live region</td><td>It is read when the field is focused; announcing every keystroke's count would drown the typing.</td></tr>
     <tr><td><kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd> saves the focused field; a plain <kbd>Enter</kbd> is a new line</td><td>Enter belongs to the text in a multi-line field. Either modifier works on every platform; the label names the platform's own, written as the <a href="../../foundations/writing.html#shortcuts">Writing card</a> says.</td></tr>
@@ -291,7 +293,7 @@ not disabled: a disabled field leaves the Tab order and dims, and its text can n
     <tr><td>The native <code>readonly</code> attribute, not <code>disabled</code> and not <code>aria-readonly</code> beside it</td><td>The attribute is what a screen reader announces as “read only”; a second ARIA copy adds nothing and can disagree.</td></tr>
     <tr><td>Keeps the <code>--color-border-input</code> edge and the resting text colour; no opacity</td><td>Its text is content to read, not a control that is off.</td></tr>
     <tr><td>Text stays selectable (<code>user-select: text</code>) with a text cursor</td><td>Copying out of a field that cannot be edited is the reason it is read-only and not disabled.</td></tr>
-    <tr><td>Takes focus and draws the ring</td><td>A keyboard reader has to reach the text to select it.</td></tr>
+    <tr><td>Takes focus, with no ring, like every field</td><td>A keyboard reader has to reach the text to select it.</td></tr>
     <tr><td>No hover brighten</td><td>A brightening edge says “you can edit this”.</td></tr>
     <tr><td>The reason is said nearby, in words – for the reply box, the Reply button reads “Saving…”</td><td>Without it, typing that does nothing looks like a broken field.</td></tr>
   </tbody>
@@ -316,7 +318,7 @@ different size depending on which dialog you opened.</p>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
-    <tr><td><kbd>Tab</kbd></td><td>Next control; a disabled one is skipped</td><td>That control, with the ring</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>Next control; a disabled one is skipped</td><td>That control – a checkbox with the ring, a field with its caret</td></tr>
     <tr><td><kbd>Space</kbd> on a checkbox</td><td>Toggles it</td><td>The checkbox</td></tr>
     <tr><td><kbd>Enter</kbd> in a single-line field</td><td>Submits the form; if a field fails, nothing is saved</td><td>The first invalid field, or wherever the action sends it</td></tr>
     <tr><td><kbd>Enter</kbd> in a multi-line field</td><td>A new line</td><td>The field</td></tr>
@@ -338,15 +340,6 @@ follows the card or says why at the site.</p>
 <table>
   <thead><tr><th>File</th><th>Departure</th><th>Why it is still there</th></tr></thead>
   <tbody>
-    <tr><td><code>CommentWindow.css</code></td><td>The comment window ships its own copy of these rules under
-    <code>erf-comment-field</code>, <code>erf-comment-textarea</code>, <code>erf-comment-input</code>,
-    <code>erf-comment-counter</code> and <code>erf-comment-error</code>, not <code>form.css</code>. The values match
-    the card except the two rows below.</td><td><code>form.css</code> is proposed, not adopted. Adopting it moves
-    the file into <code>src/</code> and replaces the copy.</td></tr>
-    <tr><td><code>CommentWindow.css:300</code></td><td>Hover steps the edge to <code>--color-border-subtle</code>,
-    which is darker than <code>--color-border-input</code> – the fading edge this card fixed – and the rule has no
-    <code>:not([readonly])</code>, so a read-only field answers the pointer too.</td><td>Defect, no marker.
-    Fixed by adopting <code>form.css</code>.</td></tr>
     <tr><td><code>commentCopy.ts:55</code></td><td><code>saveShortcutLabel</code> types “Cmd+Enter” on macOS, so the
     Save and Reply tooltips read “Save (Cmd+Enter)”, where the Writing card writes <kbd>⌘Enter</kbd>.</td>
     <td>Defect, already listed on the <a href="../../foundations/writing.html">Writing card</a>.</td></tr>
@@ -365,6 +358,11 @@ follows the card or says why at the site.</p>
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-17 – the owner decided that text fields and the select draw no focus ring, to match the menus and keep one
+  look across the app (<a href="https://github.com/qodeca/erfana/issues/530">#530</a> UAT U3; polish D1). The checkbox
+  keeps the ring. <code>reviewed</code> is left as it was.
 </p>
 </section>
 </body>

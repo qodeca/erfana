@@ -10,7 +10,7 @@
  *
  * @see docs/design-system/system/components/permission-band/index.html - status="decided"
  */
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -118,7 +118,7 @@ describe('PreviewChromeBand', () => {
 
     const find = screen.getByTestId('preview-band-find')
     expect(find).toHaveAccessibleName('Find')
-    expect(find).toHaveAttribute('title', 'Find (⌘F)')
+    expect(find).toHaveAttribute('data-tip', 'Find (⌘F)')
 
     await user.click(find)
     expect(onFind).toHaveBeenCalledTimes(1)
@@ -129,8 +129,8 @@ describe('PreviewChromeBand', () => {
     renderBand({ onFind: vi.fn() })
 
     const find = screen.getByTestId('preview-band-find')
-    expect(find).toHaveAttribute('title', 'Find (Ctrl+F)')
-    expect(find.getAttribute('title')).not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
+    expect(find).toHaveAttribute('data-tip', 'Find (Ctrl+F)')
+    expect(find.getAttribute('data-tip')).not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
   })
 
   it('mounts the live region EMPTY', () => {
@@ -613,5 +613,77 @@ describe('PreviewChromeBand — what an unencrypted origin has to say', () => {
 
     expect(screen.getByText('IPv6 cannot be allowed')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Allow http/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('PreviewChromeBand – the app tooltip on its tools (#530, audit A12)', () => {
+  function withPortal(run: (portalRoot: HTMLElement) => void): void {
+    const portalRoot = document.createElement('div')
+    portalRoot.id = 'portal-root'
+    document.body.appendChild(portalRoot)
+    try {
+      run(portalRoot)
+    } finally {
+      portalRoot.remove()
+    }
+  }
+
+  it('no tool in the bar carries a native title', () => {
+    renderBand({ onFind: vi.fn(), onExportPdf: vi.fn(), onOpenInBrowser: vi.fn(), onOpenInBrowserTab: vi.fn(), previewFileName: 'a.html' })
+    for (const tool of within(screen.getByRole('toolbar', { name: 'Preview' })).getAllByRole('button')) {
+      expect(tool).not.toHaveAttribute('title')
+    }
+  })
+
+  it('shows a tool’s tooltip on keyboard focus, drawn in #portal-root', () => {
+    mockIsMacOS.mockReturnValue(true)
+    withPortal((portalRoot) => {
+      renderBand({ onFind: vi.fn() })
+      act(() => screen.getByTestId('preview-band-find').focus())
+      const tip = screen.getByRole('tooltip')
+      expect(tip).toHaveTextContent('Find ⌘F')
+      expect(portalRoot).toContainElement(tip)
+    })
+  })
+
+  it('covers tools passed through the leading slot', () => {
+    withPortal(() => {
+      renderBand({ leadingTools: <button type="button" aria-label="Slot tool" data-tip="From the slot" /> })
+      act(() => screen.getByRole('button', { name: 'Slot tool' }).focus())
+      expect(screen.getByRole('tooltip')).toHaveTextContent('From the slot')
+    })
+  })
+
+  it('in Select mode one Esc hides a focus tooltip and still reaches the panel', () => {
+    withPortal(() => {
+      const routed = vi.fn()
+      render(
+        <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && routed()}>
+          <PreviewChromeBand blockedHosts={[]} allowedHosts={[]} onApprove={vi.fn(async () => ok)} onFind={vi.fn()} tooltipEscRoutes />
+        </div>
+      )
+      const find = screen.getByTestId('preview-band-find')
+      act(() => find.focus())
+      expect(screen.getByRole('tooltip')).toBeInTheDocument()
+      fireEvent.keyDown(find, { key: 'Escape' })
+      expect(screen.queryByRole('tooltip')).toBeNull()
+      expect(routed).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('outside Select mode the first Esc is the tooltip’s alone', () => {
+    withPortal(() => {
+      const routed = vi.fn()
+      render(
+        <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && routed()}>
+          <PreviewChromeBand blockedHosts={[]} allowedHosts={[]} onApprove={vi.fn(async () => ok)} onFind={vi.fn()} />
+        </div>
+      )
+      const find = screen.getByTestId('preview-band-find')
+      act(() => find.focus())
+      fireEvent.keyDown(find, { key: 'Escape' })
+      expect(screen.queryByRole('tooltip')).toBeNull()
+      expect(routed).not.toHaveBeenCalled()
+    })
   })
 })

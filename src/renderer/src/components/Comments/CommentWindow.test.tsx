@@ -17,6 +17,7 @@ import {
   INITIAL_PANEL_COMMENT_STATE
 } from '../../stores/usePreviewCommentStore'
 import { useOverlayOccluderStore } from '../../stores/useOverlayOccluderStore'
+import { subscribeGlobalToasts, type GlobalToastPayload } from '../Toast/toastService'
 import type { CommentDirtyGuard } from '../../hooks/useCommentDirtyGuard'
 
 const guard = vi.hoisted(() => ({
@@ -49,7 +50,6 @@ const IDENTITY: CommentIdentitySettings = {
   authorEmail: 'ada@example.com',
   identityNoticeSeen: true
 }
-const AREA = { left: 0, top: 0, width: 1000, height: 700 }
 
 function setup(patch: Partial<CommentWindowProps> = {}, wrapper?: typeof StrictMode) {
   const props: CommentWindowProps = {
@@ -57,7 +57,6 @@ function setup(patch: Partial<CommentWindowProps> = {}, wrapper?: typeof StrictM
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: IDENTITY,
     notVisible: [],
-    getArea: () => AREA,
     now: () => new Date(2026, 9, 26, 12, 0),
     locale: 'en-GB',
     onClose: vi.fn(),
@@ -75,6 +74,13 @@ function setup(patch: Partial<CommentWindowProps> = {}, wrapper?: typeof StrictM
 }
 
 const field = () => screen.getByTestId('comment-new-field') as HTMLTextAreaElement
+
+/** The toasts shown from now on, until `stop()`. */
+function toastsSeen(): { readonly list: GlobalToastPayload[]; readonly stop: () => void } {
+  const list: GlobalToastPayload[] = []
+  const stop = subscribeGlobalToasts(toast => list.push(toast))
+  return { list, stop }
+}
 // The window's own first focus lands on a 10-20 ms timer; act only after it.
 const nameFocused = () =>
   waitFor(() => expect(screen.getByTestId('comment-identity-name')).toHaveFocus())
@@ -102,14 +108,52 @@ describe('CommentWindow – new comment', () => {
     resetCommentPendingWrites()
   })
 
+  const pictureSrc = (): string | null => document.querySelector('.erf-context-box__image')?.getAttribute('src') ?? null
+
+  it('shows the Select menu\'s thumbnail in the context box when there is no picture of its own (HTML preview)', () => {
+    setup({ request: newRequest({ thumbnail: 'data:image/png;base64,AAAA' }) })
+    expect(pictureSrc()).toBe('data:image/png;base64,AAAA')
+  })
+
+  it('draws a copy of the rendered target when the preview draws one, and nothing when it does not', () => {
+    const block = document.createElement('p')
+    block.textContent = 'The garden opens at nine.'
+    const asked: Array<string | null> = []
+    const { unmount } = setup({ page: { target: key => (asked.push(key), block) } })
+    expect(asked).toContain(null)
+    expect(document.querySelector('.erf-context-box__picture')).not.toBeNull()
+    expect(pictureSrc()).toBeNull()
+    unmount()
+    setup({ page: { target: () => null } })
+    expect(document.querySelector('.erf-context-box__picture')).toBeNull()
+  })
+
+  it('prefers the host\'s own picture (the browser\'s crop) over the thumbnail', () => {
+    setup({ request: newRequest({ thumbnail: 'data:image/png;base64,AAAA' }), picture: { kind: 'image', src: 'data:image/png;base64,BBBB' } })
+    expect(pictureSrc()).toBe('data:image/png;base64,BBBB')
+  })
+
   describe('R-013 dialog role, focus and context line', () => {
-    it('is a labelled dialog with the element and file on its context line', () => {
+    it('is the one dialog: titled with the action only, the element and file in its context box', () => {
       setup()
-      // A-02, owner decision 2026-11-01: the plain kind word (was "New comment").
-      const dialog = screen.getByRole('dialog', { name: 'New comment on section' })
+      // #530 slice 7 (#dialog-new-comment): the title is the action, the target is named once – in the context box.
+      const dialog = screen.getByRole('dialog', { name: 'Add comment' })
       expect(dialog).toHaveAttribute('aria-modal', 'true')
-      expect(within(dialog).getByText('index.html, line 12')).toBeVisible()
+      const box = within(dialog).getByTestId('dialog-context-box')
+      // A-02, owner decision 2026-11-01: the plain kind word – the element's own kind since #530 (a button).
+      expect(box).toHaveTextContent(/^Button/)
+      expect(within(box).getByText('index.html, line 12')).toBeVisible()
       expect(screen.getByTestId('comment-window')).toHaveAttribute('data-view', 'new')
+    })
+
+    it('has the comment field\'s words: "Your comment", "Saves into {file}.", the counter, and the footer hint, Cancel, Comment', () => {
+      setup()
+      expect(screen.getByLabelText('Your comment')).toBe(field())
+      expect(screen.getByText('Saves into index.html.')).toBeVisible()
+      expect(screen.getByText('0 / 4,000')).toBeVisible()
+      const foot = screen.getByTestId('comment-window').querySelector('.erf-comment-window__foot') as HTMLElement
+      expect(within(foot).getByText(/Enter to comment · Esc to close$/)).toBeVisible()
+      expect(within(foot).getAllByRole('button').map(button => button.textContent)).toEqual(['Cancel', 'Comment'])
     })
 
     it('puts focus in the comment field', async () => {
@@ -124,19 +168,14 @@ describe('CommentWindow – new comment', () => {
       expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
     })
 
-    it('tags the overlay so it paints nothing', () => {
+    it('is centred over the scrim at the prompt dialog\'s width, never anchored beside the element (#530 A8)', () => {
       setup()
-      expect(document.querySelector('.dialog-overlay')).toHaveClass('erf-comment-layer')
-    })
-
-    it('anchors itself once placed', () => {
-      setup()
-      expect(screen.getByTestId('comment-window').style.visibility).not.toBe('hidden')
-    })
-
-    it('stays hidden until the page area can be measured', () => {
-      setup({ getArea: () => null })
-      expect(screen.getByTestId('comment-window').style.visibility).toBe('hidden')
+      const overlay = document.querySelector('.dialog-overlay')
+      expect(overlay).not.toHaveClass('erf-comment-layer')
+      expect(overlay?.querySelector('.dialog-container')).toHaveClass('dialog-prompt')
+      const win = screen.getByTestId('comment-window')
+      expect(win.getAttribute('style')).toBeNull()
+      expect(win).not.toHaveAttribute('data-placement')
     })
 
     it('notes a script-built element and a frame file', () => {
@@ -257,17 +296,23 @@ describe('CommentWindow – new comment', () => {
       await act(async () => answer({ ok: true, threadKey: 't1' }))
     })
 
-    it('counts characters, warns near the limit and refuses over it', async () => {
+    it('counts characters, warns near the limit and stops typing at it (#530 A20)', async () => {
       const user = userEvent.setup()
       setup()
       await user.click(field())
       await user.paste('a'.repeat(3_600))
-      expect(screen.getByText('3600 / 4000')).toHaveClass('erf-comment-counter--near')
+      expect(screen.getByText('3,600 / 4,000')).toHaveClass('erf-field__counter--near')
       await user.paste('a'.repeat(401))
-      expect(screen.getByText('4001 / 4000')).toHaveClass('erf-comment-counter--over')
-      expect(
-        screen.getByText('Comments can be up to 4,000 characters. This one is 4,001.')
-      ).toBeVisible()
+      expect(field().value).toHaveLength(4_000)
+      expect(screen.getByText('4,000 / 4,000')).toHaveClass('erf-field__counter--over')
+    })
+
+    it('refuses a draft longer than the limit, with the field error, and Save says why', () => {
+      // A draft kept from before the one limit: typing stops at 4,000, a restored text may still be longer.
+      commentDrafts.set(draftKeyOf(newRequest()), 'a'.repeat(4_001))
+      setup()
+      expect(screen.getByText('Comments can be up to 4,000 characters. This one is 4,001.')).toBeVisible()
+      expect(field()).toHaveAttribute('aria-invalid', 'true')
       expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
     })
 
@@ -482,20 +527,35 @@ describe('CommentWindow – new comment', () => {
       expect(guard.current.goToTab).toHaveBeenCalled()
     })
 
-    it('clears once the tab is saved, and says so out loud', async () => {
+    it('T7 clears once the tab is saved, and says so in a toast – no line inside the dialog (#530 A26)', () => {
+      const toasts = toastsSeen()
       guard.current = { ...guard.current, state: 'clean', justSaved: true, cleared: 'saved' }
       setup()
       expect(screen.queryByTestId('comment-unsaved-banner')).toBeNull()
-      expect(screen.getByTestId('comment-unsaved-cleared')).toHaveTextContent(COPY.unsavedCleared)
-      await waitFor(() =>
-        expect(screen.getByTestId('comment-window-alert')).toHaveTextContent(COPY.unsavedCleared)
-      )
+      expect(screen.getByTestId('comment-window')).not.toHaveTextContent('You can add your comment now')
+      expect(toasts.list).toEqual([{ type: 'info', title: 'Saved', message: 'You can add your comment now.' }])
+      toasts.stop()
     })
 
-    it('L11 a tab made clean without our save gets the neutral line, not "Saved."', () => {
+    it('T8 L11 a tab made clean without our save gets the neutral toast, not "Saved"', () => {
+      const toasts = toastsSeen()
       guard.current = { ...guard.current, state: 'clean', justSaved: true, cleared: 'clean' }
       setup()
-      expect(screen.getByTestId('comment-unsaved-cleared')).toHaveTextContent(COPY.unsavedGone)
+      expect(toasts.list).toEqual([
+        { type: 'info', title: 'No unsaved changes', message: 'The other tab has no unsaved changes now. You can add your comment.' }
+      ])
+      toasts.stop()
+    })
+
+    it('T7 no toast while the tab is still unsaved, and none with nothing cleared', () => {
+      const toasts = toastsSeen()
+      guard.current = { ...guard.current, state: 'dirty', cleared: 'saved' }
+      setup()
+      cleanup()
+      guard.current = { ...guard.current, state: 'clean', cleared: null }
+      setup()
+      expect(toasts.list).toEqual([])
+      toasts.stop()
     })
 
     it('R-024 a tab in conflict offers Go to tab only, and is worded for it (L11)', () => {

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * Select mode's click-selects, bubble-opens interaction (owner decisions
+ * 2026-12-16): the real mouse router, the real routing reducer, the pick's
+ * real selection and a real outline band over a fake surface.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+
+import { ACTION_BUBBLE_SIZE_PX } from '../../../../shared/comments/overlayCore/actionBubble'
+import { settle, type PickHarness } from './__test-helpers__/pickHarness'
+import { BUTTON_BUBBLE as BUBBLE, click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+import { BUBBLE_INK } from './pickOutlineColours'
+
+const ON_BUBBLE = { x: 130, y: 60 }
+
+const kinds = (h: PickHarness): string[] => h.events.map((e) => e.kind)
+
+describe('BrowserTabPick – a click selects, the bubble opens the menu (owner decisions 2026-12-16)', () => {
+  let r: Rig
+  beforeEach(async () => {
+    r = rig()
+    await selectModeOn(r.h)
+  })
+
+  it('a left click selects the element: its line and the bubble are drawn, and no capture is taken', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(kinds(r.h)).not.toContain('capturing')
+    expect(r.h.contents.captures).toBe(0)
+    expect(r.h.state().surface).toBe('none')
+    expect(r.h.pick.selected.target?.node).toBeDefined()
+    expect(r.band.bubble).toEqual(BUBBLE)
+    const last = r.draws.at(-1) ?? []
+    // The bubble's body, then its three ink dots, on top of everything else.
+    expect(last.slice(-4).map((strip) => strip.colour)).toEqual([expect.any(String), BUBBLE_INK, BUBBLE_INK, BUBBLE_INK])
+    expect(last.at(-4)?.rect).toEqual(BUBBLE)
+    // A click never reaches the page.
+    expect(r.prevented).toEqual(['mouseDown:left', 'mouseUp:left'])
+  })
+
+  it('a right click does nothing at all: no selection, no capture, and the page never sees it', async () => {
+    await click(r.h, ON_BUTTON, 'right')
+    r.h.contents.mouse('contextMenu', ON_BUTTON.x, ON_BUTTON.y, 'right')
+    await settle()
+    expect(r.h.pick.selected.target).toBeNull()
+    expect(r.band.bubble).toBeNull()
+    expect(kinds(r.h)).not.toContain('capturing')
+    expect(r.prevented).toEqual(['mouseDown:right', 'mouseUp:right', 'contextMenu:right'])
+  })
+
+  it('a click on the bubble opens the Select menu for the selected element, anchored below the bubble', async () => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error(`no capture: ${JSON.stringify(kinds(r.h))}`)
+    expect(captured.summary.name).toMatch(/^button#save/)
+    expect(captured.pickPoint).toEqual({ x: BUBBLE.x, y: BUBBLE.y + BUBBLE.height + 2 })
+    expect(r.h.state().surface).toBe('menu')
+    // The line and the bubble stay drawn under the open menu.
+    expect(r.band.bubble).toEqual(BUBBLE)
+  })
+
+  it('hover outlines other elements while one is selected; clicking the selected element changes nothing', async () => {
+    await click(r.h, ON_BUTTON)
+    const selected = r.h.pick.selected.target
+    r.h.contents.mouse('mouseMove', 35, 30)
+    await settle()
+    expect(r.h.pick.highlight.record?.label).toMatch(/^span#label /)
+    expect(r.h.pick.selected.target).toBe(selected)
+    expect(r.band.bubble).toEqual(BUBBLE)
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target).toBe(selected)
+    expect(kinds(r.h)).not.toContain('capturing')
+  })
+
+  // #530 cleanup: a click selects what is under the pointer – a child inside the selected element is another element.
+  it('a click on a child of the selected element selects the child; again, nothing changes; Up then moves the selection to the parent', async () => {
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+    r.h.contents.mouse('mouseMove', ON_LABEL.x, ON_LABEL.y)
+    await settle()
+    await click(r.h, ON_LABEL)
+    const child = r.h.pick.selected.target
+    expect(child?.node.backendNodeId).toBe(5)
+    await click(r.h, ON_LABEL)
+    expect(r.h.pick.selected.target).toBe(child)
+    expect(kinds(r.h)).not.toContain('capturing')
+    r.h.pick.refine('parent')
+    await settle()
+    expect(r.h.pick.highlight.record?.label).toMatch(/^button#save /)
+    expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+    expect(r.band.bubble).toEqual(BUBBLE)
+  })
+
+  it('over the bubble nothing is hit-tested, so the element under it never takes the outline', async () => {
+    await click(r.h, ON_BUTTON)
+    r.h.contents.mouse('mouseMove', 35, 30)
+    await settle()
+    const outlined = r.h.pick.highlight.record
+    r.h.contents.mouse('mouseMove', ON_BUBBLE.x, ON_BUBBLE.y)
+    await settle()
+    expect(r.h.pick.highlight.record).toBe(outlined)
+  })
+
+  it('Enter selects the outlined element; Enter again opens the menu; Esc closes nothing but the selection first', async () => {
+    r.h.contents.mouse('mouseMove', 35, 30)
+    await settle()
+    expect(r.h.pick.selected.keyConfirm(false)).toBe('select')
+    r.h.routing.dispatch({ type: 'enter', now: r.h.clock.now(), select: true })
+    await settle()
+    expect(kinds(r.h)).not.toContain('capturing')
+    expect(r.band.bubble).not.toBeNull()
+    expect(r.h.pick.selected.keyConfirm(false)).toBe('open')
+    expect(r.h.pick.selected.dismiss()).toBe(true)
+    expect(r.band.bubble).toBeNull()
+    expect(r.h.pick.selected.dismiss()).toBe(false)
+    expect(r.h.pick.isActive).toBe(true)
+  })
+
+  it('Shift+F10 or the Menu key opens the menu for the outlined element at once, which becomes the selected one', async () => {
+    r.h.contents.mouse('mouseMove', 35, 30)
+    await settle()
+    expect(r.h.pick.selected.keyConfirm(true)).toBe('open')
+    r.h.routing.dispatch({ type: 'openMenu', now: r.h.clock.now() })
+    await settle()
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error(`no capture: ${JSON.stringify(kinds(r.h))}`)
+    expect(captured.summary.name).toMatch(/^span#label/)
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(captured.pickPoint).toBeDefined()
+  })
+
+  it('selected words get the bubble after their last line; a click on it opens the menu about that text', async () => {
+    r.h.page.selection = { text: 'Save', rects: [{ x: 30, y: 25, w: 40, h: 20 }] }
+    await r.h.pick.selection.read()
+    // Right of the line's end, centred on it.
+    expect(r.band.bubble).toEqual({ x: 74, y: 23, width: ACTION_BUBBLE_SIZE_PX, height: ACTION_BUBBLE_SIZE_PX })
+    await click(r.h, { x: 80, y: 30 })
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error(`no capture: ${JSON.stringify(kinds(r.h))}`)
+    expect(captured.summary.selection).toBe('Save')
+  })
+
+  it('the selection goes with Select mode', async () => {
+    await click(r.h, ON_BUTTON)
+    r.h.routing.dispatch({ type: 'pickButton' })
+    await settle()
+    expect(r.h.pick.selected.target).toBeNull()
+    expect(r.band.bubble).toBeNull()
+  })
+})

@@ -60,6 +60,8 @@
                  border: var(--border-width-thick) solid var(--color-accent-primary);
                  background: color-mix(in srgb, var(--color-accent-primary) 24%, transparent); }
 
+/* The tag label at the outline: retired in the app (#530 – the mode tab names the target); kept for the
+   earlier design frames that still draw it. */
 .erf-hpc-label { position: absolute; pointer-events: none; padding: 0 var(--space-2); white-space: nowrap;
                  direction: ltr; unicode-bidi: isolate; background: var(--color-brand-black);
                  color: var(--color-brand-white); border: var(--border-width) solid var(--color-accent-primary); }
@@ -103,12 +105,16 @@
 /* A transparent shield over a frame that is not commentable inside (§19 R3-3). */
 .erf-hpc-shield { position: absolute; pointer-events: auto; background: transparent; cursor: default; }
 
-/* Select mode: a 2px frame inside the page edge, and the tab. */
+/* Select mode: a 2px frame inside the page edge, and the tab – the one label. */
+/* deviates: docs/designs/comments/html-comments/overlay.html — the violet-active frame and the tab in the UI font,
+   as in the other two tabs (Exceptions, "Select mode label and frame", #530) */
 .erf-hpc-frame { position: absolute; inset: 0; pointer-events: none;
-                 border: var(--border-width-thick) solid var(--color-accent-primary); }
+                 border: var(--border-width-thick) solid var(--color-brand-violet-active); }
 .erf-hpc-tab { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none;
-               padding: var(--space-1) var(--space-4); white-space: nowrap;
-               background: var(--color-accent-primary); color: var(--color-brand-black); }
+               max-width: calc(100% - 2 * var(--space-4)); overflow: hidden; text-overflow: ellipsis;
+               padding: var(--space-1) var(--space-4); white-space: nowrap; direction: ltr; unicode-bidi: isolate;
+               font-family: var(--font-sans); font-size: var(--text-base);
+               background: var(--color-brand-violet-active); color: var(--color-brand-black); }
 .erf-hpc-tab--bottom { top: auto; bottom: 0; }
 .erf-hpc-hidden { display: none; }
 

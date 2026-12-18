@@ -26,7 +26,9 @@ describe('Prompt Frontmatter Schema', () => {
         inputPlaceholder: 'Type here...',
         mutatesDocument: false,
         browserCapture: false,
-        htmlPreviewCapture: false
+        htmlPreviewCapture: false,
+        markdownPreviewCapture: false,
+        editorCapture: false
       }
 
       const result = validateFrontmatter(data)
@@ -64,6 +66,7 @@ describe('Prompt Frontmatter Schema', () => {
       expect(result.requiresInput).toBe(false)
       expect(result.mutatesDocument).toBe(false)
       expect(result.htmlPreviewCapture).toBe(false)
+      expect(result.markdownPreviewCapture).toBe(false)
     })
   })
 

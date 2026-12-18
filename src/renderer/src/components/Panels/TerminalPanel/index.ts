@@ -48,5 +48,5 @@ export {
 } from './hooks'
 
 // Components
-export { TerminalToolbar, TerminalStatusContent } from './components'
-export type { TerminalToolbarProps, TerminalStatusContentProps } from './components'
+export { TerminalStatusContent } from './components'
+export type { TerminalStatusContentProps } from './components'

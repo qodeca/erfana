@@ -92,6 +92,7 @@ const TERMINAL_METHODS: Record<keyof TerminalBridge, true> = {
   isAvailable: true,
   create: true,
   write: true,
+  sendPrompt: true,
   resize: true,
   kill: true,
   getInfo: true,
@@ -251,6 +252,7 @@ const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   pickSurface: true,
   still: true,
   writeCapture: true,
+  addComment: true,
   discardCaptureFiles: true,
   targetStatus: true,
   find: true,
@@ -266,7 +268,8 @@ const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   openExternal: true,
   onTabClosed: true,
   onNewTabCommand: true,
-  pageClipboard: true
+  pageClipboard: true,
+  selectLabel: true
 }
 const MARKDOWN_IMAGE_METHODS: Record<keyof MarkdownImageBridge, true> = { read: true }
 

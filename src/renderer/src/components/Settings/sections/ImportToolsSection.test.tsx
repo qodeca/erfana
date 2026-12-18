@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * ImportToolsSection (#250): PDF and images built in, LibreOffice found /
- * missing / unsafe, per-platform install hint, "Check again", and the
- * always-mounted live region.
+ * missing / unsafe, per-platform install hint, "Check again". The results of
+ * Copy and Check again are toasts T9–T14 (#530, A28), not a line under the
+ * buttons.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, within, act } from '@testing-library/react'
@@ -20,6 +21,8 @@ const mockLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.f
 vi.mock('../../../utils/logger', () => ({ logger: mockLogger }))
 const mockWriteText = vi.hoisted(() => vi.fn(async (_text: string) => true))
 vi.mock('../../../services/textClipboard', () => ({ textClipboard: { writeText: mockWriteText } }))
+const mockShowToast = vi.hoisted(() => vi.fn())
+vi.mock('../../Toast/toastService', () => ({ showGlobalToast: mockShowToast }))
 
 const mockToolStatus = vi.fn<(request: { recheck: boolean }) => Promise<ImportToolStatusResponse>>()
 const mockOpenExternal = vi.fn(async (_url: string) => undefined)
@@ -59,6 +62,14 @@ function row(format: string): HTMLElement {
   return found
 }
 
+/** The design's toast table (spec § Every message that becomes a toast). */
+const T9 = { type: 'success', title: 'Copied', message: '' }
+const T10 = { type: 'success', title: 'Check complete', message: 'LibreOffice found.' }
+const T11 = { type: 'warning', title: 'Check complete', message: 'LibreOffice not found.' }
+const T12 = { type: 'warning', title: 'Check complete', message: 'LibreOffice found in an unsafe location.' }
+const T13 = { type: 'info', title: 'Checked a moment ago', message: 'Try again in a few seconds.' }
+const T14 = { type: 'error', title: 'Could not check for LibreOffice', message: 'Try again.' }
+
 async function renderWith(libreOffice: ToolState): Promise<void> {
   mockToolStatus.mockResolvedValue(ok(libreOffice))
   render(<ImportToolsSection />)
@@ -71,8 +82,8 @@ describe('ImportToolsSection', () => {
 
     expect(mockToolStatus).toHaveBeenCalledTimes(1)
     expect(mockToolStatus).toHaveBeenCalledWith({ recheck: false })
-    // The silent read announces nothing.
-    expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent('')
+    // The silent read reports nothing.
+    expect(mockShowToast).not.toHaveBeenCalled()
   })
 
   it('shows "Checking…" until the first result arrives', () => {
@@ -180,9 +191,17 @@ describe('ImportToolsSection', () => {
 
     await waitFor(() => expect(row('office').dataset.state).toBe('ready'))
     expect(mockToolStatus).toHaveBeenLastCalledWith({ recheck: true })
-    expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent(
-      'Check complete – LibreOffice found.'
-    )
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T10))
+    expect(mockShowToast).toHaveBeenCalledOnce()
+  })
+
+  it('T11: a check that finds no LibreOffice is a warning toast', async () => {
+    await renderWith('found')
+    mockToolStatus.mockResolvedValueOnce(ok('missing'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T11))
   })
 
   it('Check again is aria-disabled while a check runs: focus stays, a second click starts nothing', async () => {
@@ -201,13 +220,14 @@ describe('ImportToolsSection', () => {
     expect(button).toHaveTextContent('Checking…')
     await userEvent.click(button)
     expect(mockToolStatus).toHaveBeenCalledTimes(2) // mount read + one recheck
+    expect(mockShowToast).not.toHaveBeenCalled()
 
     await act(async () => release(ok('unsafe')))
     expect(button).toHaveAttribute('aria-disabled', 'false')
     expect(button).toHaveFocus()
-    expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent(
-      'Check complete – LibreOffice found in an unsafe location.'
-    )
+    // T12, once: the ignored second press reports nothing.
+    expect(mockShowToast).toHaveBeenCalledOnce()
+    expect(mockShowToast).toHaveBeenCalledWith(T12)
   })
 
   it('macOS: the Homebrew command has its own Copy button that copies through textClipboard', async () => {
@@ -216,9 +236,17 @@ describe('ImportToolsSection', () => {
     await userEvent.click(within(row('office')).getByRole('button', { name: 'Copy command: brew install --cask libreoffice' }))
 
     expect(mockWriteText).toHaveBeenCalledWith('brew install --cask libreoffice')
-    await waitFor(() =>
-      expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent('Copied.')
-    )
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T9))
+  })
+
+  it('a copy that failed raises no Copied toast (textClipboard reports the failure itself)', async () => {
+    await renderWith('missing')
+    mockWriteText.mockResolvedValueOnce(false)
+
+    await userEvent.click(within(row('office')).getByRole('button', { name: 'Copy command: brew install --cask libreoffice' }))
+
+    await waitFor(() => expect(mockWriteText).toHaveBeenCalled())
+    expect(mockShowToast).not.toHaveBeenCalled()
   })
 
   it('shows "Not checked" (not an endless "Checking…") when the first read fails', async () => {
@@ -234,7 +262,15 @@ describe('ImportToolsSection', () => {
     useDocumentImportStore.setState({ toolCheckOutcome: 'checked', toolStatusKnown: true })
     await renderWith('found')
 
-    expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent('')
+    expect(mockShowToast).not.toHaveBeenCalled()
+  })
+
+  it('a first read that fails on open raises no toast: the row says "Not checked"', async () => {
+    mockToolStatus.mockResolvedValue({ success: false, error: 'Request refused' })
+    render(<ImportToolsSection />)
+
+    await waitFor(() => expect(row('office').dataset.state).toBe('unchecked'))
+    expect(mockShowToast).not.toHaveBeenCalled()
   })
 
   it('opened with the import-tools section, it moves focus to the heading', async () => {
@@ -255,38 +291,43 @@ describe('ImportToolsSection', () => {
     expect(within(row('office')).getByText('libreoffice')).toBeInTheDocument()
   })
 
-  it('announces a throttled recheck in the live region', async () => {
+  it('T13: a rate-limited recheck is an info toast', async () => {
     await renderWith('missing')
     mockToolStatus.mockResolvedValueOnce(ok('missing', true))
 
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
 
-    await waitFor(() =>
-      expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent(
-        'Checked a moment ago – try again in a few seconds.'
-      )
-    )
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T13))
   })
 
-  it('announces a failed check', async () => {
+  it('T14: a failed check is an error toast', async () => {
     await renderWith('missing')
     mockToolStatus.mockResolvedValueOnce({ success: false, error: 'Request refused' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
 
-    await waitFor(() =>
-      expect(screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)).toHaveTextContent(
-        'Could not check for LibreOffice. Try again.'
-      )
-    )
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T14))
   })
 
-  it('keeps the live region mounted and polite before anything happens', () => {
-    mockToolStatus.mockReturnValue(new Promise(() => {}))
-    render(<ImportToolsSection />)
+  it('T14 too when the check throws', async () => {
+    await renderWith('missing')
+    mockToolStatus.mockRejectedValueOnce(new Error('bridge gone'))
 
-    const live = screen.getByTestId(TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE)
-    expect(live).toHaveAttribute('aria-live', 'polite')
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T14))
+  })
+
+  it('draws no line under the buttons and no live region of its own – the toast container speaks', async () => {
+    await renderWith('missing')
+    mockToolStatus.mockResolvedValueOnce(ok('found'))
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalled())
+
+    const section = screen.getByTestId(TEST_IDS.SETTINGS_SECTION_IMPORT_TOOLS)
+    expect(section.querySelector('[aria-live]')).toBeNull()
+    expect(section.querySelector('[role="status"], [role="alert"]')).toBeNull()
+    expect(section).not.toHaveTextContent(/Check complete|Checked a moment ago|Could not check|Copied/)
   })
 
   it('Check again is a real, keyboard-reachable button', async () => {

@@ -57,12 +57,9 @@ function markdownStrings(): Array<[string, string]> {
   for (const tag of TAGS) {
     const target = { tag, classes: [], line: 14 }
     add(`label ${tag}`, MARKDOWN_WORDS.label(target))
-    add(`newCommentTitle ${tag}`, MARKDOWN_WORDS.newCommentTitle(tag))
-    add(`threadsTitle ${tag}`, MARKDOWN_WORDS.threadsTitle(target, 2))
     add(`context ${tag}`, MARKDOWN_WORDS.context(target, FILE))
     add(`menuLabel ${tag}`, MARKDOWN_WORDS.menuLabel(tag))
-    add(`commentOn ${tag}`, MD_SURFACE_COPY.commentOn(markdownKindNoun(tag)))
-    add(`modeTab ${tag}`, MD_SURFACE_COPY.modeTab({ noun: markdownKindNoun(tag), line: 14 }))
+    add(`modeTab ${tag}`, MD_SURFACE_COPY.modeTab({ noun: markdownKindNoun(tag), line: 14 }) ?? '')
     add(`showing ${tag}`, MD_SURFACE_COPY.showing(markdownKindNoun(tag), 14))
     add(`iconName ${tag}`, MD_SURFACE_COPY.iconName(3, markdownKindNoun(tag), 14))
     add(`changedIconName ${tag}`, CHANGE_MARK_COPY.iconName(3, markdownKindNoun(tag), 14, 1))
@@ -77,13 +74,13 @@ function markdownStrings(): Array<[string, string]> {
   for (const reason of REASONS) add(`readOnly ${reason}`, MARKDOWN_WORDS.reasonText(reason, FILE))
   add('deleteBlockText', MARKDOWN_WORDS.deleteBlockText(FILE))
   add('notFoundText', MARKDOWN_WORDS.notFoundText(FILE, 14))
-  for (const key of ['commentOnFrontmatter', 'addComment', 'goToEditor'] as const) add(key, MD_SURFACE_COPY[key])
+  for (const key of ['addComment', 'goToEditor'] as const) add(key, MD_SURFACE_COPY[key])
   add('paused', MD_SURFACE_COPY.paused(FILE))
   add('pausedConflict', MD_SURFACE_COPY.pausedConflict(FILE))
   add('pausedConflictReason', MD_SURFACE_COPY.pausedConflictReason(FILE))
   add('saveFile', MD_SURFACE_COPY.saveFile(FILE))
   add('modeUnavailable', MD_SURFACE_COPY.modeUnavailable(MD_SURFACE_COPY.paused(FILE)))
-  add('modeTab(null)', MD_SURFACE_COPY.modeTab(null))
+  add('modeTab(null)', MD_SURFACE_COPY.modeTab(null) ?? '')
   add('previewName', MD_SURFACE_COPY.previewName(FILE))
   add('limit', MARKDOWN_FILE_LIMIT_TEXT)
   return out
@@ -138,15 +135,15 @@ describe('commentCopyWords', () => {
   it('024-AC-008: labels, titles and the mode tab read in Markdown words', () => {
     const target = { tag: 'li', classes: [], line: 14 }
     expect(MARKDOWN_WORDS.label(target)).toBe('List item · line 14')
-    expect(MARKDOWN_WORDS.newCommentTitle('h2')).toBe('New comment on H2 heading')
     expect(MARKDOWN_WORDS.context(target, FILE)).toBe('notes.md, line 14')
     expect(MARKDOWN_WORDS.menuLabel('blockquote')).toBe('Block quote')
     // #507 D20: the Select-mode tab names the target on the content and follows focus elsewhere.
     expect(MD_SURFACE_COPY.modeTab({ noun: 'list item', line: 14 })).toBe('Select mode · List item, line 14 · Esc to leave')
     expect(MD_SURFACE_COPY.modeTab(null)).toBe('Select mode · Esc to leave')
     expect(MD_SURFACE_COPY.modeTab({ noun: 'list item', line: 14 }, 'menu')).toBe('Esc closes the menu')
-    expect(MD_SURFACE_COPY.modeTab({ noun: 'list item', line: 14 }, 'dialog')).toBe('Esc or Cancel closes the dialog')
-    expect(MD_SURFACE_COPY.modeTab(null, 'toolbar')).toBe('Esc returns to the page')
+    // #530: a dialog has no label; focus in another panel asks for a click on the preview.
+    expect(MD_SURFACE_COPY.modeTab({ noun: 'list item', line: 14 }, 'dialog')).toBeNull()
+    expect(MD_SURFACE_COPY.modeTab(null, 'out')).toBe('Select mode · click the preview to continue')
     // #507 S8c: the HTML Preview switched too, so no surface says "Comment mode" any more.
     expect(MD_SURFACE_COPY.modeUnavailable('notes.md has unsaved changes.')).toBe(
       'Select mode is unavailable: notes.md has unsaved changes.'
@@ -230,15 +227,9 @@ describe('commentCopyWords', () => {
     for (const code of COMMENT_CODES) expect(HTML_WORDS.saveFailure(code, 'index.html')).toEqual(saveFailureCopy(code, 'index.html'))
   })
 
-  it('024-AC-007 A-02 titles the window "{…} on element" in the HTML Preview, the kind noun in Markdown', () => {
+  it('024-AC-007 A-02 the HTML context line names the file and line, never the selector', () => {
     const target = { tag: 'button', classes: ['cta'], line: 7 }
-    expect(HTML_WORDS.newCommentTitle('button')).toBe('New comment on section')
-    expect(HTML_WORDS.threadsTitle(target, 1)).toBe('Comment on section')
-    expect(HTML_WORDS.threadsTitle(target, 3)).toBe('Comments on section')
-    expect(MARKDOWN_WORDS.newCommentTitle('li')).toBe('New comment on list item')
-    expect(MARKDOWN_WORDS.threadsTitle({ tag: 'li', classes: [] }, 1)).toBe('Comment on list item')
-    // The owner's plain wording, 2026-10-31: no selector in the title or the context line.
-    expect(HTML_WORDS.newCommentTitle('button')).not.toContain('button')
+    // The owner's plain wording, 2026-10-31: no selector in the context line.
     expect(HTML_WORDS.context(target, 'index.html')).toBe('index.html, line 7')
   })
 
@@ -265,7 +256,7 @@ describe('commentCopyWords', () => {
     expect(MARKDOWN_WORDS.notFoundText('a.html', 4)).toBe(HTML_WORDS.notFoundText('a.html', 4))
     for (const words of [HTML_WORDS, MARKDOWN_WORDS]) {
       expect(words.deleteBlock).toBe('Delete damaged comment')
-      expect(words.deleteBlockAction).toBe('Delete damaged comment…')
+      expect(words.deleteBlockAction).toBe('Delete damaged comment')
       expect(words.deleteBlockText('a.html')).toBe(
         'Delete this damaged comment? Erfana removes the text above from a.html.'
       )
@@ -284,14 +275,14 @@ describe('commentCopyWords', () => {
       'No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.'
     )
     // #507 S8c: the mode's sentences are Select mode's, the same in all three tabs.
-    expect(HTML_WORDS.modeOn).toBe('Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave.')
+    expect(HTML_WORDS.modeOn).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
     expect(HTML_WORDS.modeOff).toBe('Select mode off.')
     expect(HTML_WORDS.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
     expect(MD_SPOKEN_COPY.hint).toBe(' Enter or Shift+F10 for actions.')
     // QG-8 UX-03: one sentence – the shared "on" words, then where focus landed.
     expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(`${HTML_WORDS.modeOn} Paragraph, line 3.`)
     expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(
-      'Select mode on. Click or right-click an element, or press Enter, for actions. Esc to leave. Paragraph, line 3.'
+      'Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave. Paragraph, line 3.'
     )
     expect(MARKDOWN_COPY.pickerTop).toBe('Top level – no parent to select.')
     expect(MARKDOWN_COPY.pickerNoChild).toBe('Nothing inside to select.')

@@ -505,7 +505,6 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `settings-section-import-tools` | Import tools section (#250) | static |
 | `settings-import-tool-status` | One format row's status; the row carries `data-format` and `data-state` | static |
 | `settings-btn-import-tools-recheck` | "Check again" button (#250) | static |
-| `settings-import-tools-live` | Polite live region announcing the outcome of "Check again" | static |
 
 ---
 
@@ -590,14 +589,12 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-context-menu` | The element menu (right-click in comment mode) | static |
 | `comment-menu-add` | Element menu: Add comment | static |
 | `comment-announce` | The tab's polite live region | static |
-| `comment-alert` | The tab's assertive live region | static |
 
 **Comment window**
 
 | Testid | Element | Type |
 |--------|---------|------|
 | `comment-window` | The comment window (data-view: identity / new / threads) | static |
-| `comment-window-frame` | The docked window's hidden probe: the box its `position: fixed` resolves against | static |
 | `comment-window-title` | Window title (takes focus in the threads view) | static |
 | `comment-window-close` | Close (x) in the window head | static |
 | `comment-window-alert` | The window's own assertive live region | static |
@@ -630,7 +627,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-unsaved-banner` | Unsaved-source banner (Save blocked) | static |
 | `comment-unsaved-save` | Unsaved-source banner: Save {file} | static |
 | `comment-unsaved-go-to-tab` | Unsaved-source banner: Go to tab | static |
-| `comment-unsaved-cleared` | The banner after the source tab became clean | static |
 
 **Threads**
 
@@ -647,10 +643,10 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-delete-confirm` | Confirm deleting a comment or thread | static |
 | `comment-delete-cancel` | Cancel a delete | static |
 | `comment-reply-field` | Reply field | static |
+| `comment-thread-list` | The thread dialog's scroll region of comments (#530) | static |
 | `comment-reply` | Reply button | static |
 | `comment-resolve` | Resolve a thread | static |
 | `comment-reopen` | Re-open a resolved thread | static |
-| `comment-new-on-element` | New comment on the pin's element | static |
 | `comment-open-in-source` | Open in source (window foot) | static |
 | `comment-read-only` | Read-only file banner | static |
 | `comment-not-visible` | Not-visible-now banner | static |
@@ -674,7 +670,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-bulk-item` | One comment in the review | static |
 | `comment-bulk-cancel` | Bulk review: Cancel | static |
 | `comment-bulk-confirm` | Bulk review: Confirm | static |
-| `comment-bulk-outcome` | How a bulk action ended | static |
 | `comment-drawer-turn-on-mode` | The empty drawer's "Turn on comment mode" | static |
 | `comment-filter-cant-edit` | Filter: Can't edit (replaces Needs attention) | static |
 | `comment-drawer-sort` | The sort menu button; its items add `-file`, `-changed`, `-latest`, its menu `-menu` | static |
@@ -721,8 +716,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-stepper` | The stepper group in the head | static |
 | `comment-step-previous` | Previous comment | static |
 | `comment-step-next` | Next comment | static |
-| `comment-more-actions` | The head's More actions (…) button | static |
-| `comment-all-done` | All open comments are resolved | static |
 | `comment-carried` | "Your text from the last comment is here." | static |
 | `comment-pick-again` | Pick again, in the foot | static |
 | `comment-updated` | "Updated from {file} just now" | static |
@@ -731,7 +724,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-copy-text` | Copy text | static |
 | `comment-retarget` | Comment on the whole {parent} | static |
 | `comment-words-dropped` | Saved on the whole target – the words were not kept | static |
-| `comment-edge-tab` | The docked window's edge tab | static |
 | `comment-window-polite` | The window's polite live region (a step's announcement) | static |
 | `comment-rebuild` | Rebuild from data… | static |
 | `comment-rebuild-confirm` | The rebuild confirmation | static |
@@ -739,16 +731,11 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-rebuild-keep-open` | Keep open (only the status line differs) | static |
 | `comment-rebuild-mark-resolved` | Mark resolved (only the status line differs) | static |
 | `comment-words-missing` | The selected words are not in the file – the window says the comment is on the whole target | static |
-| `comment-counter-live` | The text field's polite region – the counter's crossings | static |
-| `comment-step-live` | The Markdown Preview's polite region – where a step key from the preview landed | static |
 
 **Selections and the words step**
 
 | Testid | Element | Type |
 |--------|---------|------|
-| `comment-menu-selection` | Menu item with a selection: Comment on selection | static |
-| `comment-menu-whole` | Menu item with a selection: Comment on the whole {kind} | static |
-| `comment-selection-button` | The floating Comment button over a selection | static |
 | `comment-words` | New-comment window: the words quote | static |
 | `comment-words-notice` | New-comment window: a notice about the words (cut, crossed, tie, blank) | static |
 | `comment-words-whole` | New-comment window: Comment on the whole {kind} after a tie | static |
@@ -762,8 +749,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | Testid | Element | Type |
 |--------|---------|------|
 | `context-menu-reason` | A menu item's reason line | static |
-| `comment-menu-comment-on` | Menu item outside comment mode: Comment on {kind} | static |
-| `comment-menu-frontmatter` | Menu item on the frontmatter, always disabled | static |
 | `comment-host-overlay` | The overlay over a renderer-hosted preview (outside the exported content) | static |
 | `comment-host-outline` | The outline around the outlined or picked target | static |
 | `comment-host-flash` | The static highlight on a target "Show in preview" reached | static |

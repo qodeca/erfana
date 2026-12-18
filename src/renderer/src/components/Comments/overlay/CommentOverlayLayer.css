@@ -22,7 +22,9 @@
 /* Select mode: the preview reads as a picking surface. An outline drawn
    inward, not a box shadow: forced colours drop shadows, and the frame must
    stay (the HTML frame is a border, D-67). The violet-active line of the
-   Select outline, with no fill: the content under it is never tinted (#507). */
+   Select outline, with no fill: the content under it is never tinted (#507).
+   Solid in every state – never a dotted "away" form (#530, the same frame in
+   all three tabs). */
 /* deviates: docs/design-system/system/foundations/focus.html – the Select mode frame takes the
    violet-active line of the Select outline, not the focus ring's colour (issue #507). */
 .erf-comment-host--mode {
@@ -30,12 +32,18 @@
   outline-offset: calc(var(--border-width-thick) * -1);
 }
 
+/* The one violet label (#530 "The violet label"): top centre, the UI font,
+   display only. Its words are fitted to the room in script (useSelectLabelFit),
+   which reads the gutter below; the ellipsis is only the last resort when even
+   the shortest form does not fit. */
 .erf-comment-host__tab {
+  --erf-select-label-gutter: var(--space-8);
   position: absolute;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  max-inline-size: calc(100% - var(--space-8));
+  max-inline-size: calc(100% - var(--erf-select-label-gutter));
+  pointer-events: none;
   padding: var(--space-1) var(--space-4);
   overflow: hidden;
   white-space: nowrap;
@@ -80,6 +88,39 @@
   outline-offset: 0;
   background-color: var(--color-brand-violet-muted);
   border-radius: 0;
+}
+
+/* Select mode's "…" actions bubble (owner decisions 2026-12-16): just outside a corner of the selected
+   element, or after the selected words – placed by `overlayCore/actionBubble`, the same in the HTML preview.
+   The mode tab's colours: ink on violet-active, the brand violet on hover. */
+.erf-comment-host__actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--color-brand-black);
+  background-color: var(--color-brand-violet-active);
+  border: 0;
+  border-radius: 0;
+}
+
+/* The ink is stated again with the hover fill: the label's contrast is checked on each fill (accentFill.contrast.test.ts). */
+.erf-comment-host__actions:hover {
+  color: var(--color-brand-black);
+  background-color: var(--color-brand-violet);
+}
+
+.erf-comment-host__actions svg {
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+}
+
+.erf-comment-host__actions:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
 }
 
 /* A comment icon: the HTML pin's speech bubble (docs/designs/comments/html-comments/overlay.css,
@@ -240,38 +281,6 @@
   outline-offset: calc(var(--space-1) * -1);
 }
 
-/* The Comment button over a selection (comments-v2 C-16): the Surfaces card's
-   floating edge and shadow, anchored by its end edge at the end of the
-   selection's last line, above it – or below it near the top. It takes no
-   focus, so the selection stays. */
-.erf-comment-select-btn {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: calc(var(--btn-height-sm) + 2 * var(--space-1));
-  padding: 0 var(--space-4);
-  pointer-events: auto;
-  cursor: pointer;
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--border-radius);
-  box-shadow: var(--shadow-md);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-.erf-comment-select-btn--above {
-  transform: translate(-100%, calc(-100% - var(--space-4)));
-}
-.erf-comment-select-btn--below {
-  transform: translate(-100%, var(--space-4));
-}
-.erf-comment-select-btn:hover {
-  background-color: var(--color-bg-hover-solid);
-}
-
 /* Commented words (024-FR-004; C-12 on the Text highlights card): the fill
    and a continuous bar, painted by the Custom Highlight API so the content
    is never changed (commentHighlights.ts). Below Find in paint order. */
@@ -327,6 +336,13 @@
 
   .erf-comment-host--mode {
     outline-color: Highlight;
+  }
+
+  /* The "…" bubble: system colours replace the mode tab's, at rest and on hover. */
+  .erf-comment-host__actions,
+  .erf-comment-host__actions:hover {
+    color: HighlightText;
+    background-color: Highlight;
   }
 
   ::highlight(erf-comment),

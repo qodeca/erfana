@@ -25,6 +25,7 @@ export { usePreviewMoveAnnouncer, previewMoveAnnouncementText } from './usePrevi
 export type { PreviewMoveAnnouncer, PreviewFrameScheduler } from './usePreviewMoveAnnouncer'
 
 export { usePreviewPageEntry } from './usePreviewPageEntry'
+export { usePreviewOccluded } from './usePreviewOccluded'
 export type { PreviewPageEntry, UsePreviewPageEntryOptions } from './usePreviewPageEntry'
 
 export { usePreviewGroupKeys } from './usePreviewGroupKeys'

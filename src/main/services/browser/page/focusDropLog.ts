@@ -19,8 +19,11 @@ export const FOCUS_DROP_LOG_BURST = 5
 /** Window length in milliseconds. */
 export const FOCUS_DROP_LOG_WINDOW_MS = 10_000
 
-/** Why a focus request came to nothing, as logged. */
-export type FocusDropReason = 'detached' | 'destroyed' | 'not-taken'
+/**
+ * Why a focus request came to nothing, as logged. `window-inactive`: the page was shown, but its window never became
+ * the active one within the time limit – the user is in another app, or the platform did not report the window active.
+ */
+export type FocusDropReason = 'detached' | 'destroyed' | 'not-taken' | 'window-inactive'
 
 /** A focus-drop context value: an id, a flag or a count, never page content. */
 type FocusDropValue = string | number | boolean

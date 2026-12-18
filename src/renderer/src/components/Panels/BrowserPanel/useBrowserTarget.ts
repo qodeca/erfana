@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTerminalStore } from '../../../stores/useTerminalStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { logger } from '../../../utils/logger'
-import { TERMINAL_NAME, targetView, type TargetStatus, type TargetView } from '../../terminalTarget/targetWords'
+import { TERMINAL_NAME, targetView, type TargetStatus, type TargetView } from '../../../services/prompts/sendWords'
 /** Wait before asking again after a `fresh: false` answer. */
 export const TARGET_REASK_MS = 1000
 /** Most re-asks for one terminal before the answer stands. */

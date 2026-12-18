@@ -9,6 +9,9 @@
  *    left, the permission chip on the right, laid out and styled like
  *    `MarkdownToolbar`. The tools either side of the chip come through two
  *    slots (defaults: `PreviewToolbarTools.tsx`; the panel leads with Back).
+ *    Every tool in the bar that carries `data-tip` shows the app tooltip
+ *    (`components/Tooltip`, #530) on hover and keyboard focus; the bar is its
+ *    scope, so the slots need no wiring of their own.
  * 2. It is where a blocked remote host is approved. A permission decision
  *    outlives the message that raised it, so it belongs on the preview's own
  *    chrome rather than floating over an unrelated part of the app.
@@ -48,6 +51,7 @@ import {
   chipAccessibleName,
   selectBandRows
 } from '../permissionBand.logic'
+import { AppTooltip } from '../../../Tooltip/AppTooltip'
 import { PreviewBandConfirm } from './PreviewBandConfirm'
 import { PreviewBandRow } from './PreviewBandRow'
 import { PreviewFindTool, PreviewToolbarTools } from './PreviewToolbarTools'
@@ -110,6 +114,11 @@ export interface PreviewChromeBandProps extends PreviewFindToolProps, PreviewToo
    * page, whose hosts these were not (UX spec #124 §1.6). Emptied on unmount.
    */
   readonly collapseRef?: React.MutableRefObject<(() => void) | null>
+  /**
+   * Select mode is on: one Esc on a tool hides its focus tooltip and still
+   * reaches the panel, which leaves the mode (`useAppTooltip` `escRoutes`, #530).
+   */
+  readonly tooltipEscRoutes?: boolean
 }
 
 /** A row with nothing to act on: allowed already, or with no Allow button to offer. */
@@ -157,7 +166,8 @@ export function PreviewChromeBand({
   onApprove,
   approveDeadlineMs = PREVIEW.APPROVE_UI_DEADLINE_MS,
   onExpandedChange,
-  collapseRef
+  collapseRef,
+  tooltipEscRoutes = false
 }: PreviewChromeBandProps): React.JSX.Element {
   const [state, dispatch] = useReducer(bandReducer, INITIAL_BAND_STATE)
   const listId = useId()
@@ -167,6 +177,7 @@ export function PreviewChromeBand({
   const chip = chipRef ?? fallbackChipRef
   const firstAllowRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
   /** The approve deadline timer, so an unmount mid-approval can clear it. */
   const deadlineRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(
@@ -336,7 +347,7 @@ export function PreviewChromeBand({
         {state.announcement}
       </div>
 
-      <div className="erf-band__bar" role="toolbar" aria-label="Preview">
+      <div ref={barRef} className="erf-band__bar" role="toolbar" aria-label="Preview">
         {leadingTools}
         <span className="erf-band__spacer" />
         <button
@@ -367,6 +378,7 @@ export function PreviewChromeBand({
         </button>
         {trailingTools}
       </div>
+      <AppTooltip scope={barRef} escRoutes={tooltipEscRoutes} />
 
       {/*
         The fail-safe. A page that never yields never confirms it moved, and

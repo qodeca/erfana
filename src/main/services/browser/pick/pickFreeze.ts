@@ -39,6 +39,7 @@ export interface FreezeAudio {
 const isFrame = (t: CdpTargetInfo): boolean => t.sessionKey === TOP_SESSION || t.type === 'iframe'
 
 export class PickFreeze {
+  /** A freeze was asked for: from here no page function goes out, as a pause may be pending (ADR 0008 decision 3). */
   private frozen = false
   /** Every frame answered the current freeze's pause; false again once the unfreeze has finished. */
   private paused = false
@@ -67,16 +68,15 @@ export class PickFreeze {
     )
   }
 
+  /** A freeze was asked for and not yet undone – its pauses may still be on their way (see {@link isPaused}). */
   get isFrozen(): boolean {
     return this.frozen
   }
 
   /**
-   * The pause has landed: true once every frame of the current freeze has
-   * answered its `Debugger.pause` (the point main announces "Page paused"),
-   * false again only once {@link unfreeze} has finished. {@link isFrozen}
-   * turns true earlier, as the freeze starts, when the page may still run
-   * script. Read by the e2e test hook only.
+   * Every frame target of the current freeze answered its `Debugger.pause` (the point main announces "Page paused"),
+   * and the page has not been resumed since. Only from here is the page frozen: {@link isFrozen} turns true before
+   * the pauses are sent, so a timer due meanwhile still runs.
    */
   get isPaused(): boolean {
     return this.paused
@@ -93,6 +93,7 @@ export class PickFreeze {
       this.mutedByUs = true
     }
     await Promise.all(this.cdp.attachedTargets().filter(isFrame).map((t) => this.pauseTarget(t.sessionKey)))
+    // Not when an unfreeze came first (its resume went out after these pauses), nor for an older freeze's late answer.
     if (turn === this.freezeTurn && this.frozen && !this.resuming) this.paused = true
   }
 

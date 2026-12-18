@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Comments – the comment window's stepper and its More actions menu
+ * Comments – the comment window's stepper
  * (comments-v2 C-13, R-06, R-21; docs/designs/comments/comments-v2/window.html
  * "Threads – stepper, Resolve and next, all done").
  *
@@ -9,20 +9,17 @@
  * icon buttons at `--btn-height-sm`. They step through the comments of the
  * file in file order, within the drawer's current filter (default Open);
  * Alt+F9 and Alt+Shift+F9 do the same while focus is in the window or the
- * preview (`stepKeyOf`, `commentStepKeys.ts`). While the stepper shows,
- * "Open in file" and "New comment" leave the foot for the More actions (…)
- * menu (R-06).
+ * preview (`stepKeyOf`, `commentStepKeys.ts`). Open in file stays at the
+ * footer's start, beside "Resolve and next" (#530 slice 7, #dialog-thread).
  *
  * The icons are the registry's chevrons, up and down – previous and next in
  * file order – so no new icon enters the registry the design system bakes.
  *
  * @module components/Comments/CommentStepper
  */
-import { useRef, useState } from 'react'
 import { commentStepFromDomEvent } from '../../../../shared/commentStepKey'
 import { TEST_IDS } from '../../constants/testids'
 import { renderIcon } from '../../utils/iconRegistry'
-import { ContextMenu, type ContextMenuItem } from '../ContextMenu/ContextMenu'
 import { WINDOW_COPY } from './commentWindowCopy'
 import type { StepPosition } from './commentWindowStates'
 
@@ -85,52 +82,5 @@ export function CommentStepper({ step, onStep }: CommentStepperProps): React.JSX
         {renderIcon('chevron-down', { size: 16, 'aria-hidden': true })}
       </button>
     </div>
-  )
-}
-
-/** Props for {@link MoreActions}. */
-export interface MoreActionsProps {
-  readonly items: readonly ContextMenuItem[]
-}
-
-/**
- * The head's More actions (…) menu: New comment first, then Open in file (R-06, C-22).
- *
- * @param props - {@link MoreActionsProps}
- * @returns The menu button, and the menu while open.
- */
-export function MoreActions({ items }: MoreActionsProps): React.JSX.Element {
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
-  const button = useRef<HTMLButtonElement>(null)
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="erf-comment-icon-btn"
-        aria-label={WINDOW_COPY.moreActions}
-        aria-haspopup="menu"
-        aria-expanded={menu !== null}
-        data-testid={TEST_IDS.COMMENT_MORE_ACTIONS}
-        onClick={event => {
-          const box = event.currentTarget.getBoundingClientRect()
-          setMenu({ x: box.right - 180, y: box.bottom })
-        }}
-      >
-        {renderIcon('ellipsis', { size: 16, 'aria-hidden': true })}
-      </button>
-      {menu !== null && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          ariaLabel={WINDOW_COPY.moreActions}
-          onClose={() => {
-            setMenu(null)
-            button.current?.focus()
-          }}
-          items={[...items]}
-        />
-      )}
-    </>
   )
 }

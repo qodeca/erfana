@@ -30,7 +30,6 @@ import {
   fileView,
   installCommentsBridge,
   menuDraft,
-  newRequest,
   thread,
   type FakeCommentsBridge
 } from './__test-helpers__/commentTestKit'
@@ -99,13 +98,11 @@ function Harness({
   failed = false,
   onValue
 }: HarnessProps) {
-  const pageAreaRef = useRef<HTMLDivElement>(null)
   const panelRootRef = useRef<HTMLDivElement | null>(null)
   const value = usePreviewComments({
     panelId: PANEL,
     filePath,
     ready,
-    pageAreaRef,
     panelRootRef,
     containerApi: undefined,
     visible,
@@ -122,7 +119,7 @@ function Harness({
       onKeyDown={value.onRootKeyDown}
       data-testid="root"
     >
-      <div ref={pageAreaRef} />
+      <div />
     </div>
   )
 }
@@ -294,12 +291,9 @@ describe('usePreviewComments', () => {
     expect(latest.layer.request).toMatchObject({
       kind: 'threads',
       file: { fileKey: 'f1' },
-      // A: main's own description of the element rides along for New comment.
+      // A: main's own description of the element rides along (the pin's draft, I-23).
       target: { tag: 'p', line: 3 }
     })
-    const next = newRequest()
-    act(() => latest.layer.onNewComment(next))
-    expect(latest.layer.request).toBe(next)
   })
 
   it('a pin opens the threads window and reads the list', async () => {
@@ -1208,13 +1202,13 @@ describe('usePreviewComments', () => {
     await waitFor(() => expect(latest.toolbar.mode).toBe(true))
   })
 
-  it('copies raw text and reports a failed copy assertively', async () => {
+  it('copies raw text and reports a failed copy in the one polite region (#530)', async () => {
     render(<Harness onValue={onValue} />)
     act(() => latest.layer.onCopyRaw('raw'))
     await waitFor(() => expect(latest.layer.polite).toBe(COPY.rawCopied))
     mocks.writeText.mockResolvedValueOnce(false)
     act(() => latest.layer.onCopyRaw('raw'))
-    await waitFor(() => expect(latest.layer.assertive).toBe("Couldn't copy the comment text."))
+    await waitFor(() => expect(latest.layer.polite).toBe("Couldn't copy the comment text."))
   })
 
   it('saves through the gateway and measures the page area', async () => {
@@ -1228,7 +1222,6 @@ describe('usePreviewComments', () => {
       })
     })
     expect(fake.bridge.save).toHaveBeenCalled()
-    expect(latest.layer.getArea()).toMatchObject({ width: expect.any(Number) })
     act(() => latest.layer.onRefresh())
     await waitFor(() => expect(fake.bridge.list).toHaveBeenCalled())
   })

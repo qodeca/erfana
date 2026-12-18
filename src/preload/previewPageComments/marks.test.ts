@@ -125,28 +125,23 @@ describe('C-12 (HTML) MarkResolver', () => {
 })
 
 describe('C-16 and C-17 (HTML) overlay hits', () => {
-  it('C-17 (HTML) the button is on top, then pins, then marks, then shields – each standing for its element', () => {
+  it('C-17 (HTML) pins are on top, then marks, then shields – each standing for its element (no Comment chip, #530)', () => {
     document.body.innerHTML = '<p id="p">x</p><iframe id="f"></iframe>'
     const p = document.getElementById('p')!
     const frame = document.getElementById('f') as HTMLIFrameElement
     const box = { left: 0, top: 0, width: 50, height: 50 }
     const pin = { key: 'k', count: 1, status: 'open' as const, element: p, content: 'lines' as const, box }
     const mark = { key: 'k', element: p, markKey: 'k-w0', box, changed: false, light: true }
-    const boxes = { button: { words: { target: p }, box }, pins: [pin], marks: [mark], shields: [{ frame, box }] }
+    const boxes = { pins: [pin], marks: [mark], shields: [{ frame, box }] }
     const at = { x: 5, y: 5 }
-    expect(hitAt(boxes, at)?.kind).toBe('button')
-    expect(hitAt({ ...boxes, button: null }, at)?.kind).toBe('pin')
-    expect(hitAt({ ...boxes, button: null, pins: [] }, at)?.kind).toBe('mark')
-    expect(hitAt({ ...boxes, button: null, pins: [], marks: [] }, at)?.kind).toBe('shield')
-    expect(hitAt({ button: null, pins: [], marks: [], shields: [] }, at)).toBeNull()
-    for (const hit of [
-      hitAt(boxes, at),
-      hitAt({ ...boxes, button: null }, at),
-      hitAt({ ...boxes, button: null, pins: [] }, at)
-    ]) {
+    expect(hitAt(boxes, at)?.kind).toBe('pin')
+    expect(hitAt({ ...boxes, pins: [] }, at)?.kind).toBe('mark')
+    expect(hitAt({ ...boxes, pins: [], marks: [] }, at)?.kind).toBe('shield')
+    expect(hitAt({ pins: [], marks: [], shields: [] }, at)).toBeNull()
+    for (const hit of [hitAt(boxes, at), hitAt({ ...boxes, pins: [] }, at)]) {
       expect(elementOfHit(hit!)).toBe(p)
     }
-    expect(elementOfHit(hitAt({ ...boxes, button: null, pins: [], marks: [] }, at)!)).toBe(frame)
+    expect(elementOfHit(hitAt({ ...boxes, pins: [], marks: [] }, at)!)).toBe(frame)
   })
 })
 

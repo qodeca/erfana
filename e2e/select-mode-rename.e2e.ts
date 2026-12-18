@@ -16,7 +16,7 @@
  */
 import { test, expect } from './fixtures/browserHarness'
 import { PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
-import { CommentChrome, clickElement, openCommentPage } from './pages/html-preview.comments-ui'
+import { CommentChrome, openSelectMenu, openCommentPage } from './pages/html-preview.comments-ui'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
 import { MarkdownCommentsPage, MD_COMMENT_BUDGET_MS } from './pages/markdown-comments.page'
 import { ProjectTreePage } from './pages/project-tree.page'
@@ -53,10 +53,11 @@ test.describe('#507 Renaming: no old mode name on screen in any of the three tab
     await tab.on()
     await flow.hover('#save-label', 'span#save-label ')
     expect(await bannedPhrasesIn(window), 'Select mode on').toEqual([])
-    await flow.key('Enter')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Enter'))
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
     expect(await bannedPhrasesIn(window), 'the Select menu open').toEqual([])
-    await window.keyboard.press('Escape')
+    await flow.pressInMenu('Escape')
     await expect(tab.menu()).toHaveCount(0, { timeout: PICK_WAIT_MS })
 
     // Select mode off, then the page's own right-click menu: its item is "Select this element".
@@ -86,7 +87,8 @@ test.describe('#507 Renaming: no old mode name on screen in any of the three tab
     await tab.on()
     await expect(md.modeTab()).toContainText(SELECT_MODE)
     expect(await bannedPhrasesIn(window), 'Select mode on').toEqual([])
-    await md.target('p', 3).click()
+    // A click selects; the "…" bubble opens the Select menu (owner decisions 2026-12-16).
+    await md.openSelectMenuOn(md.target('p', 3))
     await expect(tab.menu()).toBeVisible({ timeout: MD_COMMENT_BUDGET_MS })
     expect(await bannedPhrasesIn(window), 'the Select menu open').toEqual([])
   })
@@ -102,7 +104,7 @@ test.describe('#507 Renaming: no old mode name on screen in any of the three tab
     expect(await bannedPhrasesIn(window), 'Select mode off').toEqual([])
     await tab.on()
     expect(await bannedPhrasesIn(window), 'Select mode on').toEqual([])
-    await clickElement(app, 'team-copy', 'left', STATIC_TARGET)
+    await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     expect(await bannedPhrasesIn(window), 'the Select menu open').toEqual([])
   })

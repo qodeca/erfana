@@ -9,9 +9,9 @@
  * Shared overlay core – pure, no imports, no globals, no DOM (see
  * `pinLayout.ts` and docs/adrs/0006-overlay-core-in-the-sealed-preload.md).
  *
- * Wired in both previews: {@link classifyGesture} in comment mode (the preload's
- * `selectionButton.ts`, the Markdown host), {@link selectsOutsideMode} in the
- * HTML Preview outside it (`outsideMode.ts`).
+ * Wired in both previews: {@link selectModeClick} in Select mode (the
+ * preload's `controller.ts`, the Markdown host), {@link selectsOutsideMode} in
+ * the HTML Preview outside it (`outsideMode.ts`).
  */
 
 /** Pointer travel, in CSS pixels, from which a press-and-release is a drag that selects. */
@@ -65,4 +65,41 @@ export function classifyGesture(input: GestureInput): CommentGesture {
   if (!input.selectionCollapsed) return 'select'
   const travel = Math.hypot(input.up.x - input.down.x, input.up.y - input.down.y)
   return travel >= SELECT_DRAG_MIN_PX ? 'select' : 'pick'
+}
+
+/**
+ * What a press-and-release does in Select mode (#530 "Click and selection",
+ * the same in all three tabs):
+ *
+ * - `select` – a drag, or a release that left words selected: the reader
+ *   selected text, and nothing opens (the "…" bubble goes after the words);
+ * - `selection-menu` – a click on the words that were selected when the button
+ *   went down: changes nothing, the words stay selected;
+ * - `clear` – a click off the words that were selected: the selection goes
+ *   and the element under the pointer is selected, nothing opens;
+ * - `menu` – a click with nothing selected: the element is selected (outline
+ *   and "…" bubble), nothing opens.
+ *
+ * The value names predate #530 D4 (2026-12-17): since then no click opens the
+ * Select menu – the selected target's bubble, Enter, Shift+F10 or the Menu key
+ * does.
+ *
+ * A click never follows a link, whatever this says: the host keeps it from the page.
+ */
+export type SelectModeClick = 'select' | 'selection-menu' | 'clear' | 'menu'
+
+/** What the host saw of one press-and-release in Select mode. */
+export interface SelectModeClickInput extends GestureInput {
+  /** Words were selected when the button went down. */
+  readonly selectedAtPress: boolean
+  /** The press was on those words' line boxes. */
+  readonly pressedOnSelection: boolean
+}
+
+/** One Select-mode click's meaning ({@link SelectModeClick}). */
+export function selectModeClick(input: SelectModeClickInput): SelectModeClick {
+  const travel = Math.hypot(input.up.x - input.down.x, input.up.y - input.down.y)
+  if (travel >= SELECT_DRAG_MIN_PX) return 'select'
+  if (input.selectedAtPress) return input.pressedOnSelection ? 'selection-menu' : 'clear'
+  return input.selectionCollapsed ? 'menu' : 'select'
 }

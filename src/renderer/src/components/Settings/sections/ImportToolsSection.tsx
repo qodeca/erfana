@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { useEffect, useCallback, useRef, useState } from 'react'
-import { useDocumentImportStore } from '../../../stores/useDocumentImportStore'
+import { useEffect, useCallback, useRef } from 'react'
+import { useDocumentImportStore, type ToolCheckOutcome } from '../../../stores/useDocumentImportStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
 import { textClipboard } from '../../../services/textClipboard'
 import { DOCUMENT_IMPORT } from '../../../../../shared/constants'
@@ -11,6 +11,7 @@ import { isMacOS, isWindows } from '../../../utils/platform'
 import { logger } from '../../../utils/logger'
 import { renderIcon } from '../../../utils/iconRegistry'
 import { TEST_IDS } from '../../../constants/testids'
+import { showGlobalToast, type GlobalToastPayload } from '../../Toast/toastService'
 import './ImportToolsSection.css'
 
 type Platform = 'mac' | 'windows' | 'other'
@@ -39,12 +40,12 @@ async function openDownloadPage(): Promise<void> {
 }
 
 /** The per-platform "how to get it" lines under a missing LibreOffice. */
-function InstallHint({ platform, onCopied }: { platform: Platform; onCopied: (message: string) => void }): JSX.Element {
+function InstallHint({ platform }: { platform: Platform }): JSX.Element {
   const handleCopy = useCallback(async () => {
     // textClipboard is the single transport-error chokepoint (retry + toast).
     const ok = await textClipboard.writeText(BREW_COMMAND)
-    if (ok) onCopied('Copied.')
-  }, [onCopied])
+    if (ok) showGlobalToast(COPIED_TOAST)
+  }, [])
 
   if (platform === 'mac') {
     return (
@@ -159,10 +160,42 @@ function FormatRow({ format, title, extensions, state, text, children }: FormatR
   )
 }
 
-const SUMMARY: Record<ToolState, string> = {
-  found: 'LibreOffice found.',
-  missing: 'LibreOffice not found.',
-  unsafe: 'LibreOffice found in an unsafe location.'
+/*
+ * The results of Copy and Check again are toasts (#530, A28; design § Every
+ * message that becomes a toast, T9–T14), bottom left like every other result
+ * in the app – no line under the buttons. Settings is a full-window overlay
+ * under the toast layer (`--z-modal` < `--z-toast`), and the toast container's
+ * own polite and alert regions speak them.
+ */
+
+/** T9 – the Homebrew command was copied. */
+const COPIED_TOAST: GlobalToastPayload = { type: 'success', title: 'Copied', message: '' }
+
+/** T10–T12 – a Check again that ran: what it found. */
+const CHECK_COMPLETE_TOAST: Record<ToolState, GlobalToastPayload> = {
+  found: { type: 'success', title: 'Check complete', message: 'LibreOffice found.' },
+  missing: { type: 'warning', title: 'Check complete', message: 'LibreOffice not found.' },
+  unsafe: { type: 'warning', title: 'Check complete', message: 'LibreOffice found in an unsafe location.' }
+}
+
+/** T13 – main's rate limit answered instead of a probe. */
+const THROTTLED_TOAST: GlobalToastPayload = { type: 'info', title: 'Checked a moment ago', message: 'Try again in a few seconds.' }
+
+/** T14 – the check did not complete. */
+const FAILED_TOAST: GlobalToastPayload = { type: 'error', title: 'Could not check for LibreOffice', message: 'Try again.' }
+
+/**
+ * The toast for one Check again.
+ *
+ * @param outcome - What the check came to
+ * @param state - What LibreOffice detection holds now
+ * @returns The toast, or `null` when there is nothing to report
+ */
+function checkToast(outcome: ToolCheckOutcome, state: ToolState | null): GlobalToastPayload | null {
+  if (outcome === 'failed') return FAILED_TOAST
+  if (outcome === 'throttled') return THROTTLED_TOAST
+  if (outcome === 'checked' && state !== null) return CHECK_COMPLETE_TOAST[state]
+  return null
 }
 
 /**
@@ -186,7 +219,6 @@ export function ImportToolsSection(): JSX.Element {
   const loadToolStatus = useDocumentImportStore((s) => s.loadToolStatus)
   const focusSection = useSettingsStore((s) => s.focusSection)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const [copyNotice, setCopyNotice] = useState('')
 
   // Read the cached result when the section mounts (Settings opens). This
   // never re-probes: it returns what startup detection already found.
@@ -201,12 +233,14 @@ export function ImportToolsSection(): JSX.Element {
     headingRef.current?.focus({ preventScroll: true })
   }, [focusSection])
 
-  const handleRecheck = useCallback(() => {
+  const handleRecheck = useCallback(async () => {
     // aria-disabled keeps the button focusable while checking; the store
-    // ignores a call while one is in flight.
+    // ignores a call while one is in flight (and answers null, so no toast).
     if (isChecking) return
-    setCopyNotice('')
-    void loadToolStatus(true)
+    const result = await loadToolStatus(true)
+    if (result === null) return
+    const toast = checkToast(result, useDocumentImportStore.getState().libreOfficeState)
+    if (toast !== null) showGlobalToast(toast)
   }, [isChecking, loadToolStatus])
 
   const platform = currentPlatform()
@@ -218,17 +252,6 @@ export function ImportToolsSection(): JSX.Element {
       : outcome === 'failed'
         ? 'unchecked'
         : 'checking'
-
-  const liveText = isChecking
-    ? ''
-    : copyNotice ||
-      (outcome === 'checked' && libreOfficeState
-        ? `Check complete – ${SUMMARY[libreOfficeState]}`
-        : outcome === 'throttled'
-          ? 'Checked a moment ago – try again in a few seconds.'
-          : outcome === 'failed'
-            ? 'Could not check for LibreOffice. Try again.'
-            : '')
 
   return (
     <section className="settings-section" data-testid={TEST_IDS.SETTINGS_SECTION_IMPORT_TOOLS}>
@@ -256,7 +279,7 @@ export function ImportToolsSection(): JSX.Element {
           state={officeState}
           text={STATE_TEXT[officeState]}
         >
-          {officeState === 'missing' && <InstallHint platform={platform} onCopied={setCopyNotice} />}
+          {officeState === 'missing' && <InstallHint platform={platform} />}
           {officeState === 'unsafe' && <UnsafeHint unsafe={libreOfficeUnsafe} />}
         </FormatRow>
       </ul>
@@ -266,19 +289,11 @@ export function ImportToolsSection(): JSX.Element {
           <p className="import-tools-note">
             Look for it again – no restart needed. If it still shows as not found, restart Erfana.
           </p>
-          {/* Always mounted, so a screen reader is already watching when the text arrives. */}
-          <p
-            className="import-tools-live"
-            aria-live="polite"
-            data-testid={TEST_IDS.SETTINGS_IMPORT_TOOLS_LIVE}
-          >
-            {liveText}
-          </p>
         </div>
         <button
           type="button"
           className="settings-btn-secondary import-tools-btn"
-          onClick={handleRecheck}
+          onClick={() => void handleRecheck()}
           aria-disabled={isChecking}
           data-testid={TEST_IDS.SETTINGS_BTN_IMPORT_TOOLS_RECHECK}
         >

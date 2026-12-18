@@ -10,8 +10,8 @@
  * - A tap is a touch again after a send and after a frozen pick is cancelled, and the
  *   page's touch values equal the golden again.
  * - Ctrl/Cmd+R keeps the device values (the first-script and load readings equal the golden).
- * - While the pick panel or dialog is open, More's Page width choices are disabled as the
- *   pick row's width button is (025-FR-012).
+ * - While the Select menu is open (the modal dialog keeps the toolbar out of reach), the Page width dropdown – or its
+ *   choices in the second row's "…" menu – is disabled with its reason (025-FR-012, #530).
  * - The right-click menu opens at plain Phone and **Select this element** works (025-FR-057).
  * - A `width=500` page lays out at 500, a page wider than the device is zoomed out to fit,
  *   and Ctrl/Cmd+Plus zooms: each send still records Phone (025-AC-012, 025-AC-033).
@@ -33,7 +33,7 @@ type Modifier = 'shift' | 'control' | 'alt' | 'meta'
 const IS_MAC = process.platform === 'darwin'
 const MOD: Modifier = IS_MAC ? 'meta' : 'control'
 const WAIT_MS = 15_000
-/** `PICK_SURFACE_REASON` of `WidthPresetMenu.tsx` (a renderer module, not loaded here). */
+/** `PICK_SURFACE_REASON` of `widthPreset.logic.ts` (a renderer module, not loaded here). */
 const PICK_SURFACE_REASON = 'Close the menu to change the page width'
 const IS_POSIX = process.platform !== 'win32'
 
@@ -194,24 +194,25 @@ test.describe('#499 keys and Select mode at Phone', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/^a#item-reports /)
-    await flow.pickKey()
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.pickKey())
     await flow.waitForFrozen(true)
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    await expect(flow.chip).toHaveText(/^a#item-reports, /)
+    await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
     // Cancel the frozen pick: the page runs again and a tap is a touch.
-    // The Select menu holds focus in Erfana's window: Esc there closes it, a second Esc from the page ends Select mode.
-    await windowWithTestProject.keyboard.press('Escape')
+    // The Select menu holds the keys (in the menu layer where it is drawn there): Esc there closes it, a second Esc from the page ends Select mode.
+    await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: PICK_WAIT_MS })
     await flow.waitForFrozen(false)
-    // Select mode stays on for the next pick: Esc from the page ends it.
+    // The page runs again with the hover menu the pick held still open. Checked before the selection is cleared: taking the mark out of the page makes the engine work out the hover again, and this test's pointer is not a real one.
+    expect(await page.eval<boolean>('window.__fixture.menuOpen()'), 'the menu the pick held').toBe(true)
+    // Select mode stays on for the next pick: Esc from the page clears the selection, and Esc again ends it.
     await expect
       .poll(async () => {
         if ((await flow.state()).active) await flow.key('Escape')
         return (await flow.state()).active
       }, { timeout: PICK_WAIT_MS, message: 'pick mode ended' })
       .toBe(false)
-    // The page runs again: the hover menu the pick held is still open.
-    expect(await page.eval<boolean>('window.__fixture.menuOpen()'), 'the menu the pick held').toBe(true)
     await expectTouch(appWithTestProject, page, 'h1', 'after the frozen pick was cancelled')
     await expectGoldenTouch(page, 'phone', 'after the frozen pick was cancelled')
   })
@@ -235,9 +236,10 @@ test.describe('#499 keys and Select mode at Phone', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/#target/)
-    await flow.key('Enter')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Enter'))
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
-    await flow.action('Explain').click()
+    await flow.chooseAction('Explain')
     await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
     // Select mode stays on after a send (plan D24); the page resumes. Touch stays off while Select mode is on, so a
     // mouse move still hovers for the next pick (#499); it returns as Select mode ends.
@@ -249,11 +251,11 @@ test.describe('#499 keys and Select mode at Phone', () => {
   })
 })
 
-/** End Select mode with Esc, however many presses it takes: the open Select menu holds focus in Erfana's window, so Esc there closes it first. */
+/** End Select mode with Esc, however many presses it takes: the open Select menu holds the keys (in the menu layer where it is drawn there), so Esc there closes it first. */
 async function endPick(flow: PickFlow): Promise<void> {
   await expect
     .poll(async () => {
-      if ((await flow.actions.count()) > 0) await flow.window.keyboard.press('Escape')
+      if ((await flow.actions.count()) > 0) await flow.pressInMenu('Escape')
       else if ((await flow.state()).active) await flow.key('Escape')
       return (await flow.state()).active
     }, { timeout: PICK_WAIT_MS, message: 'pick mode ended' })
@@ -276,66 +278,73 @@ async function phoneTab(
 }
 
 test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', () => {
-  test("while the pick panel or dialog is open, More's Page width choices are disabled as the pick row's button is", async ({
+  test("while the Select menu is open, the Page width dropdown – or its choices in \"…\" – is disabled with its reason; the modal dialog keeps it out of reach", async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const { flow, page } = await phoneTab(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/device/touch-log.html'))
     await confirmPick(flow, page, '#target', /#target/)
-    // In a narrow tab the pick row's width button folds away while picking – More always carries the choice.
-    const widthButton = flow.panel.root.getByRole('button', { name: /^Page width: / })
-    if ((await widthButton.count()) > 0) await expect(widthButton).toHaveAttribute('aria-disabled', 'true')
-    // The keyboard reaches More while the panel is open (the panel stays): its width choices say why they do nothing.
-    const moreButton = flow.panel.tool('More')
-    await moreButton.focus()
-    await moreButton.press('ArrowDown')
-    const moreMenu = flow.panel.menu('More')
-    await expect(moreMenu).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.actions).toBeVisible()
-    await expect(moreMenu.getByRole('menuitemradio')).toHaveCount(5)
-    for (const name of [/^Full width/, /^Phone width/, /^Phone landscape/, /^Tablet width/, /^Tablet landscape/]) {
-      const item = moreMenu.getByRole('menuitemradio', { name })
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
-      await expect(item).toHaveAccessibleDescription(PICK_SURFACE_REASON)
+    // #530: the width dropdown sits on the second row – or its choices in the row's "…" menu when the tab is narrow.
+    const widthButton = flow.panel.rowTwo.getByRole('button', { name: /^Page width: / })
+    const overflowMenu = flow.panel.menu('Page tools')
+    const onRow = await widthButton.isVisible()
+    if (onRow) {
+      // Reached by the keyboard while the menu is open, it says why it waits and opens nothing (the menu stays).
+      await expect(widthButton).toHaveAttribute('aria-disabled', 'true')
+      await expect(widthButton).toHaveAccessibleName(new RegExp(`${PICK_SURFACE_REASON}$`))
+      await widthButton.focus()
+      await widthButton.press('ArrowDown')
+      await expect(widthButton).toHaveAttribute('aria-expanded', 'false')
+      await expect(flow.panel.menu('Page width')).toHaveCount(0)
+      await expect(flow.actions).toBeVisible()
+      await widthButton.press('Enter')
+      await expect(flow.panel.menu('Page width')).toHaveCount(0)
+    } else {
+      await flow.panel.overflowButton.focus()
+      await flow.panel.overflowButton.press('ArrowDown')
+      await expect(overflowMenu).toBeVisible({ timeout: WAIT_MS })
+      await expect(flow.actions).toBeVisible()
+      await expect(overflowMenu.getByRole('menuitemradio')).toHaveCount(5)
+      for (const name of [/^Full width/, /^Phone width/, /^Phone landscape/, /^Tablet width/, /^Tablet landscape/]) {
+        const item = overflowMenu.getByRole('menuitemradio', { name })
+        await expect(item).toHaveAttribute('aria-disabled', 'true')
+        await expect(item).toHaveAccessibleDescription(PICK_SURFACE_REASON)
+      }
+      await overflowMenu.getByRole('menuitemradio', { name: /^Tablet width/ }).press('Enter')
+      await flow.panel.overflowButton.press('Escape')
+      await expect(overflowMenu).toHaveCount(0, { timeout: WAIT_MS })
     }
-    // The rest of More still works.
-    await expect(moreMenu.getByRole('menuitem', { name: 'Find in page…' })).not.toHaveAttribute('aria-disabled', 'true')
-    await moreMenu.getByRole('menuitemradio', { name: /^Tablet width/ }).press('Enter')
-    await moreButton.press('Escape')
-    await expect(moreMenu).toHaveCount(0, { timeout: WAIT_MS })
     expect(await testHook<{ chosen: string; pending: string | null }>(appWithTestProject, 'device', 'deviceState', page.tabId)).toMatchObject({
       chosen: 'phone',
       pending: null
     })
-    // With the dialog open the toolbar stays reachable – the dialog is non-modal (025-FR-050, design UX-02) – and More's
-    // width choices are disabled as with the menu.
+    // With the dialog open the toolbar is behind it: the prompt dialog is the shared modal one (#530 slice 6), so
+    // the width choices cannot be reached and no width change can start under it.
     if ((await flow.actions.count()) === 0) await confirmPick(flow, page, '#target', /#target/)
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible({ timeout: WAIT_MS })
-    expect(await moreButton.evaluate((el) => el.closest('[inert]') === null), 'More is not in an inert row').toBe(true)
-    if ((await widthButton.count()) > 0) await expect(widthButton).toHaveAttribute('aria-disabled', 'true')
-    await moreButton.focus()
-    await moreButton.press('ArrowDown')
-    await expect(moreMenu).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.dialog).toBeVisible()
-    for (const name of [/^Full width/, /^Phone width/, /^Phone landscape/, /^Tablet width/, /^Tablet landscape/]) {
-      await expect(moreMenu.getByRole('menuitemradio', { name })).toHaveAttribute('aria-disabled', 'true')
-    }
-    await moreButton.press('Escape')
-    await expect(moreMenu).toHaveCount(0, { timeout: WAIT_MS })
-    await expect(flow.dialog).toBeVisible()
+    await expect(windowWithTestProject.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('aria-modal', 'true')
+    await expect(flow.dialog.getByRole('textbox')).toBeFocused()
     await flow.dialogCancel.click()
     await endPick(flow)
-    await expect(widthButton).not.toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
-    await moreButton.click()
-    await expect(moreMenu.getByRole('menuitemradio', { name: /^Tablet width/ })).not.toHaveAttribute('aria-disabled', 'true')
+    const choices = onRow ? flow.panel.menu('Page width') : overflowMenu
+    if (onRow) {
+      await expect(widthButton).not.toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
+      await widthButton.click()
+    } else {
+      await flow.panel.overflowButton.click()
+    }
+    await expect(choices.getByRole('menuitemradio', { name: /^Tablet width/ })).not.toHaveAttribute('aria-disabled', 'true')
     // Unlocked, each reason line says what choosing it does now (#499 addition, presetChange): at Phone its
     // partner turns the device in place, the other device reloads.
-    await expect(moreMenu.getByRole('menuitemradio', { name: /^Phone width/ })).toHaveAccessibleDescription('iPhone 12 Pro – mobile, touch')
-    await expect(moreMenu.getByRole('menuitemradio', { name: /^Phone landscape/ })).toHaveAccessibleDescription('iPhone 12 Pro – turns the device, no reload')
-    await expect(moreMenu.getByRole('menuitemradio', { name: /^Tablet landscape/ })).toHaveAccessibleDescription('iPad Mini – mobile, touch, reloads the page')
-    await moreButton.click()
+    await expect(choices.getByRole('menuitemradio', { name: /^Phone width/ })).toHaveAccessibleDescription('iPhone 12 Pro – mobile, touch')
+    await expect(choices.getByRole('menuitemradio', { name: /^Phone landscape/ })).toHaveAccessibleDescription('iPhone 12 Pro – turns the device, no reload')
+    await expect(choices.getByRole('menuitemradio', { name: /^Tablet landscape/ })).toHaveAccessibleDescription('iPad Mini – mobile, touch, reloads the page')
+    // The current width is the checked one (#530 menu card, checked choice).
+    await expect(choices.getByRole('menuitemradio', { name: /^Phone width/ })).toHaveAttribute('aria-checked', 'true')
+    await flow.pressInMenu('Escape')
+    await expect(choices).toHaveCount(0, { timeout: WAIT_MS })
   })
 
   test('at plain Phone the right-click menu opens and Select this element works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
@@ -350,9 +359,9 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       }
       await expect(pageMenu).toBeVisible({ timeout: 2000 })
     }).toPass({ timeout: WAIT_MS })
-    await pageMenu.getByRole('menuitem', { name: 'Select this element' }).click()
+    await flow.panel.chooseMenuItem(pageMenu.getByRole('menuitem', { name: 'Select this element' }))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
-    await expect(flow.chip).toHaveText(/^div#target, /)
+    await expect(flow.actions).toHaveAccessibleName(/^div#target, /)
     await endPick(flow)
     await expectGoldenTouch(page, 'phone', 'after the pick from the page menu')
   })

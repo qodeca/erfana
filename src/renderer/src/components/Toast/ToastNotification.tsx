@@ -1,122 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react'
-import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react'
 import { useToast, Toast } from './ToastContext'
 import { TEST_IDS } from '../../constants/testids'
-import { useOccluder } from '../../hooks/useOccluder'
-import { readNativeViewRects, usePreviewViewportStore } from '../../stores/usePreviewViewportStore'
-import { placeToastContainer, type ToastPlacement } from './toastPlacement'
 import { useToastDwellTimer } from './toastDwell'
+import { ToastBody } from './ToastBody'
+import { useToastLayer } from './useToastLayer'
+import { useLatestRef } from '../../hooks/useLatestRef'
 import './Toast.css'
-
-const ICON_MAP = {
-  success: CheckCircle,
-  error: XCircle,
-  warning: AlertCircle,
-  info: Info
-}
 
 /** Compose the announced text for a toast (title + message). */
 function toastAnnouncement(toast: Toast): string {
   return toast.message ? `${toast.title}: ${toast.message}` : toast.title
 }
 
-/**
- * The translate currently applied to the container, in CSS pixels.
- *
- * Parsed from the inline style because this component is its only writer, and
- * because it is the state actually on screen — which a remembered value need
- * not be. Anything unparseable reads as no offset, so the worst case is the
- * behaviour this replaces rather than a wrong correction.
- */
-function appliedTranslate(el: HTMLElement): { x: number; y: number } {
-  const match = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el.style.transform)
-  if (match === null) {
-    return { x: 0, y: 0 }
-  }
-  const x = Number.parseFloat(match[1])
-  const y = Number.parseFloat(match[2])
-  return { x: Number.isFinite(x) ? x : 0, y: Number.isFinite(y) ? y : 0 }
-}
-
 export function ToastNotification() {
   const { toasts, removeToast } = useToast()
 
-  // A previewed page runs in a native view the OS paints ABOVE all sibling DOM,
-  // so a toast that overlaps one is invisible AND unclickable — a click lands on
-  // the untrusted page instead. Erfana used to hide every preview whenever any
-  // toast appeared; that is safe but blanks a page the user is reading, and an
-  // actionable toast never auto-dismisses, so the "Approve this host?" prompt
-  // the preview itself raises hid every preview indefinitely.
-  //
-  // So the toast moves instead, and only falls back to hiding when there is
-  // genuinely nowhere clear to put it. See `toastPlacement.ts`.
+  // Every toast shows in one place, the bottom-left corner (#530; owner, 2026-12-13). A live page runs in a native
+  // view the OS paints ABOVE all DOM, so where the stack crosses one it is drawn in the menu layer, above the page;
+  // without the layer it occludes exactly its rect, so the page under it shows its still picture. It is never moved
+  // and never left under a live page – see `useToastLayer.ts` and `toastPlacement.ts`.
   const containerRef = useRef<HTMLDivElement>(null)
-  const [placement, setPlacement] = useState<ToastPlacement>({
-    kind: 'clear',
-    offsetX: 0,
-    offsetY: 0
-  })
-
-  const recompute = useCallback(() => {
-    const el = containerRef.current
-    if (el === null) {
-      setPlacement({ kind: 'clear', offsetX: 0, offsetY: 0 })
-      return
-    }
-    // Measured HERE rather than read from a cache. `.toast-container` is
-    // `position: fixed`, so a window resize MOVES it without changing its box
-    // and no ResizeObserver fires — a stored rect would go stale exactly when
-    // the layout changed under it.
-    //
-    // But `getBoundingClientRect` reports the box AFTER this element's own
-    // transform, and `placeToastContainer` returns an ABSOLUTE offset from the
-    // untransformed CSS anchor. Feeding it the displaced box made the placement
-    // eat itself: the second recompute saw a stack already clear of every
-    // preview, returned `AT_REST`, dropped the transform, and put the toasts
-    // back on top of the native view — reporting `clear`, so the occluder
-    // fallback never fired either. It failed OPEN, for the consent prompt.
-    //
-    // So subtract whatever is applied to get back to the anchor. Read from the
-    // DOM rather than remembered in a ref: two recomputes can run before React
-    // commits (the store notifies outside React), and a remembered value would
-    // describe a frame that is not on screen yet.
-    const rect = el.getBoundingClientRect()
-    const applied = appliedTranslate(el)
-    setPlacement(
-      placeToastContainer(
-        {
-          left: rect.left - applied.x,
-          top: rect.top - applied.y,
-          width: rect.width,
-          height: rect.height
-        },
-        readNativeViewRects(),
-        { width: window.innerWidth, height: window.innerHeight }
-      )
-    )
-  }, [])
-
-  // Recompute before paint whenever the stack changes, so a toast never shows
-  // for a frame in the wrong place.
-  useLayoutEffect(recompute, [recompute, toasts])
-
-  useEffect(() => {
-    const unsubscribe = usePreviewViewportStore.subscribe(recompute)
-    window.addEventListener('resize', recompute)
-    return () => {
-      unsubscribe()
-      window.removeEventListener('resize', recompute)
-    }
-  }, [recompute])
-
-  // Register the occluder ONLY when the toast could not be placed clear. That is
-  // what keeps this honest: the rule is "say you occlude when you actually do",
-  // so the overlay guard needs no per-kind exemption, the panel's own
-  // `isViewHidden` cannot drift away from the guard's answer, and a consent
-  // toast added years from now inherits no silent carve-out.
-  useOccluder('toast', toasts.length > 0 && placement.kind === 'blocked')
+  const toastsRef = useLatestRef(toasts)
+  const [focusInside, setFocusInside] = useState(false)
+  const route = useToastLayer(
+    containerRef,
+    toasts,
+    {
+      action: id => {
+        const toast = toastsRef.current.find(candidate => candidate.id === id)
+        if (toast === undefined) return
+        toast.action?.onClick()
+        removeToast(id)
+      },
+      close: id => removeToast(id)
+    },
+    focusInside
+  )
+  // A focused toast that leaves takes focus with it – handed back during the commit, or dropped on <body> – and the
+  // stack's onBlur does not hear it. Without this check the stack counted as focused after the dismissal and stayed
+  // occluded, swapping a live page under it for its still picture until the last toast went (#530).
+  useLayoutEffect(() => {
+    if (focusInside && !(containerRef.current?.contains(document.activeElement) ?? false)) setFocusInside(false)
+  }, [toasts, focusInside])
 
   // Decoupled live-region pattern (UX-003 / AC#4): TWO always-mounted,
   // visually-hidden live regions exist in the DOM with zero toasts so assistive
@@ -147,7 +74,7 @@ export function ToastNotification() {
     }
     // Pruned to the live ids so the set cannot grow for the session's lifetime;
     // ids are unique, so a dismissed toast can never return to be re-announced.
-    announcedIds.current = new Set(toasts.map((toast) => toast.id))
+    announcedIds.current = new Set(toasts.map(toast => toast.id))
     const text = toastAnnouncement(newest)
     setAnnounced(
       newest.type === 'error' ? { polite: '', alert: text } : { polite: text, alert: '' }
@@ -177,15 +104,21 @@ export function ToastNotification() {
       </div>
       <div
         ref={containerRef}
-        className="toast-container"
-        data-testid={TEST_IDS.TOAST_CONTAINER}
-        style={
-          placement.kind === 'clear' && (placement.offsetX !== 0 || placement.offsetY !== 0)
-            ? { transform: `translate(${placement.offsetX}px, ${placement.offsetY}px)` }
-            : undefined
+        // Drawn in the menu layer: this stack stays in place as the keyboard and screen-reader copy, invisible.
+        className={
+          route === 'layer' ? 'toast-container toast-container--layered' : 'toast-container'
         }
+        data-testid={TEST_IDS.TOAST_CONTAINER}
+        data-route={route}
+        onFocus={() => setFocusInside(true)}
+        onBlur={event => {
+          if (!(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          ))
+            setFocusInside(false)
+        }}
       >
-        {toasts.map((toast) => (
+        {toasts.map(toast => (
           <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
         ))}
       </div>
@@ -194,16 +127,15 @@ export function ToastNotification() {
 }
 
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
-  const Icon = ICON_MAP[toast.type]
   const rootRef = useRef<HTMLDivElement>(null)
   // `duration` was already resolved by the provider (errors persist, warnings
   // are floored). The countdown pauses while the pointer or focus is on the
   // toast, so a reader is never cut off mid-sentence (WCAG 2.2.1).
-  const { paused, onFocus: pauseOnFocus, ...dwellHandlers } = useToastDwellTimer(
-    toast.duration ?? 0,
-    onClose,
-    rootRef
-  )
+  const {
+    paused,
+    onFocus: pauseOnFocus,
+    ...dwellHandlers
+  } = useToastDwellTimer(toast.duration ?? 0, onClose, rootRef)
 
   // Where focus was before it entered the toast, so a dismissal hands it back
   // instead of dropping it on <body>. Recorded on ENTRY only; moving between
@@ -276,44 +208,21 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       role={toast.action ? 'group' : undefined}
       aria-label={toast.action ? toast.title : undefined}
     >
-      <div className="toast-icon">
-        <Icon size={20} strokeWidth={2} />
-      </div>
-      <div className="toast-content">
-        <div className="toast-title">
-          {toast.title}
-          {/* Repeats merge into one toast (toastStack.ts). The count is not
-              re-announced: the live region already read this message once. */}
-          {(toast.count ?? 1) > 1 && (
-            <span className="toast-count" data-testid={TEST_IDS.TOAST_COUNT}>
-              ×{toast.count}
-            </span>
-          )}
-        </div>
-        <div className="toast-message" data-testid={TEST_IDS.TOAST_MESSAGE}>{toast.message}</div>
-        {toast.action && (
-          <button
-            className="toast-action"
-            onClick={() => {
-              // Run the action, then dismiss — an actionable toast is
-              // manual-dismiss (duration 0), so it does not clear on its own.
-              toast.action?.onClick()
-              dismiss()
-            }}
-            data-testid={TEST_IDS.TOAST_BTN_ACTION}
-          >
-            {toast.action.label}
-          </button>
-        )}
-      </div>
-      <button
-        className="toast-close"
-        onClick={dismiss}
-        aria-label="Close"
-        data-testid={TEST_IDS.TOAST_BTN_DISMISS}
-      >
-        <X size={16} strokeWidth={2} />
-      </button>
+      <ToastBody
+        toast={{
+          type: toast.type,
+          title: toast.title,
+          message: toast.message,
+          count: toast.count,
+          actionLabel: toast.action?.label
+        }}
+        onAction={() => {
+          // Run the action, then dismiss — an actionable toast is manual-dismiss (duration 0), so it does not clear on its own.
+          toast.action?.onClick()
+          dismiss()
+        }}
+        onClose={dismiss}
+      />
     </div>
   )
 }

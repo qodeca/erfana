@@ -4,15 +4,15 @@
  * Select mode's menu and dialog against the hazards of #498 (plan #507 S6,
  * D8, D9, D31, D32, M16, M34, QG-4a), end to end:
  *
- * - **The #498 pair**: Ask… opened from the Select menu, left open for 10 s of
+ * - **The #498 pair**: Ask opened from the Select menu, left open for 10 s of
  *   real time, still sends the held capture – the dialog took the menu's
  *   place without its close path, so the capture never expired under it.
- * - A reload under the open Ask… dialog shows the reload note and Send still
+ * - A reload under the open Ask dialog shows the reload note and Send still
  *   sends; a move to another address under it (opened by a right-click)
  *   makes Send answer "select the element again" and send nothing (QG-9 F10); a failed Explain write is an error toast with focus back on
- *   Explain, and the retry sends; Esc typed in the terminal leaves the
- *   non-modal dialog alone; hiding the editor tab and coming back keeps the
- *   draft, with nothing trapped while away; More › Open last capture opens
+ *   Explain, and the retry sends; the dialog is the shared modal one (#530
+ *   slice 6) – Tab stays in it, Esc closes it and keeps the draft; hiding the editor tab and coming back keeps the
+ *   draft, with nothing trapped while away; Open last capture opens
  *   the last send.
  * - **A busy page** (QG-4a F1, plan D10): a page whose main thread is blocked
  *   for 5 s as the pointer moves still confirms and sends, and the pick test
@@ -67,7 +67,7 @@ test.use({ needsOsFocus: true })
 test.describe('#509 the Select menu and the prompt dialog against #498', () => {
   test.skip(process.platform === 'win32', 'The stub agent is cat in front of a POSIX shell (macOS and Linux)')
 
-  test('Ask… left open for 10 s of real time still sends the held capture; More › Open last capture then opens it', async ({
+  test('Ask left open for 10 s of real time still sends the held capture; Open last capture then opens it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -81,7 +81,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.pickButton.click()
     await flow.pickByShortcut('#save-label', 'span#save-label ')
     const captureId = await flow.captureId()
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
     await flow.dialogField.fill('why is this here')
     // Documented exception to the condition-based-wait rule: the hazard is wall-clock time (plan M34).
@@ -94,13 +94,13 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     const capture = await newCapture(testProject.path, before)
     expect(capture.text).toContain('span#save-label')
     await expect.poll(() => agent.count('why is this here'), { timeout: WAIT_MS }).toBeGreaterThan(0)
-    // Nothing visible after the send (plan D24); the last capture opens from More (M16).
-    await expect(flow.status).not.toContainText('Sent')
-    await flow.panel.chooseMore(/^Open last capture/)
+    // Nothing visible after the send (plan D24); the last capture opens from the second row (M16, #530).
+    await flow.expectNoStatusText('Sent')
+    await flow.panel.runAction('Open last capture')
     await new TabBarPage(windowWithTestProject).waitForTab(capture.name)
   })
 
-  test('plan D32: a reload under the open Ask… dialog shows the reload note, and Send still sends the held capture', async ({
+  test('plan D32: a reload under the open Ask dialog shows the reload note, and Send still sends the held capture', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -112,12 +112,16 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.load(url)
     await flow.pickButton.click()
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await flow.dialogField.fill('after the reload')
     // Every confirm freezes the page under the menu and the dialog (ADR 0008, amended 2026-12-13), so the page runs no
-    // script of its own: the reload comes from the toolbar, which the non-modal dialog leaves reachable (UX-02).
+    // script of its own, and the modal dialog keeps the toolbar out of reach (#530 slice 6): the reload comes from main.
     await flow.waitForFrozen(true)
-    await flow.panel.tool('Reload').click()
+    const { webContentsId } = await flow.panel.hookTab()
+    await appWithTestProject.evaluate(async ({ webContents }, id) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      webContents.fromId(id)!.reload()
+    }, webContentsId)
     await expect(flow.dialog.getByRole('status')).toContainText('The page reloaded', { timeout: WAIT_MS })
     await expect(flow.dialogField).toHaveValue('after the reload')
     const before = await contextFiles(testProject.path)
@@ -126,7 +130,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     expect((await newCapture(testProject.path, before)).text).toContain('span#save-label')
   })
 
-  test('QG-9 F10, plan D32: right-click → Ask… → the page moves to another address → Send answers "select the element again" and sends nothing', async ({
+  test('QG-9 F10, plan D32: click and bubble → Ask → the page moves to another address → Send answers "select the element again" and sends nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -137,9 +141,9 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await agent.start()
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickButton.click()
-    // A right press confirms like a left one in Select mode and opens the menu at its point (plan D11).
-    await flow.pickByClick('#save-label', 'span#save-label ', { button: 'right' })
-    await flow.action('Ask').click()
+    // A click selects the element and its "…" bubble opens the menu (owner decisions 2026-12-16).
+    await flow.pickByClick('#save-label', 'span#save-label ')
+    await flow.chooseAction('Ask')
     await expect(flow.dialog).toBeVisible()
     await flow.dialogField.fill('after the move')
     // The page goes to another address while the dialog is open. Frozen under the dialog (ADR 0008, amended
@@ -176,14 +180,14 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.pickByClick('#save-label', 'span#save-label ')
     await mainHook(appWithTestProject, 'pick', 'armWriteFailures', 1)
     try {
-      await flow.action('Explain').click()
+      await flow.chooseAction('Explain')
       await expect(byTestId(windowWithTestProject, `${TEST_IDS.TOAST}-error`)).toContainText("Couldn't send to your agent", { timeout: WAIT_MS })
       await expect(flow.actions).toBeVisible()
       await expect(flow.action('Explain')).toBeFocused()
       await expect(flow.action('Explain')).not.toHaveAttribute('aria-disabled', 'true')
       expect(await contextFiles(testProject.path)).toEqual([])
       const before = await contextFiles(testProject.path)
-      await flow.action('Explain').click()
+      await flow.chooseAction('Explain')
       await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
       await newCapture(testProject.path, before)
     } finally {
@@ -191,7 +195,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     }
   })
 
-  test('plan D9: Esc typed in the terminal leaves the non-modal Ask… dialog open with its text', async ({
+  test('#530 slice 6: the Ask dialog is modal – Tab stays in it, the terminal is out of reach, Esc closes it and keeps the draft', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -203,16 +207,22 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickButton.click()
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await flow.dialogField.fill('still here')
-    // The terminal stays reachable: no aria-modal, no focus trap.
-    await expect(flow.dialog).not.toHaveAttribute('aria-modal')
-    await agent.terminal.focus()
+    await expect(windowWithTestProject.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('aria-modal', 'true')
+    // Tab past the last control comes back into the dialog.
+    await flow.dialogSend.focus()
+    await windowWithTestProject.keyboard.press('Tab')
+    await expect(flow.dialog.locator(':focus')).toHaveCount(1)
     await windowWithTestProject.keyboard.press('Escape')
-    await expect(flow.dialog).toBeVisible()
-    await expect(flow.dialogField).toHaveValue('still here')
-    expect((await flow.state()).capture).not.toBeNull()
+    await expect(flow.dialog).toHaveCount(0, { timeout: WAIT_MS })
     expect(await contextFiles(testProject.path)).toEqual([])
+    expect(await agent.count('still here')).toBe(0)
+    // The words are Ask's draft for this element.
+    await flow.passClickWindows()
+    await flow.pickByClick('#save-label', 'span#save-label ')
+    await flow.chooseAction('Ask')
+    await expect(flow.dialogField).toHaveValue('still here')
   })
 
   test('plan D9: hiding the editor tab closes the dialog with nothing trapped while away; back again, the draft is kept for the next dialog', async ({
@@ -232,10 +242,12 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await expect(tabs.root).toBeVisible()
     await flow.pickButton.click()
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await flow.action('Change').click()
+    await flow.chooseAction('Change')
     await flow.dialogField.fill('kept while away')
     // Away: another editor tab; the dialog renders nothing and holds no focus there.
-    await editorTabs.nth(1).click()
+    // The modal dialog keeps the tab bar out of the pointer's reach (#530 slice 6): another editor tab becomes active
+    // from outside it – as when an agent opens a file – so the tab gets dockview's own pointerdown, not a click.
+    await editorTabs.nth(1).dispatchEvent('pointerdown')
     await expect(flow.dialog).toHaveCount(0, { timeout: WAIT_MS })
     await other.panel.addressBar.click()
     await expect(other.panel.addressBar).toBeFocused()
@@ -246,7 +258,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.pickButton.click()
     await flow.passClickWindows()
     await flow.pickByClick('#save-label', 'span#save-label ')
-    await flow.action('Ask').click()
+    // The draft is Change's, for this element (#530 F11: one per action).
+    await flow.chooseAction('Change')
     await expect(flow.dialogField).toHaveValue('kept while away')
     expect(await contextFiles(testProject.path)).toEqual([])
   })
@@ -262,6 +275,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await new AgentTerminal(windowWithTestProject, flow).start()
     await flow.load(browserServers.sites.static.url('/busy-main-thread.html'))
     await flow.pickButton.click()
+    await flow.waitForActive(true)
     await flow.hover('#busy-target', 'button#busy-target ')
     await flow.eval('window.__busy.arm()')
     const box = await flow.rect('#busy-target')
@@ -269,10 +283,11 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await mainHook(appWithTestProject, 'pick', 'recordSendOrder')
     // This move blocks the page; the confirm comes while it is busy.
     await flow.move(box.x + 4, box.y + box.height / 2)
-    await flow.key('Return')
+    // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
+    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     const before = await contextFiles(testProject.path)
-    await flow.action('Ask').click()
+    await flow.chooseAction('Ask')
     await flow.dialogField.fill('while busy')
     await flow.dialogSend.click()
     await expect(flow.announcer).toHaveText('Sent Ask to Terminal.', { timeout: WAIT_MS })

@@ -15,6 +15,8 @@ import {
   CAPTURE_NOTES,
   OUTER_HTML_MAX_CODE_UNITS,
   codeFenceFor,
+  isCleanProjectRelativePath,
+  isCleanPromptPath,
   isoWithOffset,
   listItem,
   renderContextFile,
@@ -51,6 +53,15 @@ describe('context file (025-FR-033)', () => {
     const rendered = renderContextFile(GOLDEN_CAPTURE)
     if (process.env.ERFANA_UPDATE_GOLDEN === '1') writeFileSync(GOLDEN, rendered)
     expect(rendered).toBe(readFileSync(GOLDEN, 'utf8'))
+  })
+
+  it('#530 puts the selected text of a pick for a selection inside the untrusted block, after the page; none otherwise', () => {
+    const file = renderContextFile(withPage({ selectedText: 'Dark mode\n- injected line' }))
+    const { facts, block } = parts(file)
+    expect(block).toContain('### Selected text\n\n- Dark mode\n  - injected line')
+    expect(block.indexOf('### Selected text')).toBeGreaterThan(block.indexOf('### Page'))
+    expect(facts).not.toContain('Dark mode')
+    expect(renderContextFile(withPage({}))).not.toContain('### Selected text')
   })
 
   it('025-AC-033 writes the capture time in ISO 8601 with its zone', () => {
@@ -238,6 +249,28 @@ describe('guards', () => {
   it('refuses a resolved source that is not a clean project-relative path', () => {
     for (const path of ['', '/etc/passwd', '../x.ts', 'a/./b.ts', 'a//b.ts', 'C:/x.ts', 'a\\b.ts', 'a\u202Eb.ts']) {
       expect(() => renderContextFile(withPage({}, { resolvedSource: { path } }))).toThrow(/resolved source/)
+    }
+  })
+})
+
+describe('prompt-line path checks', () => {
+  it('accepts an ordinary path, absolute or relative, with spaces and non-Latin letters', () => {
+    for (const path of ['/Users/me/project/docs/notes.md', 'src/App.tsx', 'docs/Zażółć gęślą.md', 'C:\\work\\a.md']) {
+      expect(isCleanPromptPath(path)).toBe(true)
+    }
+  })
+
+  it('refuses an empty path, control and separator characters, bidi and other format characters, private use, lone surrogates and angle brackets', () => {
+    for (const path of ['', 'a\nb.md', 'a\rb.md', 'a\u0000b.md', 'a\u0085b.md', 'a\u2028b.md', 'a\u202Eb.md', 'a\u2066b.md', 'a\u200Bb.md', 'a\uFEFFb.md', 'a\uE000b.md', 'a\uD800b.md', 'a</system>b.md', 'a>b.md']) {
+      expect(isCleanPromptPath(path)).toBe(false)
+    }
+  })
+
+  it('accepts a clean project-relative path, and refuses absolute, drive, backslash, dot, empty-part and unclean ones', () => {
+    expect(isCleanProjectRelativePath('src/components/App.tsx')).toBe(true)
+    expect(isCleanProjectRelativePath('App.tsx')).toBe(true)
+    for (const path of ['', '/etc/passwd', 'C:/x.ts', 'a\\b.ts', '../x.ts', 'a/./b.ts', 'a//b.ts', 'a/', 'a\u202Eb.ts', 'a\u200Bb.ts', 'src/<b>.ts']) {
+      expect(isCleanProjectRelativePath(path)).toBe(false)
     }
   })
 })

@@ -43,6 +43,33 @@ describe('PickFreeze (ADR 0008)', () => {
     expect(cdp.calls('Debugger.pause')).toHaveLength(2)
   })
 
+  it('is paused only once every frame answered its pause – frozen (no page call) from the start (browser-pick-menu:240)', async () => {
+    let answer: () => void = () => undefined
+    cdp.handle('Debugger.pause', (_params, sessionKey) => (sessionKey === 'S1' ? new Promise<object>((r) => (answer = () => r({}))) : {}))
+    const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
+    const freezing = freeze.freeze()
+    await vi.waitFor(() => expect(cdp.calls('Debugger.pause').map((c) => c.sessionKey)).toEqual(['', 'S1']))
+    expect(freeze.isFrozen).toBe(true)
+    expect(freeze.isPaused, 'a page timer may still run while a pause is on its way').toBe(false)
+    answer()
+    await freezing
+    expect(freeze.isPaused).toBe(true)
+    await freeze.unfreeze()
+    expect(freeze.isPaused).toBe(false)
+  })
+
+  it('is not paused when an unfreeze overtook the pauses', async () => {
+    const answers: Array<() => void> = []
+    cdp.handle('Debugger.pause', () => new Promise<object>((r) => answers.push(() => r({}))))
+    const freeze = new PickFreeze(cdp, new PickReader(cdp), audio(), onExternalResume)
+    const freezing = freeze.freeze()
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    const unfreezing = freeze.unfreeze()
+    for (const answer of answers) answer()
+    await Promise.all([freezing, unfreezing])
+    expect(freeze.isPaused).toBe(false)
+  })
+
   it('sends a pause again once the enable answered, when the pause overtook it and was refused (the top document)', async () => {
     let refused = 0
     cdp.handle('Debugger.pause', (_params, sessionKey) => {
