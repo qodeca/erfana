@@ -31,6 +31,11 @@ docs/designs/index.html text eol=lf
 # rewriting it to CRLF and showing the whole file as changed.
 src/preload/__snapshots__/surface.test.ts.snap text eol=lf
 
+# Prompt templates must stay LF – Vite bundles them byte for byte (?raw), so a
+# CRLF checkout on Windows sends prompts with \r\n line ends and breaks the
+# template tests that split on the untrusted block's lines.
+src/renderer/src/prompts/templates/*.md text eol=lf
+
 # Binary assets — never normalize
 *.png binary
 *.jpg binary
