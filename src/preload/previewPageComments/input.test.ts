@@ -89,7 +89,7 @@ function clickBubble(init: MouseEventInit = {}): void {
 }
 
 describe('the guards', () => {
-  it('J-004 in comment mode every click-family event is stopped in capture; contextmenu and a primary press keep their default (024-FR-004: a drag selects)', () => {
+  it('J-004 in comment mode every click-family event is stopped in capture; a primary press keeps its default (024-FR-004: a drag selects), contextmenu does not (#530: on macOS it selects the word)', () => {
     const page = pageListeners()
     h.state({ mode: true })
     // On text: a primary press keeps its default, so a drag can select words (on a control it does not – L-2 below).
@@ -97,9 +97,9 @@ describe('the guards', () => {
     const onButton = GUARDED_EVENTS.map(type => userMouse(byId('cta'), type, { x: 120, y: 110 }))
     page.remove()
     expect(page.seen).toEqual([])
-    const kept = new Set(['contextmenu', 'pointerdown', 'mousedown'])
+    const kept = new Set(['pointerdown', 'mousedown'])
     for (const event of events) expect(event.defaultPrevented, event.type).toBe(!kept.has(event.type))
-    for (const event of onButton) expect(event.defaultPrevented, `button ${event.type}`).toBe(event.type !== 'contextmenu')
+    for (const event of onButton) expect(event.defaultPrevented, `button ${event.type}`).toBe(true)
   })
 
   it('L-2 in comment mode a primary press on a control, or inside one, is prevented; on text elsewhere it is not', () => {

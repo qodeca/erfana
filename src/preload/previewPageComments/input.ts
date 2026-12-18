@@ -22,8 +22,7 @@
  * passes through untouched and sends nothing (SEC-03, SEC-29).
  *
  * In comment mode a trusted click-family event is stopped
- * (`stopImmediatePropagation`) and its default prevented – except
- * `contextmenu`, whose default the native view has none of, and a primary
+ * (`stopImmediatePropagation`) and its default prevented – except a primary
  * press on the page, whose default starts a text selection: in comment mode a
  * drag selects words (spec 024 024-FR-004). A press on the selected words is
  * prevented too, so they stay selected for the menu its click opens (#530).
@@ -100,11 +99,14 @@ function onPressControl(event: Event): boolean {
 
 /**
  * Stop an event from reaching the page. The ONLY place this preload calls
- * `preventDefault` (SEC-02): the comment-mode guard and pin clicks.
+ * `preventDefault` (SEC-02): the comment-mode guard and pin clicks. A
+ * `contextmenu` keeps its default unless `onPageInMode`: a right-click on the
+ * page in Select mode does nothing (#530, owner decisions 2026-12-16), and on
+ * macOS its default selects the word under the pointer.
  */
-function swallow(event: Event): void {
+function swallow(event: Event, onPageInMode = false): void {
   event.stopImmediatePropagation()
-  if (event.type !== 'contextmenu') event.preventDefault()
+  if (event.type !== 'contextmenu' || onPageInMode) event.preventDefault()
 }
 
 /**
@@ -163,7 +165,7 @@ function handlersOf(controller: CommentController, doc: Document): Handlers {
       // click opens their menu (#530 "Click and selection").
       const keepsDefault = !onOverlay && isPrimaryPress(event) && !onPressControl(event) && !keepsSelection(event)
       if (keepsDefault) event.stopImmediatePropagation()
-      else swallow(event)
+      else swallow(event, controller.mode && !onOverlay)
       if (!(event instanceof MouseEvent)) return
       if (onOverlay) controller.overlayEvent(event)
       else controller.pageEvent(event)

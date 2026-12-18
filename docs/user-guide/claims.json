@@ -6046,8 +6046,8 @@
       "quote": "`preventDefault` only in the comment-mode guard (`swallow` in `input.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:105",
-      "match": "function swallow(event: Event): void {"
+      "source": "src/preload/previewPageComments/input.ts:107",
+      "match": "function swallow(event: Event, onPageInMode = false): void {"
     },
     {
       "id": "docs-adrs-0005-sub-frame-preload-one-receive-channel/07",
@@ -7467,7 +7467,7 @@
       "quote": "Blocked in comment mode (`input.ts` cancels `mousedown` and `dragstart`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:61",
+      "source": "src/preload/previewPageComments/input.ts:60",
       "match": "'mousedown',"
     },
     {
@@ -53653,7 +53653,7 @@
       "quote": "the input guards stop `beforetoggle` and `toggle` on the host",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:75",
+      "source": "src/preload/previewPageComments/input.ts:74",
       "match": "export const TOGGLE_EVENTS = ['beforetoggle', 'toggle'] as const"
     },
     {
