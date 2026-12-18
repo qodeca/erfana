@@ -2883,7 +2883,7 @@
       "quote": "### 1. Global Console Safety (`src/main/utils/safeConsole.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/safeConsole.ts:19",
+      "source": "src/main/utils/safeConsole.ts:36",
       "match": "function safeConsoleWrite(method: ConsoleMethod, ...args: unknown[]): void {"
     },
     {
@@ -2893,7 +2893,7 @@
       "quote": "process.stderr?.write(`[Console Error] ${message}\\n`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/safeConsole.ts:36",
+      "source": "src/main/utils/safeConsole.ts:53",
       "match": "process.stderr?.write(`[Console Error] ${message}\\n`)"
     },
     {
@@ -2910,11 +2910,11 @@
       "id": "docs-epipe-error-handling/04",
       "audience": "developer",
       "doc": "docs/epipe-error-handling.md",
-      "quote": "replaces `console.log` (and `error`, `warn`, `info`, `debug`) with wrappers that call `console[method]`",
+      "quote": "They now write through `originalConsole`, the methods captured once at module load",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/safeConsole.ts:61",
-      "match": "console.log = safeConsole.log"
+      "source": "src/main/utils/safeConsole.ts:39",
+      "match": "originalConsole[method](...args)"
     },
     {
       "id": "docs-epipe-error-handling/05",
