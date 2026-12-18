@@ -58,7 +58,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await rm(base, { recursive: true, force: true })
+  await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
 describe.each(KEY_BACKENDS)('assessKeyring – %s', (backend) => {

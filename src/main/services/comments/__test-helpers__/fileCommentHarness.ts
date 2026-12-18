@@ -54,7 +54,7 @@ export async function makeProject(): Promise<TempProject> {
       return path(rel)
     },
     read: rel => readFile(path(rel)),
-    dispose: () => rm(made, { recursive: true, force: true })
+    dispose: () => rm(made, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
 }
 
