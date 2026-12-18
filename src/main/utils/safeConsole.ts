@@ -13,13 +13,30 @@
 
 type ConsoleMethod = 'log' | 'error' | 'warn' | 'info' | 'debug'
 
+const CONSOLE_METHODS: readonly ConsoleMethod[] = ['log', 'error', 'warn', 'info', 'debug']
+
+/**
+ * The console methods as they were before `installSafeConsole` replaced them.
+ * The wrappers must write through these, never through `console[method]`:
+ * once installed, `console[method]` IS the wrapper, and calling it again
+ * recursed until the stack overflowed on every main-process console call.
+ * Captured once, at module load, so a second install cannot capture a wrapper.
+ */
+const originalConsole: Record<ConsoleMethod, (...args: unknown[]) => void> = {
+  log: console.log.bind(console),
+  error: console.error.bind(console),
+  warn: console.warn.bind(console),
+  info: console.info.bind(console),
+  debug: console.debug.bind(console)
+}
+
 /**
  * Safe wrapper for console methods that handles EPIPE errors
  */
 function safeConsoleWrite(method: ConsoleMethod, ...args: unknown[]): void {
   try {
-    // Attempt to write to console
-    console[method](...args)
+    // Write through the original method (see originalConsole)
+    originalConsole[method](...args)
   } catch (error) {
     // Silently suppress EPIPE errors (broken pipe)
     // These occur naturally during cleanup when stdout/stderr are closed
@@ -57,12 +74,11 @@ export const safeConsole = {
  * Call this early in main process initialization
  */
 export function installSafeConsole(): void {
-  // Override console methods with safe versions
-  console.log = safeConsole.log
-  console.error = safeConsole.error
-  console.warn = safeConsole.warn
-  console.info = safeConsole.info
-  console.debug = safeConsole.debug
+  // Override console methods with safe versions (idempotent: the wrappers
+  // always write through originalConsole, never through each other)
+  for (const method of CONSOLE_METHODS) {
+    console[method] = safeConsole[method]
+  }
 
   // Log installation (using safe method)
   safeConsole.log('Safe console installed - EPIPE errors will be suppressed')
