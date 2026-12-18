@@ -31,9 +31,9 @@ function row(pid: number, ppid: number, name: string): WinProcRow {
   return { pid, ppid, name, commandLine: '' }
 }
 
-/** A stand-in for the shared snapshot: `latest` answers from `young`, `read` from `next`. */
+/** A stand-in for the shared snapshot: `latest` answers from `young`, `read` and `readFresh` (logged as 'fresh') from `next`. */
 function snapshotOf(young: readonly WinProcRow[] | null, next: () => Promise<ProcessSnapshotReading> = async () => ({ rows: young ?? [], takenAtMs: NOW })) {
-  const reads: number[] = []
+  const reads: Array<number | 'fresh'> = []
   const snapshot = {
     latest: (maxAgeMs: number) => {
       expect(maxAgeMs).toBe(DISPLAY_MAX_AGE_MS)
@@ -41,6 +41,10 @@ function snapshotOf(young: readonly WinProcRow[] | null, next: () => Promise<Pro
     },
     read: (maxAgeMs: number) => {
       reads.push(maxAgeMs)
+      return next()
+    },
+    readFresh: () => {
+      reads.push('fresh')
       return next()
     }
   } as unknown as ProcessSnapshot
@@ -170,10 +174,11 @@ describe('TerminalForegroundReader on Windows (shared process snapshot)', () => 
   })
 
   describe('at send', () => {
-    it('asks for a snapshot up to 10 s old – a stale one is replaced', async () => {
-      const { snapshot, reads } = snapshotOf(null, async () => ({ rows: withClaude, takenAtMs: NOW }))
+    it('asks for a snapshot taken after the send began, never the young one the display reads', async () => {
+      // The display's snapshot predates the agent: the shell alone. The send must not judge by it.
+      const { snapshot, reads } = snapshotOf([row(SHELL_PID, 1, 'pwsh.exe')], async () => ({ rows: withClaude, takenAtMs: NOW }))
       await expect(reader({ t: pwsh() }, 'win32', snapshot).readAtSend('t')).resolves.toEqual({ kind: 'program', name: 'claude' })
-      expect(reads).toEqual([DISPLAY_MAX_AGE_MS])
+      expect(reads).toEqual(['fresh'])
     })
 
     it('reads unknown when the snapshot fails', async () => {

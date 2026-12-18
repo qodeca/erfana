@@ -141,12 +141,18 @@ export class TerminalForegroundReader {
     return UNKNOWN_STALE
   }
 
-  /** The foreground at send: on Windows an old snapshot is replaced, waiting at most {@link SEND_LOOKUP_TIMEOUT_MS}. Never rejects. */
+  /**
+   * The foreground at send: on Windows a snapshot taken after the send began,
+   * waiting at most {@link SEND_LOOKUP_TIMEOUT_MS}. Never an earlier one,
+   * however young: it may predate an agent just started (a bare shell, so the
+   * prompt is refused) or an agent that has just quit (so the prompt would be
+   * typed into the shell). Never rejects.
+   */
   async readAtSend(terminalId: string): Promise<ForegroundRead | null> {
     if (this.lookup(terminalId) === undefined) return null
     if (this.platform() !== 'win32') return this.readPosixAtSend(terminalId)
     try {
-      const reading = await withTimeout(this.snapshot().read(DISPLAY_MAX_AGE_MS), SEND_LOOKUP_TIMEOUT_MS, 'Process snapshot')
+      const reading = await withTimeout(this.snapshot().readFresh(), SEND_LOOKUP_TIMEOUT_MS, 'Process snapshot')
       // The terminal may have closed while the snapshot ran.
       const terminal = this.lookup(terminalId)
       return terminal === undefined ? null : this.fromRows(terminal, reading.rows)

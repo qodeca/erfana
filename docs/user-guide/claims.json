@@ -6705,7 +6705,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: the wait and Enter run in main"
     },
     {
@@ -6908,7 +6908,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: the wait runs in main"
     },
     {
@@ -7020,7 +7020,7 @@
       "quote": "Since #530 the paste, the wait and the Enter run in main",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:35",
+      "source": "src/main/services/terminal/promptSend.test.ts:36",
       "match": "describe('PromptSender (#530 slice 4, QG A13)'",
       "note": "#530: tests split by layer"
     },
@@ -7031,7 +7031,7 @@
       "quote": "Keeps one terminal's sends in order: the second paste waits for the first Enter (#449)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:116",
+      "source": "src/main/services/terminal/promptSend.test.ts:131",
       "match": "it('keeps one terminal\\'s sends in order",
       "note": "#530"
     },
@@ -7042,7 +7042,7 @@
       "quote": "Waits on the terminal's own output for Enter (the real settle rule, fake timers)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:132",
+      "source": "src/main/services/terminal/promptSend.test.ts:147",
       "match": "it('waits on the terminal\\'s own output for Enter",
       "note": "#530"
     },
@@ -7102,7 +7102,7 @@
       "quote": "`src/main/services/terminal/promptSend.test.ts` - Unit tests for the send, the guard and the Enter",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:35",
+      "source": "src/main/services/terminal/promptSend.test.ts:36",
       "match": "describe('PromptSender (#530 slice 4, QG A13)'",
       "note": "#530"
     },
@@ -15790,7 +15790,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: main presses Enter"
     },
     {

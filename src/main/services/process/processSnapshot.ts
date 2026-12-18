@@ -163,6 +163,9 @@ export function resolvePowershell(): string | undefined {
 export class ProcessSnapshot {
   private last: ProcessSnapshotReading | null = null
   private inFlight: Promise<ProcessSnapshotReading> | null = null
+  /** How many queries have started; the one `last` came from, by that count. */
+  private started = 0
+  private lastNumber = 0
 
   /**
    * @param exec Injected exec (real `execFile` by default; mocked in tests).
@@ -190,17 +193,38 @@ export class ProcessSnapshot {
     const young = this.latest(maxAgeMs)
     if (young !== null) return Promise.resolve(young)
     if (this.inFlight !== null) return this.inFlight
-    const query = this.query().finally(() => {
+    return this.start()
+  }
+
+  /**
+   * A snapshot whose query starts with this call – never an older one,
+   * whatever its age, and never a query already in flight (it may predate the
+   * program the caller asks about). It starts at once, beside such a query,
+   * so a send waits for one query, not two; a query started by an earlier
+   * `readFresh` that is still in flight is not shared either (the check
+   * before Enter must follow the paste). Rejects as {@link read} does.
+   */
+  readFresh(): Promise<ProcessSnapshotReading> {
+    return this.start()
+  }
+
+  private start(): Promise<ProcessSnapshotReading> {
+    const number = ++this.started
+    const query = this.query(number).finally(() => {
       if (this.inFlight === query) this.inFlight = null
     })
     this.inFlight = query
     return query
   }
 
-  private async query(): Promise<ProcessSnapshotReading> {
-    // Queries never overlap (one in flight), so this one is always the newest.
-    this.last = await this.source(this.exec, this.now)
-    return this.last
+  private async query(number: number): Promise<ProcessSnapshotReading> {
+    const reading = await this.source(this.exec, this.now)
+    // A fresh read may overlap an older query: keep the newest started.
+    if (number > this.lastNumber) {
+      this.last = reading
+      this.lastNumber = number
+    }
+    return reading
   }
 }
 

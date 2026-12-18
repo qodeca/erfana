@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ForegroundRead } from '../terminalForegroundRead'
 import { PromptSender, type PromptTerminals } from './promptSend'
+import { CONPTY_FIRST_PIECE_CHARS, ENTER_MIN_QUIET_MS, ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE } from '../../../shared/terminal/inputSettle'
 
 const logger = vi.hoisted(() => ({ trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }))
 vi.mock('../LoggingService', () => ({ logger }))
@@ -35,6 +36,20 @@ const settled = vi.fn(async () => 'settled' as const)
 describe('PromptSender (#530 slice 4, QG A13)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('asks the settle rule for the ConPTY long-paste quiet time only for a long paste on Windows', async () => {
+    const long = 'x'.repeat(CONPTY_FIRST_PIECE_CHARS + 1)
+    for (const [platform, text, quiet] of [
+      ['win32', long, ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE],
+      ['win32', 'Explain this', ENTER_MIN_QUIET_MS],
+      ['darwin', long, ENTER_MIN_QUIET_MS]
+    ] as const) {
+      settled.mockClear()
+      const { t } = terminals([NODE])
+      await new PromptSender(t, { settle: settled, platform: () => platform }).send(OWNER, { terminalId: ID, text, submit: true })
+      expect(settled).toHaveBeenCalledWith(expect.any(Function), expect.any(Number), quiet)
+    }
   })
 
   it('reads the foreground before the paste and again before Enter, then sends', async () => {

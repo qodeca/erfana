@@ -108,6 +108,68 @@ describe('ProcessSnapshot', () => {
     expect(calls).toHaveLength(1)
   })
 
+  describe('readFresh (the send: never a snapshot from before it began)', () => {
+    it('queries again even when the last snapshot is younger than any limit', async () => {
+      const { exec, calls } = fakeExec()
+      const snapshot = new ProcessSnapshot(exec, () => 1000)
+      const before = await snapshot.read(10_000)
+      const fresh = await snapshot.readFresh()
+      expect(calls).toHaveLength(2)
+      expect(fresh).not.toBe(before)
+      expect(snapshot.latest(10_000)).toBe(fresh)
+    })
+
+    it('does not take a query already in flight: it starts its own at once, beside it', async () => {
+      const gates = [deferred<string>(), deferred<string>()]
+      const { exec, calls } = fakeExec(() => gates[calls.length - 1].promise)
+      const snapshot = new ProcessSnapshot(exec, () => 1000)
+      const display = snapshot.read(10_000)
+      const fresh = snapshot.readFresh()
+      expect(calls).toHaveLength(2)
+      gates[1].resolve(ROWS)
+      const own = await fresh
+      gates[0].resolve(ROWS)
+      expect(await display).not.toBe(own)
+      // The older query finished last, but the newest started stays the snapshot.
+      expect(snapshot.latest(10_000)).toBe(own)
+    })
+
+    it('is not failed by a query in flight that fails', async () => {
+      const gates = [deferred<string>(), deferred<string>()]
+      const { exec, calls } = fakeExec(() => gates[calls.length - 1].promise)
+      const snapshot = new ProcessSnapshot(exec, () => 1000)
+      const display = snapshot.read(10_000)
+      const fresh = snapshot.readFresh()
+      gates[0].reject(new Error('powershell timeout'))
+      await expect(display).rejects.toThrow('powershell timeout')
+      gates[1].resolve(ROWS)
+      await expect(fresh).resolves.toMatchObject({ takenAtMs: 1000 })
+    })
+
+    it('gives a later send its own query, not an earlier send\'s still in flight (the check before Enter)', async () => {
+      const gates = [deferred<string>(), deferred<string>()]
+      const { exec, calls } = fakeExec(() => gates[calls.length - 1].promise)
+      const snapshot = new ProcessSnapshot(exec, () => 1000)
+      const paste = snapshot.readFresh()
+      const enter = snapshot.readFresh()
+      expect(calls).toHaveLength(2)
+      gates[0].resolve(ROWS)
+      gates[1].resolve(ROWS)
+      expect(await enter).not.toBe(await paste)
+    })
+
+    it('lets a display read share the fresh query in flight', async () => {
+      const gate = deferred<string>()
+      const { exec, calls } = fakeExec(() => gate.promise)
+      const snapshot = new ProcessSnapshot(exec, () => 1000)
+      const fresh = snapshot.readFresh()
+      const display = snapshot.read(10_000)
+      gate.resolve(ROWS)
+      expect(await display).toBe(await fresh)
+      expect(calls).toHaveLength(1)
+    })
+  })
+
   it('does not keep a failed query: the next read retries', async () => {
     let fail = true
     const { exec, calls } = fakeExec(async () => {
