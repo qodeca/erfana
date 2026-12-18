@@ -18,13 +18,15 @@ import type { PickNode } from './pickCdp'
 import { boxInView } from './pickElement'
 import type { Box } from './pickGeometry'
 import { pagePath, type PageMarkRead } from './pickPageMark'
-import { FOLLOW_MS, PickSelected, REVEAL_MS, type PickSelectedDeps } from './pickSelected'
+import { FOLLOW_MS, PAGE_RETRY_READS, PickSelected, REVEAL_MS, TRACK_MS, type PickSelectedDeps } from './pickSelected'
 
 const NODE: PickNode = { sessionKey: '', backendNodeId: 4, frameId: 'F0' }
 const OTHER: PickNode = { sessionKey: '', backendNodeId: 5, frameId: 'F0' }
 const BOX: Box = { x: 20, y: 100, width: 100, height: 30 }
 const PAGE_BUBBLE: Box = { x: 124, y: 72, width: 24, height: 24 }
 const IN_PAGE: PageMarkRead = { box: BOX, bubble: PAGE_BUBBLE }
+/** A pointer report off the bubble. */
+const AWAY = { x: 30, y: 110, globalX: 0, globalY: 0 }
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve))
@@ -153,9 +155,126 @@ describe('PickSelected – the mark drawn in the page', () => {
     r.live = true
     r.clock.advance(REVEAL_MS)
     await settle()
+    // Live again: the mark goes back with the pointer's next move (below), not by itself.
+    r.selected.pointer(AWAY)
+    await settle()
     expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
     expect(r.band.bubble).toBeNull()
     expect(r.selected.bubbleAt({ x: 130, y: 80, globalX: 0, globalY: 0 })).toBe('element')
+  })
+
+  describe('once the page runs again the mark waits on the band (owner decision 2026-12-18)', () => {
+    /** Select, take the mark out for a capture, and let the page run again. */
+    async function cancelled(): Promise<void> {
+      await r.selected.select(NODE, { x: 30, y: 110 })
+      r.live = false
+      await r.selected.conceal()
+      r.live = true
+      r.clock.advance(REVEAL_MS)
+      await settle()
+    }
+
+    it('nothing is put back into the page by itself: the band draws the mark and follows the element from the engine', async () => {
+      await cancelled()
+      r.mark.show.mockClear()
+      const moved = { ...BOX, y: 40 }
+      vi.mocked(boxInView).mockResolvedValue(moved)
+      for (let i = 0; i < PAGE_RETRY_READS + 2; i++) {
+        r.clock.advance(FOLLOW_MS)
+        await settle()
+      }
+      expect(r.mark.conceal).toHaveBeenCalledTimes(1)
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(true)
+      expect(r.mark.show).not.toHaveBeenCalled()
+      expect(r.mark.read).not.toHaveBeenCalled()
+      expect(r.mark.hover).not.toHaveBeenCalled()
+      // The element went up 60 px: so did the band's bubble.
+      expect(r.band.bubble).toEqual({ ...PAGE_BUBBLE, y: 12 })
+      // A press on the bubble is tested against where the band drew it.
+      const bubble = r.band.bubble as Box
+      expect(r.selected.bubbleAt({ x: bubble.x + 2, y: bubble.y + 2, globalX: 0, globalY: 0 })).toBe('element')
+    })
+
+    it('the next pointer move puts it back into the page, and the page is read again from then on', async () => {
+      await cancelled()
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenCalledTimes(2)
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+      expect(r.band.bubble).toBeNull()
+      // Once only: a second move asks nothing more.
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenCalledTimes(2)
+      r.clock.advance(FOLLOW_MS)
+      await settle()
+      expect(r.mark.read).toHaveBeenCalledTimes(1)
+    })
+
+    it('the wheel puts it back at once – on that event, no timer – and its place is read at frame pace', async () => {
+      await cancelled()
+      r.selected.scrolled()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+      await settle()
+      expect(r.band.bubble).toBeNull()
+      r.clock.advance(TRACK_MS)
+      await settle()
+      expect(r.mark.read).toHaveBeenCalledTimes(1)
+    })
+
+    it('the pointer leaving the page, or a move while the page is not live, does not end the wait', async () => {
+      await cancelled()
+      r.selected.pointer(null)
+      r.live = false
+      r.selected.pointer(AWAY)
+      r.selected.scrolled()
+      await settle()
+      expect(r.mark.conceal).toHaveBeenCalledTimes(1)
+      expect(r.band.bubble).not.toBeNull()
+      r.live = true
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+    })
+
+    it('a mark the band had to draw (the page could not) waits too once the page runs again, then is tried in the page', async () => {
+      r.mark.show.mockResolvedValueOnce(null)
+      await r.selected.select(NODE, { x: 30, y: 110 })
+      expect(r.band.bubble).not.toBeNull()
+      r.live = false
+      r.clock.advance(FOLLOW_MS)
+      await settle()
+      r.live = true
+      for (let i = 0; i < PAGE_RETRY_READS + 2; i++) {
+        r.clock.advance(FOLLOW_MS)
+        await settle()
+      }
+      expect(r.mark.show).toHaveBeenCalledTimes(1)
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.show).toHaveBeenCalledTimes(2)
+      expect(r.band.bubble).toBeNull()
+    })
+
+    it('a page that lost the concealed mark gets a new one at the pointer move; Esc while waiting leaves the page alone but for the removal', async () => {
+      await cancelled()
+      r.mark.conceal.mockResolvedValueOnce(null)
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.show).toHaveBeenCalledTimes(2)
+      expect(r.band.bubble).toBeNull()
+
+      r = rig()
+      await cancelled()
+      expect(r.selected.dismiss()).toBe(true)
+      expect(r.mark.remove).toHaveBeenCalledTimes(1)
+      expect(r.mark.conceal).toHaveBeenCalledTimes(1)
+      expect(r.band.bubble).toBeNull()
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenCalledTimes(1)
+      expect(r.mark.show).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('a capture started while the mark is still on its way into the page takes that mark out too (the key select, then the menu key at once)', async () => {
@@ -175,6 +294,11 @@ describe('PickSelected – the mark drawn in the page', () => {
     expect(r.mark.hover).not.toHaveBeenCalled()
     r.live = true
     r.clock.advance(FOLLOW_MS)
+    await settle()
+    // It waits on the band for the pointer, as any mark taken out for a capture does.
+    expect(r.mark.conceal).toHaveBeenLastCalledWith(true)
+    expect(r.band.bubble).not.toBeNull()
+    r.selected.pointer(AWAY)
     await settle()
     expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
     expect(r.band.bubble).toBeNull()

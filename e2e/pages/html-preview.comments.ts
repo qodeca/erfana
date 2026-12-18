@@ -505,19 +505,47 @@ export async function clickBubbleOf(app: ElectronApplication, elementId: string,
   })()`)
   expect(geometry, `#${elementId} not found`).not.toBeNull()
   const g = JSON.parse(geometry!) as { l: number; t: number; w: number; h: number; vw: number; vh: number }
-  const origin = inFrame
-    ? (JSON.parse(
-        ((await evalInPreview(
-          app,
-          `(() => { const f = document.getElementById(${JSON.stringify(target.iframeId)}); if (!f) return null; const r = f.getBoundingClientRect(); return JSON.stringify({ x: r.left + f.clientLeft, y: r.top + f.clientTop }) })()`,
-          target
-        )) ?? 'null')
-      ) as { x: number; y: number } | null)
-    : { x: 0, y: 0 }
-  expect(origin, `#${target.iframeId ?? ''} not found`).not.toBeNull()
   const at = placeActionBubble({ left: g.l, top: g.t, width: g.w, height: g.h }, { left: 0, top: 0, width: g.vw, height: g.vh })
-  const x = Math.round(origin!.x + at.left + ACTION_BUBBLE_SIZE_PX / 2)
-  const y = Math.round(origin!.y + at.top + ACTION_BUBBLE_SIZE_PX / 2)
+  /** The bubble's centre in the top document's viewport, and that viewport's visible size. */
+  const locate = async (): Promise<{ x: number; y: number; vw: number; vh: number }> => {
+    const top = await evalInPreview(
+      app,
+      `(() => {
+        const root = document.compatMode === 'BackCompat' ? document.body : document.documentElement
+        const visible = (client, inner) => (client > 0 ? Math.min(client, inner) : inner)
+        const f = ${inFrame ? `document.getElementById(${JSON.stringify(target.iframeId)})` : 'null'}
+        if (${inFrame ? 'true' : 'false'} && !f) return null
+        const r = f ? f.getBoundingClientRect() : null
+        return JSON.stringify({ x: r ? r.left + f.clientLeft : 0, y: r ? r.top + f.clientTop : 0, vw: visible(root ? root.clientWidth : 0, innerWidth), vh: visible(root ? root.clientHeight : 0, innerHeight) })
+      })()`,
+      target
+    )
+    expect(top, `#${target.iframeId ?? ''} not found`).not.toBeNull()
+    const origin = JSON.parse(top as string) as { x: number; y: number; vw: number; vh: number }
+    return { x: origin.x + at.left + ACTION_BUBBLE_SIZE_PX / 2, y: origin.y + at.top + ACTION_BUBBLE_SIZE_PX / 2, vw: origin.vw, vh: origin.vh }
+  }
+  let spot = await locate()
+  // A frame places its bubble in its own viewport, and a narrow view may show only part of the frame: the host page
+  // is scrolled until the bubble shows, as a reader would, for a press outside the view reaches nothing.
+  const half = ACTION_BUBBLE_SIZE_PX / 2
+  const shift = (centre: number, extent: number): number => (centre + half > extent ? centre + half - extent : centre - half < 0 ? centre - half : 0)
+  const dx = shift(spot.x, spot.vw)
+  const dy = shift(spot.y, spot.vh)
+  if (inFrame && (dx !== 0 || dy !== 0)) {
+    await expect
+      .poll(() => evalInPreview(app, `(scrollBy(${Math.ceil(Math.abs(dx)) * Math.sign(dx)}, ${Math.ceil(Math.abs(dy)) * Math.sign(dy)}), ${TWO_FRAMES})`, target), {
+        timeout: PREVIEW_BUDGET_MS,
+        message: 'the host page never painted after the scroll'
+      })
+      .toBe('painted')
+    spot = await locate()
+  }
+  expect(
+    spot.x - half >= 0 && spot.y - half >= 0 && spot.x + half <= spot.vw && spot.y + half <= spot.vh,
+    `the "…" bubble of #${elementId} is outside the view: ${JSON.stringify(spot)}`
+  ).toBe(true)
+  const x = Math.round(spot.x)
+  const y = Math.round(spot.y)
   const sent = await app.evaluate(async ({ webContents }, { px, py, urlIncludes }) => {
     await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
     const wc = webContents.getAllWebContents().find((c) => {

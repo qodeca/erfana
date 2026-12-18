@@ -607,6 +607,18 @@ export async function openSelectMenu(app: ElectronApplication, elementId: string
   await clickBubbleAt(app, bubblePoint(await waitForBox(app, elementId, place)), place)
 }
 
+/**
+ * In Select mode: select `#elementId` with a click, then press Enter – on the selected element it opens the Select
+ * menu (owner decisions 2026-12-16). The keyboard route needs no drawn "…" bubble: for a page that hides or removes
+ * Erfana's overlay, where there is no bubble to click. The caller waits for the menu.
+ */
+export async function openSelectMenuByKey(app: ElectronApplication, elementId: string, place: ElementPlace = {}): Promise<void> {
+  await clickElement(app, elementId, 'left', place)
+  // The page handles the click that selected before the key arrives.
+  await expectPainted(app, place)
+  expect(await pressInPage(app, 'Enter', [], place), 'no preview to press Enter in').toBe(true)
+}
+
 /** In Select mode, with words selected by a drag: click their "…" bubble (top document), which opens the Selection menu. */
 export async function openWordsMenu(app: ElectronApplication, target: PreviewTarget = {}): Promise<void> {
   let point: { x: number; y: number } | null = null

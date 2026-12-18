@@ -37,6 +37,7 @@ import {
   openCommentPage,
   openWordsMenu,
   pagePng,
+  pinBoxOf,
   pointerOut,
   pressInPage,
   resetCommentSettings,
@@ -313,7 +314,9 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     expect(await mouseAt(app, { x: far, y }, 'left', TARGET), 'no preview to click').toBe(true)
     // In Select mode a click selects; the "…" bubble opens the Select menu (#509 D17; owner decisions 2026-12-16), and
     // on commented words Open thread comes first (M33).
-    await clickBubbleAt(app, bubblePoint(await waitForBox(app, 'ship', TARGET)), TARGET)
+    // The paragraph carries a pin at its top-right corner; the bubble keeps off it (M33), so the pin's box is passed.
+    const ship = await waitForBox(app, 'ship', TARGET)
+    await clickBubbleAt(app, bubblePoint(ship, [pinBoxOf(ship)]), TARGET)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.menu().getByRole('menuitem').first()).toHaveAttribute('data-testid', TEST_IDS.COMMENT_MENU_OPEN_THREAD)
     await chrome.chooseMenuItem(chrome.menu().getByTestId(TEST_IDS.COMMENT_MENU_OPEN_THREAD))

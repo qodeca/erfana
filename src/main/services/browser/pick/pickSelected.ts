@@ -28,6 +28,12 @@
  *   – following the same reads, as before; and while a capture is taken and
  *   its menu is open ({@link PickSelected.conceal}): the mark must not be in
  *   the picture, and a paused page draws nothing.
+ * - **It waits on the band once the page runs again** (owner decision
+ *   2026-12-18, "delay the mark"): a node put back into the document makes the
+ *   engine work out the hover again, at a point that can be stale – a page's
+ *   hover menu then closed under a cancelled pick. The mark goes back into the
+ *   page with the next pointer move, press or wheel there, which brings the
+ *   engine a real point – the wheel's own event, so it scrolls with the page.
  *
  * Where the outline's surface cannot be placed (Wayland) there is no bubble,
  * so {@link PickSelected.enabled} is false and a click confirms at once, as
@@ -95,6 +101,8 @@ export class PickSelected {
   private away = false
   /** Idle follow ticks since the band took the mark. */
   private onBand = 0
+  /** The band keeps the mark until the pointer moves or the page scrolls ({@link wake}); the page is asked nothing meanwhile. */
+  private waiting = false
 
   constructor(private readonly deps: PickSelectedDeps) {}
 
@@ -190,6 +198,7 @@ export class PickSelected {
    * drawing are never far behind. Selected words on the band are read again by the caller (`PickSelection.read`), through {@link words}.
    */
   scrolled(): void {
+    this.wake()
     if (this.element === null && !this.paged) return
     this.still = 0
     this.trackReads = 0
@@ -211,6 +220,7 @@ export class PickSelected {
 
   /** The pointer moved to `report`, or left the page (null): the bubble shows its hover colour. Whether it is on the bubble. */
   pointer(report: PointerReport | null): boolean {
+    if (report !== null) this.wake()
     const over = report !== null && this.bubbleAt(report) !== 'none'
     if (over !== this.hovered) {
       this.hovered = over
@@ -261,6 +271,7 @@ export class PickSelected {
     if (mark === undefined || (!this.paged && this.showing === 0) || this.concealed) return
     const turn = this.turn
     this.concealed = true
+    this.waiting = true
     this.stopFollow()
     const read = await mark.conceal(true)
     if (turn !== this.turn) return
@@ -282,7 +293,7 @@ export class PickSelected {
     if (element === null && !this.paged) return
     const turn = this.turn
     this.cancelFollow()
-    const moved = this.paged || element === null ? await this.readPage(turn) : await this.readBand(element, turn)
+    const moved = element === null || (this.paged && !this.waiting) ? await this.readPage(turn) : await this.readBand(element, turn)
     if (moved === null || turn !== this.turn) return
     this.pace(moved && !this.fresh)
     this.fresh = false
@@ -350,6 +361,7 @@ export class PickSelected {
     if (turn !== this.turn || (element !== null && path === null)) return false
     // Scripts run in the order sent: a capture's conceal sent while this one is out takes this mark out of the page.
     this.concealed = false
+    this.waiting = false
     this.showing++
     const read = await mark.show(path === null ? { words: true } : { path }, this.look()).finally(() => this.showing--)
     if (turn !== this.turn) return false
@@ -363,7 +375,7 @@ export class PickSelected {
     return true
   }
 
-  /** The page is live again after a capture: the mark goes back into the page, and off the band once the page drew it. */
+  /** The pointer or a scroll ended the wait after a capture: the mark goes back into the page, and off the band once the page drew it. */
   private async reveal(): Promise<void> {
     const turn = this.turn
     const read = (await this.deps.pageMark?.conceal(false)) ?? null
@@ -378,7 +390,7 @@ export class PickSelected {
       this.deps.band?.mark(null)
       if (this.hovered) this.deps.pageMark?.hover(true)
     }
-    if (this.element !== null || this.paged) this.schedule(FOLLOW_MS)
+    if (this.element !== null || this.paged) this.schedule(this.tracking ? TRACK_MS : FOLLOW_MS)
   }
 
   private look(): PageMarkLook {
@@ -390,6 +402,7 @@ export class PickSelected {
   private dropPage(): void {
     this.paged = false
     this.concealed = false
+    this.waiting = false
     this.pageBubble = null
     this.deps.pageMark?.remove()
   }
@@ -426,13 +439,26 @@ export class PickSelected {
       this.away = true
       return this.schedule(this.concealed ? REVEAL_MS : FOLLOW_MS)
     }
-    // On the band: try the page again once it is live again, and now and then while it idles.
-    this.onBand = this.paged || this.tracking ? 0 : this.onBand + 1
-    if (!this.paged && (this.away || this.onBand >= PAGE_RETRY_READS)) {
+    // On the band when the page went live again: it waits there for the pointer or a scroll ({@link wake}).
+    if (this.away && !this.paged) this.waiting = true
+    this.away = false
+    // On the band for another reason (a page that could not draw it): try the page again now and then while it idles.
+    this.onBand = this.paged || this.tracking || this.waiting ? 0 : this.onBand + 1
+    if (!this.paged && this.onBand >= PAGE_RETRY_READS) {
       this.onBand = 0
       this.fresh = true
     }
-    this.away = false
+    // Waiting words stay where the band has them: they move only with a scroll, which ends the wait.
+    if (this.waiting && this.element === null) return this.schedule(FOLLOW_MS)
+    void (this.concealed && !this.waiting ? this.reveal() : this.read())
+  }
+
+  /** The pointer moved, a press went down or the wheel turned on a live page: a mark waiting on the band goes into the page now. */
+  private wake(): void {
+    if (!this.waiting || !this.deps.live()) return
+    this.waiting = false
+    this.cancelFollow()
+    if (!this.concealed) this.fresh = true
     void (this.concealed ? this.reveal() : this.read())
   }
 

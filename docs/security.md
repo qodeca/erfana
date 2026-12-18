@@ -617,6 +617,7 @@ Spec 025 and [ADR 0007](adrs/0007-pick-overlay-engine-drawn-through-cdp.md) keep
 | What comes back | Geometry only – the element's box and the bubble's place, each a checked finite number. Main decides what is selected, what a press on the bubble opens and what is captured; a page that moves the bubble can only make a press there select, as anywhere else |
 | Not in a capture | The node leaves the document before every screenshot and the capture's element reads (`PickPageMark.conceal`, called from `pickCaptureTake.ts`) and comes back after |
 | Fallback outside the page | An element in a frame or a closed shadow root, or a script that fails or does not answer, gets the mark on the band outside the page, as before. The hover outline is never in the page |
+| Not put back by itself after a capture | Once a Select menu closes and the page runs again, the mark stays on the band outside the page until the next pointer move, press or wheel in the page, and only then goes back into the document (owner decision 2026-12-18, "delay the mark"). A node added with no pointer event made the engine work out the hover again at a stale point, which closed a page's own hover menu (`pickSelected.ts`) |
 
 **Accepted cost.** A page can detect that Erfana is selecting on it, and spec 025-AC-073's "nothing in the page" check fails for the mark until the Chromium change; the owner accepted both (2026-12-17). The decision log asks for a security review of `pickPageMark*.ts` in the final review of #530.
 

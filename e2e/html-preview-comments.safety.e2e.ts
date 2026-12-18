@@ -70,6 +70,7 @@ import {
   accentInView,
   clickElement,
   openSelectMenu,
+  openSelectMenuByKey,
   diskBytes,
   elementBox,
   expectPin,
@@ -634,8 +635,9 @@ test.describe('HTML Preview comments – safety and edges (P7)', () => {
     await expect(chrome.window()).toHaveCount(0)
     await expect(chrome.menu()).toHaveCount(0)
 
-    // The harness is live: a trusted click selects the element and its "…" bubble opens the element menu.
-    await openSelectMenu(app, 'target', place)
+    // The harness is live: a trusted click selects the element and a trusted Enter on it opens the element menu.
+    // The page hides and deletes the overlay, so there is no "…" bubble to click: the keyboard is the way in.
+    await openSelectMenuByKey(app, 'target', place)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
