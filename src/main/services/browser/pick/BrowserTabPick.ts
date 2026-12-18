@@ -110,7 +110,7 @@ export class BrowserTabPick {
       hitTest: new PickHitTest(this.reader, this.frames, 'click', this.viewport),
       clock: deps.clock, bench: deps.bench, viewOrigin: deps.viewOrigin,
       zoom: () => (deps.contents.isDestroyed() ? 1 : this.pageScale()),
-      canHover: () => this.active && this.held === null,
+      canHover: () => this.active && this.held === null, moreWalks: () => this.walks.more(),
       routing: (event) => this.routing(event), emit: (event) => this.emit(event),
       selected: () => this.selected, wordsOff: () => (this.selection.text !== null ? this.selection.clear() : undefined),
       startTarget: () =>
@@ -206,7 +206,7 @@ export class BrowserTabPick {
     // D9: the walk reads the live page; the page is held again once the moved selection is drawn – or at once at an end of the tree.
     if (!this.active) return void this.note('moveTheMouse')
     const walked = (): void => this.hold.walkEnd()
-    this.walks.add(this.modeSwitch.ready().then(() => this.hold.walkStart()).then(() => this.hovering.refine(move)).then(walked, walked))
+    this.walks.add((started) => this.modeSwitch.ready().then(() => this.hold.walkStart()).then(() => this.hovering.refine(move, started)).then(walked, walked))
   }
 
   /**

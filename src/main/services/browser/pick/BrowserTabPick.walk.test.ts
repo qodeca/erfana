@@ -79,6 +79,23 @@ describe('BrowserTabPick – the arrows move the selection (owner decision 2026-
     expect(r.h.pick.walking()).toBeNull()
   })
 
+  it('quick arrows: the last wins – the element passed on the way is never outlined or selected (plan D34)', async () => {
+    await hover(ON_LABEL)
+    await press('parent')
+    expect(selectedId()).toBe(5)
+    const before = r.h.events.length
+    const selects = vi.spyOn(r.h.pick.selected, 'select')
+    r.h.pick.refine('parent')
+    r.h.pick.refine('parent')
+    await r.h.pick.walking()
+    await settle()
+    expect(selectedId()).toBe(3)
+    expect(selects.mock.calls.map(([node]) => node.backendNodeId)).toEqual([3])
+    const labels = r.h.events.slice(before).flatMap((e) => (e.kind === 'highlight' ? [e.label] : []))
+    expect(labels.some((label) => /^button#save /.test(label ?? ''))).toBe(false)
+    expect(outlinedLabel()).not.toMatch(/^button#save /)
+  })
+
   it('Down is always the first child: from the parent it is not the element Up came from', async () => {
     await click(r.h, ON_NOTE)
     expect(selectedId()).toBe(7)

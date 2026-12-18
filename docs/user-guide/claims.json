@@ -56048,7 +56048,7 @@
       "quote": "<kbd>↓</kbd> always to the first element inside",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/pick/pickWalk.ts:71",
+      "source": "src/main/services/browser/pick/pickWalk.ts:74",
       "match": "if (move === 'child') return (await nodeOf(reader, node, PICK_FIRST_CHILD, []))",
       "note": "#530 D8: no way back"
     },

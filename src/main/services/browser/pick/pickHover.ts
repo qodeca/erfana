@@ -63,6 +63,8 @@ export interface PickHoverDeps {
   readonly selected: PickWalkDeps['selected']
   /** The page's selected words stop being selected. */
   readonly wordsOff: () => void
+  /** More arrows are pressed behind the one moving now (`PickWalkQueue.more`). */
+  readonly moreWalks?: () => boolean
 }
 
 /** The hovered element. */
@@ -98,7 +100,7 @@ export class PickHover {
 
   constructor(private readonly deps: PickHoverDeps) {
     this.walk = new PickWalk({
-      reader: deps.reader, frames: deps.frames, selected: deps.selected, wordsOff: deps.wordsOff, canHover: deps.canHover,
+      reader: deps.reader, frames: deps.frames, selected: deps.selected, wordsOff: deps.wordsOff, canHover: deps.canHover, more: deps.moreWalks,
       outlined: () => this.outlined(),
       hovering: () => this.hovered !== null,
       seed: () => this.seed(),
@@ -242,8 +244,8 @@ export class PickHover {
   }
 
   /** An arrow on the live page: it moves the selection, and the outline with it (`pickWalk.ts`). Never rejects. */
-  refine(move: RefineMove): Promise<void> {
-    return this.walk.step(move)
+  refine(move: RefineMove, started?: () => void): Promise<void> {
+    return this.walk.step(move, started)
   }
 
   /** Outline `node` and make it the hovered element; `viewPoint` null takes its box's centre. */

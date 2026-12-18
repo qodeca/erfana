@@ -24,7 +24,10 @@
  *   false) nothing can be selected: the arrows move the outline alone, the
  *   first one outlining the start target when nothing is hovered, as before.
  * - **One at a time**: a key pressed while another is still read waits for it,
- *   so two quick Ups climb two levels.
+ *   so two quick Ups climb two levels – and **the last wins**: a move with more
+ *   pressed behind it selects and outlines nothing, so only the element the
+ *   last one reaches is shown, and a confirm key waits for it
+ *   ({@link PickWalkQueue}).
  */
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { PickRefineMove } from '../../../../shared/browser/browserKeys'
@@ -93,6 +96,8 @@ export interface PickWalkDeps {
   /** Whether Select mode is on with no capture held. */
   readonly canHover: () => boolean
   readonly note: (note: Note) => void
+  /** More arrows are pressed behind the one moving now ({@link PickWalkQueue.more}). Left out: none. */
+  readonly more?: () => boolean
 }
 
 /**
@@ -102,12 +107,32 @@ export interface PickWalkDeps {
  */
 export class PickWalkQueue {
   private count = 0
+  /** Moves pressed whose step has not started yet. */
+  private waiting = 0
   private last: Promise<void> = Promise.resolve()
 
-  /** Track a move pressed now; it never rejects. Moves run one after another ({@link PickWalk.step}), so the last one settling means every earlier one has. */
-  add(move: Promise<void>): void {
+  /**
+   * Track a move pressed now: `run` starts it, calling `started` as its step begins; it never rejects. Moves run one
+   * after another ({@link PickWalk.step}), so the last one settling means every earlier one has.
+   */
+  add(run: (started: () => void) => Promise<void>): void {
     this.count++
-    this.last = move.finally(() => void this.count--)
+    this.waiting++
+    let begun = false
+    const started = (): void => {
+      if (begun) return
+      begun = true
+      this.waiting--
+    }
+    this.last = run(started).finally(() => {
+      started()
+      this.count--
+    })
+  }
+
+  /** Whether a move pressed since has yet to start: the one moving now is not the last. */
+  more(): boolean {
+    return this.waiting > 0
   }
 
   /** The moves pressed so far while one still runs, else null. */
@@ -118,12 +143,22 @@ export class PickWalkQueue {
 
 export class PickWalk {
   private last: Promise<void> = Promise.resolve()
+  /**
+   * Where the next move goes on from, and the selection it went on from: a move with more pressed behind it reads its
+   * element and draws nothing – the last one wins (plan D34), so no element passed on the way is shown or confirmed.
+   */
+  private carry: { readonly node: PickNode; readonly chosen: SelectedTarget | null } | null = null
 
   constructor(private readonly deps: PickWalkDeps) {}
 
-  /** One arrow; resolves once it is done. Never rejects. */
-  step(move: PickRefineMove): Promise<void> {
-    this.last = this.last.then(() => this.once(move)).catch(() => undefined)
+  /** One arrow; resolves once it is done. `started` is told as its step begins. Never rejects. */
+  step(move: PickRefineMove, started?: () => void): Promise<void> {
+    this.last = this.last
+      .then(() => {
+        started?.()
+        return this.once(move)
+      })
+      .catch(() => undefined)
     return this.last
   }
 
@@ -133,8 +168,12 @@ export class PickWalk {
     const selected = deps.selected()
     const bubble = selected.enabled
     const chosen = bubble ? selected.target : null
+    const carried = this.carry
+    this.carry = null
+    // Where the moves before this one went – unless a click chose another element since.
+    const kept = carried !== null && carried.chosen === chosen ? carried.node : null
     // Selected words: the walk starts at the element under their last line.
-    let from = chosen ?? (bubble ? await selected.captureTarget(false, true) : null)
+    let from = kept ?? (chosen ?? (bubble ? await selected.captureTarget(false, true) : null))?.node ?? null
     if (from === null) {
       const hovered = deps.hovering()
       if (deps.outlined() === null && !(await deps.seed())) return deps.note('moveTheMouse')
@@ -143,15 +182,20 @@ export class PickWalk {
       // The first arrow selects what is outlined. With no bubble it only outlines the start target.
       if (bubble) return this.select(outlined)
       if (!hovered) return
-      from = outlined
+      from = outlined.node
     }
-    const next = await readNeighbour(deps.reader, deps.frames, from.node, move).catch(() => undefined)
+    const at = from
+    const next = await readNeighbour(deps.reader, deps.frames, at, move).catch(() => undefined)
     if (!deps.canHover()) return
     // A click, or with no bubble a pointer move, chose another element while this one was read: it wins, the press is dropped.
-    if (bubble ? chosen !== null && selected.target !== chosen : !sameNode(deps.outlined()?.node ?? from.node, from.node)) return
-    if (next === undefined) return deps.note('elementGone')
-    if ('end' in next) return deps.note(next.end)
-    const drawn = await deps.outline(next)
+    if (bubble ? chosen !== null && selected.target !== chosen : !sameNode(deps.outlined()?.node ?? at, at)) return
+    if (next === undefined) deps.note('elementGone')
+    else if ('end' in next) deps.note(next.end)
+    // At an end the element the moves before this one reached is still drawn.
+    const to = next === undefined || 'end' in next ? kept : next
+    if (to === null) return
+    if (bubble && deps.more?.() === true) return void (this.carry = { node: to, chosen })
+    const drawn = await deps.outline(to)
     if (drawn !== null && bubble && deps.canHover()) await this.select(drawn)
   }
 
