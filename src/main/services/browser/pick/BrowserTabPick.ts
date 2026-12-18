@@ -44,6 +44,7 @@ import { PickHighlight } from './pickHighlight'
 import { PickHitTest } from './pickHitTest'
 import { layoutBoxToView, PageViewportCache, viewPerCss } from './pageGeometry'
 import { PickHover, type RefineMove } from './pickHover'
+import { PickWalkQueue } from './pickWalk'
 import { PickSelection } from './pickSelection'
 import { PickSelected, type SelectedTarget } from './pickSelected'
 import { PickPageMark } from './pickPageMark'
@@ -91,6 +92,9 @@ export class BrowserTabPick {
   private captureTurn = 0
   private navigating = false
   private disposed = false
+  private readonly walks = new PickWalkQueue()
+  /** The arrow moves pressed so far while one still runs, else null: a confirm key waits for them (`BrowserTabInput`). */
+  readonly walking = (): Promise<void> | null => this.walks.pending()
 
   constructor(private readonly deps: BrowserTabPickDeps) {
     this.reader = new PickReader(deps.cdp)
@@ -202,7 +206,7 @@ export class BrowserTabPick {
     // D9: the walk reads the live page; the page is held again once the moved selection is drawn – or at once at an end of the tree.
     if (!this.active) return void this.note('moveTheMouse')
     const walked = (): void => this.hold.walkEnd()
-    void this.modeSwitch.ready().then(() => this.hold.walkStart()).then(() => this.hovering.refine(move)).then(walked, walked)
+    this.walks.add(this.modeSwitch.ready().then(() => this.hold.walkStart()).then(() => this.hovering.refine(move)).then(walked, walked))
   }
 
   /**

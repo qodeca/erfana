@@ -103,6 +103,10 @@ export class PickSelected {
   private onBand = 0
   /** The band keeps the mark until the pointer moves or the page scrolls ({@link wake}); the page is asked nothing meanwhile. */
   private waiting = false
+  /** Bumped by every {@link conceal}: a {@link reveal} overtaken by a newer capture's conceal changes nothing. */
+  private hides = 0
+  /** A {@link reveal} is out: a follow tick or a wake meanwhile starts no second one, and a capture's {@link conceal} overtakes it. */
+  private revealing = false
 
   constructor(private readonly deps: PickSelectedDeps) {}
 
@@ -268,8 +272,9 @@ export class PickSelected {
   /** Before a capture's picture: the in-page mark leaves the page and the band draws it – under the menu too – until the page is live again ({@link reveal}). Never rejects. */
   async conceal(): Promise<void> {
     const mark = this.deps.pageMark
-    if (mark === undefined || (!this.paged && this.showing === 0) || this.concealed) return
+    if (mark === undefined || (!this.paged && this.showing === 0) || (this.concealed && !this.revealing)) return
     const turn = this.turn
+    this.hides++
     this.concealed = true
     this.waiting = true
     this.stopFollow()
@@ -380,9 +385,13 @@ export class PickSelected {
 
   /** The pointer or a scroll ended the wait after a capture: the mark goes back into the page, and off the band once the page drew it. */
   private async reveal(): Promise<void> {
+    if (this.revealing) return
+    this.revealing = true
     const turn = this.turn
-    const read = (await this.deps.pageMark?.conceal(false)) ?? null
-    if (turn !== this.turn) return
+    const hides = this.hides
+    const read = await Promise.resolve(this.deps.pageMark?.conceal(false) ?? null).finally(() => (this.revealing = false))
+    // A capture that started meanwhile took the mark out of the page again: its answer says nothing about the mark now.
+    if (turn !== this.turn || hides !== this.hides) return
     if (read === null) {
       // The band keeps drawing it until it is placed again.
       if ((await this.again(turn)) === null) return
@@ -391,7 +400,7 @@ export class PickSelected {
       this.place(read.box)
       this.pageBubble = read.bubble
       this.deps.band?.mark(null)
-      if (this.hovered) this.deps.pageMark?.hover(true)
+      this.deps.pageMark?.hover(this.hovered) // the page kept the colour it had at the conceal; moves since went to the band
     }
     if (this.element !== null || this.paged) this.schedule(this.tracking ? TRACK_MS : FOLLOW_MS)
   }

@@ -256,6 +256,55 @@ describe('PickSelected – the mark drawn in the page', () => {
       expect(r.band.bubble).toBeNull()
     })
 
+    it('the bubble pressed for the menu, then the pointer off it: the mark goes back into the page in its plain colour', async () => {
+      await r.selected.select(NODE, { x: 30, y: 110 })
+      expect(r.selected.pointer({ x: 130, y: 80, globalX: 0, globalY: 0 })).toBe(true)
+      expect(r.mark.hover).toHaveBeenLastCalledWith(true)
+      r.live = false
+      await r.selected.conceal()
+      r.live = true
+      r.clock.advance(REVEAL_MS)
+      await settle()
+      // The move off the bubble ends the wait: the page's bubble kept its hover colour while it was out.
+      expect(r.selected.pointer(AWAY)).toBe(false)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+      expect(r.mark.hover).toHaveBeenLastCalledWith(false)
+    })
+
+    it('a second capture while the mark is on its way back keeps it on the band: one reveal at a time, and an overtaken one changes nothing', async () => {
+      await cancelled()
+      // The page answers the move's reveal late (it draws a frame first).
+      let revealed: (read: PageMarkRead | null) => void = () => undefined
+      r.mark.conceal.mockImplementationOnce(() => new Promise<PageMarkRead | null>((resolve) => (revealed = resolve)))
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+      // A click on the element already selected reads it again; its follow tick comes while the reveal is out.
+      await r.selected.select(NODE, { x: 30, y: 110 })
+      r.clock.advance(FOLLOW_MS)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenCalledTimes(2)
+      // The bubble opens the menu again: a new capture takes the mark out before the page answered the reveal.
+      r.live = false
+      r.mark.conceal.mockResolvedValueOnce({ box: BOX, bubble: null })
+      await r.selected.conceal()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(true)
+      revealed(IN_PAGE)
+      await settle()
+      // The band still draws the bubble under the menu, and the next pointer move on the live page puts it back.
+      expect(r.band.bubble).not.toBeNull()
+      expect(r.selected.anchor()).not.toBeNull()
+      r.live = true
+      r.clock.advance(REVEAL_MS)
+      await settle()
+      r.selected.pointer(AWAY)
+      await settle()
+      expect(r.mark.conceal).toHaveBeenLastCalledWith(false)
+      expect(r.band.bubble).toBeNull()
+      expect(r.selected.bubbleAt({ x: 130, y: 80, globalX: 0, globalY: 0 })).toBe('element')
+    })
+
     it('a page that lost the concealed mark gets a new one at the pointer move; Esc while waiting leaves the page alone but for the removal', async () => {
       await cancelled()
       r.mark.conceal.mockResolvedValueOnce(null)

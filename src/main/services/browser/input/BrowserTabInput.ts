@@ -160,6 +160,8 @@ export interface TabInputPick {
   /** Pick mode went on or off. */
   mode(on: boolean): void
   refine(move: PickRefineMove): void
+  /** The arrow moves pressed before now while any still runs, else null: a confirm key waits for them. */
+  readonly walking?: () => Promise<void> | null
   /** The page's text selection in Select mode (#530), for the mouse router. */
   readonly selection?: RouterSelection
   /** The pick's click point, armed for a click decided after its release (#530). */
@@ -418,6 +420,9 @@ export class BrowserTabInput implements ToolbarKeyTarget {
    * the tab draws no bubble the key confirms at once, as before (plan D11).
    */
   private confirmKey(menuKey: boolean, now: number): void {
+    // Keys are taken in the order pressed: arrows still moving the selection first, so the key acts where they end.
+    const walking = this.pick?.walking?.() ?? null
+    if (walking !== null) return void walking.then(() => this.confirmKey(menuKey, now))
     const intent = this.pick?.selected?.keyConfirm(menuKey) ?? null
     if (intent !== 'open') return void this.dispatch({ type: 'enter', now, ...(intent === 'select' ? { select: true } : {}) })
     // Refused (a guard): the selected words armed for this open are no one's.

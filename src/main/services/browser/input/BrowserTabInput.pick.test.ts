@@ -16,8 +16,8 @@ import { FakeInputContents, keyDown } from './__test-helpers__/fakeInputContents
 
 let contents: FakeInputContents
 let events: { forwardedKey: Mock; pageFocus: Mock; pick: Mock }
-/** The pick's methods as mocks; `selection`, `clickPoint` and `selected` are values, set by the tests that need one. */
-let pick: { [K in Exclude<keyof TabInputPick, 'selection' | 'clickPoint' | 'selected'>]: Mock<TabInputPick[K]> } & Pick<TabInputPick, 'selection' | 'clickPoint' | 'selected'>
+/** The pick's methods as mocks; `selection`, `clickPoint`, `selected` and `walking` are values, set by the tests that need one. */
+let pick: { [K in Exclude<keyof TabInputPick, 'selection' | 'clickPoint' | 'selected' | 'walking'>]: Mock<TabInputPick[K]> } & Pick<TabInputPick, 'selection' | 'clickPoint' | 'selected' | 'walking'>
 
 function make(extra: { refine?: (move: PickRefineMove) => void; platform?: string } = {}): BrowserTabInput {
   return new BrowserTabInput({
@@ -223,6 +223,28 @@ describe('BrowserTabInput.attachPick', () => {
       contents.press(keyDown('F10', ['shift']))
       expect(selected.keyConfirm).toHaveBeenLastCalledWith(true)
       expect(pick.onEffect).toHaveBeenCalledTimes(2)
+    })
+
+    it('a confirm key pressed while arrows still move the selection waits for them, then asks what it does', async () => {
+      const selected = { enabled: true, bubbleAt: () => 'none' as const, keyConfirm: vi.fn((): 'select' | 'open' | null => 'open'), dismiss: vi.fn(() => false) }
+      let finish: () => void = () => undefined
+      let moving: Promise<void> | null = new Promise<void>((resolve) => (finish = resolve))
+      const input = make()
+      input.attachPick({ ...pick, selected, walking: () => moving })
+      loadAndFocus()
+      contents.press(keyDown('e', ['meta']))
+      input.dispatch({ type: 'hover', element: true })
+      pick.onEffect.mockClear()
+      contents.press(keyDown('Enter'))
+      expect(selected.keyConfirm).not.toHaveBeenCalled()
+      expect(pick.onEffect).not.toHaveBeenCalled()
+      const done = moving
+      moving = null
+      finish()
+      await done
+      await Promise.resolve()
+      expect(selected.keyConfirm).toHaveBeenCalledWith(false)
+      expect(pick.onEffect.mock.calls).toEqual([[{ type: 'startCapture', forSelected: true }]])
     })
 
     it('where the tab draws no bubble a confirm key confirms at once, as before', () => {

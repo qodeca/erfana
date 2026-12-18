@@ -205,7 +205,7 @@ export class BrowserPicks {
     if (input === null || this.byTab.has(tab.id)) return null
     const pick = this.attachTab(tab, host, this.deps.sessionOf?.(tab.contents) ?? null, input, { pick: send })
     if (pick === null) return null
-    input.attachPick({ mode: (on) => pick.setMode(on), refine: (move) => pick.refine(move), onEffect: (effect) => pick.onEffect(effect), selection: pick.selection, clickPoint: pick.pointers, selected: pick.selected })
+    input.attachPick({ mode: (on) => pick.setMode(on), refine: (move) => pick.refine(move), walking: () => pick.walking(), onEffect: (effect) => pick.onEffect(effect), selection: pick.selection, clickPoint: pick.pointers, selected: pick.selected })
     this.byTab.set(tab.id, { tab, pick })
     tab.contents.once('destroyed', () => this.forgetTab(tab.id))
     return pick

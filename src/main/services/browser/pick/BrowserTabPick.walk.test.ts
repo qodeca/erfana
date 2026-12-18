@@ -67,6 +67,18 @@ describe('BrowserTabPick – the arrows move the selection (owner decision 2026-
     expect(kinds(r.h)).not.toContain('capturing')
   })
 
+  it('quick arrows are one walk to wait for: it settles only once the last of them selected its element', async () => {
+    await hover(ON_LABEL)
+    expect(r.h.pick.walking()).toBeNull()
+    r.h.pick.refine('parent')
+    r.h.pick.refine('parent')
+    const walking = r.h.pick.walking()
+    expect(walking).not.toBeNull()
+    await walking
+    expect(selectedId()).toBe(4)
+    expect(r.h.pick.walking()).toBeNull()
+  })
+
   it('Down is always the first child: from the parent it is not the element Up came from', async () => {
     await click(r.h, ON_NOTE)
     expect(selectedId()).toBe(7)

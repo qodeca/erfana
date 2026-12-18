@@ -95,6 +95,27 @@ export interface PickWalkDeps {
   readonly note: (note: Note) => void
 }
 
+/**
+ * The arrow moves pressed and not yet done, for a confirm key to wait on (`BrowserTabInput`): Enter pressed after
+ * quick arrows is for the element they end on – each move outlines and selects the element it passes, so a confirm
+ * read meanwhile would act on one passed on the way.
+ */
+export class PickWalkQueue {
+  private count = 0
+  private last: Promise<void> = Promise.resolve()
+
+  /** Track a move pressed now; it never rejects. Moves run one after another ({@link PickWalk.step}), so the last one settling means every earlier one has. */
+  add(move: Promise<void>): void {
+    this.count++
+    this.last = move.finally(() => void this.count--)
+  }
+
+  /** The moves pressed so far while one still runs, else null. */
+  pending(): Promise<void> | null {
+    return this.count > 0 ? this.last : null
+  }
+}
+
 export class PickWalk {
   private last: Promise<void> = Promise.resolve()
 
