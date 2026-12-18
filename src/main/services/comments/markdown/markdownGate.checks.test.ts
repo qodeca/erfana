@@ -164,7 +164,10 @@ describe('Claude Code gate checks (024-AC-017)', () => {
       const c = GATE_CASES[1]
       writeFileSync(join(RUNS, c.name, 'run-1', 'before.md'), 'not the sample\n')
       const lock = JSON.parse(readFileSync(join(GATE_DIR, 'gate.lock.json'), 'utf8')) as GateLock
-      const result = (await checkGateRuns(GATE_DIR, RUNS, lock)).find(r => r.gateCase === c)!
+      // Only this sample: the whole report re-checks every sample's runs, ~0.5 s of CPU alone and past
+      // the 5 s test limit under a busy Windows test:cov run (it timed out there 2 of 4 runs, 2026-12-18)
+      const [result] = await checkGateRuns(GATE_DIR, RUNS, lock, [c])
+      expect(result.gateCase).toBe(c)
       expect(result.runs[0].pass).toBe(false)
       expect(result.runs[0].checks[0].detail).toBe('the run did not start from the locked sample')
     })
