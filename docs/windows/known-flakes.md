@@ -182,6 +182,67 @@ The same day, `loadFailureLog.ts` and `CaptureStore.ts` were brought back over
 their floors with test fixes instead (a read-back URL that fails on every
 platform; the link cases now run wherever the host can create a link).
 
+**Windows host-disk limit (owner decision 2026-12-18).** On the Windows
+verification host, `npm run test:cov` often fails with a different set of
+`Test timed out` cases per run (between 0 and 16 failures per run across six
+runs on 2026-12-18). Each failing case passes alone. The
+owner accepted this as a host limit, not a code bug. **On this host,
+`test:cov` is judged by its repeat-run pass rate:** run it three times. A case
+that fails in every run, or fails with an assertion and no timeout before
+it, is a real bug.
+
+Measured cause (no admin rights, nothing changed on the host):
+
+- The host (18 cores, 36 threads, 64 GB RAM, no paging) has one SATA SSD for
+  the system, `%TEMP%` and the repository. Under 18 parallel writers,
+  `Avg. Disk sec/Write` was 163 ms average and 743 ms max, the queue reached
+  29, and `% Idle Time` fell to 0.
+- File-writing tests slow down as workers are added; CPU-only tests do not.
+  Ten file-heavy test files (312 tests) and three CPU-only files (111 tests),
+  all passing at every count:
+
+  | Workers | File-writing tests: median / p90 / sum | CPU-only tests: median / p90 / sum |
+  |---|---|---|
+  | 1 | 42 / 159 ms / 23.7 s | 2 / 12 ms / 6.6 s |
+  | 4 | 68 / 199 ms / 31.6 s | 2 / 10 ms / 6.6 s |
+  | 9 | 88 / 258 ms / 37.3 s | 2 / 11 ms / 6.6 s |
+  | 18 | 87 / 327 ms / 45.7 s | 2 / 10 ms / 6.6 s |
+
+- Micro-benchmark: 4 KB write (+ `fsync`) + rename, 200 times per process,
+  18 processes at once:
+
+  | Case | Median | p99 | Max |
+  |---|---|---|---|
+  | `%TEMP%`, with `fsync` | 41–43 ms | 0.2–3.3 s | 0.6–7.6 s |
+  | `%TEMP%`, no `fsync` | 4.4 ms | 0.2–0.4 s | 3.4–15.9 s |
+  | Folder in the repository, with `fsync` | 42 ms | 2.3 s | 3.4–5.3 s |
+  | Folder in the repository, no `fsync` | 4.3 ms | 0.3 s | 2.4–10.1 s |
+  | One process, `%TEMP%`, with `fsync` | 6.8 ms | 29.5 ms | 1.7 s |
+
+  The stalls stay without `fsync`, outside `%TEMP%`, and with `.js`, `.tmp`
+  or `.json` names. Repeated bursts are about three times slower than the
+  first (wall time 9.5 s, then 26 s).
+- Defender and Windows Search add load but are not the main stall (inferred):
+  real-time protection is on and tamper-protected; the `MsMpEng` process used
+  about 0.4 cores on average and 1.6 at peak during the bursts, and fell near 0
+  while writes still stalled. The Windows Search index holds items under
+  `%TEMP%`, so the indexer also reads the files the tests write.
+- Teardown deletes of temp folders retry (`maxRetries: 5, retryDelay: 100`)
+  because a held file once failed a cleanup with `ENOTEMPTY`.
+
+Optional host actions for the owner (need admin rights):
+
+- Put `%TEMP%` (and ideally the repository) on an NVMe disk, or on a Dev
+  Drive there (ReFS; Defender scans it in performance mode). A Dev Drive on
+  the same SATA SSD lowers the scan cost only, not the disk load.
+- Remove `%TEMP%` from Windows Search (Indexing Options → Modify).
+- To prove Defender's share, record one run in an admin PowerShell:
+  `New-MpPerformanceRecording -RecordTo C:\perf\erfana-testcov.etl`, run
+  `npm run test:cov` in another window, press Enter to stop, then
+  `Get-MpPerformanceReport -Path C:\perf\erfana-testcov.etl -TopFiles 20 -TopProcesses 10 -TopScans 20`.
+  Exclude only a dedicated test temp folder by its literal path if needed;
+  never exclude `node.exe`.
+
 - `scripts/test-cov.mjs` spawned `npx.cmd` without a shell. Node rejects that
   with `EINVAL` since the CVE-2024-27980 fix, so on a current Node every pass
   failed within a second, before any test ran – the per-file floors below were
