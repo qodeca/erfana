@@ -193,3 +193,21 @@ await window.keyboard.press('Meta+A')  // Fails on Windows/Linux
 - **The 25 MB page times out:** the test machine is too small. See [Sizing the Docker machine](./e2e-testing.md#sizing-the-docker-machine).
 - **A test fails in a full run and passes alone:** see [A full run is noisy](./e2e-testing.md#a-full-run-is-noisy).
 - **Docker commands reach the wrong machine after a Colima start:** restore the context with `docker context use <name>`.
+- **Colima's VM dies during the image build or a large pull on a Linux host** (the QEMU log shows `net_fill_rstate: Assertion 'size == 0'`): a bug in QEMU 11.1.3's use of io_uring (the Linux fast input/output interface), fixed in QEMU 11.2.0. Until the host has 11.2.0, block io_uring for the Colima service only, so QEMU falls back to its older poll loop. This needs Colima to run as a systemd user unit, `~/.config/systemd/user/colima.service` – Colima does not create one, so it is written by hand (`ExecStart=… colima start --foreground …`). Then add `~/.config/systemd/user/colima.service.d/10-no-io-uring.conf`:
+
+  ```ini
+  [Service]
+  SystemCallFilter=~io_uring_setup io_uring_enter io_uring_register
+  SystemCallErrorNumber=EPERM
+  ```
+
+  and run `systemctl --user daemon-reload && systemctl --user restart colima`. The three calls are listed by name because systemd 262 has no `@io_uring` group. Delete the file, reload and restart once QEMU is 11.2.0 or later.
+  - Check Colima with `docker info`, not `systemctl --user status colima`: after a QEMU crash the unit still shows "active (running)", because `colima start --foreground` keeps running, so `Restart=on-failure` never fires.
+  - Measured 2026-12-18 on Fedora 45 (QEMU 11.1.3): 2 crashes at the image step without the drop-in; a full 35-minute run with no crash with it.
+
+### Linux host run (outside Docker)
+
+Use this section when tests pass on CI and in `npm run test:e2e:linux` but fail in a run straight on a Linux host. The Docker run is the simpler fix: its image already has what the suite expects. A host run must copy that setup from `e2e/docker/run-under-xvfb.sh`:
+
+- **Tests that pass on CI fail on the host, among them the phone-landscape tests in `browser-device-pick-commands.e2e.ts`:** the virtual screen is too small. Use CI's `1920x1080x24` (`SCREEN` in `run-under-xvfb.sh`), for example `xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"`. Measured 2026-12-18 on Fedora 45: 17 tests that failed at 1280x1024 passed at 1920x1080.
+- **A `browser-device-keys-pick.e2e.ts` test selects the wrong element, or an `html-preview-bounds.e2e.ts` test finds the window not maximized:** the host run has no window manager and the X pointer is not parked. Start `openbox` and park the pointer with `xdotool mousemove 0 0`, as `run-under-xvfb.sh` does. Measured 2026-12-18 on Fedora 45: both tests failed on the host and passed in the Docker run.

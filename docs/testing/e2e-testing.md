@@ -98,6 +98,7 @@ The full suite was tested at 8 CPUs, 32 GB and `ERFANA_E2E_LINUX_SHM=4g`. Use at
 - The script gives the container 1 GB of shared memory (`/dev/shm`, which Chromium uses). Set `ERFANA_E2E_LINUX_SHM` to change it, for example `ERFANA_E2E_LINUX_SHM=4g npm run test:e2e:linux`.
 - A small machine can fail a heavy test for lack of resources. In a Docker machine with 6 CPUs and 12 GB, the 25 MB page in `e2e/html-preview-comments.perf.e2e.ts` (F-002) did not finish its reload in 600 s. With 8 CPUs, 32 GB and 4 GB of shared memory it finished: median 38.5 s with comments on, 19.0 s with them off ([known limits](../../specs/spec-t3-024-unified-comments/verification/known-limits.md)).
 - On Colima, `colima start` for a new profile makes that profile the current Docker context. Restore your previous context afterwards (`docker context use <name>`), and pass the profile to a run through `DOCKER_CONTEXT` (`DOCKER_CONTEXT=colima-<profile> npm run test:e2e:linux`), which the script's `docker` calls honour.
+- Colima's VM crashes on a Linux host, or the suite runs straight on a Linux host instead of in Docker: see [e2e-troubleshooting.md § Linux Docker run](./e2e-troubleshooting.md#linux-docker-run) and [§ Linux host run](./e2e-troubleshooting.md#linux-host-run-outside-docker).
 
 #### From a Windows host
 
