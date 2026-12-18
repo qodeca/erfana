@@ -32,7 +32,7 @@ import type { BrowserRuntime } from '../services/browser/browserAppSetup'
 import type { PickSummary } from '../services/browser/capture/BrowserCapture'
 import type { BrowserTabPick } from '../services/browser/pick/BrowserTabPick'
 import type { BandState } from '../services/browser/pick/pickBand'
-import { PAGE_FUNCTION_METHODS } from '../services/browser/pick/pickCdp'
+import { PAGE_FUNCTION_METHODS, sameNode } from '../services/browser/pick/pickCdp'
 import type { BenchStage, FaultPair } from '../services/browser/pick/pickSupport'
 import { quadBounds, quadFrom, type Box } from '../services/browser/pick/pickGeometry'
 import { parsePageViewport } from '../services/browser/pick/pageGeometry'
@@ -104,6 +104,12 @@ export interface BrowserPickTestHook {
   /** The targets the tab's CDP session holds: session key, target id, type, URL. */
   attachedTargets(tabId: string): Array<{ sessionKey: string; targetId: string; type: string; url: string }>
   state(tabId: string): HookPickState
+  /**
+   * Whether the outlined element is the selected one – so a confirm key opens the menu rather than selects
+   * (`PickSelected.keyConfirm`). Its "…" bubble alone does not say so: the bubble of the element selected before
+   * stays drawn, and it can sit where a neighbour's would.
+   */
+  selectedIsOutlined(tabId: string): boolean
   /** The next `count` screenshots come back empty. */
   armEmptyCaptures(count: number): void
   /** The next `count` screenshots fail. */
@@ -197,6 +203,12 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
       return { label: record.label, box: record.box, ...record.node }
     },
     attachedTargets: (tabId) => pickOf(tabId).attachedTargets().map((t) => ({ ...t })),
+    selectedIsOutlined: (tabId) => {
+      const pick = pickOf(tabId)
+      const selected = pick.selected.target
+      const outlined = pick.highlight.record
+      return selected !== null && outlined !== null && sameNode(selected.node, outlined.node)
+    },
     state: (tabId) => {
       const pick = pickOf(tabId)
       const capture = pick.capture
