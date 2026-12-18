@@ -48,7 +48,7 @@ The main use is a person who reviews a document and then asks a CLI agent in Erf
 | Compatibility | New sample blocks that v0.23.1 reads as Damaged (024-FR-009) | 0 |
 | Agent use | Markdown gate samples Claude Code handles correctly (024-NFR-004) | Every one of at least 11 samples, at least 2 of 3 runs |
 | Platforms | Comment test suites passing on macOS, Windows and Linux (024-NFR-002) | 3 of 3 |
-| Speed | Pin and save times on a 1 MB file with 200 comments (024-NFR-001) | P50 and P95: pins 0.5 s or less, save 1 s or less |
+| Speed | Pin and save times on a 1 MB file with 200 comments (024-NFR-001) | P50 and P95: pins 0.5 s or less, save 1 s or less (Linux save: P50 3.5 s, P95 4 s) |
 | Owner acceptance | Owner's hands-on test on real HTML and Markdown files with an agent | Approved |
 
 ## Context

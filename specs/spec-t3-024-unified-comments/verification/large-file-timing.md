@@ -123,6 +123,37 @@ npx vitest run --project main src/main/services/comments/corpus/largeFileTiming.
 
 The first command rewrites this report with the Mac's numbers; the second runs the merge-time test, which gates P50 and P95 when the report comes from macOS or Linux.
 
+## Linux save budget
+
+Owner decision 2026-12-18 (#467): the e2e save on Linux (`e2e/markdown-comments.timing.e2e.ts`, `LINUX_SAVE_BUDGET_MS`) is gated at **P50 ≤ 3,500 ms and P95 ≤ 4,000 ms**. macOS keeps 1,000 ms. Pins keep 500 ms everywhere. Windows and the macOS VM still record only.
+
+**Why the save is slow on Linux.** Timing marks in one local Docker run (Fedora 45 host, 6-vCPU QEMU VM, 20 samples, 2026-12-18; save P50 1,150 ms), medians:
+
+| Step | Time |
+|---|---|
+| Save → main's answer: the write job's check re-parses the new 1 MB text (`verifyKindSplice`); its plan uses the cached parse (cache hit every sample) | ~400 ms (re-parse 330–450 ms) |
+| Answer → new text in the preview: hash probe, the 75 ms settle (`settleRead`), the 1 MB `readText` | ~175 ms |
+| The preview's typing debounce | 0 ms (not on the path) |
+| New text → preview rendered: react-markdown parse and commit of 1 MB | ~525 ms |
+| Preview rendered → new icon drawn | ~45 ms |
+
+The two full parses – main's check and the preview's render – are about 75 % of a save. They run one after the other, and both are needed (§7.6 steps 7–8, and the preview must show the new text). So the save time follows the CPU: about 0.7 s on an M1 Max, 1.15 s in the local VM, and 1.3–3.5 s on the 2-vCPU GitHub runners. This is not a regression.
+
+**The data.** `MD-TIMING` lines from the CI logs, save in ms (P50 and P95 are per run, over 20 samples):
+
+| Runs | Count | P50 lowest | P50 median | P50 highest | P95 median | P95 highest |
+|---|---|---|---|---|---|---|
+| CI, 2026-10-31 – 2026-11-14 (older code) | 53 | 1,470 | 2,566 | 3,495 | 2,928 | 3,917 |
+| CI, 2026-11-15 – 2026-12-12 (`E2E (Linux, xvfb)`) | 25 | 1,314 | 1,869 | 2,475 | 2,061 | 2,730 |
+| CI nightly, 2026-12-15 – 2026-12-18 | 4 | 1,860 | 2,376 | 2,819 | 2,706 | 3,179 |
+| **CI since 2026-11-15 (both)** | **29** | **1,314** | **1,929** | **2,819** | **2,078** | **3,179** |
+| Local Docker, 2026-12-18 (develop, 3 runs) | 3 | 1,144 | 1,153 | 1,165 | – | about 1,275 |
+
+**How the numbers were chosen.**
+- Every CI run since 2026-11-15 passes, with a margin of 24 % (P50: 2,819 → 3,500 ms) and 26 % (P95: 3,179 → 4,000 ms) over the slowest run. All 82 CI runs since 2026-10-31 would pass too.
+- A 2× slowdown fails: twice the typical CI run is P50 3,858 ms and P95 4,156 ms, both over the budget. On faster machines (the local VM, a Mac) a 2× slowdown stays under the Linux budget; macOS keeps its own 1,000 ms gate for that.
+- Pins on CI stay under 500 ms in the recent runs (nightly P95 at most 398 ms), so their budget is unchanged.
+
 ## Summary (machine-readable)
 
 <!-- timing-summary

@@ -347,7 +347,7 @@ The pins come in two classes. **Invariants** are never updated: writer bytes, go
 
 | ID | Category | Requirement | Metric |
 |----|----------|-------------|--------|
-| 024-NFR-001 | Performance | Large files stay fast | 20 samples: P50 and P95 of pins ≤ 0.5 s and save ≤ 1 s, on a 1 MB file with 200 comments (macOS and Linux) |
+| 024-NFR-001 | Performance | Large files stay fast | 20 samples: P50 and P95 of pins ≤ 0.5 s and save ≤ 1 s, on a 1 MB file with 200 comments (macOS and Linux; Linux save P50 ≤ 3.5 s and P95 ≤ 4 s) |
 | 024-NFR-002 | Portability | Proven on three systems | Comment test suites pass on macOS, Windows, Linux |
 | 024-NFR-003 | Reliability | Real-file safety test | 0 changes outside the permitted range in ≥ 2,000 Markdown + ≥ 500 HTML files; refused saves ≤ 2 % of targets |
 | 024-NFR-004 | Interoperability | Claude Code gate size | ≥ 11 samples, each passes 2 of 3 runs |
@@ -362,7 +362,7 @@ The pins come in two classes. **Invariants** are never updated: writer bytes, go
 
 **Description:** A Markdown file and an HTML file of about 1 MB, each with 200 comments, show their pins and save comments within the times below. While comments are read, both previews show "Reading comments…".
 
-**Metric:** 20 samples per preview, P50 and P95 both: pins visible 0.5 s or less after the preview-rendered mark; a saved comment visible 1 s or less after Save. The shipped HTML gate F-001 stays as it is. On Windows the numbers are recorded, not gated.
+**Metric:** 20 samples per preview, P50 and P95 both: pins visible 0.5 s or less after the preview-rendered mark; a saved comment visible 1 s or less after Save. On Linux the save has its own budget, measured on the CI runners: P50 3.5 s or less and P95 4 s or less (owner decision 2026-12-18, #467; data and reasoning in `verification/large-file-timing.md` § Linux save budget). The shipped HTML gate F-001 stays as it is. On Windows the numbers are recorded, not gated.
 
 **Measurement Method:** An e2e timing test with `performance.mark` start and stop points, on a seeded generated fixture, on macOS and Linux; it runs once the Markdown file kind lands, before the Claude Code gate.
 

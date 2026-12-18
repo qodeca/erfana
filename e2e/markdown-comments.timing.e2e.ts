@@ -21,9 +21,10 @@
  *
  * The numbers are recorded first – an `MD-TIMING {…}` line on stdout, a test
  * annotation and a JSON attachment – then gated where 024-NFR-001 says: P50
- * and P95 of pins ≤ 500 ms and of save ≤ 1,000 ms on macOS and Linux. Windows
- * records only, and is over budget (verification/known-limits.md). The gate
- * passes on macOS and Linux since the runs of 2026-11-01.
+ * and P95 of pins ≤ 500 ms on macOS and Linux; save P50 and P95 ≤ 1,000 ms on
+ * macOS, and on Linux P50 ≤ 3,500 ms and P95 ≤ 4,000 ms (measured on the CI
+ * runners, owner decision 2026-12-18, #467). Windows records only, and is over
+ * budget (verification/known-limits.md).
  *
  * "Reading comments…" while the list loads is not checked here: the read now
  * runs while the preview renders, and the renderer is busy rendering until the
@@ -52,6 +53,14 @@ const SAMPLES = 20
 /** 024-NFR-001: P50 and P95 of each measure. */
 const PINS_BUDGET_MS = 500
 const SAVE_BUDGET_MS = 1_000
+/**
+ * 024-NFR-001 on Linux (owner decision 2026-12-18, #467): the save is two full parses of the 1 MB text – main's
+ * write check, then the preview's render – so it scales with the CPU. Set from 29 CI Linux runs since 2026-11-15
+ * (slowest P50 2,819 / P95 3,179 ms): about 25 % above the slowest, and below twice the typical run (P50 1,929 /
+ * P95 2,078 ms), so a 2× slowdown fails. Data: verification/large-file-timing.md § Linux save budget.
+ */
+const LINUX_SAVE_BUDGET_MS = { p50: 3_500, p95: 4_000 } as const
+const SAVE_BUDGET = process.platform === 'linux' ? LINUX_SAVE_BUDGET_MS : { p50: SAVE_BUDGET_MS, p95: SAVE_BUDGET_MS }
 /**
  * 024-NFR-001 gates macOS and Linux; Windows numbers are recorded, not gated. So are the
  * numbers from the macOS VM (`npm run test:e2e:macos-vm` sets ERFANA_E2E_MACOS_VM=1): a
@@ -101,10 +110,13 @@ interface Summary {
   readonly p95: number
   readonly max: number
   readonly budgetMs: number
+  /** Set only where the P95 budget differs from the P50 one (the Linux save). */
+  readonly budgetP95Ms?: number
 }
 
-function summary(samples: number[], budgetMs: number): Summary {
-  return { samples, p50: percentile(samples, 0.5), p95: percentile(samples, 0.95), max: Math.max(...samples), budgetMs }
+function summary(samples: number[], budgetMs: number, budgetP95Ms = budgetMs): Summary {
+  const p95Budget = budgetP95Ms === budgetMs ? {} : { budgetP95Ms }
+  return { samples, p50: percentile(samples, 0.5), p95: percentile(samples, 0.95), max: Math.max(...samples), budgetMs, ...p95Budget }
 }
 
 /** Record the run: stdout (`MD-TIMING {…}`), a test annotation and a JSON attachment. */
@@ -176,7 +188,7 @@ test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', (
     expect(pins).toHaveLength(SAMPLES)
     expect(saves).toHaveLength(SAMPLES)
     const pinsSummary = summary(pins, PINS_BUDGET_MS)
-    const saveSummary = summary(saves, SAVE_BUDGET_MS)
+    const saveSummary = summary(saves, SAVE_BUDGET.p50, SAVE_BUDGET.p95)
     // Recorded first, so a run over budget still leaves its numbers behind.
     await record(testInfo, {
       bytes: Buffer.byteLength(text, 'utf-8'),
@@ -188,8 +200,8 @@ test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', (
     if (GATED) {
       expect(pinsSummary.p50, '024-NFR-001 pins P50').toBeLessThanOrEqual(PINS_BUDGET_MS)
       expect(pinsSummary.p95, '024-NFR-001 pins P95').toBeLessThanOrEqual(PINS_BUDGET_MS)
-      expect(saveSummary.p50, '024-NFR-001 save P50').toBeLessThanOrEqual(SAVE_BUDGET_MS)
-      expect(saveSummary.p95, '024-NFR-001 save P95').toBeLessThanOrEqual(SAVE_BUDGET_MS)
+      expect(saveSummary.p50, '024-NFR-001 save P50').toBeLessThanOrEqual(SAVE_BUDGET.p50)
+      expect(saveSummary.p95, '024-NFR-001 save P95').toBeLessThanOrEqual(SAVE_BUDGET.p95)
     }
   })
 })
