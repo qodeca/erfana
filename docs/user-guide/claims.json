@@ -968,7 +968,7 @@
       "quote": "File watcher: src/main/services/FileWatcherService.ts (each subscription records the session generation; a stale one is refused before its answer, and a project switch ends older ones – #478)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:213",
+      "source": "src/main/services/FileWatcherService.ts:200",
       "match": "if (sub.generation !== this.generation()) return 'PROJECT_CHANGED'",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -27629,7 +27629,7 @@
       "quote": "Should see: 📝 File changed externally: [redacted]/file.md",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:242",
+      "source": "src/main/services/watcher/FileWatchCore.ts:265",
       "match": "File changed externally: ${redactPath(entry.filePath)}",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -27640,7 +27640,7 @@
       "quote": "File is paused (during save operation)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:238",
+      "source": "src/main/services/watcher/FileWatchCore.ts:261",
       "match": "if (sub.paused) sub.missed = true",
       "note": "Re-anchored by #478 (S8-S11 watch layer)"
     },
@@ -35953,7 +35953,7 @@
       "quote": "an image opened past that waits, but it still updates when you switch to it, and starts refreshing live when another tab closes",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:299",
+      "source": "src/main/services/FileWatcherService.ts:286",
       "match": "kind: 'started', stamp: reply.stamp",
       "note": "Reworded by #478: past the cap a tab now waits in line (G9) instead of failing"
     },
@@ -40070,7 +40070,7 @@
       "quote": "A file inside an excluded folder that is already open in a tab keeps refreshing when it changes on disk.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/watcher/FileWatchCore.ts:200",
+      "source": "src/main/services/watcher/FileWatchCore.ts:223",
       "match": "createSingleFileWatcher(",
       "test": "e2e/guide-tasks/claims-user-3.guide.ts",
       "note": "Real-app test: scratch/ excluded, scratch/note.md opened from a Markdown preview link, rewritten on disk, the tab shows the new text.; Re-anchored by #478 (S8-S11 watch layer)"
@@ -44837,7 +44837,7 @@
       "quote": "- File watcher: src/main/services/FileWatcherService.ts (each subscription records the session generation; a stale one is refused before its answer, and a project switch ends older ones – #478)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:213",
+      "source": "src/main/services/FileWatcherService.ts:200",
       "match": "if (sub.generation !== this.generation()) return 'PROJECT_CHANGED'",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -46266,7 +46266,7 @@
       "quote": "Each consumer subscribes with a `watchId` of its own",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:87",
+      "source": "src/main/services/FileWatcherService.ts:86",
       "match": "if (this.subscriptions.get(sub.key)) return refused('DUPLICATE_ID')",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46277,7 +46277,7 @@
       "quote": "a window that closes or reloads drops all of its subscriptions together",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:253",
+      "source": "src/main/services/FileWatcherService.ts:240",
       "match": "async cleanupForWebContentsId(webContentsId: number): Promise<void> {",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46299,7 +46299,7 @@
       "quote": "That is why the bucket check is",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:93",
+      "source": "src/main/services/FileWatcherService.ts:92",
       "match": "this.entries.has(entryKey) ? entryKey : null",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },

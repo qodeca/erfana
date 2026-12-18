@@ -16,7 +16,7 @@ import { redactPath, redactedLogError } from '../../utils/redactUserInput'
 import { pathBelowRoot, pathKey } from '../../utils/pathCompare'
 import { isLexicallyInside } from '../../utils/projectConfinement'
 import type { ProjectSession, ProjectSessionSnapshot } from '../session/ProjectSession'
-import { TIMING_PROFILES } from '../../../shared/freshness/timingProfiles'
+import { FRESHNESS_LIMITS, TIMING_PROFILES } from '../../../shared/freshness/timingProfiles'
 import type { FileStamp, WatchEndReason } from '../../../shared/freshness/freshnessTypes'
 import { createAtomicSaveDetector } from './AtomicSaveDetector'
 import { createSingleFileWatcher } from './singleFileWatch'
@@ -131,6 +131,22 @@ export abstract class FileWatchCore {
    * An arm that throws counts as failed: its callers (resume after a failed
    * project switch, wake, watcher error) must never leave a tab silent (#478 H2).
    */
+  /**
+   * Wait until the entry's watcher reports `ready` (or the ready timeout): only then is a write heard. chokidar reads
+   * the file's first `stat` before it listens, so a write in that gap is never reported (#579).
+   */
+  protected waitReady(entry: WatchEntry): Promise<boolean> {
+    const ready = entry.ready
+    if (!ready) return Promise.resolve(false)
+    return new Promise(resolve => {
+      const timer = setTimeout(() => resolve(false), FRESHNESS_LIMITS.readyTimeoutMs)
+      void ready.then(isReady => {
+        clearTimeout(timer)
+        resolve(isReady)
+      })
+    })
+  }
+
   protected async rearmAndTell(entry: WatchEntry, onArmed: 'changed' | 'restarted', onFailure: WatchEndReason): Promise<void> {
     const outcome = await this.arm(entry).catch((): ArmOutcome => {
       this.safeLog(`Re-arm threw for ${redactPath(entry.filePath)}`)
@@ -139,8 +155,13 @@ export abstract class FileWatchCore {
     if (!this.isHeld(entry) || outcome === 'stale') return
     if (outcome === 'armed') {
       // The re-armed file was replaced unheard: it may still be being written (F8)
-      if (onArmed === 'changed') this.emitChange(entry, true)
-      else this.deliver(this.subsOf(entry), { kind: 'restarted' })
+      if (onArmed === 'changed') {
+        this.emitChange(entry, true)
+        return
+      }
+      // `restarted` promises live updates again: tell it once the new watcher listens (#579)
+      await this.waitReady(entry)
+      if (this.isHeld(entry)) this.deliver(this.subsOf(entry), { kind: 'restarted' })
       return
     }
     if (outcome === 'missing') {
@@ -189,7 +210,9 @@ export abstract class FileWatchCore {
     const outcome = await this.arm(entry).catch((): ArmOutcome => 'failed')
     if (!this.isHeld(entry) || outcome === 'stale') return
     if (outcome === 'armed') {
-      this.deliver(this.subsOf(entry), { kind: 'restarted' })
+      // `restarted` promises live updates again: tell it once the new watcher listens (#579)
+      await this.waitReady(entry)
+      if (this.isHeld(entry)) this.deliver(this.subsOf(entry), { kind: 'restarted' })
       return
     }
     await endUnarmed(entry, outcome, this.rearmDeps)
