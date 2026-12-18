@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import * as path from 'node:path'
@@ -19,6 +20,20 @@ const files = [
 ]
 const DAY = 24 * 60 * 60 * 1000
 const IS_WINDOWS = process.platform === 'win32'
+// A link needs Developer Mode or elevation on Windows: probe once and skip the
+// link cases only where the host cannot make one.
+const CAN_SYMLINK = (() => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'erfana-symlink-probe-'))
+  try {
+    mkdirSync(path.join(dir, 'target'))
+    symlinkSync(path.join(dir, 'target'), path.join(dir, 'link'), 'dir')
+    return true
+  } catch {
+    return false
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})()
 
 describe('CaptureStore', () => {
   let root: string
@@ -73,7 +88,7 @@ describe('CaptureStore', () => {
     await expect(store.write(root, [{ name: '20261102-210510Z-a1b2c3d4.md', data: 'x' }])).rejects.toThrow(`${CAPTURES_REL} is read-only`)
   })
 
-  it.skipIf(IS_WINDOWS)('refuses a planted link in place of the captures folder (025-AC-069)', async () => {
+  it.runIf(CAN_SYMLINK)('refuses a planted link in place of the captures folder (025-AC-069)', async () => {
     const outside = await realpath(await mkdtemp(path.join(tmpdir(), 'erfana-captures-out-')))
     try {
       await mkdir(path.dirname(captures), { recursive: true })
@@ -97,7 +112,7 @@ describe('CaptureStore', () => {
   describe('expire (025-FR-039)', () => {
     const now = new Date(Date.UTC(2026, 10, 10, 12, 0, 0))
 
-    it.skipIf(IS_WINDOWS)('deletes captures older than 7 days only; not 6-day-old ones, other names, folders or links', async () => {
+    it.runIf(CAN_SYMLINK)('deletes captures older than 7 days only; not 6-day-old ones, other names, folders or links', async () => {
       await mkdir(captures, { recursive: true })
       const old = '20261102-110000Z-0000aaaa.md'
       const young = '20261104-120000Z-0000bbbb.png'

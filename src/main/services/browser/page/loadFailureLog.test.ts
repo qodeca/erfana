@@ -53,8 +53,10 @@ describe('logLoadFailure (025-FR-042, 025-AC-042)', () => {
   })
 
   it('logs a placeholder when the local address cannot be read back as a path', () => {
-    logLoadFailure(-6, 'http://127.0.0.1:1/t/x.html', () => 'file://remote-host/share/x.html')
-    expect(logger.info).toHaveBeenCalledWith('A browser tab local file failed to load', { code: -6, file: expect.any(String) })
+    // An encoded slash fails fileURLToPath on every platform; a remote host
+    // does not – Windows reads `file://host/share` as a UNC path.
+    logLoadFailure(-6, 'http://127.0.0.1:1/t/x.html', () => 'file:///share/a%2Fb.html')
+    expect(logger.info).toHaveBeenCalledWith('A browser tab local file failed to load', { code: -6, file: '[redacted-filename]' })
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('127.0.0.1')
   })
 
