@@ -304,6 +304,23 @@ describe('PickSelected – the mark drawn in the page', () => {
     expect(r.band.bubble).toBeNull()
   })
 
+  it('a capture started while the mark\'s page path is still being read sends no show: the mark is never put in the page under the menu', async () => {
+    let pathRead: (path: number[] | null) => void = () => undefined
+    vi.mocked(pagePath).mockImplementationOnce(() => new Promise((resolve) => (pathRead = resolve)))
+    const selecting = r.selected.select(NODE, { x: 30, y: 110 })
+    await settle()
+    expect(pagePath).toHaveBeenCalledTimes(1)
+    // The menu key lands while the path is read: nothing is in the page or on its way, so the conceal asks nothing.
+    r.live = false
+    await r.selected.conceal()
+    expect(r.mark.conceal).not.toHaveBeenCalled()
+    pathRead([1, 0, 2])
+    await selecting
+    // No show after the conceal: the capture's element reads would find the mark covering the element.
+    expect(r.mark.show).not.toHaveBeenCalled()
+    expect(r.band.bubble).not.toBeNull()
+  })
+
   it('with nothing in the page and nothing on its way, a capture asks nothing of the page', async () => {
     await r.selected.conceal()
     expect(r.mark.conceal).not.toHaveBeenCalled()

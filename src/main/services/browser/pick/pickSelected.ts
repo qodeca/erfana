@@ -359,6 +359,9 @@ export class PickSelected {
     const path = element === null ? null : await pagePath(this.deps.reader, this.deps.frames, element.node)
     // Checked right before the script goes out: scripts run in the order sent, so the newest selection's is the last.
     if (turn !== this.turn || (element !== null && path === null)) return false
+    // Live again, after the path read: a capture that started during it found nothing in the page to conceal, so a
+    // show sent now would put the mark in the page under the menu – where the capture's element reads see it.
+    if (!this.deps.live()) return false
     // Scripts run in the order sent: a capture's conceal sent while this one is out takes this mark out of the page.
     this.concealed = false
     this.waiting = false
