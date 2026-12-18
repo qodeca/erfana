@@ -195,6 +195,10 @@ test.describe('built-in browser send, the shell guard', () => {
     await send.load(browserServers.sites.static.url('/elements.html'))
     await expect(send.pick.row.getByRole('button', { name: /target terminal/ })).toHaveCount(0)
 
+    // The first Select-mode turn-on shows the deny-rule offer; in a tab this narrow its toast reaches into the page
+    // area, and the page shows its still picture until the toast is gone – close it before the pick.
+    await send.pick.pickButton.click()
+    await send.dismissProfileOffer()
     await send.pickElement('#save-label', 'span#save-label ')
     await send.openDialog('Ask')
     await expect(send.pick.dialogContext).toContainText('not an agent')
