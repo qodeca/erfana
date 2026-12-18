@@ -266,6 +266,9 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
     const scrollBefore = await flow.eval<number>('window.scrollY')
     const viewport = await flow.eval<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })')
     await flow.pickButton.click()
+    // Measure only once the page has settled under the violet label's row: the row's arrival shrinks the
+    // viewport, and #tall is 250vh, so a read before it is 2.5 × the row's height too tall.
+    await flow.waitForActive(true)
     const tall = await flow.rect('#tall')
     expect(tall.height).toBeGreaterThan(viewport.height)
     await flow.pickByClick('#tall', 'div#tall ')
