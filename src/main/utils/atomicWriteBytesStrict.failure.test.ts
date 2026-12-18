@@ -31,6 +31,23 @@ import {
 
 type FsPromises = typeof import('node:fs/promises')
 
+/**
+ * Resolves when the write first calls rename. The write reaches it only after
+ * real disk work (temp file, write, fsync), which a loaded host can stretch
+ * past a second, so the tests wait on the call itself, not on vi.waitFor's
+ * 1 s default (a Windows test:cov run failed "called 0 times" that way).
+ * Call it after setting the rename implementation; it wraps that one.
+ */
+function firstRename(): Promise<void> {
+  const impl = hooks.rename.getMockImplementation()!
+  return new Promise(resolve => {
+    hooks.rename.mockImplementation((...args: unknown[]) => {
+      resolve()
+      return impl(...args)
+    })
+  })
+}
+
 function errno(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(`${code}: simulated, rename '/secret/user/page.html'`), { code })
 }
@@ -128,8 +145,10 @@ describe('atomicWriteBytesStrict failure paths', () => {
   it('M-061 the temp file is a .erfana-tmp- file next to the target, and a crash before the rename leaves the original intact', async () => {
     // The kill: the rename never completes, so neither does the cleanup
     hooks.rename.mockImplementation(() => new Promise(() => {}))
+    const reached = firstRename()
     void write()
-    await vi.waitFor(() => expect(hooks.rename).toHaveBeenCalledTimes(1))
+    await reached
+    expect(hooks.rename).toHaveBeenCalledTimes(1)
 
     const [from, to] = hooks.rename.mock.calls[0] as [string, string]
     expect(to).toBe(target)
@@ -145,10 +164,12 @@ describe('atomicWriteBytesStrict failure paths', () => {
     async code => {
       vi.useFakeTimers({ toFake: ['setTimeout'] })
       hooks.rename.mockRejectedValue(errno(code))
+      const reached = firstRename()
 
       const pending = write()
-      // vi.waitFor advances the fake clock between its checks, so each backoff elapses
-      await vi.waitFor(() => expect(hooks.rename).toHaveBeenCalledTimes(4))
+      await reached
+      // Each backoff is a fake timer; run them all, retries included
+      await vi.runAllTimersAsync()
 
       expect(await pending).toEqual({ ok: false, reason: 'busy', errno: code })
       expect(hooks.rename).toHaveBeenCalledTimes(4) // first try + 3 retries
@@ -158,12 +179,20 @@ describe('atomicWriteBytesStrict failure paths', () => {
 
   it('M-006 a transient EBUSY clears on a retry and the write goes through', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
-    hooks.rename.mockRejectedValueOnce(errno('EBUSY')).mockImplementation(actual.rename)
+    let busy = true
+    hooks.rename.mockImplementation((from: string, to: string) => {
+      if (!busy) return actual.rename(from, to)
+      busy = false
+      return Promise.reject(errno('EBUSY'))
+    })
+    const reached = firstRename()
 
     const pending = write()
-    await vi.waitFor(() => expect(hooks.rename).toHaveBeenCalledTimes(2))
+    await reached
+    await vi.runAllTimersAsync()
 
     expect(await pending).toEqual({ ok: true, path: target })
+    expect(hooks.rename).toHaveBeenCalledTimes(2)
     expect((await readFile(target)).equals(NEW)).toBe(true)
     expect(await readdir(dir)).toEqual(['page.html'])
   })
