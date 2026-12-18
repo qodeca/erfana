@@ -351,12 +351,28 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
         `(() => { const d = document.createElement('div'); d.id = 'pick-me'; d.style.cssText = 'position:fixed;left:150px;top:400px;width:90px;height:40px;background:#fff'; document.body.append(d); return true })()`
       )
       // While the still shows, the page view is hidden and has no placement: the live one is the reference.
-      const placed = (await placement(appWithTestProject, page.tabId))!
-      const lines = shrunk ? 'nearEdges' : 'middle'
-      const live = await magentaExtent(appWithTestProject, page.tabId, placed, lines)
-      expectNear(live, placed.view, 'the live page fills its view')
+      // The lines 6 DIP inside the top and left edges: the middle ones run into the Select menu drawn over the page.
+      const lines = 'nearEdges'
+      const before = (await placement(appWithTestProject, page.tabId))!
+      expectNear(await magentaExtent(appWithTestProject, page.tabId, before, lines), before.view, 'the live page fills its view')
       await flow.pickKey()
       await flow.waitForActive(true)
+      // Select mode's row above the page makes the page area shorter, so the device page is placed again, smaller:
+      // the reference is the live page as Select mode shows it, once it fills its new view. Shrunk, the device page
+      // reaches the bottom of its area, where Select mode's frame line covers its last 2 DIP: its height is not compared.
+      const keys: ReadonlyArray<keyof Rect> = shrunk ? ['x', 'y', 'width'] : ['x', 'y', 'width', 'height']
+      let placed = before
+      let live: Rect = { x: 0, y: 0, width: 0, height: 0 }
+      await expect
+        .poll(
+          async () => {
+            placed = (await placement(appWithTestProject, page.tabId))!
+            live = await magentaExtent(appWithTestProject, page.tabId, placed, lines)
+            return keys.every((k) => Math.abs(live[k] - placed.view[k]) <= 1)
+          },
+          { timeout: WAIT_MS, message: 'the live page fills its view in Select mode' }
+        )
+        .toBe(true)
       const box = await rectOf(page, '#pick-me')
       await expect
         .poll(
@@ -384,12 +400,7 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
       // The still is drawn where the live page was.
       // Shrunk, the pick panel docks over the lower part of the small page area: the still's top and left edges
       // and its width (offset and scale) are compared there; its bottom edge is under the panel.
-      expectNear(
-        await magentaExtent(appWithTestProject, page.tabId, placed, lines),
-        live,
-        'the still',
-        shrunk ? ['x', 'y', 'width'] : ['x', 'y', 'width', 'height']
-      )
+      expectNear(await magentaExtent(appWithTestProject, page.tabId, placed, lines), live, 'the still', keys)
     })
   }
 })
