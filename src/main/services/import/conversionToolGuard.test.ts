@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, chmodSync, 
 import { delimiter, join } from 'path'
 import { tmpdir } from 'os'
 import { findUntrustedConversionTool, resolveLibreOffice } from './conversionToolGuard'
-import type { PathLookupEnv } from '../../utils/pathLookup'
+import { defaultIsExecutableFile, type PathLookupEnv } from '../../utils/pathLookup'
 
 const id = (p: string): string => p
 
@@ -128,7 +128,15 @@ describe('resolveLibreOffice – POSIX', () => {
       // executable bit, neither of which exists on Windows. The Windows lookup
       // is covered by the injected-file-system cases below.
       if (process.platform === 'win32') return
-      const env: PathLookupEnv = { platform: process.platform, pathValue: `${dir}:/usr/bin`, cwd: '/' }
+      // Of /usr/bin only `which` is visible: a host with LibreOffice installed would otherwise answer with its
+      // /usr/bin/libreoffice, which LiteParse's name order tries before soffice (#578). The planted file is still
+      // judged by the real file-system check.
+      const env: PathLookupEnv = {
+        platform: process.platform,
+        pathValue: `${dir}:/usr/bin`,
+        cwd: '/',
+        isExecutableFile: (p) => (p.startsWith(dir + '/') || p === '/usr/bin/which') && defaultIsExecutableFile(p)
+      }
       expect(resolveLibreOffice([], { env })).toMatchObject({ state: 'unsafe', name: 'soffice' })
     } finally {
       rmSync(dir, { recursive: true, force: true })
