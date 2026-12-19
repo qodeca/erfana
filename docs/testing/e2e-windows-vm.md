@@ -1,6 +1,8 @@
 # Windows e2e in a Hyper-V VM
 
-**Status:** plan and scripts, written 2026-12-19. **Not yet run end to end.** Nothing here has created a VM yet; the first real run will find what this text gets wrong. Design approved by the owner: on Windows the e2e suite runs headless in a Hyper-V VM by default, and `--show` runs it natively on the host desktop.
+**Status:** in use since 2026-12-19, and the default for `npm run test:e2e` on Windows (`WINDOWS_VM_READY` in `scripts/e2e.mjs`); `--show` runs the suite natively on the host desktop instead (owner decision). A Windows host without the [one-time setup](#one-time-setup) gets an error, not a desktop run: see [No VM yet](#no-vm-yet).
+
+First full `electron` run, 2026-12-19 (a dated record; numbers change with the suite): 891 passed, 158 skipped, 2 failed in 1.0 h. Both failures are VM-only rows in the [flake ledger](flake-ledger.md). The skips are the specs' own Windows skips, mostly the POSIX stub-agent specs.
 
 ## Why
 
@@ -16,6 +18,18 @@ npm run test:e2e:windows-vm                               # electron, timing and
 npm run test:e2e:windows-vm -- e2e/foo.e2e.ts:42          # any Playwright arguments pass through
 npm run test:e2e:windows-vm -- --show --project=electron  # natively on this desktop, no VM
 ```
+
+## No VM yet
+
+`npm run test:e2e` on Windows always goes to the VM. On a host without the setup below it stops with one of these, and runs nothing:
+
+| Message | Meaning | Next step |
+|---|---|---|
+| `The Hyper-V PowerShell module is missing…` | Hyper-V is off | The owner runs step 1 (admin) |
+| `This user cannot manage Hyper-V VMs…` | The user is not in Hyper-V Administrators, or has not signed in again since | Step 1, then sign out and in |
+| `No guest credential at …` or `No VM 'erfana-e2e'…` | The VM was never built | Step 3 (about 30–60 min) |
+
+Until then, `npm run test:e2e -- --show` runs the suite on the desktop. Run it from Git Bash, or set the [Git Bash environment](e2e-testing.md#prerequisites) first: that command does not set it (only `npm run test:e2e:windows-vm -- --show` does).
 
 ## One-time setup
 
@@ -41,18 +55,18 @@ What step 3 does (`scripts/windows-vm/new-e2e-vm.ps1`):
 
 `scripts/e2e-windows-vm.ps1`, in the same order as `scripts/e2e-macos-vm.sh`:
 
-1. **`--show`** is taken out of the arguments. With it, the script runs `npm run build:e2e` and `npx playwright test <args>` on the host and stops there.
+1. **`--show`** is taken out of the arguments. With it, the script runs `npm run build:e2e` and `npx playwright test <args>` on the host and stops there. When `SHELL` is unset and Git Bash is installed, it first sets `SHELL` to Git Bash and puts `Git\bin` on `PATH` for its own process ([why](e2e-testing.md#prerequisites)). `npm run test:e2e -- --show` goes through `scripts/e2e.mjs` instead and sets neither.
 2. **Default projects:** without a `--project` argument it adds `--project=electron --project=timing --project=perf`, as `npm run test:e2e` does.
 3. **VM up:** it starts the VM when it is off (and stops it at the end only if it started it), then waits for an unlocked desktop. "Unlocked" means `explorer.exe` runs for the guest user and `LogonUI.exe` (the sign-in or lock screen) does not.
 4. **Repository in:** `git ls-files --cached --others --exclude-standard` lists every file git tracks or would add, and Windows' own `tar.exe` packs them. Ignored files (`signing-secrets.local`, `.env`) never reach the VM. One `Copy-Item -ToSession` copies the tar over PowerShell Direct, which needs no network and no shared folder. In the guest, the old copy in `C:\erfana` is cleared except `node_modules`, `out` and `.lock-hash`, then the tar is unpacked.
-5. **Arguments:** the Playwright arguments and the passed-through variables (`CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH`, `ERFANA_BENCH_LABEL`, `ERFANA_E2E_TRANSCRIPTION`) go into `C:\erfana-run\run.json`, with the `.nvmrc` Node major. JSON carries them, so no shell quoting layer can split or merge an argument.
+5. **Arguments:** the Playwright arguments, the [passed-through variables](e2e-testing.md#headless-by-default---show-to-watch) (the `$envNames` list in `scripts/e2e-windows-vm.ps1`) and the `.nvmrc` Node major go into `C:\erfana-run\run.json`. JSON carries them, so no shell quoting layer can split or merge an argument. `OPENAI_API_KEY` is not passed and `.env` never reaches the VM, so the paid `transcription` project runs only with `--show`.
 6. **Run in the desktop session:** the host starts the scheduled task `ErfanaE2E-Run`. PowerShell Direct and SSH sessions have no desktop: an Electron window started from them can never be the foreground window. A task registered with `LogonType Interactive` runs in the auto-logged-on user's desktop session, with that user's normal, non-elevated token, as Erfana runs on a user's PC. The task runs `scripts/windows-vm/guest-run.ps1`, which:
    - installs the nodejs.org Node build of the `.nvmrc` major into `C:\erfana-node`, checked against `SHASUMS256.txt` (as the macOS VM run does),
-   - puts Git for Windows' `Git\bin` on `PATH`, because the browser specs make their `*.test` certificates with `bash generate.sh` (the installer adds only `Git\cmd`; without it every browser spec failed on the first VM run),
+   - puts Git for Windows' `Git\bin` on `PATH` and sets `SHELL` to Git Bash – the [Git Bash environment](e2e-testing.md#prerequisites) the suite expects,
    - runs `npm ci` only when the `package-lock.json` hash changed,
-   - runs `npm run build:e2e`, then `npx playwright test --output=test-results <args>` with `ERFANA_E2E_WINDOWS_VM=1`, and
+   - runs `npm run build:e2e`, then `npx playwright test --output=test-results <args>` with `ERFANA_E2E_WINDOWS_VM=1` (a marker only: no spec or config reads it yet, unlike `ERFANA_E2E_MACOS_VM`), and
    - writes every output line to `C:\erfana-run\Run.log` (appending with a share mode that lets the host read, and retrying a write that meets a read) and, last, the exit code to `Run.done.json`.
-7. **Live log:** the host reads new lines of `Run.log` every 5 s and prints them, until `Run.done.json` appears (limit 8 h). A read that meets the guest's write is skipped and repeated on the next poll; on the first run one such clash ended the whole run.
+7. **Live log:** the host reads new lines of `Run.log` every 5 s and prints them, until `Run.done.json` appears (limit 8 h). A read that meets the guest's write is skipped and repeated on the next poll.
 8. **Reports back:** the guest tars `test-results` and `playwright-report`, and `Copy-Item -FromSession` brings them into `.local\e2e-windows-vm\` (git-ignored, emptied at the start of the copy). The script exits with Playwright's exit code.
 
 Both guest scripts stop at once unless the computer name is `ERFANA-E2E`, so they can never install or run anything on a host by mistake. `ERFANA_E2E_WIN_VM` names another VM (default `erfana-e2e`).
@@ -68,9 +82,45 @@ Both guest scripts stop at once unless the computer name is `ERFANA-E2E`, so the
 | **The host disk** | The VM's disk is a file on the same SATA SSD that saturates under parallel small writes ([known-flakes.md § Windows host-disk limit](../windows/known-flakes.md#npm-run-testcov-cannot-pass-on-a-windows-host)). A VM run in parallel with host work slows both. | Do not run `test:cov` on the host during a VM run. An NVMe disk for `-VmRoot` would remove it. |
 | **Defender inside the guest** | Real-time scanning of `node_modules` and the build output slows `npm ci` and the build. | `-GuestDefenderExclusion` (guest only, off by default). Measure first. |
 | **Guest password in the guest registry** | Auto-logon keeps the password in `Winlogon\DefaultPassword` inside the VM, readable by a guest administrator. | Accepted for a throwaway, NAT-only test VM. The host copy is DPAPI-encrypted. Never reuse this password. |
-| **Untested parts** | Not yet run: the WMI key press at the DVD prompt, the vTPM for a Hyper-V Administrators member (not admin), `winget` on a fresh evaluation image, and the window style of the scheduled task. A hidden PowerShell window should not take the foreground, but the first run must confirm it. | Run step 3 once with Hyper-V Manager open in basic mode and watch. Fix the script where it is wrong. |
+| **A build that differs from the verified one** | Step 3 ran end to end once, on 19 Dec 2026 (Windows 11 Enterprise evaluation 26H2, a Hyper-V Administrators member without admin rights, vTPM added). Its first attempt hit three faults that the scripts now handle ([Troubleshooting](#troubleshooting)). A newer image can bring new ones. | Run step 3 with Hyper-V Manager open in basic mode and watch. |
 | **Windows Update inside the guest** | An update can restart the guest between runs, or download during a run. | Restarts while the user is signed in are off. Before a measured run, let updates finish once. |
 | **Resources** | Most of the host's CPUs and memory (above) are taken while the VM runs, and the run uses the config's 2 Playwright workers. `ERFANA_E2E_WINDOWS_VM_WORKERS=N` sets another count (`--workers` / `-j` in the arguments wins; ignored with `CI` set). Not 3: the VM has one desktop, so focus tests hold the OS-focus lock exclusive (`e2e/fixtures/osFocusLock.ts`), and in a 3-worker run (19 Dec 2026, 51 min) two workers took turns on it while a third test's shared request waited past the lock's 170 s (`browser-tree-menu.e2e.ts:146`); the owner chose to stay at 2. | `-Cpu` and `-MemoryGB` change the VM at creation; `Set-VM -ProcessorCount … -MemoryStartupBytes …` (VM off) changes it later. |
+
+## Troubleshooting
+
+If a VM build or run fails, find the message below. Each row was seen on 2026-12-19; the scripts handle the first seven since then, so a row that comes back means something changed.
+
+### Building the VM (step 3)
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `The boot loader failed` on the console; Setup never starts | The ISO's "Press any key to boot from CD" passed without a key | Turn the VM off, start it, and press a key in the console. The script sends Enter for 15 s (step 3, item 2) |
+| `0x80070002` from `Start-ScheduledTask` after the guest restart; the task file is in `System32\Tasks` but the task is gone | A hard reset (`Restart-VM -Force`) lost the Task Scheduler's `TaskCache` entries | Run step 3 again: the script now restarts with `Stop-VM`, `Start-VM`, `Wait-VM -For Heartbeat` |
+| `0x8a15005e`, then `winget` asks which source to use | On a fresh evaluation image the `msstore` source fails its certificate check | Run step 3 again: the script installs with `--source winget` |
+
+### During a run
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `The VM 'erfana-e2e' did not reach an unlocked desktop within 900 s (last state: no-powershell-direct)` | Seen once; a plain `Start-VM` right after reached the desktop. Cause not found | Run again. If it repeats, look at the console (Hyper-V Manager › Connect, basic mode) |
+| `The process cannot access the file … Run.log` | A host read of `Run.log` met a guest write | Update the branch: the guest now writes with a read-write share and retries, and the host skips a clashing poll |
+| `spawnSync bash ENOENT` in every browser spec | No `bash` on `PATH`, so the `*.test` certificates are never made | In the VM, `guest-run.ps1` sets it. On the desktop, use the [Git Bash environment](e2e-testing.md#prerequisites) |
+| `EPERM` in the frames, open-in-browser and browser-profile-safety specs | Seeding a symlink needs Developer Mode for a non-elevated user | In the VM, step 3 turns it on. On the desktop, the owner turns it on ([build/windows.md § 4](../build/windows.md)); never from these scripts |
+| `printf` and quoting errors in the hostile-terminal, logging and open-from-app specs | No `SHELL`, so the app's terminal opened PowerShell | In the VM, `guest-run.ps1` sets it. On the desktop, use the [Git Bash environment](e2e-testing.md#prerequisites) |
+| The run stops part-way and a big host job (an Electron build) dies with it | The host ran out of memory: the VM holds the host memory but 16 GB | Do not run a Chromium-sized build and a VM run at the same time |
+| file-freshness-content and file-freshness-gaps specs fail in the VM but pass alone | Disk-heavy host work during the run (see [The host disk](#risks)) | Re-run them with the host quiet before treating them as real |
+
+### A test failed in the VM
+
+1. The reports are in `.local\e2e-windows-vm\` of the checkout you ran from: `test-results\` (error context, trace) and `playwright-report\` (`npx playwright show-report .local\e2e-windows-vm\playwright-report`).
+2. Check the [flake ledger](flake-ledger.md) and [known-flakes.md](../windows/known-flakes.md) for a VM-only row.
+3. Re-run only that test in the VM, a few times (`npm run test:e2e:windows-vm -- --repeat-each=3 <file>:<line>`), then once on the desktop (`npm run test:e2e:windows-vm -- --show <file>:<line>`). Fails in both: a real failure. Fails only in the VM: a VM flake for the ledger.
+
+### Running it from an agent
+
+- A full run takes about an hour. Start it in the background and watch its output: the host prints new `Run.log` lines every 5 s, and each failure is a line that starts with `x` and the test number. A test marked `test.fail` (expected to fail) also prints `x` but counts as passed, so check the spec before you stop a run.
+- Stopping the host script does not stop the run in the guest. Stop the guest task, then the VM: `Invoke-Command -VMName erfana-e2e -Credential (Import-Clixml <main checkout>\.local\windows-vm\guest-credential.xml) { Stop-ScheduledTask -TaskName ErfanaE2E-Run }`, then `Stop-VM erfana-e2e`.
+- One VM run per machine at a time: every worktree shares the one VM and its `C:\erfana` and `C:\erfana-run`, and the scripts take no lock.
 
 ## Files
 

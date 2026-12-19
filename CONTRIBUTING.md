@@ -75,7 +75,7 @@ machine and CI run the same build. `npm run tools` downloads all of them at once
 | `lint:docs:links` | lychee (pinned, downloaded on first use), network | macOS, Linux, Windows; CI `Docs lint` (advisory) |
 | `check:secrets` | gitleaks (pinned, downloaded on first use) | macOS, Linux, Windows; CI `Secret scan` also runs trufflehog |
 | `check:links`, `check:headers`, `check:version-drift`, `check:trace:025` | git | everywhere |
-| `test:e2e` | Docker on Linux, Tart on Apple Silicon macOS (headless); a desktop session with `-- --show`, and on Windows and Intel Macs | macOS, Linux, Windows |
+| `test:e2e` | Headless: Docker (Linux), Tart (Apple Silicon macOS) or a Hyper-V VM (Windows; one-time setup in [e2e-windows-vm.md](docs/testing/e2e-windows-vm.md#one-time-setup)). A desktop session with `-- --show` and on Intel Macs | macOS, Linux, Windows |
 | `test:e2e:browser-isolation` | a desktop session (the app opens windows) | macOS, Windows |
 | `test:e2e:visual` | a desktop session; baselines are macOS-only | macOS |
 | `test:e2e:linux` | bash and Docker (Docker Desktop, Colima or OrbStack) sharing the checkout into its VM | macOS, Linux; Windows from WSL or Git Bash |

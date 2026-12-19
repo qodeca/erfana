@@ -24,7 +24,7 @@
 #
 # Needs: the one-time setup in docs/testing/e2e-windows-vm.md (an admin step, then
 # scripts\windows-vm\new-e2e-vm.ps1). Windows PowerShell 5.1 compatible.
-# Status: written 2026-12-19, NOT yet run end to end.
+# Status: in use since 2026-12-19; `npm run test:e2e` on Windows runs it (scripts/e2e.mjs).
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-vm\vm-common.ps1')
 

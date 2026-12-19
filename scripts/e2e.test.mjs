@@ -54,11 +54,13 @@ describe('default projects', () => {
     expect(withDefaultProjects(['--project=visual', 'x'])).toEqual(['--project=visual', 'x'])
   })
 
-  it('matches the list the Linux and macOS runner scripts add', () => {
+  it('matches the list the Linux, macOS and Windows runner scripts add', () => {
     for (const script of ['e2e-linux.sh', 'e2e-macos-vm.sh']) {
       const text = readFileSync(path.join(REPO, 'scripts', script), 'utf8')
       expect(text, script).toContain(`args=(${DEFAULT_PROJECTS.map((p) => `"--project=${p}"`).join(' ')} `)
     }
+    const ps1 = readFileSync(path.join(REPO, 'scripts', 'e2e-windows-vm.ps1'), 'utf8')
+    expect(ps1, 'e2e-windows-vm.ps1').toContain(`@(${DEFAULT_PROJECTS.map((p) => `'--project=${p}'`).join(', ')})`)
   })
 
   it('matches the projects test:e2e:no-build runs', () => {

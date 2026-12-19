@@ -25,12 +25,12 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 
 - Node.js 24+
 - Playwright: already a devDependency (`@playwright/test`), installed by `npm ci`
-- On Windows, a Git Bash environment – run the suite from Git Bash, or set both of these:
+- On Windows, a Git Bash environment – run the suite from Git Bash, or have all three of these:
   - `bash` on `PATH` (Git for Windows' `C:\Program Files\Git\bin`; its installer adds only `Git\cmd`): the browser specs make their `*.test` certificates with `bash generate.sh` (`e2e/fixtures/browser/server/certs.ts`), which uses Git's `openssl`. Without it every browser spec fails once `e2e/fixtures/browser/certs/generated/` is missing
   - `SHELL` = `C:\Program Files\Git\usr\bin\bash.exe` (the value Git Bash gives a program it starts): Erfana's terminal opens `$SHELL` when it exists and PowerShell otherwise, and the terminal specs type bash into it
   - Developer Mode on: several specs seed symlinks ([build/windows.md § 4](../build/windows.md))
 
-  `npm run test:e2e:windows-vm` sets the first two in the VM (and turns on Developer Mode there), and its `--show` sets them for its own process
+  In the VM, `npm run test:e2e` (`npm run test:e2e:windows-vm`) sets the first two, and the VM build turns on Developer Mode there. `npm run test:e2e:windows-vm -- --show` sets the first two for its own process when `SHELL` is unset; `npm run test:e2e -- --show` and a bare `npx playwright test` set nothing. Developer Mode on the host is the owner's step: no script turns it on
 
 
 ---
@@ -42,7 +42,7 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 On macOS, run the full suite in the Tart VM by default, and only the timing gate on the Mac itself (owner decision 73 in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md); setup and reasons: [macOS in a virtual machine](#macos-in-a-virtual-machine-tart)):
 
 ```bash
-# The suite (electron, timing, perf), headless: Docker on Linux, the Tart VM on macOS (see below)
+# The suite (electron, timing, perf), headless: Docker on Linux, the Tart VM on macOS, the Hyper-V VM on Windows (see below)
 npm run test:e2e
 
 # macOS, on the Mac itself: the timing gate (024-AC-024 is enforced only on bare metal)
@@ -69,21 +69,21 @@ npm run test:e2e:browser-isolation
 
 ### Headless by default, --show to watch
 
-On Linux and Apple Silicon macOS, `npm run test:e2e` runs the suite where no window shows on your screen, so it never takes over the machine and runs while the screen is locked; on Windows and Intel Macs it prints one line and runs on the screen. `scripts/e2e.mjs` picks the runner by operating system:
+On Linux, Apple Silicon macOS and Windows, `npm run test:e2e` runs the suite where no window shows on your screen, so it never takes over the machine and runs while the screen is locked; on Intel Macs it prints one line and runs on the screen. `scripts/e2e.mjs` picks the runner by operating system:
 
 | OS | `npm run test:e2e` | `npm run test:e2e -- --show` |
 |----|--------------------|------------------------------|
 | Linux | Docker under xvfb – `scripts/e2e-linux.sh`, as `npm run test:e2e:linux` ([below](#headless-on-linux-in-docker)) | On this machine's screen |
 | macOS (Apple Silicon) | Tart VM – `scripts/e2e-macos-vm.sh`, as `npm run test:e2e:macos-vm` ([below](#macos-in-a-virtual-machine-tart)) | On this machine's screen |
 | macOS (Intel) | No VM (Tart needs Apple Silicon): prints one line and runs on the screen | On this machine's screen |
-| Windows | Not yet: the Hyper-V VM runner (`scripts/e2e-windows-vm.ps1`) is still being built, so it prints one line and runs on the screen | On this machine's screen |
+| Windows | Hyper-V VM – `scripts/e2e-windows-vm.ps1`, as `npm run test:e2e:windows-vm` ([below](#windows-in-a-virtual-machine-hyper-v)). Needs the one-time VM setup; without it the run stops with an error, and `-- --show` is the way to run | On this machine's screen (in the [Git Bash environment](#prerequisites)) |
 
 - `--show` can go anywhere among the arguments. It runs `npm run build:e2e`, then `playwright test`; the script removes `--show` first, because Playwright stops on an option it does not know.
 - Every other argument passes through unchanged: `--project=…`, file paths, `-g`, `--workers`, `--repeat-each` and so on.
-- With no `--project`, the run adds `--project=electron --project=timing --project=perf` – the same list `scripts/e2e-linux.sh` and `scripts/e2e-macos-vm.sh` add, which `scripts/e2e.test.mjs` checks.
+- With no `--project`, the run adds `--project=electron --project=timing --project=perf` – the same list `scripts/e2e-linux.sh`, `scripts/e2e-macos-vm.sh` and `scripts/e2e-windows-vm.ps1` add, which `scripts/e2e.test.mjs` checks.
 - `npm run test:e2e:headed` is an alias of `npm run test:e2e -- --show`. `npm run test:e2e:no-build` still runs Playwright on the screen without a build.
-- The Windows VM is switched on in one place: `WINDOWS_VM_READY` in `scripts/e2e.mjs`.
-- Environment variables reach the Docker or VM run only when the runner script forwards them: `CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH` and `ERFANA_BENCH_LABEL`. Anything else, such as `ERFANA_MENU_LAYER`, needs `-- --show`.
+- The Windows VM is switched on in one place: `WINDOWS_VM_READY` in `scripts/e2e.mjs` (true since 2026-12-19; false sends Windows back to the screen with one line).
+- Environment variables reach the Docker or VM run only when the runner script forwards them: `CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH` and `ERFANA_BENCH_LABEL`, and on the Windows VM also `ERFANA_E2E_TRANSCRIPTION` (but not `OPENAI_API_KEY`, so the `transcription` project still needs `-- --show`). Anything else, such as `ERFANA_MENU_LAYER`, needs `-- --show`.
 - CI does not use this script: the workflows call `bash scripts/e2e-linux.sh` or `npx playwright test` directly.
 
 ```bash
@@ -252,7 +252,7 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 
 ### Windows in a virtual machine (Hyper-V)
 
-`npm run test:e2e:windows-vm` runs the same suite in a Hyper-V VM on a Windows host, so the run does not depend on the host desktop's focus, lock state or screen size; `-- --show` runs it natively on the host instead. **Plan and scripts only, not yet run end to end (2026-12-19).** Setup (one admin step for the owner, then an unattended VM build), how a run works, and the risks: [e2e-windows-vm.md](./e2e-windows-vm.md).
+`npm run test:e2e:windows-vm` runs the same suite in a Hyper-V VM on a Windows host, so the run does not depend on the host desktop's focus, lock state or screen size; `-- --show` runs it natively on the host instead. It is what `npm run test:e2e` runs on Windows; a full `electron` run takes about an hour ([Resources](./e2e-windows-vm.md#risks)). Setup (one admin step for the owner, then an unattended VM build), how a run works, the risks and troubleshooting: [e2e-windows-vm.md](./e2e-windows-vm.md).
 
 ---
 
@@ -809,8 +809,10 @@ These variables (mostly `ERFANA_E2E_*`) change behaviour for tests. Most are rea
 | `ERFANA_E2E_TEST_HOOKS=1` | In an unpackaged build only, installs the e2e test hooks – `window.__erfanaTest` (terminal screen, editor value) and main's `globalThis.__erfanaE2eComments`, plus main's `globalThis.__erfanaTestHooks` in an e2e-mode build ([Main-process test hooks and the test clock](#main-process-test-hooks-and-the-test-clock)). Set by `buildAppEnv()` for every fixture launch |
 | `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project (`*.bench.ts`); without it the project matches nothing. `scripts/e2e-linux.sh` forwards it (and `ERFANA_BENCH_LABEL`) into the container: `ERFANA_E2E_BENCH=1 npm run test:e2e:linux -- --project=bench e2e/browser-pick-highlight.bench.ts` |
 | `ERFANA_MENU_LAYER=0` / `1` | Not test-only: turns the menu layer (#530) off or on whatever the platform default (on for macOS and Linux, off for Windows; `menuLayerSupport.ts`). The e2e fixtures launch with `0` by default (`buildAppEnv`), so the specs drive the DOM menu over the page's still; `e2e/menu-layer.e2e.ts` turns it on with `test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })`, and `ERFANA_MENU_LAYER=1 npm run test:e2e -- --show` runs the whole suite with it (technical debt 75) |
-| `ERFANA_E2E_MENU_LAYER=1` | The fixtures' default for `ERFANA_MENU_LAYER` (`defaultMenuLayer` in `e2e/fixtures/isolation.ts`): `1` launches every app with the menu layer on wherever neither the environment's `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps it off; any other value fails the launch. Unlike `ERFANA_MENU_LAYER`, `scripts/e2e-linux.sh` forwards it into the container, so the layer path – what macOS and Linux users get – runs headless: `ERFANA_E2E_MENU_LAYER=1 npm run test:e2e:linux -- --project=electron e2e/browser-*.e2e.ts` |
+| `ERFANA_E2E_MENU_LAYER=1` | The fixtures' default for `ERFANA_MENU_LAYER` (`defaultMenuLayer` in `e2e/fixtures/isolation.ts`): `1` launches every app with the menu layer on wherever neither the environment's `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps it off; any other value fails the launch. Unlike `ERFANA_MENU_LAYER`, the runner scripts forward it (`scripts/e2e-linux.sh` into the container, the macOS and Windows VM scripts into their VM), so the layer path – what macOS and Linux users get – runs headless: `ERFANA_E2E_MENU_LAYER=1 npm run test:e2e:linux -- --project=electron e2e/browser-*.e2e.ts` |
 | `ERFANA_E2E_SHARD=i/n` | Linux Docker run only: `scripts/e2e-linux.sh` checks the `i/n` form and forwards it, `e2e/docker/run-suite.sh` turns it into Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter for `playwright merge-reports`. `e2e-linux.yml` sets it to `1/6` … `6/6` ([Sharded runs](#headless-on-linux-in-docker)) |
+| `ERFANA_E2E_WINDOWS_VM_WORKERS=N` | Windows VM run only: `scripts/e2e-windows-vm.ps1` passes `--workers=N`; unset keeps the config's 2. Ignored with `CI` set or `--workers` / `-j` in the arguments ([e2e-windows-vm.md § Risks](./e2e-windows-vm.md#risks)) |
+| `ERFANA_E2E_WIN_VM=<name>` | Windows VM scripts only: the Hyper-V VM to use (default `erfana-e2e`; [e2e-windows-vm.md](./e2e-windows-vm.md)) |
 
 `ERFANA_TEST_BUILD=true` is a *build*-time variable, not a test-time one – see [Test build vs production build](#test-build-vs-production-build) above. Canonical table: [Testing overview § E2E environment variables](./README.md#e2eui-playwright-electron).
 

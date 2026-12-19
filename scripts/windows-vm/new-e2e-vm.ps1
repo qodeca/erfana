@@ -8,7 +8,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\windows-vm\new-e2e-vm.ps1 -IsoPath C:\path\Win11_Enterprise_Eval.iso
 #
 # Steps, all unattended (about 30-60 min, most of it Windows Setup):
-#   1. A Generation 2 VM: 12 vCPU, 24 GB static memory, a dynamic 160 GB disk, vTPM and
+#   1. A Generation 2 VM sized to this PC (-Cpu, -MemoryGB below), a dynamic 160 GB disk, vTPM and
 #      Secure Boot, the "Default Switch" (NAT) network, no automatic checkpoints, and a
 #      single 1920x1080 console resolution (Set-VMVideo). The app window asks for
 #      1400x900; a 1280-px screen clamps it and three pick tests fail.
@@ -25,14 +25,14 @@
 #
 # It changes nothing on the host except the VM's own files (under -VmRoot) and
 # .local\windows-vm\ (git-ignored). It never turns Hyper-V on and changes no host
-# setting. Status: written 2026-12-19, NOT yet run end to end (see the doc's Risks).
+# setting. Status: ran end to end on 2026-12-19 (see the doc's Troubleshooting).
 [CmdletBinding()]
 param(
   [string]$IsoPath,
   [string]$VmName = '',
   [string]$VmRoot = '',
   # 0 = sized to this PC: every logical CPU but 4 (at most 32), and the memory but
-  # 16 GB (at most 40 GB). The run uses 3 Playwright workers in the VM.
+  # 16 GB (at most 40 GB). The run keeps the config's 2 Playwright workers (e2e-windows-vm.ps1).
   [int]$Cpu = 0,
   [int]$MemoryGB = 0,
   [int]$DiskGB = 160,

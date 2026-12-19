@@ -74,10 +74,10 @@ npm run design -- --check
 npm run typecheck
 npm run test:cov         # every unit test once, plus the coverage floors the Coverage job enforces
 npx electron-vite build
-npm run test:e2e         # on the desktop for now; it moves to a Hyper-V VM once that runner lands
+npm run test:e2e         # headless in the Hyper-V VM (one-time setup: ../testing/e2e-windows-vm.md); -- --show on the desktop
 ```
 
-These are the local equivalents of the required CI checks — the root [`CLAUDE.md`](../../CLAUDE.md) and [`CONTRIBUTING.md`](../../CONTRIBUTING.md) ask for all of them, and `lint:css` plus the design-sync check are steps inside the required `Lint` job, so skipping them locally just moves the failure to CI. `npm run test:e2e` matters more here than elsewhere: the E2E workflow is disabled in CI, so a local Windows run is the only coverage Electron-specific paths get. To run the Linux e2e in Docker from Windows, and what not to run beside it: [e2e-testing.md § From a Windows host](../testing/e2e-testing.md#from-a-windows-host).
+These are the local equivalents of the required CI checks — the root [`CLAUDE.md`](../../CLAUDE.md) and [`CONTRIBUTING.md`](../../CONTRIBUTING.md) ask for all of them, and `lint:css` plus the design-sync check are steps inside the required `Lint` job, so skipping them locally just moves the failure to CI. `npm run test:e2e` matters more here than elsewhere: CI runs e2e on Linux only (the macOS workflow is disabled), so a local Windows run is the only Windows coverage Electron-specific paths get. To run the Linux e2e in Docker from Windows, and what not to run beside it: [e2e-testing.md § From a Windows host](../testing/e2e-testing.md#from-a-windows-host).
 
 **`npm run test:cov` passes on a Windows host** (since 2026-09-30) – run it rather than `test:ci` or the three `test:main` / `test:renderer` / `test:preload` scripts, since it runs the same suite once and also checks the coverage floors. For a quick loop while you work, `npm run test:main` alone is still the fastest Windows signal (it is what the advisory `windows-checks` job runs). History in [`known-flakes.md` § `npm run test:cov` cannot pass on a Windows host](known-flakes.md#npm-run-testcov-cannot-pass-on-a-windows-host).
 
