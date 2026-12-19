@@ -129,6 +129,8 @@ const wrongTestId = getDynamicTestId(TEST_IDS.PROJECT_TREE_NODE, './src/main/ind
 
 ## Flaky tests
 
+A test that failed on CI carries the app's own logs: see [Reading the whole log of a CI failure](e2e-testing.md#test-data-isolation-user-data-home-and-environment). Random failures are tracked in the [flake ledger](flake-ledger.md).
+
 Common causes and fixes:
 
 | Symptom | Cause | Fix |
