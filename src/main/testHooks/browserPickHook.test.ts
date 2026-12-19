@@ -30,6 +30,7 @@ function runtime() {
     isFrozen: false,
     freeze: { isPaused: false, isFrozen: false },
     hold: { holdsPointer: false, isOn: false },
+    selected: { target: null as unknown },
     capture: capture as unknown
   }
   const expire = vi.fn(async () => ['old.md'])
@@ -61,6 +62,20 @@ describe('createBrowserPickTestHook', () => {
     pick.capture = null
     expect(hook.highlight('browser-tab-1')).toBeNull()
     expect(hook.state('browser-tab-1').capture).toBeNull()
+  })
+
+  it('says the outlined element is the selected one only when both name the same node, as a confirm key decides', () => {
+    const { rt, pick } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    // Nothing selected: a confirm key selects.
+    expect(hook.selectedIsOutlined('browser-tab-1')).toBe(false)
+    pick.selected.target = { node: { sessionKey: '', backendNodeId: 5, frameId: 'top' }, viewPoint: { x: 1, y: 1 } }
+    expect(hook.selectedIsOutlined('browser-tab-1')).toBe(true)
+    // The element selected before stays selected while a neighbour is outlined: its bubble is no proof.
+    pick.selected.target = { node: { sessionKey: '', backendNodeId: 4, frameId: 'top' }, viewPoint: { x: 1, y: 1 } }
+    expect(hook.selectedIsOutlined('browser-tab-1')).toBe(false)
+    pick.highlight.record = null
+    expect(hook.selectedIsOutlined('browser-tab-1')).toBe(false)
   })
 
   it('reports frozen only once the pause has landed, not as the freeze starts', () => {

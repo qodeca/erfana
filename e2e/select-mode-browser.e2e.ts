@@ -37,7 +37,7 @@
  * Erfana's DOM. Condition-based waits only.
  */
 import { test, expect } from './fixtures/browserHarness'
-import { PickFlow, PICK_WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
+import { IS_MAC, PickFlow, PICK_WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
 import type { Box } from './pages/browser-pick.page'
 import { selectModeTab } from './pages/select-mode.page'
 import * as fs from 'node:fs'
@@ -177,7 +177,7 @@ async function pointIn(flow: PickFlow, box: Box, dx: number): Promise<{ x: numbe
 test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () => {
   test.use({ needsOsFocus: true })
 
-  test('Left and Right move to the drawn siblings and say the ends; Alt+Left is still Back', async ({
+  test('Left and Right move to the drawn siblings and say the ends; the Back key (Alt+Left, Cmd+[ on macOS) is still Back', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -203,7 +203,9 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^label /)
     expect((await flow.state()).capture, 'arrows confirm nothing').toBeNull()
 
-    await flow.key('Left', ['alt'])
+    // The platform's Back key (025-FR-014): Cmd+[ on macOS, Alt+Left elsewhere.
+    if (IS_MAC) await flow.key('[', ['meta'])
+    else await flow.key('Left', ['alt'])
     await (await flow.panel.page()).waitForLoaded(browserServers.sites.static.url('/page-b.html'))
   })
 

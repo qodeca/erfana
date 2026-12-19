@@ -136,10 +136,19 @@ async function runResultOf(c: GateCase, sample: string, lockHash: string, dir: s
   return { run, pass: checks.every(check => check.pass), checks, passes }
 }
 
-/** Check every run under `runsDir` against the locked samples in `gateDir`. */
-export async function checkGateRuns(gateDir: string, runsDir: string, lock: GateLock): Promise<readonly GateSampleResult[]> {
+/**
+ * Check every run under `runsDir` against the locked samples in `gateDir`.
+ * `cases` narrows it to some samples: a test about one sample need not check
+ * them all, which is CPU-bound and slow under a busy test run.
+ */
+export async function checkGateRuns(
+  gateDir: string,
+  runsDir: string,
+  lock: GateLock,
+  cases: readonly GateCase[] = GATE_CASES
+): Promise<readonly GateSampleResult[]> {
   const results: GateSampleResult[] = []
-  for (const c of GATE_CASES) {
+  for (const c of cases) {
     const file = `${c.name}.md`
     const sample = textOfBytes(readFileSync(join(gateDir, 'samples', file)))
     const runs: GateRunResult[] = []

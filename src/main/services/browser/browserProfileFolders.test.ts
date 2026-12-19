@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -29,7 +29,23 @@ import {
   setChromiumAside
 } from './browserProfileFolders'
 
+// Windows ignores chmod mode bits, so the read-only cases are POSIX-only.
 const itPosix = process.platform === 'win32' ? it.skip : it
+// A link needs Developer Mode or elevation on Windows: probe once and skip the
+// link cases only where the host cannot make one.
+const CAN_SYMLINK = (() => {
+  const dir = mkdtempSync(join(tmpdir(), 'erfana-symlink-probe-'))
+  try {
+    mkdirSync(join(dir, 'target'))
+    symlinkSync(join(dir, 'target'), join(dir, 'link'), 'dir')
+    return true
+  } catch {
+    return false
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})()
+const itLink = CAN_SYMLINK ? it : it.skip
 const sha8 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 8)
 
 describe('profileFolderBaseName – the Claude Code projects-folder rule', () => {
@@ -145,7 +161,7 @@ describe('resolveProfileFolder', () => {
     expect(await identity(upper.name)).toEqual({ version: 1, projectPath: '/a/Proj' })
   })
 
-  itPosix('skips a candidate that is a link, and never writes through it', async () => {
+  itLink('skips a candidate that is a link, and never writes through it', async () => {
     await mkdir(profiles(), { recursive: true })
     await mkdir(join(base, 'outside'))
     await writeFile(join(base, 'outside', 'project.json'), JSON.stringify({ version: 1, projectPath: '/p' }))
@@ -154,7 +170,7 @@ describe('resolveProfileFolder', () => {
     expect(await readdir(join(base, 'outside'))).toEqual(['project.json'])
   })
 
-  itPosix('refuses when browser-profiles itself is a link', async () => {
+  itLink('refuses when browser-profiles itself is a link', async () => {
     await mkdir(data)
     await mkdir(join(base, 'outside'))
     await symlink(join(base, 'outside'), profiles(), 'dir')
@@ -201,7 +217,7 @@ describe('the Chromium folder: create, set aside, Forget', () => {
     const folder = await resolveProfileFolder(data, '/p', 'darwin')
     await ensureChromiumDir(folder)
     expect(existsSync(folder.chromiumDir)).toBe(true)
-    if (process.platform === 'win32') return
+    if (!CAN_SYMLINK) return
     await rm(folder.chromiumDir, { recursive: true })
     await mkdir(join(base, 'outside'))
     await symlink(join(base, 'outside'), folder.chromiumDir, 'dir')
@@ -272,7 +288,7 @@ describe('the Chromium folder: create, set aside, Forget', () => {
     expect(await clearProfileFolder(folder, 'darwin')).toBe('absent')
   })
 
-  itPosix('Forget removes a link inside the folder, never what it points to', async () => {
+  itLink('Forget removes a link inside the folder, never what it points to', async () => {
     const folder = await resolveProfileFolder(data, '/p', 'darwin')
     await mkdir(join(base, 'outside'))
     await writeFile(join(base, 'outside', 'keep.txt'), 'keep')

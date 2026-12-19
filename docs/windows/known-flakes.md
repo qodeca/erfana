@@ -65,6 +65,10 @@ below until a dedicated macOS register exists – rows are marked in the
 | `src/main/services/file/findByName.test.ts` (`findByName – bounds (review of #320)` › `yields to the event loop between batches of reads on a wide tree, with FIND_BY_NAME_CONCURRENCY reads in flight`) | `Test timed out in 5000ms` under the full workspace run with coverage on a Windows host (2026-10-24, PR #375 head `7403d9e8`, beside `[vitest-worker]: Timeout calling "onTaskUpdate"`). Passes alone with coverage in 1.95 s, 1.93 s and 2.03 s. | 2026-10-24 | ✅ resolved | [#377](https://github.com/qodeca/erfana/pull/377) | **Load, not a regression.** The case counts work per event-loop turn (#366) across thousands of turns of a 90,300-folder fake tree, so it is CPU-bound on purpose; on this emulated-x64 host under v8 instrumentation and a loaded full run it went past the 5 s default. A 20 s timeout on this one case, with a comment pointing here; the assertions and the per-turn bounds are unchanged. |
 | `src/main/utils/excludeMatcher.test.ts` (`compileExcludeMatcher – match budget (D9)` › `stay bounded per call at full budget, a fresh matcher every 99 names`) | `Test timed out in 5000ms` (5.37 s) under the full workspace run with coverage on a Windows host (2026-10-19), while a 4-hour soak ran on the same host. Passes alone. | 2026-10-19 | 🟡 under observation | – | **Load, not a regression.** The case runs 10,000 hostile 255-character names through a 256-entry matcher on purpose, so it sits near the budget on this emulated-x64 host. Same remedy as the rows above if it repeats: raise the budget with `vi.setConfig`, never weaken the bound. Recorded in the [wave 1 report](https://github.com/qodeca/erfana/blob/1d814e05d98b3005e5c13c0624b09653708136f7/docs/handoffs/2026-10-19-windows-v0.22.0-wave1-report.md) § 2. |
 | `src/main/utils/eslintRendererPathGuard.test.ts` | `Test timed out in 5000ms` once, in a second full `test:cov` run on the same host and day (2026-10-19). The failing case name was not kept. Passes alone. | 2026-10-19 | 🟡 under observation | – | **Load, not a regression.** The file runs ESLint itself, which is slow to start on this host. If it repeats, record the case name and raise the file-wide budget. Recorded in the [wave 1 report](https://github.com/qodeca/erfana/blob/1d814e05d98b3005e5c13c0624b09653708136f7/docs/handoffs/2026-10-19-windows-v0.22.0-wave1-report.md) § 2. **Seen again 2026-10-22** (v0.22.0 Wave 2, PR #311 check): timed out in a full `test:cov` run; alone it passed in 4.4 s, so the 5 s budget has less than 1 s of slack on this host. |
+| `src/main/services/browser/BrowserProfileService.test.ts` (`openForTab – first tab`: `025-AC-016 writes .gitignore…`, `creates the session from the canonical path…`, `creates the profile and captures folders…`, `asks cloud sync to ignore…`) | `Test timed out in 5000ms` under the full `test:cov` run on a Windows host, a different case each run. | 2026-12-18 | 🟡 under observation | – | **Load, not a regression.** Passes alone (the four files rerun together: 156/156 on 2026-12-18). The failing set differs per run: 15, 8 and 2 failures in three full runs that day, 0 in a fourth, on a healthy host (write+fsync+rename median 6.6 ms, spikes to 662 ms). Under the default 18 workers of this 36-CPU host, file-write and CPU-bound cases share the disk and cores with coverage instrumentation on. Each case creates real folders and signed files. If one case repeats, measure it alone before raising its limit. |
+| `src/main/services/browser/site/signedProfileFile.lostWrite.test.ts` (`a signed list write that never lands`, several cases) | `Test timed out in 5000ms`; once `expected [] to deeply equal [ 'a' ]` in the case right after two timed-out cases in the same file. | 2026-12-18 | 🟡 under observation | – | **Load, not a regression.** Passes alone (the four files rerun together: 156/156 on 2026-12-18). The failing set differs per run: 15, 8 and 2 failures in three full runs that day, 0 in a fourth, on a healthy host (write+fsync+rename median 6.6 ms, spikes to 662 ms). Under the default 18 workers of this 36-CPU host, file-write and CPU-bound cases share the disk and cores with coverage instrumentation on. The assertion failure followed timeouts in the same file, likely their knock-on effect (inferred, not traced). If the assertion fails without a timeout before it, treat it as a real bug. |
+| `src/main/services/preview/comments/PreviewCommentService.test.ts` (`M-040 M-058 pick, save, one reload, and the reader put back`) | `Test timed out in 5000ms` under the full `test:cov` run on a Windows host. | 2026-12-18 | 🟡 under observation | – | **Load, not a regression.** Passes alone (the four files rerun together: 156/156 on 2026-12-18). The failing set differs per run: 15, 8 and 2 failures in three full runs that day, 0 in a fourth, on a healthy host (write+fsync+rename median 6.6 ms, spikes to 662 ms). Under the default 18 workers of this 36-CPU host, file-write and CPU-bound cases share the disk and cores with coverage instrumentation on. |
+| `src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.deleted.test.tsx` (`Deleted banner (UX-5, H-4a) › Close tab closes the panel`) | `Unable to find an element by: [data-testid="freshness-notice-btn-close"]` under the full `test:cov` run on a Windows host (renderer project). | 2026-12-18 | 🟡 under observation | – | **Load, not a regression.** Passes alone (7/7). The banner appears after the file-change event; under load the default `findBy` wait ran out first (inferred). Seen once in four full runs. |
 | `e2e/fixtures/index.ts` teardown (every fixture that removes a project folder) | Mass teardown timeouts in a full e2e run: the fixture removed the project folder while the app still had it open, and the retry backoff then waited about 65 s per test. | 2026-10-19 | ✅ resolved | #259 | **Order, not load.** The app now closes before its project folder is removed. Found during the v0.22.0 Wave 1 gate; the run after the fix: 293 passed. |
 | Any e2e file that quits the app (seen most in full runs) | The app process ends with `0xC0000409` during quit; the Windows Application log showed the same crash offset about 50 times from 2026-10-18, many during e2e runs. | 2026-10-19 | ✅ resolved | #261 (#214) | **A product bug that looked like test noise.** node-pty reported a killed shell's exit into JavaScript after teardown had started. `TerminalService.dispose()` now waits up to 1.5 s for each shell's exit. 0 crashes in 80 quits after the fix. |
 | `e2e/directory-watcher.e2e.ts` (latency case), `e2e/preview-refresh-terminal.e2e.ts` | Fail when `npm run test:e2e` starts from PowerShell: `touch` not found, and the image-viewer link never appears. Pass from Git Bash. | 2026-10-19 | ✅ resolved | #264 | **The shell, not the host.** The app takes the terminal shell from `$SHELL`, which PowerShell does not set. The file is now created with `node -e`; the POSIX-only spec pins `SHELL` to Git Bash and skips with a reason when Git Bash is missing. |
@@ -162,6 +166,82 @@ try, both tests passed on the second marker.
 
 **✅ Resolved 2026-09-30 – `npm run test:cov` passes on a Windows host.** The
 heading is kept because other documents link to it. Three causes were fixed:
+
+**Windows-only floors (owner decision 2026-12-18).** Two files have code that
+only POSIX hosts can run, so `vitest.main.config.ts` gives them lower
+per-file floors when `process.platform === 'win32'`; macOS and Linux keep the
+original floors. Each Windows floor is the value measured on a Windows host on
+2026-12-18, rounded down:
+
+| File | Windows floor (lines / functions / branches / statements) | Other hosts | What only POSIX runs |
+|---|---|---|---|
+| `src/main/services/browser/browserProfileFolders.ts` | 95 / 98 / 73 / 93 | 96 / 98 / 79 / 93 | the error paths that only the `chmod` cases reach; Windows ignores mode bits |
+| `src/main/services/process/processSnapshot.ts` | 93 / 82 / 90 / 93 | 96 / 82 / 93 / 95 | the `ps` run in `posixQueryFor` and `sharedPosixProcessSnapshot`; Windows has no `/bin/ps` |
+
+The same day, `loadFailureLog.ts` and `CaptureStore.ts` were brought back over
+their floors with test fixes instead (a read-back URL that fails on every
+platform; the link cases now run wherever the host can create a link).
+
+**Windows host-disk limit (owner decision 2026-12-18).** On the Windows
+verification host, `npm run test:cov` often fails with a different set of
+`Test timed out` cases per run (between 0 and 16 failures per run across six
+runs on 2026-12-18). Each failing case passes alone. The
+owner accepted this as a host limit, not a code bug. **On this host,
+`test:cov` is judged by its repeat-run pass rate:** run it three times. A case
+that fails in every run, or fails with an assertion and no timeout before
+it, is a real bug.
+
+Measured cause (no admin rights, nothing changed on the host):
+
+- The host (18 cores, 36 threads, 64 GB RAM, no paging) has one SATA SSD for
+  the system, `%TEMP%` and the repository. Under 18 parallel writers,
+  `Avg. Disk sec/Write` was 163 ms average and 743 ms max, the queue reached
+  29, and `% Idle Time` fell to 0.
+- File-writing tests slow down as workers are added; CPU-only tests do not.
+  Ten file-heavy test files (312 tests) and three CPU-only files (111 tests),
+  all passing at every count:
+
+  | Workers | File-writing tests: median / p90 / sum | CPU-only tests: median / p90 / sum |
+  |---|---|---|
+  | 1 | 42 / 159 ms / 23.7 s | 2 / 12 ms / 6.6 s |
+  | 4 | 68 / 199 ms / 31.6 s | 2 / 10 ms / 6.6 s |
+  | 9 | 88 / 258 ms / 37.3 s | 2 / 11 ms / 6.6 s |
+  | 18 | 87 / 327 ms / 45.7 s | 2 / 10 ms / 6.6 s |
+
+- Micro-benchmark: 4 KB write (+ `fsync`) + rename, 200 times per process,
+  18 processes at once:
+
+  | Case | Median | p99 | Max |
+  |---|---|---|---|
+  | `%TEMP%`, with `fsync` | 41–43 ms | 0.2–3.3 s | 0.6–7.6 s |
+  | `%TEMP%`, no `fsync` | 4.4 ms | 0.2–0.4 s | 3.4–15.9 s |
+  | Folder in the repository, with `fsync` | 42 ms | 2.3 s | 3.4–5.3 s |
+  | Folder in the repository, no `fsync` | 4.3 ms | 0.3 s | 2.4–10.1 s |
+  | One process, `%TEMP%`, with `fsync` | 6.8 ms | 29.5 ms | 1.7 s |
+
+  The stalls stay without `fsync`, outside `%TEMP%`, and with `.js`, `.tmp`
+  or `.json` names. Repeated bursts are about three times slower than the
+  first (wall time 9.5 s, then 26 s).
+- Defender and Windows Search add load but are not the main stall (inferred):
+  real-time protection is on and tamper-protected; the `MsMpEng` process used
+  about 0.4 cores on average and 1.6 at peak during the bursts, and fell near 0
+  while writes still stalled. The Windows Search index holds items under
+  `%TEMP%`, so the indexer also reads the files the tests write.
+- Teardown deletes of temp folders retry (`maxRetries: 5, retryDelay: 100`)
+  because a held file once failed a cleanup with `ENOTEMPTY`.
+
+Optional host actions for the owner (need admin rights):
+
+- Put `%TEMP%` (and ideally the repository) on an NVMe disk, or on a Dev
+  Drive there (ReFS; Defender scans it in performance mode). A Dev Drive on
+  the same SATA SSD lowers the scan cost only, not the disk load.
+- Remove `%TEMP%` from Windows Search (Indexing Options → Modify).
+- To prove Defender's share, record one run in an admin PowerShell:
+  `New-MpPerformanceRecording -RecordTo C:\perf\erfana-testcov.etl`, run
+  `npm run test:cov` in another window, press Enter to stop, then
+  `Get-MpPerformanceReport -Path C:\perf\erfana-testcov.etl -TopFiles 20 -TopProcesses 10 -TopScans 20`.
+  Exclude only a dedicated test temp folder by its literal path if needed;
+  never exclude `node.exe`.
 
 - `scripts/test-cov.mjs` spawned `npx.cmd` without a shell. Node rejects that
   with `EINVAL` since the CVE-2024-27980 fix, so on a current Node every pass

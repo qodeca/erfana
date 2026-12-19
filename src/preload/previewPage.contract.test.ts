@@ -252,7 +252,7 @@ describe('previewPage preload contract', () => {
     expect(callers.map(([name]) => name)).toEqual(['input.ts'])
     const input = COMMENT_SOURCES.get('input.ts') ?? ''
     expect(input.match(/preventDefault/g)).toHaveLength(1)
-    const swallow = /function swallow\(event: Event\): void \{[\s\S]*?\n\}/.exec(input)?.[0] ?? ''
+    const swallow = /function swallow\(event: Event(?:, onPageInMode = false)?\): void \{[\s\S]*?\n\}/.exec(input)?.[0] ?? ''
     expect(swallow).toContain('preventDefault')
   })
 

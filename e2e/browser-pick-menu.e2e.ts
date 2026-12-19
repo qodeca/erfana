@@ -472,7 +472,7 @@ test.describe('025-AC-030 the Select menu', () => {
       ['#corner', 'div#corner '],
       ['#save-label', 'span#save-label ']
     ] as const) {
-      const { bubble } = await flow.selectByClick(selector, prefix)
+      const { selected, bubble } = await flow.selectByClick(selector, prefix)
       const point = await bubbleAnchor(flow, bubble!)
       const menu = await placedMenu(flow)
       expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width + 0.5)
@@ -483,6 +483,11 @@ test.describe('025-AC-030 the Select menu', () => {
       if (room.y) expect(Math.abs(menu.y - point.y), `${selector}: y under the bubble`).toBeLessThanOrEqual(2)
       await flow.pressInMenu('Escape')
       await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
+      // Esc again clears the selection: the next element's bubble is then the only one on the band, never this one's.
+      await flow.waitForPageFocus()
+      await flow.waitForFrozen(false)
+      await flow.key('Escape')
+      await flow.ui.waitForNoBubble(selected)
       await flow.passClickWindows()
     }
   })

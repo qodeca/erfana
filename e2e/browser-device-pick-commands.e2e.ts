@@ -70,6 +70,9 @@ async function pickAt(f: Fixtures, preset: Preset, terminal: Terminal): Promise<
 async function confirmByClick(send: BrowserSendUi, page: BrowserPagePage, preset: Preset): Promise<void> {
   const app = send.app
   if ((await send.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await send.pick.pickButton.click()
+  // The page view must have stopped moving before the click: a move re-arms main's click guard (025-FR-047), and a
+  // click inside it is dropped as "the page moved", so no bubble ever shows.
+  await send.pick.settle()
   if (preset !== 'full') await expect.poll(async () => (await deviceState(app, page.tabId)).touchSuspended, { timeout: WAIT_MS }).toBe(true)
   await page.waitForInputReady()
   const driver = await send.driver()

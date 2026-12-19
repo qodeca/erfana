@@ -27,6 +27,22 @@ export const ENTER_MIN_DELAY_MS = 200
 /** Quiet time that always counts as "the paste has been taken", whatever the pauses. */
 export const ENTER_MIN_QUIET_MS = 400
 /**
+ * The same, for a paste longer than ConPTY's first piece on Windows. ConPTY
+ * hands about 1 KiB over ~230 ms after the write, then pauses ~520 ms before
+ * the rest (Windows 11, measured 3 of 3 with node-pty and Git Bash,
+ * 2026-12-18). That pause is longer than both ENTER_MIN_QUIET_MS and twice
+ * the wait for the first piece, so the rule took it for the end and Enter
+ * joined the paste's last read: a line break, not a submit (#449 on Windows).
+ */
+export const ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE = 1000
+/** A paste longer than this reaches a Windows program in more than ConPTY's first piece. */
+export const CONPTY_FIRST_PIECE_CHARS = 1000
+
+/** The quiet time {@link waitForInputToSettle} needs for a paste of `pasteChars` on `platform`. */
+export function minQuietFor(platform: NodeJS.Platform, pasteChars: number): number {
+  return platform === 'win32' && pasteChars > CONPTY_FIRST_PIECE_CHARS ? ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE : ENTER_MIN_QUIET_MS
+}
+/**
  * With no output at all after the paste, press Enter after this long. Generous
  * because on a loaded Windows host the first piece of a paste can take seconds.
  */
@@ -49,10 +65,12 @@ export type InputSettleReason = 'settled' | 'no-output' | 'cap'
  *
  * @param lastOutputAt - Time of the terminal's latest output, or undefined if it has printed nothing
  * @param writtenAt - `Date.now()` just after the paste was written
+ * @param minQuietMs - Quiet time that always counts as taken ({@link minQuietFor})
  */
 export async function waitForInputToSettle(
   lastOutputAt: () => number | undefined,
-  writtenAt: number
+  writtenAt: number,
+  minQuietMs: number = ENTER_MIN_QUIET_MS
 ): Promise<InputSettleReason> {
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -71,7 +89,7 @@ export async function waitForInputToSettle(
       previousOutput = last
     }
 
-    if (answered && now - last >= Math.max(ENTER_MIN_QUIET_MS, 2 * longestPause)) return 'settled'
+    if (answered && now - last >= Math.max(minQuietMs, 2 * longestPause)) return 'settled'
     if (!answered && elapsed >= ENTER_NO_OUTPUT_DELAY_MS) return 'no-output'
     // Short pauses only: a spinner, which would never go quiet. Long pauses: a
     // paste still arriving in pieces, which the quiet rule above waits out

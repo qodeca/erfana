@@ -107,8 +107,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true })
-  rmSync(home, { recursive: true, force: true })
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
 describe('a signed list write that never lands', () => {

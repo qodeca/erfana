@@ -968,7 +968,7 @@
       "quote": "File watcher: src/main/services/FileWatcherService.ts (each subscription records the session generation; a stale one is refused before its answer, and a project switch ends older ones – #478)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:213",
+      "source": "src/main/services/FileWatcherService.ts:200",
       "match": "if (sub.generation !== this.generation()) return 'PROJECT_CHANGED'",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -6046,8 +6046,8 @@
       "quote": "`preventDefault` only in the comment-mode guard (`swallow` in `input.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:105",
-      "match": "function swallow(event: Event): void {"
+      "source": "src/preload/previewPageComments/input.ts:107",
+      "match": "function swallow(event: Event, onPageInMode = false): void {"
     },
     {
       "id": "docs-adrs-0005-sub-frame-preload-one-receive-channel/07",
@@ -6705,7 +6705,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: the wait and Enter run in main"
     },
     {
@@ -6908,7 +6908,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: the wait runs in main"
     },
     {
@@ -7020,7 +7020,7 @@
       "quote": "Since #530 the paste, the wait and the Enter run in main",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:35",
+      "source": "src/main/services/terminal/promptSend.test.ts:36",
       "match": "describe('PromptSender (#530 slice 4, QG A13)'",
       "note": "#530: tests split by layer"
     },
@@ -7031,7 +7031,7 @@
       "quote": "Keeps one terminal's sends in order: the second paste waits for the first Enter (#449)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:116",
+      "source": "src/main/services/terminal/promptSend.test.ts:131",
       "match": "it('keeps one terminal\\'s sends in order",
       "note": "#530"
     },
@@ -7042,7 +7042,7 @@
       "quote": "Waits on the terminal's own output for Enter (the real settle rule, fake timers)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:132",
+      "source": "src/main/services/terminal/promptSend.test.ts:147",
       "match": "it('waits on the terminal\\'s own output for Enter",
       "note": "#530"
     },
@@ -7102,7 +7102,7 @@
       "quote": "`src/main/services/terminal/promptSend.test.ts` - Unit tests for the send, the guard and the Enter",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:35",
+      "source": "src/main/services/terminal/promptSend.test.ts:36",
       "match": "describe('PromptSender (#530 slice 4, QG A13)'",
       "note": "#530"
     },
@@ -7467,7 +7467,7 @@
       "quote": "Blocked in comment mode (`input.ts` cancels `mousedown` and `dragstart`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:61",
+      "source": "src/preload/previewPageComments/input.ts:60",
       "match": "'mousedown',"
     },
     {
@@ -7772,7 +7772,7 @@
       "quote": "Project floors unchanged (main 89/88/81/88, renderer 84/85/78/84)",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -7862,7 +7862,7 @@
       "quote": "That file is now `vitest.main.config.ts`; the older `vitest.main.ts` name in the sections below is historical.",
       "status": "fixed",
       "evidence": "source",
-      "source": "vitest.main.config.ts:86",
+      "source": "vitest.main.config.ts:89",
       "match": "'src/main/services/claudeStatus/modelId.ts': { lines: 95, functions: 95, branches: 95, statements: 95 }",
       "note": "Status note said the active floor lives in vitest.main.ts; that file no longer exists – the floor is in vitest.main.config.ts."
     },
@@ -11552,7 +11552,7 @@
       "quote": "floor lines/statements 86, functions 88, branches 76",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:78",
+      "source": "vitest.main.config.ts:81",
       "match": "'scripts/fuses.js': { lines: 86, functions: 88, branches: 76, statements: 86 }"
     },
     {
@@ -11622,7 +11622,7 @@
       "quote": "| main | 90.28 / 89.58 / 82.85 / 89.19 | 89 / 88 / 81 / 88 |",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -13628,7 +13628,7 @@
       "quote": "`vitest.main.config.ts` 89 / 88 / 81 / 88",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:54",
+      "source": "vitest.main.config.ts:57",
       "match": "lines: 89,"
     },
     {
@@ -13668,7 +13668,7 @@
       "quote": "except the `secureDownloader` and `zipArchive` branch floors, 88 and 85 on vitest 5",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:71",
+      "source": "vitest.main.config.ts:74",
       "match": "'src/main/utils/zipArchive.ts': { lines: 90, functions: 90, branches: 85, statements: 90 },"
     },
     {
@@ -13678,7 +13678,7 @@
       "quote": "`scripts/fuses.js` (86 lines/statements, 88 functions, 76 branches)",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.config.ts:78",
+      "source": "vitest.main.config.ts:81",
       "match": "'scripts/fuses.js': { lines: 86, functions: 88, branches: 76, statements: 86 },"
     },
     {
@@ -15790,7 +15790,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/terminal/promptSend.ts:132",
-      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)",
+      "match": "const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)",
       "note": "#530: main presses Enter"
     },
     {
@@ -21954,7 +21954,7 @@
       "quote": "now instruments all of `src/shared/**/*.{ts,tsx}`",
       "status": "fixed",
       "evidence": "source",
-      "source": "vitest.main.config.ts:35",
+      "source": "vitest.main.config.ts:38",
       "match": "'src/shared/**/*.{ts,tsx}'",
       "note": "Coverage include was said to name only browser-schema.ts"
     },
@@ -27629,7 +27629,7 @@
       "quote": "Should see: 📝 File changed externally: [redacted]/file.md",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:242",
+      "source": "src/main/services/watcher/FileWatchCore.ts:265",
       "match": "File changed externally: ${redactPath(entry.filePath)}",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -27640,7 +27640,7 @@
       "quote": "File is paused (during save operation)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:238",
+      "source": "src/main/services/watcher/FileWatchCore.ts:261",
       "match": "if (sub.paused) sub.missed = true",
       "note": "Re-anchored by #478 (S8-S11 watch layer)"
     },
@@ -35953,7 +35953,7 @@
       "quote": "an image opened past that waits, but it still updates when you switch to it, and starts refreshing live when another tab closes",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:299",
+      "source": "src/main/services/FileWatcherService.ts:286",
       "match": "kind: 'started', stamp: reply.stamp",
       "note": "Reworded by #478: past the cap a tab now waits in line (G9) instead of failing"
     },
@@ -40070,7 +40070,7 @@
       "quote": "A file inside an excluded folder that is already open in a tab keeps refreshing when it changes on disk.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/watcher/FileWatchCore.ts:200",
+      "source": "src/main/services/watcher/FileWatchCore.ts:223",
       "match": "createSingleFileWatcher(",
       "test": "e2e/guide-tasks/claims-user-3.guide.ts",
       "note": "Real-app test: scratch/ excluded, scratch/note.md opened from a Markdown preview link, rewritten on disk, the tab shows the new text.; Re-anchored by #478 (S8-S11 watch layer)"
@@ -44837,7 +44837,7 @@
       "quote": "- File watcher: src/main/services/FileWatcherService.ts (each subscription records the session generation; a stale one is refused before its answer, and a project switch ends older ones – #478)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:213",
+      "source": "src/main/services/FileWatcherService.ts:200",
       "match": "if (sub.generation !== this.generation()) return 'PROJECT_CHANGED'",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -46266,7 +46266,7 @@
       "quote": "Each consumer subscribes with a `watchId` of its own",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:87",
+      "source": "src/main/services/FileWatcherService.ts:86",
       "match": "if (this.subscriptions.get(sub.key)) return refused('DUPLICATE_ID')",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46277,7 +46277,7 @@
       "quote": "a window that closes or reloads drops all of its subscriptions together",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:253",
+      "source": "src/main/services/FileWatcherService.ts:240",
       "match": "async cleanupForWebContentsId(webContentsId: number): Promise<void> {",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46299,7 +46299,7 @@
       "quote": "That is why the bucket check is",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileWatcherService.ts:93",
+      "source": "src/main/services/FileWatcherService.ts:92",
       "match": "this.entries.has(entryKey) ? entryKey : null",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -53653,7 +53653,7 @@
       "quote": "the input guards stop `beforetoggle` and `toggle` on the host",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/input.ts:75",
+      "source": "src/preload/previewPageComments/input.ts:74",
       "match": "export const TOGGLE_EVENTS = ['beforetoggle', 'toggle'] as const"
     },
     {

@@ -4,9 +4,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   ENTER_HARD_MAX_DELAY_MS,
   ENTER_MAX_DELAY_MS,
+  CONPTY_FIRST_PIECE_CHARS,
   ENTER_MIN_QUIET_MS,
+  ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE,
   ENTER_NO_OUTPUT_DELAY_MS,
   ENTER_POLL_MS,
+  minQuietFor,
   waitForInputToSettle,
   type InputSettleReason
 } from './inputSettle'
@@ -21,11 +24,11 @@ import {
  */
 
 /** One wait under test, with a terminal whose output time the test sets. */
-function startWait() {
+function startWait(minQuietMs?: number) {
   const writtenAt = Date.now()
   let last: number | undefined
   let reason: InputSettleReason | undefined
-  void waitForInputToSettle(() => last, writtenAt).then((r) => {
+  void waitForInputToSettle(() => last, writtenAt, minQuietMs).then((r) => {
     reason = r
   })
 
@@ -74,6 +77,41 @@ describe('waitForInputToSettle (#449)', () => {
       expect(wait.reason()).toBeUndefined()
       await wait.at(ENTER_NO_OUTPUT_DELAY_MS)
       expect(wait.reason()).toBe('no-output')
+    })
+  })
+
+  describe("a long paste through Windows ConPTY: the first piece, a pause, then the rest", () => {
+    /** ConPTY's measured shape on the 50 ms poll grid: a piece at 250 ms, a 550 ms pause, then a piece every 50 ms to 1600 ms. */
+    async function conptyPaste(wait: ReturnType<typeof startWait>): Promise<void> {
+      await wait.at(250)
+      wait.output()
+      for (let ms = 800; ms <= 1600; ms += 50) {
+        await wait.at(ms)
+        if (wait.reason() !== undefined) return
+        wait.output()
+      }
+    }
+
+    it('with the default quiet time, takes the pause for the end (the #449 failure on Windows)', async () => {
+      const wait = startWait()
+      await wait.at(250)
+      wait.output()
+      // Quiet needed: max(400, 2 × the 250 ms wait for the first piece) = 500 ms – inside the 550 ms pause.
+      await wait.at(750 - 1)
+      expect(wait.reason()).toBeUndefined()
+      await wait.at(750)
+      expect(wait.reason()).toBe('settled')
+    })
+
+    it('with the long-paste quiet time, waits out the pause and settles only after the last piece', async () => {
+      const wait = startWait(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE)
+      await conptyPaste(wait)
+      expect(wait.reason()).toBeUndefined()
+      // Quiet needed: max(1000, 2 × the 550 ms pause) = 1100 ms after the last piece at 1600 ms.
+      await wait.at(1600 + 1100 - 1)
+      expect(wait.reason()).toBeUndefined()
+      await wait.at(1600 + 1100)
+      expect(wait.reason()).toBe('settled')
     })
   })
 
@@ -174,5 +212,14 @@ describe('waitForInputToSettle (#449)', () => {
       await wait.at(ENTER_HARD_MAX_DELAY_MS)
       expect(wait.reason()).toBe('cap')
     })
+  })
+})
+
+describe('minQuietFor', () => {
+  it('needs the long-paste quiet time only on Windows, and only past ConPTY\'s first piece', () => {
+    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_CHARS + 1)).toBe(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE)
+    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_CHARS)).toBe(ENTER_MIN_QUIET_MS)
+    expect(minQuietFor('darwin', 50_000)).toBe(ENTER_MIN_QUIET_MS)
+    expect(minQuietFor('linux', 50_000)).toBe(ENTER_MIN_QUIET_MS)
   })
 })

@@ -25,7 +25,7 @@
  */
 import { platform as osPlatform } from 'os'
 import { toBracketedPaste, stripControlCharacters } from '../../../shared/terminal/bracketedPaste'
-import { waitForInputToSettle, type InputSettleReason } from '../../../shared/terminal/inputSettle'
+import { minQuietFor, waitForInputToSettle, type InputSettleReason } from '../../../shared/terminal/inputSettle'
 import type { SendPromptResponse } from '../../../shared/ipc/terminal-schema'
 import type { ForegroundRead } from '../terminalForegroundRead'
 import { guardOf, verdictOfRead, type TargetVerdict } from './promptGuard'
@@ -54,7 +54,7 @@ export interface PromptSendRequest {
 
 export interface PromptSenderOptions {
   /** The wait before Enter; the real settle rule by default (tests pass their own). */
-  readonly settle?: (lastOutputAt: () => number | undefined, writtenAt: number) => Promise<InputSettleReason>
+  readonly settle?: (lastOutputAt: () => number | undefined, writtenAt: number, minQuietMs: number) => Promise<InputSettleReason>
   readonly now?: () => number
   readonly platform?: () => NodeJS.Platform
 }
@@ -118,7 +118,7 @@ export class PromptSender {
       if (stripControlCharacters(text).trim() === '') return { outcome: 'failed', process }
       if (!this.terminals.write(terminalId, toBracketedPaste(text))) return { outcome: 'failed', process }
       if (!submit) return { outcome: 'sent', process }
-      return await this.pressEnter(owner, terminalId, before)
+      return await this.pressEnter(owner, terminalId, before, minQuietFor(this.platform(), text.length))
     } catch (error) {
       logger.error('Prompt send failed', error instanceof Error ? error : undefined)
       return { outcome: 'failed', process: null }
@@ -126,10 +126,10 @@ export class PromptSender {
   }
 
   /** Enter after the paste is taken, only while the same program is in front. */
-  private async pressEnter(owner: number, terminalId: string, before: TargetVerdict): Promise<SendPromptResponse> {
+  private async pressEnter(owner: number, terminalId: string, before: TargetVerdict, minQuietMs: number): Promise<SendPromptResponse> {
     const process = processOf(before)
     const writtenAt = this.now()
-    const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt)
+    const reason = await this.settle(() => this.terminals.lastOutputAt(terminalId), writtenAt, minQuietMs)
     const after = await this.readFor(owner, terminalId)
     if (guardOf(after) !== null || !sameTarget(before, after)) {
       logger.info('Prompt pasted, Enter held back: the foreground changed', { before: before.kind, after: after.kind })

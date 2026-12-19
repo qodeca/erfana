@@ -22,7 +22,7 @@ import { logger } from './LoggingService'
 import { redactedLogError } from '../utils/redactUserInput'
 import { isInsideRoot } from '../utils/pathCompare'
 import type { ProjectSessionSnapshot } from './session/ProjectSession'
-import { FRESHNESS_LIMITS, type WatchBucketName } from '../../shared/freshness/timingProfiles'
+import type { WatchBucketName } from '../../shared/freshness/timingProfiles'
 import type { FileStamp, SubscribeRefusalCode, SubscribeReply, WatchEndReason } from '../../shared/freshness/freshnessTypes'
 import { resolveDeletedWatch } from './watcher/atomicRearm'
 import { checkTarget, closeQuietly, inspectTarget, type RecheckAnswer } from './watcher/armWatch'
@@ -55,7 +55,6 @@ const ARM_REFUSAL: Record<Exclude<ArmOutcome, 'armed'>, SubscribeRefusalCode> = 
 }
 
 export class FileWatcherService extends FileWatchCore {
-  private readonly readyTimeoutMs = FRESHNESS_LIMITS.readyTimeoutMs
 
   // ---- subscribe ------------------------------------------------------------------
 
@@ -193,18 +192,6 @@ export class FileWatcherService extends FileWatchCore {
     }
     sub.state = 'active'
     return { status: 'started', stamp, liveRefresh: ready ? 'full' : 'limited' }
-  }
-
-  private waitReady(entry: WatchEntry): Promise<boolean> {
-    const ready = entry.ready
-    if (!ready) return Promise.resolve(false)
-    return new Promise(resolve => {
-      const timer = setTimeout(() => resolve(false), this.readyTimeoutMs)
-      void ready.then(isReady => {
-        clearTimeout(timer)
-        resolve(isReady)
-      })
-    })
   }
 
   /** `PAGE_CHANGED` / `PROJECT_CHANGED` when the subscribe is from a page or project gone by. */

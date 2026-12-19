@@ -249,7 +249,8 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     selectWords()
     const right = userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })
     expect(picks()).toEqual([])
-    expect(right.defaultPrevented).toBe(false)
+    // Cancelled: on macOS the default of a contextmenu selects the word under the pointer, which would drop the words.
+    expect(right.defaultPrevented).toBe(true)
     expect(window.getSelection()?.toString()).toBe(WORDS.exact)
     // The selection menu is the bubble's, once a drag selected the words.
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })

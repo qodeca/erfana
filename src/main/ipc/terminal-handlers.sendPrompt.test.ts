@@ -22,7 +22,10 @@ vi.mock('electron', () => ({ webContents: { fromId: () => null } }))
 
 const trust = vi.hoisted(() => ({ trusted: true }))
 vi.mock('./senderValidation', () => ({ isTrustedSender: () => trust.trusted }))
-vi.mock('../../shared/terminal/inputSettle', () => ({ waitForInputToSettle: async () => 'settled' }))
+vi.mock('../../shared/terminal/inputSettle', async (original) => ({
+  ...(await original<typeof import('../../shared/terminal/inputSettle')>()),
+  waitForInputToSettle: async () => 'settled'
+}))
 
 class FakeTerminals extends EventEmitter {
   owners = new Map<string, number>([['terminal-1', 11]])

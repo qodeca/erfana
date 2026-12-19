@@ -20,7 +20,7 @@ import { toastWithText } from './utils/toast'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 import { TerminalPage } from './pages/terminal.page'
-import { MOD, PickFlow, PICK_KEY_LABEL, PICK_WAIT_MS as WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
+import { IS_MAC, MOD, PickFlow, PICK_KEY_LABEL, PICK_WAIT_MS as WAIT_MS, selectLabel } from './pages/browser-pick-flow.page'
 import { toggleTooltip } from '../src/shared/selectMode/selectModeCopy'
 import { STATUS_NOTES } from '../src/shared/browser/routingState'
 
@@ -299,6 +299,9 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     expect((await flow.pageLog()).map((e) => e.type).filter((t) => t !== 'focusin' && t !== 'window-focus' && t !== 'window-blur')).toEqual([])
     // A drag from the drag source to the drop target: in Select mode a drag is the page's own and opens nothing
     // (#530 "Click and selection" – a drag selects text): its press reaches the page once it moved, at its own point.
+    // On macOS the page's drag would start a native drag session that only a real mouse release ends, and the page
+    // takes no click while it lasts: there the page cancels its own dragstart, after it is logged.
+    if (IS_MAC) await flow.eval("document.getElementById('drag-source').addEventListener('dragstart', (e) => e.preventDefault()); 0")
     await flow.passClickWindows()
     const source = await flow.rect('#drag-source')
     const drop = await flow.rect('#drop-target')
@@ -321,9 +324,14 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.input([{ type: 'mouseWheel', x: Math.round(cx), y: Math.round(cy), deltaX: 0, deltaY: -240 }])
     await (await flow.panel.page()).waitFor('window.scrollY > 0', 'the wheel scrolled the page')
 
-    // Sentinel: leave pick mode and click the page; that click is logged, and nothing before it was.
+    // Sentinel: leave pick mode and click the page; that click is logged, and nothing before it was. Back to the top
+    // first – how far one wheel step scrolls differs by platform (on macOS it takes the label off the top); a scroll
+    // is only counted by the fixture, never logged. The Select row above the page went, so page clicks are dropped
+    // for the click guard (025-FR-047): pass it.
     await flow.pickButton.click()
     await flow.waitForActive(false)
+    await flow.eval('window.scrollTo(0, 0); 0')
+    await flow.passClickWindows()
     const after = await flow.rect('#target-label')
     await flow.click(after.x + after.width / 2, after.y + after.height / 2)
     await expect.poll(async () => (await flow.pageLog()).some((e) => e.type === 'click'), { timeout: WAIT_MS }).toBe(true)

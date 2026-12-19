@@ -22,7 +22,7 @@ import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/Brows
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { CONTEXT_BOX_TEST_ID } from '../../src/renderer/src/components/Dialog/dialogTestIds'
 import type { BrowserPanelUi } from './browser-tab-ui.page'
-import { PickDriver, PICK_WAIT_MS, settleSelectMode, type Box } from './browser-pick.page'
+import { mainHook, PickDriver, PICK_WAIT_MS, settleSelectMode, type Box } from './browser-pick.page'
 import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
 import { browserHook, testHook } from './browser-page.page'
 import { PickBubble, type PageView, type ViewPoint } from './browser-pick-bubble.page'
@@ -418,8 +418,10 @@ export class BrowserPickUi {
    */
   async selectAndOpenByKey(outlined: Box | null, press: () => Promise<void>): Promise<void> {
     expect(outlined, 'an element is outlined').not.toBeNull()
-    // Already selected (the selection stays after a send): the key opens the menu at once.
-    if ((await this.readBubble(outlined!)) !== null) {
+    // Already selected (the selection stays after a send): the key opens the menu at once. Asked of main, as its
+    // confirm key decides (`PickSelected.keyConfirm`): a bubble on screen may be the one of the element selected
+    // before, drawn where this one's would be (two stacked boxes), and one press would then only select.
+    if (await mainHook<boolean>(this.app, 'pick', 'selectedIsOutlined', await this.panel.tabId())) {
       await press()
       await this.waitForMenu()
       return
