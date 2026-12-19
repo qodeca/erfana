@@ -81,6 +81,8 @@ One full `electron` run at each count on the same commit (develop ad47890d plus 
 
 So `scripts/e2e-linux.sh` runs 3 workers by default on a local Docker machine with 8 or more CPUs. The 8-CPU line is a judgment, not a measurement: the 3-worker run went over 8 CPUs at its peaks. One run at each count shows no new failure, but it cannot prove the absence of a rare one. CI keeps 2: its runners have 4 CPUs, and the CI trial in the recommendation above still applies.
 
+Since then, a full default run (`electron`, then `timing` and `perf`) at 3 workers, from the main clone on develop d3d8f36f, on the same machine: "Running 1067 tests using 3 workers", 1,045 passed, 22 skipped, 0 failed, 28.2 min.
+
 ## How to repeat this
 
 ```bash
