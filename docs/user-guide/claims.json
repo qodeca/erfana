@@ -10760,7 +10760,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:66",
-      "match": "\"test:e2e\": \"npm run build:e2e && playwright test --project=electron --project=timing --project=perf\","
+      "match": "\"test:e2e\": \"node scripts/e2e.mjs\","
     },
     {
       "id": "docs-README/07",
@@ -13920,11 +13920,11 @@
       "id": "testing-e2e-debugging/01",
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
-      "quote": "`npm run test:e2e:headed` for a visible window",
+      "quote": "`npm run test:e2e -- --show` (or its alias `npm run test:e2e:headed`)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:71",
-      "match": "\"test:e2e:headed\": \"npm run build:e2e && playwright test --project=electron --headed\","
+      "match": "\"test:e2e:headed\": \"node scripts/e2e.mjs --show\","
     },
     {
       "id": "testing-e2e-debugging/02",
@@ -14364,11 +14364,11 @@
       "id": "testing-e2e-troubleshooting/01",
       "audience": "developer",
       "doc": "docs/testing/e2e-troubleshooting.md",
-      "quote": "`npm run test:e2e` is `npm run build:e2e && playwright test --project=electron`",
+      "quote": "`npm run test:e2e -- --show` runs `npm run build:e2e`, then `playwright test`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:66",
-      "match": "\"test:e2e\": \"npm run build:e2e && playwright test --project=electron --project=timing --project=perf\","
+      "source": "scripts/e2e.mjs:57",
+      "match": "args: ['run', 'build:e2e']"
     },
     {
       "id": "testing-e2e-troubleshooting/02",
@@ -25584,7 +25584,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:66",
-      "match": "\"test:e2e\": \"npm run build:e2e && playwright test --project=electron --project=timing --project=perf\"",
+      "match": "\"test:e2e\": \"node scripts/e2e.mjs\",",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
     {
@@ -50613,8 +50613,8 @@
       "quote": "Playwright runs against a packaged app (the `e2e/` suite and its CI job launch the unpackaged app",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:66",
-      "match": "\"test:e2e\": \"npm run build:e2e && playwright test --project=electron --project=timing --project=perf\"",
+      "source": "scripts/e2e.mjs:57",
+      "match": "args: ['run', 'build:e2e']",
       "note": "Said test builds serve Playwright E2E in CI/CD; no workflow or e2e file uses ERFANA_TEST_BUILD or build:mac:test, and the suite launches the repository root unpackaged (e2e/fixtures/index.ts:124)."
     },
     {

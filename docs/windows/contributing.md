@@ -74,7 +74,7 @@ npm run design -- --check
 npm run typecheck
 npm run test:cov         # every unit test once, plus the coverage floors the Coverage job enforces
 npx electron-vite build
-npm run test:e2e
+npm run test:e2e         # on the desktop for now; it moves to a Hyper-V VM once that runner lands
 ```
 
 These are the local equivalents of the required CI checks — the root [`CLAUDE.md`](../../CLAUDE.md) and [`CONTRIBUTING.md`](../../CONTRIBUTING.md) ask for all of them, and `lint:css` plus the design-sync check are steps inside the required `Lint` job, so skipping them locally just moves the failure to CI. `npm run test:e2e` matters more here than elsewhere: the E2E workflow is disabled in CI, so a local Windows run is the only coverage Electron-specific paths get. To run the Linux e2e in Docker from Windows, and what not to run beside it: [e2e-testing.md § From a Windows host](../testing/e2e-testing.md#from-a-windows-host).
