@@ -44,7 +44,6 @@ if ($show) {
   }
   Push-Location $script:RepoRoot
   try {
-    # The config's 2 workers here: this desktop is in use (no --workers is added).
     & npm.cmd run build:e2e
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & npx.cmd playwright test @rest
@@ -52,14 +51,16 @@ if ($show) {
   } finally { Pop-Location }
 }
 
-# Workers: the VM run uses 3, not the config's 2 – the VM has most of this PC to itself
-# (new-e2e-vm.ps1), and with 2 a full run left it mostly idle (owner decision 2026-12-19).
-# As scripts/e2e-linux.sh does: --workers / -j in the arguments wins, then
-# ERFANA_E2E_WINDOWS_VM_WORKERS=N; with CI set the config's 2 stay.
+# Workers: the config's 2. ERFANA_E2E_WINDOWS_VM_WORKERS=N sets another count (the name
+# follows ERFANA_E2E_LINUX_WORKERS in scripts/e2e-linux.sh); --workers / -j in the
+# arguments wins; with CI set the config's 2 stay. Not 3 by default: unlike the Linux
+# container (an X display per worker), the VM has one desktop, so focus tests hold the
+# OS-focus lock exclusive (e2e/fixtures/osFocusLock.ts), and with 3 workers two of them
+# took turns while a third test's shared request waited past the lock's 170 s (run of
+# 2026-12-19, browser-tree-menu.e2e.ts:146; owner decision: stay at 2).
 $hasWorkers = @($rest | Where-Object { $_ -eq '--workers' -or $_ -like '--workers=*' -or $_ -eq '-j' -or $_ -like '-j*' }).Count -gt 0
-if (-not $hasWorkers -and -not $env:CI) {
-  $workers = $env:ERFANA_E2E_WINDOWS_VM_WORKERS
-  if (-not $workers) { $workers = '3' }
+$workers = $env:ERFANA_E2E_WINDOWS_VM_WORKERS
+if ($workers -and -not $hasWorkers -and -not $env:CI) {
   if ($workers -notmatch '^[1-9][0-9]*$') { throw "ERFANA_E2E_WINDOWS_VM_WORKERS must be a whole number above 0, not '$workers'" }
   $rest.Add("--workers=$workers")
 }
