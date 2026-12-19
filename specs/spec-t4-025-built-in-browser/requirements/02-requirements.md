@@ -701,6 +701,8 @@ Every way Select mode ends – Esc or the toggle with no menu or dialog open, a 
 
 **Metric:** ≤ 14 calendar days from the Electron release to the Erfana release, for every security release.
 
+**Changed 2026-12-19 ([ADR 0014, amended 2026-12-19](../../../docs/adrs/0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md#amended-2026-12-19-by-owner-review-ship-line-security-cadence-safety-net-legal-repository-name)):** until the browser tab switches to the Erfana Electron build, Erfana ships no Electron update, so this requirement is suspended for today's engine (accepted risk). From the first release on the Erfana build, a weekly security release applies: each fix within 7 days of the upstream Electron security release, within 2 days when an exploit exists in the wild.
+
 **Measurement method:** a running log in `docs/build/electron-security-log.md` lists each security release, its date, the Erfana release and the days between; it is reviewed at each Erfana release.
 
 **Traces to:** 025-FR-041

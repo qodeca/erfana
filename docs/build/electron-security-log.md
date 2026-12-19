@@ -4,6 +4,8 @@
 
 Erfana's built-in browser (spec 025) opens any web site, so the Chromium inside Electron must stay patched. This log is the running record that 025-NFR-002 asks for: every Electron **security release** and the Erfana release that ships it, with the days between them. The target is **14 calendar days or fewer** for every row.
 
+**Changed 2026-12-19 ([ADR 0014, amended 2026-12-19](../adrs/0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md#amended-2026-12-19-by-owner-review-ship-line-security-cadence-safety-net-legal-repository-name)):** until the browser tab switches to the Erfana Electron build, Erfana ships no Electron update, so 025-NFR-002 is suspended for today's engine (accepted risk). From the first release on the Erfana build, a weekly security release applies: each fix within 7 days of the upstream Electron security release, within 2 days when an exploit exists in the wild.
+
 - **Security release**: an Electron release whose release notes list a Chromium security backport or a CVE.
 - **Trigger**: Dependabot opens one pull request per Electron update, daily, outside the grouped npm updates (`.github/dependabot.yml`, 025-FR-041). That pull request is the owner's signal to start the clock.
 - **Owner**: the project owner.
