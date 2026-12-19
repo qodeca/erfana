@@ -8,8 +8,9 @@
  * `main.log` was gone before anyone could read it. The launch fixtures mark
  * the end of each log file before the app starts and, once it has closed
  * (logs flushed), attach what that launch appended when the test did not end
- * as expected. The attachments land in the test's results folder and the
- * HTML report, which the Linux job already uploads (`e2e-linux.yml`).
+ * as expected. The attachments are in-memory bodies, not files in the test's
+ * results folder: they show in the reporter's failure output and in the HTML
+ * report, which the Linux job already uploads (`e2e-linux.yml`).
  *
  * `main.log` holds the main process; `renderer.log` the windows' own lines
  * (`combined.log` is the two interleaved, so it is not attached again). The
