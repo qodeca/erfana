@@ -75,6 +75,8 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 ### E2E/UI (Playwright Electron)
 
+**[e2e-windows-vm.md](./e2e-windows-vm.md)** – Windows e2e in a Hyper-V VM: setup, how a run works, risks (plan, not yet run)
+
 **[e2e-testing.md](./e2e-testing.md)** – Comprehensive E2E testing guide
 
 - Playwright setup and configuration for Electron (four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression)

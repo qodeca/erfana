@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# Runs INSIDE the Windows e2e VM, as the scheduled task ErfanaE2E-Run: in the desktop
+# session of the auto-logged-on user, with a normal (not elevated) token, so the app's
+# windows can be the OS foreground window, as on a user's PC. scripts\e2e-windows-vm.ps1
+# copies the checkout to C:\erfana, writes C:\erfana-run\run.json = { args, env,
+# nodeMajor } and starts the task. This script writes C:\erfana-run\Run.log and, last,
+# Run.done.json = { exitCode }.
+# Only inside the e2e VM: on any other machine this script would install or run things.
+if ($env:COMPUTERNAME -ne 'ERFANA-E2E') { Write-Error "This script runs only inside the Erfana e2e VM (computer name ERFANA-E2E), not on $env:COMPUTERNAME."; exit 2 }
+$ErrorActionPreference = 'Continue'
+$dir = 'C:\erfana-run'
+$repo = 'C:\erfana'
+$log = Join-Path $dir 'Run.log'
+function Write-Log([string]$Text) { Add-Content -Path $log -Value $Text }
+function Finish([int]$Code) {
+  Set-Content -Path (Join-Path $dir 'Run.done.json') -Value (@{ exitCode = $Code } | ConvertTo-Json)
+  exit $Code
+}
+# Runs a native command and appends its output to the log line by line, so the host
+# can stream it. Returns the exit code.
+function Invoke-Logged([string]$Exe, [string[]]$Arguments) {
+  & $Exe @Arguments 2>&1 | ForEach-Object { Add-Content -Path $log -Value "$_" }
+  return $LASTEXITCODE
+}
+
+try {
+  $run = Get-Content -Raw (Join-Path $dir 'run.json') | ConvertFrom-Json
+} catch { Write-Log "Cannot read run.json: $($_.Exception.Message)"; Finish 2 }
+
+# Node: the official nodejs.org build of the .nvmrc major, checked against SHASUMS256.txt,
+# as scripts/e2e-macos-vm.sh does (the shell-guard tests copy the node binary).
+$nodeHome = 'C:\erfana-node'
+$major = [string]$run.nodeMajor
+$have = ''
+if (Test-Path "$nodeHome\node.exe") { $have = (& "$nodeHome\node.exe" -p "process.versions.node.split('.')[0]") }
+if ($have -ne $major) {
+  $base = "https://nodejs.org/dist/latest-v$major.x"
+  try {
+    $sums = (Invoke-WebRequest -UseBasicParsing "$base/SHASUMS256.txt").Content -split "`n"
+    $line = $sums | Where-Object { $_ -match ' node-v[0-9.]+-win-x64\.zip$' } | Select-Object -First 1
+    $sum, $file = $line.Trim() -split '\s+'
+    Write-Log "Installing $file"
+    $zip = Join-Path $env:TEMP $file
+    Invoke-WebRequest -UseBasicParsing "$base/$file" -OutFile $zip
+    if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower() -ne $sum.ToLower()) { Write-Log "SHA-256 mismatch for $file"; Finish 1 }
+    if (Test-Path $nodeHome) { Remove-Item -Recurse -Force $nodeHome }
+    Expand-Archive $zip -DestinationPath $env:TEMP -Force
+    Move-Item (Join-Path $env:TEMP ($file -replace '\.zip$', '')) $nodeHome
+    Remove-Item -Force $zip
+  } catch { Write-Log "Node install failed: $($_.Exception.Message)"; Finish 1 }
+}
+
+$env:Path = "$nodeHome;C:\Program Files\Git\cmd;$env:Path"
+foreach ($p in $run.env.PSObject.Properties) { Set-Item -Path "env:$($p.Name)" -Value ([string]$p.Value) }
+$env:ERFANA_E2E_WINDOWS_VM = '1'
+$env:PLAYWRIGHT_HTML_REPORT = 'playwright-report'
+Set-Location $repo
+Write-Log ("node " + (& node.exe -v) + ", npm " + (& npm.cmd -v))
+
+$hash = (Get-FileHash -Algorithm SHA256 package-lock.json).Hash
+$stored = ''
+if (Test-Path .lock-hash) { $stored = (Get-Content -Raw .lock-hash).Trim() }
+if (-not (Test-Path node_modules) -or $stored -ne $hash) {
+  $code = Invoke-Logged 'npm.cmd' @('ci', '--no-audit', '--no-fund')
+  if ($code -ne 0) { Write-Log "npm ci failed (exit $code)"; Finish 1 }
+  Set-Content .lock-hash $hash
+}
+foreach ($d in 'test-results', 'playwright-report') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+$code = Invoke-Logged 'npm.cmd' @('run', 'build:e2e')
+if ($code -ne 0) { Write-Log "build:e2e failed (exit $code)"; Finish 1 }
+
+$playwrightArgs = @('playwright', 'test', '--output=test-results') + @($run.args)
+$code = Invoke-Logged 'npx.cmd' $playwrightArgs
+Finish $code

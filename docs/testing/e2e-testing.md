@@ -243,6 +243,10 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 
 Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IMAGE` (base image). Tart's licence is FSL-1.1-ALv2: any use except a product that competes with Tart.
 
+### Windows in a virtual machine (Hyper-V)
+
+`npm run test:e2e:windows-vm` runs the same suite in a Hyper-V VM on a Windows host, so the run does not depend on the host desktop's focus, lock state or screen size; `-- --show` runs it natively on the host instead. **Plan and scripts only, not yet run end to end (2026-12-19).** Setup (one admin step for the owner, then an unattended VM build), how a run works, and the risks: [e2e-windows-vm.md](./e2e-windows-vm.md).
+
 ---
 
 ## Playwright configuration
