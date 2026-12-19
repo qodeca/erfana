@@ -21,9 +21,9 @@ name: E2E (Linux, xvfb)
 # Why the triggers look like this (a required check must always report):
 # - No paths filter. A required check skipped by a filter never reports, and a
 #   docs-only PR (or a queue entry) waiting on it would wait forever. Instead
-#   the `changes` job decides whether the change touches anything outside
-#   docs/** and *.md; when it does not, the shards are skipped and the
-#   `E2E (Linux, xvfb)` job still reports a pass.
+#   the `changes` job decides whether the change touches anything under src/
+#   or e2e/, or outside docs/** and *.md; when it does not, the shards are
+#   skipped and the `E2E (Linux, xvfb)` job still reports a pass.
 # - merge_group runs the check on the develop merge queue (#173,
 #   docs/ci.md § Merge queue), the same as checks.yml and secret-scan.yml.
 #   Without it every queued PR would wait for a check that never starts.
