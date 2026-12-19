@@ -295,7 +295,7 @@ Then relaunch Erfana and grant the permission again when prompted. A relaunch is
 **Workaround**: The entire `e2e.yml` workflow is currently **disabled** (2026-04-25, commit `997ba65`); the full E2E suite — both `electron` and `visual` projects — runs locally only.
 
 ```bash
-npm run test:e2e                          # Functional electron suite
+npm run test:e2e                          # electron, timing and perf; headless by default (Docker on Linux, Tart VM on macOS)
 npm run test:e2e:visual                   # Visual regression suite
 npm run test:e2e:update-screenshots       # Update visual baselines
 ```

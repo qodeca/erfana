@@ -87,7 +87,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 **Commands**:
 ```bash
-npm run test:e2e                   # Functional E2E tests (electron project) – local-only today
+npm run test:e2e                   # electron, timing and perf; headless by default (Docker on Linux, Tart VM on macOS)
 npm run test:e2e:visual            # Visual regression tests (visual project) – local-only
 npm run test:e2e:update-screenshots  # Update visual baselines
 ```

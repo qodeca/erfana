@@ -13,9 +13,11 @@ Common issues and solutions for Playwright E2E tests with Electron.
 No dev server is involved: `npm run test:e2e -- --show` runs `npm run build:e2e`, then `playwright test` (`scripts/e2e.mjs`), so it builds `out/` first (in e2e mode, with the main-process test hooks) and launches the built app. If a launch times out, make sure the build step succeeded (run `npm run build:e2e` on its own and read its output), and that no stale `out/` from a different branch is being launched – `npm run test:e2e:no-build` skips the build and is only safe right after a fresh one:
 
 ```bash
-npx electron-vite build
-npm run test:e2e -- --show
+npm run build:e2e
+npm run test:e2e:no-build
 ```
+
+A headless run builds inside Docker or the VM; its reports are in `.local/e2e-linux/` or `.local/e2e-macos-vm/`.
 
 Or raise the per-test timeout in `playwright.config.ts` (it is `timeout: 60000`, one minute, today):
 
@@ -213,5 +215,6 @@ await window.keyboard.press('Meta+A')  // Fails on Windows/Linux
 
 Use this section when tests pass on CI and in `npm run test:e2e:linux` but fail in a run straight on a Linux host. The Docker run is the simpler fix: its image already has what the suite expects. A host run must copy that setup from `e2e/docker/run-under-xvfb.sh`:
 
+- **`npm run test:e2e -- --show` hangs at app launch on a locked GNOME session** and fails only at the test timeout (`Test timeout of 60000ms exceeded while setting up appWithTestProject`): windows on a locked session do not draw. Check with `gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.GetActive` – `(true,)` means locked. Unlock the screen, run headless (`npm run test:e2e`, the Docker run), or give the run its own display: `Xvfb :97 -screen 0 1920x1080x24 &`, then `env -u WAYLAND_DISPLAY DISPLAY=:97 XDG_SESSION_TYPE=x11 npm run test:e2e -- --show …` – for a full run also start `openbox` and park the pointer, as the bullets below say. Measured 2026-12-19 on Fedora GNOME: 2 of 2 app-launching tests timed out on the locked desktop and passed on the private Xvfb display.
 - **Tests that pass on CI fail on the host, among them the phone-landscape tests in `browser-device-pick-commands.e2e.ts`:** the virtual screen is too small. Use CI's `1920x1080x24` (`SCREEN` in `run-under-xvfb.sh`), for example `xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"`. Measured 2026-12-18 on Fedora 45: 17 tests that failed at 1280x1024 passed at 1920x1080.
 - **A `browser-device-keys-pick.e2e.ts` test selects the wrong element, or an `html-preview-bounds.e2e.ts` test finds the window not maximized:** the host run has no window manager and the X pointer is not parked. Start `openbox` and park the pointer with `xdotool mousemove 0 0`, as `run-under-xvfb.sh` does. Measured 2026-12-18 on Fedora 45: both tests failed on the host and passed in the Docker run.
