@@ -162,7 +162,7 @@ naming its `watchId` (#478).
 | `changed` | Content changed externally, once the write has finished (the profile's write-finish wait). **This also covers an atomic replace** (write temp + rename): where the platform reports that as an `unlink`, the service re-arms the watch and reports a change rather than a delete followed by silence (#70) |
 | `deleted` | The file is **genuinely** gone — confirmed by one final `stat` after the 100 ms atomic-save window closes. An unreadable file counts as there, except on Windows: a file that answers EPERM or EBUSY again 250 ms after a first EPERM or EBUSY counts as gone, because it is being deleted while another process holds it open (#252) |
 | `started` | A queued subscription got a slot, with the file's stamp |
-| `restarted` | The watch was re-armed (power resume); the tracker checks the file |
+| `restarted` | The watch was re-armed – after a power resume, a project-switch resume, a watcher error, or a release around a delete (#486) – and the file is still there; the tracker checks the file. Sent once the new watcher is `ready`, so a write just after it is still reported (#579); if `ready` does not come within `FRESHNESS_LIMITS.readyTimeoutMs` (2 s), it is sent anyway and that guarantee does not hold |
 | `ended` | The watch is gone and will not come back by itself, with a reason: `project-switch`, `project-closed`, `outside-project`, `unsupported` or `watcher-error`. Never dropped silently — a dead watch the renderer did not hear of would leave stale content with no indicator, which is the symptom #70 exists to remove |
 
 Neither `changed` nor `deleted` is emitted during a pause window. Full mechanics
