@@ -44,11 +44,8 @@ export default defineConfig({
   // window small enough to ignore. Raise only after auditing each spec's
   // PROJECT_ROOT usage and adding `describe.configure({ mode: 'serial' })`
   // to any that share state with a sibling worker.
-  // The Windows Hyper-V VM run (`npm run test:e2e:windows-vm`, ERFANA_E2E_WINDOWS_VM=1)
-  // uses 3: the VM has 32 vCPUs and 40 GB to itself, and its 2-worker full run left
-  // most of them idle (owner decision 2026-12-19). Everywhere else stays at 2.
   fullyParallel: true,
-  workers: process.env.ERFANA_E2E_WINDOWS_VM === '1' ? 3 : 2,
+  workers: process.env.CI ? 2 : 2,
   // Traces: `retain-on-failure`, because with no retries (above) a failure
   // never gets a second run, so `on-first-retry` would never write a trace.
   reporter: [

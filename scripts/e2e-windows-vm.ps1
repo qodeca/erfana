@@ -44,11 +44,24 @@ if ($show) {
   }
   Push-Location $script:RepoRoot
   try {
+    # The config's 2 workers here: this desktop is in use (no --workers is added).
     & npm.cmd run build:e2e
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & npx.cmd playwright test @rest
     exit $LASTEXITCODE
   } finally { Pop-Location }
+}
+
+# Workers: the VM run uses 3, not the config's 2 – the VM has most of this PC to itself
+# (new-e2e-vm.ps1), and with 2 a full run left it mostly idle (owner decision 2026-12-19).
+# As scripts/e2e-linux.sh does: --workers / -j in the arguments wins, then
+# ERFANA_E2E_WINDOWS_VM_WORKERS=N; with CI set the config's 2 stay.
+$hasWorkers = @($rest | Where-Object { $_ -eq '--workers' -or $_ -like '--workers=*' -or $_ -eq '-j' -or $_ -like '-j*' }).Count -gt 0
+if (-not $hasWorkers -and -not $env:CI) {
+  $workers = $env:ERFANA_E2E_WINDOWS_VM_WORKERS
+  if (-not $workers) { $workers = '3' }
+  if ($workers -notmatch '^[1-9][0-9]*$') { throw "ERFANA_E2E_WINDOWS_VM_WORKERS must be a whole number above 0, not '$workers'" }
+  $rest.Add("--workers=$workers")
 }
 
 Assert-HyperVAccess
