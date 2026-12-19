@@ -70,6 +70,17 @@ A replay of each measured shard: the tests in their recorded order, each with it
 2. **Next: a 3-worker trial, measured.** A branch passes `--workers=3` to the shard step (`bash scripts/e2e-linux.sh --project=electron --workers=3` in `e2e-linux.yml`) and runs `E2E (Linux, xvfb)` 5 times by `workflow_dispatch`. Adopt 3 when all 5 runs pass with no new failure and the slowest shard's Playwright time drops by at least 1.5 minutes; otherwise stay at 2 and record the numbers here. Both places the setting can live – the workflow and `playwright.config.ts` – are on the protected-path list, so the change is a safety-system PR: the owner's merge is the approval (decisions 47, 62), and Test Integrity flags it.
 3. **Cheaper wins that need no worker change**, for a later item: the ~2–3 minutes per lane outside tests (6–7 worker starts per shard, each 6–11 s, and single gaps of up to 71 s before `browser-device-reliability` tests and 34–58 s before `browser-device-pick-commands` tests – *inferred* to be `beforeAll` or worker-fixture set-up, which the JSON report does not time) are about a quarter of each lane's time.
 
+## Local Docker trial (19 Dec 2026)
+
+One full `electron` run at each count on the same commit (develop ad47890d plus docs), one after the other, on a Fedora host with 20 cores and 31 GB. The Docker machine was Colima with 12 CPUs and 14 GB. Command: `bash scripts/e2e-linux.sh --project=electron --workers=N`. CPU and memory come from `docker stats` every 15 s (1,200 % = all 12 CPUs).
+
+| Workers | Result | Playwright time | CPU mean / 90th pct / max | Memory max |
+|---|---|---|---|---|
+| 2 | 1,028 passed, 22 skipped, 0 failed | 26.3 min | 314 % / 585 % / 931 % | 3.6 GiB |
+| 3 | 1,028 passed, 22 skipped, 0 failed | 19.5 min (−26 %) | 455 % / 727 % / 1,065 % | 3.6 GiB |
+
+So `scripts/e2e-linux.sh` runs 3 workers by default on a local Docker machine with 8 or more CPUs. The 8-CPU line is a judgment, not a measurement: the 3-worker run went over 8 CPUs at its peaks. One run at each count shows no new failure, but it cannot prove the absence of a rare one. CI keeps 2: its runners have 4 CPUs, and the CI trial in the recommendation above still applies.
+
 ## How to repeat this
 
 ```bash
