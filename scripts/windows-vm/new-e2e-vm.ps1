@@ -247,6 +247,12 @@ Invoke-Guest $VmName $credential {
   & powercfg.exe /change standby-timeout-ac 0
   & powercfg.exe /change hibernate-timeout-ac 0
   & powercfg.exe /setacvalueindex SCHEME_CURRENT SUB_NONE CONSOLELOCK 0
+  # Developer Mode, as on a developer's PC (docs/build/windows.md): it lets the
+  # non-elevated run user create symlinks, which the html-preview-frames,
+  # html-preview-open-in-browser and profile-safety specs seed (EPERM without it).
+  $appModel = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+  New-Item -Force $appModel | Out-Null
+  Set-ItemProperty $appModel AllowDevelopmentWithoutDevLicense 1 -Type DWord
   if ($defenderExclusion) { Add-MpPreference -ExclusionPath $guestRepo }
   New-Item -ItemType Directory -Force -Path $runDir, $guestRepo | Out-Null
 

@@ -35,6 +35,13 @@ $hasProject = @($rest | Where-Object { $_ -eq '--project' -or $_ -like '--projec
 if (-not $hasProject) { $rest.InsertRange(0, [string[]]@('--project=electron', '--project=timing', '--project=perf')) }
 
 if ($show) {
+  # The same shell as the VM run (guest-run.ps1), for this process only: bash on PATH
+  # for the browser certificates, and SHELL so Erfana's terminal opens Git Bash.
+  $gitBash = 'C:\Program Files\Git\usr\bin\bash.exe'
+  if (-not $env:SHELL -and (Test-Path $gitBash)) {
+    $env:SHELL = $gitBash
+    $env:Path = "C:\Program Files\Git\bin;$env:Path"
+  }
   Push-Location $script:RepoRoot
   try {
     & npm.cmd run build:e2e

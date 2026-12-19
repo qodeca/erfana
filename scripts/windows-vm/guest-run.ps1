@@ -68,6 +68,11 @@ if ($have -ne $major) {
 # `bash generate.sh` (e2e/fixtures/browser/server/certs.ts); Git's installer puts only
 # Git\cmd on PATH, and without bash every browser test failed on the first VM run.
 $env:Path = "$nodeHome;C:\Program Files\Git\cmd;C:\Program Files\Git\bin;$env:Path"
+# The terminal specs type bash (printf, quoting) into Erfana's terminal. On Windows the
+# app opens $SHELL when it exists and PowerShell otherwise (TerminalService), and a run
+# started from Git Bash has SHELL = Git's usr\bin\bash.exe. The task has no SHELL, so
+# set the same value; without it the terminal specs failed against PowerShell.
+$env:SHELL = 'C:\Program Files\Git\usr\bin\bash.exe'
 foreach ($p in $run.env.PSObject.Properties) { Set-Item -Path "env:$($p.Name)" -Value ([string]$p.Value) }
 $env:ERFANA_E2E_WINDOWS_VM = '1'
 $env:PLAYWRIGHT_HTML_REPORT = 'playwright-report'
