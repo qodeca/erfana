@@ -155,6 +155,18 @@ docker run --rm --user 0 \
 
 lock_before="$(hash_text < "$ROOT/package-lock.json")"
 
+# A git worktree's .git is a file that points into the main clone's .git, outside /work, so git
+# in the container failed there ("not a git repository") – and with it every test that reads the
+# commit (file-freshness-latency.timing.e2e.ts). Mount that shared git folder read-only at the
+# same absolute path. Only a POSIX path: a Windows one (Git Bash) is not a container path.
+git_mounts=()
+if [ -f "$ROOT/.git" ]; then
+  GIT_COMMON="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  case "$GIT_COMMON" in
+    /*) if [ -d "$GIT_COMMON" ]; then git_mounts=(-v "$GIT_COMMON":"$GIT_COMMON":ro); fi ;;
+  esac
+fi
+
 # --init reaps the zombie processes Electron leaves; /dev/shm is enlarged for Chromium.
 # --ulimit core=0: a crashed renderer would otherwise drop a core dump (over 200 MB)
 # into the checkout root, which /work is.
@@ -176,6 +188,7 @@ docker run --rm \
   -v "$OUT_VOLUME":/work/out \
   -v "$TEMP_VOLUME":/work/.e2e-temp \
   -v "$NPM_VOLUME":"$CONTAINER_HOME/.npm" \
+  "${git_mounts[@]+"${git_mounts[@]}"}" \
   "$IMAGE" bash /work/e2e/docker/run-suite.sh "${args[@]}"
 status=$?
 
