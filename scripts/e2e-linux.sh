@@ -8,6 +8,8 @@
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
 # .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 6 shards. Unset: the whole run.
+# ERFANA_E2E_LINUX_WORKERS=N sets the worker count of a local run (default 3 on a Docker VM with
+# 8+ CPUs, else the config's 2; CI always uses the config's 2). --workers / -j in the arguments wins.
 # ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
 #
 # CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
@@ -76,6 +78,27 @@ for arg in "${args[@]+"${args[@]}"}"; do
   case "$arg" in --project|--project=*) has_project=1 ;; esac
 done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
+
+# Workers: a local run on a Docker VM with 8 or more CPUs runs 3 workers, not the config's 2:
+# the full electron project took 19.5 instead of 26.3 minutes, all tests passing, on a 12-CPU,
+# 14 GB Colima VM (docs/testing/e2e-worker-audit.md § Local Docker trial). CI (CI set) keeps the
+# config's 2 until the CI trial there is done. --workers / -j in the arguments wins, then
+# ERFANA_E2E_LINUX_WORKERS=N.
+has_workers=0
+for arg in "${args[@]}"; do
+  case "$arg" in --workers|--workers=*|-j|-j*) has_workers=1 ;; esac
+done
+if [ "$has_workers" -eq 0 ] && [ -z "${CI:-}" ]; then
+  workers="${ERFANA_E2E_LINUX_WORKERS:-}"
+  if [ -z "$workers" ] && [ "$(docker info --format '{{.NCPU}}' 2>/dev/null || echo 0)" -ge 8 ]; then workers=3; fi
+  if [ -n "$workers" ]; then
+    if ! [[ "$workers" =~ ^[1-9][0-9]*$ ]]; then
+      echo "ERFANA_E2E_LINUX_WORKERS must be a whole number of 1 or more, got: $workers" >&2
+      exit 2
+    fi
+    args+=("--workers=$workers")
+  fi
+fi
 
 # Loads the shared image. Returns 1 (and the caller builds instead) when the archive is
 # missing, does not load, or does not hold this checkout's tag.
