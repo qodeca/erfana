@@ -30,7 +30,7 @@
 param(
   [string]$IsoPath,
   [string]$VmName = '',
-  [string]$VmRoot = (Join-Path $env:LOCALAPPDATA 'erfana-e2e-vm'),
+  [string]$VmRoot = '',
   [int]$Cpu = 12,
   [int]$MemoryGB = 24,
   [int]$DiskGB = 160,
@@ -41,6 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vm-common.ps1')
 if (-not $VmName) { $VmName = Get-ErfanaVmName }
+if (-not $VmRoot) { $VmRoot = Join-Path $script:StateDir 'vm' }
 
 Assert-HyperVAccess
 New-Item -ItemType Directory -Force -Path $script:StateDir, $VmRoot | Out-Null
@@ -159,12 +160,19 @@ public static class ErfanaIsoWriter {
 
 # Windows Setup on a Generation 2 VM stops at "Press any key to boot from CD or DVD".
 # Nobody is at the console, so press Enter through the VM's synthetic keyboard (WMI).
-function Send-BootKeys([string]$Name, [int]$Seconds = 25) {
+# First run (2026-12-19): one keyboard object read once and a press every second for
+# 25 s missed the prompt, and the VM stopped at "The boot loader failed". Pressing every
+# 250 ms with the keyboard read again each time got through. Keep the window short:
+# a later Enter could land on Setup's own Cancel button.
+function Send-BootKeys([string]$Name, [int]$Seconds = 15) {
   $cs = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_ComputerSystem -Filter "ElementName='$Name'"
-  $keyboard = Get-CimAssociatedInstance -InputObject $cs -ResultClassName Msvm_Keyboard
-  for ($i = 0; $i -lt $Seconds; $i++) {
-    try { Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = [uint32]13 } | Out-Null } catch {}
-    Start-Sleep -Seconds 1
+  $until = (Get-Date).AddSeconds($Seconds)
+  while ((Get-Date) -lt $until) {
+    try {
+      $keyboard = Get-CimAssociatedInstance -InputObject $cs -ResultClassName Msvm_Keyboard
+      Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = [uint32]13 } | Out-Null
+    } catch {}
+    Start-Sleep -Milliseconds 250
   }
 }
 
@@ -258,7 +266,12 @@ Invoke-Guest $VmName $credential {
 $plain = $null
 
 Write-Host 'Restarting the guest so auto-logon and the lock-screen policy apply.'
-Restart-VM -Name $VmName -Force -Wait -For Heartbeat
+# A clean shutdown, never Restart-VM: its default is a hard reset, and on the first run
+# (2026-12-19) the reset lost the scheduled tasks registered a moment before (their XML
+# files stayed, the Task Scheduler's registry entries were gone).
+Stop-VM -Name $VmName
+Start-VM -Name $VmName
+Wait-VM -Name $VmName -For Heartbeat -Timeout 600
 Wait-GuestDesktop $VmName $credential
 
 Write-Host 'Installing Git for Windows, Python 3.12 and the VS 2022 C++ build tools in the guest (10-30 min).'

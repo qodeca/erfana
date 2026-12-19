@@ -13,7 +13,15 @@
 # start the task, and read its log.
 
 $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$script:StateDir = Join-Path $script:RepoRoot '.local\windows-vm'
+# The VM and its credential belong to the main checkout, not to a worktree: a worktree
+# is removed when its branch merges, and every worktree should reach the same VM. The
+# main checkout is the folder that holds the shared .git directory.
+$script:MainRoot = $script:RepoRoot
+try {
+  $commonDir = git -C $script:RepoRoot rev-parse --path-format=absolute --git-common-dir 2>$null
+  if ($LASTEXITCODE -eq 0 -and $commonDir) { $script:MainRoot = Split-Path -Parent ([IO.Path]::GetFullPath($commonDir)) }
+} catch { }
+$script:StateDir = Join-Path $script:MainRoot '.local\windows-vm'
 $script:GuestUser = 'erfana'
 $script:GuestRepo = 'C:\erfana'
 $script:GuestRunDir = 'C:\erfana-run'

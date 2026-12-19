@@ -30,7 +30,9 @@ $packages = @(
 )
 foreach ($p in $packages) {
   Write-Log "== winget install $($p.Id)"
-  $out = & winget.exe install --id $p.Id --exact --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @($p.Extra) 2>&1
+  # --source winget: on a fresh evaluation image the msstore source failed its
+  # certificate check (0x8a15005e) and winget then refused to pick a source.
+  $out = & winget.exe install --id $p.Id --exact --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @($p.Extra) 2>&1
   Add-Content -Path $log -Value ($out | Out-String)
   # -1978335189 (0x8A15002B): already installed and no newer version.
   if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) {
