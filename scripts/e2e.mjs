@@ -5,8 +5,8 @@
  *
  *   Linux    scripts/e2e-linux.sh      (Docker, xvfb)
  *   macOS    scripts/e2e-macos-vm.sh   (Tart VM; Apple Silicon only, an Intel Mac runs on the desktop)
- *   Windows  scripts/e2e-windows-vm.ps1 (Hyper-V VM) once WINDOWS_VM_READY is true; until then
- *            it prints one line and runs on the desktop
+ *   Windows  scripts/e2e-windows-vm.ps1 (Hyper-V VM) while WINDOWS_VM_READY is true; when it
+ *            is false it prints one line and runs on the desktop
  *
  * `--show`, anywhere in the arguments, runs on this machine's own screen instead:
  * `npm run build:e2e`, then `playwright test`. The flag is removed before anything reaches
@@ -24,10 +24,11 @@ export const SHOW_FLAG = '--show'
 export const DEFAULT_PROJECTS = ['electron', 'timing', 'perf']
 
 /**
- * The one switch for Windows: set to true when scripts/e2e-windows-vm.ps1 lands, and a
- * plain `npm run test:e2e` on Windows runs in the Hyper-V VM.
+ * The one switch for Windows: true since scripts/e2e-windows-vm.ps1 ran the full suite end to
+ * end (2026-12-19), so a plain `npm run test:e2e` on Windows runs in the Hyper-V VM. False
+ * sends it back to the desktop with WINDOWS_FALLBACK_NOTICE.
  */
-export const WINDOWS_VM_READY = false
+export const WINDOWS_VM_READY = true
 
 export const WINDOWS_FALLBACK_NOTICE =
   'headless Windows runs need the Hyper-V VM – see docs/testing/e2e-testing.md; running on the desktop as with --show'

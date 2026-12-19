@@ -13923,7 +13923,7 @@
       "quote": "`npm run test:e2e -- --show` (or its alias `npm run test:e2e:headed`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:71",
+      "source": "package.json:72",
       "match": "\"test:e2e:headed\": \"node scripts/e2e.mjs --show\","
     },
     {
@@ -14367,7 +14367,7 @@
       "quote": "`npm run test:e2e -- --show` runs `npm run build:e2e`, then `playwright test`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/e2e.mjs:57",
+      "source": "scripts/e2e.mjs:58",
       "match": "args: ['run', 'build:e2e']"
     },
     {
@@ -50613,7 +50613,7 @@
       "quote": "Playwright runs against a packaged app (the `e2e/` suite and its CI job launch the unpackaged app",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/e2e.mjs:57",
+      "source": "scripts/e2e.mjs:58",
       "match": "args: ['run', 'build:e2e']",
       "note": "Said test builds serve Playwright E2E in CI/CD; no workflow or e2e file uses ERFANA_TEST_BUILD or build:mac:test, and the suite launches the repository root unpackaged (e2e/fixtures/index.ts:124)."
     },

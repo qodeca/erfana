@@ -95,9 +95,8 @@ describe('planRun – headless by default', () => {
     expect(p.notice).toBe(INTEL_MAC_FALLBACK_NOTICE)
   })
 
-  it('falls back to the desktop on Windows until the Hyper-V runner is switched on', () => {
-    expect(WINDOWS_VM_READY).toBe(false)
-    const p = plan(['e2e/a.e2e.ts'], 'win32')
+  it('falls back to the desktop on Windows when the Hyper-V runner is switched off', () => {
+    const p = plan(['e2e/a.e2e.ts'], 'win32', { windowsVmReady: false })
     expect(p.mode).toBe('native')
     expect(p.notice).toBe(WINDOWS_FALLBACK_NOTICE)
     expect(p.notice).toContain('docs/testing/e2e-testing.md')
@@ -105,7 +104,9 @@ describe('planRun – headless by default', () => {
     expect(p.steps[1]).toEqual({ command: NODE, args: [CLI, 'test', ...DEFAULTS, 'e2e/a.e2e.ts'], shell: false })
   })
 
-  it('runs the Hyper-V runner through PowerShell once switched on', () => {
+  it('runs the Hyper-V runner through PowerShell, switched on by default', () => {
+    expect(WINDOWS_VM_READY).toBe(true)
+    expect(plan([], 'win32').mode).toBe('vm')
     const p = plan(['--project=electron', '-g', 'a b'], 'win32', { windowsVmReady: true })
     expect(p.mode).toBe('vm')
     expect(p.steps).toEqual([
@@ -151,8 +152,9 @@ describe('main', () => {
   it('runs the steps in order, prints the notice and stops at the first failure', async () => {
     const ran = []
     const lines = []
+    // An Intel Mac: a fallback run, so there is a notice to print and native steps to stop.
     const code = await main(['e2e/a.e2e.ts'], {
-      platform: 'win32',
+      platform: 'darwin',
       arch: 'x64',
       root: ROOT,
       execPath: NODE,
@@ -164,7 +166,7 @@ describe('main', () => {
     })
     expect(code).toBe(2)
     expect(ran).toEqual(['npm'])
-    expect(lines).toEqual([WINDOWS_FALLBACK_NOTICE])
+    expect(lines).toEqual([INTEL_MAC_FALLBACK_NOTICE])
   })
 
   it('returns 0 when every step passes', async () => {
