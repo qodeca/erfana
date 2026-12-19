@@ -25,7 +25,13 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 
 - Node.js 24+
 - Playwright: already a devDependency (`@playwright/test`), installed by `npm ci`
-- On Windows, `bash` on `PATH` (Git for Windows' `C:\Program Files\Git\bin`; its installer adds only `Git\cmd`): the browser specs make their `*.test` certificates with `bash generate.sh` (`e2e/fixtures/browser/server/certs.ts`), which uses Git's `openssl`. Without it every browser spec fails once `e2e/fixtures/browser/certs/generated/` is missing
+- On Windows, a Git Bash environment – run the suite from Git Bash, or set both of these:
+  - `bash` on `PATH` (Git for Windows' `C:\Program Files\Git\bin`; its installer adds only `Git\cmd`): the browser specs make their `*.test` certificates with `bash generate.sh` (`e2e/fixtures/browser/server/certs.ts`), which uses Git's `openssl`. Without it every browser spec fails once `e2e/fixtures/browser/certs/generated/` is missing
+  - `SHELL` = `C:\Program Files\Git\usr\bin\bash.exe` (the value Git Bash gives a program it starts): Erfana's terminal opens `$SHELL` when it exists and PowerShell otherwise, and the terminal specs type bash into it
+  - Developer Mode on: several specs seed symlinks ([build/windows.md § 4](../build/windows.md))
+
+  `npm run test:e2e:windows-vm` sets the first two in the VM (and turns on Developer Mode there), and its `--show` sets them for its own process
+
 
 ---
 

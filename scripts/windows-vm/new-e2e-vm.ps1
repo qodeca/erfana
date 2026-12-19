@@ -31,8 +31,10 @@ param(
   [string]$IsoPath,
   [string]$VmName = '',
   [string]$VmRoot = '',
-  [int]$Cpu = 12,
-  [int]$MemoryGB = 24,
+  # 0 = sized to this PC: every logical CPU but 4 (at most 32), and the memory but
+  # 16 GB (at most 40 GB). The run uses 3 Playwright workers in the VM.
+  [int]$Cpu = 0,
+  [int]$MemoryGB = 0,
   [int]$DiskGB = 160,
   [int]$ImageIndex = 1,
   # Guest only: exclude C:\erfana from Defender inside the VM. Off by default.
@@ -42,6 +44,11 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vm-common.ps1')
 if (-not $VmName) { $VmName = Get-ErfanaVmName }
 if (-not $VmRoot) { $VmRoot = Join-Path $script:StateDir 'vm' }
+if ($Cpu -le 0) { $Cpu = [Math]::Min(32, [Math]::Max(2, [Environment]::ProcessorCount - 4)) }
+if ($MemoryGB -le 0) {
+  $hostGB = [Math]::Floor((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+  $MemoryGB = [int][Math]::Min(40, [Math]::Max(8, $hostGB - 16))
+}
 
 Assert-HyperVAccess
 New-Item -ItemType Directory -Force -Path $script:StateDir, $VmRoot | Out-Null
