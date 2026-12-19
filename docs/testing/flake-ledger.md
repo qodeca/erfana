@@ -70,5 +70,6 @@ The list of end-to-end tests that fail at random – sometimes pass, sometimes f
 | `e2e/browser-pick-pointer.e2e.ts:70` | Linux CI | 12 Dec 2026 | Kernel tty echo and `cat`'s copy interleaved (WSL repro 1–77 in 1000) | PR #524 (owner decision 53: `stty -echo`, one copy) |
 | `e2e/browser-tab-chrome.e2e.ts:270` (025-AC-008) | Linux CI | 12 Dec 2026 | Zoom chip read waited on a chip the fold had hidden | PRs #519 and #524 |
 | `e2e/browser-keys.e2e.ts:204` (025-AC-062) | Linux CI | 13 Dec 2026 | Pick mode outlined the element under the last pointer before Enter | PR #524 |
+| `e2e/browser-keys.e2e.ts:197` (consumed key's repeats and key-up) | Linux CI | 19 Dec 2026 | Read the window's forwarded-key log once; the `focusNextZone` event travels over IPC and landed after the sentinel's key-up (merge-queue run 50429074408, PR #581: `[]` instead of `['focusNextZone']`) | `expect.poll`, as the test above it does (PR for `fix/browser-keys-forwarded-poll`) |
 | `e2e/browser-send-keys.e2e.ts:408` (025-AC-063) | Linux CI | 13 Dec 2026 | App bug: a pick capture cancelled mid-flight was still held and opened an untracked menu | PR #527 |
 | `e2e/html-preview-eviction.e2e.ts:54` | Linux CI | 13 Dec 2026 | Next file opened before the first preview's `ready`, so no still frame was taken | PR #526 |

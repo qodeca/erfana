@@ -202,7 +202,8 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     await page.waitFor(`window.__fixture.count('keyup') > 0`, 'sentinel key-up logged')
     const log = await page.eval<Array<{ type: string; detail: string }>>(`window.__fixture.log.map(e => ({ type: e.type, detail: e.detail }))`)
     expect(log.filter((e) => e.detail.includes('F6'))).toEqual([])
-    expect(await forwardedActions(browserTabs.window, page.tabId)).toEqual(['focusNextZone'])
+    // The forwarded action reaches the window's event log over IPC, so it can land after the sentinel's key-up.
+    await expect.poll(() => forwardedActions(browserTabs.window, page.tabId), { timeout: WAIT_MS }).toEqual(['focusNextZone'])
   })
 
   test('025-AC-062 pick mode from Cmd/Ctrl+E: the page receives no key, Enter and Esc are handled, find still opens', async ({
