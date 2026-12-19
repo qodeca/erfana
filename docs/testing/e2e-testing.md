@@ -33,10 +33,13 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 ### Running tests
 
 ```bash
-# Functional E2E tests (builds in e2e mode, with the main-process test hooks)
+# Functional E2E tests, headless: in Docker on Linux, in the Tart VM on macOS (see below)
 npm run test:e2e
 
-# Run with visible window
+# The same run on this machine's own screen (builds in e2e mode, with the main-process test hooks)
+npm run test:e2e -- --show
+
+# Alias of `npm run test:e2e -- --show`
 npm run test:e2e:headed
 
 # Visual regression tests (builds in e2e mode too: the built-in browser cases drive the test hooks)
@@ -47,6 +50,29 @@ npm run test:e2e:update-screenshots
 
 # The built-in browser's hostile-page suite – what the `Browser isolation` CI job runs
 npm run test:e2e:browser-isolation
+```
+
+### Headless by default, --show to watch
+
+`npm run test:e2e` runs the suite where no window shows on your screen, so it never takes over the machine and runs while the screen is locked. `scripts/e2e.mjs` picks the runner by operating system:
+
+| OS | `npm run test:e2e` | `npm run test:e2e -- --show` |
+|----|--------------------|------------------------------|
+| Linux | Docker under xvfb – `scripts/e2e-linux.sh`, as `npm run test:e2e:linux` ([below](#headless-on-linux-in-docker)) | On this machine's screen |
+| macOS (Apple Silicon) | Tart VM – `scripts/e2e-macos-vm.sh`, as `npm run test:e2e:macos-vm` ([below](#macos-in-a-virtual-machine-tart)) | On this machine's screen |
+| macOS (Intel) | No VM (Tart needs Apple Silicon): prints one line and runs on the screen | On this machine's screen |
+| Windows | Not yet: the Hyper-V VM runner (`scripts/e2e-windows-vm.ps1`) is still being built, so it prints one line and runs on the screen | On this machine's screen |
+
+- `--show` can go anywhere among the arguments. It runs `npm run build:e2e`, then `playwright test`; the script removes `--show` first, because Playwright stops on an option it does not know.
+- Every other argument passes through unchanged: `--project=…`, file paths, `-g`, `--workers`, `--repeat-each` and so on.
+- With no `--project`, the run adds `--project=electron --project=timing --project=perf` – the same list `scripts/e2e-linux.sh` and `scripts/e2e-macos-vm.sh` add, which `scripts/e2e.test.mjs` checks.
+- `npm run test:e2e:headed` is now an alias of `npm run test:e2e -- --show` (all three default projects, not only `electron`). `npm run test:e2e:no-build` still runs Playwright on the screen without a build.
+- The Windows VM is switched on in one place: `WINDOWS_VM_READY` in `scripts/e2e.mjs`.
+- CI does not use this script: the workflows call `bash scripts/e2e-linux.sh` or `npx playwright test` directly.
+
+```bash
+npm run test:e2e -- e2e/terminal-prompt-detection.e2e.ts           # one file, headless, the three default projects
+npm run test:e2e -- --show --project=electron e2e/foo.e2e.ts -g "x"  # one test, on your screen
 ```
 
 ### Test build vs production build
@@ -159,7 +185,7 @@ One test helper was changed for the container, safely for macOS and Windows too:
 
 ### macOS in a virtual machine (Tart)
 
-A local `npm run test:e2e` needs someone at the Mac: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, and macOS gives that to no window while the screen is locked. A run with the screen locked failed all 167 of them with "the OS would not make Erfana the key window" (2026-11-08). `npm run test:e2e:macos-vm` runs the same suite in a macOS virtual machine on the same Mac. The VM has its own display, logs in automatically and has no screen lock, so the run does not depend on the host screen.
+On a Mac, `npm run test:e2e` runs this VM by default (`scripts/e2e.mjs`); a run on the Mac itself (`npm run test:e2e -- --show`) needs someone at it: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, and macOS gives that to no window while the screen is locked. A run with the screen locked failed all 167 of them with "the OS would not make Erfana the key window" (2026-11-08). `npm run test:e2e:macos-vm` runs the same suite in a macOS virtual machine on the same Mac. The VM has its own display, logs in automatically and has no screen lock, so the run does not depend on the host screen.
 
 ```bash
 npm run test:e2e:macos-vm                        # electron, timing and perf, as test:e2e
@@ -177,7 +203,7 @@ npm run test:e2e:macos-vm -- e2e/foo.e2e.ts:42   # any Playwright arguments pass
 - Nothing on the host is shared into the VM. The script streams in only the files git tracks or would add (`git ls-files --cached --others --exclude-standard`), so ignored files such as `signing-secrets.local` and `.env` never reach it, and it streams the reports back into `.local/e2e-macos-vm/` (git-ignored).
 - `node_modules` and `out/` stay in the VM between runs. `npm ci` runs again only when `package-lock.json` changes.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
-- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget with `npm run test:e2e` on the Mac itself.
+- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget with `npm run test:e2e -- --show` on the Mac itself.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):
   - `browser-certificates-auth.e2e.ts` 025-AC-021 – an app race, not a test fault. The refused load's own `did-fail-load` (and with it its history entry) could arrive after **Proceed anyway** or **Back to safety**: the tab then showed the load-error page over the loaded page or the empty tab, or did not step back. `BrowserTabPage` never turns a certificate error code into the load-error page (the same race on Windows, fixed there first – `isCertificateError` in `netErrorMessages.ts`), and `TabCertificates` steps back once the refused load's failure arrives. Reproduced 2 in 96 and 1 in 96 before, 0 in 96 after (8 repeats, 2 workers).
   - `browser-send.e2e.ts` 025-AC-070 (the send notice) – 45–48 s alone in the VM, over the 60 s limit under load; it now has 120 s.
@@ -540,7 +566,7 @@ forward instead of waiting 500 ms for a guard to expire. Those hooks live in
 
 - **Build time** – they are compiled in only by `npm run build:e2e`
   (`electron-vite build --mode e2e`), which sets `__ERFANA_TEST_HOOKS__` to
-  `true`. `npm run test:e2e` and `npm run test:e2e:headed` build this way. Every
+  `true`. `npm run test:e2e -- --show` (and `npm run test:e2e:headed`) build this way, and so do the Docker and VM runs. Every
   other build sets the flag to `false`, so the hooks are dropped from the
   bundle entirely.
 - **Run time** – an unpackaged app launched with `ERFANA_E2E_TEST_HOOKS=1`,

@@ -26,7 +26,8 @@ The GitHub checks that gate a pull request are `Lint`, `Typecheck`, `Unit tests`
 `Coverage`, `License compliance` (`.github/workflows/checks.yml`) and `Secret scan`
 (`.github/workflows/secret-scan.yml`). CI also runs `reuse lint` and gitleaks over every ref, which the
 local checks do not. CI runs e2e as the `E2E (Linux, xvfb)` job, required on `develop` (owner decision 58), Linux only: for Electron-specific
-changes run `npm run test:e2e` locally.
+changes run `npm run test:e2e` locally – headless by default (Docker on Linux, the Tart VM on macOS); add `-- --show`
+to run on the screen ([e2e-testing.md](docs/testing/e2e-testing.md#headless-by-default---show-to-watch)).
 
 `npm run lint:check` reports lint errors without edits. `npm run lint` runs ESLint with `--fix`:
 commit what it changes. Install with `npm ci`, never

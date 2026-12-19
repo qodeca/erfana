@@ -135,13 +135,13 @@ if (existsSync(join(ROOT, 'node_modules', '.package-lock.json')))
   add('ok', 'node_modules', 'installed')
 else add('fail', 'node_modules', 'missing', 'npm ci')
 
-// Docker – only `npm run test:e2e:linux` needs it, and the checkout must be shared into the VM.
+// Docker – only `npm run test:e2e:linux` (and `npm run test:e2e` on Linux) needs it, and the checkout must be shared into the VM.
 const dockerInfo = run('docker', ['info', '--format', '{{.ServerVersion}}'])
 if (!dockerInfo) {
   add(
     'warn',
     'Docker',
-    'not reachable – only test:e2e:linux needs it',
+    'not reachable – only test:e2e:linux (and test:e2e on Linux) needs it',
     byOs(
       'brew install colima docker && colima start',
       'https://docs.docker.com/engine/install/',
