@@ -422,6 +422,8 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 **Tests:** 025-NFR-002
 **Given** each Electron security release after the browser ships, **then** an Erfana release bundling it is tagged within 14 calendar days, and `docs/build/electron-security-log.md` records both dates.
 
+**Changed 2026-12-19 ([ADR 0014, amended 2026-12-19](../../../docs/adrs/0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md#amended-2026-12-19-by-owner-review-ship-line-security-cadence-safety-net-legal-repository-name)):** until the browser tab switches to the Erfana Electron build, Erfana ships no Electron update, so this criterion is suspended for today's engine (accepted risk). From the first release on the Erfana build, a weekly security release applies: each fix within 7 days of the upstream Electron security release, within 2 days when an exploit exists in the wild.
+
 ### 025-AC-048: Precision
 
 **Tests:** 025-NFR-003

@@ -49,7 +49,7 @@ ADRs are **not** retrofitted for every historical choice — only for decisions 
 | [0011](./0011-erfana-surfaces-over-the-page-and-main-process-key-routing.md) | Erfana surfaces around and over the page view, and key routing in the main process | accepted | 2026-11-03 |
 | [0012](./0012-local-files-through-a-dedicated-scheme.md) | Local files open through a per-folder loopback server (file name keeps the first plan's `erfana-local:` title) | accepted | 2026-11-03 |
 | [0013](./0013-one-freshness-capability.md) | One freshness capability follows every open file (#478) | accepted | 2026-11-18 |
-| [0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md) | The browser tab runs on Chromium Surface Embed in an Erfana-built Electron | accepted | 2026-12-17 |
+| [0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md) | The browser tab runs on Chromium Surface Embed in an Erfana-built Electron | accepted (amended 2026-12-19) | 2026-12-17 |
 
 ## When to write an ADR
 
