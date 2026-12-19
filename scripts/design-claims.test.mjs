@@ -26,7 +26,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse } from 'parse5'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -40,7 +39,7 @@ import {
   stripCssComments,
   walk
 } from './lib/design-claims.mjs'
-import { nodesOf } from './lib/design-static.mjs'
+import { nodesOf, parsePage } from './lib/design-static.mjs'
 import { CSP_CONTENT } from './lib/design-static.mjs'
 import {
   ANSI_KEYS,
@@ -95,7 +94,7 @@ function textOf(node) {
  * generated claims.js – there is no script any more, the text IS the value.
  */
 const BAKED = PAGES.flatMap(file => {
-  const doc = parse(readFileSync(path.join(ROOT, file), 'utf8'), { sourceCodeLocationInfo: true })
+  const { doc } = parsePage(readFileSync(path.join(ROOT, file), 'utf8'))
   return [...nodesOf(doc)]
     .filter(n => n.attrs?.some(a => a.name === 'data-claim'))
     .map(n => ({

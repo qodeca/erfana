@@ -25,6 +25,8 @@ import {
   markupProblems,
   referencesOf,
   smallTextProblems,
+  staticFileProblems,
+  staticFiles,
   staticProblems
 } from './lib/design-static.mjs'
 
@@ -52,8 +54,11 @@ ${CSP_META}
 const messages = html => markupProblems(html).map(p => p.message).join('\n')
 
 describe('the design trees are static', () => {
-  it('has no script, handler, script URL or active content anywhere', () => {
-    expect(staticProblems(ROOT)).toEqual([])
+  // One case per file. Under coverage the HTML parser is most of the cost, so
+  // a single case for every page grew with the trees and crossed the default
+  // timeout on a slower host. A case per file costs what its own page costs.
+  it.each(staticFiles(ROOT))('%s has no script, handler, script URL or active content', file => {
+    expect(staticFileProblems(ROOT, file)).toEqual([])
   })
 
   it('has no broken relative link', () => {
@@ -178,6 +183,22 @@ describe('the guard itself', () => {
       expect(fileProblems(`docs/design-system/${file}`, file.endsWith('.html') ? GOOD : '')).toEqual([])
     }
   )
+
+  it('collects the problems of every file in the trees it is given', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ds-static-'))
+    try {
+      mkdirSync(path.join(dir, 'docs/designs/x'), { recursive: true })
+      writeFileSync(path.join(dir, 'docs/designs/x/a.html'), GOOD.replace('<main>', '<main><script>alert(1)</script>'))
+      writeFileSync(path.join(dir, 'docs/designs/x/b.js'), '')
+      writeFileSync(path.join(dir, 'docs/designs/x/c.html'), GOOD)
+      const found = staticProblems(dir, ['docs/designs'])
+      expect(found).toHaveLength(2)
+      expect(found.join('\n')).toMatch(/docs\/designs\/x\/a\.html:\d+ <script> is banned/)
+      expect(found.join('\n')).toMatch(/docs\/designs\/x\/b\.js: \.js files are not allowed/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 
   it('reports a link whose % escape does not decode, instead of crashing', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'ds-links-'))
