@@ -41,7 +41,6 @@ import { Buffer } from 'node:buffer'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { URL, fileURLToPath, pathToFileURL } from 'node:url'
-import { parse } from 'parse5'
 
 import {
   collectCustomProperties,
@@ -57,6 +56,7 @@ import {
   STATIC_TREES,
   brokenLinks,
   nodesOf,
+  parsePage,
   staticProblems,
   walkAll
 } from './lib/design-static.mjs'
@@ -578,7 +578,7 @@ export function deviationProblems() {
 
 /** The text content of the element with this id, or null. */
 function sectionText(html, id) {
-  for (const node of nodesOf(parse(html))) {
+  for (const node of nodesOf(parsePage(html).doc)) {
     if ((node.attrs ?? []).some(a => a.name === 'id' && a.value === id)) {
       const parts = []
       for (const n of nodesOf(node)) if (n.nodeName === '#text') parts.push(n.value)
@@ -955,7 +955,7 @@ function parseContrastSpec(spec) {
  * one – the check mode reports from that list.
  */
 export async function bakePage(file, text, { claims, ledger, tokens, regions = GENERATED_REGIONS }) {
-  const doc = parse(text, { sourceCodeLocationInfo: true })
+  const { doc } = parsePage(text)
   const edits = []
   const targets = []
   const problems = []
@@ -1143,7 +1143,7 @@ export function ownershipProblems(tokens) {
       const html = existsSync(abs) ? readFileSync(abs, 'utf8') : ''
       const shown = new Set([...html.matchAll(/data-token="(--[\w-]+)"/g)].map(m => m[1]))
       const excused = new Map()
-      for (const node of nodesOf(parse(html))) {
+      for (const node of nodesOf(parsePage(html).doc)) {
         const name = (node.attrs ?? []).find(a => a.name === 'data-not-shown')?.value
         if (!name) continue
         const parts = []
@@ -1175,7 +1175,7 @@ export function anatomyProblems(cards) {
   const problems = []
   for (const card of cards) {
     const html = readFileSync(path.join(ROOT, card.file), 'utf8')
-    const doc = parse(html)
+    const { doc } = parsePage(html)
     const ids = new Set()
     let badge = null
     let main = false

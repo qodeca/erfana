@@ -205,6 +205,33 @@ function lineAt(text, offset) {
   return line
 }
 
+/*
+ * One parse per page text. A page is checked by several rules (the static
+ * scan, the link scan, the bake check, the governance checks), and each used
+ * to parse it again. Parsing is about half of each check's cost, and under
+ * coverage on a slower host the checks ran close to the default test timeout.
+ * The cache is keyed by the text, so an edited page is parsed afresh. The
+ * trees are shared: callers read them and must never change them.
+ */
+const PARSED = new Map()
+
+/** The page parsed with source locations, and its parse errors – once per text. */
+export function parsePage(text) {
+  let hit = PARSED.get(text)
+  if (!hit) {
+    const errors = []
+    const doc = parse(text, { sourceCodeLocationInfo: true, onParseError: error => errors.push(error) })
+    hit = { doc, errors }
+    PARSED.set(text, hit)
+  }
+  return hit
+}
+
+/** The cached tree of this text, or null when nothing parsed it yet. */
+function parsedTree(text) {
+  return PARSED.get(text)?.doc ?? null
+}
+
 /** Depth-first walk of a parse5 tree, template content included. */
 export function* nodesOf(node) {
   yield node
@@ -260,8 +287,7 @@ export function cssProblems(css, baseLine = 1) {
  */
 export function markupProblems(text, { requireCsp = true, image = false } = {}) {
   const problems = []
-  const parseErrors = []
-  const doc = parse(text, { sourceCodeLocationInfo: true, onParseError: error => parseErrors.push(error) })
+  const { doc, errors: parseErrors } = parsePage(text)
   const at = node => node.sourceCodeLocation?.startLine ?? 1
 
   // Malformed markup. A browser recovers from it silently, and the recovery is
@@ -440,18 +466,20 @@ export function fileProblems(file, text) {
   return found.map(p => `${file}:${p.line} ${p.message}`)
 }
 
+/** Every file of the static trees, repo-relative. */
+export function staticFiles(root, trees = STATIC_TREES) {
+  return trees.flatMap(tree => walkAll(root, tree))
+}
+
+/** The static-rule problems of one file of a static tree, read from disk. */
+export function staticFileProblems(root, file) {
+  const readable = ['html', 'svg', 'css'].includes(extensionOf(file))
+  return fileProblems(file, readable ? readFileSync(path.join(root, file), 'utf8') : '')
+}
+
 /** Every static-rule problem across both trees. */
 export function staticProblems(root, trees = STATIC_TREES) {
-  const problems = []
-  for (const tree of trees) {
-    for (const file of walkAll(root, tree)) {
-      const ext = extensionOf(file)
-      const readable = ['html', 'svg', 'css'].includes(ext)
-      const text = readable ? readFileSync(path.join(root, file), 'utf8') : ''
-      problems.push(...fileProblems(file, text))
-    }
-  }
-  return problems
+  return staticFiles(root, trees).flatMap(file => staticFileProblems(root, file))
 }
 
 /* ---------- relative links ---------- */
@@ -460,7 +488,7 @@ const URL_ATTRS = new Set(['href', 'src', 'poster', 'data', 'xlink:href'])
 
 /** Ids (and legacy name anchors) a page declares, for #fragment checks. */
 function idsOf(text) {
-  return idsInTree(parse(text))
+  return idsInTree(parsedTree(text) ?? parse(text))
 }
 
 /** The anchors a parsed page offers: every id, and the name of every <a>. */
@@ -494,7 +522,7 @@ function pageFacts(file, text, located) {
     fromCss(text, 1)
     return { refs, ids: null }
   }
-  const tree = parse(text, { sourceCodeLocationInfo: located })
+  const tree = parsedTree(text) ?? parse(text, { sourceCodeLocationInfo: located })
   for (const node of nodesOf(tree)) {
     if (!node.tagName) continue
     const line = node.sourceCodeLocation?.startLine ?? 1
