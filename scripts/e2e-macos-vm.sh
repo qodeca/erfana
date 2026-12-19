@@ -38,6 +38,12 @@ if ! command -v tart >/dev/null 2>&1; then
   exit 2
 fi
 
+# Keep this Mac awake for the whole run: re-run this script under caffeinate unless it
+# already runs under it (a sleeping host pauses the VM).
+if [ -z "${ERFANA_E2E_CAFFEINATED:-}" ] && [ "$(ps -o comm= -p "$PPID" 2>/dev/null)" != caffeinate ]; then
+  ERFANA_E2E_CAFFEINATED=1 exec caffeinate -dimsu /bin/bash "${BASH_SOURCE[0]}" "$@"
+fi
+
 if ! tart get "$VM" >/dev/null 2>&1; then
   echo "Creating the VM '$VM' from $IMAGE (one-time download, about 33 GB)." >&2
   tart clone "$IMAGE" "$VM" || exit 1
@@ -111,7 +117,8 @@ tart exec "$VM" /bin/bash -c "
   fi
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
-  CI='${CI:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report npx playwright test --output=test-results $quoted
+  # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
+  CI='${CI:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
 "
 status=$?
 

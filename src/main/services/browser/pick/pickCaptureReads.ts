@@ -6,8 +6,9 @@
  * `BrowserTabPick.ts`, which decides *when* these run.
  *
  * - **Screenshot**: `capturePage`, retried once when the first image comes
- *   back empty (macOS gives an empty first capture); a second empty image or
- *   a refusal fails the capture with a reason the user sees.
+ *   back empty (macOS gives an empty first capture) or is refused (Linux viz:
+ *   `UnknownVizError`); a second empty image or refusal fails the capture
+ *   with a reason the user sees.
  * - **Facts** of one chain entry (`capture/captureFacts.ts`); while the page
  *   is frozen, or for an element with no node, only what the chain snapshot
  *   already holds ({@link fallbackFacts}) – a page function on a paused page
@@ -96,14 +97,26 @@ export class PickCaptureReads {
   /** The visible page as a BGRA bitmap. Throws {@link CaptureFailure}. */
   async screenshot(): Promise<Bitmap> {
     const faults = this.deps.faults
+    let failure = 'The screenshot came back empty'
     for (let attempt = 0; attempt < SCREENSHOT_ATTEMPTS; attempt++) {
       if (faults?.takeCaptureFailure()) throw new CaptureFailure('The screenshot could not be taken')
       const forcedEmpty = faults?.takeEmptyCapture() ?? false
-      const bitmap = toBitmap(await this.deps.capturePage())
+      let image: CapturedImage
+      try {
+        // `capturePage` waits for a fresh frame first (`pickCaptureTake.ts`), so a retry gets a new one.
+        image = await this.deps.capturePage()
+      } catch (error) {
+        // Linux viz refuses a copy it has no frame for (`UnknownVizError`), seen in CI on a covered or moving view.
+        logger.warn('Browser pick: the screenshot was refused', { attempt, error: String(error) })
+        failure = 'The screenshot could not be taken'
+        continue
+      }
+      const bitmap = toBitmap(image)
       if (!forcedEmpty && !isEmptyBitmap(bitmap)) return bitmap
       logger.info('Browser pick: the screenshot came back empty', { attempt })
+      failure = 'The screenshot came back empty'
     }
-    throw new CaptureFailure('The screenshot came back empty')
+    throw new CaptureFailure(failure)
   }
 
   /**

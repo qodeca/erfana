@@ -32,10 +32,18 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 
 ### Running tests
 
+On macOS, run the full suite in the Tart VM by default, and only the timing gate on the Mac itself (owner decision 73 in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md); setup and reasons: [macOS in a virtual machine](#macos-in-a-virtual-machine-tart)):
+
 ```bash
 # Functional E2E tests, headless: in Docker on Linux, in the Tart VM on macOS (see below)
 npm run test:e2e
 
+# macOS, on the Mac itself: the timing gate (024-AC-024 is enforced only on bare metal)
+npm run build:e2e
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
+```
+
+```bash
 # The same run on this machine's own screen (builds in e2e mode, with the main-process test hooks)
 npm run test:e2e -- --show
 
@@ -109,9 +117,11 @@ npm run test:e2e:linux -- e2e/editor-save.e2e.ts -g "Autosave"
 What `scripts/e2e-linux.sh` does:
 
 1. Builds the image from `e2e/docker/Dockerfile` for the host's native architecture (arm64 on Apple Silicon, amd64 elsewhere): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty. apt drops a mirror that sends nothing for 20 seconds and retries the download (up to 5 times), so a stalled mirror costs seconds rather than minutes. On CI the image is built once per run and loaded by every shard instead (`ERFANA_E2E_LINUX_IMAGE_ARCHIVE`, `ERFANA_E2E_LINUX_BUILD_ONLY` – [ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)); a local run sets neither and builds as before.
-2. Mounts the repo read-write at `/work`, running as your own user id (HOME is `/tmp/home`). `node_modules`, `out/`, `.e2e-temp/` and the npm download cache live in **named Docker volumes** (`erfana-e2e-node-modules-<hash>`, `erfana-e2e-out-<hash>`, `erfana-e2e-temp-<hash>`, `erfana-e2e-npm-cache-<hash>`), so the macOS copies on the host are never touched. The test projects in `.e2e-temp/` stay on the Docker VM's own disk because, read through Docker Desktop's shared folder, a file the app saves atomically (temp file, then rename) can briefly look missing; the host's `.e2e-temp/` is not used by a Linux run. The image tag carries the same hash.
+2. Mounts the repo read-write at `/work`, running as your own user id (HOME is `/tmp/home`). `node_modules`, `out/`, `.e2e-temp/` and the npm download cache live in **named Docker volumes** (`erfana-e2e-node-modules-<hash>`, `erfana-e2e-out-<hash>`, `erfana-e2e-temp-<hash>`, `erfana-e2e-npm-cache-<hash>`), so the macOS copies on the host are never touched. The test projects in `.e2e-temp/` stay on the Docker VM's own disk because, read through Docker Desktop's shared folder, a file the app saves atomically (temp file, then rename) can briefly look missing; the host's `.e2e-temp/` is not used by a Linux run. The image tag carries the same hash. The source is read live from the mount, so a branch switch or an edit in the checkout the run started from, while the run is going, can mix two versions of the code.
 3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
 4. Writes the HTML report and the test results straight to `.local/e2e-linux/` (git-ignored, emptied at the start of every run); the repo-root `playwright-report/` and `test-results/` are not used.
+
+**Comparing two commits** (a before/after flake count): run each commit in its own worktree under `.local/worktrees/<name>/` (the worktree rule in [SDLC.md](../../SDLC.md)), one run after the other – load alone makes tests fail ([A full run is noisy](#a-full-run-is-noisy)). The image tag and the volumes are keyed by a hash of the checkout path, so a new worktree's first run builds its own image and runs a fresh `npm ci`. Give the worktree a real `node_modules` folder or none: the Docker run replaces a symlinked one ([ci.md § Browser isolation](../ci.md#browser-isolation-browser-isolationyml)).
 
 **Sharded runs.** `ERFANA_E2E_SHARD=i/n` runs one shard of the run: `run-suite.sh` adds Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter, which writes `.local/e2e-linux/blob-report/report-electron-i.zip`. Workers stay at 2 per shard and retries at 0. The CI job (`e2e-linux.yml`) runs the `electron` project as 6 shards on 6 runners at once (owner decisions 57, 61), then merges the blobs into one HTML report with `npx playwright merge-reports --reporter=html <blob folder>`. Without the variable the run is whole, as before. Reproduce one CI shard locally with `ERFANA_E2E_SHARD=2/6 npm run test:e2e:linux -- --project=electron`; `npx playwright test --project=electron --shard=2/6 --list` shows which tests a shard holds. The split is not Playwright's own: its equal-count slices put every browser-* test, and every test that takes the exclusive OS-focus lock, into the last two shards, which then took twice as long as the first two. The `e2e/reporters/balanced-shards.ts` reporter deals the tests out in turn instead (test 1 to shard 1, test 2 to shard 2, …), so each shard gets an equal share of every file. It keeps a `mode: 'serial'` or `mode: 'default'` block, and a whole file that is not fully parallel, in one shard, and prints `[balanced-shards] shard i/n: <kept> of <total> tests`. It does nothing without `--shard`.
 
@@ -185,12 +195,30 @@ One test helper was changed for the container, safely for macOS and Windows too:
 
 ### macOS in a virtual machine (Tart)
 
-On a Mac, `npm run test:e2e` runs this VM by default (`scripts/e2e.mjs`); a run on the Mac itself (`npm run test:e2e -- --show`) needs someone at it: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, and macOS gives that to no window while the screen is locked. A run with the screen locked failed all 167 of them with "the OS would not make Erfana the key window" (2026-11-08). `npm run test:e2e:macos-vm` runs the same suite in a macOS virtual machine on the same Mac. The VM has its own display, logs in automatically and has no screen lock, so the run does not depend on the host screen.
+**This is the default macOS path** (owner decision 73, 2026-12-19, in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md)): on a Mac, `npm run test:e2e` runs this VM (`scripts/e2e.mjs`), the same as `npm run test:e2e:macos-vm`. A run on the Mac itself (`npm run test:e2e -- --show`) needs someone at it: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, and macOS gives that to no window while the screen is locked (a locked run failed all 167 of them with "the OS would not make Erfana the key window", 2026-11-08). The VM has a fixed 1920×1200 display, logs in automatically and has no screen lock, and the owner's mouse, keyboard and focus never reach it, so the run does not depend on the host screen. The real Mac runs only the timing gate, because 024-AC-024 is gated only on bare metal (the VM records it):
 
 ```bash
 npm run test:e2e:macos-vm                        # electron, timing and perf, as test:e2e
 npm run test:e2e:macos-vm -- e2e/foo.e2e.ts:42   # any Playwright arguments pass through
+
+# On the Mac itself, after the VM run: the timing gate only
+npm run build:e2e
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
 ```
+
+Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, which macOS gives to no window while the screen is locked or asleep, and the page geometry tests need a fixed screen size. Measured failures on the bare Mac:
+
+- A locked screen failed all 167 focus tests with "the OS would not make Erfana the key window" (2026-11-08).
+- On a headless Mac the only display is the Screen Sharing virtual display, and its resolution follows the connecting client: 1920×1080 against 1728×966 broke `browser-device-geometry.e2e.ts:124` and `:149` (page height 763 against 844), 2026-12-18.
+- Display sleep after 10 minutes broke every `needsOsFocus` test with the same message, and the owner's own input stole focus (2026-12-18).
+
+**Bare-metal option.** `npm run test:e2e` on the Mac still runs the whole suite – a full run was measured stable on 2026-12-18 (1,058 passed, 0 failed at `9f106e38`) – when all of these hold:
+
+- the screen is at least 1920×1080 and keeps its size for the whole run (a Screen Sharing client must not change it);
+- nobody uses the mouse or keyboard during the run;
+- the run is kept awake: `caffeinate -dimsu npm run test:e2e`.
+
+The script keeps the host awake itself: it re-runs itself under `caffeinate -dimsu` when it is not already under `caffeinate`, and runs Playwright in the VM under `caffeinate -dimsu` too.
 
 **One-time setup** (Apple Silicon only):
 
@@ -203,7 +231,7 @@ npm run test:e2e:macos-vm -- e2e/foo.e2e.ts:42   # any Playwright arguments pass
 - Nothing on the host is shared into the VM. The script streams in only the files git tracks or would add (`git ls-files --cached --others --exclude-standard`), so ignored files such as `signing-secrets.local` and `.env` never reach it, and it streams the reports back into `.local/e2e-macos-vm/` (git-ignored).
 - `node_modules` and `out/` stay in the VM between runs. `npm ci` runs again only when `package-lock.json` changes.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
-- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget with `npm run test:e2e -- --show` on the Mac itself.
+- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps` after `npm run build:e2e`.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):
   - `browser-certificates-auth.e2e.ts` 025-AC-021 – an app race, not a test fault. The refused load's own `did-fail-load` (and with it its history entry) could arrive after **Proceed anyway** or **Back to safety**: the tab then showed the load-error page over the loaded page or the empty tab, or did not step back. `BrowserTabPage` never turns a certificate error code into the load-error page (the same race on Windows, fixed there first – `isCertificateError` in `netErrorMessages.ts`), and `TabCertificates` steps back once the refused load's failure arrives. Reproduced 2 in 96 and 1 in 96 before, 0 in 96 after (8 repeats, 2 workers).
   - `browser-send.e2e.ts` 025-AC-070 (the send notice) – 45–48 s alone in the VM, over the 60 s limit under load; it now has 120 s.
@@ -222,8 +250,8 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 
 | Project | Test match | Retries | Purpose |
 |---------|-----------|---------|---------|
-| `electron` | `**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`) | 2 on CI, 0 locally | Functional E2E tests |
-| `transcription` | `**/audio-transcription*.e2e.ts` | 2 on CI, 0 locally | Env-gated: runs only with `ERFANA_E2E_TRANSCRIPTION=1` (real, paid OpenAI calls) |
+| `electron` | `**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`) | 0, also on CI | Functional E2E tests |
+| `transcription` | `**/audio-transcription*.e2e.ts` | 0, also on CI | Env-gated: runs only with `ERFANA_E2E_TRANSCRIPTION=1` (real, paid OpenAI calls) |
 | `browser-isolation` | `**/browser-tab-isolation.e2e.ts`, `**/browser-hostile-pages.e2e.ts`, `**/browser-hostile-terminal.e2e.ts` and `**/browser-local-files.e2e.ts`, titles matching `025-AC-046`, `025-AC-068` or `hostile` | 0, also on CI | The built-in browser's hostile-page suite (spec 025, 025-NFR-001) – a subset of `electron`, run alone by the `Browser isolation` CI job ([ci.md](../ci.md#browser-isolation-browser-isolationyml)). No retries: a hostile page that gets through once is an attack that worked |
 | `visual` | `**/visual-regression*.e2e.ts` | 0 | Screenshot comparison (diffs must be investigated) |
 | `guide` | `**/guide-tasks/*.guide.ts` | 0 | Guide task runs: each spec follows one `docs/user-guide` how-to page step by step |
@@ -481,6 +509,8 @@ The home is per **worker**, so tests in one worker still share it; a spec that C
 
 **A failed test carries the app's logs.** The worker's home – and its logs – is deleted when the worker ends, so the launch fixtures (`app`, `appWithProject`, `appWithTestProject`) mark the end of `main.log` and `renderer.log` before the launch and, after the app has closed, attach what that launch appended as `app-main.log` and `app-renderer.log` when the test did not end as expected (`e2e/fixtures/failureLogs.ts`; each cut to its last 2,097,152 characters). They show in the list reporter's output, the HTML report and the Linux job's uploaded artifact. A spec's own `electron.launch` (including `launchBrowserApp` restarts) and the visual fixtures do not attach them.
 
+**Reading the whole log of a CI failure.** The job log (`gh run view --job <job-id> --log`) prints only the start of each attachment. For the whole `app-main.log`, download the failing shard's report artifact: `gh run download <run-id> -n e2e-linux-report-shard-<N> -D <folder>`, where `<N>` is the shard in the job name (`shard N/6`); the artifacts are kept for 7 days. The logs are inside the HTML report, not separate files: open it with `npx playwright show-report <folder>/playwright-report` and pick the failed test. (The report keeps them base64-encoded in a zip inside `index.html`, the `playwrightReportBase64` element, if you need them without a browser.) Look for `warn` and `error` lines near the failure time: the `UnknownVizError` rows in the [flake ledger](flake-ledger.md) were found that way.
+
 ### OS keyboard focus: the focus lock
 
 Only one window on the machine is the OS key window, and every test launches its own Erfana, whose `mainWindow.show()` activates the new app. With two workers each launch took the key window from the other worker's app, so a test whose subject is native focus – pick mode, key routing, focus moving into a page's `WebContentsView` – saw its page blur with its window and never get focus back (wrong pick banner, "main hears toolbar focus", a capture no longer held, a note ending after a few hundred ms). Playwright's focus emulation covers the DOM only; main hears the real `blur`.
@@ -503,7 +533,7 @@ There is one system clipboard per session – one X `CLIPBOARD` selection on the
 
 **The mouse pointer is input too.** Wherever the real pointer rests, the view under it gets real mouse events once the app is in front. Every launch opens its window at the same centred spot, so a pointer parked there gave every built-in browser test a hover it never sent: pick mode highlighted `html` "before the mouse reached the page" and a hover meant for `span#save-label` landed on `div.row` (seen 2026-11-03 on a 3440×1440 display with the pointer at 1509,741, deterministic once the screen was unlocked). The `window*` fixtures and `launchBrowserApp` therefore call `movePointerOffWindow`, which moves the window – position only, never size – to a work-area corner that does not contain the pointer, or partly off screen beside it on a small screen. For a test holding the exclusive lease it is required and fails, asking you to park the pointer at a screen corner, when nothing avoids it; for the rest it is best effort. Moving the mouse over the test window while the suite runs still disturbs it.
 
-**A locked screen fails every exclusive test at once,** in the fixture, with `the OS would not make Erfana the key window` – no window is key on a locked screen. Run the suite on an unlocked, awake screen (`ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` shows the state on macOS).
+**A locked screen fails every exclusive test at once,** in the fixture, with `the OS would not make Erfana the key window` – no window is key on a locked screen. Run the suite on an unlocked, awake screen – on macOS in the VM by default ([macOS in a virtual machine](#macos-in-a-virtual-machine-tart)). The fixture does not read the lock state; to check it by hand on macOS, `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` prints a line only while the screen is locked.
 
 Teardown (#134): the `app` fixtures wait for the Electron process to exit (`closeAppAndWait`) before the dependent temp folders go, and folders are removed with `removeDirWithRetry` (`fs.rm` with `maxRetries` / `retryDelay`), which covers Windows keeping handles open for a moment. Specs that still call `electron.launch` themselves with `...process.env` have not moved to the allowlist yet.
 

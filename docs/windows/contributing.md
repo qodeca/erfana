@@ -17,7 +17,7 @@ Phases 0–2 shipped in v0.9.3 on `develop` (2026-04-22); the historical `window
 | Phase 3–6 work | Fork from `develop`, name branch `feature/windows-phase-<N>-<slug>`, PR back to `develop` |
 | Phase 0–2 bugfix follow-up | Fork from `develop`, name branch `fix/windows-<issue>-<slug>`, PR back to `develop` |
 
-**Do not use git worktrees.** Use plain branches only – this project standardises on `git checkout -b` for all isolated work.
+**Worktrees go in `.local/worktrees/` only.** A plain branch (`git checkout -b`) is enough for most work; when you need a worktree, follow the rule in [SDLC.md](../../SDLC.md) and create it under `.local/worktrees/<name>/`, never elsewhere.
 
 ---
 

@@ -151,6 +151,7 @@ Notes:
   gh api graphql -f query="mutation{enqueuePullRequest(input:{pullRequestId:\"$id\"}){mergeQueueEntry{state position}}}"
   ```
 
+- **The enqueue mutation waits for green checks.** It refuses a PR whose required checks are still running or re-running – `Pull request 3 of 8 required status checks are expected.` or `Required status check "E2E (Linux, xvfb)" is expected.` – so enqueue only after `gh pr checks <n> --required` shows every check `pass`. That list names `Secret scan` twice (the `push` and `pull_request` runs of `secret-scan.yml` both report it), so count unique names: eight on `develop`. A wait loop on a Mac stops while the Mac sleeps; run it under `caffeinate -i` (a network poll needs only the system awake, not the display that the e2e runs keep on with `-dimsu`).
 - **Watching a queued PR**: `gh pr view` has no queue field – `--json mergeQueueEntry` fails with `Unknown JSON field`, so a wait loop built on it gets an error on every pass instead of a queue state – it spins forever or exits at once, depending on how it is written. Read the entry through GraphQL; it is `null` (`gh` prints an empty line) once the PR has merged or left the queue – and also before it has joined, so start watching only after the enqueue mutation above returned `QUEUED`. Then run `gh pr view <n> --json state`: `MERGED` means it landed, `OPEN` means the queue dropped it (see the next bullet).
 
   ```bash

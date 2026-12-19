@@ -105,6 +105,17 @@ describe('PickCaptureReads', () => {
     expect(empty).toHaveBeenCalledTimes(2)
   })
 
+  it('retries a refused first screenshot once, and fails on a second (UnknownVizError on Linux)', async () => {
+    const capture = vi.fn().mockRejectedValueOnce(new Error('UnknownVizError')).mockResolvedValueOnce(image(10, 10))
+    expect((await setup({ capture }).reads.screenshot()).width).toBe(10)
+    expect(capture).toHaveBeenCalledTimes(2)
+    const refused = vi.fn(async (): Promise<CapturedImage> => {
+      throw new Error('UnknownVizError')
+    })
+    await expect(setup({ capture: refused }).reads.screenshot()).rejects.toEqual(new CaptureFailure('The screenshot could not be taken'))
+    expect(refused).toHaveBeenCalledTimes(2)
+  })
+
   it('honours the forced faults: an empty image and a refusal', async () => {
     const faults = new PickFaults()
     faults.armEmptyCaptures(2)

@@ -5123,7 +5123,7 @@
       "quote": "`PROPOSED_NOT_YET_ADOPTED` in `scripts/design-claims.test.mjs`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-claims.test.mjs:431",
+      "source": "scripts/design-claims.test.mjs:430",
       "match": "const PROPOSED_NOT_YET_ADOPTED = ["
     },
     {
@@ -7275,7 +7275,7 @@
       "quote": "`scripts/design-claims.test.mjs` checks their baked values and `@card` markers",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-claims.test.mjs:472",
+      "source": "scripts/design-claims.test.mjs:471",
       "match": "has every card carrying its @card marker on line 1"
     },
     {
@@ -46553,7 +46553,7 @@
       "quote": "and any `style=` value at those sizes that is not inside an `erf-`, `inert` or",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/lib/design-static.mjs:300",
+      "source": "scripts/lib/design-static.mjs:326",
       "match": "draw the app inside an erf-, inert or aria-hidden frame"
     },
     {
