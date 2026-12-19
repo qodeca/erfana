@@ -795,7 +795,7 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Toast – write failed, dialog | Couldn't send to your agent · {reason}. Nothing was sent, and your text is still in the dialog – press Send to try again. | – | CT-14 |
 | Toast – write failed, Explain | Couldn't send to your agent · {reason}. Nothing was sent – choose Explain to try again. | – | – |
 
-`{reason}`: "The screenshot came back empty" · "The page didn't return this element's details" · "The disk is full" · "The captures folder is read-only" · "Erfana couldn't save the capture files" · "{terminal name} closed before the prompt arrived" · "Erfana couldn't type into {terminal name}".
+`{reason}`: "The screenshot came back empty" · "The screenshot could not be taken" · "The capture could not be taken" · "The page didn't return this element's details" · "The disk is full" · "The captures folder is read-only" · "Erfana couldn't save the capture files" · "{terminal name} closed before the prompt arrived" · "Erfana couldn't type into {terminal name}".
 
 ### Permission prompts and in-use
 
