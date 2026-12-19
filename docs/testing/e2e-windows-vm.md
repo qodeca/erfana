@@ -22,10 +22,10 @@ npm run test:e2e:windows-vm -- --show --project=electron  # natively on this des
 | Step | Who | Admin? | What |
 |---|---|---|---|
 | 1 | Owner | **Yes** | `powershell -ExecutionPolicy Bypass -File scripts\windows-vm\owner-admin-setup.ps1 -User <windows-user>` in a "Run as administrator" window. It turns Hyper-V on only when the `vmms` service is not running (then restart), and adds the user to the local **Hyper-V Administrators** group. Then the user signs out and in. Nothing else on the host changes. |
-| 2 | Owner | No | Download the **Windows 11 Enterprise evaluation** ISO (x64, English) from the Microsoft Evaluation Center. The download needs a short form, so no script does it. |
+| 2 | Owner | No | Download the **Windows 11 Enterprise evaluation** ISO (x64, English – the answer file sets en-US) from the [Microsoft Evaluation Center](https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise). The page's link "Download Windows 11 Enterprise ISO 64-bit (en-US)" is a `go.microsoft.com/fwlink` link that downloads without the form: on 19 Dec 2026 it was `LinkId=2382600`, a 7.7 GB 26H2 image from `software-static.download.prss.microsoft.com`. The link id changes with each new image, so take it from the page; no script downloads it. |
 | 3 | User | No | `powershell -ExecutionPolicy Bypass -File scripts\windows-vm\new-e2e-vm.ps1 -IsoPath <path to the ISO>`. Unattended, about 30–60 min. |
 
-On the verification host (2026-12-19) step 1 is only the group: Hyper-V already runs, and the user is not yet in the group (`Get-VM` answers "You do not have the required permission").
+When Hyper-V already runs, step 1 only adds the user to the group; until then `Get-VM` answers "You do not have the required permission". The script finds the group by its SID (`S-1-5-32-578`), so it also works on a Windows with a translated group name (Polish: "Administratorzy funkcji Hyper-V"). A process started before the sign-out still has no Hyper-V rights: `whoami /groups` lists `S-1-5-32-578` only after the user signs in again.
 
 What step 3 does (`scripts/windows-vm/new-e2e-vm.ps1`):
 
