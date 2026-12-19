@@ -178,7 +178,8 @@ await window.keyboard.press('Meta+A')  // Fails on Windows/Linux
 
 ### macOS
 
-- A locked screen makes keyboard-focus tests fail with "the OS would not make Erfana the key window". That is the machine, not the code. Check with `ioreg -n Root -d1 | grep IOConsoleLocked`: a line ending in `Yes` means the screen is locked. Unlock it, or run the tests on Linux (`npm run test:e2e:linux`, see [Headless on Linux in Docker](./e2e-testing.md#headless-on-linux-in-docker)).
+- A locked screen makes keyboard-focus tests fail with "the OS would not make Erfana the key window". That is the machine, not the code. Check with `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked`: any output means the screen is locked (the key is absent while it is unlocked). Unlock it, or run the tests in the macOS VM (`npm run test:e2e:macos-vm`, see [macOS in a virtual machine](./e2e-testing.md#macos-in-a-virtual-machine-tart)) or on Linux (`npm run test:e2e:linux`, see [Headless on Linux in Docker](./e2e-testing.md#headless-on-linux-in-docker)).
+- **Symptom:** many tests fail at once with "the OS would not make Erfana the key window", or a `browser-device-geometry.e2e.ts` test reads a page height that is off (763 instead of 844). **Cause:** the display changed under the run – on a headless Mac the Screen Sharing virtual display takes the connecting client's resolution, and display sleep (after 10 minutes) leaves no key window. **Fix:** run the suite in the VM (`npm run test:e2e:macos-vm`, the macOS default); on the Mac itself, keep the screen at 1920×1080 or larger and run under `caffeinate -dimsu`.
 - Guide tasks that use the real agent need Qwen Code at `~/.local/bin/qwen` and your setup in `~/.qwen` (`e2e/guide-tasks/guideAgent.ts`). `ERFANA_GUIDE_QWEN_BIN` overrides the binary path.
 - Use `Meta` key for keyboard shortcuts (Cmd)
 - DMG builds are signed and notarized in production (`notarize: true` in `electron-builder.yml`)
