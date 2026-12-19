@@ -111,6 +111,10 @@ jobs:
           while IFS= read -r -d '' path; do
             count=$((count + 1))
             case "$path" in
+              # A .md file under src/ or e2e/ is an input, not a document: the
+              # prompt templates are bundled into the app (registry.ts globs
+              # ./templates/*.md) and e2e/fixtures/ holds goldens the tests read.
+              src/* | e2e/*) decide true "$path is under src/ or e2e/" ;;
               docs/* | *.md) ;;
               *) decide true "$path is outside docs/** and *.md" ;;
             esac
