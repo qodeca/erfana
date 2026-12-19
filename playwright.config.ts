@@ -35,6 +35,9 @@ export default defineConfig({
   // test that fails at random goes in the flake ledger
   // (docs/testing/flake-ledger.md) and gets fixed; it is never retried green.
   retries: 0,
+  // A test.only or describe.only left in a spec would make CI run just that
+  // test and report green; on CI that fails the run instead.
+  forbidOnly: !!process.env.CI,
   // Per-spec parallelism. Capped at 2 workers because most fixtures launch a
   // full Electron process plus a node-pty PTY plus chokidar watchers; on a
   // 10-core dev machine an unlimited cap saturates RAM and PTY handles, and
