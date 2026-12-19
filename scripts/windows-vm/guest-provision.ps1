@@ -10,7 +10,18 @@ if ($env:COMPUTERNAME -ne 'ERFANA-E2E') { Write-Error "This script runs only ins
 $ErrorActionPreference = 'Continue'
 $dir = 'C:\erfana-run'
 $log = Join-Path $dir 'Provision.log'
-function Write-Log([string]$Text) { Add-Content -Path $log -Value $Text }
+# The host reads this log while it grows: append with a share mode that lets it read,
+# and retry a write that meets its read (as in guest-run.ps1).
+function Write-Log([string]$Text) {
+  $bytes = [Text.Encoding]::UTF8.GetBytes($Text + "`r`n")
+  for ($i = 0; $i -lt 40; $i++) {
+    try {
+      $stream = [IO.File]::Open($log, 'Append', 'Write', 'ReadWrite')
+      try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+      return
+    } catch [IO.IOException] { Start-Sleep -Milliseconds 50 }
+  }
+}
 function Finish([int]$Code) {
   Set-Content -Path (Join-Path $dir 'Provision.done.json') -Value (@{ exitCode = $Code } | ConvertTo-Json)
   exit $Code
@@ -33,10 +44,11 @@ foreach ($p in $packages) {
   # --source winget: on a fresh evaluation image the msstore source failed its
   # certificate check (0x8a15005e) and winget then refused to pick a source.
   $out = & winget.exe install --id $p.Id --exact --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @($p.Extra) 2>&1
-  Add-Content -Path $log -Value ($out | Out-String)
+  $code = $LASTEXITCODE
+  Write-Log ($out | Out-String)
   # -1978335189 (0x8A15002B): already installed and no newer version.
-  if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) {
-    Write-Log "winget install $($p.Id) failed with exit $LASTEXITCODE"
+  if ($code -ne 0 -and $code -ne -1978335189) {
+    Write-Log "winget install $($p.Id) failed with exit $code"
     Finish 1
   }
 }

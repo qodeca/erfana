@@ -25,6 +25,7 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 
 - Node.js 24+
 - Playwright: already a devDependency (`@playwright/test`), installed by `npm ci`
+- On Windows, `bash` on `PATH` (Git for Windows' `C:\Program Files\Git\bin`; its installer adds only `Git\cmd`): the browser specs make their `*.test` certificates with `bash generate.sh` (`e2e/fixtures/browser/server/certs.ts`), which uses Git's `openssl`. Without it every browser spec fails once `e2e/fixtures/browser/certs/generated/` is missing
 
 ---
 

@@ -95,14 +95,18 @@ function Invoke-GuestTask([System.Management.Automation.Runspaces.PSSession]$Ses
       param($dir, $name, $offset)
       $log = Join-Path $dir "$name.log"
       $text = ''
+      # A read that meets the task's write fails with a sharing violation: skip this
+      # poll and read from the same offset on the next one.
       if (Test-Path $log) {
-        $stream = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
         try {
-          [void]$stream.Seek($offset, 'Begin')
-          $reader = New-Object IO.StreamReader($stream)
-          $text = $reader.ReadToEnd()
-          $offset = $stream.Position
-        } finally { $stream.Dispose() }
+          $stream = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
+          try {
+            [void]$stream.Seek($offset, 'Begin')
+            $reader = New-Object IO.StreamReader($stream)
+            $text = $reader.ReadToEnd()
+            $offset = $stream.Position
+          } finally { $stream.Dispose() }
+        } catch [IO.IOException] { $text = '' }
       }
       $done = Join-Path $dir "$name.done.json"
       $result = $null

@@ -13,7 +13,18 @@ $ErrorActionPreference = 'Continue'
 $dir = 'C:\erfana-run'
 $repo = 'C:\erfana'
 $log = Join-Path $dir 'Run.log'
-function Write-Log([string]$Text) { Add-Content -Path $log -Value $Text }
+# The host reads this log while it grows, so append with a share mode that lets it
+# read, and retry a write that meets its read (Add-Content failed on that clash).
+function Write-Log([string]$Text) {
+  $bytes = [Text.Encoding]::UTF8.GetBytes($Text + "`r`n")
+  for ($i = 0; $i -lt 40; $i++) {
+    try {
+      $stream = [IO.File]::Open($log, 'Append', 'Write', 'ReadWrite')
+      try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+      return
+    } catch [IO.IOException] { Start-Sleep -Milliseconds 50 }
+  }
+}
 function Finish([int]$Code) {
   Set-Content -Path (Join-Path $dir 'Run.done.json') -Value (@{ exitCode = $Code } | ConvertTo-Json)
   exit $Code
@@ -21,7 +32,7 @@ function Finish([int]$Code) {
 # Runs a native command and appends its output to the log line by line, so the host
 # can stream it. Returns the exit code.
 function Invoke-Logged([string]$Exe, [string[]]$Arguments) {
-  & $Exe @Arguments 2>&1 | ForEach-Object { Add-Content -Path $log -Value "$_" }
+  & $Exe @Arguments 2>&1 | ForEach-Object { Write-Log "$_" }
   return $LASTEXITCODE
 }
 
@@ -52,7 +63,11 @@ if ($have -ne $major) {
   } catch { Write-Log "Node install failed: $($_.Exception.Message)"; Finish 1 }
 }
 
-$env:Path = "$nodeHome;C:\Program Files\Git\cmd;$env:Path"
+# Git\bin gives `bash` (only bash.exe, sh.exe and git.exe live there, so it shadows no
+# Windows tool). The browser fixtures make their *.test certificates with
+# `bash generate.sh` (e2e/fixtures/browser/server/certs.ts); Git's installer puts only
+# Git\cmd on PATH, and without bash every browser test failed on the first VM run.
+$env:Path = "$nodeHome;C:\Program Files\Git\cmd;C:\Program Files\Git\bin;$env:Path"
 foreach ($p in $run.env.PSObject.Properties) { Set-Item -Path "env:$($p.Name)" -Value ([string]$p.Value) }
 $env:ERFANA_E2E_WINDOWS_VM = '1'
 $env:PLAYWRIGHT_HTML_REPORT = 'playwright-report'

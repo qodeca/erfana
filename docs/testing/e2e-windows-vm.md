@@ -48,10 +48,11 @@ What step 3 does (`scripts/windows-vm/new-e2e-vm.ps1`):
 5. **Arguments:** the Playwright arguments and the passed-through variables (`CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH`, `ERFANA_BENCH_LABEL`, `ERFANA_E2E_TRANSCRIPTION`) go into `C:\erfana-run\run.json`, with the `.nvmrc` Node major. JSON carries them, so no shell quoting layer can split or merge an argument.
 6. **Run in the desktop session:** the host starts the scheduled task `ErfanaE2E-Run`. PowerShell Direct and SSH sessions have no desktop: an Electron window started from them can never be the foreground window. A task registered with `LogonType Interactive` runs in the auto-logged-on user's desktop session, with that user's normal, non-elevated token, as Erfana runs on a user's PC. The task runs `scripts/windows-vm/guest-run.ps1`, which:
    - installs the nodejs.org Node build of the `.nvmrc` major into `C:\erfana-node`, checked against `SHASUMS256.txt` (as the macOS VM run does),
+   - puts Git for Windows' `Git\bin` on `PATH`, because the browser specs make their `*.test` certificates with `bash generate.sh` (the installer adds only `Git\cmd`; without it every browser spec failed on the first VM run),
    - runs `npm ci` only when the `package-lock.json` hash changed,
    - runs `npm run build:e2e`, then `npx playwright test --output=test-results <args>` with `ERFANA_E2E_WINDOWS_VM=1`, and
-   - writes every output line to `C:\erfana-run\Run.log` and, last, the exit code to `Run.done.json`.
-7. **Live log:** the host reads new lines of `Run.log` every 5 s and prints them, until `Run.done.json` appears (limit 8 h).
+   - writes every output line to `C:\erfana-run\Run.log` (appending with a share mode that lets the host read, and retrying a write that meets a read) and, last, the exit code to `Run.done.json`.
+7. **Live log:** the host reads new lines of `Run.log` every 5 s and prints them, until `Run.done.json` appears (limit 8 h). A read that meets the guest's write is skipped and repeated on the next poll; on the first run one such clash ended the whole run.
 8. **Reports back:** the guest tars `test-results` and `playwright-report`, and `Copy-Item -FromSession` brings them into `.local\e2e-windows-vm\` (git-ignored, emptied at the start of the copy). The script exits with Playwright's exit code.
 
 Both guest scripts stop at once unless the computer name is `ERFANA-E2E`, so they can never install or run anything on a host by mistake. `ERFANA_E2E_WIN_VM` names another VM (default `erfana-e2e`).
