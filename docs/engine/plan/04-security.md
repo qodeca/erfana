@@ -272,6 +272,8 @@ D-24: **test first, change if confirmed.**
    - (c) accept and record the risk.
    Electron `loadURL` has no initiator option (MEASURED – `docs/api/web-contents.md:1095-1103` on the port), so "keep the page as initiator" is not available without a patch.
 
+**As built (A8; owner decisions A8-Q1 … A8-Q3, 2026-12-21 – [owner-decisions.md](../owner-decisions.md)).** G-20 confirmed step 3's risk only on the context-menu path, on both engines; page opens were cross-site wherever they opened. The owner chose (c) for the context menu – the risk is accepted and recorded (`docs/security.md` § Risks knowingly accepted, item 20) – and, for `<webview>`, to let the guest's pop-ups through to the tab's window-open handler (the gate writes `disablePopups: false`), which adopts Chromium's `webContents` as on the native view, so page opens keep the page as initiator without a patch. Step 2's provenance flag was not needed for page opens (they are never main loads); the context menu refuses a served folder's address before any tab opens (`BrowserTabService.openLinkTab`, A8-Q3).
+
 ### 4.10 Engine identity and the stock fallback
 
 - The fallback is the native-view engine: on the same erfana-engine binary (C2, internal switch) or on stock Electron of the same or newer line through the lock's `stock` entry (C3, code switch only – PLAN § 5). Security requires: **stock ⇒ `webviewTag: false` and native engine, always.** (changed 2026-12-20: PLAN § 5)
@@ -363,17 +365,17 @@ All run **inside Erfana** (not a probe app), on the **own build from a stable ta
 | G-32 | Untrusted text stays text | Page titles, URLs, console text and selection shown in Erfana UI with markup payloads: rendered as text, 0 script runs (S18) | e2e | Yes |
 
 
-**Measured (A8): G-20 and G-21.** `e2e/browser-page-opened-provenance.e2e.ts`, on stock Electron 44 (native view) and on the own build 46.0.0-beta.6-erfana.0 (`<webview>`), Linux x64 in Docker, prints one line per path. Controls on both: a typed load sends the `SameSite=Strict` cookie with `Sec-Fetch-Site: none`; the page's own top-level link sends no Strict cookie, `cross-site`.
+**Measured (A8): G-20 and G-21.** `e2e/browser-page-opened-provenance.e2e.ts` and `e2e/browser-webview-popups.e2e.ts` (025-AC-011 on `<webview>`), on stock Electron 44 (native view) and on the own build 46.0.0-beta.6-erfana.0 (`<webview>`), Linux x64 in Docker; the provenance spec prints one line per path. Controls on both: a typed load sends the `SameSite=Strict` cookie with `Sec-Fetch-Site: none`; the page's own top-level link sends no Strict cookie, `cross-site`. Results after owner decisions A8-Q1 … A8-Q3 (§ 4.9):
 
 | Path | Native view | `<webview>` |
 |---|---|---|
-| `target="_blank"` link, `window.open(…, 'noopener')` | Tab adopts Chromium's `webContents`: no Strict cookie, `cross-site` – pass | Nothing opens: the guest has `disablePopups` (`attachGuard.ts`), Chromium drops the open before Erfana's handler – pass, but no tab and no "Pop-up blocked" row |
-| Opener-keeping `window.open` (popup window) | No Strict cookie, `cross-site` – pass | Nothing opens – as above |
-| Context menu **Open link / Open image in new tab** | Fresh main load: **Strict cookie sent, `Sec-Fetch-Site: none`** – T13 confirmed | Same, and the tab is a native view inside the `<webview>` window |
-| G-21: page opens to a served folder or `file:` | Refused, 0 tabs | Nothing opens |
-| G-21: context menu to a served folder | Not refused by the navigation policy; a tab opens on the loopback address and the folder's request gate blocks the load – no folder content | Same |
+| `target="_blank"` link, `window.open(…, 'noopener')` | Tab adopts Chromium's `webContents`: no Strict cookie, `cross-site` – pass | Same – pass. The adopted tab is a native view inside the `<webview>` window |
+| Opener-keeping `window.open` (popup window) | No Strict cookie, `cross-site` – pass | Same – pass |
+| Context menu **Open link / Open image in new tab** | Fresh main load: **Strict cookie sent, `Sec-Fetch-Site: none`** | Same |
+| G-21: page opens to a served folder or `file:` | Refused, 0 tabs | Refused, 0 tabs |
+| G-21: context menu to a served folder or `file:` | Refused before any tab opens | Same |
 
-G-20 passes for page opens and fails for the context menu on both engines (that test is marked `test.fail` until the owner decides step 3 above). A fresh main load for page opens – the plan's T8.1 "deny + fresh tab" – was tried as a mutation on the native path and turns the `_blank` and `noopener` rows into Strict cookie + `none`, so T8.1 as written would fail G-20. G-21 holds on both engines through the request gate; the context-menu path has one layer, not two.
+G-20 passes for page opens on both engines; the context-menu row is the owner-accepted risk T13 (its test is marked `test.fail`). Before A8-Q2 the `<webview>` guest ran with `disablePopups: true` and a page opened nothing; the plan's T8.1 "deny + fresh tab" was tried as a mutation and turned the `_blank` and `noopener` rows into Strict cookie + `none`, which is why it was not built. G-21 passes on both engines.
 
 Evidence rule (decision 18): every run records build tag + zip hash, OS and version, display mode, test commit, pass/fail per ID, and is committed under `docs/testing/engine-switch/<tag>/security/` (or linked from the release). A run on a beta or a probe app does not count.
 

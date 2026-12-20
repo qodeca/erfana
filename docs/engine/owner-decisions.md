@@ -27,6 +27,14 @@ Date: 2026-12-19 (version 2, after the owner answers below). Master plan: [PLAN.
 - Windows fallback / screen readers: "Completely drop the screen reader support from Erfana. We don't need it for our audience / users". All screen-reader rows leave the plan; the Windows fallback to the old engine (C2, internal switch, no user setting) now covers only failing key/IME rows (coordinator call, routine).
 - Test pre-releases (new task E2b): **Yes, publish them** – "test build, not for use", never "Latest".
 
+## Owner answers on page-opened tabs (A8, 2026-12-21)
+
+Asked after G-20 and G-21 were measured on both engines (D-24 "test first"; results in [04-security.md § 6](plan/04-security.md#6-required-attack-tests-and-pass-bars), design in [03-app-migration.md § P8](plan/03-app-migration.md#p8--page-opened-tabs-and-pop-ups--plan-a8)).
+
+- A8-Q1 (T13 – the context menu's **Open link / Open image in new tab** is a fresh main load, so the victim gets its `SameSite=Strict` cookie and `Sec-Fetch-Site: none`, both engines): **accept and record the risk; fix later** (option (c) of security plan § 4.9 step 3). Recorded in `docs/security.md` § Risks knowingly accepted; the G-20 context-menu test stays marked `test.fail`.
+- A8-Q2 (how a `<webview>` page opens a tab – T8.1): **let guest pop-ups through and adopt Chromium's `webContents`, as on the native view** (option (i)). The gate writes `disablePopups: false`; the tab's window-open handler decides (allowed → adopted tab or popup window, refused → "Pop-up blocked"). The adopted tab is a native view inside the `<webview>` window, as the context menu's tab already is. Not the plan's "deny + fresh tab", which a mutation showed would fail G-20.
+- A8-Q3 (G-21 – the context menu's new tab on a served local folder's address was stopped only by the folder's request gate): **yes, refuse it up front** in `BrowserTabService.openLinkTab`, as `BrowserTab.navigateForPage` does for page-opened tabs.
+
 ## Former open decisions (all answered above – table kept for the option text)
 
 | ID | Decision | Option 1 (recommended) | Option 2 | Context in one line | Blocks |
@@ -76,7 +84,7 @@ Date: 2026-12-19 (version 2, after the owner answers below). Master plan: [PLAN.
 | D-15 | Smoothness bar: no worse than today on the same machine and day, no frame more than 2 device px off |
 | D-18 | Daily no-compile canary on a free GitHub runner; weekly compile canary on the Linux machine |
 | D-20 | Exit rule: outcome-based, per-patch ledger, review at Electron 50 stable + 14 days |
-| D-24 | Page-opened tabs: test G-20/G-21 first, change the design only if confirmed |
+| D-24 | Page-opened tabs: test G-20/G-21 first, change the design only if confirmed (measured in A8; answers A8-Q1 … A8-Q3 above) |
 | D-30 | No public pre-release channel for the Erfana app (test pre-releases of the engine series are still published on `erfana-engine` – task E2b, owner 2026-12-20) |
 | D-31 | Memory recorded vs today; over +10 % becomes a fix task |
 | D-32 | Removed (changed 2026-12-20: screen-reader support dropped, so no JAWS, NVDA or Narrator scope) |

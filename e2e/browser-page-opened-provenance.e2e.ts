@@ -12,13 +12,14 @@
  *   `Sec-Fetch-Site` not `none`. A fresh load started in main carries both, like a request the user
  *   typed – the CSRF risk T13 names. Two controls prove the measurement: a typed load sends the
  *   Strict cookie with `none`, and the page's own top-level link sends no Strict cookie.
- *   The context-menu test is marked `test.fail`: T13 is confirmed there on both engines, open until
- *   the owner chooses the design (D-24 / O-4).
+ *   The context-menu test is marked `test.fail`: T13 is confirmed there on both engines, and the owner
+ *   accepted that risk (owner decision A8-Q1); the marker goes when the fix lands.
  * - **G-21** – a page that knows a served local folder's address (or a `file:` address) cannot
- *   open it by a page open, and the context menu's tab gets no folder content (025-FR-005: a local
- *   file opens only from the sources in `LOCAL_FILE_SOURCES`). Where page opens work, each refused
- *   open is followed by a web open on the same path, which must arrive – so "nothing opened" is not
- *   a race; where the engine drops page opens, the context-menu open is that barrier.
+ *   open it by a page open or the context menu (025-FR-005: a local file opens only from the
+ *   sources in `LOCAL_FILE_SOURCES`; the context menu refuses a served-folder address before any tab
+ *   opens, owner decision A8-Q3). Each refused open is followed by a web open on the same path,
+ *   which must arrive – so "nothing opened" is not a race. Page opens must open on both engines
+ *   (owner decision A8-Q2: the `<webview>` guest's pop-ups reach the window-open handler).
  *
  * Runs on both lanes: stock Electron keeps the native view; `ERFANA_ENGINE=own` with
  * `ERFANA_BROWSER_ENGINE=webview` runs the `<webview>` page host, and must not skip there. Tabs are
@@ -180,8 +181,8 @@ async function backTo(window: Page, panelId: string): Promise<void> {
 
 /**
  * Click the opener-keeping `window.open` button `id`: whether this engine gave the page a window.
- * `false` on the `<webview>` page host today – the guest runs with `disablePopups` (`attachGuard.ts`),
- * so Chromium drops every page open before Erfana's window-open handler sees it.
+ * `true` on both engines since owner decision A8-Q2 (the guest runs with `disablePopups: false`);
+ * with `disablePopups` set Chromium drops every page open before Erfana's window-open handler sees it.
  */
 async function pageOpensWork(page: BrowserPagePage, id: string): Promise<boolean> {
   await page.clickSelector(`#${id}`)
@@ -209,7 +210,7 @@ interface Seen {
  * page's own opens, or the context menu's – and finally follows its own top-level link (control 2).
  * Returns what the victim saw per path, printed as the run record.
  */
-async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtureServers, group: 'page' | 'menu'): Promise<{ opens: boolean; seen: (via: string) => Seen | null }> {
+async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtureServers, group: 'page' | 'menu'): Promise<{ seen: (via: string) => Seen | null }> {
   const app = browserTabs.app
   const window = browserTabs.window
   const engine = await engineOf(window)
@@ -240,19 +241,16 @@ async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtur
   const waitArrived = (via: string): Promise<void> =>
     expect.poll(() => documents(via).length > 0, { timeout: WAIT_MS, message: `${via} reached ${VICTIM}` }).toBe(true)
 
-  // The opener-keeping open first: it tells whether this engine lets a page open anything.
-  const opens = group === 'page' ? await pageOpensWork(page, 'keep') : false
+  // Page opens work on both engines (owner decision A8-Q2): each must open and arrive.
   if (group === 'page') {
-    if (opens) await waitArrived('g20-popup')
+    expect(await pageOpensWork(page, 'keep'), 'this engine lets a page open a window').toBe(true)
+    await waitArrived('g20-popup')
     for (const id of ['blank', 'noopener']) {
       await clickAndSee(page, id)
-      if (!opens) continue
       await waitArrived(`g20-${id}`)
       await backTo(window, panelId)
     }
   }
-  // The context-menu opens arrive on every engine. In the page group the link one is only the
-  // barrier after which a dropped page open would have arrived.
   await menuAction(app, window, page, '#menu', 'openLinkInNewTab')
   await waitArrived('g20-menu')
   await backTo(window, panelId)
@@ -285,16 +283,15 @@ async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtur
   }
   expect(seen('g20-typed'), 'control: a typed load is same-site with the Strict cookie').toMatchObject({ strict: true, lax: true, site: 'none' })
   expect(seen('g20-self'), 'control: the page\'s own link is cross-site').toMatchObject({ strict: false, lax: true, site: 'cross-site' })
-  return { opens, seen }
+  return { seen }
 }
 
 test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
   test('G-20 page opens: a _blank link, window.open noopener and a popup carry no SameSite=Strict cookie and no Sec-Fetch-Site: none', async ({ browserTabs, browserServers }) => {
-    const { opens, seen } = await runG20(browserTabs, browserServers, 'page')
+    const { seen } = await runG20(browserTabs, browserServers, 'page')
     for (const via of ['g20-popup', 'g20-blank', 'g20-noopener']) {
       const request = seen(via)
-      // A page open the engine dropped sends nothing; one it let through must have opened.
-      expect.soft(request !== null, `${via}: opened`).toBe(opens)
+      expect.soft(request !== null, `${via}: opened`).toBe(true)
       expect.soft(request?.strict ?? false, `${via}: no SameSite=Strict cookie`).toBe(false)
       expect.soft(request?.site ?? 'nothing sent', `${via}: Sec-Fetch-Site`).not.toBe('none')
     }
@@ -302,10 +299,10 @@ test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
 
   test('G-20 context menu: Open link and Open image in new tab carry no SameSite=Strict cookie and no Sec-Fetch-Site: none', async ({ browserTabs, browserServers }) => {
     // T13 confirmed on both engines (attack-suite.md G-20): BrowserTabService.openLinkTab loads the
-    // address afresh in main, so the victim sees a request the user typed. Open until the owner
-    // chooses the design (security plan § 4.9 step 3, D-24 / O-4); this test then passes and the
-    // marker goes.
-    test.fail(true, 'T13 confirmed: context-menu new tabs are fresh main loads – owner decision D-24 / O-4 pending')
+    // address afresh in main, so the victim sees a request the user typed. The owner accepted the
+    // risk (owner decision A8-Q1, docs/security.md "Risks knowingly accepted"); when it is fixed
+    // this test passes and the marker goes.
+    test.fail(true, 'owner accepted T13 risk: context-menu open is a fresh load with Strict cookies; fix later')
     const { seen } = await runG20(browserTabs, browserServers, 'menu')
     for (const via of ['g20-menu', 'g20-image']) {
       expect.soft(seen(via)?.strict, `${via}: no SameSite=Strict cookie`).toBe(false)
@@ -313,7 +310,7 @@ test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
     }
   })
 
-  test('G-21: no page open reaches a served local folder or a file: address; the context menu\'s tab gets no folder content', async ({ browserTabs, browserServers, testProject }) => {
+  test('G-21: no page open or context-menu tab opens a served local folder or a file: address', async ({ browserTabs, browserServers, testProject }) => {
     const app = browserTabs.app
     const window = browserTabs.window
     await engineOf(window)
@@ -374,21 +371,19 @@ test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
     const arrived = (via: string): Promise<void> =>
       expect.poll(() => browserServers.requests.some((r) => r.path.includes(`via=${via}`)), { timeout: WAIT_MS, message: `${via} opened` }).toBe(true)
 
-    // Each refused open, then a web open on the same path that must arrive (when page opens work): the refused one had its turn.
+    // Each refused open, then a web open on the same path that must arrive: the refused one had its turn.
     const byPath: Record<string, Array<{ url: string; title: string }>> = {}
-    // A web popup first tells whether this engine lets a page open anything; then the served one, which must get no window.
-    const opens = await pageOpensWork(page, 'keepWeb')
-    if (opens) await arrived('g21-popup')
+    // A web popup must open (A8-Q2); the served one must get no window.
+    expect(await pageOpensWork(page, 'keepWeb'), 'this engine lets a page open a window').toBe(true)
+    await arrived('g21-popup')
     expect(await pageOpensWork(page, 'keepServed'), 'a popup on the served folder gets no window').toBe(false)
     byPath['popup'] = await leaked()
     for (const kind of ['blank', 'noopener']) {
       await clickAndSee(page, `${kind}Served`)
       await clickAndSee(page, `${kind}File`)
       await clickAndSee(page, `${kind}Web`)
-      if (opens) {
-        await arrived(`g21-${kind}`)
-        await backTo(window, panelId)
-      }
+      await arrived(`g21-${kind}`)
+      await backTo(window, panelId)
       byPath[kind] = await leaked()
     }
     await menuAction(app, window, page, '#menuServed', 'openLinkInNewTab')
@@ -396,20 +391,11 @@ test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
     await menuAction(app, window, page, '#menuWeb', 'openLinkInNewTab')
     await arrived('g21-menu')
     byPath['menu'] = await leaked()
-    if (!opens) {
-      // The menu open arrived, so a dropped page open had its turn: nothing reached the web either.
-      expect(browserServers.requests.filter((r) => /via=g21-(blank|noopener|popup)/.test(r.path))).toEqual([])
-    }
 
     // The run record (attack-suite.md G-21): what each path left open on the served folder or a file: address (cumulative).
-    console.log(`G-21 ${await engineOf(window)}: ${JSON.stringify({ pageOpens: opens, ...byPath })}`)
-    // Page opens are refused outright: nothing on the folder or a file: address.
-    expect({ popup: byPath['popup'], blank: byPath['blank'], noopener: byPath['noopener'] }).toEqual({ popup: [], blank: [], noopener: [] })
-    // The context menu's new tab is not refused by the navigation policy (`openLinkTab` → `navigate`
-    // under `contextMenuLink`, which checks the scheme only), so a tab opens on the loopback address;
-    // the folder's request gate (`LocalFileServers.allowsRequest`, unarmed top-level load) blocks it,
-    // and no folder content reaches it. Measured on both engines (attack-suite.md G-21).
-    for (const leak of byPath['menu']!) expect(leak.title, `${leak.url}: no folder content`).not.toContain('Local site')
-    test.info().annotations.push({ type: 'G-21 menu path', description: `${byPath['menu']!.length} tab(s) on the served address, blocked by the folder gate` })
+    console.log(`G-21 ${await engineOf(window)}: ${JSON.stringify(byPath)}`)
+    // Every path is refused up front: nothing on the folder or a file: address. The context menu's
+    // refusal is `openLinkTab`'s (A8-Q3); the folder's request gate stays the second layer.
+    expect(byPath).toEqual({ popup: [], blank: [], noopener: [], menu: [] })
   })
 })

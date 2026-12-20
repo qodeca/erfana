@@ -362,10 +362,10 @@ export class BrowserTabService {
     return [...this.tabs.values()]
   }
 
-  /** **Open link in new tab** from `opener`'s menu: a user-started load under `contextMenuLink`. */
+  /** **Open link in new tab**: a load under `contextMenuLink`; a served folder's address is refused first (A8-Q3, as `navigateForPage`). */
   private openLinkTab(opener: BrowserTab, url: string): void {
     const host = this.entries.get(opener)?.outlet.host
-    if (host === undefined || host.isDestroyed()) return
+    if (host === undefined || host.isDestroyed() || this.deps.local?.isLocalAddress(url) === true) return
     const tab = this.openTab(host, null, { projectRoot: opener.projectRoot, session: opener.contents.session }, opener.caseSensitive)
     if ('refused' in tab.navigate(url, 'contextMenuLink')) return this.closeTab(tab)
     this.entries.get(tab)?.outlet.tabAdded({ tabId: tab.id, openerTabId: opener.id, background: false })
