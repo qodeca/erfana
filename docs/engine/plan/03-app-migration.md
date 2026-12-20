@@ -396,6 +396,8 @@ Depends on: P3. Stills bypassed, browser kind off in overlay guard, 500 ms point
 
 Depends on: P2; D-24 test first. T8.1 deny + fresh tab with provenance · T8.2 G-20/G-21 on both engines incl. context-menu path · T8.3 design change if G-20 confirms.
 
+**As built (A8): tests first, no design change yet.** T8.2 is done: `e2e/browser-page-opened-provenance.e2e.ts` runs G-20 and G-21 on both lanes, with a `SameSite=Strict` cookie on a second `*.test` site and the request's `cookie` and `sec-fetch-*` headers kept by the fixture servers (`fetchContext`, route `/__samesite-cookies`). Results per path are in [04-security.md § 6](04-security.md#6-required-attack-tests-and-pass-bars). In short: on the native view page opens are safe (the tab adopts Chromium's `webContents`, so the request is cross-site); on `<webview>` page opens open nothing, because the guest runs with `disablePopups`; the context menu's **Open link/image in new tab** is a fresh main load on both engines and sends the Strict cookie with `Sec-Fetch-Site: none` – T13 is confirmed there. T8.1 is not built: a mutation that turned page opens into fresh main loads failed G-20, so "deny + fresh tab" would carry the confirmed risk to every page open on `<webview>`. T8.3 waits for the owner (O-4, security plan § 4.9 step 3), which now covers the context menu on both engines and how a `<webview>` page opens a tab at all. G-21 holds on both engines: no page open reaches a served folder, and the context menu's tab on a served-folder address is blocked by the folder's request gate, not by the navigation policy.
+
 ### P9 – Behaviour probes – PLAN A9
 
 Depends on: P3. Page dialogs seen by a person, zoom leak, fullscreen with fix 6 (G-18), downloads, permissions, drag types (G-27), `isRegisteredView` for guests.
@@ -530,7 +532,7 @@ Run on the own build from a **stable** Electron tag, inside Erfana, OS sandbox o
 1. **O-1 Page host variant** (in-panel vs body-level) – decided by probe P-1 (PLAN A0); not yet run.
 2. **O-2 Does an ancestor `display:none` re-attach a Surface Embed guest?** Unmeasured; P-1 answers it. (changed 2026-12-20: A0 measured it – an ancestor `display:none` or `visibility:hidden` gave 0 re-attach and kept state, 20/20 on all three OS; only removing or moving the element re-attaches. See [A0 design notes](../a0-design-notes.md).)
 3. **O-3 Engine self-check timing** – whether the `<webview>` shadow root holds the Surface Embed `<embed>` before attach; needs a probe on the own build.
-4. **O-4 Page-opened tabs** (D-24) – depends on G-20; if confirmed, choose "guest's own navigation" or an "Open link?" step.
+4. **O-4 Page-opened tabs** (D-24) – depends on G-20; if confirmed, choose "guest's own navigation" or an "Open link?" step. A8 measured G-20: confirmed for the context menu on both engines, not for page opens; on `<webview>` page opens open nothing (P8 "As built (A8)").
 5. **O-5 Per-OS default table** (D-14) – filled from the K/W rows; Windows unknown. (changed 2026-12-20: screen-reader rows dropped)
 6. **O-6 Safety-net form** – closed: C2 on the same binary by internal switch; stock Electron only as the lock's `stock` entry (PLAN § 5). (changed 2026-12-20)
 7. **O-7 `lockHmac` legacy key** – whether `encryptStringAsync` gives the same bytes as the old deterministic macOS `encryptString`; unchecked.

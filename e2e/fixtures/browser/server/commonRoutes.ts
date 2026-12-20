@@ -15,6 +15,7 @@
  * | `/__headers` | the request headers as JSON, CORS-open (user-agent and `Sec-CH-UA` checks) |
  * | `/__cors` | `{"ok":true}`, CORS-open – the control for the CORS-blocked request |
  * | `/__cookie-probe` | sets the persistent cookie `probe=erfana-cookie-probe-7f3a` |
+ * | `/__samesite-cookies` | sets `g20strict` (`SameSite=Strict`) and `g20lax` (`SameSite=Lax`) on the host it is reached by (G-20) |
  *
  * Any other path is CORS-closed, so a cross-origin `fetch` of it is blocked.
  */
@@ -28,6 +29,8 @@ import type { RequestContext } from './siteServer'
 /** Cap for one generated body, so a typo cannot stream gigabytes. */
 export const MAX_GENERATED_BYTES = 64 * 1024 * 1024
 export const COOKIE_PROBE_VALUE = 'erfana-cookie-probe-7f3a'
+/** The `SameSite=Strict` and `SameSite=Lax` cookies `/__samesite-cookies` sets (G-20). */
+export const SAMESITE_COOKIES = { strict: 'g20strict=strict-7c41', lax: 'g20lax=lax-7c41' } as const
 const DEFAULT_DOWNLOAD_BYTES = 1024
 const CHUNK_BYTES = 64 * 1024
 const CORS_OPEN = { 'Access-Control-Allow-Origin': '*' }
@@ -183,6 +186,15 @@ export function handleCommonRoute(ctx: RequestContext, held: HeldResponses): boo
   }
   if (pathname === '/__cors') {
     sendJson(ctx.res, 200, { ok: true }, CORS_OPEN)
+    return true
+  }
+  if (pathname === '/__samesite-cookies') {
+    ctx.res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Set-Cookie': [`${SAMESITE_COOKIES.strict}; Max-Age=86400; Path=/; SameSite=Strict`, `${SAMESITE_COOKIES.lax}; Max-Age=86400; Path=/; SameSite=Lax`]
+    })
+    ctx.res.end('<!doctype html><title>SameSite cookies</title><h1>Cookies set</h1>')
     return true
   }
   if (pathname === '/__cookie-probe') {
