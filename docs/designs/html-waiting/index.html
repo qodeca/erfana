@@ -87,8 +87,8 @@
   A native view that has painted nothing is not put on screen; until then the rectangle belongs
   to Erfana's own placeholder, which is where the wait is explained. This costs nothing: before
   first paint the native view paints the same backdrop colour the placeholder already carries,
-  so no pixel the user has seen changes. What is gained is a surface where text, a focus ring,
-  a button and a live region all work – none of which is possible over a native view.
+  so no pixel the user has seen changes. What is gained is a surface where text, a focus ring
+  and a button all work – none of which is possible over a native view.
 </div>
 
 <h2>The irony this exists to cover</h2>
@@ -139,11 +139,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 5 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 5 allowed</span></span>
@@ -151,7 +150,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body hw-body--backdrop">
@@ -166,11 +165,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 6 allowed</span></span>
@@ -178,7 +176,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body hw-body--backdrop">
@@ -195,11 +193,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 5 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 5 allowed</span></span>
@@ -207,7 +204,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body hw-body--backdrop">
@@ -241,11 +238,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 640px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status">Still loading – part of the page has not arrived</span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -254,7 +250,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -270,11 +266,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 460px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status">Still loading – part of the page has not arrived</span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -283,7 +278,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -299,11 +294,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 300px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status">Still loading – part of the page has not arrived</span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -312,7 +306,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -332,11 +326,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 640px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status hw-status--stopped"><svg data-icon="triangle-alert" class="hw-status__icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Stopped. The page may be missing parts.</span><button class="erf-band__tool" type="button" aria-label="Reload" title="Reload"><svg data-icon="refresh-cw" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -345,7 +338,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -361,11 +354,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 460px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status hw-status--stopped"><svg data-icon="triangle-alert" class="hw-status__icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Stopped. The page may be missing parts.</span><button class="erf-band__tool" type="button" aria-label="Reload" title="Reload"><svg data-icon="refresh-cw" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -374,7 +366,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -390,11 +382,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" style="width: 300px; max-width: 100%" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <span class="erf-toolbar__status hw-status--stopped"><svg data-icon="triangle-alert" class="hw-status__icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Stopped. The page may be missing parts.</span><button class="erf-band__tool" type="button" aria-label="Reload" title="Reload"><svg data-icon="refresh-cw" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
@@ -403,7 +394,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -435,11 +426,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 6 allowed</span></span>
@@ -447,7 +437,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body ">
@@ -463,11 +453,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="true" aria-label="2 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>2 blocked</span><span class="erf-band__chip-allowed"> · 6 allowed</span></span>
@@ -475,7 +464,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
       <div class="erf-band__paused"><span aria-hidden="true">⚠</span>
         <span>Paused the page so this list cannot be covered.</span></div>
@@ -490,11 +479,10 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 6 allowed</span></span>
@@ -502,7 +490,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body hw-body--frame">
@@ -513,16 +501,15 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
       </div>
     </div>
   </div>
-  <figcaption><span class="ds-frame__step">08</span><strong>Suppressed – inactive tab</strong> – a still frame, dimmed here only so you can tell it from the live page. Nobody is looking; nothing is announced.</figcaption>
+  <figcaption><span class="ds-frame__step">08</span><strong>Suppressed – inactive tab</strong> – a still frame, dimmed here only so you can tell it from the live page. Nobody is looking; nothing is shown.</figcaption>
 </figure>
 <figure class="ds-frame">
   <div class="hw-panel" inert aria-hidden="true">
     <div class="erf-band">
-      <div class="erf-band__announce"></div>
       <div class="erf-band__bar" aria-label="Preview">
-        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" aria-keyshortcuts="Meta+[" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Back" aria-disabled="true" title="Back – no earlier page in this tab"><svg data-icon="arrow-left" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg data-icon="mouse-pointer-click" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Find" aria-keyshortcuts="Meta+F" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Find" title="Find"><svg data-icon="search" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
         <span class="erf-band__spacer"></span>
         <button class="erf-band__chip" type="button" aria-expanded="false" aria-label="0 blocked · 6 allowed. Remote hosts in this preview. Press Escape in the previewed page to return here.">
           <span><span>0 blocked</span><span class="erf-band__chip-allowed"> · 6 allowed</span></span>
@@ -530,7 +517,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg data-icon="external-link" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
-        <button class="erf-band__tool" type="button" aria-label="Export to PDF" aria-keyshortcuts="Meta+S" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
+        <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg data-icon="file-down" width="16" height="16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></button>
       </div>
     </div>
     <div class="hw-body hw-body--backdrop">
@@ -650,23 +637,16 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
         Calling it “waiting” would suggest Erfana is stuck when it is not, and would bury the one instruction that ends it.
         It is also a security notice; diluting it into an ambient progress line is a loss.</td></tr>
   <tr><td>Inactive tab showing its still frame</td><td class="hw-suppressed">Suppressed</td>
-      <td>The frame already answers “what is here”. A panel nobody is looking at has no wait to report, and its live
-        region must stay silent.</td></tr>
+      <td>The frame already answers “what is here”. A panel nobody is looking at has no wait to report.</td></tr>
   <tr><td>Splitter or window-edge drag, page frozen</td><td class="hw-suppressed">Suppressed</td>
       <td>Not a wait: the page is being resized, and returns the moment the drag ends. The still picture holds the
         rectangle at its captured size, top-left – or the page's own paper when the picture is out of date – and stays
-        until the page is confirmed back on screen. No text, no spinner, no “Resizing” label, nothing announced
+        until the page is confirmed back on screen. No text, no spinner, no “Resizing” label
         (issue #124, UX §4).</td></tr>
   </tbody>
 </table>
 
 <h2 id="accessibility">Accessibility</h2>
-<div class="ds-note">
-  <strong>Reuse the band's live region. Do not add a second one.</strong> The band already mounts a
-  <code>role="status"</code> node for the life of the panel, which is the mechanism the
-  <a href="../../design-system/system/components/feedback/index.html">Feedback</a> card marks correct, and the
-  <a href="../../design-system/system/patterns/states/index.html#loading-time">States</a> pattern's announcement budget asks for.
-</div>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
@@ -678,10 +658,6 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
 <table>
   <thead><tr><th>Rule</th><th>Decision</th></tr></thead>
   <tbody>
-  <tr><td>Politeness</td><td><code>polite</code> at every stage, never <code>assertive</code>. A slow load is not an error.</td></tr>
-  <tr><td>How often it speaks</td><td><strong>At most twice per load</strong> – once at the 10 s escalation, once when it
-      ends – the <a href="../../design-system/system/patterns/states/index.html#loading-time">States</a> pattern's announcement budget. Nothing at 600 ms: that would
-      fire on ordinary opens.</td></tr>
   <tr><td>Target size</td><td>Stop is the States action, at least <code data-token="--btn-height-sm">24px</code> tall; Reload is
       a band tool (<code>.erf-band__tool</code>), taller than that. Both are reversible.</td></tr>
   <tr><td>Wrapping and translation</td><td>Surface A wraps at the States hint measure, absorbing 40 % expansion. Surface B
@@ -702,8 +678,7 @@ pretends to. Title, hints and Stop are <code>states.css</code>, unchanged.</p>
   <strong>A role this design has to change.</strong> The placeholder's role is <code>img</code> while the native view is
   hidden, <code>button</code> while the page can be entered, and <code>group</code> otherwise
   (<code>HtmlPreviewPanel.tsx:454-463</code>). Pre-paint the view is hidden, so today the placeholder would be an
-  <code>img</code> exactly when Surface A is up – which makes its whole subtree presentational and puts Stop out of reach of
-  a screen reader. While Surface A shows, the placeholder must be a <code>group</code> (it keeps
+  <code>img</code> exactly when Surface A is up – which makes its whole subtree presentational and takes Stop out of the keyboard's reach. While Surface A shows, the placeholder must be a <code>group</code> (it keeps
   <code>aria-busy</code> and its label). Found by reading, not by testing; it needs a test.
 </div>
 

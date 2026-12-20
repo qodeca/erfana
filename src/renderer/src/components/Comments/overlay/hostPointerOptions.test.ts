@@ -19,9 +19,6 @@ function parts(over: Partial<HostPointerParts> = {}): HostPointerParts {
     onToggleMode: vi.fn(),
     onWindowEscape: vi.fn(),
     onMenu: vi.fn(),
-    onSay: vi.fn(),
-    placements: [],
-    file: null as unknown as HostPointerParts['file'],
     markOwner: 'marks-x',
     selection: { read: () => null, readInView: () => null },
     setMode: vi.fn(),
@@ -44,13 +41,12 @@ describe('hostPointerOptions (#445)', () => {
     expect(o.scrollerLabel).toBe('Preview')
   })
 
-  it('leaving the mode turns it off, says so in the preview’s words, and moves focus to the mode button', () => {
+  it('leaving the mode turns it off and moves focus to the mode button', () => {
     const button = document.createElement('button')
     document.body.append(button)
     const p = parts({ modeButton: () => button })
     hostPointerOptions(p).onExit()
     expect(p.setMode).toHaveBeenCalledWith(false)
-    expect(p.onSay).toHaveBeenCalledWith('Select mode off.')
     expect(document.activeElement).toBe(button)
     button.remove()
   })

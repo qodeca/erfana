@@ -276,14 +276,12 @@ export interface DialogButtonProps {
   /**
    * Blocked: what is missing before the button can run ("Write a comment
    * first."). The Buttons card's blocked state (C-21): `aria-disabled`, the
-   * label and fill dimmed, the reason tied with `aria-describedby`; the focus
-   * ring keeps full strength. Ignored while `busy`.
+   * label and fill dimmed; the focus ring keeps full strength. Ignored while `busy`.
    */
   readonly blocked?: string | null
   /** Blocked, and the reason is already on screen in the element with this id (a field's error): it describes the button. */
   readonly blockedBy?: string | null
   readonly title?: string
-  readonly keyShortcut?: string
   readonly buttonRef?: React.Ref<HTMLButtonElement>
   readonly testId?: string
 }
@@ -308,35 +306,25 @@ export function DialogButton({
   blocked = null,
   blockedBy = null,
   title,
-  keyShortcut,
   buttonRef,
   testId
 }: DialogButtonProps): React.JSX.Element {
-  const reasonId = useId()
   const shownReason = !busy && blockedBy !== null && blockedBy !== ''
   const isBlocked = !busy && !shownReason && blocked !== null && blocked !== ''
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={`dialog-btn dialog-btn-${variant}`}
-        aria-disabled={busy || isBlocked || shownReason ? 'true' : undefined}
-        aria-busy={busy ? 'true' : undefined}
-        aria-describedby={isBlocked ? reasonId : shownReason ? (blockedBy ?? undefined) : undefined}
-        title={title}
-        aria-keyshortcuts={keyShortcut}
-        data-testid={testId}
-        onClick={onClick}
-      >
-        <span>{children}</span>
-      </button>
-      {isBlocked && (
-        <span className="erf-comment-sr" id={reasonId}>
-          {blocked}
-        </span>
-      )}
-    </>
+    <button
+      ref={buttonRef}
+      type="button"
+      className={`dialog-btn dialog-btn-${variant}`}
+      aria-disabled={busy || isBlocked || shownReason ? 'true' : undefined}
+      aria-busy={busy ? 'true' : undefined}
+      aria-describedby={shownReason ? (blockedBy ?? undefined) : undefined}
+      title={title}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      <span>{children}</span>
+    </button>
   )
 }
 

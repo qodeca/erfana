@@ -304,23 +304,3 @@
   align-items: center;
   margin-right: auto;
 }
-
-/*
- * Visually-hidden status live region (standard clip-rect sr-only), matching the
- * component-scoped pattern used by `.toast-sr-only` and
- * `.screenshot-overlay-sr-only`. Scoped locally rather than reusing the
- * `.sr-only` utility that happens to live in AppDockLayout.css: if this dialog
- * ever renders without that stylesheet in the bundle, the announcement text
- * would become visible over the preview.
- */
-.camera-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}

@@ -24,15 +24,12 @@
  *
  * Pins and marks are visual only (C-11, differences table D-07): their layer
  * is `aria-hidden`, and a pin has no role, name or tab stop. Assistive tech
- * reaches comments through the picker's announcements, the drawer and the
- * comment stepper.
+ * reaches comments through the drawer and the comment stepper.
  *
  * No text node in it (E-022, §10.2): Find in page counts text in a shadow
  * root, closed or not, so every word the overlay shows – the mode tab, a pin's
  * number – is CSS generated content read from a `data-text` attribute
- * (`TEXT_ATTRIBUTE`), which Find does not search. Nor does it hold a live
- * region: what the keyboard picker reaches is said by the tab's polite region,
- * through main (`StepSender`).
+ * (`TEXT_ATTRIBUTE`), which Find does not search.
  *
  * DOM is built with `createElement` and attributes only – nothing the page
  * wrote is ever parsed as markup here – and positioned through `el.style`.

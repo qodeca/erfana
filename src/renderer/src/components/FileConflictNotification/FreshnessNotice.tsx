@@ -6,16 +6,13 @@
  *
  * It renders whatever {@link selectNotice} picked – deleted, the conflict bar,
  * content that cannot be shown, a stopped or queued watch, limited live
- * refresh – with the conflict bar's look, and an always-mounted
- * {@link FreshnessStatusRegion} that announces it while the panel is the
- * active tab. Focus never moves when a notice appears (F36 is the known gap:
+ * refresh – with the conflict bar's look. Focus never moves when a notice appears (F36 is the known gap:
  * it is not returned when one closes either).
  *
  * @module components/FileConflictNotification/FreshnessNotice
  */
 import { AlertTriangle, Info, RefreshCw, X } from 'lucide-react'
 import { FileConflictNotification } from './FileConflictNotification'
-import { FreshnessStatusRegion } from './FreshnessStatusRegion'
 import {
   FRESHNESS_NOTICE_TEST_IDS,
   NOTICE_BUTTON_COPY,
@@ -32,8 +29,6 @@ interface FreshnessNoticeProps {
   notice: NoticeModel | null
   fileName: string
   handlers: NoticeHandlers
-  /** The panel is the tab the user is looking at: only then does the status region speak. */
-  isActive: boolean
 }
 
 interface ButtonSpec {
@@ -104,22 +99,18 @@ function PlainNotice({ notice, handlers }: { notice: NoticeModel; handlers: Noti
   )
 }
 
-export function FreshnessNotice({ notice, fileName, handlers, isActive }: FreshnessNoticeProps): JSX.Element {
+export function FreshnessNotice({ notice, fileName, handlers }: FreshnessNoticeProps): JSX.Element | null {
   const noop = (): void => undefined
-  return (
-    <>
-      <FreshnessStatusRegion text={isActive ? (notice?.message ?? '') : ''} />
-      {notice?.kind === 'conflict' ? (
-        <FileConflictNotification
-          fileName={fileName}
-          notSaved={notice.notSaved}
-          onReload={handlers['reload-from-disk'] ?? noop}
-          onKeepLocal={handlers['keep-local'] ?? noop}
-          onDismiss={handlers['dismiss-conflict'] ?? noop}
-        />
-      ) : (
-        notice && <PlainNotice notice={notice} handlers={handlers} />
-      )}
-    </>
-  )
+  if (notice?.kind === 'conflict') {
+    return (
+      <FileConflictNotification
+        fileName={fileName}
+        notSaved={notice.notSaved}
+        onReload={handlers['reload-from-disk'] ?? noop}
+        onKeepLocal={handlers['keep-local'] ?? noop}
+        onDismiss={handlers['dismiss-conflict'] ?? noop}
+      />
+    )
+  }
+  return notice ? <PlainNotice notice={notice} handlers={handlers} /> : null
 }

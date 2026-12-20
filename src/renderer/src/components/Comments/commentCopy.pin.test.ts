@@ -17,12 +17,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
-import {
-  CommentSaveOpSchema,
-  CommentUnavailableReasonSchema,
-  type CommentSaveRequest,
-  type CommentUnavailableReason
-} from '../../../../shared/ipc/preview-comment-schema'
+import { CommentUnavailableReasonSchema, type CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
 
 const platform = vi.hoisted(() => ({ mac: false }))
 vi.mock('../../utils/platform', () => ({
@@ -41,22 +36,15 @@ const SAVE_CODES = [
   'NOT_A_COMMENT_CODE'
 ]
 
-/** A save request with only what `writtenAnnouncement` reads. */
-const save = (op: string, status?: 'open' | 'resolved'): CommentSaveRequest =>
-  ({ op, ...(status ? { status } : {}) }) as unknown as CommentSaveRequest
-
 /**
  * How each exported function is called. Keys must equal the module's function
  * exports exactly (PIN-C-012); each entry lists named calls.
  */
 const CALLS: Record<string, () => Record<string, string | copy.SaveFailureCopy>> = {
   commentModeShortcutLabel: () => ({ '()': copy.commentModeShortcutLabel() }),
-  commentModeAriaShortcut: () => ({ '()': copy.commentModeAriaShortcut() }),
-  // #507 (plan D16, M13): the Select-mode chord, and the toggle's two chords.
+  // #507 (plan D16): the Select-mode chord.
   selectModeShortcutLabel: () => ({ '()': copy.selectModeShortcutLabel() }),
-  selectModeAriaShortcuts: () => ({ '()': copy.selectModeAriaShortcuts() }),
   saveShortcutLabel: () => ({ '()': copy.saveShortcutLabel() }),
-  saveShortcutAria: () => ({ '()': copy.saveShortcutAria() }),
   unavailableTooltip: () =>
     Object.fromEntries(
       [...CommentUnavailableReasonSchema.options, 'from-a-later-main'].map(reason => [
@@ -73,7 +61,6 @@ const CALLS: Record<string, () => Record<string, string | copy.SaveFailureCopy>>
   unsavedConflictText: () => ({ [FILE]: copy.unsavedConflictText(FILE) }),
   fieldHint: () => ({ [FILE]: copy.fieldHint(FILE) }),
   tooLongText: () => ({ '4001': copy.tooLongText(4001), '12345': copy.tooLongText(12_345) }),
-  savedAnnouncement: () => ({ [FILE]: copy.savedAnnouncement(FILE) }),
   deleteCommentText: () => ({ [FILE]: copy.deleteCommentText(FILE) }),
   deleteThreadText: () => ({ '0': copy.deleteThreadText(0), '1': copy.deleteThreadText(1), '2': copy.deleteThreadText(2) }),
   deleteBlockText: () => ({ [FILE]: copy.deleteBlockText(FILE) }),
@@ -90,13 +77,6 @@ const CALLS: Record<string, () => Record<string, string | copy.SaveFailureCopy>>
     'one needs': copy.listButtonName(3, 1),
     'two need': copy.listButtonName(3, 2),
     'attention only': copy.listButtonName(0, 1)
-  }),
-  writtenAnnouncement: () => ({
-    ...Object.fromEntries(
-      CommentSaveOpSchema.options.filter(op => op !== 'setStatus').map(op => [op, copy.writtenAnnouncement(save(op), FILE)])
-    ),
-    'setStatus resolved': copy.writtenAnnouncement(save('setStatus', 'resolved'), FILE),
-    'setStatus open': copy.writtenAnnouncement(save('setStatus', 'open'), FILE)
   })
 }
 
@@ -105,16 +85,9 @@ function tableStrings(table: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(table)) {
     if (typeof value === 'string') out[key] = value
-    else if (key === 'deleted') out[key] = copy.ANNOUNCE.deleted(FILE)
     else if (table === copy.KIND_COPY) {
       // D-04: each shared template with each preview's word in its slot.
       for (const word of ['an element', 'a paragraph']) out[`${key} (${word})`] = (value as (word: string) => string)(word)
-    }
-    else if (key === 'pickerShowing') {
-      out[`${key} (tag)`] = copy.ANNOUNCE.pickerShowing({ tag: 'section', line: 12 })
-      out[`${key} (no tag)`] = copy.ANNOUNCE.pickerShowing({ line: 12 })
-      out[`${key} (added)`] = copy.ANNOUNCE.pickerShowing({ tag: 'section', line: 12, added: true })
-      out[`${key} (added, no tag)`] = copy.ANNOUNCE.pickerShowing({ line: 12, added: true })
     } else throw new Error(`commentCopy: no fixed call for table entry ${key}`)
   }
   return out

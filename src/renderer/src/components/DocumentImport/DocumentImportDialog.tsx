@@ -289,7 +289,6 @@ export function DocumentImportDialog(): JSX.Element | null {
                 <span
                   className="doc-import-phase-text"
                   data-testid={TEST_IDS.DOCUMENT_IMPORT_PHASE_TEXT}
-                  aria-live="polite"
                 >
                   {progress?.phase || 'Starting import...'}
                 </span>
@@ -311,14 +310,14 @@ export function DocumentImportDialog(): JSX.Element | null {
 
           {/* Error state */}
           {hasError && (
-            <div className="doc-import-error" role="alert" aria-live="assertive">
+            <div className="doc-import-error" role="alert">
               <p className="doc-import-error-message">{error}</p>
             </div>
           )}
 
           {/* Success state */}
           {hasSuccess && result?.outputPath && (
-            <div className="doc-import-success" role="status" aria-live="polite">
+            <div className="doc-import-success" role="status">
               <p className="doc-import-success-message">Import complete</p>
               <p className="doc-import-output-path">{result.outputPath}</p>
             </div>

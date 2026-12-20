@@ -400,7 +400,7 @@ export function SearchBar({ provider, nativePage }: SearchBarProps) {
         </button>
       </div>
 
-      <span className="search-match-count" aria-live="polite" data-testid={TEST_IDS.SEARCH_BAR_COUNT}>
+      <span className="search-match-count" data-testid={TEST_IDS.SEARCH_BAR_COUNT}>
         {matchCountText}
       </span>
 

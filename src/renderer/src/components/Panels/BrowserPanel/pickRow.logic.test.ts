@@ -3,22 +3,19 @@
 import { describe, expect, it } from 'vitest'
 import {
   NOTE_TEXT,
-  heldRequestsText,
   NOTE_SHORT_TEXT,
   asClause,
   browserLabelForms,
   targetParts,
   type BrowserLabelInput,
   noteDuration,
-  pickAnnouncement,
   pickPlace,
   spokenSize,
-  type PickAnnounceFacts,
   selectPlaceOf,
   type PickPlace
 } from './pickRow.logic'
 import { STATUS_NOTES } from '../../../../../shared/browser/routingState'
-import { ANNOUNCE_OFF, ANNOUNCE_ON, browserSelectLabel } from '../../../../../shared/selectMode/selectModeCopy'
+import { browserSelectLabel } from '../../../../../shared/selectMode/selectModeCopy'
 
 describe('pickPlace (025-FR-065)', () => {
   const base = { surface: 'none' as const, pageFocused: false, toolbarFocused: false, menuClosedOnLeave: false }
@@ -108,100 +105,6 @@ describe('notes', () => {
       elementGone: 'That element is gone – select again',
       pageChanged: 'The page changed – select the element again'
     })
-  })
-})
-
-describe('heldRequestsText (025-FR-054, S-28)', () => {
-  it('names one request, then many; none, a negative or a non-number count shows nothing', () => {
-    expect(heldRequestsText(1)).toBe('1 site request waiting')
-    expect(heldRequestsText(2)).toBe('2 site requests waiting')
-    expect(heldRequestsText(0)).toBeNull()
-    expect(heldRequestsText(-1)).toBeNull()
-    expect(heldRequestsText(Number.NaN)).toBeNull()
-  })
-})
-
-describe('pickAnnouncement (design § Announcements; plan D15, D24, D30, M9)', () => {
-  const idle: PickAnnounceFacts = {
-    on: false,
-    frozen: false,
-    captureId: null,
-    capturing: false,
-    note: null,
-    noteSeq: 0,
-    keyLabel: null,
-    keySeq: 0,
-    sent: null,
-    sentSeq: 0
-  }
-  const held: PickAnnounceFacts = { ...idle, on: true, captureId: 'c1' }
-
-  it('#530 says the end of a level after Left or Right, and the element a sibling move outlined', () => {
-    const on = { ...idle, on: true }
-    expect(pickAnnouncement(on, { ...on, note: 'lastSibling', noteSeq: 1 })).toBe('Last element at this level.')
-    expect(pickAnnouncement(on, { ...on, note: 'firstSibling', noteSeq: 1 })).toBe('First element at this level.')
-    expect(pickAnnouncement(on, { ...on, keyLabel: 'p#note 100 × 30', keySeq: 1 })).toBe('p#note 100 by 30.')
-  })
-
-  it('says Select mode on and off in the shared words (plan D15)', () => {
-    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe(ANNOUNCE_ON)
-    expect(pickAnnouncement(idle, { ...idle, on: true })).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
-    expect(pickAnnouncement({ ...idle, on: true }, idle)).toBe(ANNOUNCE_OFF)
-  })
-
-  it('says nothing for the first capture or a same-element refresh: no held refinement exists any more (plan D34)', () => {
-    expect(pickAnnouncement({ ...idle, on: true }, held)).toBeNull()
-    expect(pickAnnouncement(held, { ...held })).toBeNull()
-  })
-
-  it('plan D30: says a key outline with the size read out, again for each key press', () => {
-    const on = { ...idle, on: true }
-    expect(pickAnnouncement(on, { ...on, keyLabel: 'div.card 320 × 200', keySeq: 1 })).toBe('div.card 320 by 200.')
-    expect(pickAnnouncement({ ...on, keyLabel: 'a', keySeq: 1 }, { ...on, keyLabel: 'a', keySeq: 2 })).toBe('a.')
-    expect(pickAnnouncement({ ...on, keyLabel: 'a', keySeq: 1 }, { ...on, keyLabel: 'a', keySeq: 1 })).toBeNull()
-    expect(pickAnnouncement(on, { ...on, keyLabel: null, keySeq: 1 })).toBeNull()
-  })
-
-  it('plan D30: says the key-walk end notes whenever they show, but not other notes', () => {
-    const on = { ...idle, on: true }
-    expect(pickAnnouncement(on, { ...on, note: 'topOfPage', noteSeq: 1 })).toBe('Top of the page.')
-    expect(pickAnnouncement(held, { ...held, note: 'backAtStart', noteSeq: 1 })).toBe('Back at the element you started from.')
-    expect(pickAnnouncement(held, { ...held, note: 'pageMoved', noteSeq: 1 })).toBeNull()
-    expect(pickAnnouncement(held, { ...held, note: 'moveTheMouse', noteSeq: 1 })).toBeNull()
-  })
-
-  it('says the page change, element gone and load-a-page notes whenever they show, with one full stop each', () => {
-    // The page change drops the capture as its note shows: no held capture on either side.
-    expect(pickAnnouncement(held, { ...idle, on: true, note: 'pageChanged', noteSeq: 1 })).toBe('The page changed – select the element again.')
-    expect(pickAnnouncement(held, { ...held, note: 'elementGone', noteSeq: 1 })).toBe('That element is gone – select again.')
-    expect(pickAnnouncement(idle, { ...idle, note: 'loadAPage', noteSeq: 1 })).toBe('Load a page to use Select mode.')
-    // The same note shown again (a new noteSeq) is said again; an unchanged noteSeq is not.
-    const loadAPage = { ...idle, note: 'loadAPage' as const, noteSeq: 1 }
-    expect(pickAnnouncement(loadAPage, { ...loadAPage, noteSeq: 2 })).toBe('Load a page to use Select mode.')
-    expect(pickAnnouncement(loadAPage, loadAPage)).toBeNull()
-  })
-
-  it('M9: says "Capturing…" as each capture starts', () => {
-    const on = { ...idle, on: true }
-    expect(pickAnnouncement(on, { ...on, capturing: true })).toBe('Capturing…')
-    expect(pickAnnouncement({ ...on, capturing: true }, { ...on, capturing: true })).toBeNull()
-  })
-
-  it('M9: says "Page paused." when the held capture freezes, unless it was said in this Select session', () => {
-    expect(pickAnnouncement(held, { ...held, frozen: true })).toBe('Page paused.')
-    expect(pickAnnouncement(held, { ...held, frozen: true }, true)).toBeNull()
-    expect(pickAnnouncement({ ...held, frozen: true }, { ...held, frozen: true })).toBeNull()
-  })
-
-  it('plan D24: says the send, once per send, ahead of anything else in the same change', () => {
-    const sent = { ...held, sent: 'Sent Explain to Terminal', sentSeq: 1 }
-    expect(pickAnnouncement(held, { ...sent, note: 'elementGone', noteSeq: 1 })).toBe('Sent Explain to Terminal.')
-    expect(pickAnnouncement(sent, { ...sent })).toBeNull()
-    expect(pickAnnouncement(sent, { ...sent, sentSeq: 2 })).toBe('Sent Explain to Terminal.')
-  })
-
-  it('never speaks about the pointer hover label: it is not one of the facts', () => {
-    expect(Object.keys(idle)).not.toContain('label')
   })
 })
 

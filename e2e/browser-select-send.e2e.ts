@@ -25,7 +25,7 @@
  * for it (plan M34).
  */
 import { test, expect } from './fixtures/browserHarness'
-import { AgentTerminal, contextFiles, newCapture, PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
+import { AgentTerminal, contextFiles, PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
 import { mainHook } from './pages/browser-pick.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
@@ -90,8 +90,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     expect((await flow.state()).frozen, 'the page is still paused').toBe(true)
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Ask to Terminal.', { timeout: WAIT_MS })
-    const capture = await newCapture(testProject.path, before)
+    const capture = await agent.waitForSend(testProject.path, before)
     expect(capture.text).toContain('span#save-label')
     await expect.poll(() => agent.count('why is this here'), { timeout: WAIT_MS }).toBeGreaterThan(0)
     // Nothing visible after the send (plan D24); the last capture opens from the second row (M16, #530).
@@ -107,7 +106,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     const url = browserServers.sites.static.url('/elements.html')
     await flow.load(url)
     await flow.pickButton.click()
@@ -126,8 +126,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await expect(flow.dialogField).toHaveValue('after the reload')
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Ask to Terminal.', { timeout: WAIT_MS })
-    expect((await newCapture(testProject.path, before)).text).toContain('span#save-label')
+    expect((await agent.waitForSend(testProject.path, before)).text).toContain('span#save-label')
   })
 
   test('QG-9 F10, plan D32: click and bubble → Ask → the page moves to another address → Send answers "select the element again" and sends nothing', async ({
@@ -162,7 +161,6 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await expect(flow.dialog).toHaveCount(0, { timeout: WAIT_MS })
     await flow.waitForFrozen(false)
     expect((await flow.state()).capture).toBeNull()
-    await expect(flow.announcer).not.toHaveText(/^Sent /)
     expect(await contextFiles(testProject.path)).toEqual(before)
     expect(await agent.count('after the move')).toBe(0)
   })
@@ -174,7 +172,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await flow.pickButton.click()
     await flow.pickByClick('#save-label', 'span#save-label ')
@@ -188,8 +187,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
       expect(await contextFiles(testProject.path)).toEqual([])
       const before = await contextFiles(testProject.path)
       await flow.chooseAction('Explain')
-      await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
-      await newCapture(testProject.path, before)
+      await agent.waitForSend(testProject.path, before)
     } finally {
       await mainHook(appWithTestProject, 'pick', 'resetFaults')
     }
@@ -272,7 +270,8 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
   }) => {
     test.setTimeout(90_000)
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/busy-main-thread.html'))
     await flow.pickButton.click()
     await flow.waitForActive(true)
@@ -290,8 +289,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.chooseAction('Ask')
     await flow.dialogField.fill('while busy')
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Ask to Terminal.', { timeout: WAIT_MS })
-    expect((await newCapture(testProject.path, before)).text).toContain('button#busy-target')
+    expect((await agent.waitForSend(testProject.path, before)).text).toContain('button#busy-target')
     expect(await flow.eval<number>('window.__busy.blocked')).toBeGreaterThanOrEqual(1)
     const order = await mainHook<SentCommand[]>(appWithTestProject, 'pick', 'sendOrder', tabId)
     expect(order.some((c) => PAGE_FUNCTIONS.has(c.method)), 'the log saw the capture reads').toBe(true)

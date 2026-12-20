@@ -227,7 +227,6 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
           type="button"
           className="erf-site-prompt__close"
           aria-label="Dismiss"
-          aria-description={dismissDescription(row.kind)}
           title={dismissDescription(row.kind)}
           aria-disabled={guarded ? true : undefined}
           onClick={() => answer('dismiss')}

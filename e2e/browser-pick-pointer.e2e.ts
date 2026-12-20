@@ -18,7 +18,7 @@
  */
 import type { Locator } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
-import { AgentTerminal, captureFiles, contextFiles, newCapture, NoKeyTrap, PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
+import { AgentTerminal, captureFiles, contextFiles, NoKeyTrap, PickFlow, PICK_WAIT_MS as WAIT_MS } from './pages/browser-pick-flow.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import type { Box } from './pages/browser-pick.page'
 import { ECHO_AGENT } from './fixtures/browser/echoAgent'
@@ -100,8 +100,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await flow.dialogField.fill(text)
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
-    const capture = await newCapture(testProject.path, before)
+    const capture = await agent.waitForSend(testProject.path, before)
     expect(capture.text).toContain('span.save-label')
     // Nothing visible after the send (plan D24): no notice, no buttons; Select mode stays on.
     await flow.expectNoStatusText('Sent')
@@ -120,7 +119,8 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
 
   test('the same walk with Explain sends with no dialog', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.react18.url('/'))
     const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
 
@@ -131,8 +131,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await expect(flow.actions).toHaveAccessibleName(/^span\.save-label, /)
     const before = await contextFiles(testProject.path)
     await flow.chooseAction('Explain')
-    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
-    expect((await newCapture(testProject.path, before)).text).toContain('span.save-label')
+    expect((await agent.waitForSend(testProject.path, before)).text).toContain('span.save-label')
     await expect(flow.dialog).toHaveCount(0)
     await expect(flow.actions).toHaveCount(0)
     await trap.expectNoKeys()
@@ -145,7 +144,8 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.react18.url('/'))
     const trap = await NoKeyTrap.arm(appWithTestProject, windowWithTestProject, flow)
 
@@ -172,8 +172,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await expect(flow.actions).toHaveAccessibleName(/^span\.save-label, /)
     const before = await contextFiles(testProject.path)
     await flow.chooseAction('Explain')
-    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
-    expect((await newCapture(testProject.path, before)).text).toContain('span.save-label')
+    expect((await agent.waitForSend(testProject.path, before)).text).toContain('span.save-label')
     await trap.expectNoKeys()
   })
 
@@ -333,7 +332,6 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await expect(flow.dialog).toBeVisible()
     await expect(flow.dialogField).toHaveValue(typed)
     expect((await flow.state()).capture?.id, 'the same pick').toBe(capture!.id)
-    await expect(flow.announcer).not.toContainText('Sent ')
     await trap.expectNoKeys()
   })
 
@@ -468,8 +466,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     // Open last capture after the send (M16, #530 on the second row): given up, nothing opens.
     const before = await contextFiles(testProject.path)
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
-    const capture = await newCapture(testProject.path, before)
+    const capture = await agent.waitForSend(testProject.path, before)
     const openLast = flow.panel.rowButton('Open last capture')
     await expect(openLast).not.toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
     await expectTarget24(openLast, 'Open last capture')

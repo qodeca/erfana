@@ -184,12 +184,11 @@ describe('CommentWindow – v2 thread states', () => {
   })
 
   // ---- C-21 ----
-  it('C-21 an empty reply is blocked: aria-disabled, and it says what is missing', () => {
+  it('C-21 an empty reply is blocked: aria-disabled', () => {
     setup()
     const reply = screen.getByTestId('comment-reply')
     expect(reply).toHaveAttribute('aria-disabled', 'true')
     expect(reply).not.toHaveAttribute('aria-busy')
-    expect(reply).toHaveAccessibleDescription(WINDOW_COPY.writeReplyFirst)
   })
 
   it('C-21 a reply being written is busy, not blocked', async () => {
@@ -200,7 +199,6 @@ describe('CommentWindow – v2 thread states', () => {
     await user.click(screen.getByTestId('comment-reply'))
     const reply = screen.getByTestId('comment-reply')
     expect(reply).toHaveAttribute('aria-busy', 'true')
-    expect(reply).not.toHaveAccessibleDescription(WINDOW_COPY.writeReplyFirst)
     await act(async () => answer({ ok: true, threadKey: 't1' }))
   })
 })
@@ -341,10 +339,6 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     await user.click(screen.getByTestId('comment-step-next'))
     expect(props.onReveal).toHaveBeenCalledWith('t2')
     expect(screen.getByTestId('comment-stepper')).toHaveTextContent('2 of 3')
-    // The live region clears, then speaks on the next tick, so a repeat is spoken again.
-    await waitFor(() =>
-      expect(screen.getByTestId('comment-window-polite')).toHaveTextContent('Comment 2 of 3, on section, line 12.')
-    )
     await waitFor(() => expect(screen.getByTestId('comment-window-title')).toHaveFocus())
     await user.click(screen.getByTestId('comment-step-previous'))
     expect(props.onReveal).toHaveBeenLastCalledWith('t1')
@@ -370,9 +364,7 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     expect(screen.getByTestId('comment-stepper')).toHaveTextContent('1 of 2')
     await user.click(screen.getByTestId('comment-step-next'))
     expect(props.onReveal).toHaveBeenCalledWith('t3')
-    await waitFor(() =>
-      expect(screen.getByTestId('comment-window-polite')).toHaveTextContent('Comment 2 of 2, on section, line 13.')
-    )
+    expect(screen.getByTestId('comment-stepper')).toHaveTextContent('2 of 2')
     drawer.unmount()
   })
 
@@ -406,8 +398,6 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     fireEvent.keyDown(screen.getByTestId('comment-window-title'), { key: 'F9', code: 'F9', altKey: true })
     expect(props.onReveal).not.toHaveBeenCalled()
     expect(screen.getByTestId('comment-window-title')).toHaveFocus()
-    // K-26: a key with nothing to do says so.
-    await waitFor(() => expect(screen.getByTestId('comment-window-polite')).toHaveTextContent('No comments to go to.'))
   })
 
   it('C-13 Resolve and next resolves the shown comment in one write, then steps on', async () => {

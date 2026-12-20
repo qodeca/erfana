@@ -224,8 +224,8 @@ td[data-contrast], span[data-contrast] { font-family: var(--font-mono); font-siz
 
 /* One state per frame: a figure holding the component as it looks in that
    state, and a caption naming the state and how it is reached. Frames are
-   pictures – they hold no interactive roles, so a screen reader is not handed
-   thirty fake menus. */
+   pictures – they hold no interactive roles and take no focus, so the keyboard
+   never lands on thirty fake menus. */
 .ds-frames {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -288,20 +288,6 @@ td[data-contrast], span[data-contrast] { font-family: var(--font-mono); font-siz
 }
 .ds-retired > strong { flex-basis: 100%; color: var(--color-text-bright); font-family: var(--font-sans); font-weight: var(--font-medium); }
 .ds-retired s { color: var(--color-text-tertiary); }
-
-/* Visually hidden, still read. Shipping code has its own copy; this one is
-   for the cards. */
-.erf-visually-hidden {
-  position: absolute;
-  width: var(--border-width);
-  height: var(--border-width);
-  margin: calc(var(--border-width) * -1);
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* Under the h1: the status badge and the review date. */
 .ds-meta {

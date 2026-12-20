@@ -156,7 +156,7 @@
 /* A page dialog's message: plain text, never bold, never linked, clamped to
    six lines and scrollable, inside a box with a side rule, under a header that
    names the origin ("{host} says"). The box is a region named "Message from
-   {host}" so a screen reader also hears whose words they are. */
+   {host}". */
 .erf-site-prompt__quote {
   max-block-size: calc(var(--text-base) * var(--leading-normal) * 6 + var(--space-6));
   margin: var(--space-3) 0 0;

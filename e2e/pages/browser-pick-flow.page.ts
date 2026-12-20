@@ -151,10 +151,6 @@ export class PickFlow {
     return this.ui.still
   }
 
-  get announcer(): Locator {
-    return this.ui.announcer
-  }
-
   get actions(): Locator {
     return this.ui.actions
   }
@@ -861,6 +857,18 @@ export class AgentTerminal {
   /** How many times `needle` shows in the terminal. */
   async count(needle: string): Promise<number> {
     return (await this.text()).split(needle).length - 1
+  }
+
+  /**
+   * Wait until a send reached this terminal: the one context file `projectRoot` did not have in `before` was
+   * written, and the prompt the echo agent shows names it (every browser prompt names its context file).
+   */
+  async waitForSend(projectRoot: string, before: readonly string[]): Promise<{ name: string; text: string; screenshot: string }> {
+    const capture = await newCapture(projectRoot, before)
+    await expect
+      .poll(() => this.count(capture.name), { timeout: PICK_WAIT_MS, message: `the prompt naming ${capture.name} reached the terminal` })
+      .toBeGreaterThan(0)
+    return capture
   }
 }
 

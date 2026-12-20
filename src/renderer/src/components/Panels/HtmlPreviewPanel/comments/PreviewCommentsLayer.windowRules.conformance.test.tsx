@@ -28,7 +28,6 @@ const HTML_HOST: WindowRulesHost = {
     <PreviewCommentsLayer
       {...props}
       menu={null}
-      polite=""
       onMenuClose={() => {}}
       onAddComment={() => {}}
       onCloseWindow={props.onClose}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * What the panel says when a write answered "still saving" settles
+ * What the panel does when a write answered "still saving" settles
  * (docs/designs/comments/html-preview-comments.md §19 "Save pending settles"; review
  * finding H1).
  */
@@ -27,9 +27,8 @@ const RESOLVE: CommentSaveRequest = { panelId: PANEL, op: 'setStatus', status: '
 
 describe('useCommentSettleNotices', () => {
   let fake: FakeCommentsBridge
-  const announce = vi.fn()
-  const alert = vi.fn()
   const closeWindow = vi.fn()
+  const onSettled = vi.fn()
   beforeEach(() => {
     fake = installCommentsBridge()
     vi.clearAllMocks()
@@ -41,8 +40,7 @@ describe('useCommentSettleNotices', () => {
 
   function mount(request: CommentWindowRequest | null) {
     return renderHook(
-      ({ current }) =>
-        useCommentSettleNotices({ panelId: PANEL, request: current, pageName: 'index.html', announce, alert, closeWindow }),
+      ({ current }) => useCommentSettleNotices({ panelId: PANEL, request: current, closeWindow, onSettled }),
       { initialProps: { current: request } }
     )
   }
@@ -52,54 +50,37 @@ describe('useCommentSettleNotices', () => {
     trackCommentWrite(save, { file: 'child.html', ...(draftKey === undefined ? {} : { draftKey }) }).answered(PENDING)
   }
 
-  it('a landed comment is announced like an in-time save, and the window that sent it closes', () => {
+  it('a landed comment closes the window that sent it', () => {
     const request = newRequest()
     mount(request)
     sendPending(ADD, draftKeyOf(request))
     act(() => fake.emitSettled({ panelId: PANEL, op: 'add', draftToken: DRAFT_TOKEN, ok: true }))
-    expect(announce).toHaveBeenCalledExactlyOnceWith('Comment saved to child.html.')
     expect(closeWindow).toHaveBeenCalledTimes(1)
-    expect(alert).not.toHaveBeenCalled()
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith(true)
   })
 
-  it('a landed write leaves another window open, and still announces', () => {
+  it('a landed write leaves another window open', () => {
     mount(threadsRequest({ threadKeys: ['t7'] }))
     sendPending(RESOLVE)
     act(() => fake.emitSettled({ panelId: PANEL, op: 'setStatus', threadKey: 't1', ok: true }))
-    expect(announce).toHaveBeenCalledExactlyOnceWith('Comment resolved.')
     expect(closeWindow).not.toHaveBeenCalled()
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith(true)
   })
 
-  it('a refusal with no window showing it is said from the panel – the text waits in the drafts', () => {
-    mount(null)
+  it('a refusal closes nothing – the text waits in the drafts', () => {
+    mount(newRequest())
     sendPending(ADD, draftKeyOf(newRequest()))
     act(() =>
       fake.emitSettled({ panelId: PANEL, op: 'add', draftToken: DRAFT_TOKEN, ok: false, code: ErrorCode.COMMENT_WRITE_FAILED })
     )
-    expect(alert).toHaveBeenCalledExactlyOnceWith("Couldn't save the comment. Your text is still here – try again.")
-    expect(announce).not.toHaveBeenCalled()
     expect(closeWindow).not.toHaveBeenCalled()
-  })
-
-  it('a refusal the open window shows is left to that window to word', () => {
-    const request = newRequest()
-    const panel = mount(request)
-    sendPending(ADD, draftKeyOf(request))
-    act(() =>
-      fake.emitSettled({ panelId: PANEL, op: 'add', draftToken: DRAFT_TOKEN, ok: false, code: ErrorCode.COMMENT_WRITE_FAILED })
-    )
-    panel.rerender({ current: threadsRequest() })
-    sendPending(RESOLVE)
-    act(() =>
-      fake.emitSettled({ panelId: PANEL, op: 'setStatus', threadKey: 't1', ok: false, code: ErrorCode.COMMENT_BLOCK_CHANGED })
-    )
-    expect(alert).not.toHaveBeenCalled()
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith(false)
   })
 
   it('another panel\'s write is not this panel\'s news', () => {
     mount(null)
     sendPending({ ...ADD, panelId: 'preview-other' })
     act(() => fake.emitSettled({ panelId: 'preview-other', op: 'add', draftToken: DRAFT_TOKEN, ok: true }))
-    expect(announce).not.toHaveBeenCalled()
+    expect(onSettled).not.toHaveBeenCalled()
   })
 })

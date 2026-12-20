@@ -33,7 +33,6 @@ function makeProps(
     onExportPng: vi.fn(),
     onExportPdf: vi.fn(),
     onCopyImage: vi.fn(),
-    onBusyClick: vi.fn(),
     ...overrides
   }
 }
@@ -93,27 +92,13 @@ describe('ImageViewerExportControls', () => {
       expect(props.onCopyImage).not.toHaveBeenCalled()
     })
 
-    it('reports a swallowed click instead of dropping it silently', () => {
-      const props = makeProps({ isExportingPng: true })
-      render(<ImageViewerExportControls {...props} />)
-
-      fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PDF))
-
-      // Nothing about these buttons changes while another export runs - same
-      // glyph, same colour, no dimming - so a refused click that also announces
-      // nothing is indistinguishable from a click the app lost.
-      expect(props.onBusyClick).toHaveBeenCalledTimes(1)
-      expect(props.onExportPdf).not.toHaveBeenCalled()
-    })
-
-    it('leaves the busy path alone when nothing is running', () => {
+    it('runs the action when nothing is running', () => {
       const props = makeProps()
       render(<ImageViewerExportControls {...props} />)
 
       fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_COPY))
 
       expect(props.onCopyImage).toHaveBeenCalledTimes(1)
-      expect(props.onBusyClick).not.toHaveBeenCalled()
     })
   })
 

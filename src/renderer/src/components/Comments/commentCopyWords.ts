@@ -25,7 +25,6 @@ import { ErrorCode } from '../../../../shared/errors'
 import type { CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
 import {
-  ANNOUNCE,
   COPY,
   DRAWER_COPY,
   TOOL_COPY,
@@ -83,9 +82,7 @@ export interface CommentWords {
   /** A right-click in comment mode on no target: the menu's name and its disabled item's reason (M-08 in both previews). */
   readonly noTarget: { readonly label: string }
   readonly pinsOff: string
-  readonly modeOn: string
-  readonly modeOff: string
-  /** C-19.1: the toggle's tooltip and the polite sentence while the mode cannot turn on; P-F21: the empty drawer's button. */
+  /** C-19.1: the toggle's tooltip while the mode cannot turn on; P-F21: the empty drawer's button. */
   readonly modeUnavailable: (reason: string) => string
   readonly turnOnMode: string
   /** Why no new comment can be written, one sentence per reason wherever it shows (C-19): main's reason, or `'read-only'`. */
@@ -218,8 +215,6 @@ export const HTML_WORDS: CommentWords = {
   modeTooltip: SELECT.modeTooltip,
   noTarget: { label: COPY.menuLabel },
   pinsOff: TOOL_COPY.pinsOff,
-  modeOn: SELECT.modeOn,
-  modeOff: SELECT.modeOff,
   modeUnavailable: SELECT.modeUnavailable,
   turnOnMode: SELECT.turnOnMode,
   reasonText: (reason, file) => reasonSentence(reason, file, HTML_REASON_WORDS),
@@ -239,9 +234,6 @@ export const MARKDOWN_COPY = {
   deleteBlock: COPY.deleteBlock,
   deleteBlockAction: COPY.deleteBlockAction,
   pinsOff: TOOL_COPY.pinsOff,
-  modeOn: SELECT.modeOn,
-  pickerTop: ANNOUNCE.pickerTop,
-  pickerNoChild: ANNOUNCE.pickerNoChild,
   frontmatter: "You can't comment on the settings at the top of this file.",
   generated: GENERATED_REGION_TEXT,
   /** The shared sentence (C-19.4: errors never say "reopen"). */
@@ -283,8 +275,6 @@ export const MARKDOWN_WORDS: CommentWords = {
   modeTooltip: MARKDOWN_COPY.modeTooltip,
   noTarget: { label: 'Preview' },
   pinsOff: MARKDOWN_COPY.pinsOff,
-  modeOn: MARKDOWN_COPY.modeOn,
-  modeOff: SELECT.modeOff,
   modeUnavailable: SELECT.modeUnavailable,
   turnOnMode: SELECT.turnOnMode,
   reasonText: (reason, file) => reasonSentence(reason, file, MARKDOWN_REASON_WORDS),
@@ -350,14 +340,12 @@ export const MD_SURFACE_COPY = {
   pausedConflictReason: (file: string): string => `${file} changed outside Erfana. Go to the editor and choose which version to keep.`,
   saveFile: (file: string): string => `Save ${file}`,
   goToEditor: 'Go to editor',
-  /** C-19.1: the toggle's tooltip and the polite sentence while no new comment can be written (#507: Select mode's words). */
+  /** C-19.1: the toggle's tooltip while no new comment can be written (#507: Select mode's words). */
   modeUnavailable: SELECT.modeUnavailable,
   /** A-03, #507 D20: the Select-mode tab, which follows focus (`null`: no label, a dialog is open). */
   modeTab: selectModeTab,
   /** #530: the tab's forms, longest first, for the measured fit. */
   modeTabForms: selectModeTabForms,
-  /** C-10 / C-03: the picker's announcement. */
-  showing: (noun: string, line: number): string => `Showing ${noun}, line ${line}.`,
   /** C-08.1: the preview scroller's name. */
   previewName: (file: string): string => `Preview of ${file}`,
   /** D-07: a comment icon's name. */
@@ -436,8 +424,6 @@ export const COMMENT_LIST_COPY = {
     ]
       .filter(part => part !== '')
       .join(', '),
-  /** A row's description, after its name (C-10): what it is on. */
-  rowOn: (label: string): string => `on ${label}`,
   /** OD-06: the drawer note. */
   removed: (count: number, file: string): string =>
     `${plural(count, 'open comment', 'open comments')} ${count === 1 ? 'was' : 'were'} removed from ${file} outside Erfana.`,
@@ -446,33 +432,9 @@ export const COMMENT_LIST_COPY = {
   removedDismiss: 'Dismiss',
   removedList: 'Comments removed outside Erfana',
   copyText: 'Copy text',
-  textCopied: 'Text copied.',
-  copyTextFailed: "Couldn't copy the text.",
   /** C-06 / D-32 / P-F10: the HTML drawer's help note; Markdown blocks have no attributes or styles of their own. */
   changeLimit: "Erfana notices when a section's text changes, or when it is restyled or moved. It doesn't notice a change made only in a style sheet."
 } as const
-
-/**
- * What the Markdown picker says (comments-v2 C-10, C-16; Markdown words, C-03):
- * the target's kind, line, opening words and open comments – main's facts and
- * the rendered text, never a class or an id.
- */
-export const MD_SPOKEN_COPY = {
-  /** "Paragraph, line 42: “We ship the beta…”. 2 comments." */
-  target: (noun: string, line: number, excerpt: string, comments: number): string =>
-    `${capitalise(noun)}, line ${line}${excerpt === '' ? '' : `: “${excerpt}”`}.${comments > 0 ? ` ${plural(comments, 'comment', 'comments')}.` : ''}`,
-  /** Added to the first steps after the HTML Preview's Select mode turns on (D17: Enter opens the menu). */
-  hint: SELECT.stepHint,
-  /** A picker key in a preview with no target at all. */
-  noTargets: 'Nothing here to comment on.',
-  /** C-16: turning the mode on with words selected only turns the mode on. */
-  modeOnSelected: SELECT.onSelected,
-  /** C-10: the keyboard entry, in one sentence (the HTML Preview's Select mode). */
-  modeOnAt: SELECT.onAt
-} as const
-
-/** Characters of a target's text the picker speaks (C-10 "first 60 characters"). */
-export const SPOKEN_EXCERPT_MAX_CHARS = 60
 
 /** The Changed state on the overlay's icons (comments-v2 C-06; the notch is the shape, these words the name). */
 export const CHANGE_MARK_COPY = {

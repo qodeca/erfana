@@ -187,17 +187,3 @@ export function signInRejectedText(rejected: 'typed' | 'saved' | null | undefine
   if (rejected === 'saved') return "The saved username and password weren't accepted. Enter them again."
   return null
 }
-
-/**
- * The polite announcement when a row arrives (deck *Announce – prompt arrives*).
- * A sign-in box that comes back refused says so here: its rejection line is a
- * field error, not a live region (Form card, decided).
- *
- * @param row - The new row
- * @returns The sentence
- */
-export function arrivalAnnouncement(row: Pick<StripRow, 'kind' | 'text' | 'requester' | 'signIn'>): string {
-  const request = rowSentence(row).replace(/[.?]$/, '')
-  const rejected = row.kind === 'signIn' ? signInRejectedText(row.signIn?.rejected) : null
-  return `${request}. ${rejected === null ? '' : `${rejected} `}Press F6 to answer in the prompt above the page.`
-}

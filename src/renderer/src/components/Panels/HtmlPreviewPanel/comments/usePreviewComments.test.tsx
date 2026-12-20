@@ -34,10 +34,9 @@ import {
   type FakeCommentsBridge
 } from './__test-helpers__/commentTestKit'
 import { carriedDrafts } from '../../../Comments/commentCarriedDrafts'
-import { ANNOUNCE, COPY, DRAWER_COPY } from '../../../Comments/commentCopy'
+import { DRAWER_COPY } from '../../../Comments/commentCopy'
 import { selectModeLabel } from '../../../../../../shared/selectMode/selectModeCopy'
 import { REVEAL_SETTLE_MS } from './useRevealNote'
-import { COMMENT_LIST_COPY, HTML_WORDS, SELECTION_COPY } from '../../../Comments/commentCopyWords'
 import { drawerRows } from '../../../Comments/commentRows'
 import { usePreviewComments, type PreviewComments } from './usePreviewComments'
 import { resetCommentPendingWrites } from '../../../Comments/commentPendingWrites'
@@ -315,7 +314,7 @@ describe('usePreviewComments', () => {
     await waitFor(() => expect(fake.bridge.list).toHaveBeenCalledWith(PANEL))
   })
 
-  it('applies counts, anchors and main’s mode changes, announcing the mode', async () => {
+  it('applies counts, anchors and main’s mode changes', async () => {
     // Not ready yet: the list is read once the page has loaded (M-07), so it is still unread here.
     render(<Harness onValue={onValue} ready={false} />)
     act(() => fake.emitChanged({ panelId: PANEL, counts: { open: 2, resolved: 0, attention: 1 } }))
@@ -324,23 +323,8 @@ describe('usePreviewComments', () => {
     expect(latest.toolbar.counts).toEqual({ open: 2, resolved: 0, attention: 1 })
     expect(latest.layer.notVisible).toEqual(['t2'])
     expect(latest.toolbar.mode).toBe(true)
-    await waitFor(() => expect(latest.layer.polite).toBe(HTML_WORDS.modeOn))
     // A list that was never read is not re-read on a change event.
     expect(fake.bridge.list).not.toHaveBeenCalled()
-  })
-
-  it('E-022 says where the page’s keyboard picker is, without touching the mode', async () => {
-    render(<Harness onValue={onValue} />)
-    act(() => fake.emitMode({ panelId: PANEL, on: true, reason: 'escape' }))
-    await waitFor(() => expect(latest.layer.polite).toBe(HTML_WORDS.modeOn))
-    act(() => fake.emitMode({ panelId: PANEL, on: false, reason: 'picker', say: 'showing', element: { tag: 'p', line: 12 } }))
-    await waitFor(() => expect(latest.layer.polite).toBe('Showing a section, line 12.'))
-    // A picker event is not a mode change, whatever its `on` says.
-    expect(latest.toolbar.mode).toBe(true)
-    act(() => fake.emitMode({ panelId: PANEL, on: true, reason: 'picker', say: 'top' }))
-    await waitFor(() => expect(latest.layer.polite).toBe('Top level – no parent to select.'))
-    act(() => fake.emitMode({ panelId: PANEL, on: true, reason: 'picker', say: 'no-child' }))
-    await waitFor(() => expect(latest.layer.polite).toBe('Nothing inside to select.'))
   })
 
   it('024-AC-004 C-16 (HTML) an open draft on words opens the window on them; a whole-element choice from the menu, on none', () => {
@@ -367,7 +351,6 @@ describe('usePreviewComments', () => {
     act(() => fake.emitDraft(menu))
     act(() => latest.layer.onAddComment(menu))
     expect(latest.layer.request).not.toHaveProperty('wordsMissing')
-    expect(latest.layer.polite).not.toBe(SELECTION_COPY.wordsNotInFile('section'))
   })
 
   it('024-AC-004 a save sends the words the window chose as sel', async () => {
@@ -381,7 +364,7 @@ describe('usePreviewComments', () => {
   })
 
   describe('R-010 / R-023 mode', () => {
-    it('toggles through main and announces it; a keyboard toggle hands focus to the page', async () => {
+    it('toggles through main; a keyboard toggle hands focus to the page', async () => {
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleMode(true))
       expect(latest.toolbar.mode).toBe(true)
@@ -392,8 +375,7 @@ describe('usePreviewComments', () => {
           showIcons: true
         })
       )
-      await waitFor(() => expect(latest.layer.polite).toBe(HTML_WORDS.modeOn))
-      expect(focusPage).toHaveBeenCalledWith(PANEL)
+      await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
     })
 
     it('rolls back when main refuses', async () => {
@@ -403,8 +385,7 @@ describe('usePreviewComments', () => {
       } as never)
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleMode(false))
-      await waitFor(() => expect(latest.layer.polite).toBe(HTML_WORDS.modeOff))
-      expect(HTML_WORDS.modeOff).toBe('Select mode off.')
+      await waitFor(() => expect(fake.bridge.setMode).toHaveBeenCalled())
       expect(latest.toolbar.mode).toBe(false)
     })
 
@@ -577,13 +558,12 @@ describe('usePreviewComments', () => {
       expect(latest.stillLabel).toBeNull()
     })
 
-    it('F9 a prompt that ended hands native focus back to the page; its send says so in the polite region', async () => {
+    it('F9 a prompt that ended hands native focus back to the page', async () => {
       render(<Harness onValue={onValue} />)
       focusPage.mockClear()
       act(() => latest.layer.onReturnToPage?.())
       await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
-      act(() => latest.layer.onPromptSent?.('Sent Explain to zsh'))
-      await waitFor(() => expect(latest.layer.polite).toBe('Sent Explain to zsh'))
+      expect(latest.layer.prompts).toBe(true)
     })
 
     it('M33 Open thread opens the threads named by the menu, as a pin opens them', () => {
@@ -599,14 +579,13 @@ describe('usePreviewComments', () => {
     const CONFLICTED = fileView({ writable: false, readOnlyReason: 'conflict-markers' })
     const MODE_BLOCKED = 'Select mode is unavailable: index.html has two versions mixed together. Fix this first, or ask a developer to help.'
 
-    it('M-07 the page\'s file is read-only: the toggle is unavailable with its reason, and asking for the mode only says why', async () => {
+    it('M-07 the page\'s file is read-only: the toggle is unavailable with its reason, and asking for the mode does nothing', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [CONFLICTED] })
       render(<Harness onValue={onValue} />)
       // Read once the page is ready – the drawer was never opened.
       await waitFor(() => expect(latest.toolbar.modeUnavailableText).toBe(MODE_BLOCKED))
       expect(latest.drawer).toBeNull()
       act(() => latest.toolbar.onToggleMode(true))
-      await waitFor(() => expect(latest.layer.polite).toBe(MODE_BLOCKED))
       expect(fake.bridge.setMode).not.toHaveBeenCalled()
       expect(latest.toolbar.mode).toBe(false)
     })
@@ -616,11 +595,11 @@ describe('usePreviewComments', () => {
       const { getByTestId } = render(<Harness onValue={onValue} />)
       await waitFor(() => expect(latest.toolbar.modeUnavailableText).toBe(MODE_BLOCKED))
       fireEvent.keyDown(getByTestId('root'), { key: 'm', ctrlKey: true, altKey: true })
-      await waitFor(() => expect(latest.layer.polite).toBe(MODE_BLOCKED))
       expect(fake.bridge.setMode).not.toHaveBeenCalled()
+      expect(latest.toolbar.mode).toBe(false)
     })
 
-    it('M-07 a mode that was on turns off when the file becomes read-only, saying the same sentence', async () => {
+    it('M-07 a mode that was on turns off when the file becomes read-only, with the reason on the toggle', async () => {
       render(<Harness onValue={onValue} />)
       await waitFor(() => expect(fake.bridge.list).toHaveBeenCalledTimes(1))
       act(() => fake.emitMode({ panelId: PANEL, on: true, reason: 'shortcut' }))
@@ -630,7 +609,7 @@ describe('usePreviewComments', () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [CONFLICTED] })
       act(() => fake.emitChanged({ panelId: PANEL, counts: { open: 0, resolved: 0, attention: 0 } }))
       await waitFor(() => expect(fake.bridge.setMode).toHaveBeenCalledWith(expect.objectContaining({ panelId: PANEL, on: false })))
-      await waitFor(() => expect(latest.layer.polite).toBe(MODE_BLOCKED))
+      expect(latest.toolbar.modeUnavailableText).toBe(MODE_BLOCKED)
       expect(latest.toolbar.mode).toBe(false)
     })
 
@@ -694,7 +673,6 @@ describe('usePreviewComments', () => {
       await waitFor(() => expect(latest.layer.request).toMatchObject({ kind: 'threads', threadKeys: ['t1'], opener: 'page' }))
       expect(fake.bridge.list).toHaveBeenCalled()
       expect(fake.bridge.reveal).toHaveBeenCalledWith(PANEL, 't1')
-      await waitFor(() => expect(latest.layer.polite).toBe('Comment 1 of 2, on section, line 11.'))
       act(() => latest.layer.onCloseWindow())
       act(() => forwardedKey?.({ panelId: PANEL, key: 'comment-previous', accel: false }))
       await waitFor(() => expect(latest.layer.request).toMatchObject({ kind: 'threads', threadKeys: ['t3'] }))
@@ -751,7 +729,6 @@ describe('usePreviewComments', () => {
       expect(latest.drawer?.removed?.[0]).toMatchObject({ threadKey: one.threadKey })
       act(() => latest.drawer?.onCopyText?.('text'))
       expect(mocks.writeText).toHaveBeenCalledWith('text')
-      await waitFor(() => expect(latest.layer.polite).toBe(COMMENT_LIST_COPY.textCopied))
       act(() => latest.drawer?.onDismissRemoved?.())
       expect(latest.drawer?.removed).toEqual([])
     })
@@ -883,7 +860,7 @@ describe('usePreviewComments', () => {
       expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
     })
 
-    it('Show in preview reveals the thread and says when it is not on screen', async () => {
+    it('Show in preview reveals the thread', async () => {
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleDrawer())
       const [row] = drawerRows(
@@ -892,10 +869,9 @@ describe('usePreviewComments', () => {
       ).open
       act(() => latest.drawer?.onReveal(row))
       expect(fake.bridge.reveal).toHaveBeenCalledWith(PANEL, 't1')
-      await waitFor(() => expect(latest.layer.polite).toBe(DRAWER_COPY.notOnScreen))
     })
 
-    it('I-6 a target that stays hidden gets the drawer\'s visible note, and a hidden sentence is said only then', async () => {
+    it('I-6 a target that stays hidden gets the drawer\'s visible note', async () => {
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleDrawer())
       act(() => usePreviewCommentStore.getState().patch(PANEL, { notVisible: ['t1'] }))
@@ -903,7 +879,6 @@ describe('usePreviewComments', () => {
       act(() => latest.drawer?.onReveal(row))
       expect(latest.drawer?.revealNote ?? null).toBeNull()
       await waitFor(() => expect(latest.drawer?.revealNote).toBe(DRAWER_COPY.notOnScreen))
-      await waitFor(() => expect(latest.layer.polite).toBe(DRAWER_COPY.notOnScreen))
     })
 
     it('I-6 a target its closed section hid: the page reports it visible, and no note comes', async () => {
@@ -915,7 +890,6 @@ describe('usePreviewComments', () => {
       act(() => usePreviewCommentStore.getState().patch(PANEL, { notVisible: [] }))
       await act(() => new Promise(done => setTimeout(done, REVEAL_SETTLE_MS + 50)))
       expect(latest.drawer?.revealNote ?? null).toBeNull()
-      expect(latest.layer.polite).not.toBe(DRAWER_COPY.notOnScreen)
     })
 
     it('Show in preview closes a full-width drawer first', () => {
@@ -981,9 +955,8 @@ describe('usePreviewComments', () => {
       act(() => latest.drawer?.onOpen(row))
       expect(fake.bridge.reveal).toHaveBeenCalledWith(PANEL, 't1')
       expect(latest.layer.request).toMatchObject({ kind: 'threads', threadKeys: ['t1'], opener: 'drawer' })
-      // Unlike Show in preview, the window takes over: the drawer stays, and nothing is announced.
+      // Unlike Show in preview, the window takes over: the drawer stays.
       expect(latest.drawer).not.toBeNull()
-      expect(latest.layer.polite).toBe('')
     })
 
     it('the drawer icons checkbox goes through main', async () => {
@@ -1011,16 +984,15 @@ describe('usePreviewComments', () => {
         )
       )
       expect(latest.layer.request).toBeNull()
-      await waitFor(() => expect(latest.layer.polite).toBe('Comment saved to index.html.'))
       await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
     })
 
     it.each([
-      [{ op: 'setStatus', status: 'resolved' }, ANNOUNCE.resolved],
-      [{ op: 'setStatus', status: 'open' }, ANNOUNCE.reopened],
-      [{ op: 'deleteThread' }, ANNOUNCE.deleted('index.html')],
-      [{ op: 'reply', text: 'x' }, 'Comment saved to index.html.']
-    ])('announces %o', async (op, text) => {
+      [{ op: 'setStatus', status: 'resolved' }],
+      [{ op: 'setStatus', status: 'open' }],
+      [{ op: 'deleteThread' }],
+      [{ op: 'reply', text: 'x' }]
+    ])('re-reads the list after %o', async (op) => {
       render(<Harness onValue={onValue} />)
       act(() =>
         latest.layer.onWritten(
@@ -1034,8 +1006,7 @@ describe('usePreviewComments', () => {
           ''
         )
       )
-      await waitFor(() => expect(latest.layer.polite).toBe(text))
-      expect(fake.bridge.list).toHaveBeenCalled()
+      await waitFor(() => expect(fake.bridge.list).toHaveBeenCalled())
     })
 
     it('closing the menu without choosing returns focus to the page', async () => {
@@ -1202,13 +1173,10 @@ describe('usePreviewComments', () => {
     await waitFor(() => expect(latest.toolbar.mode).toBe(true))
   })
 
-  it('copies raw text and reports a failed copy in the one polite region (#530)', async () => {
+  it('copies raw text through the clipboard service (#530)', () => {
     render(<Harness onValue={onValue} />)
     act(() => latest.layer.onCopyRaw('raw'))
-    await waitFor(() => expect(latest.layer.polite).toBe(COPY.rawCopied))
-    mocks.writeText.mockResolvedValueOnce(false)
-    act(() => latest.layer.onCopyRaw('raw'))
-    await waitFor(() => expect(latest.layer.polite).toBe("Couldn't copy the comment text."))
+    expect(mocks.writeText).toHaveBeenCalledWith('raw')
   })
 
   it('saves through the gateway and measures the page area', async () => {

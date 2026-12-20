@@ -102,7 +102,7 @@ export function BrowserCommentDialog({ pick, capture, item, zoomPercent }: Brows
       onClose={() => pick.close('cancel')}
       onSaveIdentity={saveIdentity}
       onSave={(save, sel) => pick.saveComment(save.op === 'add' ? save.text : '', sel)}
-      onWritten={(_save, file) => pick.commentSaved(file)}
+      onWritten={() => pick.commentSaved()}
       onRefresh={() => undefined}
       onPickAgain={() => pick.close('cancel')}
       onOpenInSource={pick.openCommentSource}

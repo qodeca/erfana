@@ -39,10 +39,7 @@
  *   mode is OFF (in the mode the preload sends `menu`), a pointer pick has the
  *   real cursor at the reported point as well, and the element checks above
  *   hold: it only ever opens a menu;
- * - for a pin pick: the key is one of the frame's pins;
- * - for a keyboard-picker step that reached an element: comment mode is on,
- *   and the token passes the element pick's frame and file checks, so the
- *   tag and line the window says are main's own (security review S-L-A).
+ * - for a pin pick: the key is one of the frame's pins.
  */
 import { createDropReporter, type DropReporter } from '../../../../shared/dropReporter'
 import {
@@ -58,7 +55,6 @@ import { samePathKey } from '../../comments/commentUnsavedSources'
 import type { CommentFrameLike, CommentFrames, FrameRecord } from './commentFrames'
 import { parseMarkKey } from '../../../../shared/comments/overlayCore/selectionRules'
 import { realContextClick, type ContextGateGeometry, type ContextKeyGate } from './commentContextGate'
-import type { PickerStepEvent } from './commentPickerSpeaker'
 import type { ElementTokenEntry, ElementTokenTable } from './ElementTokenTable'
 
 /**
@@ -70,8 +66,6 @@ import type { ElementTokenEntry, ElementTokenTable } from './ElementTokenTable'
 export const MAIN_PICKS_PER_SECOND = 10
 /** `exit` and `parent` picks per second, each kind on its own budget. */
 export const MAIN_CONTROL_PICKS_PER_SECOND = 3
-/** Keyboard-picker `step`s per second: what the window's live region says (the preload sends at most ten). */
-export const MAIN_STEPS_PER_SECOND = 12
 /**
  * Hellos one frame may send per second (the preload repeats at most once a
  * second). A new document's first hello is not counted here – the frame id
@@ -115,8 +109,6 @@ export interface PageSignalSinks {
   exit(): void
   /** Alt+↑ out of a frame's `<body>`. */
   parent(frame: CommentFrameLike): void
-  /** The keyboard picker moved, in comment mode: the window's live region says it. */
-  step(step: PickerStepEvent): void
   icon(frame: CommentFrameLike, record: FrameRecord, pinKey: string, pick: CommentPick, word?: number): void
   /**
    * `entry` absent: the element has no tokened ancestor – its menu says it cannot hold a comment (M-08).
@@ -175,7 +167,6 @@ export function createCommentPickHandler(deps: PickHandlerDeps): CommentPickHand
   const drops = dropLog(deps.now)
   const picks = new SlidingBudget(MAIN_PICKS_PER_SECOND)
   const control = { exit: new SlidingBudget(MAIN_CONTROL_PICKS_PER_SECOND), parent: new SlidingBudget(MAIN_CONTROL_PICKS_PER_SECOND) }
-  const steps = new SlidingBudget(MAIN_STEPS_PER_SECOND)
   const perFrame = new Map<string, SlidingBudget>()
   const perView = { hello: new SlidingBudget(HELLOS_PER_VIEW_PER_SECOND), anchors: new SlidingBudget(ANCHORS_PER_VIEW_PER_SECOND) }
   /** Per frame, the document whose first hello skipped the frame's budget: one per document, never more. */
@@ -240,22 +231,6 @@ export function createCommentPickHandler(deps: PickHandlerDeps): CommentPickHand
     deps.sinks.element(frame, record, entry, pick, wordsRequired)
   }
 
-  /** A picker step: an element is said only as main recorded it for the frame's own load (S-L-A). */
-  function stepPick(frame: CommentFrameLike, pick: CommentPick): void {
-    if (pick.say !== 'showing') {
-      deps.sinks.step({ say: pick.say as 'top' | 'no-child' | 'last' | 'first' })
-      return
-    }
-    const record = deps.frames.get(frame.frameTreeNodeId)
-    if (record === undefined || !deps.frames.isCommentable(record)) return drop('not-commentable')
-    // The schema puts a token on every `showing` step.
-    const entry = entryOf(record, pick.token as string)
-    if (typeof entry === 'string') return drop(entry)
-    // C-10: the open comments on the element itself, from main's own pins.
-    const comments = pick.added ? 0 : [...record.pins.values()].reduce((sum, pin) => sum + (pin.token === pick.token && pin.runtime === undefined ? pin.threadIds.length : 0), 0)
-    deps.sinks.step({ say: 'showing', entry, ...(pick.added ? { added: true as const } : {}), ...(comments > 0 ? { comments } : {}) })
-  }
-
   /** L-1: spend the real input behind `pick`, or drop it – a page renderer cannot open anything at will. */
   function spentInput(pick: CommentPick): boolean {
     const gate = pick.via === 'keyboard' ? deps.menuKey : deps.pagePress
@@ -265,12 +240,6 @@ export function createCommentPickHandler(deps: PickHandlerDeps): CommentPickHand
   }
 
   function route(frame: CommentFrameLike, pick: CommentPick): void {
-    if (pick.kind === 'step') {
-      if (!steps.take(deps.now())) return drop('rate-limited')
-      if (!deps.mode()) return drop('mode-off')
-      stepPick(frame, pick)
-      return
-    }
     if (pick.kind === 'exit' || pick.kind === 'parent') {
       if (!control[pick.kind].take(deps.now())) return drop('rate-limited')
       if (pick.kind === 'exit') {

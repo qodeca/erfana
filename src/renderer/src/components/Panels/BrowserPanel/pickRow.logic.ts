@@ -5,30 +5,18 @@
  * 025-FR-061, 025-FR-065; design deck *Guard, pre-warn and failure messages*;
  * #508, #530 "The violet label"). Pure: where keyboard focus is for the violet
  * label (the words are `selectLabelShortenings`', plan D20), the label's forms
- * for the tab now ({@link browserLabelForms}), each note's words and short form
- * and for how long it shows, and what the tab's polite region says. The target
+ * for the tab now ({@link browserLabelForms}), and each note's words and short form
+ * and for how long it shows. The target
  * terminal's words live in `services/prompts/sendWords.ts`.
  */
 import { PAGE_CHANGED_NOTICE, STATUS_NOTES } from '../../../../../shared/browser/routingState'
 import type { StatusNote } from '../../../stores/useBrowserPickStore'
 import {
-  ANNOUNCE_OFF,
-  ANNOUNCE_ON,
   selectLabelShortenings,
   type BrowserSelectPlace,
   type SelectNote,
   type SelectTargetParts
 } from '../../../../../shared/selectMode/selectModeCopy'
-
-/**
- * What the tab's polite region says while site requests are held behind the
- * open Select menu or dialog (025-FR-054, S-28, #530 plan T10): "1 site
- * request waiting", "2 site requests waiting"; null when none waits.
- */
-export function heldRequestsText(count: number): string | null {
-  if (!Number.isFinite(count) || count < 1) return null
-  return count === 1 ? '1 site request waiting' : `${count} site requests waiting`
-}
 
 /**
  * Where keyboard focus is, as the mode label names it (025-FR-065's table).
@@ -196,71 +184,12 @@ export function browserLabelForms(input: BrowserLabelInput): string[] {
   return selectLabelShortenings({ place: 'page', target: input.hover === null || input.hover === '' ? null : targetParts(input.hover), surface: 'browser' })
 }
 
-/** What the tab's hidden polite region speaks about (design § Announcements, plan D15, D30). Hover labels are not in it. */
-export interface PickAnnounceFacts {
-  readonly on: boolean
-  readonly frozen: boolean
-  readonly captureId: string | null
-  /** "Capturing…" is said each time a capture starts (M9). */
-  readonly capturing: boolean
-  readonly note: StatusNote | null
-  readonly noteSeq: number
-  /** The label a key last outlined (Up, Down, the keyboard start), never a pointer hover's (plan D30). */
-  readonly keyLabel: string | null
-  readonly keySeq: number
-  /** "Sent {action} to {terminal}" after a successful send – the only sign of it (plan D24). */
-  readonly sent: string | null
-  /** Bumped with every send, so a second identical send is said again. */
-  readonly sentSeq: number
-}
-
 /**
- * The notes said whenever they show: the page change drops the capture as it
- * shows, the key-walk ends answer a key press that otherwise seems to do
- * nothing (plan D30), and the others answer a press that did nothing.
- */
-const SPOKEN_NOTES: ReadonlySet<StatusNote> = new Set<StatusNote>(['pageChanged', 'elementGone', 'loadAPage', 'topOfPage', 'backAtStart', 'noChild', 'firstSibling', 'lastSibling'])
-
-/** A sentence's words with its full stop (OD-9), never two. */
-function sentence(text: string): string {
-  return text.endsWith('.') || text.endsWith('…') ? text : `${text}.`
-}
-
-/**
- * A size as a screen reader says it: "101 × 18" → "101 by 18".
+ * A size in words, for an accessible name: "101 × 18" → "101 by 18".
  *
  * @param size - Main's `{w} × {h}`
- * @returns The spoken size
+ * @returns The size in words
  */
 export function spokenSize(size: string): string {
   return size.replace(/\s*×\s*/, ' by ')
-}
-
-/**
- * What the tab's polite region says as the pick state moves from `prev` to
- * `next`, or `null` for nothing (plan D15, D30; M9): the send, the notes
- * above, the element a key outlined, "Capturing…" for each capture, "Page
- * paused." once per Select session, and Select mode on and off.
- *
- * @param prev - The facts last spoken about
- * @param next - The facts now
- * @param pausedSaid - "Page paused." was said already in this Select session
- * @returns The sentence, with its full stop (OD-9), or `null`
- *
- * @example
- * ```ts
- * pickAnnouncement({ ...idle }, { ...idle, on: true }) // ANNOUNCE_ON
- * ```
- */
-export function pickAnnouncement(prev: PickAnnounceFacts, next: PickAnnounceFacts, pausedSaid = false): string | null {
-  if (next.sent !== null && next.sentSeq !== prev.sentSeq) return sentence(next.sent)
-  const newNote = next.note !== null && next.noteSeq !== prev.noteSeq ? next.note : null
-  if (newNote !== null && SPOKEN_NOTES.has(newNote)) return sentence(NOTE_TEXT[newNote])
-  if (next.keySeq !== prev.keySeq && next.keyLabel !== null) return sentence(spokenSize(next.keyLabel))
-  if (next.capturing && !prev.capturing) return 'Capturing…'
-  const sameCapture = next.captureId !== null && next.captureId === prev.captureId
-  if (sameCapture && next.frozen && !prev.frozen && !pausedSaid) return 'Page paused.'
-  if (next.on && !prev.on) return ANNOUNCE_ON
-  if (!next.on && prev.on) return ANNOUNCE_OFF
-  return null
 }

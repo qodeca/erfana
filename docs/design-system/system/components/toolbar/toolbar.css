@@ -47,8 +47,7 @@
 }
 
 /* A separator between groups. role="separator" is optional – a group with a
-   name already tells a screen reader where the boundary is – and it is never
-   a tab stop. */
+   name already marks the boundary – and it is never a tab stop. */
 .erf-toolbar__separator {
   flex-shrink: 0;
   width: var(--border-width);
@@ -63,7 +62,7 @@
 .erf-toolbar .erf-button { block-size: var(--toolbar-tool-height); }
 .erf-toolbar .erf-button--icon { inline-size: var(--toolbar-tool-height); }
 
-/* Pushes everything after it to the right edge. Not a control, not announced. */
+/* Pushes everything after it to the right edge. Not a control. */
 .erf-toolbar__spacer {
   flex: 1 1 auto;
   min-width: var(--space-6);

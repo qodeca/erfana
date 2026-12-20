@@ -84,7 +84,7 @@ Names in `src/shared/ipc/file-watch-channels.ts`, payloads in `src/shared/ipc/fi
   - `src/renderer/src/hooks/useFileWatcher.ts` (editor adapter: update rule, save, blocked content)
   - `src/renderer/src/hooks/useFileChangeSubscription.ts` (image viewer adapter)
 - **Integration**: `src/renderer/src/components/Panels/MarkdownEditorPanel.tsx`, `src/renderer/src/components/Panels/ImageViewerPanel/`
-- **UI Component**: `src/renderer/src/components/FileConflictNotification/` – `selectNotice` picks the panel's one notice (deleted > conflict > content unavailable > watch stopped > queued > limited); `FreshnessNotice` renders it and an always-mounted `role="status"` region announces it in the active tab only (#478 F13)
+- **UI Component**: `src/renderer/src/components/FileConflictNotification/` – `selectNotice` picks the panel's one notice (deleted > conflict > content unavailable > watch stopped > queued > limited); `FreshnessNotice` renders it (#478)
 
 ### Following a file: the freshness capability (#478)
 
@@ -128,7 +128,7 @@ Every profile retries a failed read three times, after 100, 300 and 900 ms. Only
 | Queued | "Too many files are open to follow this one live. It updates when you switch to it, and follows live again when a slot frees." | none | stays editable |
 | Limited | "Live refresh is limited for files on network drives and WSL. Erfana checks for changes when you switch to this tab or window." | Dismiss (hides it for this tab) | stays editable |
 
-A stopped notice for a project that is closing is not shown. The panel's single `role="status"` region announces a notice only while the panel is the active tab. When a notice closes, focus is not returned to the editor or image viewer (known gap F36, [technical debt #72](../technical-debt.md#72-known-limits-and-accepted-trade-offs-from-478-2026-11)).
+A stopped notice for a project that is closing is not shown. When a notice closes, focus is not returned to the editor or image viewer (known gap F36, [technical debt #72](../technical-debt.md#72-known-limits-and-accepted-trade-offs-from-478-2026-11)).
 
 **How to add a tab type.**
 

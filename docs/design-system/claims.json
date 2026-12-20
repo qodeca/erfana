@@ -187,18 +187,6 @@
     "unit": "matches",
     "match": "^\\s*--[\\w-]*error[\\w-]*\\s*:"
   },
-  "alert-role-files": {
-    "kind": "count",
-    "card": "system/components/feedback/index.html",
-    "label": "files announcing with role=\"alert\"",
-    "dir": "src/renderer",
-    "ext": [
-      ".tsx"
-    ],
-    "excludePath": "\\.test\\.",
-    "match": "role=\"alert\"",
-    "unit": "files"
-  },
   "context-menu-dependants": {
     "kind": "count",
     "card": "system/components/menu/index.html",

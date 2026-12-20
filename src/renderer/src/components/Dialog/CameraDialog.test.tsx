@@ -509,10 +509,6 @@ describe('CameraDialog', () => {
 
       await renderDialog()
 
-      // Scoped to the VISUAL block: the same words now also live in the
-      // always-mounted `role="status"` region, and this test is about what a
-      // sighted user sees. The announcement is covered under 'status live
-      // region' below.
       expect(
         screen.getByText('Starting camera...', { selector: '.camera-preview-loading span' })
       ).toBeInTheDocument()
@@ -748,68 +744,6 @@ describe('CameraDialog', () => {
   })
 
   // ===========================================================================
-  // Status live region (#42 pre-UAT accessibility fix)
-  // ===========================================================================
-
-  describe('status live region', () => {
-    /** The single `role="status"` region CameraDialog keeps mounted. */
-    function getStatusRegion(): HTMLElement {
-      return screen.getByRole('status')
-    }
-
-    it('keeps the region mounted with no text before anything is announced', async () => {
-      // The defect: the old markup created the region and its text in the SAME
-      // commit, inside a brand-new portal subtree. Assistive tech announces
-      // CHANGES to a live region, not content that was already there when the
-      // region appeared, so "Starting camera..." was most likely never spoken.
-      mockHookReturn.isPreviewActive = false
-      await renderDialog()
-
-      expect(getStatusRegion()).toBeInTheDocument()
-    })
-
-    it('does not repeat aria-live alongside the implicit role semantics', async () => {
-      // `role="status"` implies polite and `role="alert"` implies assertive;
-      // spelling the attribute out as well is a documented double-speaking
-      // source in some screen-reader/browser pairs.
-      mockHookReturn.error = { message: 'Camera is in use by another application.' }
-      await renderDialog()
-
-      expect(getStatusRegion()).not.toHaveAttribute('aria-live')
-      expect(screen.getByTestId(TEST_IDS.CAMERA_ERROR)).not.toHaveAttribute('aria-live')
-      expect(screen.getByTestId(TEST_IDS.CAMERA_ERROR)).toHaveAttribute('role', 'alert')
-    })
-
-    it('describes the mirror checkbox with the status region', async () => {
-      // A browse-mode user who lands on the dimmed checkbox hears WHY it is
-      // dimmed, instead of just "unavailable".
-      mockHookReturn.isPreviewActive = false
-      await renderDialog()
-
-      expect(screen.getByTestId(TEST_IDS.CAMERA_MIRROR_TOGGLE)).toHaveAttribute(
-        'aria-describedby',
-        getStatusRegion().id
-      )
-    })
-
-    it('leaves the region silent while an error owns the announcement', async () => {
-      mockHookReturn.isPreviewActive = false
-      mockHookReturn.error = { message: 'Camera is in use by another application.' }
-      await renderDialog()
-
-      expect(getStatusRegion()).toHaveTextContent('')
-    })
-
-    it('announces the empty state when no camera is attached', async () => {
-      mockHookReturn.permissionState = 'unavailable'
-      mockHookReturn.isPreviewActive = false
-      await renderDialog()
-
-      expect(getStatusRegion()).toHaveTextContent('No camera detected.')
-    })
-  })
-
-  // ===========================================================================
   // Focus Management Tests
   // ===========================================================================
 
@@ -919,25 +853,6 @@ describe('CameraDialog', () => {
 
         expect(screen.getByTestId(TEST_IDS.CAMERA_BTN_CAPTURE)).toBeEnabled()
         expect(document.activeElement).toBe(screen.getByTestId(TEST_IDS.CAMERA_BTN_CAPTURE))
-      })
-
-      it('swaps the status text inside a region that never unmounts', async () => {
-        // The load-bearing property of the fix, and the one the old markup got
-        // wrong twice over: the region must be the SAME node before and after,
-        // so the transition is a text change to an existing live region rather
-        // than a fresh region appearing with content already in it. The old
-        // markup UNMOUNTED the region when the stream started, so the moment
-        // Capture and the mirror checkbox became enabled was announced by
-        // nothing at all.
-        await renderWithPendingPreview()
-
-        const region = screen.getByRole('status')
-        expect(region).toHaveTextContent('Starting camera...')
-
-        await activatePreview()
-
-        expect(screen.getByRole('status')).toBe(region)
-        expect(region).toHaveTextContent('Camera ready')
       })
 
       it('does not steal focus the user has already moved elsewhere', async () => {

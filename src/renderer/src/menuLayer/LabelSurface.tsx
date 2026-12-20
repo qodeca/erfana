@@ -3,9 +3,8 @@
 /**
  * The menu layer's `label` surface (#530 plan slice 12 step 10): the
  * browser's violet Select-mode label, drawn in a mouse-transparent child
- * window over the page (`pickLabelWindow.ts`). Display only – no control, no
- * live region (the tab's polite region is `PickAnnouncer` in the main window),
- * so it is hidden from assistive tech. Its size is reported so the window is
+ * window over the page (`pickLabelWindow.ts`). Display only – no control, so
+ * it is hidden from assistive tech. Its size is reported so the window is
  * exactly as big as the label.
  */
 import { useLayoutEffect, useRef, useState } from 'react'

@@ -47,7 +47,6 @@ const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdo
 const paragraph = (line = 3): HTMLElement => content().querySelector<HTMLElement>(`p[data-line-start="${line}"]`)!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
 
 /** Every element is drawn; every box is the pane's, except `away`, which sits below it (the pane is 600 × 400). */
 function boxesWith(away: () => Element | null): void {
@@ -157,14 +156,13 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       fireEvent.keyDown(scroller(), { key: 'F9', code: 'F9', altKey: true, shiftKey: shift })
     }
 
-    it('024-AC-019 C-13 (Markdown) Alt+F9 in the preview opens the first open comment, brings its block into view and says where it landed', async () => {
+    it('024-AC-019 C-13 (Markdown) Alt+F9 in the preview opens the first open comment, brings its block into view', async () => {
       await ready()
       const revealed = vi.spyOn(listItem(6), 'scrollIntoView')
       scroller().focus()
       altF9()
       await findCommentDialog('threads', 'List item')
       expect(revealed).toHaveBeenCalled()
-      await waitFor(() => expect(polite()).toHaveTextContent('Comment 1 of 2, on list item, line 6.'))
     })
 
     it('024-AC-019 C-13 (Markdown) with the window open, Alt+F9 and Alt+Shift+F9 in the preview step the window itself', async () => {
@@ -173,7 +171,6 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       await findCommentDialog('threads', 'Paragraph')
       altF9()
       await findCommentDialog('threads', 'List item')
-      await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW_POLITE)).toHaveTextContent('Comment 1 of 2, on list item, line 6.'))
     })
 
     it('024-AC-019 C-13 (Markdown) any other F9 press is left to the preview', async () => {
@@ -254,8 +251,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     await waitFor(() => expect(document.body).toHaveTextContent(shown))
     await waitFor(() => expect(api.list.mock.calls.length).toBeGreaterThan(1))
     await act(async () => {})
-    expect(polite()).not.toHaveTextContent(dropped)
-    expect(polite()).not.toHaveTextContent(shown)
+    expect(document.body).not.toHaveTextContent(dropped)
   })
 
   describe('C-06 (Markdown) the Changed state on the page', () => {

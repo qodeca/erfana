@@ -181,14 +181,14 @@ lucide's own export map resolves it. A glyph not on this list is added to the re
 <h2 id="naming">Does this icon have a name?</h2>
 <p class="ds-muted">
   This is the only accessibility question an icon raises, and it has exactly two answers. A <code>title</code> – on the
-  SVG or on the button – is never the answer: it is not announced reliably and never appears on keyboard focus (see
+  SVG or on the button – is never the answer: it never appears on keyboard focus (see
   <a href="../tooltip/index.html">Tooltip</a>).
 </p>
 
 <div class="pair">
   <span class="pair__label"><svg class="ic ic--sm ic--stroke" data-icon="plus" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New file</span>
-  <p><strong>No – it sits next to words.</strong> The icon repeats what the label already says, so a
-  screen reader announcing it twice is noise. Mark it <code>aria-hidden="true"</code>.
+  <p><strong>No – it sits next to words.</strong> The icon repeats what the label already says, so it
+  needs no name of its own. Mark it <code>aria-hidden="true"</code>.
   This is the common case.</p>
 </div>
 
@@ -213,8 +213,8 @@ lucide's own export map resolves it. A glyph not on this list is added to the re
 <div class="ds-note">
   <strong>The third case is the one that gets missed.</strong> A colour, a shape or a letter carrying
   meaning on its own needs a name, or the meaning is lost to anyone who cannot see it or decode it.
-  Erfana's git footer fails this today: its counts are letter codes, so a screen reader reads
-  <code>M3</code> as “M3”, with no word for the state. See
+  Erfana's git footer fails this today: its counts are letter codes:
+  <code>M3</code> has no word for the state. See
   <a href="../badge/index.html#git">Badges, chips and keys – Git status badge</a> for the counters that
   carry the word.
 </div>
@@ -231,8 +231,7 @@ lucide's own export map resolves it. A glyph not on this list is added to the re
 <h2 id="glyphs">Unicode glyphs as marks</h2>
 <p class="ds-muted">
   Proposed. A typed character – ⚠ ✓ ▸ ▾ – is not an icon: it takes the font's shape and weight, not the registry's
-  stroke; it changes with the platform face; a screen reader reads it aloud (“check mark”, “black right-pointing small
-  triangle”) unless it is hidden; and with a variation selector or an emoji font it turns into a colour picture that
+  stroke; it changes with the platform face; and with a variation selector or an emoji font it turns into a colour picture that
   forced colours cannot repaint. <strong>Use the registry icon.</strong> Where a glyph has to stay, it is
   <code>aria-hidden="true"</code>, the meaning is in words beside it, and it is painted in <code>currentColor</code>
   text so it survives forced colours (see <a href="../../foundations/forced-colors.html">Forced colours</a>). An emoji
@@ -251,7 +250,7 @@ lucide's own export map resolves it. A glyph not on this list is added to the re
 <div class="ds-frames">
   <figure class="ds-frame"><div aria-hidden="true">
       <div class="ic-mark ic-mark--warning"><span class="ic-mark__glyph">⚠</span><span>Paused the page so this list cannot be covered.</span></div></div>
-    <figcaption><strong>As it ships</strong> – a font glyph: its shape and weight come from whatever face the platform has, not the registry, so it matches the icons beside it only by luck. Hidden from screen readers, so it is allowed to stay.</figcaption></figure>
+    <figcaption><strong>As it ships</strong> – a font glyph: its shape and weight come from whatever face the platform has, not the registry, so it matches the icons beside it only by luck. Marked <code>aria-hidden</code>, so it is allowed to stay.</figcaption></figure>
   <figure class="ds-frame"><div aria-hidden="true">
       <div class="ic-mark ic-mark--warning"><svg class="ic--stroke" data-icon="triangle-alert" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Paused the page so this list cannot be covered.</span></div></div>
     <figcaption><strong>Proposed</strong> – the registry's warning icon at <code>xs</code>, the decided stroke, the same colour as the words.</figcaption></figure>
@@ -280,8 +279,6 @@ in a blocked link's <code>title</code> (<code>MarkdownPreview.tsx:414</code>).</
 <code>deviates:</code> marker at the site and gets a row here, naming the file.</p>
 <h3 id="open-defects">Open defects this card names</h3>
 <ul class="ds-muted">
-  <li><strong>A read-aloud check mark.</strong> “Allowed ✓” puts the glyph inside the state text
-  (<code>PreviewBandRow.tsx:64</code>), so a screen reader says “check mark”. See <a href="#glyphs">Unicode glyphs as marks</a>.</li>
   <li><strong>Emoji as marks.</strong> <code>TerminalStatusContent.tsx:71</code>, <code>markdownLinkResolver.ts:407</code>,
   <code>MarkdownPreview.tsx:414</code>.</li>
   <li><strong>No <code>chevron-right</code> in the registry.</strong> The caret replacement needs it added to

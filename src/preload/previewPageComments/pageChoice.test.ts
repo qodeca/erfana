@@ -34,7 +34,7 @@ afterEach(() => {
 })
 
 const picks = (): Array<Record<string, unknown>> =>
-  (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+  h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 const bubble = (): HTMLElement => (h.root() as ShadowRoot).querySelector('.erf-hpc-bubble') as HTMLElement
 const shown = (el: HTMLElement): boolean => !el.classList.contains('erf-hpc-hidden')
 const px = (value: string): number => Number.parseFloat(value)

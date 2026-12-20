@@ -86,8 +86,8 @@
   <strong>This card adds one state to <a href="../row/index.html">Rows and lists</a> (decided) and changes nothing in
   it.</strong> The row, its height, its indent, the selected state (fill plus lime left edge), the inset focus ring,
   hover, cut and the git badges are all that card's; the frames below link its <code>row.css</code> rather than copy it.
-  A row is in this state when it carries <code>aria-current="true"</code>, so what is drawn is exactly what a screen
-  reader announces – the same rule <code>ProjectTreeNode.tsx</code> follows for <code>aria-selected</code>.
+  A row is in this state when it carries <code>aria-current="true"</code>, so what is drawn is exactly what the attribute
+  says – the same rule <code>ProjectTreeNode.tsx</code> follows for <code>aria-selected</code>.
 </div>
 
 <div class="ds-note">
@@ -337,7 +337,7 @@ colours</a> card. The browser repaints a text decoration in the text colour, so 
 <table>
   <thead><tr><th>Property</th><th>Value</th><th>Why</th></tr></thead>
   <tbody>
-    <tr><td>Hook</td><td><code>aria-current="true"</code> on the <code>treeitem</code></td><td>One attribute is both the announcement and the style hook.</td></tr>
+    <tr><td>Hook</td><td><code>aria-current="true"</code> on the <code>treeitem</code></td><td>One attribute is both the state and the style hook.</td></tr>
     <tr><td>Where the line goes</td><td>The name only</td><td>Never the file icon, the sensitive-file warning or the git badge.</td></tr>
     <tr><td>Colour</td><td><code>--color-accent-secondary</code></td><td>The selected tab's underline role (Tabs card).</td></tr>
     <tr><td>Thickness</td><td><code data-token="--border-width-thick">2px</code></td><td>The tab underline's thickness.</td></tr>

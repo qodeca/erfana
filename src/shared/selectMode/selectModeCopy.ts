@@ -4,7 +4,7 @@
  * Select mode's words, one module for the three tabs that have it – the
  * built-in browser, the Markdown preview and the HTML preview (#507, #508,
  * #509; plan D20, D24, D26). Main and the renderer both read it, so the words
- * a screen reader hears and the words drawn on screen cannot drift apart.
+ * cannot drift apart between the tabs.
  *
  * Pure and platform-free: callers pass the shortcut labels they print
  * (`formatShortcut` in the renderer), so nothing here reads the platform.
@@ -12,12 +12,6 @@
 
 /** The mode's name: the toggle's accessible name and the start of its label. */
 export const SELECT_MODE_NAME = 'Select mode'
-
-/** Said once, politely, when the mode turns on (the same in all three tabs). */
-export const ANNOUNCE_ON = 'Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.'
-
-/** Said once, politely, when the mode turns off. */
-export const ANNOUNCE_OFF = 'Select mode off.'
 
 /** The separator between a label's clauses. */
 export const SELECT_LABEL_SEPARATOR = ' · '
@@ -226,8 +220,8 @@ export function toggleTooltip(shortcut: string, alt?: string): string {
 /**
  * What Up and Down say where there is no parent or no child (plan D30; owner
  * decision 2026-12-17: Down is always the first child), and Left and Right at
- * the ends of a level: spoken because the outline alone is invisible to a
- * screen reader. `backAtStart` is no longer said – Down keeps no way back.
+ * the ends of a level, shown in the label. `backAtStart` is no longer used –
+ * Down keeps no way back.
  */
 export const KEY_MOVE_END_TEXT = Object.freeze({
   topOfPage: 'Top of the page',
@@ -237,18 +231,6 @@ export const KEY_MOVE_END_TEXT = Object.freeze({
   firstSibling: 'First element at this level',
   lastSibling: 'Last element at this level'
 } as const)
-
-/**
- * What the tab's polite region says after a successful send (D24): nothing
- * visible appears, so this is the only confirmation.
- *
- * @param action - The action's name, e.g. "Ask".
- * @param terminal - The target terminal's name.
- * @returns e.g. "Sent Ask to Terminal 1".
- */
-export function sentAnnouncement(action: string, terminal: string): string {
-  return `Sent ${action} to ${terminal}`
-}
 
 /**
  * Why the toggle is `aria-disabled` (#507 "Toggle"): an empty browser tab

@@ -80,13 +80,11 @@ describe('useBrowserPickStore', () => {
     expect(tab().capture?.pickPoint).toBeNull()
   })
 
-  it('plan D30: a key outline is kept apart from the hover label and counted, so the same label said twice is said again', () => {
+  it('plan D30: a key outline sets the label as a pointer hover does', () => {
     store().apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
-    expect(tab()).toMatchObject({ label: 'div.card 320 × 200', keyLabel: 'div.card 320 × 200', keySeq: 1 })
+    expect(tab().label).toBe('div.card 320 × 200')
     store().apply({ tabId: TAB, kind: 'highlight', label: 'a.link 4 × 4' })
-    expect(tab()).toMatchObject({ label: 'a.link 4 × 4', keyLabel: 'div.card 320 × 200', keySeq: 1 })
-    store().apply({ tabId: TAB, kind: 'highlight', label: 'div.card 320 × 200', byKey: true })
-    expect(tab().keySeq).toBe(2)
+    expect(tab().label).toBe('a.link 4 × 4')
   })
 
   it('#530 QG M9: keeps the capture\'s own still image with the capture – the same bytes, no copy', () => {

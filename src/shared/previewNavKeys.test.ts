@@ -54,8 +54,8 @@ const EVERY_ROW = PLATFORMS.flatMap((platform) =>
 describe('previewNavKeyRows', () => {
   it('macOS: Cmd+[ is Back and Cmd+] is Forward', () => {
     expect(previewNavKeyRows('darwin')).toEqual([
-      { action: 'back', code: 'BracketLeft', modifier: 'meta', label: 'Cmd+[', ariaKeyShortcuts: 'Meta+[' },
-      { action: 'forward', code: 'BracketRight', modifier: 'meta', label: 'Cmd+]', ariaKeyShortcuts: 'Meta+]' }
+      { action: 'back', code: 'BracketLeft', modifier: 'meta', label: 'Cmd+[' },
+      { action: 'forward', code: 'BracketRight', modifier: 'meta', label: 'Cmd+]' }
     ])
   })
 
@@ -67,15 +67,13 @@ describe('previewNavKeyRows', () => {
           action: 'back',
           code: 'ArrowLeft',
           modifier: 'alt',
-          label: 'Alt+Left Arrow',
-          ariaKeyShortcuts: 'Alt+ArrowLeft'
+          label: 'Alt+Left Arrow'
         },
         {
           action: 'forward',
           code: 'ArrowRight',
           modifier: 'alt',
-          label: 'Alt+Right Arrow',
-          ariaKeyShortcuts: 'Alt+ArrowRight'
+          label: 'Alt+Right Arrow'
         }
       ])
     }
@@ -163,16 +161,15 @@ describe('navKeyFromDomEvent – the panel root uses the same table', () => {
 
 describe('previewNavKeyFor – the strings the toolbar shows', () => {
   it.each([
-    ['darwin', 'back', 'Cmd+[', 'Meta+['],
-    ['darwin', 'forward', 'Cmd+]', 'Meta+]'],
-    ['win32', 'back', 'Alt+Left Arrow', 'Alt+ArrowLeft'],
-    ['win32', 'forward', 'Alt+Right Arrow', 'Alt+ArrowRight'],
-    ['linux', 'back', 'Alt+Left Arrow', 'Alt+ArrowLeft'],
-    ['linux', 'forward', 'Alt+Right Arrow', 'Alt+ArrowRight']
-  ] as const)('%s %s: tooltip "%s", aria-keyshortcuts "%s"', (platform, action, label, aria) => {
+    ['darwin', 'back', 'Cmd+['],
+    ['darwin', 'forward', 'Cmd+]'],
+    ['win32', 'back', 'Alt+Left Arrow'],
+    ['win32', 'forward', 'Alt+Right Arrow'],
+    ['linux', 'back', 'Alt+Left Arrow'],
+    ['linux', 'forward', 'Alt+Right Arrow']
+  ] as const)('%s %s: tooltip "%s"', (platform, action, label) => {
     const row = previewNavKeyFor(action, platform)
     expect(row.action).toBe(action)
     expect(row.label).toBe(label)
-    expect(row.ariaKeyShortcuts).toBe(aria)
   })
 })

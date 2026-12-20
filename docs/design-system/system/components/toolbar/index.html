@@ -62,7 +62,7 @@
   blocked-host list, which is not the bar.</li>
 </ul>
 <p class="ds-muted">Either the keyboard below is added, or the role comes off and the controls stay a plain row of tab
-stops. A role without its keyboard tells a screen-reader user to press keys that do nothing.</p>
+stops. A role without its keyboard promises keys that do nothing.</p>
 
 <h2 id="states">Every state</h2>
 <div class="ds-frames tl-frames-wide">
@@ -293,8 +293,8 @@ records it as an <a href="../button/index.html#exceptions">exception</a>); this 
     <code>ImageViewerToolbar.tsx</code>: no roving <code>tabindex</code> and no arrow keys, so every button is its own tab stop.
     The preview band's bar (<code>PreviewChromeBand.tsx:335</code>) declares the role with no <kbd>←</kbd> <kbd>→</kbd> either.</li>
   <li><strong>View-mode buttons carry their state in a class only</strong> – <code>MarkdownToolbar.tsx</code> marks the current
-    mode with <code>.active</code> and no <code>aria-pressed</code> or <code>aria-checked</code>, and the modes are not a radio group, so a
-    screen reader cannot tell which mode is on.</li>
+    mode with <code>.active</code> and no <code>aria-pressed</code> or <code>aria-checked</code>, and the modes are not a radio group, so the
+    current mode is exposed by colour alone.</li>
   <li><strong>Literal sizes</strong> – <code>MarkdownToolbar.css</code> sets its separator to <code>width: 1px</code> (line 134), off the
     border token. Its buttons, the Mermaid, editor and app toolbars and the preview band now read <code>--toolbar-tool-height</code> (#433).</li>
   <li><strong>The image viewer scrolls instead of overflowing</strong> (#73) – a locked requirement there, kept as a legitimate

@@ -431,7 +431,7 @@ export const TEST_IDS = {
   IMAGE_VIEWER_FULLSCREEN: 'image-viewer-fullscreen',
   /** Full screen content area */
   IMAGE_VIEWER_FULLSCREEN_CONTENT: 'image-viewer-fullscreen-content',
-  /** Refresh status slot (permanently mounted live region, issue #70) */
+  /** Refresh status slot (permanently mounted, issue #70) */
   IMAGE_VIEWER_STATUS: 'image-viewer-status',
   /** Deleted / auto-refresh-unavailable banner (issue #70) */
   IMAGE_VIEWER_DELETED_BANNER: 'image-viewer-deleted-banner',
@@ -449,23 +449,6 @@ export const TEST_IDS = {
   IMAGE_VIEWER_BTN_EXPORT_PDF: 'image-viewer-btn-export-pdf',
   /** Copy-image-to-clipboard button (issue #73); duplicated across both toolbars. */
   IMAGE_VIEWER_BTN_COPY: 'image-viewer-btn-copy',
-  /**
-   * Polite export live region (issue #73).
-   *
-   * Panel-owned and visually hidden. Rendered into whichever surface is on top
-   * (the overlay when full screen, the panel otherwise), so exactly one element
-   * carries this id at any time. Carries busy and success sentences only.
-   */
-  IMAGE_VIEWER_EXPORT_STATUS: 'image-viewer-export-status',
-  /**
-   * Assertive export live region (issue #73).
-   *
-   * The `role="alert"` half of the pair above, mounted and moved with it. A
-   * failed export lands here: the overlay is `aria-modal`, so the toast's own
-   * alert region cannot be heard while full screen, and a politely announced
-   * failure can be queued or dropped.
-   */
-  IMAGE_VIEWER_EXPORT_ALERT: 'image-viewer-export-alert',
 
   // =========================================================================
   // Chat Bubble (15)
@@ -583,10 +566,6 @@ export const TEST_IDS = {
   TOAST_BTN_DISMISS: 'toast-btn-dismiss',
   /** Toast action button (e.g. "Approve"); present only on actionable toasts */
   TOAST_BTN_ACTION: 'toast-btn-action',
-  /** Persistent visually-hidden polite live region (info/success/warning) */
-  TOAST_LIVE_POLITE: 'toast-live-polite',
-  /** Persistent visually-hidden alert live region (errors) */
-  TOAST_LIVE_ALERT: 'toast-live-alert',
 
   // =========================================================================
   // Settings Overlay (27)
@@ -630,10 +609,6 @@ export const TEST_IDS = {
   SETTINGS_WHISPER_DOWNLOAD_ERROR: 'settings-whisper-download-error',
   /** Cancel button shown while the whisper binary or model downloads */
   SETTINGS_BTN_WHISPER_CANCEL: 'settings-btn-whisper-cancel',
-  /** Always-mounted, visually hidden status region announcing download progress */
-  SETTINGS_WHISPER_DOWNLOAD_LIVE: 'settings-whisper-download-live',
-  /** Always-mounted, visually hidden alert region announcing a failed download */
-  SETTINGS_WHISPER_DOWNLOAD_ALERT: 'settings-whisper-download-alert',
   SETTINGS_API_KEY_ERROR: 'settings-api-key-error',
   /** Logs folder path display */
   SETTINGS_LOGS_FOLDER_PATH: 'settings-logs-folder-path',

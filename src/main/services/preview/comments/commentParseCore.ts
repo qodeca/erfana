@@ -96,8 +96,7 @@ export interface InstrumentedDocument {
   readonly offsets: Int32Array
   /**
    * `lines[i]`: 1-based line of token `i`'s start tag, counted as the menu's
-   * line is (`lineAt`). What the keyboard picker's announcement says, so a
-   * page never words it (security review S-L-A).
+   * line is (`lineAt`).
    */
   readonly lines: Uint32Array
   /** `tagNames[tagCodes[i]]` is token `i`'s tag. */

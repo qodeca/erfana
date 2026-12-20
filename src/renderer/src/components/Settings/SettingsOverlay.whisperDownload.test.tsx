@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Whisper model download in Settings, for keyboard and screen-reader users
- * (WCAG 4.1.3 Status Messages, 2.4.3 Focus Order):
+ * Whisper model download in Settings, for keyboard users (WCAG 2.4.3 Focus
+ * Order):
  *
  * - the Download button stays focusable (aria-disabled, not disabled) while
  *   the download runs, and a Cancel button stops it;
- * - progress reaches an always-mounted status region at most every 10 % or 5 s;
- * - an error goes to an always-mounted alert region, a cancel to the status
- *   region (docs/design-system/system/components/feedback), and focus is handed on when
- *   the control that held it goes away.
+ * - progress and errors show in the visible status and inline error, and focus
+ *   is handed on when the control that held it goes away.
  *
  * Split from SettingsOverlay.test.tsx (its own mocks and a fake clock).
  */
@@ -48,8 +46,7 @@ let api: {
 
 const downloadButton = (): HTMLElement => screen.getByTestId('settings-btn-whisper-model')
 const cancelButton = (): HTMLElement | null => screen.queryByTestId('settings-btn-whisper-cancel')
-const liveRegion = (): HTMLElement => screen.getByTestId('settings-whisper-download-live')
-const alertRegion = (): HTMLElement => screen.getByTestId('settings-whisper-download-alert')
+const modelStatus = (): HTMLElement => screen.getByTestId('settings-whisper-model-status')
 
 /** Let the awaited IPC promises and the React updates after them run. */
 async function flush(): Promise<void> {
@@ -141,45 +138,17 @@ describe('SettingsOverlay – whisper model download', () => {
     expect(api.ensureBinary).toHaveBeenCalledTimes(1)
   })
 
-  it('mounts the status and alert regions empty before any download starts', async () => {
-    render(<SettingsOverlay />)
-    await flush()
-    expect(liveRegion()).toHaveAttribute('role', 'status')
-    expect(liveRegion()).toBeEmptyDOMElement()
-    expect(alertRegion()).toHaveAttribute('role', 'alert')
-    expect(alertRegion()).toBeEmptyDOMElement()
-  })
-
-  it('announces progress at most every 10 % or every 5 s', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(0)
+  it('shows every progress update in the visible status', async () => {
     await renderAndStart()
-    expect(liveRegion()).toHaveTextContent('Download started')
 
     emitProgress({ percent: 3, downloadedBytes: 3, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 3%')
+    expect(modelStatus()).toHaveTextContent('3%')
 
-    emitProgress({ percent: 7, downloadedBytes: 7, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 3%')
-
-    emitProgress({ percent: 11, downloadedBytes: 11, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 11%')
-
-    vi.setSystemTime(5000)
-    emitProgress({ percent: 12, downloadedBytes: 12, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 12%')
-
-    // The visible status still shows every update
     emitProgress({ percent: 13, downloadedBytes: 13, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 12%')
-    expect(screen.getByTestId('settings-whisper-model-status')).toHaveTextContent('13%')
-
-    // The model starts after the binary: progress falls back and counts again
-    emitProgress({ percent: 1, downloadedBytes: 1, totalBytes: 100 })
-    expect(liveRegion()).toHaveTextContent('Downloading, 1%')
+    expect(modelStatus()).toHaveTextContent('13%')
   })
 
-  it('cancels from the Cancel button, says so in the status, and returns focus to Download', async () => {
+  it('cancels from the Cancel button and returns focus to Download', async () => {
     await renderAndStart()
     binary.resolve({ success: true, path: '/bin/whisper' })
     await flush()
@@ -191,7 +160,6 @@ describe('SettingsOverlay – whisper model download', () => {
     model.resolve({ success: false, cancelled: true, error: 'Download cancelled' })
     await flush()
 
-    expect(liveRegion()).toHaveTextContent('Download cancelled')
     expect(screen.queryByTestId('settings-whisper-download-error')).toBeNull()
     expect(cancelButton()).toBeNull()
     expect(downloadButton()).toHaveTextContent('Download model')
@@ -260,19 +228,19 @@ describe('SettingsOverlay – whisper model download', () => {
     await flush()
 
     expect(api.ensureModel).not.toHaveBeenCalled()
-    expect(liveRegion()).toHaveTextContent('Download cancelled')
+    expect(cancelButton()).toBeNull()
+    expect(screen.queryByTestId('settings-whisper-download-error')).toBeNull()
+    expect(downloadButton()).toHaveTextContent('Download model')
   })
 
-  it('announces a failed download through the alert region and shows it inline', async () => {
+  it('shows a failed download inline', async () => {
     await renderAndStart()
     binary.resolve({ success: true, path: '/bin/whisper' })
     await flush()
     model.resolve({ success: false, error: 'Hash mismatch' })
     await flush()
 
-    expect(alertRegion()).toHaveTextContent('Hash mismatch')
     expect(screen.getByTestId('settings-whisper-download-error')).toHaveTextContent('Hash mismatch')
-    expect(liveRegion()).toBeEmptyDOMElement()
     expect(downloadButton()).toHaveFocus()
   })
 
@@ -283,7 +251,6 @@ describe('SettingsOverlay – whisper model download', () => {
     model.resolve({ success: true, path: '/models/base.bin' })
     await flush()
 
-    expect(liveRegion()).toHaveTextContent('Model ready')
     expect(screen.queryByTestId('settings-btn-whisper-model')).toBeNull()
     expect(screen.getByTestId('settings-select-whisper-model')).toHaveFocus()
   })

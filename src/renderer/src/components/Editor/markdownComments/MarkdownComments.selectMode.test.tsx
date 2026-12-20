@@ -15,11 +15,8 @@ import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { usePreviewCommentStore } from '../../../stores/usePreviewCommentStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { ANNOUNCE_OFF, ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
-import { MD_SPOKEN_COPY } from '../../Comments/commentCopyWords'
 import type { ViewMode } from '../MarkdownEditorPanel/types'
 import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, layOutForBubble, resetStores, selectMenuOn, setSettings, type FileCommentsMock } from './__test-utils__/harness'
-import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
@@ -28,7 +25,6 @@ const scroller = (): HTMLElement => document.querySelector<HTMLElement>('.markdo
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="3"]')!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
 const modeTab = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)
-const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
 const storedMode = (): boolean => usePreviewCommentStore.getState().panels.get(PANEL_ID)?.mode === true
 
 describe('Markdown Preview – Select mode (#507, #509)', () => {
@@ -73,15 +69,13 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
   }
 
   describe('D16 the shortcuts', () => {
-    it('Cmd/Ctrl+E turns Select mode on and says so; a second press opens the Select menu for the hovered block', async () => {
+    it('Cmd/Ctrl+E turns Select mode on and outlines the first block; a second press opens the Select menu for the hovered block', async () => {
       const user = userEvent.setup()
       await ready()
       await user.keyboard('{Control>}e{/Control}')
       expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
-      // From the keyboard the mode and the first block are said in one sentence (C-10).
-      await waitFor(() => expect(polite().textContent).toBe(MARKDOWN_SELECT_WORDS.onAt(MD_SPOKEN_COPY.target('H1 heading', 1, 'Plan', 0))))
-      // QG-8 UX-03: the turn-on words are in that one sentence, not said separately and lost.
-      expect(polite().textContent).toContain(ANNOUNCE_ON)
+      // From the keyboard the first block is outlined (C-10).
+      await waitFor(() => expect(modeTab()).toHaveTextContent('Select mode · H1 heading, line 1 · Esc to leave'))
       fireEvent.mouseMove(paragraph())
       expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
       await user.keyboard('{Control>}e{/Control}')
@@ -99,7 +93,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       await ready()
       await user.keyboard('{Control>}e{/Control}')
       // The keyboard turn-on outlines the first block; let it land first, or it can take the outline back from the hover.
-      await waitFor(() => expect(polite().textContent).toBe(MARKDOWN_SELECT_WORDS.onAt(MD_SPOKEN_COPY.target('H1 heading', 1, 'Plan', 0))))
+      await waitFor(() => expect(modeTab()).toHaveTextContent('Select mode · H1 heading, line 1 · Esc to leave'))
       fireEvent.mouseMove(paragraph())
       expect(modeTab()).toHaveTextContent('Select mode · Paragraph, line 3 · Esc to leave')
       await user.keyboard('{Control>}e{/Control}')
@@ -129,7 +123,6 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
       await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
-      await waitFor(() => expect(polite()).toHaveTextContent(ANNOUNCE_OFF))
     })
 
     it('M29: Cmd/Ctrl+E while typing in the editor in a split view does nothing; with focus in the preview pane it toggles', async () => {
@@ -174,13 +167,6 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     await waitFor(() => expect(storedMode()).toBe(false))
     panel.show('preview', true)
     expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  it('a mouse click on the toggle says the on-sentence', async () => {
-    const user = userEvent.setup()
-    await ready()
-    await user.click(modeTool())
-    await waitFor(() => expect(polite()).toHaveTextContent(ANNOUNCE_ON))
   })
 
   it('a panel that was never active keeps its mode: only leaving the active panel ends it', async () => {

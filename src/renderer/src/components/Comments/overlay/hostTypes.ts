@@ -102,13 +102,6 @@ export interface CommentOverlayHost {
   readonly menu: HostMenu | null
   readonly closeMenu: () => void
   readonly window: CommentWindowProps | null
-  /**
-   * The tab's one polite region's text (#530 "Announcements"): the mode, the picker, step keys, sends, notes
-   * and errors – one region per tab, always mounted by the panel.
-   */
-  readonly polite: string
-  /** Says a sentence in the tab's polite region (`comment-announce`): a prompt's "Sent {action} to {terminal}" (D33). */
-  readonly say: (text: string) => void
   /** Where focus is while Select mode is on: the mode tab's words follow it (D20). */
   readonly place: SelectModePlace
   /** The target under the pointer or picked by key in comment mode. */

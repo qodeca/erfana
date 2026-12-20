@@ -119,9 +119,8 @@
 
 .erf-menu-label { flex: 1 1 auto; }
 
-/* The shortcut is a HINT, not a control. It never takes focus and it is never
-   the only place a capability is announced: the glyph is aria-hidden and the
-   item names the keys with aria-keyshortcuts ("Meta+X", not "⌘X").
+/* The shortcut is a HINT, not a control. It never takes focus, and the
+   glyph is aria-hidden.
    --color-text-tertiary, not --color-text-secondary: secondary fell under
    4.5:1 on a highlighted item, which is exactly when the hint is being read. */
 .erf-menu-shortcut {

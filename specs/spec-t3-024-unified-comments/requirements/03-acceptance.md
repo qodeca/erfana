@@ -136,7 +136,7 @@
 
 **Given:** The shared string source and a Markdown e2e pass.
 
-**When:** A test collects every comment string the Markdown Preview can show – the string table, error texts, and the rendered visible text, `aria-label`, `title`, toasts and announcements – with word-boundary matching.
+**When:** A test collects every comment string the Markdown Preview can show – the string table, error texts, and the rendered visible text, `aria-label`, `title` and toasts – with word-boundary matching (changed 2026-12-20: screen-reader support removed, owner decision).
 
 **Then:** None contains "element", "page", a bare tag name, "pin" or "pick" as a noun, or "block" outside "code block" and "block quote"; neither preview calls the stored item a "block"; both previews import their strings from the same module.
 

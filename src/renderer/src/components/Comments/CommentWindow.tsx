@@ -33,9 +33,8 @@
  *
  * Esc and an outside click back out of the newest INNER step first – an
  * edit, a delete confirmation, the inline identity editor – keeping its typed
- * text; only with no step open do they close the window (M6). Failures are
- * spoken from an always-mounted assertive region INSIDE the window (H1); a
- * step is spoken from its polite one.
+ * text; only with no step open do they close the window (M6). Failures show
+ * in the window's banner (H1).
  *
  * A thread view closes itself when the threads it names are gone before it
  * showed them, or after a delete made here – on a list read after the one it
@@ -60,7 +59,7 @@ import type { CommentListState } from '../../stores/usePreviewCommentStore'
 import { COPY, type SaveFailureCopy } from './commentCopy'
 import { useCommentWords } from './commentWords'
 import { visibleString } from './commentFormat'
-import { CommentStepsContext, replyDraftKey, useLiveText, type CommentSteps } from './commentLive'
+import { CommentStepsContext, replyDraftKey, type CommentSteps } from './commentLive'
 import {
   isCommentWritePending,
   onCommentWriteSettled,
@@ -75,7 +74,6 @@ import { useWindowStepTarget } from './commentStepKeys'
 import { useWindowDismiss } from './commentWindowDismiss'
 import { WINDOW_COPY, editWordsNotice, unsavedElsewhereText, windowRefusal } from './commentWindowCopy'
 import { headingOf } from './commentWindowHeading'
-import { stepPosition, withResolved } from './commentWindowStates'
 import type { CommentWindowPage, CommentWindowRequest } from './commentWindowTypes'
 import { CommentWindowShell } from './CommentWindowShell'
 import { CommentWindowHead } from './CommentWindowHead'
@@ -89,7 +87,6 @@ import { useThreadSession } from './useThreadSession'
 import { useWindowFirstFocus } from './useWindowFirstFocus'
 import { useWindowPause } from './useWindowPause'
 import './CommentWindow.css'
-import { TEST_IDS } from '../../constants/testids'
 
 /**
  * The context box's picture: the host's own (the browser's capture crop), else
@@ -121,7 +118,7 @@ export interface CommentWindowProps {
   readonly onSaveIdentity: (identity: IdentityFormData) => Promise<boolean>
   /** Write; with a new comment, `sel` carries the chosen words (024-FR-004) – a preview that offers none ignores it. */
   readonly onSave: (request: CommentSaveRequest, sel?: AnchorSelection) => Promise<CommentSaveResult>
-  /** A write landed: announce it and refresh the list. */
+  /** A write landed: refresh the list. */
   readonly onWritten: (request: CommentSaveRequest, file: string) => void
   /** Refresh the list (a refusal that means the list is stale). */
   readonly onRefresh: () => void
@@ -169,8 +166,6 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
   const windowRef = useRef<HTMLDivElement>(null)
   const [identityAsked, setIdentityAsked] = useState(false)
   const [failure, setFailure] = useState<SaveFailureCopy | null>(null)
-  const [alertText, alert] = useLiveText()
-  const [politeText, announce] = useLiveText()
   // Open inner steps, newest last: Esc and an outside click cancel the top one.
   const steps = useRef<Array<() => void>>([])
   const register = useCallback((cancel: () => void) => {
@@ -179,7 +174,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       steps.current = steps.current.filter(step => step !== cancel)
     }
   }, [])
-  const stepsValue = useMemo<CommentSteps>(() => ({ register, alert }), [register, alert])
+  const stepsValue = useMemo<CommentSteps>(() => ({ register }), [register])
   const [now] = useState(() => (props.now ?? (() => new Date()))())
 
   const gate = useIdentityGate(identity, register)
@@ -242,11 +237,10 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       if (copy.action === 'unsaved' && pauseText !== null) return
       const shown = copy.action === 'unsaved' ? { text: unsavedElsewhereText(words, file), action: 'banner' as const } : copy
       setFailure(shown)
-      alert(shown.text)
       // The list is stale: read it again so the next try uses fresh hashes.
       if (code === ErrorCode.COMMENT_BLOCK_CHANGED || code === ErrorCode.COMMENT_KEY_INVALID) onRefresh()
     },
-    [displayPath, alert, onRefresh, words, targetTag, askIdentity, pauseText]
+    [displayPath, onRefresh, words, targetTag, askIdentity, pauseText]
   )
 
   const { noteWrite, noteRefused } = session
@@ -266,10 +260,9 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       write.answered(result)
       if (result.ok) {
         props.onWritten(save, file)
-        // C-07 (D-16): the edit landed without its words – the banner and the polite region say so.
+        // C-07 (D-16): the edit landed without its words – the banner says so.
         const kept = editWordsNotice(words, save, result, selection?.threads ?? [])
         if (kept !== null) setFailure(kept)
-        if (kept !== null) announce(kept.text)
         return true
       }
       noteRefused(save)
@@ -277,7 +270,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       refused(result.code, result.reason, save.op)
       return false
     },
-    [props, displayPath, refused, noteWrite, noteRefused, words, selection, announce]
+    [props, displayPath, refused, noteWrite, noteRefused, words, selection]
   )
   const run = useCallback(
     async (save: CommentSaveRequest): Promise<boolean> => {
@@ -292,8 +285,8 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
     [attempt, identityReady, askIdentity]
   )
 
-  // A write answered "still saving" settled: landed clears the banner (the
-  // panel announces it and main re-lists); refused says why.
+  // A write answered "still saving" settled: landed clears the banner (main
+  // re-lists); refused says why.
   const shownKeys = request.kind === 'threads' ? (selection?.threads.map(t => t.threadKey) ?? []).join('\n') : ''
   useEffect(() => {
     if (shownKeys === '') return undefined
@@ -311,19 +304,13 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
   const { goTo } = session
   const { onReveal } = props
   const stepTo = useCallback(
-    (threadKey: string, resolved?: string) => {
-      const file = selection?.file
-      const target = file?.threads.find(t => t.threadKey === threadKey)
-      const at = file === undefined ? null : stepPosition(withResolved(file, resolved), [threadKey], stepFilter)
+    (threadKey: string) => {
       goTo(threadKey)
       setFailure(null)
       setStepped(n => n + 1)
       onReveal?.(threadKey)
-      if (target !== undefined && at !== null) {
-        announce(WINDOW_COPY.stepAnnounce(at.at, at.of, words.noun(target), target.line))
-      }
     },
-    [selection, goTo, onReveal, announce, words, stepFilter]
+    [goTo, onReveal]
   )
   // A step lands where opening on that thread would.
   useEffect(() => {
@@ -346,7 +333,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
         status: 'resolved'
       }
       void run(save).then(ok => {
-        if (ok && next !== null) stepTo(next, thread.threadKey) // counted as resolved: the file view lists it open until the re-list
+        if (ok && next !== null) stepTo(next)
       })
     },
     [session.step, request.panelId, selection, run, stepTo]
@@ -367,8 +354,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
     if (key === null) return
     event.preventDefault()
     const target = view === 'threads' ? ((key === 'next' ? step?.next : step?.previous) ?? null) : null
-    if (target === null) announce(WINDOW_COPY.noStepTarget) // K-26
-    else stepTo(target)
+    if (target !== null) stepTo(target) // K-26: nothing to step to does nothing
   }
 
   const pageTarget = props.page?.target?.(request.kind === 'threads' ? (shownThread?.threadKey ?? null) : null) ?? null
@@ -387,13 +373,6 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       view={view}
     >
       <CommentStepsContext.Provider value={stepsValue}>
-        {/* Always mounted, empty until a failure: see the module comment. */}
-        <p className="erf-comment-sr" aria-live="assertive" data-testid={TEST_IDS.COMMENT_WINDOW_ALERT}>
-          {alertText}
-        </p>
-        <p className="erf-comment-sr" aria-live="polite" data-testid={TEST_IDS.COMMENT_WINDOW_POLITE}>
-          {politeText}
-        </p>
         <CommentWindowHead
           kind={request.kind}
           identityStep={view === 'identity'}

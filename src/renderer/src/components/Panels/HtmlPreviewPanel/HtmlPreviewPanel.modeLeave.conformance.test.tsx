@@ -104,7 +104,6 @@ async function createDriver(): Promise<PanelKeyDriver> {
     },
     keysInPreview: () => (window.api as unknown as { preview: { focusPage: { mock: { calls: unknown[] } } } }).preview.focusPage.mock.calls.length > 0,
     windowOpen: () => document.querySelector(`[data-testid="${TEST_IDS.COMMENT_WINDOW}"]`) !== null,
-    said: () => within(element).getByTestId('comment-announce').textContent ?? '',
     findOpen: () => useSearchStore.getState().isOpen,
     focused() {
       const active = document.activeElement

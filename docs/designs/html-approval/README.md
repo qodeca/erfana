@@ -20,7 +20,7 @@ The rest of the HTML preview is in [`../html-preview/`](../html-preview/README.m
 | [Rows and lists](../../design-system/system/components/row/index.html) (`components/row/index.html`) | `decided` | The host primitive `.erf-host` (`host.css`); `row.css` is not loaded, as no `.erf-row` is drawn |
 | [Focus](../../design-system/system/foundations/focus.html) (`foundations/focus.html`) | `decided` | Focus moves: to the chip after Confirm, Cancel or Esc; never to Confirm |
 | [Writing](../../design-system/system/foundations/writing.html) (`foundations/writing.html`) | `proposed` | Wording, en dashes, and shortcut notation (<kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>); the em dash the app ships in “Not saved – list full” is its open defect |
-| [Feedback](../../design-system/system/components/feedback/index.html) (`components/feedback/index.html`) | `proposed` | One polite `role="status"` live region for “Approving…”, “… is now allowed” and “Could not save …” |
+| [Feedback](../../design-system/system/components/feedback/index.html) (`components/feedback/index.html`) | `proposed` | The band's visible “Approving” status while a host is being approved |
 | [States](../../design-system/system/patterns/states/index.html) (`patterns/states/index.html`) | `proposed` | The failed approval stays inline on its row, not a separate error surface |
 | [Toolbar](../../design-system/system/components/toolbar/index.html) (`components/toolbar/index.html`) | `proposed` | The bar's tool order and separator |
 | [Motion](../../design-system/system/foundations/motion.html) (`foundations/motion.html`) | `proposed` | The list opens in one step, never animated |

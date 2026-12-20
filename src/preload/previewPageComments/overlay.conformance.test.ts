@@ -27,7 +27,6 @@ import { GUARDED_EVENTS } from './input'
 import { PICK_TAB_HOLD_MS } from './modeTab'
 import {
   createHarness,
-  lastStep,
   microtasks,
   mount,
   token,
@@ -111,14 +110,6 @@ function drawRangesAt(box: OverlayTargetBox): void {
 /** Longer than the button's wait and its redraw, in real time: the overlay's own timers run. */
 const BUTTON_WAIT_MS = 400
 const realTime = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
-
-/** The page sends which end; the window words it (`commentLive.ts`, pinned by its own test). */
-const END_SENTENCES: Readonly<Record<string, string>> = {
-  top: 'Top level – no parent to select.',
-  'no-child': 'Nothing inside to select.',
-  last: 'Last section at this level – Up for the parent.',
-  first: 'First section at this level.'
-}
 
 /** The driver over a harness whose page holds the fixture. */
 function driverOn(h: Harness): SelectionDriver {
@@ -224,7 +215,6 @@ function driverOn(h: Harness): SelectionDriver {
     rightClickOutsideMode: 'page',
     // #509 D17 (plan S8c): a click, like Enter, asks for the Select menu; the window opens from "Add comment".
     selectPick: 'menu',
-    kinds: { container: 'section', first: 'section', inner: 'section', second: 'section', long: 'section' },
     notOwned: {
       floatingLabel: '#530 UAT 7: the HTML Preview draws no label at the outline – the mode tab names the outlined target (its words are checked by OVL-L-01)',
       menu: 'the element menu is main’s native menu; the page is hidden behind a still frame while it is open and gets no key',
@@ -291,7 +281,7 @@ function driverOn(h: Harness): SelectionDriver {
       h.controller.renderNow()
     },
     selectionChipShown: () => h.root()?.querySelector('.erf-hpc-button, button') != null,
-    lastPickHadWords: () => Promise.resolve((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; sel?: unknown }>).filter(p => p.kind !== 'step').at(-1)?.sel !== undefined),
+    lastPickHadWords: () => Promise.resolve((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; sel?: unknown }>).at(-1)?.sel !== undefined),
     async menuAboutWords() {
       const asked = (): { sel?: unknown } | undefined =>
         (h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; sel?: unknown }>).filter(p => p.kind === 'menu' || p.kind === 'context').at(-1)
@@ -354,9 +344,6 @@ function driverOn(h: Harness): SelectionDriver {
       const init = { key, code, shiftKey: shift === true, altKey: alt === true, ctrlKey: ctrl === true, metaKey: meta === true }
       userKey(init)
       userUp(init)
-    },
-    saidAtEnd() {
-      return END_SENTENCES[lastStep(h, COMMENT_PICK_CHANNEL) ?? ''] ?? null
     },
     // Main's menu and window are not the page's: it was hidden and comes back, with the pointer away and returning.
     cancelPick() {

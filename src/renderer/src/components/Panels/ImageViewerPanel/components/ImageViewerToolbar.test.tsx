@@ -31,7 +31,6 @@ function makeProps(overrides: Partial<ImageViewerToolbarProps> = {}): ImageViewe
     onExportPng: vi.fn(),
     onExportPdf: vi.fn(),
     onCopyImage: vi.fn(),
-    onBusyClick: vi.fn(),
     onZoomIn: vi.fn(),
     onZoomOut: vi.fn(),
     onReset: vi.fn(),
@@ -47,11 +46,8 @@ describe('ImageViewerToolbar', () => {
     it('is mounted with role="status" even when idle', () => {
       render(<ImageViewerToolbar {...makeProps({ status: 'idle' })} />)
 
-      // A live region added to the DOM at the same moment its text appears is
-      // never announced, so the slot must exist before there is news.
       const slot = screen.getByTestId(TEST_IDS.IMAGE_VIEWER_STATUS)
       expect(slot).toHaveAttribute('role', 'status')
-      expect(slot).toHaveAttribute('aria-live', 'polite')
       expect(slot).toHaveAttribute('data-state', 'idle')
       expect(slot).toHaveTextContent('')
     })
@@ -64,18 +60,15 @@ describe('ImageViewerToolbar', () => {
       expect(slot).toHaveTextContent(VIEWER_STATUS_COPY.reloading)
     })
 
-    it('announces exactly its visible text, with no author-supplied name', () => {
+    it('shows exactly its visible text, with no author-supplied name', () => {
       render(<ImageViewerToolbar {...makeProps({ status: 'unavailable' })} />)
 
-      // QG-11a H3: an aria-label on an aria-atomic live region can replace what
-      // is announced, and it hid the cause from every sighted user. The cause
-      // and remedy are visible text in the banner instead.
+      // QG-11a H3: an aria-label hid the cause from every sighted user. The
+      // cause and remedy are visible text in the banner instead.
       const slot = screen.getByTestId(TEST_IDS.IMAGE_VIEWER_STATUS)
       expect(slot).toHaveTextContent(VIEWER_STATUS_COPY.unavailable)
       expect(slot).not.toHaveAttribute('aria-label')
       expect(slot).not.toHaveAttribute('title')
-      // A live region announces its CONTENTS; with no author-supplied name
-      // there is nothing that can shadow them.
       expect(slot.textContent).toBe(VIEWER_STATUS_COPY.unavailable)
     })
 

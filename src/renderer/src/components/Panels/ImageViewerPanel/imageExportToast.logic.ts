@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pure formatting for the image-export toasts and their live-region sentence.
+ * Pure formatting for the image-export toasts.
  *
  * The whole point of the export feature's shape is that every DECISION is made
  * by a pure function: main decides which frame, which size and what background,
@@ -15,8 +15,7 @@
  *    fields the main process reported after the fact (`selection`), never from
  *    a guess about what the file contained. No `selection`, no qualifier.
  * 2. **A cancelled export says nothing at all.** The user cancelled; telling
- *    them so is noise, and it is the one settled outcome with no toast and no
- *    announcement.
+ *    them so is noise, and it is the one settled outcome with no toast.
  *
  * Copy lives in `imageViewerStatus.logic.ts` – this module composes, it does
  * not author.
@@ -77,44 +76,6 @@ export interface FormatExportToastOptions {
    * so a target the deck has no copy for is a compile error here.
    */
   target: ImageExportTarget
-}
-
-/** Options for {@link formatSettledAnnouncement}. */
-export interface FormatAnnouncementOptions {
-  /** Whether the full-screen overlay is the top surface. */
-  isFullScreen: boolean
-}
-
-/**
- * Which of the panel's two export live regions a sentence belongs in.
- *
- * `ToastNotification` splits its own announcements the same way and for the
- * same reason: `role="status"` is polite and can be queued behind whatever the
- * reader is already saying, which is right for "PNG exported" and wrong for
- * "Export failed". Errors go to the assertive region so a user who is told the
- * export failed cannot mistake silence for success.
- */
-export type ExportAnnouncementRegion = 'polite' | 'alert'
-
-/** One sentence for the panel's export live regions, and where it goes. */
-export interface ExportAnnouncement {
-  /** The sentence; `''` clears both regions. */
-  text: string
-  /** The region that should carry it. Irrelevant while `text` is empty. */
-  region: ExportAnnouncementRegion
-}
-
-/** Nothing to announce — both regions render empty. */
-export const SILENT_ANNOUNCEMENT: ExportAnnouncement = { text: '', region: 'polite' }
-
-/**
- * Wrap a sentence that should be announced politely.
- *
- * @param text - The sentence
- * @returns The announcement, routed to the `role="status"` region
- */
-export function politeAnnouncement(text: string): ExportAnnouncement {
-  return { text, region: 'polite' }
 }
 
 // ============================================================================
@@ -225,7 +186,7 @@ export function formatExportToast(
   const copy = IMAGE_EXPORT_COPY[options.target]
 
   if (!result.success) {
-    // The user dismissed the save dialog: no toast, no announcement, nothing.
+    // The user dismissed the save dialog: no toast, nothing.
     if (result.errorCode === CANCELLED_CODE) return null
 
     return {
@@ -242,7 +203,7 @@ export function formatExportToast(
   const subject = buildSuccessSubject(result, options.target)
 
   // A success the formatter cannot describe truthfully is better left silent
-  // than announced as "Saved as ". Unreachable via the schema, which requires
+  // than shown as "Saved as ". Unreachable via the schema, which requires
   // `filePath` on every non-clipboard success.
   if (subject === null) return null
 
@@ -251,43 +212,6 @@ export function formatExportToast(
     message: qualifier ? `${subject}${QUALIFIER_SEPARATOR}${qualifier}` : subject,
     type: 'success',
     duration: EXPORT_TOAST_SUCCESS_MS
-  }
-}
-
-/**
- * Compose the sentence the panel's export live regions should settle on, and
- * decide which of the two carries it.
- *
- * While the full-screen overlay is open it is `aria-modal="true"` and the toast
- * regions live outside it, so a screen reader may never speak the completion
- * toast. In that surface the settled sentence goes into the in-overlay live
- * regions instead; worst case a reader honouring both says it twice, and the
- * alternative is silence.
- *
- * A FAILURE is routed to the assertive region. Announcing "Export failed"
- * politely is the one outcome where being queued or dropped changes what the
- * user believes happened — they are left thinking the file was written.
- *
- * @param toast - The toast {@link formatExportToast} produced, or `null`
- * @param options - Which surface is on top
- * @returns The sentence and its region; empty text clears both
- *
- * @example
- * ```ts
- * formatSettledAnnouncement(
- *   { title: 'Export failed', message: 'Could not write', type: 'error' },
- *   { isFullScreen: true }
- * ) // { text: 'Export failed: Could not write', region: 'alert' }
- * ```
- */
-export function formatSettledAnnouncement(
-  toast: GlobalToastPayload | null,
-  options: FormatAnnouncementOptions
-): ExportAnnouncement {
-  if (!options.isFullScreen || !toast) return SILENT_ANNOUNCEMENT
-  return {
-    text: `${toast.title}: ${toast.message}`,
-    region: toast.type === 'error' ? 'alert' : 'polite'
   }
 }
 

@@ -52,7 +52,7 @@ describe('ImageViewerPanel – live refresh', () => {
       h.emitDeleted('/proj/icon.png')
 
       const banner = await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_DELETED_BANNER)
-      // No live-region role of its own: the panel's status region announces (F13)
+      // No role of its own (F13)
       expect(banner).not.toHaveAttribute('role')
       expect(banner).toHaveAttribute('data-variant', 'deleted')
       expect(banner).toHaveTextContent(FRESHNESS_NOTICE_COPY.deleted('icon.png'))

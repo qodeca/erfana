@@ -128,8 +128,7 @@ export class ToolbarOverflowPage {
 
   /**
    * A menu item by its exact accessible name, whatever its role. The name
-   * leaves out the shortcut column, which is aria-hidden (the shortcut is the
-   * item's `aria-keyshortcuts`).
+   * leaves out the shortcut column, which is aria-hidden.
    */
   menuItem(label: string): Locator {
     const menu = this.menu()

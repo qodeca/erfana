@@ -76,9 +76,9 @@ test.describe('built-in browser logging', () => {
     await pick.dialog.getByRole('button', { name: 'Send', exact: true }).click()
     await terminalPage.waitForOutput(canary.instruction, { timeout: WAIT_MS })
     await terminalPage.waitForOutput('.erfana/browser/captures', { timeout: WAIT_MS })
-    // The echo above is the paste; the send ends later – Enter once the terminal settles, then focus goes back to
-    // the page area. Typing into the address bar before that end lost the Enter to that focus move.
-    await expect(pick.announcer).toHaveText('Sent Ask to Terminal.', { timeout: WAIT_MS })
+    // The echo above is the paste; the send ends later – Enter once the terminal settles, then the dialog closes and
+    // focus goes back to the page area. Typing into the address bar before that end lost the Enter to that focus move.
+    await expect(pick.dialog).toHaveCount(0, { timeout: WAIT_MS })
 
     // A typed search fails on the sealed network: the event is logged, not the text.
     await panel.load(`${canary.search} words`)

@@ -42,16 +42,14 @@ describe('TextareaContextMenu (#463)', () => {
       'PasteCtrl+V',
       'DeleteDelete'
     ])
-    expect(menuItem('Delete')).toHaveAttribute('aria-keyshortcuts', 'Delete')
   })
 
   it('shows the macOS glyphs on macOS', () => {
     vi.mocked(isMacOS).mockReturnValue(true)
     render(<TextareaContextMenu {...props()} />)
 
-    expect(menuItem('Cut')).toHaveAttribute('aria-keyshortcuts', 'Meta+X')
+    expect(menuItem('Cut')).toHaveTextContent('⌘X')
     expect(menuItem('Delete')).toHaveTextContent('⌫')
-    expect(menuItem('Delete')).toHaveAttribute('aria-keyshortcuts', 'Backspace')
   })
 
   it('Delete deletes the selection and closes the menu', async () => {

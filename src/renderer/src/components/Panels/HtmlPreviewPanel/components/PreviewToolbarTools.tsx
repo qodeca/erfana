@@ -21,7 +21,7 @@
  */
 import { AppWindow, ExternalLink, FileDown, Search } from 'lucide-react'
 import { formatShortcut } from '../../../../utils/shortcutLabel'
-import { tooltipFor } from '../../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../../Tooltip/tooltipProps'
 
 /** Props for {@link PreviewFindTool}. */
 export interface PreviewFindToolProps {
@@ -61,7 +61,7 @@ export function PreviewFindTool({ onFind }: PreviewFindToolProps): React.JSX.Ele
       type="button"
       className="erf-band__tool"
       aria-label="Find"
-      {...tooltipFor(`Find (${formatShortcut('F', { mod: true })})`, 'Find')}
+      {...tooltipProps(`Find (${formatShortcut('F', { mod: true })})`)}
       data-testid="preview-band-find"
       onClick={onFind}
     >
@@ -130,7 +130,7 @@ function PreviewOpenInBrowserTool({
       type="button"
       className="erf-band__tool"
       aria-label="Open in default browser"
-      {...tooltipFor('Open in default browser', 'Open in default browser')}
+      {...tooltipProps('Open in default browser')}
       aria-disabled={busy ? 'true' : undefined}
       data-testid="preview-band-open-in-browser"
       onClick={() => {
@@ -164,7 +164,7 @@ function PreviewOpenInBrowserTabTool({
       type="button"
       className="erf-band__tool"
       aria-label={label}
-      {...tooltipFor(label, label)}
+      {...tooltipProps(label)}
       data-testid="preview-band-open-in-browser-tab"
       onClick={onOpen}
     >
@@ -229,7 +229,7 @@ export function PreviewToolbarTools({
           type="button"
           className="erf-band__tool"
           aria-label="Export to PDF"
-          {...tooltipFor('Export to PDF', 'Export to PDF')}
+          {...tooltipProps('Export to PDF')}
           data-testid="preview-band-export-pdf"
           /* deviates: docs/design-system/system/components/permission-band/index.html — the card
              makes a tool that cannot act aria-disabled; Export still takes disabled,

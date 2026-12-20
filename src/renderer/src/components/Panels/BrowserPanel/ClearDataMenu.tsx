@@ -11,7 +11,7 @@
  */
 import { ChevronDown, Eraser, Trash2 } from 'lucide-react'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
-import { tooltipOnly } from '../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../Tooltip/tooltipProps'
 import type { StillSurface } from './useStillSurface'
 import { useRowDropdown } from './useRowDropdown'
 
@@ -55,7 +55,7 @@ export function ClearDataMenu({ still, ...actions }: ClearDataMenuProps): JSX.El
   const dropdown = useRowDropdown(still)
   return (
     <>
-      <button type="button" className="erf-brw-drop" aria-label={CLEAR_DATA_NAME} {...tooltipOnly(CLEAR_DATA_NAME)} {...dropdown.buttonProps}>
+      <button type="button" className="erf-brw-drop" aria-label={CLEAR_DATA_NAME} {...tooltipProps(CLEAR_DATA_NAME)} {...dropdown.buttonProps}>
         <Eraser {...ICON} />
         <ChevronDown className="erf-brw-drop__caret" size={12} strokeWidth={2} aria-hidden="true" />
       </button>

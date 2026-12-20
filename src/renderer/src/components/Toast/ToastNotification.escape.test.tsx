@@ -183,14 +183,13 @@ describe('Toast stack: merged repeats, sticky cap, focus on removal', () => {
     )
   }
 
-  it('10 identical errors show as one toast with count 10, announced once', () => {
+  it('10 identical errors show as one toast with count 10', () => {
     mount()
     for (let i = 0; i < 10; i += 1) {
       act(() => showGlobalToast({ title: 'Save failed', message: 'disk full', type: 'error' }))
     }
     expect(screen.getAllByTestId(`${TEST_IDS.TOAST}-error`)).toHaveLength(1)
     expect(screen.getByTestId(TEST_IDS.TOAST_COUNT).textContent).toBe('×10')
-    expect(screen.getByTestId(TEST_IDS.TOAST_LIVE_ALERT).textContent).toBe('Save failed: disk full')
   })
 
   it('7 different errors leave at most 5 on screen, the newest ones', () => {

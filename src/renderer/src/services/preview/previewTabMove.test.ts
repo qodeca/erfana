@@ -6,7 +6,7 @@
  * Pinned: check → ask → save → commit → close, in that order; nothing closes
  * or is discarded unless main accepted the move; one move per panel; a failed
  * or missing prompt is a Cancel or a refusal, never a guess; the lock is always
- * released; the announcement and the last move in the tab store.
+ * released; the last move in the tab store.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -160,12 +160,6 @@ describe('createPreviewTabMove – a move with nothing to ask', () => {
       { panelId: T, phase: 'check', action: 'open', filePath: B, anchor: 'plans' },
       { panelId: T, phase: 'commit', action: 'open', filePath: B, anchor: 'plans' }
     ])
-    expect(tab().announcement).toEqual({
-      origin: 'page',
-      closedCount: 0,
-      target: { filePath: B, anchor: 'plans' },
-      focusMoved: false
-    })
     expect(tab().lastMove).toEqual({
       action: 'open',
       from: { filePath: A, anchor: null },
@@ -195,7 +189,6 @@ describe('createPreviewTabMove – a move with nothing to ask', () => {
     expect(outcome).toMatchObject({ status: 'moved', closed: OTHERS })
     expect(calls).toEqual(['navigate:check', 'navigate:commit', ...OTHERS.map((id) => `close:${id}`)])
     expect(deps.prompt).not.toHaveBeenCalled()
-    expect(tab().announcement).toMatchObject({ origin: 'chrome', closedCount: 3 })
   })
 
   it('ignores a move when no project is open', async () => {
@@ -221,7 +214,6 @@ describe('createPreviewTabMove – unsaved edits', () => {
       ...OTHERS.map((id) => `close:${id}`)
     ])
     expect(deps.prompt).toHaveBeenCalledWith({ fileName: 'pricing.html', variant: 'save' })
-    expect(tab().announcement?.focusMoved).toBe(true)
   })
 
   it("Don't save writes nothing; the edits go only by closing after the commit", async () => {
@@ -245,7 +237,6 @@ describe('createPreviewTabMove – unsaved edits', () => {
     expect(await coordinator.move(OPEN_B)).toEqual({ status: 'cancelled' })
     expect(calls).toEqual(['navigate:check', `focusBack:${T}`])
     expect(deps.closePanel).not.toHaveBeenCalled()
-    expect(tab().announcement).toBeNull()
     expect(coordinator.isMoving(T)).toBe(false)
   })
 
@@ -270,7 +261,6 @@ describe('createPreviewTabMove – unsaved edits', () => {
       title: 'Could not save pricing.html',
       message: 'This tab stayed on overview.html. Your changes are still in the other tab.'
     })
-    expect(tab().announcement).toBeNull()
   })
 
   it('refuses – never guesses – when a prompt is needed and there is none', async () => {
@@ -292,20 +282,13 @@ describe('createPreviewTabMove – refusals', () => {
     [ErrorCode.PREVIEW_NAV_TARGET_REFUSED, 'pricing.html cannot be shown as a preview here. This tab stayed on overview.html.'],
     [ErrorCode.PREVIEW_NAV_UNAVAILABLE, NOT_READY],
     ['A_CODE_THIS_TABLE_DOES_NOT_KNOW' as ErrorCode, NOT_READY]
-  ])('a refused check (%s) closes nothing, asks nothing, clears the announcement', async (code, message) => {
-    usePreviewTabStore.getState().setAnnouncement(T, {
-      origin: 'chrome',
-      closedCount: 0,
-      target: { filePath: A, anchor: null },
-      focusMoved: false
-    })
+  ])('a refused check (%s) closes nothing, asks nothing', async (code, message) => {
     const { coordinator, deps } = setup(withDirty({ answer: refuseAt('check', code) }))
 
     expect(await coordinator.move(OPEN_B)).toEqual({ status: 'refused', phase: 'check', reason: code })
     expect(deps.prompt).not.toHaveBeenCalled()
     expect(deps.closePanel).not.toHaveBeenCalled()
     expect(deps.showToast).toHaveBeenCalledWith({ type: 'error', title: 'Could not show pricing.html', message })
-    expect(tab().announcement).toBeNull()
   })
 
   it('a missing history target: the toast says so and the new Back state is stored', async () => {
@@ -353,7 +336,7 @@ describe('createPreviewTabMove – refusals', () => {
     )
   })
 
-  it('a refused commit closes and discards nothing, clears the announcement, stores history', async () => {
+  it('a refused commit closes and discards nothing, stores history', async () => {
     const { coordinator, deps } = setup(
       withDirty({
         prompt: vi.fn<PreviewMovePrompt>().mockResolvedValue('discard'),
@@ -367,7 +350,7 @@ describe('createPreviewTabMove – refusals', () => {
       reason: ErrorCode.PREVIEW_NAV_TARGET_REFUSED
     })
     expect(deps.closePanel).not.toHaveBeenCalled()
-    expect(tab()).toMatchObject({ announcement: null, lastMove: null, generation: 9 })
+    expect(tab()).toMatchObject({ lastMove: null, generation: 9 })
   })
 
   it.each([
@@ -446,7 +429,7 @@ describe('createPreviewTabMove – one move per panel', () => {
     await expect(first).resolves.toEqual({ status: 'cancelled' })
   })
 
-  it('releases the lock and clears the announcement when something throws', async () => {
+  it('releases the lock when something throws', async () => {
     const { coordinator, deps } = setup({ panels: CROWD() })
     deps.closePanel.mockImplementation(() => {
       throw new Error('dockview gone')
@@ -455,7 +438,6 @@ describe('createPreviewTabMove – one move per panel', () => {
     await expect(coordinator.move(OPEN_B)).resolves.toEqual({ status: 'failed' })
     expect(deps.logger.error).toHaveBeenCalled()
     expect(coordinator.isMoving(T)).toBe(false)
-    expect(tab().announcement).toBeNull()
   })
 })
 

@@ -185,10 +185,4 @@ describe('toast dwell timer', () => {
     advance(3000)
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
-
-  it('still announces an error through the assertive live region', () => {
-    setup({ title: 'Could not save', message: 'Disk full', type: 'error' })
-    expect(screen.getByTestId(TEST_IDS.TOAST_LIVE_ALERT)).toHaveTextContent('Could not save: Disk full')
-    expect(screen.getByTestId(TEST_IDS.TOAST_LIVE_POLITE)).toHaveTextContent('')
-  })
 })
