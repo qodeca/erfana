@@ -59,8 +59,8 @@ export async function openFixtureTab(app: ElectronApplication, window: Page, ser
     if (win === undefined) throw new Error('no visible window')
     return win.webContents.id
   })
-  const pid = app.process().pid
-  if (pid === undefined) throw new Error('Erfana has no process id')
+  // Main's own id: on Windows the process Playwright started need not be the one that owns the window.
+  const pid = await app.evaluate(() => process.pid)
   if (process.platform === 'win32') await bringToFront(pid)
   return { ui, panel, page, pageArea: panel.root.getByTestId(BROWSER_TEST_IDS.PAGE_PLACEHOLDER), guestId: hook.webContentsId, hostId, pid }
 }

@@ -68,6 +68,10 @@ public static class ErfanaWinInput {
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+  delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
   [DllImport("user32.dll", SetLastError = true)] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
   [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetUserObjectInformationW(IntPtr obj, int index, StringBuilder info, int length, out int needed);
@@ -92,6 +96,28 @@ public static class ErfanaWinInput {
       StringBuilder name = new StringBuilder(256); int needed;
       return GetUserObjectInformationW(desk, 2, name, name.Capacity * 2, out needed) ? name.ToString() : null;
     } finally { CloseDesktop(desk); }
+  }
+
+  // The first visible, unowned top-level window of process pid (Z order, topmost first), or zero.
+  public static IntPtr TopWindowOf(uint pid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows(delegate (IntPtr hwnd, IntPtr lParam) {
+      uint owner; GetWindowThreadProcessId(hwnd, out owner);
+      if (owner == pid && IsWindowVisible(hwnd) && GetWindow(hwnd, 4) == IntPtr.Zero) { found = hwnd; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+
+  // The processes that own a visible, unowned top-level window: for an error that says where the windows are.
+  public static string WindowOwners() {
+    System.Collections.Generic.List<string> owners = new System.Collections.Generic.List<string>();
+    EnumWindows(delegate (IntPtr hwnd, IntPtr lParam) {
+      uint owner; GetWindowThreadProcessId(hwnd, out owner);
+      if (IsWindowVisible(hwnd) && GetWindow(hwnd, 4) == IntPtr.Zero && !owners.Contains(owner.ToString())) owners.Add(owner.ToString());
+      return true;
+    }, IntPtr.Zero);
+    return string.Join(",", owners.ToArray());
   }
 
   public static bool Activate(IntPtr hwnd) {
@@ -244,10 +270,13 @@ switch ($Command) {
   'session' { Write-Json (Get-Session) }
   'activate' {
     if ($TargetPid -le 0) { Fail '-TargetPid is required' }
-    $process = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
-    if ($null -eq $process) { Fail "no running process with id $TargetPid" }
-    if ($process.MainWindowHandle -eq [IntPtr]::Zero) { Fail "process $TargetPid has no main window" }
-    Write-Json ([ordered]@{ ok = [ErfanaWinInput]::Activate($process.MainWindowHandle) })
+    if ($null -eq (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue)) { Fail "no running process with id $TargetPid" }
+    $hwnd = [ErfanaWinInput]::TopWindowOf([uint32]$TargetPid)
+    if ($hwnd -eq [IntPtr]::Zero) {
+      $owners = ([ErfanaWinInput]::WindowOwners() -split ',' | ForEach-Object { Get-ProcessLabel ([int]$_) }) -join '; '
+      Fail "process $TargetPid has no visible top-level window (windows belong to: $owners)"
+    }
+    Write-Json ([ordered]@{ ok = [ErfanaWinInput]::Activate($hwnd) })
   }
   'key' {
     if ($Code -lt 1 -or $Code -gt 254) { Fail '-Code must be a virtual key code 1..254' }
