@@ -23,6 +23,7 @@ import { useOverlayOccluderStore } from '../stores/useOverlayOccluderStore'
 import { usePreviewCollapsedStore } from '../stores/usePreviewCollapsedStore'
 import { usePreviewStore } from '../stores/usePreviewStore'
 import { useBrowserTabStore } from '../stores/useBrowserTabStore'
+import { setBrowserPagesInDomForTests } from '../services/browser/pageHost/pagesInDom'
 
 const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }))
 vi.mock('../utils/logger', () => ({ logger: log }))
@@ -213,5 +214,34 @@ describe('useSplitterDragFreeze – browser tab views', () => {
       reason: DRAG_FREEZE_LOG_REASON.hideUnconfirmed,
       panelId: PANEL
     })
+  })
+})
+
+describe('useSplitterDragFreeze – a <webview> page (engine plan A7)', () => {
+  afterEach(() => setBrowserPagesInDomForTests(null))
+
+  it('lets the drag through with the page shown: a DOM page is never hidden, so no hide is waited for', () => {
+    setBrowserPagesInDomForTests(true)
+    renderHook(() => useSplitterDragFreeze())
+    const reachedDockview = vi.fn()
+    document.addEventListener('pointermove', reachedDockview)
+    dragStart()
+    sash.dispatchEvent(pointer('pointermove', 140, 1))
+    document.removeEventListener('pointermove', reachedDockview)
+
+    expect(reachedDockview).toHaveBeenCalledTimes(2)
+    expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
+    expect(lastVisible()).toBe(true)
+    expect(still).not.toHaveBeenCalled()
+    dragEnd()
+  })
+
+  it('keeps the page shown under a dialog, with no still (the guard leaves a DOM page alone)', async () => {
+    setBrowserPagesInDomForTests(true)
+    useOverlayOccluderStore.getState().register('dialog')
+    await flushMicrotasks()
+    expect(lastVisible()).toBe(true)
+    expect(still).not.toHaveBeenCalled()
+    useOverlayOccluderStore.getState().unregister('dialog')
   })
 })

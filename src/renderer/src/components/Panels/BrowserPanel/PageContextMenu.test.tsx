@@ -13,7 +13,8 @@ vi.mock('../../../utils/platform', () => ({ isMacOS: () => false, isWindows: () 
 const still = vi.hoisted(() => ({ release: vi.fn() }))
 vi.mock('../../../services/browser/browserStill', () => ({ browserStill: still, CONTEXT_MENU_STILL_HOLDER: 'contextMenu' }))
 
-import { PageContextMenu } from './PageContextMenu'
+import { menuPointInWindow, PageContextMenu } from './PageContextMenu'
+import { setBrowserPagesInDomForTests } from '../../../services/browser/pageHost/pagesInDom'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import type { OriginPartsPayload } from '../../../../../shared/ipc/browser-tab-schema'
@@ -111,5 +112,32 @@ describe('PageContextMenu', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     expect(still.release).toHaveBeenCalledWith(TAB, 'contextMenu')
     expect(onClosed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('menuPointInWindow', () => {
+  const origin = () => ({ left: 486, top: 190, width: 573 })
+
+  it('places a native page view\'s point by the page area\'s origin', () => {
+    expect(menuPointInWindow({ x: 40, y: 30 }, origin, null, false)).toEqual({ x: 526, y: 220 })
+  })
+
+  it('takes a <webview> page\'s point as it comes: Chromium reports it in the window already (engine plan A7)', () => {
+    // Measured on the own engine: a right-click at window (773, 381) arrived as (773, 381).
+    expect(menuPointInWindow({ x: 773, y: 381 }, origin, null, true)).toEqual({ x: 773, y: 381 })
+  })
+
+  it('opens the page menu at main\'s point on the <webview> engine', () => {
+    setBrowserPagesInDomForTests(true)
+    try {
+      render(<PageContextMenu tabId={TAB} pageOrigin={() => ({ left: 100, top: 50, width: 600 })} onClosed={vi.fn()} />)
+      open()
+      const menu = screen.getByRole('menu')
+      // ContextMenu draws 8px right of and below its anchor, which is 8px up-left of the point.
+      expect(menu.style.left).toBe('40px')
+      expect(menu.style.top).toBe('30px')
+    } finally {
+      setBrowserPagesInDomForTests(null)
+    }
   })
 })

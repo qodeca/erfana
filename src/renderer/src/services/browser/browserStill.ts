@@ -39,8 +39,9 @@
  * stops waiting and shares the covering picture.
  *
  * Only a native page view needs this. A `<webview>` page is in the window's own document (engine plan
- * A3/A4): {@link BrowserStill.hold} answers `false` there, so a surface opens over the live page and a
- * click on the page reaches it, not a picture. An Erfana page is DOM already too, so
+ * A3/A4/A7): {@link BrowserStill.hold} and {@link BrowserStill.showPick} answer `false` there at once and
+ * take nothing, so a surface opens over the live page and a click on the page reaches it, not a picture.
+ * The one engine check is `browserPagesInDom` (`pageHost/pagesInDom.ts`). An Erfana page is DOM already too, so
  * {@link BrowserStill.hold} answers `false` and the caller opens its surface
  * at once. A failed capture also answers `false` – the surface still opens,
  * over Erfana's background as before (the native-view guard hides the page
@@ -53,6 +54,7 @@ import { useBrowserStillStore, type StillBitmap } from '../../stores/useBrowserS
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { browserTabGateway } from '../browserTabGateway'
 import { browserViewBounds } from './browserViewBounds'
+import { browserPagesInDom } from './pageHost/pagesInDom'
 import { logger } from '../../utils/logger'
 
 /** The holder name of the pick's capture (the Select menu's dialogs). */
@@ -79,10 +81,11 @@ export interface BrowserStillDeps {
   /** Times the capture request for its log lines; the real clock when absent. */
   readonly clock?: Clock
   /**
-   * The page is a `<webview>` in the window's own document (engine plan A3/A4): Erfana's surfaces draw over it,
-   * so a surface needs no picture, and a picture would take the clicks meant for the page. Absent: native view.
+   * The window's pages are DOM (the `<webview>` engine, engine plan A3/A4/A7): every surface paints above the
+   * live page, so no picture is ever taken or shown, and none can take the clicks meant for the page.
+   * Absent: native view.
    */
-  readonly pageInDocument?: () => boolean
+  readonly pagesInDom?: () => boolean
 }
 
 /** The still path of every browser tab in this window. */
@@ -225,7 +228,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
 
   return {
     hold: async (tabId, holder) => {
-      if (deps.pageInDocument?.() === true) return false
+      if (deps.pagesInDom?.() === true) return false
       const panel = deps.panelOf(tabId)
       if (panel === null || !panel.live) return false
       const hold = entry(tabId)
@@ -262,6 +265,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
     },
 
     showPick: async (tabId, holder, image) => {
+      if (deps.pagesInDom?.() === true) return false
       entry(tabId).holders.add(holder)
       return present(tabId, holder, image, 'pick')
     },
@@ -349,5 +353,5 @@ export const browserStill: BrowserStill = createBrowserStill({
   },
   setCover: (panelId, covered) => useBrowserTabStore.getState().setStillCover(panelId, covered),
   whenShown,
-  pageInDocument: () => browserTabGateway.engine() === 'webview'
+  pagesInDom: browserPagesInDom
 })
