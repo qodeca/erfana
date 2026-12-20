@@ -48,7 +48,7 @@ import { settingsService } from './services/SettingsService'
 import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
-import { logEngineIdentity } from './services/engine/engineIdentity'
+import { announceEngineIdentity } from './services/engine/engineIdentity'
 import { browserEngineArgs, webviewTagEnabled } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
@@ -464,7 +464,7 @@ app.whenReady().then(async () => {
     startupDetailsSaved = writeCrashFallbackLine('[crash] startup-logging-init', error) || startupDetailsSaved
     startupProblems.push('The log files could not be set up, so activity is not being recorded to disk.')
   }
-  logEngineIdentity() // the ENGINE: line (engine plan S3), once the log files are set up
+  announceEngineIdentity(app) // the ENGINE: line in the log (plan S3) and the About box (A13), once logs are set up
 
   // Record renderer / child-process deaths (#60 E). Registered once, app-wide,
   // so it also covers the overlay windows, the PDF/DOCX render window and the

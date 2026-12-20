@@ -24228,7 +24228,7 @@
       "quote": "| `src/main/index.test.ts:610` (`Window Title Configuration",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.test.ts:624",
+      "source": "src/main/index.test.ts:626",
       "match": "should set title to \"ERFANA v{version}\" in production mode"
     },
     {
