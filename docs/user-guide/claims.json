@@ -11911,11 +11911,11 @@
       "id": "docs-build-readme/05",
       "audience": "developer",
       "doc": "docs/build/README.md",
-      "quote": "The `postinstall` script is `patch-package && install-electron && electron-builder install-app-deps`",
+      "quote": "The `postinstall` script is `patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps`",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
       "note": "install-electron step was missing"
     },
     {
@@ -12177,11 +12177,11 @@
       "id": "docs-build-dependencies/03",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\"",
+      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
       "note": "install-electron step was missing"
     },
     {
@@ -13032,11 +13032,11 @@
       "id": "docs-build-windows/01",
       "audience": "developer",
       "doc": "docs/build/windows.md",
-      "quote": "which is `patch-package && install-electron && electron-builder install-app-deps`",
+      "quote": "which is `patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps`",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
       "note": "install-electron step was missing"
     },
     {
@@ -21400,7 +21400,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\""
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\""
     },
     {
       "id": "docs-known-issues/57",
@@ -46560,11 +46560,11 @@
       "id": "docs-build-dependencies/m01",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\"",
+      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && electron-builder install-app-deps\""
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\""
     },
     {
       "id": "docs-build-dependencies/m02",
