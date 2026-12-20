@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const gateway = vi.hoisted(() => ({ still: vi.fn(), engine: vi.fn(() => 'view') }))
+const gateway = vi.hoisted(() => ({ still: vi.fn() }))
 const bounds = vi.hoisted(() => ({
   listeners: new Set<(tabId: string, visible: boolean, seq?: number) => void>(),
   onVisibilityApplied: vi.fn(),
@@ -22,6 +22,7 @@ import { browserStill, STILL_RETURN_TIMEOUT_MS } from './browserStill'
 import { useBrowserStillStore } from '../../stores/useBrowserStillStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { browserState } from '../../components/Panels/BrowserPanel/__test__/browserState'
+import { setBrowserPagesInDomForTests } from './pageHost/pagesInDom'
 
 const TAB = 'browser-tab-1'
 const PANEL = 'browser-panel-1'
@@ -42,6 +43,7 @@ describe('browserStill (production wiring)', () => {
     })
   })
   afterEach(() => {
+    setBrowserPagesInDomForTests(null)
     vi.useRealTimers()
     vi.unstubAllGlobals()
     bounds.listeners.clear()
@@ -58,7 +60,8 @@ describe('browserStill (production wiring)', () => {
 
   it('on the <webview> engine a live page takes no picture: Erfana\'s surfaces draw over it', async () => {
     attach()
-    gateway.engine.mockReturnValueOnce('webview')
+    // The one engine check every still bypass reads (pageHost/pagesInDom.ts).
+    setBrowserPagesInDomForTests(true)
     await expect(browserStill.hold(TAB, 'suggestions')).resolves.toBe(false)
     expect(gateway.still).not.toHaveBeenCalled()
   })
