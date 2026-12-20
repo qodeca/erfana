@@ -19,6 +19,8 @@ const bridge = (): BrowserTabBridge => (window as unknown as { api: { browserTab
 
 export const browserTabGateway: BrowserTabBridge = {
   create: (...args) => bridge().create(...args),
+  prepareWebview: (...args) => bridge().prepareWebview(...args),
+  engine: (...args) => bridge().engine(...args),
   close: (...args) => bridge().close(...args),
   onTabClosed: (...args) => bridge().onTabClosed(...args),
   onNewTabCommand: (...args) => bridge().onNewTabCommand(...args),

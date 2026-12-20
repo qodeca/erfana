@@ -28,6 +28,7 @@ import {
   shouldPersistTerminalWidth,
   resolvePreExpandWidth
 } from './terminalExpand'
+import { installDockTestHook } from '../../testHooks/dockTestHook'
 import { fileGateway } from '../../services/fileGateway'
 
 // ============================================================================
@@ -118,6 +119,7 @@ export function AppDockLayout() {
           dockviewApiRef.current = api
           // Make available via store for cross-component operations
           useProjectStore.getState().setDockviewApi(api)
+          installDockTestHook(api)
           // Update left panel params with the dockview API
           const leftPanelRef = event.api.getPanel('left-sidebar')
           if (leftPanelRef) {

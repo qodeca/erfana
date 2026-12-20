@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ATTACH_TIMEOUT_MS, WEBVIEW_SRC_PREFIX, createPageHostLayer, type PageHostLayer } from './pageHostLayer'
+
+const TICKET = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
+const pageOf = (panelId: string): HTMLElement | null => document.querySelector(`[data-panel-id="${panelId}"] webview`)
+const clipOf = (panelId: string): HTMLElement | null => document.querySelector(`[data-panel-id="${panelId}"]`)
+const attach = (panelId: string): void => {
+  pageOf(panelId)?.dispatchEvent(new Event('did-attach'))
+}
+
+describe('pageHostLayer (engine plan A3)', () => {
+  let layer: PageHostLayer
+  beforeEach(() => {
+    vi.useFakeTimers()
+    layer = createPageHostLayer()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('mounts one <webview> with the ticket src in a body-level layer, and resolves on did-attach', async () => {
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    const host = document.getElementById('erf-page-host')
+    expect(host?.parentElement).toBe(document.body)
+    expect(pageOf('browser-panel-1')?.getAttribute('src')).toBe(`${WEBVIEW_SRC_PREFIX}${TICKET}`)
+    attach('browser-panel-1')
+    await expect(mounted).resolves.toEqual({ ok: true })
+    expect(layer.size()).toBe(1)
+  })
+
+  it('fails and removes the element when the guest does not attach in time', async () => {
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    vi.advanceTimersByTime(ATTACH_TIMEOUT_MS + 1)
+    await expect(mounted).resolves.toEqual({ error: 'The page did not attach' })
+    expect(layer.size()).toBe(0)
+    expect(pageOf('browser-panel-1')).toBeNull()
+  })
+
+  it('places and hides by CSS only: the element keeps its parent through every placement (no re-attach)', async () => {
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    const page = pageOf('browser-panel-1')
+    const parent = page?.parentElement
+    layer.place('browser-tab-1', { x: 10, y: 20, width: 300, height: 200 }, true)
+    const clip = clipOf('browser-panel-1')
+    expect(clip?.style.left).toBe('10px')
+    expect(clip?.style.top).toBe('20px')
+    expect(clip?.style.width).toBe('300px')
+    expect(clip?.style.height).toBe('200px')
+    expect(clip?.dataset.shown).toBe('true')
+    layer.place('browser-tab-1', { x: 500, y: 40, width: 100, height: 80 }, false)
+    expect(clip?.dataset.shown).toBe('false')
+    expect(pageOf('browser-panel-1')).toBe(page)
+    expect(page?.parentElement).toBe(parent)
+    expect(page?.isConnected).toBe(true)
+  })
+
+  it('ignores a placement for a tab it does not host (a native-view tab)', () => {
+    expect(() => layer.place('browser-tab-9', { x: 0, y: 0, width: 1, height: 1 }, true)).not.toThrow()
+  })
+
+  it('removes the element on close, and a close during the attach wait answers "The tab closed"', async () => {
+    const first = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await first
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    layer.remove('browser-panel-1')
+    expect(layer.size()).toBe(0)
+    layer.place('browser-tab-1', { x: 0, y: 0, width: 1, height: 1 }, true)
+    expect(document.querySelectorAll('webview')).toHaveLength(0)
+
+    const second = layer.mount('browser-panel-2', TICKET)
+    const page = pageOf('browser-panel-2')
+    layer.remove('browser-panel-2')
+    page?.dispatchEvent(new Event('did-attach'))
+    await expect(second).resolves.toEqual({ error: 'The tab closed' })
+  })
+
+  it('lets clicks through every page while something is dragged', async () => {
+    void layer.mount('browser-panel-1', TICKET)
+    const host = document.getElementById('erf-page-host')
+    document.dispatchEvent(new Event('dragstart'))
+    expect(host?.dataset.dragging).toBe('true')
+    document.dispatchEvent(new Event('drop'))
+    expect(host?.dataset.dragging).toBe('false')
+  })
+})

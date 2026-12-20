@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const gateway = vi.hoisted(() => ({
   create: vi.fn(),
-  close: vi.fn()
+  close: vi.fn(),
+  engine: vi.fn(() => 'view'),
+  prepareWebview: vi.fn()
 }))
+const pageHost = vi.hoisted(() => ({ mount: vi.fn(), adopt: vi.fn(), remove: vi.fn(), place: vi.fn() }))
+vi.mock('./pageHost/pageHostLayer', () => ({ pageHostLayer: pageHost }))
 const views = vi.hoisted(() => ({ register: vi.fn(), unregister: vi.fn() }))
 
 vi.mock('../browserTabGateway', () => ({ browserTabGateway: gateway }))
@@ -33,6 +37,82 @@ const store = useBrowserTabStore.getState
 beforeEach(() => {
   gateway.create.mockResolvedValue({ tabId: 'browser-tab-1' })
   gateway.close.mockResolvedValue(undefined)
+  gateway.engine.mockReturnValue('view')
+})
+
+describe('the <webview> engine (engine plan A3)', () => {
+  const TICKET = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
+  beforeEach(() => {
+    gateway.engine.mockReturnValue('webview')
+    gateway.prepareWebview.mockResolvedValue({ ticket: TICKET })
+    pageHost.mount.mockResolvedValue({ ok: true })
+  })
+
+  it('prepares, mounts the element, then creates the tab with the ticket and keys the element by tab', async () => {
+    expect(await ensureBrowserTab('browser-panel-1')).toEqual({ tabId: 'browser-tab-1' })
+    expect(pageHost.mount).toHaveBeenCalledExactlyOnceWith('browser-panel-1', TICKET)
+    expect(gateway.create).toHaveBeenCalledExactlyOnceWith('browser-panel-1', TICKET)
+    expect(pageHost.mount.mock.invocationCallOrder[0]).toBeLessThan(gateway.create.mock.invocationCallOrder[0])
+    expect(pageHost.adopt).toHaveBeenCalledExactlyOnceWith('browser-panel-1', 'browser-tab-1')
+    expect(views.register).toHaveBeenCalledExactlyOnceWith('browser-tab-1', 'browser-panel-1')
+  })
+
+  it('creates no tab when the page does not attach, and removes the element', async () => {
+    pageHost.mount.mockResolvedValue({ error: 'The page did not attach' })
+    expect(await ensureBrowserTab('browser-panel-1')).toEqual({ error: 'The page did not attach' })
+    expect(gateway.create).not.toHaveBeenCalled()
+    expect(pageHost.remove).toHaveBeenCalledWith('browser-panel-1')
+  })
+
+  it('removes the element when main refuses the ticket, and when the editor tab closes', async () => {
+    gateway.create.mockResolvedValueOnce({ error: 'The page could not attach' })
+    expect(await ensureBrowserTab('browser-panel-1')).toEqual({ error: 'The page could not attach' })
+    expect(pageHost.remove).toHaveBeenCalledWith('browser-panel-1')
+    resetBrowserTabLifecycle()
+    pageHost.remove.mockClear()
+    await ensureBrowserTab('browser-panel-2')
+    closeBrowserTab('browser-panel-2')
+    expect(pageHost.remove).toHaveBeenCalledExactlyOnceWith('browser-panel-2')
+  })
+
+  it('passes a prepare error through and mounts nothing', async () => {
+    gateway.prepareWebview.mockResolvedValue({ error: 'No project' })
+    expect(await ensureBrowserTab('browser-panel-1')).toEqual({ error: 'No project' })
+    expect(pageHost.mount).not.toHaveBeenCalled()
+    expect(gateway.create).not.toHaveBeenCalled()
+  })
+
+  it('mounts nothing when the editor tab closed while main prepared', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    gateway.prepareWebview.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const result = ensureBrowserTab('browser-panel-1')
+    closeBrowserTab('browser-panel-1')
+    answer({ ticket: TICKET })
+    expect(await result).toEqual({ error: 'The tab closed' })
+    expect(pageHost.mount).not.toHaveBeenCalled()
+  })
+
+  it('removes the element and closes the tab when the editor tab closed while main created it', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    gateway.create.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const result = ensureBrowserTab('browser-panel-1')
+    await vi.waitFor(() => expect(gateway.create).toHaveBeenCalled())
+    closeBrowserTab('browser-panel-1')
+    pageHost.remove.mockClear()
+    answer({ tabId: 'browser-tab-1' })
+    expect(await result).toEqual({ error: 'The tab closed' })
+    expect(pageHost.remove).toHaveBeenCalledExactlyOnceWith('browser-panel-1')
+    expect(gateway.close).toHaveBeenCalledWith('browser-tab-1', false)
+    expect(pageHost.adopt).not.toHaveBeenCalled()
+  })
+
+  it('mounts nothing on the native-view engine', async () => {
+    gateway.engine.mockReturnValue('view')
+    await ensureBrowserTab('browser-panel-1')
+    expect(gateway.prepareWebview).not.toHaveBeenCalled()
+    expect(pageHost.mount).not.toHaveBeenCalled()
+    expect(gateway.create).toHaveBeenCalledExactlyOnceWith('browser-panel-1')
+  })
 })
 
 afterEach(() => {

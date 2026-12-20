@@ -136,8 +136,9 @@ export function fakeHost(): FakeHost {
       destroyed = true
     }
   } as FakeHost
+  const windowId = nextWindowId++
   fake.host = {
-    id: nextWindowId++,
+    id: windowId,
     isDestroyed: () => destroyed,
     isFocused: () => fake.windowFocused,
     on: (event: string, listener: (...args: unknown[]) => void) => appEvents.on(event, listener),
@@ -145,6 +146,7 @@ export function fakeHost(): FakeHost {
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: fake.addChildView, removeChildView: fake.removeChildView },
     webContents: {
+      id: 10_000 + windowId,
       getZoomFactor: () => fake.zoom,
       send: fake.send,
       focus: fake.focus,

@@ -19,13 +19,23 @@ describe('selectEngine', () => {
     }
     expect(combos).toBe(80)
   })
-  it('stays on the native view while the <webview> back end is not built (today)', () => {
+  it('G-15: a packaged app or stock Electron never reaches webview while the back end is not released (today)', () => {
     expect(WEBVIEW_BACKEND_READY).toBe(false)
-    for (const env of ENVS) {
-      const choice = selectEngine({ identity: { engine: 'own' }, platform: 'linux', isPackaged: false, env })
+    let combos = 0
+    for (const engine of ['own', 'stock'] as const) for (const isPackaged of [true, false]) for (const platform of PLATFORMS) for (const env of ENVS) {
+      if (engine === 'own' && !isPackaged) continue // the developer switch, below
+      const choice = selectEngine({ identity: { engine }, platform, isPackaged, env })
       expect(choice.engine).toBe('view')
       expect(webviewTagFor(choice)).toBe(false)
+      combos++
     }
+    expect(combos).toBe(60)
+  })
+  it('lets an unpackaged own-engine run choose webview with ERFANA_BROWSER_ENGINE before release (the A3 page host)', () => {
+    const dev = { identity: { engine: 'own' as const }, platform: 'linux', isPackaged: false }
+    expect(selectEngine({ ...dev, env: { ERFANA_BROWSER_ENGINE: 'webview' } })).toEqual({ engine: 'webview', reason: 'ERFANA_BROWSER_ENGINE (unpackaged app)' })
+    expect(selectEngine({ ...dev, env: {} })).toEqual({ engine: 'view', reason: 'the <webview> back end is not released yet' })
+    expect(selectEngine({ ...dev, env: { ERFANA_BROWSER_ENGINE: 'WEBVIEW' } }).engine).toBe('view')
   })
   it('takes ERFANA_BROWSER_ENGINE only in an unpackaged app', () => {
     const own = { identity: { engine: 'own' as const }, platform: 'linux', webviewReady: true }
