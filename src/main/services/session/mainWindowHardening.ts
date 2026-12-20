@@ -50,7 +50,8 @@ export interface WebContentsCreatedSource {
  *   lock. Other kinds keep their own guards (a browser tab's frames are the page's). Defence in depth behind the
  *   CSP: measured on Electron 44, Electron sends no `will-frame-navigate` for a scripted `data:` or `file:` frame
  *   (the CSP blocks those first) nor for an `about:srcdoc` frame, which the CSP does not cover and which still
- *   loads – a known gap, pinned as an expected failure in `e2e/main-window-hardening.e2e.ts`.
+ *   loads – a known gap, tracked in https://github.com/qodeca/erfana/issues/614 and pinned as an expected failure
+ *   in `e2e/main-window-hardening.e2e.ts`.
  */
 export function installMainWindowHardening(
   app: WebContentsCreatedSource,

@@ -6,7 +6,7 @@
  * - G-14: the main window's preferences read back hardened, and the host page has no Node.
  * - G-12: the main window has no sub-frames – the CSP says so, Markdown frame tags render nothing, and a scripted
  *   frame with a src loads no document and creates no guest. Known gap (measured on Electron 44): a scripted srcdoc
- *   frame still loads – CSP frame-src does not cover about:srcdoc and Electron sends no will-frame-navigate for it.
+ *   frame still loads – CSP frame-src does not cover about:srcdoc and Electron sends no will-frame-navigate for it (#614).
  *
  * Unit forms: `src/main/services/session/mainWindowHardening.test.ts`, the sanitizer guard in
  * `src/shared/markdown/previewPipeline.test.ts` and the lint guard in `src/main/utils/eslintNoSubframeGuard.test.ts`.
@@ -148,9 +148,9 @@ test.describe('engine plan S2: main-window hardening', () => {
     // Measured on Electron 44: CSP frame-src does not apply to about:srcdoc, and Electron sends no
     // will-frame-navigate for it, so the frame loads with the app's own origin. Only script already
     // running in the app window can make one: Markdown cannot (sanitizer guard), and renderer code may
-    // not (lint guard). Expected to fail until a control lands (engine plan S2/S11 follow-up); if
-    // this starts passing, drop test.fail and make it a plain G-12 check.
-    test.fail()
+    // not (lint guard). Expected to fail until the fix for #614 lands; if this starts passing,
+    // drop test.fail and make it a plain G-12 check.
+    test.fail(true, 'Known gap #614 (https://github.com/qodeca/erfana/issues/614): a scripted srcdoc frame loads in the main window')
     const before = await contentsCount(app)
     await page.evaluate(
       () =>
