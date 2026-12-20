@@ -338,6 +338,43 @@ test.describe('S4 attach once and guest lifetime', () => {
     }
   })
 
+  test('S4: a closed tab and a project switch take the page element out with no window error (the shield refuses Electron\'s own detach of a live guest)', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const errors: string[] = []
+    window.on('pageerror', (error) => errors.push(error.message))
+    const url = browserServers.sites.static.url('/blank.html')
+    const pages = window.locator('#erf-page-host webview')
+
+    // A closed tab.
+    const closed = await openTab(app, window)
+    await browserTabs.navigate(closed.tabId, url)
+    await browserTabs.waitForState(closed.tabId, { committedUrl: url, loading: false })
+    await browserTabs.close(closed.tabId)
+    await expect.poll(async () => (await guestState(app)).alive.includes(closed.guestId), { timeout: WAIT_MS }).toBe(false)
+    await expect(pages).toHaveCount(0, { timeout: WAIT_MS })
+
+    // A project switch with a tab open.
+    const kept = await openTab(app, window)
+    await browserTabs.navigate(kept.tabId, url)
+    await browserTabs.waitForState(kept.tabId, { committedUrl: url, loading: false })
+    await fs.promises.mkdir(E2E_TEMP_DIR, { recursive: true })
+    const other = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 's4-leave-'))
+    try {
+      await fs.promises.writeFile(path.join(other, 'b.md'), '# B\n', 'utf-8')
+      await window.evaluate(async (p) => {
+        await (window as unknown as { api: { file: { openProjectByPath(a: { projectPath: string }): Promise<unknown> } } }).api.file.openProjectByPath({ projectPath: p })
+      }, other)
+      await expect.poll(async () => (await guestState(app)).alive.includes(kept.guestId), { timeout: WAIT_MS }).toBe(false)
+      await expect(pages).toHaveCount(0, { timeout: WAIT_MS })
+      // A frame later any error of the removal has been thrown.
+      await window.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      expect(errors.filter((m) => m.includes('guestInstanceId'))).toEqual([])
+    } finally {
+      await removeDirWithRetry(other)
+    }
+  })
+
   test('G-13: only the main window allows <webview>; every other webContents has the tag off', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
     await needWebviewEngine(window)
     await watchGuests(app)

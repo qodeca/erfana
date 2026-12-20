@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ATTACH_TIMEOUT_MS, WEBVIEW_SRC_PREFIX, createPageHostLayer, type PageHostLayer } from './pageHostLayer'
+import { ATTACH_TIMEOUT_MS, LEAVE_TIMEOUT_MS, WEBVIEW_SRC_PREFIX, createPageHostLayer, type PageHostLayer } from './pageHostLayer'
 
 const TICKET = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
 const pageOf = (panelId: string): HTMLElement | null => document.querySelector(`[data-panel-id="${panelId}"] webview`)
@@ -69,9 +69,17 @@ describe('pageHostLayer (engine plan A3)', () => {
     attach('browser-panel-1')
     await first
     layer.adopt('browser-panel-1', 'browser-tab-1')
+    const attached = pageOf('browser-panel-1')!
     layer.remove('browser-panel-1')
     expect(layer.size()).toBe(0)
     layer.place('browser-tab-1', { x: 0, y: 0, width: 1, height: 1 }, true)
+    // S4: an attached page stays, hidden and unnamed, until its guest is destroyed.
+    expect(attached.isConnected).toBe(true)
+    expect(attached.parentElement?.dataset).toMatchObject({ shown: 'false', leaving: 'true' })
+    expect(document.querySelectorAll('#erf-page-host [data-panel-id], #erf-page-host [data-tab-id]')).toHaveLength(0)
+    layer.gone('browser-tab-2')
+    expect(attached.isConnected).toBe(true)
+    layer.gone('browser-tab-1')
     expect(document.querySelectorAll('webview')).toHaveLength(0)
 
     const second = layer.mount('browser-panel-2', TICKET)
@@ -79,6 +87,27 @@ describe('pageHostLayer (engine plan A3)', () => {
     layer.remove('browser-panel-2')
     page?.dispatchEvent(new Event('did-attach'))
     await expect(second).resolves.toEqual({ error: 'The tab closed' })
+  })
+
+  it('S4: a page whose tab main already reported gone leaves at once', async () => {
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    layer.gone('browser-tab-1')
+    layer.remove('browser-panel-1')
+    expect(document.querySelectorAll('webview')).toHaveLength(0)
+  })
+
+  it('S4: takes an attached page out after LEAVE_TIMEOUT_MS when its guest never goes', async () => {
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    layer.remove('browser-panel-1')
+    vi.advanceTimersByTime(LEAVE_TIMEOUT_MS - 1)
+    expect(document.querySelectorAll('webview')).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(document.querySelectorAll('webview')).toHaveLength(0)
   })
 
   it('lets clicks through every page while something is dragged', async () => {
