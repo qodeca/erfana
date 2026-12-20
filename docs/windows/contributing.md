@@ -81,6 +81,15 @@ These are the local equivalents of the required CI checks — the root [`CLAUDE.
 
 **`npm run test:cov` passes on a Windows host** (since 2026-09-30) – run it rather than `test:ci` or the three `test:main` / `test:renderer` / `test:preload` scripts, since it runs the same suite once and also checks the coverage floors. For a quick loop while you work, `npm run test:main` alone is still the fastest Windows signal (it is what the advisory `windows-checks` job runs). History in [`known-flakes.md` § `npm run test:cov` cannot pass on a Windows host](known-flakes.md#npm-run-testcov-cannot-pass-on-a-windows-host).
 
+**A clone made before `a68f16b6` keeps CRLF prompt templates.** That commit ("fix(build): pin the prompt templates to LF so Windows builds send LF prompts") pins `src/renderer/src/prompts/templates/*.md` to LF in `.gitattributes`, because Vite bundles them byte for byte. Git does not rewrite files that are already checked out. So an older Windows clone keeps them as CRLF, and about ten renderer template tests fail in `npm run test:cov`. A Windows build from that clone also sends its prompts with `\r\n` line ends. To check, run `git ls-files --eol -- src/renderer/src/prompts/templates`: every line must show `w/lf`. A line that shows `w/crlf` needs this fix, in Git Bash:
+
+```bash
+sed -i 's/\r$//' src/renderer/src/prompts/templates/*.md
+git add -- src/renderer/src/prompts/templates   # stages nothing; it only clears the stale "modified" status
+```
+
+Then `git status -- src/renderer/src/prompts/templates` must show no changes, and `git diff --cached -- src/renderer/src/prompts/templates` must print nothing.
+
 If the PR touches platform-branched code (`process.platform === 'win32'`, `path.sep`, shell detection, etc.), also run on macOS:
 
 ```bash
