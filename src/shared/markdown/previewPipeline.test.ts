@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PREVIEW_PIPELINE_STEPS,
   PREVIEW_REHYPE_CORE,
+  PREVIEW_SANITIZE_SCHEMA,
   previewRemarkPlugins,
   previewTree,
   splitFrontmatter
@@ -104,5 +105,43 @@ describe('shared Markdown preview pipeline', () => {
     const html = viaSharedChain(CASES['raw html kept and stripped'], false)
     expect(html).not.toMatch(/<script|onclick/)
     expect(html).toContain('<b>bold</b>')
+  })
+})
+
+/**
+ * G-12 sanitizer guard (engine plan S2, `docs/engine/plan/04-security.md` § 4.2): the Markdown preview is the
+ * main window's own DOM, so an element that loads another document – or a custom element, which a later
+ * component could upgrade into one – must never survive the schema. A regression here would turn a cloned
+ * repository's README into a frame (or, on the own engine, a `<webview>` guest) inside the app's window.
+ */
+describe('G-12: the sanitize schema allows no frame-like or custom element', () => {
+  const FRAME_LIKE = ['iframe', 'frame', 'frameset', 'embed', 'object', 'webview', 'portal', 'fencedframe', 'applet', 'base']
+
+  it.each(FRAME_LIKE)('does not allow <%s>', (tag) => {
+    expect(PREVIEW_SANITIZE_SCHEMA.tagNames ?? []).not.toContain(tag)
+  })
+
+  it('allows no custom element (no tag name with a hyphen)', () => {
+    expect((PREVIEW_SANITIZE_SCHEMA.tagNames ?? []).filter((t) => t.includes('-'))).toEqual([])
+  })
+
+  it('allows no attribute that loads a document into a frame (srcdoc, data on any element)', () => {
+    const attributes = Object.values(PREVIEW_SANITIZE_SCHEMA.attributes ?? {}).flat()
+    const names = attributes.map((a) => (Array.isArray(a) ? a[0] : a))
+    expect(names).not.toContain('srcdoc')
+    expect(names).not.toContain('data')
+  })
+
+  it.each([
+    ...FRAME_LIKE.map((tag) => [tag, `<${tag} src="https://evil.test/" data="x.html" srcdoc="<b>in</b>"></${tag}>`] as const),
+    ['a custom element', '<x-frame src="https://evil.test/">custom</x-frame>'] as const
+  ])('renders %s as no element of its kind in both chains', (tag, snippet) => {
+    const body = `before\n\n${snippet}\n\nafter`
+    for (const html of [viaReactMarkdown(body, false), viaSharedChain(body, false)]) {
+      expect(html.toLowerCase()).not.toMatch(new RegExp(`<${tag === 'a custom element' ? 'x-frame' : tag}[\\s>/]`))
+      expect(html).not.toMatch(/srcdoc|evil\.test/)
+      expect(html).toContain('before')
+      expect(html).toContain('after')
+    }
   })
 })
