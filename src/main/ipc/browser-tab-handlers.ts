@@ -41,6 +41,8 @@ import {
   ToolbarFocusRequestSchema,
   type AnswerStripResponse,
   type CreateResponse,
+  type PrepareWebviewResponse,
+  PrepareWebviewRequestSchema,
   type NavigateResponse
 } from '../../shared/ipc/browser-tab-schema'
 import type { OpenExternalResponse } from '../../shared/ipc/browser-tab-chrome-schema'
@@ -54,6 +56,7 @@ import { isTrustedSender as defaultIsTrustedSender } from './senderValidation'
 type TabServiceSurface = Pick<
   BrowserTabService,
   | 'create'
+  | 'prepareWebview'
   | 'close'
   | 'tabOf'
   | 'answerStrip'
@@ -98,6 +101,7 @@ export const SYSTEM_BROWSER_CHANNEL: BrowserTabChannel = 'browser-tab:openExtern
 /** Every channel this module registers, for tests and the unregister function. */
 export const BROWSER_TAB_HANDLED_CHANNELS = [
   C.create,
+  C.prepareWebview,
   C.close,
   C.navigate,
   C.openLocalFile,
@@ -142,9 +146,20 @@ export function registerBrowserTabHandlers(deps: BrowserTabHandlerDeps): () => v
     const accepted = accept(C.create, event, CreateRequestSchema, arg)
     if (accepted === null) return { error: 'Request refused' }
     try {
-      return await service.create(accepted.window, accepted.data.panelId)
+      return await service.create(accepted.window, accepted.data.panelId, accepted.data.ticket)
     } catch (error) {
       logger.error('Browser tab request failed', redactedLogError(error), { channel: C.create })
+      return { error: 'The browser tab could not open' }
+    }
+  })
+
+  registerHandle(C.prepareWebview, async (event, arg: unknown): Promise<PrepareWebviewResponse> => {
+    const accepted = accept(C.prepareWebview, event, PrepareWebviewRequestSchema, arg)
+    if (accepted === null) return { error: 'Request refused' }
+    try {
+      return await service.prepareWebview(accepted.window, accepted.data.panelId)
+    } catch (error) {
+      logger.error('Browser tab request failed', redactedLogError(error), { channel: C.prepareWebview })
       return { error: 'The browser tab could not open' }
     }
   })

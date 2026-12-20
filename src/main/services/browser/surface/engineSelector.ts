@@ -7,10 +7,11 @@
  *
  * Rule, each step fail-closed to `'view'`:
  *   1. the engine identity (S3) must be `own` – stock Electron never gets `webviewTag` (G-15);
- *   2. the `<webview>` back end must exist ({@link WEBVIEW_BACKEND_READY}, false until the
- *      attach gate S4 and the page host A3 land);
- *   3. an unpackaged app may be told `ERFANA_BROWSER_ENGINE=webview|view` (developers and tests);
+ *   2. an unpackaged app may be told `ERFANA_BROWSER_ENGINE=webview|view` (developers and tests: the
+ *      A3 page host runs behind it, with A3's minimal attach guard, before the full gate S4 exists);
+ *   3. the `<webview>` back end must be released ({@link WEBVIEW_BACKEND_READY}, false until S4);
  *   4. else the per-OS default ({@link ENGINE_DEFAULT}).
+ * A packaged app therefore reaches `'webview'` only once S4 sets the flag.
  * There is no user setting (owner decision Q-5): this table and the lock's `stock` entry are the
  * only internal switch (engine plan A11, `docs/engine/plan/03-app-migration.md` § 3.2).
  */
@@ -39,7 +40,7 @@ export function engineDefaultFor(platform: string): BrowserEngine | undefined {
   return Object.hasOwn(ENGINE_DEFAULT, platform) ? ENGINE_DEFAULT[platform as EngineOs] : undefined
 }
 
-/** Whether the `<webview>` back end is built; flipped by the attach gate (plan S4). */
+/** Whether the `<webview>` back end is released for packaged apps; flipped by the attach gate (plan S4). */
 export const WEBVIEW_BACKEND_READY = false
 
 export interface EngineChoiceInputs {
@@ -57,9 +58,9 @@ export interface EngineChoice {
 
 export function selectEngine({ identity, platform, isPackaged, env, webviewReady = WEBVIEW_BACKEND_READY }: EngineChoiceInputs): EngineChoice {
   if (identity.engine !== 'own') return { engine: 'view', reason: 'stock Electron' }
-  if (!webviewReady) return { engine: 'view', reason: 'the <webview> back end is not built yet' }
   const override = isPackaged ? undefined : env.ERFANA_BROWSER_ENGINE
   if (override === 'view' || override === 'webview') return { engine: override, reason: 'ERFANA_BROWSER_ENGINE (unpackaged app)' }
+  if (!webviewReady) return { engine: 'view', reason: 'the <webview> back end is not released yet' }
   const byOs = engineDefaultFor(platform)
   return byOs === undefined ? { engine: 'view', reason: `no default for ${platform}` } : { engine: byOs, reason: `default for ${platform}` }
 }

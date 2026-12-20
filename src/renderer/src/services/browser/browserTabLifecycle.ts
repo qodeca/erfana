@@ -29,6 +29,7 @@ import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
 import { logger } from '../../utils/logger'
 import { browserStill } from './browserStill'
+import { pageHostLayer } from './pageHost/pageHostLayer'
 
 /** What opening a panel's tab came to. */
 export type EnsureTabResult = { readonly tabId: string } | { readonly error: string }
@@ -50,15 +51,38 @@ function closedMeanwhile(panelId: string): boolean {
   return !opening.has(panelId)
 }
 
+/**
+ * On the `<webview>` engine (engine plan A3): the attach ticket of `panelId`'s page host element,
+ * once its guest attached; `undefined` on the native-view engine.
+ */
+async function mountPage(panelId: string): Promise<{ ticket: string | undefined } | { error: string }> {
+  if (browserTabGateway.engine() !== 'webview') return { ticket: undefined }
+  const prepared = await browserTabGateway.prepareWebview(panelId)
+  if ('error' in prepared) return prepared
+  if (closedMeanwhile(panelId)) return { error: 'The tab closed' }
+  const mounted = await pageHostLayer.mount(panelId, prepared.ticket)
+  return 'error' in mounted ? mounted : { ticket: prepared.ticket }
+}
+
 async function create(panelId: string): Promise<EnsureTabResult> {
   try {
-    const response = await browserTabGateway.create(panelId)
-    if ('error' in response) return response
+    const page = await mountPage(panelId)
+    if ('error' in page) {
+      pageHostLayer.remove(panelId)
+      return page
+    }
+    const response = await (page.ticket === undefined ? browserTabGateway.create(panelId) : browserTabGateway.create(panelId, page.ticket))
+    if ('error' in response) {
+      pageHostLayer.remove(panelId)
+      return response
+    }
     if (closedMeanwhile(panelId)) {
       // The editor tab went before main answered: nothing hosts this tab.
+      pageHostLayer.remove(panelId)
       await browserTabGateway.close(response.tabId, false)
       return { error: 'The tab closed' }
     }
+    pageHostLayer.adopt(panelId, response.tabId)
     host(panelId, response.tabId)
     return response
   } catch (error) {
@@ -107,6 +131,8 @@ export function closeBrowserTab(panelId: string): void {
   if (pending === undefined && tabId === null) return
   // Covered first: the guard hides the page while it is still registered.
   store.markClosing(panelId)
+  // A `<webview>` page goes with its element (engine plan A3); none on the native-view engine.
+  pageHostLayer.remove(panelId)
   if (tabId !== null) {
     browserViewBounds.unregister(tabId)
     useBrowserChromeStore.getState().dropTab(tabId)

@@ -58,6 +58,7 @@ import type { PurposeSigner } from './browserProfileMarker'
 import { hardenBrowserSession } from './browserSessionPolicy'
 import { currentBrowserUserAgentOverride } from './site/browserUserAgent'
 import { adoptedBrowserViewOptions, buildBrowserWebPreferences } from './browserWebPreferences'
+import { installWebviewHost } from './webview/webviewMode'
 import { installAppRequestFilter } from './browserAppRequestFilter'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { BrowserTabService, type TabCdpLink, type TabInputSetup } from './BrowserTabService'
@@ -322,6 +323,7 @@ export function installBrowserAfterReady(deps: BrowserAfterReadyDeps): BrowserRu
     local: localFiles,
     pages: pickSetup.withPicks(pages),
     createClip: () => new View(),
+    webviewTickets: installWebviewHost(),
     extras: {
       clock: mainClock,
       resolveDomain: pinnedRegistrableDomain,

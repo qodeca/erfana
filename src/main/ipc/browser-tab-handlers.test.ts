@@ -32,6 +32,7 @@ const tab = {
 }
 const service = {
   create: vi.fn(async () => ({ tabId: TAB })),
+  prepareWebview: vi.fn(async () => ({ ticket: '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4' })),
   close: vi.fn(),
   tabOf: vi.fn((windowId: number, tabId: string) => (windowId === 3 && tabId === TAB ? tab : null)),
   answerStrip: vi.fn(() => 'accepted'),
@@ -73,7 +74,22 @@ describe('registerBrowserTabHandlers', () => {
 
   it('creates a tab in the sender\'s window', async () => {
     expect(await invoke('browser-tab:create', { panelId: 'p' })).toEqual({ tabId: TAB })
-    expect(service.create).toHaveBeenCalledWith(host, 'p')
+    expect(service.create).toHaveBeenCalledWith(host, 'p', undefined)
+  })
+
+  it('engine plan A3: passes a ticket to create, and prepares a <webview> tab in the sender\'s window', async () => {
+    const ticket = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
+    expect(await invoke('browser-tab:create', { panelId: 'p', ticket })).toEqual({ tabId: TAB })
+    expect(service.create).toHaveBeenCalledWith(host, 'p', ticket)
+    expect(await invoke('browser-tab:create', { panelId: 'p', ticket: 'not-a-uuid' })).toEqual({ error: 'Request refused' })
+    expect(await invoke('browser-tab:prepareWebview', { panelId: 'p' })).toEqual({ ticket })
+    expect(service.prepareWebview).toHaveBeenCalledWith(host, 'p')
+    trusted = false
+    expect(await invoke('browser-tab:prepareWebview', { panelId: 'p' })).toEqual({ error: 'Request refused' })
+    expect(service.prepareWebview).toHaveBeenCalledOnce()
+    trusted = true
+    service.prepareWebview.mockRejectedValueOnce(new Error('boom'))
+    expect(await invoke('browser-tab:prepareWebview', { panelId: 'p' })).toEqual({ error: 'The browser tab could not open' })
   })
 
   it('refuses an untrusted sender, a bad payload and a sender with no window, without calling the service', async () => {

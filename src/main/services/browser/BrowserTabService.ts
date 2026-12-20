@@ -63,6 +63,8 @@ import { logger } from '../LoggingService'
 import type { ProjectSessionSnapshot } from '../session/ProjectSession'
 import { BrowserProfileError } from './browserProfileGuards'
 import { isAppAddress, LOCAL_FILE_SOURCES, type AppAddresses } from './browserNavigationPolicy'
+import { webviewSurface } from './webview/WebviewSurface'
+import type { AttachTickets } from './webview/attachTickets'
 import { BrowserTab, type BrowserTabCdpHook, type BrowserTabCdpLink, type TabHost, type TabLocalFiles } from './BrowserTab'
 import type { LocalFileServers } from './local/LocalFileServers'
 import type { BrowserSite } from './permissions/BrowserSite'
@@ -121,6 +123,14 @@ export interface BrowserTabServiceDeps {
   readonly extras?: TabPageExtrasSetup
   /** The keyring notices of the project's first tab in this run (025-FR-018); without it none show. */
   readonly keyring?: KeyringStripSetup
+  /** The `<webview>` page host's attach tickets (engine plan A3); only in a window that runs the `<webview>` engine. */
+  readonly webviewTickets?: AttachTickets<WebviewTicketProfile, WebContents>
+}
+
+/** What a `<webview>` attach ticket carries for the tab it becomes. */
+export interface WebviewTicketProfile {
+  readonly profile: TabProfile
+  readonly caseSensitive: boolean
 }
 
 /** The sources a local file opens from (`LOCAL_FILE_SOURCES`). */
@@ -146,8 +156,8 @@ export class BrowserTabService {
 
   constructor(private readonly deps: BrowserTabServiceDeps) {}
 
-  /** Open an empty tab for `panelId` in `host`, or say why it cannot open. */
-  async create(host: TabHost, panelId: string): Promise<CreateResponse> {
+  /** The project's profile for a new tab in `host`, or why it cannot open. */
+  private async openChecked(host: TabHost): Promise<WebviewTicketProfile | { error: string }> {
     let profile: TabProfile
     try {
       profile = await this.deps.openProfile()
@@ -160,7 +170,47 @@ export class BrowserTabService {
     if (project === null || !isSamePath(project.realRoot, profile.projectRoot, project.caseSensitive)) {
       return { error: 'The project changed while the browser was starting' }
     }
-    const tab = this.openTab(host, panelId, profile, project.caseSensitive)
+    return { profile, caseSensitive: project.caseSensitive }
+  }
+
+  /**
+   * Step 1 of a `<webview>` tab (engine plan A3): open the profile and issue the attach ticket the
+   * page host puts in its element's `src`. Step 2 is {@link create} with that ticket.
+   */
+  async prepareWebview(host: TabHost, panelId: string): Promise<{ ticket: string } | { error: string }> {
+    const tickets = this.deps.webviewTickets
+    if (tickets === undefined) return { error: 'The <webview> page host is off' }
+    const opened = await this.openChecked(host)
+    if ('error' in opened) return opened
+    this.deps.prepareSession(opened.profile.session as Session)
+    const binding = { hostId: host.webContents.id, windowId: host.id, panelId, session: opened.profile.session, profile: opened }
+    return { ticket: tickets.issue(binding) }
+  }
+
+  /** Open an empty tab for `panelId` in `host` – in the guest attached with `ticket`, for a `<webview>` tab – or say why it cannot open. */
+  async create(host: TabHost, panelId: string, ticket?: string): Promise<CreateResponse> {
+    let tab: BrowserTab
+    if (ticket === undefined) {
+      const opened = await this.openChecked(host)
+      if ('error' in opened) return opened
+      tab = this.openTab(host, panelId, opened.profile, opened.caseSensitive)
+    } else {
+      const taken = this.deps.webviewTickets?.take(ticket, host.webContents.id, panelId) ?? null
+      if (taken === null) return { error: 'The page could not attach' }
+      const { profile, caseSensitive } = taken.binding.profile
+      const project = this.deps.currentProject()
+      if (host.isDestroyed() || project === null || !isSamePath(project.realRoot, profile.projectRoot, project.caseSensitive)) {
+        taken.guest.close()
+        return { error: 'The project changed while the browser was starting' }
+      }
+      try {
+        tab = this.openTab(host, panelId, profile, caseSensitive, undefined, taken.guest)
+      } catch (error) {
+        // The ticket is spent: a guest no tab owns would live on in the page host.
+        if (!taken.guest.isDestroyed()) taken.guest.close()
+        throw error
+      }
+    }
     // The empty tab's first state: no address, Back and Forward disabled.
     this.sendState(tab)
     const entry = this.entries.get(tab)
@@ -218,6 +268,16 @@ export class BrowserTabService {
       logger.error('Opening a local file in a browser tab failed', redactedLogError(error))
       return { error: 'The file could not be opened' }
     }
+  }
+
+  /**
+   * Arm one remount of `tabId`'s `<webview>` guest for `host` (`browser-tab:armRemount`, engine plan S4,
+   * L11): its next attach is let through once. `false` for a tab of another window or a native view.
+   */
+  armRemount(host: TabHost, tabId: string): boolean {
+    const tab = this.tabOf(host.id, tabId)
+    if (tab === null || tab.surface.engine !== 'webview') return false
+    return this.deps.webviewTickets?.armRemount(host.webContents.id, tab.contents.id) ?? false
   }
 
   /** The tab `tabId` if it belongs to `windowId`; a tab of another window is refused. */
@@ -342,10 +402,12 @@ export class BrowserTabService {
     }
   }
 
-  private openTab(host: TabHost, panelId: string | null, profile: TabProfile, caseSensitive: boolean, adopt?: WebContents): BrowserTab {
+  private openTab(host: TabHost, panelId: string | null, profile: TabProfile, caseSensitive: boolean, adopt?: WebContents, guest?: WebContents): BrowserTab {
     const session = profile.session as Session
     this.deps.prepareSession(session)
-    const view = this.deps.createView(session, ...(adopt === undefined ? [] : [adopt]))
+    const surface = guest === undefined
+      ? nativeViewSurface(host, this.deps.createView(session, ...(adopt === undefined ? [] : [adopt])), this.deps.createClip)
+      : webviewSurface(host, guest)
     const entry: TabEntry = { outlet: tabOutlet(host), features: new TabFeatureList(), input: null, site: null, page: null, extras: null }
     // The CDP link is made while the tab's constructor runs; the page features take its hang events.
     const cdp: { link: TabCdpLink | null } = { link: null }
@@ -354,7 +416,7 @@ export class BrowserTabService {
       id: this.nextId(),
       panelId,
       host,
-      surface: nativeViewSurface(host, view, this.deps.createClip),
+      surface,
       projectRoot: profile.projectRoot,
       caseSensitive,
       appAddresses: this.deps.appAddresses,
