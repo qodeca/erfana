@@ -138,16 +138,6 @@ export function counterText(count: number, max: number): string {
   return `${count.toLocaleString('en-US')} / ${max.toLocaleString('en-US')}`
 }
 
-/** What a screen reader hears as the count reaches the warning line. */
-export function charactersLeft(left: number): string {
-  return `${left.toLocaleString('en-US')} characters left`
-}
-
-/** What a screen reader hears at the limit, where typing stops. */
-export function limitReached(max: number): string {
-  return `Character limit reached: ${max.toLocaleString('en-US')}`
-}
-
 /** The context box's place line of a pick in a file: "styled.html, line 88". */
 export function fileLine(file: string, line: number | null | undefined): string {
   return line === null || line === undefined ? file : `${file}, line ${line}`

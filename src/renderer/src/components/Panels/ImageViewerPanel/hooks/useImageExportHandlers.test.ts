@@ -81,12 +81,8 @@ afterEach(() => {
   window.removeEventListener('app:toast', listener)
 })
 
-function renderExportHook(isFullScreen = false) {
-  return renderHook(
-    (props: { isFullScreen: boolean }) =>
-      useImageExportHandlers({ filePath: FILE_PATH, isFullScreen: props.isFullScreen }),
-    { initialProps: { isFullScreen } }
-  )
+function renderExportHook() {
+  return renderHook(() => useImageExportHandlers({ filePath: FILE_PATH }))
 }
 
 /**
@@ -127,7 +123,7 @@ describe('useImageExportHandlers', () => {
 
     it('does nothing without a file path', async () => {
       const { result } = renderHook(() =>
-        useImageExportHandlers({ filePath: '', isFullScreen: false })
+        useImageExportHandlers({ filePath: '' })
       )
 
       await act(async () => {

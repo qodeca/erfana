@@ -136,10 +136,8 @@ export function IdentityStep(props: IdentityStepProps): React.JSX.Element {
           inputRef={form.emailRef}
           testId={TEST_IDS.COMMENT_IDENTITY_EMAIL}
         />
-        {/* Always mounted, empty until there is news (Feedback card,
-            "telling a screen reader"): a role="alert" box that appears with
-            its text is announced unreliably. */}
-        <p className="erf-field__error" aria-live="assertive" data-testid={TEST_IDS.COMMENT_IDENTITY_ERROR}>
+        {/* Always mounted, empty until there is news. */}
+        <p className="erf-field__error" data-testid={TEST_IDS.COMMENT_IDENTITY_ERROR}>
           {form.failed && <span>Couldn&apos;t save your name. Try again.</span>}
         </p>
       </div>

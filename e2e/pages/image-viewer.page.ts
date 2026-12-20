@@ -160,29 +160,6 @@ export class ImageViewerPage {
   }
 
   /**
-   * The visually hidden export live region.
-   *
-   * Panel-owned, and rendered into whichever surface is on top - so it is
-   * looked up on the PAGE, not inside the panel, and must always resolve to
-   * exactly one element.
-   */
-  exportStatus(): Locator {
-    return byTestId(this.page, TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)
-  }
-
-  /**
-   * The visually hidden ASSERTIVE export live region.
-   *
-   * The mirror of {@link exportStatus}: failures go here (`role="alert"`), so
-   * a user who is told the export failed cannot mistake silence for success.
-   * Panel-owned and rendered into whichever surface is on top, so it is looked
-   * up on the PAGE and must always resolve to exactly one element.
-   */
-  exportAlert(): Locator {
-    return byTestId(this.page, TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT)
-  }
-
-  /**
    * The toolbar dimensions metadata item.
    *
    * The metadata group carries no test ids; its accessible name is the stable
@@ -446,10 +423,5 @@ export class ImageViewerPage {
     for (const button of [this.exportPngButton(), this.exportPdfButton(), this.copyButton()]) {
       await expect(button).toHaveAttribute('aria-disabled', 'true', { timeout })
     }
-  }
-
-  /** Assert the export live region settles on a sentence (full screen only). */
-  async expectExportAnnouncement(text: string, timeout = this.defaultTimeout): Promise<void> {
-    await expect(this.exportStatus()).toHaveText(text, { timeout })
   }
 }

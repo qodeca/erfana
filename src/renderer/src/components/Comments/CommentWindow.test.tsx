@@ -653,9 +653,8 @@ describe('CommentWindow – new comment', () => {
     it('says so when the identity could not be stored', async () => {
       const user = userEvent.setup()
       setup({ identity: null, onSaveIdentity: vi.fn(async () => false) })
-      // The live region exists, empty, before there is anything to say.
+      // The error line exists, empty, before there is anything to say.
       const region = screen.getByTestId('comment-identity-error')
-      expect(region).toHaveAttribute('aria-live', 'assertive')
       expect(region).toBeEmptyDOMElement()
       await nameFocused()
       await user.type(screen.getByTestId('comment-identity-name'), 'Ada')

@@ -462,11 +462,8 @@ describe('MarkdownToolbar', () => {
         />
       )
 
-      // A live region that enters the DOM at the same moment its text appears is
-      // not announced, so the slot must exist before there is anything to say.
       const slot = screen.getByRole('status')
       expect(slot).toBeInTheDocument()
-      expect(slot).toHaveAttribute('aria-live', 'polite')
       expect(slot).toBeEmptyDOMElement()
     })
 

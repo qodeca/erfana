@@ -304,7 +304,6 @@ export function TranscriptionDialog(): JSX.Element | null {
                 <span
                   className="transcription-phase-text"
                   data-testid={TEST_IDS.TRANSCRIPTION_PHASE_TEXT}
-                  aria-live="polite"
                 >
                   {progress.phase}
                   {progress.currentChunk !== undefined && progress.totalChunks !== undefined && (
@@ -345,7 +344,6 @@ export function TranscriptionDialog(): JSX.Element | null {
                 <span
                   className="transcription-phase-text"
                   data-testid={TEST_IDS.TRANSCRIPTION_PHASE_TEXT}
-                  aria-live="polite"
                 >
                   Starting transcription...
                 </span>
@@ -365,7 +363,6 @@ export function TranscriptionDialog(): JSX.Element | null {
               className="transcription-error"
               data-testid={TEST_IDS.TRANSCRIPTION_ERROR}
               role="alert"
-              aria-live="assertive"
             >
               <p className="transcription-error-message">{error}</p>
               {errorSuggestion && (
@@ -376,7 +373,7 @@ export function TranscriptionDialog(): JSX.Element | null {
 
           {/* Success state */}
           {hasSuccess && result?.outputPath && (
-            <div className="transcription-success" role="status" aria-live="polite">
+            <div className="transcription-success" role="status">
               <p className="transcription-success-message">Transcription complete</p>
               <p className="transcription-output-path">{result.outputPath}</p>
             </div>

@@ -468,7 +468,7 @@ export function ChatBubble({
               >
                 <ZoomOut size={14} />
               </button>
-              <span className="chat-zoom-indicator" aria-live="polite" data-testid={TEST_IDS.CHAT_ZOOM_INDICATOR}>
+              <span className="chat-zoom-indicator" data-testid={TEST_IDS.CHAT_ZOOM_INDICATOR}>
                 {formatZoomLevel(transform.scale)}
               </span>
               <button

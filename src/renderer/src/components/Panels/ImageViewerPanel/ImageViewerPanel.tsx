@@ -39,9 +39,8 @@ import { getBasename, sanitizeFileName } from '../../../utils/fileUtils'
 import { formatTabTitle } from '../../../utils/tabTitle'
 import { TEST_IDS } from '../../../constants/testids'
 import { useFileChangeSubscription } from '../../../hooks/useFileChangeSubscription'
-import { DOCKVIEW_PANEL_ACTIVE, DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
+import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
 import { selectNotice } from '../../FileConflictNotification/freshnessNoticeCopy'
-import { FreshnessStatusRegion } from '../../FileConflictNotification/FreshnessStatusRegion'
 import { ImageViewerBanner, ImageViewerToolbar } from './components'
 import {
   useFullScreenOverlay,
@@ -108,9 +107,8 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
   const format = useMemo(() => getImageFormat(filePath), [filePath])
 
   // The watch is always live; only the multi-MB base64 re-read waits for the
-  // tab to be looked at; only the tab in front speaks its notice (#478 F13)
+  // tab to be looked at
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
-  const isActive = useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)
 
   // ========================================
   // Source + watch
@@ -264,7 +262,7 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
   // state, one in-flight request, so the overlay's PNG button is literally the
   // panel's PNG button (requirement 14). A hook per instance would let the two
   // disagree, and a second click could then reach the main-side lock.
-  const imageExport = useImageExportHandlers({ filePath, isFullScreen })
+  const imageExport = useImageExportHandlers({ filePath })
 
   // ========================================
   // Render helpers
@@ -281,9 +279,8 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
       canZoomIn={transform.canZoomIn}
       canZoomOut={transform.canZoomOut}
       isFullScreen={inFullScreen}
-      // The panel instance owns the live region. The overlay's copy would be a
-      // second element with the same `role="status"` and the same testid, so a
-      // screen reader would announce every refresh twice.
+      // The panel instance owns the status slot. The overlay's copy would be a
+      // second element with the same `role="status"` and the same testid.
       showStatus={!inFullScreen}
       isExportingPng={imageExport.isExportingPng}
       isExportingPdf={imageExport.isExportingPdf}
@@ -291,7 +288,6 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
       onExportPng={imageExport.onExportPng}
       onExportPdf={imageExport.onExportPdf}
       onCopyImage={imageExport.onCopyImage}
-      onBusyClick={imageExport.onBusyClick}
       onZoomIn={transform.zoomIn}
       onZoomOut={transform.zoomOut}
       onReset={transform.reset}
@@ -316,48 +312,6 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
         isReloadPending={isReloadPending}
       />
     )
-
-  // Panel-owned export live regions, rendered into whichever surface is on top -
-  // the toolbar must not own them, for the same reason it does not own the
-  // refresh status: two elements with one `role="status"` announce twice and
-  // break every `getByTestId`.
-  //
-  // TWO regions, split exactly the way `ToastNotification` splits its own: the
-  // full-screen overlay is `aria-modal="true"`, so the toast's assertive region
-  // is outside the accessibility tree while it is open. A failure written into
-  // a polite region can be queued behind whatever the reader is saying or
-  // dropped, and the user is then left believing the file was written. Errors
-  // therefore go to `role="alert"`, everything else stays polite.
-  //
-  // Both are permanently mounted with empty text when idle: a live region added
-  // to the DOM at the same moment its text appears is not announced at all.
-  // `aria-atomic` without an `aria-label`, matching the constraint recorded on
-  // the toolbar's status slot - an author-supplied name on an atomic region can
-  // replace the text the reader would otherwise speak.
-  const announcement = imageExport.exportAnnouncement
-  const renderExportStatus = () => (
-    <>
-      <span
-        className={styles.srOnly}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        data-testid={TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS}
-      >
-        {announcement.region === 'polite' ? announcement.text : ''}
-      </span>
-      {/* No `aria-live` here: `role="alert"` already implies assertive, and
-          pairing the two is the redundancy ToastNotification calls out. */}
-      <span
-        className={styles.srOnly}
-        role="alert"
-        aria-atomic="true"
-        data-testid={TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT}
-      >
-        {announcement.region === 'alert' ? announcement.text : ''}
-      </span>
-    </>
-  )
 
   const renderImageContent = (
     ref: React.RefObject<HTMLDivElement>,
@@ -400,7 +354,7 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
   if (isLoading) {
     return (
       <div className={styles.container} data-testid={TEST_IDS.IMAGE_VIEWER_PANEL}>
-        <div className={styles.loadingState} role="status" aria-live="polite">
+        <div className={styles.loadingState} role="status">
           <Loader2 className={styles.spinner} size={32} aria-hidden="true" />
           <span>Loading image...</span>
         </div>
@@ -468,10 +422,6 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
 
       {!isFullScreen && renderBanner()}
 
-      {!isFullScreen && renderExportStatus()}
-
-      <FreshnessStatusRegion text={isActive && bannerVariant === 'notice' ? (notice?.message ?? '') : ''} />
-
       {renderImageContent(containerRef)}
 
       {isFullScreen &&
@@ -487,7 +437,6 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
           >
             {renderToolbar(true)}
             {renderBanner()}
-            {renderExportStatus()}
             {renderImageContent(fullScreenContainerRef, true)}
           </div>,
           portalRoot

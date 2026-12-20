@@ -5,7 +5,7 @@
  * (comments-v2 C-14, C-19, C-21, C-03; spec 024 state table W-01, W-02,
  * W-07 – W-10, 024-FR-004 words dropped).
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
@@ -218,21 +218,6 @@ describe('CommentWindow – v2 new comment', () => {
     await fieldFocused()
     await user.type(field(), 'Fine')
     expect(saveButton()).not.toHaveAttribute('aria-disabled')
-  })
-
-  it('024-AC-018 C-19 #530 A20 the counter says each crossing once in its polite region: 400 characters left, then the limit', async () => {
-    setup()
-    await fieldFocused()
-    // The one dialog field's region (DialogField): typing stops at 4,000, so the limit is the last crossing.
-    const live = screen.getByTestId('comment-window').querySelector('.erf-field__live') as HTMLElement
-    expect(live).toHaveAttribute('aria-live', 'polite')
-    expect(live).toBeEmptyDOMElement()
-    fireEvent.change(field(), { target: { value: 'a'.repeat(3_600) } })
-    expect(live).toHaveTextContent('400 characters left')
-    fireEvent.change(field(), { target: { value: 'a'.repeat(4_000) } })
-    expect(live).toHaveTextContent('Character limit reached: 4,000')
-    fireEvent.change(field(), { target: { value: 'a'.repeat(10) } })
-    expect(live).toBeEmptyDOMElement()
   })
 
   it('C-21 an unsaved source blocks Save with its own reason', () => {

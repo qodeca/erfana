@@ -150,10 +150,6 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
 
   // The row holding the Tab stop; the first row until the user has moved it,
   // or when the project it was on has left the list.
-  const openingName =
-    loadingState.type === 'opening'
-      ? (recentProjects.find((p) => p.path === loadingState.path)?.name ?? null)
-      : null
   const activeRowIndex = recentProjects.findIndex((p) => p.path === activePath)
   const rovingIndex = activeRowIndex >= 0 ? activeRowIndex : 0
 
@@ -326,12 +322,6 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
                 <Clock size={16} aria-hidden="true" />
                 Recent Projects
               </h3>
-              {/* Announces "Opening <project>…" once, politely. The row's own
-                  accessible name stays the project name, so a screen reader
-                  does not re-read a changed name on the focused button. */}
-              <span role="status" className="sr-only">
-                {openingName !== null ? `Opening ${openingName}…` : ''}
-              </span>
               {/* One Tab stop for the whole list, arrows inside it (decided
                   Rows & lists card). The keydown sits on the list so it works
                   from either control in a row. */}

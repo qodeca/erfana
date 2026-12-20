@@ -9,12 +9,10 @@ vi.mock('../../utils/platform', () => ({ isMacOS: () => platform.mac, isWindows:
 import {
   EMPTY_PROMPT_ERROR,
   SEND_LABEL,
-  charactersLeft,
   counterText,
   dialogHint,
   fileLine,
   fileLines,
-  limitReached,
   promptDialogWords,
   savesInto
 } from './dialogWords'
@@ -55,8 +53,6 @@ describe('counter words', () => {
   it('group thousands the same way on every machine', () => {
     expect(counterText(0, 4000)).toBe('0 / 4,000')
     expect(counterText(3600, 4000)).toBe('3,600 / 4,000')
-    expect(charactersLeft(400)).toBe('400 characters left')
-    expect(limitReached(4000)).toBe('Character limit reached: 4,000')
   })
 })
 
