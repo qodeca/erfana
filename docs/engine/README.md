@@ -20,6 +20,7 @@ Erfana's browser tab moves from a separate native layer into Erfana's own screen
 | [plan/05-quality-a11y-ime.md](plan/05-quality-a11y-ime.md) | Keyboard, focus, IME, Windows and performance measurements and pass bars |
 | [plan/06-test-and-rollout.md](plan/06-test-and-rollout.md) | Test set-ups, runners, release evidence and rollback |
 | [plan/07-packaging-legal.md](plan/07-packaging-legal.md) | Lock file, install script, packaging, notices and naming |
+| [identity.md](identity.md) | What is built: how the app knows its engine (stock or own), the fail-closed build rules and their limits |
 | [research/](research/) | Twelve research reports the plan rests on (findings as of 2026-12-19) |
 | [review/](review/) | Completeness, feasibility and risk reviews of the first plan version |
 

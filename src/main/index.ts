@@ -414,7 +414,6 @@ function showStartupProblems(win: BrowserWindow, problems: string[], detailsSave
 app.whenReady().then(async () => {
   await loadTestHooks() // e2e builds only, before any timer on mainClock (spec 025 § 12)
   app.setName('ERFANA') // shows in the macOS menu bar
-  logEngineIdentity() // the ENGINE: line (engine plan S3)
 
   // Windows: record which conpty.node node-pty loaded (patched build vs prebuild, #305)
   logNodePtyBinding()
@@ -465,6 +464,7 @@ app.whenReady().then(async () => {
     startupDetailsSaved = writeCrashFallbackLine('[crash] startup-logging-init', error) || startupDetailsSaved
     startupProblems.push('The log files could not be set up, so activity is not being recorded to disk.')
   }
+  logEngineIdentity() // the ENGINE: line (engine plan S3), once the log files are set up
 
   // Record renderer / child-process deaths (#60 E). Registered once, app-wide,
   // so it also covers the overlay windows, the PDF/DOCX render window and the

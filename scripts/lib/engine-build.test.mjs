@@ -35,7 +35,10 @@ describe('resolveEngineBuild', () => {
     [{ distVersion: '44.9.3' }, /dist\/version is 44.9.3, but .* is Electron 46.0.0-beta.6/],
     [{ lockText: lock({ engine: 'stock' }) }, /installed but electron-engine.lock.json pins linux-x64 to stock/],
     [{ lockText: null }, /installed but there is no electron-engine.lock.json/],
-    [{ lockText: lock({ ...OWN, tag: 'latest' }) }, /is not v<electron version>-erfana/]
+    [{ lockText: lock({ ...OWN, tag: 'latest' }) }, /is not v<electron version>-erfana/],
+    [{ markerText: '{not json' }, /node_modules\/electron\/dist\/.erfana-engine.json is not valid JSON/],
+    [{ lockText: '{"platforms":' }, /electron-engine.lock.json is not valid JSON/],
+    [{ markerText: null, requireOwn: true }, /ERFANA_REQUIRE_ENGINE=own, but .* pins linux-x64 to v46.0.0-beta.6-erfana.0 and it is not installed/]
   ])('fails the build when the installed engine contradicts the lock (%#)', (over, msg) => {
     expect(() => run(over)).toThrow(msg)
   })
@@ -58,6 +61,14 @@ describe('engineBuildOf', () => {
   })
   it('is stock on a default install', () => {
     expect(engineBuildOf(checkout({ version: '44.9.3' }), 'linux-x64').engine).toBe('stock')
+  })
+  it('reads ERFANA_REQUIRE_ENGINE=own: a stock pin still builds stock, an own pin without the engine fails', () => {
+    const require = { ERFANA_REQUIRE_ENGINE: 'own' }
+    expect(engineBuildOf(checkout({ lockText: lock({ engine: 'stock' }), version: '44.9.3' }), 'linux-x64', require).engine).toBe('stock')
+    rmSync(root, { recursive: true, force: true })
+    expect(() => engineBuildOf(checkout({ lockText: lock(OWN), version: '44.9.3' }), 'linux-x64', require)).toThrow(/ERFANA_REQUIRE_ENGINE=own/)
+    rmSync(root, { recursive: true, force: true })
+    expect(engineBuildOf(checkout({ lockText: lock(OWN), version: '44.9.3' }), 'linux-x64', {}).engine).toBe('stock')
   })
   // Test-time identity check (04-security § 4.10 check 2): the engine this checkout has
   // installed agrees with its lock, or the suite fails – the same rule the build applies.

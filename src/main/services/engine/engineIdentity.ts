@@ -11,6 +11,11 @@
  * bundle inside `app.asar`. "own" holds only when that constant says so AND the
  * running Electron version is the one it was built for; anything else is stock.
  * No setting, environment variable or switch can change it.
+ *
+ * The version match is not an identity proof: a stock binary of the same version
+ * passes it. TODO(engine plan P3): packaging must ship the engine the record names
+ * (`electronDist`) and check it; until then a package built with ERFANA_ENGINE=own
+ * carries an own record on stock Electron. See docs/engine/identity.md.
  */
 import { logger } from '../LoggingService'
 

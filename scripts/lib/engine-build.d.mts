@@ -10,5 +10,5 @@ export interface EngineBuildRecord {
 }
 export declare const ENGINE_LOCK_FILE: string
 export declare const ENGINE_MARKER: string
-export declare function resolveEngineBuild(input: { lockText: string | null; markerText: string | null; distVersion: string | null; platformKey: string }): EngineBuildRecord
-export declare function engineBuildOf(root: string, platformKey?: string): EngineBuildRecord
+export declare function resolveEngineBuild(input: { lockText: string | null; markerText: string | null; distVersion: string | null; platformKey: string; requireOwn?: boolean }): EngineBuildRecord
+export declare function engineBuildOf(root: string, platformKey?: string, env?: Record<string, string | undefined>): EngineBuildRecord
