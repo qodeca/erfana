@@ -83,6 +83,8 @@ const frames = (window: Page): Promise<void> =>
 test.describe('A3 <webview> page host', () => {
   test('tab switch, group move, split, maximise and a hidden panel never re-attach the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
+    // On the own-engine lane a skip would count as a pass: a broken engine detection must fail here instead.
+    if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
     test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
     await installAttachCounter(app)
 
