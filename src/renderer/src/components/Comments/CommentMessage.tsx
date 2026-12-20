@@ -36,11 +36,10 @@ import { ContextMenu } from '../ContextMenu/ContextMenu'
 import { commentDrafts } from '../../stores/usePreviewCommentStore'
 import { COPY, deleteCommentText, deleteThreadText, fieldHint } from './commentCopy'
 import { formatCommentTime, visibleString } from './commentFormat'
-import { editDraftKey, useCommentAlert, useInnerStep } from './commentLive'
+import { editDraftKey, useInnerStep } from './commentLive'
 import { validateCommentText } from './commentSchemas'
 import { CommentField, DialogButton, VisibleText } from './CommentParts'
 import type { ThreadContext } from './CommentThread'
-import { SELECTION_COPY } from './commentCopyWords'
 import { WINDOW_COPY } from './commentWindowCopy'
 import { useCommentWords } from './commentWords'
 import { CommentWordsPicker, type WordsSpan } from './CommentWordsPicker'
@@ -106,7 +105,6 @@ export function CommentMessageView({
   const setSpan = (next: WordsSpan): void => setPicked({ on: stored.key, span: next })
   const choice: WordsChoice | null = field === undefined ? null : chooseWords({ text: field.text, ...span })
   const words = useCommentWords()
-  const alert = useCommentAlert()
   const menuButton = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const editRef = useRef<HTMLTextAreaElement>(null)
@@ -154,14 +152,10 @@ export function CommentMessageView({
       editRef.current?.focus()
       return
     }
-    // Words that cannot be stored: the notice above the field says why, and the window says it aloud.
+    // Words that cannot be stored: the notice above the field says why.
     // Only for a range the reader moved: an edit of the text alone keeps the stored words as they are.
     const moved = span.start !== stored.span.start || span.end !== stored.span.end
-    if (moved && (choice?.kind === 'blank' || choice?.kind === 'tie')) {
-      const noun = words.noun(thread)
-      alert(choice.kind === 'blank' ? SELECTION_COPY.blank(noun) : SELECTION_COPY.tie(noun))
-      return
-    }
+    if (moved && (choice?.kind === 'blank' || choice?.kind === 'tie')) return
     const sel = field === undefined || choice === null ? undefined : editedSel(field, span, choice)
     setBusy(true)
     const ok = await ctx.run({
@@ -194,7 +188,6 @@ export function CommentMessageView({
     <article
       className="erf-comment-message"
       aria-labelledby={`${id}-a`}
-      aria-describedby={email !== undefined ? `${id}-d` : undefined}
       data-testid={TEST_IDS.COMMENT_MESSAGE}
     >
       <div className="erf-comment-message__meta">
@@ -313,11 +306,6 @@ export function CommentMessageView({
             </DialogButton>
           </div>
         </div>
-      )}
-      {email !== undefined && (
-        <span className="erf-comment-sr" id={`${id}-d`}>
-          <VisibleText text={email} />
-        </span>
       )}
       {menu !== null && (
         <ContextMenu

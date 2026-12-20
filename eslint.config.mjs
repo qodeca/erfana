@@ -417,6 +417,11 @@ const BROWSER_NATIVE_SURFACE_PATTERN = {
   group: ['**/surface/NativeViewSurface', '**/surface/NativeViewSurface.*'],
   message: `${BROWSER_SURFACE_MESSAGE} Only BrowserTabService wires the native surface.`
 }
+/** The `<webview>` surface (engine plan A3): wired by BrowserTabService only, like the native one. */
+const BROWSER_WEBVIEW_SURFACE_PATTERN = {
+  group: ['**/webview/WebviewSurface', '**/webview/WebviewSurface.*'],
+  message: `${BROWSER_SURFACE_MESSAGE} Only BrowserTabService wires the <webview> surface.`
+}
 const browserSeamImports = (...extraPatterns) => [
   'error',
   {
@@ -775,7 +780,7 @@ export default [
     ignores: [...BROWSER_SEAM_EXEMPT, BROWSER_SEAM_WIRING],
     rules: {
       'no-restricted-imports': 'off',
-      '@typescript-eslint/no-restricted-imports': browserSeamImports(BROWSER_NATIVE_SURFACE_PATTERN)
+      '@typescript-eslint/no-restricted-imports': browserSeamImports(BROWSER_NATIVE_SURFACE_PATTERN, BROWSER_WEBVIEW_SURFACE_PATTERN)
     }
   },
   {

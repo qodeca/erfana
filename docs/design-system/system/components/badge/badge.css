@@ -101,8 +101,7 @@
 /* A count that needs attention: "2 hosts failed", "3 unresolved". The amber
    fill repeats it; the triangle and the number carry it, so the meaning never
    rests on colour (SC 1.4.1). The triangle is drawn here, not typed in the
-   markup, so no screen reader reads "black up-pointing triangle": the "/ ''"
-   gives it empty alternative text. The words ("3 need attention") go in the
+   markup; the "/ ''" gives it empty alternative text. The words ("3 need attention") go in the
    parent's accessible name, as for every badge. Ink, not white: white on
    --color-warning fails 4.5:1 (the card measures both). */
 .erf-counter--attention {

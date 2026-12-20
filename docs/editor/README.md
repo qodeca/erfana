@@ -103,7 +103,7 @@ Opening another project (picker or recent list) or closing the project first sav
 
 ### Loading a file
 - `useLatestFileLoad` (`src/renderer/src/hooks/useLatestFileLoad.ts`) applies only the newest read, so switching files fast can no longer leave the wrong file's text on screen.
-- A read that fails is never silent: the tab shows `EditorLoadError` (the file name, the reason and a **Try again** button) and an error toast, which is what screen readers hear. Before v0.22.0 a failed read left the tab reading "No file open".
+- A read that fails is never silent: the tab shows `EditorLoadError` (the file name, the reason and a **Try again** button) and an error toast. Before v0.22.0 a failed read left the tab reading "No file open".
 
 ### Uncontrolled editor value
 `MonacoMarkdownEditor` mounts with `defaultValue`, never `value`, so Monaco owns its buffer. In controlled mode `@monaco-editor/react` replaced the whole buffer whenever the prop and the buffer differed, and a key typed between React's commit and that check was lost and the cursor jumped to the end – under load about half of a typed burst. `src/renderer/src/utils/monacoValueSync.ts` now decides for each new `content` whether it is the editor's own echo (never written back), already in the buffer, or an outside change (a reload, an accepted external change, "Reload from Disk"), which it applies as one minimal `pushEditOperations` edit, so the cursor and the undo stack survive. Detail: [File Watching § Own saves](../file-watching/README.md#own-saves-478).

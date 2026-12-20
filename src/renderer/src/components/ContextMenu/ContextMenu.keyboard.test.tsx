@@ -277,7 +277,7 @@ describe('ContextMenu keyboard contract (#90)', () => {
     expect(focusedLabel()).toBe('Open')
   })
 
-  it('hides the decorative icon and shortcut and exposes the shortcut as a property', () => {
+  it('hides the decorative icon and shortcut from the item name', () => {
     render(
       <ContextMenu
         x={0}
@@ -287,8 +287,7 @@ describe('ContextMenu keyboard contract (#90)', () => {
       />
     )
     const item = screen.getByRole('menuitem', { name: 'Copy' })
-    // ARIA key names, not the display glyphs.
-    expect(item).toHaveAttribute('aria-keyshortcuts', 'Meta+C')
+    expect(item).toHaveAccessibleName('Copy')
     expect(screen.getByTestId('icon').parentElement).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByText('⌘C')).toHaveAttribute('aria-hidden', 'true')
   })

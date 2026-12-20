@@ -676,7 +676,7 @@ Write plain text to the OS clipboard. Returns `true` on success, `false` on fail
 #### `readText(): Promise<string>`
 Read plain text from the OS clipboard. Returns the text, or `''` on failure. **Returned text is untrusted** — consumers must treat it as data only (no `innerHTML`/`eval`/`dangerouslySetInnerHTML`).
 
-**Transport-error chokepoint:** a failed `invoke` (throw, or a `false` write) is retried once after ~50 ms; on continued failure the service ALWAYS `logger.error`s and surfaces a **debounced** error toast (a burst of failures coalesces into one). Clipboard *semantics* — empty selection, empty clipboard, over-limit — stay per-surface by design. The error toast is screen-reader announced (`aria-live`).
+**Transport-error chokepoint:** a failed `invoke` (throw, or a `false` write) is retried once after ~50 ms; on continued failure the service ALWAYS `logger.error`s and surfaces a **debounced** error toast (a burst of failures coalesces into one). Clipboard *semantics* — empty selection, empty clipboard, over-limit — stay per-surface by design.
 
 Monaco's Cmd/Ctrl+C/X/V overrides and paste-end-position math live in the pure module `src/renderer/src/utils/monacoClipboardCommands.ts` (`clipboardCopy`/`Cut`/`Paste`, `computePasteEndPosition`, `buildMonacoClipboardDeps`, `registerClipboardActions`). The terminal copy/paste decision table (`terminalClipboard.logic.ts`, #28/#122) is unchanged — it now writes/reads through this service.
 

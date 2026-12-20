@@ -17,7 +17,7 @@ The service's only UI is one error toast. It builds on two cards:
 - Message: `Could not access the clipboard — another app may be using it. Try again in a moment.`
 - Duration: `0` – the toast stays until the user closes it, which matches the Feedback card's rule for an error.
 
-**App defect, not fixed here** (app code is out of scope): the message uses an em dash where the [Writing card](../../design-system/system/foundations/writing.html#punctuation) asks for a spaced en dash, and "Could not" where the app's other errors say "Couldn't". The Writing card lists both under its [open defects](../../design-system/system/foundations/writing.html#open-defects). A message that follows the card would read: "Couldn't use the clipboard – another app may be using it. Try again in a moment." (a proposal, not shipped). The title names the thing but not what failed; the Feedback card's spoken severity word ("Error: ") is added by the toast, not by this string.
+**App defect, not fixed here** (app code is out of scope): the message uses an em dash where the [Writing card](../../design-system/system/foundations/writing.html#punctuation) asks for a spaced en dash, and "Could not" where the app's other errors say "Couldn't". The Writing card lists both under its [open defects](../../design-system/system/foundations/writing.html#open-defects). A message that follows the card would read: "Couldn't use the clipboard – another app may be using it. Try again in a moment." (a proposal, not shipped). The title names the thing but not what failed.
 
 Phase 4 architecture for GitHub issue #203 (Erfana – Electron 39 + React 18 + TypeScript, electron-vite; sandbox ON, contextIsolation ON, nodeIntegration OFF).
 

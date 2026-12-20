@@ -21,7 +21,6 @@ import { act, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 import type { ImageExportResponse } from '../../../../../shared/ipc/image-export-schema'
 import { TEST_IDS } from '../../../constants/testids'
-import { IMAGE_EXPORT_COPY } from './imageViewerStatus.logic'
 import { installImageViewerHarness } from './__test__/testUtils'
 
 const h = installImageViewerHarness()
@@ -132,119 +131,6 @@ describe('ImageViewerPanel – export controls', () => {
     })
   })
 
-  describe('Export live regions', () => {
-    it('mounts BOTH regions, empty, while idle', async () => {
-      await h.renderAndSettle()
-
-      const polite = screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)
-      expect(polite).toHaveAttribute('role', 'status')
-      expect(polite).toHaveAttribute('aria-live', 'polite')
-      expect(polite).toHaveAttribute('aria-atomic', 'true')
-      expect(polite).toHaveTextContent('')
-
-      // The assertive half is mounted from the start too: a live region added
-      // to the DOM together with its text is not announced.
-      const alert = screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT)
-      expect(alert).toHaveAttribute('role', 'alert')
-      expect(alert).toHaveAttribute('aria-atomic', 'true')
-      // `role="alert"` already implies assertive; pairing the two is redundant.
-      expect(alert).not.toHaveAttribute('aria-live')
-      // An author-supplied name on an atomic region can replace the text a
-      // screen reader would otherwise speak (the constraint on the status slot).
-      expect(alert).not.toHaveAttribute('aria-label')
-      expect(polite).not.toHaveAttribute('aria-label')
-      expect(alert).toHaveTextContent('')
-    })
-
-    it('announces the busy sentence while an export runs', async () => {
-      await h.renderAndSettle()
-      const gate = holdExportOpen()
-
-      fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PDF))
-
-      await waitFor(() =>
-        expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)).toHaveTextContent(
-          IMAGE_EXPORT_COPY.pdf.announceBusy
-        )
-      )
-
-      await act(async () => {
-        gate.resolve({
-          success: true,
-          target: 'pdf',
-          filePath: '/out/icon.pdf',
-          output: { width: 800, height: 600 }
-        } as ImageExportResponse)
-      })
-    })
-
-    it('moves into the overlay with the top surface, exactly once', async () => {
-      await h.renderAndSettle()
-      const overlay = await enterFullScreen()
-
-      // One element per role, one announcement - the panel's copy would be a
-      // second `role="status"` saying the same thing.
-      for (const id of [
-        TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS,
-        TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT
-      ]) {
-        expect(screen.getAllByTestId(id)).toHaveLength(1)
-        expect(within(overlay).getByTestId(id)).toBeInTheDocument()
-      }
-    })
-
-    it('announces a FAILED full-screen export assertively, not politely', async () => {
-      h.imageExportRun.mockResolvedValue({
-        success: false,
-        errorCode: 'IMAGE_EXPORT_WRITE_FAILED',
-        error: 'Could not write to that folder'
-      } as unknown as ImageExportResponse)
-
-      await h.renderAndSettle()
-      const overlay = await enterFullScreen()
-
-      fireEvent.click(within(overlay).getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PNG))
-
-      // The overlay is `aria-modal="true"`, so the toast's own alert region is
-      // outside the accessibility tree. A failure written into the polite
-      // region can be queued or dropped, and the user is then left believing
-      // the file was written.
-      await waitFor(() =>
-        expect(within(overlay).getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT)).toHaveTextContent(
-          'Export failed: Could not write to that folder'
-        )
-      )
-      expect(
-        within(overlay).getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS).textContent
-      ).toBe('')
-    })
-
-    it('keeps the settled sentence while full screen, where the toast may not be heard', async () => {
-      await h.renderAndSettle()
-      const overlay = await enterFullScreen()
-
-      fireEvent.click(within(overlay).getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PNG))
-
-      await waitFor(() =>
-        expect(within(overlay).getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)).toHaveTextContent(
-          'PNG exported: Saved as icon.png'
-        )
-      )
-    })
-
-    it('clears on settle while the panel is the top surface', async () => {
-      await h.renderAndSettle()
-
-      fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PNG))
-
-      // The toast is reachable here, so the region does not repeat it.
-      await waitFor(() => expect(h.imageExportRun).toHaveBeenCalledTimes(1))
-      await waitFor(() =>
-        expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)).toHaveTextContent('')
-      )
-    })
-  })
-
   describe('No keyboard shortcuts (requirement 12)', () => {
     it('starts no export from any plausible key press', async () => {
       await h.renderAndSettle()
@@ -284,7 +170,6 @@ describe('ImageViewerPanel – export controls', () => {
       await waitFor(() => expect(h.imageExportRun).toHaveBeenCalledTimes(1))
 
       expect(toasts).not.toHaveBeenCalled()
-      expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)).toHaveTextContent('')
       window.removeEventListener('app:toast', toasts)
     })
   })

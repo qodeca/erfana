@@ -29,7 +29,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ImageViewerPanel } from './ImageViewerPanel'
 import { TEST_IDS } from '../../../constants/testids'
 import { VIEWER_STATUS_COPY } from './imageViewerStatus.logic'
-import { alertsExcludingExportRegion, installImageViewerHarness } from './__test__/testUtils'
+import { installImageViewerHarness } from './__test__/testUtils'
 
 const h = installImageViewerHarness()
 
@@ -91,7 +91,7 @@ describe('ImageViewerPanel – characterization', () => {
       expect(image).toHaveAttribute('src', 'data:image/png;base64,BBBB')
       // The export live regions are always mounted and empty (issue #73), so
       // the error screen is what has to be gone, not every `role="alert"`.
-      expect(alertsExcludingExportRegion()).toHaveLength(0)
+      expect(screen.queryAllByRole('alert')).toHaveLength(0)
     })
 
     it('reports a Reload that fails on the error screen (QG-11a H4)', async () => {

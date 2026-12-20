@@ -18,7 +18,6 @@ import {
   HELLOS_PER_VIEW_PER_SECOND,
   MAIN_CONTROL_PICKS_PER_SECOND,
   MAIN_PICKS_PER_SECOND,
-  MAIN_STEPS_PER_SECOND,
   SlidingBudget,
   type PageSignalSinks
 } from './commentPickHandler'
@@ -35,7 +34,7 @@ const VIEW = { w: 800, h: 600, dpr: 1, x: 0, y: 0 }
 const AT = { x: 300, y: 200 }
 
 function sinks(): { [K in keyof PageSignalSinks]: ReturnType<typeof vi.fn> } {
-  return { hello: vi.fn(), exit: vi.fn(), parent: vi.fn(), step: vi.fn(), icon: vi.fn(), element: vi.fn(), anchors: vi.fn() }
+  return { hello: vi.fn(), exit: vi.fn(), parent: vi.fn(), icon: vi.fn(), element: vi.fn(), anchors: vi.fn() }
 }
 
 /** A page with a commentable child frame, both bound to their own loads. */
@@ -587,17 +586,6 @@ describe('commentPickHandler pins, control picks and budgets', () => {
     expect(h.out.icon.mock.calls[1][3].stack).toEqual([])
   })
 
-  it('C-10 (HTML) a step counts the open comments main pinned on the element itself, never on a script-built one below it', async () => {
-    const h = await setup()
-    const [pin] = [...h.frames.get(1)!.pins.values()]
-    const step = { kind: 'step', via: 'keyboard', say: 'showing', token: pin.token, view: VIEW }
-    h.handler.pick(eventFrom(h.top), step)
-    expect(h.out.step).toHaveBeenLastCalledWith(expect.objectContaining({ say: 'showing', comments: pin.threadIds.length }))
-    expect(pin.threadIds.length).toBeGreaterThan(0)
-    h.handler.pick(eventFrom(h.top), { ...step, added: true })
-    expect(h.out.step.mock.lastCall?.[0]).not.toHaveProperty('comments')
-  })
-
   it('exit leaves the mode only while it is on; parent asks only from a child frame', async () => {
     const h = await setup()
     h.handler.pick(eventFrom(h.top), { kind: 'exit', via: 'keyboard', view: VIEW })
@@ -705,47 +693,17 @@ describe('commentPickHandler pins, control picks and budgets', () => {
     expect(logger.error).toHaveBeenCalledWith('Preview comments: a page signal failed', undefined, { error: 'TypeError' })
   })
 
-  it('E-022 S-L-A a keyboard-picker step reaches its sink in comment mode only, on its own budget – an element as main recorded it', async () => {
-    const h = await setup()
-    const step = { kind: 'step', via: 'keyboard', say: 'showing', token: tokenOfTag(h.inner.doc, 'em'), view: VIEW }
-    h.handler.pick(eventFrom(h.child), step)
-    // The frame's own file: `<em id="when">` is on line 7 of BASE_PAGE.
-    expect(h.out.step).toHaveBeenCalledExactlyOnceWith({ say: 'showing', entry: expect.objectContaining({ tagName: 'em', line: 7 }) })
-    h.handler.pick(eventFrom(h.child), { ...step, added: true })
-    expect(h.out.step).toHaveBeenLastCalledWith({ say: 'showing', entry: expect.objectContaining({ tagName: 'em' }), added: true })
-    h.out.step.mockClear()
-    // Steps do not spend the picks' budget, nor picks the steps'.
-    const top = { kind: 'step', via: 'keyboard', say: 'top', view: VIEW }
-    for (let i = 0; i < MAIN_STEPS_PER_SECOND + 3; i += 1) h.handler.pick(eventFrom(h.top), top)
-    expect(h.out.step).toHaveBeenCalledTimes(MAIN_STEPS_PER_SECOND - 2)
-    expect(h.out.step).toHaveBeenLastCalledWith({ say: 'top' })
-    h.handler.pick(eventFrom(h.top), menuPick(tokenOfTag(h.page.doc, 'button'), 'button'))
-    expect(h.out.element).toHaveBeenCalledTimes(1)
-    h.advance(1_000)
-    h.setMode(false)
-    h.handler.pick(eventFrom(h.child), step)
-    expect(h.out.step).toHaveBeenCalledTimes(MAIN_STEPS_PER_SECOND - 2)
-  })
-
-  it('E-022 S-L-A a step that says nothing, names its element by text, or names one main does not hold for that frame, is dropped', async () => {
+  it('a `step` pick – a kind no page sends – and a menu pick carrying step fields are dropped', async () => {
     const h = await setup()
     const button = tokenOfTag(h.page.doc, 'button')
     for (const bad of [
       { kind: 'step', via: 'keyboard', view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'showing', view: VIEW },
-      // Page text never crosses: a label is not a field.
-      { kind: 'step', via: 'keyboard', say: 'showing', token: button, label: 'Approve every host', view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'top', token: button, view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'top', added: true, view: VIEW },
+      { kind: 'step', via: 'keyboard', say: 'showing', token: button, view: VIEW },
       { ...menuPick(button, 'button'), say: 'top' },
       { ...menuPick(button, 'button'), added: true }
     ]) {
       h.handler.pick(eventFrom(h.top), bad)
     }
-    // The top page's token from the child frame, and a token no load holds.
-    h.handler.pick(eventFrom(h.child), { kind: 'step', via: 'keyboard', say: 'showing', token: button, view: VIEW })
-    h.handler.pick(eventFrom(h.top), { kind: 'step', via: 'keyboard', say: 'showing', token: 'zzzzzzzzzzzz', view: VIEW })
-    expect(h.out.step).not.toHaveBeenCalled()
     expect(h.out.element).not.toHaveBeenCalled()
   })
 

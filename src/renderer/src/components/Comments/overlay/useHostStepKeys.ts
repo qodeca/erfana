@@ -44,13 +44,12 @@ export interface HostStepKeysOptions {
   readonly openThreads: (threadKeys: readonly string[], anchor: HTMLElement | null) => void
   /** The one reveal step, for the thread a step reached. */
   readonly reveal: (threadKey: string) => void
-  readonly announce: (text: string) => void
 }
 
 /** One key press in the panel: `true` when it was a step key. */
 function takeStepKey(event: HostStepKey, options: HostStepKeysOptions): boolean {
   const step = commentStepFromDomEvent(event)
-  const { live, adapter, file, placements, drawerId, openThreads, announce, reveal } = options
+  const { live, adapter, file, placements, drawerId, openThreads, reveal } = options
   if (step === null || !live || event.defaultPrevented) return false
   event.preventDefault()
   takePreviewStep(
@@ -58,8 +57,6 @@ function takeStepKey(event: HostStepKey, options: HostStepKeysOptions): boolean 
       panelKey: drawerId,
       files: () => (file === null ? [] : [file]),
       filter: drawerFilterOf(drawerId),
-      noun: adapter.words.noun,
-      announce,
       open: ({ threadKey }) => {
         const placement = placements.find(p => p.threadKey === threadKey)
         const target = placement === undefined ? null : adapter.attach(placement)

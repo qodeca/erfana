@@ -46,7 +46,7 @@ describe('getViewerStatus', () => {
   })
 
   it('falls through when the banner is already saying the same thing', () => {
-    // Otherwise the notice and the status slot announce one fact twice. The
+    // Otherwise the notice and the status slot say one fact twice. The
     // freshness notice names a dead watch itself (#478 § 3.6).
     expect(getViewerStatus({ ...IDLE, isWatchUnavailable: true, bannerVariant: 'notice' })).toBe('idle')
     expect(getViewerStatus({ ...IDLE, isStale: true, bannerVariant: 'stale' })).toBe('idle')

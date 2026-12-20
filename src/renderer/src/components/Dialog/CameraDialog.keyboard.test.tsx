@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the CameraDialog Enter-key routing fix and its live regions.
+ * Tests for the CameraDialog Enter-key routing fix and its error region.
  *
  * Two pre-existing defects fixed alongside #42:
  * - the dialog-level Enter shortcut swallowed Enter aimed at a focused control
  *   (pressing Enter on Cancel took a photo instead of cancelling);
- * - the error and loading regions were silent to screen readers.
+ * - the error block was not exposed as an alert.
  *
  * Kept in its own file so it does not collide with the #42 additions to
  * `CameraDialog.test.tsx`; `vi.mock` is file-scoped, so the hook double below
@@ -67,7 +67,7 @@ vi.mock('react-dom', async () => {
   }
 })
 
-describe('CameraDialog keyboard routing and live regions', () => {
+describe('CameraDialog keyboard routing and error region', () => {
   const defaultProps = {
     isOpen: true,
     onClose: vi.fn(),
@@ -254,37 +254,12 @@ describe('CameraDialog keyboard routing and live regions', () => {
     })
   })
 
-  describe('live regions', () => {
-    it('announces camera errors', async () => {
+  describe('error region', () => {
+    it('shows camera errors in an alert', async () => {
       mockHookReturn.error = { message: 'Camera is in use by another application.' }
       await renderDialog()
 
-      const errorRegion = screen.getByTestId(TEST_IDS.CAMERA_ERROR)
-      expect(errorRegion).toHaveAttribute('role', 'alert')
-      // `role="alert"` already implies `aria-live="assertive"`. Spelling both
-      // out is a documented double-speaking source in some screen-reader /
-      // browser pairs, so the redundant attribute was removed.
-      expect(errorRegion).not.toHaveAttribute('aria-live')
-    })
-
-    it('announces the preview-starting state politely', async () => {
-      mockHookReturn.isPreviewActive = false
-      await renderDialog()
-
-      // The announcement no longer rides on the VISUAL loading block. That
-      // block is unmounted on every state transition, and a live region that
-      // arrives already carrying its text — or that disappears instead of being
-      // emptied — announces nothing. The region is now a separate node that
-      // stays mounted for the life of the dialog and only has its text swapped.
-      const statusRegion = screen.getByRole('status')
-      expect(statusRegion).toHaveTextContent('Starting camera...')
-      // `role="status"` implies `aria-live="polite"`; see the error test above.
-      expect(statusRegion).not.toHaveAttribute('aria-live')
-
-      // The sighted-user affordance is unchanged.
-      expect(
-        screen.getByText('Starting camera...', { selector: '.camera-preview-loading span' })
-      ).toBeInTheDocument()
+      expect(screen.getByTestId(TEST_IDS.CAMERA_ERROR)).toHaveAttribute('role', 'alert')
     })
   })
 })

@@ -17,8 +17,6 @@ export const BROWSER_TEST_IDS = {
   REFUSED: 'browser-refused-address',
   /** The strip above the page: refused address and site prompts. */
   STRIP: 'browser-strip',
-  /** The tab's polite announcement region. */
-  STRIP_ANNOUNCER: 'browser-strip-announcer',
   /** The find row. */
   FIND_ROW: 'browser-find-row',
   /** A browser popup's origin strip (its own window). */
@@ -31,10 +29,6 @@ export const BROWSER_TEST_IDS = {
   SELECT_LABEL_ROW: 'browser-select-label-row',
   /** The tab's one `role="toolbar"`: the navigation row and the second row (#508, #530). */
   TOOLBAR: 'browser-toolbar',
-  /** The tab's hidden polite region for pick and send (design § Announcements, M-45). */
-  PICK_ANNOUNCER: 'browser-pick-announcer',
-  /** The tab's hidden polite region for page-width changes (design § Announcements, #499 addition). */
-  WIDTH_ANNOUNCER: 'browser-width-announcer',
   /** The page's still image in the page area. */
   STILL: 'browser-still-image',
   /** The Select menu (#509); each item is `browser-select-menu-{action}`. */

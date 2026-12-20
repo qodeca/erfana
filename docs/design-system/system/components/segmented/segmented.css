@@ -107,7 +107,7 @@
 }
 
 /* An optional count rides in the cell as an .erf-counter (Badge card). It is
-   part of the radio's name ("Open 12"), so it is plain text, not a live region. */
+   part of the radio's name ("Open 12"), so it is plain text. */
 .erf-segmented__cell .erf-counter {
   flex: 0 0 auto;
   line-height: var(--leading-snug);

@@ -106,7 +106,6 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
   /** The user asked for the list (a click in the field or Down): focus alone, as in a new tab, does not open it (D7). */
   const [invited, setInvited] = useState(false)
   const uid = useId().replace(/[^\w-]/g, '')
-  const badgeId = `erf-brw-badge-${uid}`
   const listId = `erf-brw-suggest-${uid}`
   const address = shownAddress(state) ?? ''
   const value = draft ?? address
@@ -115,8 +114,6 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
   const atRest = !focused && draft === null && display.kind !== 'empty'
   const [displayBox, setDisplayBox] = useState<HTMLSpanElement | null>(null)
   const fitted = useOriginFit(displayBox, display.kind === 'web' ? display.parts : null)
-  const describedBy =
-    [badge === null ? null : badgeId, errorId].filter(id => id !== null).join(' ') || undefined
   // An empty focused field lists the recent addresses once the user asks (click, Down or clearing the text);
   // otherwise the list follows an edit.
   const empty = focused && value.trim() === '' && value !== dismissed && (invited || draft !== null)
@@ -187,13 +184,8 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
           {badge.icon === 'circle-alert' && <CircleAlert {...BADGE_ICON} />}
           {badge.icon === 'triangle-alert' && <TriangleAlert {...BADGE_ICON} />}
           {badge.icon === 'file' && <File {...BADGE_ICON} />}
-          {/* A narrow tab hides the word, keeping the icon (BrowserPanel.css); the description stays the field's. */}
+          {/* A narrow tab hides the word, keeping the icon (BrowserPanel.css). */}
           <span className="erf-brw-address__badge-word">{badge.word}</span>
-        </span>
-      )}
-      {badge !== null && (
-        <span id={badgeId} className="erf-brw-hidden">
-          {badge.description}
         </span>
       )}
       <div className="erf-brw-address__field">
@@ -207,7 +199,7 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
           aria-activedescendant={activeIndex >= 0 ? suggestionId(listId, activeIndex) : undefined}
           className={`erf-brw-address__input${atRest ? ' erf-brw-address__input--rest' : ''}`}
           aria-label="Address and search"
-          aria-describedby={describedBy}
+          aria-describedby={errorId ?? undefined}
           aria-invalid={errorId === null ? undefined : true}
           placeholder="Search DuckDuckGo or type an address"
           spellCheck={false}

@@ -42,7 +42,6 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    polite: '',
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCloseWindow: vi.fn(),
@@ -53,7 +52,7 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     onPickAgain: vi.fn(),
     onOpenInSource: vi.fn(),
     onCopyRaw: vi.fn(),
-    onPromptSent: vi.fn(),
+    prompts: true,
     onPromptDialog: vi.fn(),
     onReturnToPage: vi.fn(),
     onOpenThreads: vi.fn(),
@@ -97,7 +96,7 @@ describe('PreviewCommentsLayer – the Select menu', () => {
   })
 
   it('with no prompt wiring, the menu is the comment items only', () => {
-    setup({ onPromptSent: undefined })
+    setup({ prompts: undefined })
     expect(menuShape()).toEqual(['Add comment'])
   })
 
@@ -141,10 +140,6 @@ describe('PreviewCommentsLayer – the Select menu', () => {
     expect(props.onMenuClose).toHaveBeenCalledTimes(1)
     expect(props.onMenuClose).toHaveBeenCalledWith(true)
     await waitFor(() => expect(props.onReturnToPage).toHaveBeenCalledTimes(1))
-    // The send's announcement goes to the tab's polite region.
-    const request = mocks.send.mock.calls[0][0] as { announce: (text: string) => void }
-    request.announce('Sent Explain to zsh')
-    expect(props.onPromptSent).toHaveBeenCalledWith('Sent Explain to zsh')
   })
 
   it('Ask → Cancel sends nothing, the dialog label opens and closes, and focus returns to the page', async () => {

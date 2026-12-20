@@ -56,7 +56,7 @@ The answer is `{ outcome, process }`, `outcome` one of `sent`, `pastedEnterFaile
 ### Layer Responsibilities
 
 **Callers** (`EditorContextMenu.tsx`, `PreviewContextMenu.tsx`, the HTML preview's Select menu, `BrowserPanel/browserSend.ts`, `MermaidToolbar.tsx`, `MermaidDiagram.tsx`, `ChatBubble.tsx`, `useImport.ts`)
-- Build the variables and send through `executePromptTemplate` – directly, or through `guardedPromptSend`, which adds the send words and the polite announcement – or, in the browser, through the capture transport
+- Build the variables and send through `executePromptTemplate` – directly, or through `guardedPromptSend`, which adds the send words and the send-problem toast – or, in the browser, through the capture transport
 
 **Panel Utils** (`utils/panelUtils.ts`)
 - Looks up the template in `PROMPT_REGISTRY`, validates the variables and renders it (adding the apply-to-document footer for mutation prompts)

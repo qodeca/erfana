@@ -30,7 +30,6 @@ describe('ZoomControl (#530 slice 10, frame #row2-zoom)', () => {
     fireEvent.click(pct())
     expect(onZoom.mock.calls.map(c => c[0])).toEqual(['out', 'in', 'reset'])
     expect(pct()).toHaveAttribute('data-tip', 'Reset zoom to 100% (⌘0)')
-    expect(pct()).toHaveAttribute('aria-keyshortcuts', 'Meta+0')
     expect(pct()).not.toHaveAttribute('aria-disabled')
   })
 
@@ -40,7 +39,6 @@ describe('ZoomControl (#530 slice 10, frame #row2-zoom)', () => {
     expect(pct()).toHaveAttribute('aria-disabled', 'true')
     expect(pct()).not.toBeDisabled()
     expect(pct()).toHaveAttribute('data-tip', `Reset zoom to 100% (⌘0)\n${ZOOM_REASONS.atDefault}`)
-    expect(pct()).toHaveAccessibleDescription(`Reset zoom to 100% (⌘0) – ${ZOOM_REASONS.atDefault}`)
     pct().focus()
     expect(pct()).toHaveFocus()
     fireEvent.click(pct())

@@ -23,7 +23,7 @@
  * @see Issue #86 enhancement - Camera integration with terminal
  */
 
-import { memo, useId, useState, useCallback, useEffect, useRef } from 'react'
+import { memo, useState, useCallback, useEffect, useRef } from 'react'
 import { Camera, AlertCircle, Loader2, RefreshCw, CameraOff } from 'lucide-react'
 import { useCameraCapture } from '../../hooks/useCameraCapture'
 import { useCameraMirrorPreference } from '../../hooks/useCameraMirrorPreference'
@@ -32,60 +32,6 @@ import { BaseDialog } from './BaseDialog'
 import { TEST_IDS } from '../../constants/testids'
 import { logger } from '../../utils/logger'
 import './CameraDialog.css'
-
-/**
- * State the camera can be in, as far as the status live region cares.
- */
-interface CameraStatusInputs {
-  /** A camera error is currently displayed (its own `role="alert"` region). */
-  hasError: boolean
-  /** No camera hardware was found. */
-  showEmptyState: boolean
-  /** The stream is still coming up. */
-  showLoading: boolean
-  /** The preview is live and the capture controls are enabled. */
-  isPreviewActive: boolean
-}
-
-/**
- * Text the persistent status live region should be carrying right now.
- *
- * Returns `''` for states that another region already announces, or that have
- * nothing to say — an empty live region is silent, which is the point of
- * keeping it mounted.
- *
- * The error case is deliberately empty: the error block carries `role="alert"`,
- * and duplicating the message here would make every failure double-speak.
- *
- * @param inputs - Current camera state
- * @returns The announcement text, or `''` for nothing to announce
- *
- * @example
- * ```ts
- * getCameraStatusMessage({
- *   hasError: false,
- *   showEmptyState: false,
- *   showLoading: false,
- *   isPreviewActive: true
- * }) // => 'Camera ready'
- * ```
- */
-function getCameraStatusMessage({
-  hasError,
-  showEmptyState,
-  showLoading,
-  isPreviewActive
-}: CameraStatusInputs): string {
-  if (hasError) return ''
-  if (showEmptyState) return 'No camera detected. Connect a camera and choose Refresh.'
-  if (showLoading) return 'Starting camera...'
-  // Terminal state, and the one the old markup could never announce: it
-  // UNMOUNTED the loading region instead of emptying it, so the moment the
-  // Capture button and the mirror checkbox became enabled was announced by
-  // nothing at all.
-  if (isPreviewActive) return 'Camera ready'
-  return ''
-}
 
 /**
  * Props for the CameraDialog component.
@@ -127,11 +73,6 @@ export const CameraDialog = memo(function CameraDialog({
   onClose,
   onCapture
 }: CameraDialogProps) {
-  // Unique id for the status live region. `useId()` rather than a literal
-  // because two TerminalPanels can each have a CameraDialog mounted, and a
-  // duplicated id would make `aria-describedby` resolve to the wrong region.
-  const statusRegionId = `camera-dialog-status-${useId()}`
-
   // Video element ref for capture
   const videoRef = useRef<HTMLVideoElement>(null)
   // Preferred initial-focus target. Focus RECOVERY (a control that loses focus
@@ -155,14 +96,6 @@ export const CameraDialog = memo(function CameraDialog({
 
   // Loading state for initial camera startup
   const [isLoading, setIsLoading] = useState(false)
-
-  // Text currently inside the status live region. Held in state, and written
-  // from an EFFECT rather than derived inline, purely so the text lands in a
-  // LATER commit than the region itself: assistive tech announces CHANGES to a
-  // live region, not content that was already there when the region appeared.
-  // Rendering `<div role="status">Starting camera...</div>` in one commit — as
-  // this dialog used to, inside a brand-new portal subtree — is silent.
-  const [announcedStatus, setAnnouncedStatus] = useState('')
 
   // Camera hook provides all device and stream management
   const {
@@ -347,20 +280,6 @@ export const CameraDialog = memo(function CameraDialog({
   // Show loading when starting up
   const showLoading = isLoading || (isOpen && !isPreviewActive && !error && !showEmptyState)
 
-  // What the live region SHOULD say, derived synchronously...
-  const statusMessage = getCameraStatusMessage({
-    hasError: Boolean(error),
-    showEmptyState,
-    showLoading,
-    isPreviewActive
-  })
-
-  // ...and what it actually carries, written one commit later. See
-  // `announcedStatus` for why the delay is the whole point.
-  useEffect(() => {
-    setAnnouncedStatus(statusMessage)
-  }, [statusMessage])
-
   return (
     <BaseDialog
       isOpen={isOpen}
@@ -420,9 +339,7 @@ export const CameraDialog = memo(function CameraDialog({
             </div>
           )}
 
-          {/* Error message. `role="alert"` already implies
-            * `aria-live="assertive"`; spelling both out is a documented
-            * double-speaking source in some screen-reader/browser pairs. */}
+          {/* Error message */}
           {error && (
             <div className="camera-error" role="alert" data-testid={TEST_IDS.CAMERA_ERROR}>
               <AlertCircle size={20} className="camera-error-icon" />
@@ -445,10 +362,7 @@ export const CameraDialog = memo(function CameraDialog({
                 </div>
               )}
 
-              {/* Loading state — VISUAL ONLY. The announcement lives in the
-                * always-mounted status region below; this block is unmounted on
-                * every transition, and an unmounted live region announces
-                * nothing when its content changes. */}
+              {/* Loading state */}
               {showLoading && !showEmptyState && (
                 <div className="camera-preview-loading">
                   <Loader2 size={32} />
@@ -476,18 +390,6 @@ export const CameraDialog = memo(function CameraDialog({
             </div>
           </div>
 
-          {/* Status live region. Mounted for the whole life of the dialog and
-            * only its TEXT swapped, so every transition is a change to an
-            * existing region — the only kind assistive tech announces. Visually
-            * hidden with a component-scoped class, matching `.toast-sr-only`
-            * and `.screenshot-overlay-sr-only`; sighted users get the spinner
-            * and the enabled/disabled controls instead. `role="status"` implies
-            * `aria-live="polite"`, so the attribute is deliberately not
-            * repeated. */}
-          <div id={statusRegionId} className="camera-sr-only" role="status">
-            {announcedStatus}
-          </div>
-
           {/* Mirror-preview option (#42). Rendered UNCONDITIONALLY at a stable
             * height: `permissionState` never leaves 'granted' after a grant, so
             * a render gate would strand the row over a dead preview after a
@@ -505,10 +407,6 @@ export const CameraDialog = memo(function CameraDialog({
                 checked={isMirrored}
                 disabled={!canToggleMirror}
                 onChange={(event) => setMirrored(event.target.checked)}
-                // Points at the status region so a browse-mode user who lands
-                // on a dimmed checkbox hears WHY ("Starting camera...") rather
-                // than just "unavailable".
-                aria-describedby={statusRegionId}
                 data-testid={TEST_IDS.CAMERA_MIRROR_TOGGLE}
               />
               Mirror preview (saved photo is never mirrored)

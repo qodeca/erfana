@@ -13,10 +13,9 @@
  *
  * The two surfaces are not obviously interchangeable from a test's point of
  * view. The overlay is a portal rendered into `#portal-root` with the SAME test
- * ids as the panel, it is `aria-modal`, and while it is open the settled
- * sentence goes to the in-overlay live region instead of a toast the modal
- * would hide. So each row here asserts through overlay-scoped locators
- * (`fullScreen*` on the POM) and reads the announcement, not the toast.
+ * ids as the panel, and it is `aria-modal`. So each row here asserts through
+ * overlay-scoped locators (`fullScreen*` on the POM), and reads the toast,
+ * which is drawn above the overlay.
  *
  * Split from the panel matrix so both files stay well under the 500-line cap,
  * and so the clipboard half can be serial without dragging the PDF half onto
@@ -40,7 +39,8 @@ import {
   imageExportTest as test,
   openImage,
   readClipboardImage,
-  readExported
+  readExported,
+  toastWithMessage
 } from './utils/image-export-helpers'
 import {
   IMAGE_EXPORT_COPY,
@@ -59,23 +59,22 @@ import {
 test.use({ testProjectFiles: { 'notes.md': '# Notes\n' } })
 
 /**
- * Separator the toast/announcement builder puts between a subject and its
- * qualifier.
+ * Separator the toast builder puts between a subject and its qualifier.
  *
  * Mirrors `QUALIFIER_SEPARATOR` in `imageExportToast.logic.ts`, which is module
  * private. Restating it is deliberate: this is an assertion about the sentence
- * a screen reader speaks, so a change to that separator SHOULD fail here rather
- * than be absorbed by importing whatever the implementation currently uses.
+ * the user reads, so a change to that separator SHOULD fail here rather than
+ * be absorbed by importing whatever the implementation currently uses.
  */
 const QUALIFIER_SEPARATOR = ' – '
 
 /**
- * The qualifier the announcement carries for a format, or `null` for the five
+ * The qualifier the toast carries for a format, or `null` for the five
  * formats where no choice was made.
  *
  * Asserted rather than skipped over with a substring match: three of the eight
  * formats involve a real decision — a frame, a size, a scale factor — and the
- * announcement is where the user is told which one was taken.
+ * toast is where the user is told which one was taken.
  *
  * @param key - Format key from `FORMAT_ROWS`
  * @param fixture - That format's seeded fixture
@@ -93,14 +92,13 @@ function expectedQualifier(key: string, fixture: ImageFixture): string | null {
 }
 
 /**
- * The full sentence the in-overlay live region must settle on.
+ * The toast body the export must show: subject, then any qualifier.
  *
- * @param title - Toast title for the action
  * @param subject - Body before any qualifier
  * @param qualifier - Format-specific clause, or `null`
  */
-function announcement(title: string, subject: string, qualifier: string | null): string {
-  return qualifier ? `${title}: ${subject}${QUALIFIER_SEPARATOR}${qualifier}` : `${title}: ${subject}`
+function toastMessage(subject: string, qualifier: string | null): string {
+  return qualifier ? `${subject}${QUALIFIER_SEPARATOR}${qualifier}` : subject
 }
 
 // =============================================================================
@@ -125,16 +123,13 @@ test.describe('image export – overlay PNG per format', () => {
       const header = readPngHeader(await readExported(out))
       expect({ width: header.width, height: header.height }).toEqual(fixture.expected)
 
-      // The overlay is `aria-modal`, so the settled sentence belongs to the
-      // in-overlay live region, not to a toast painted behind it.
-      await viewer.expectExportAnnouncement(
-        announcement(
-          IMAGE_EXPORT_COPY.png.toastTitle,
-          IMAGE_EXPORT_TOAST_COPY.saved(target),
-          expectedQualifier(key, fixture)
-        ),
-        EXPORT_BUDGET_MS
+      // The toast is drawn above the overlay and names what was chosen.
+      const toast = toastWithMessage(
+        windowWithTestProject,
+        toastMessage(IMAGE_EXPORT_TOAST_COPY.saved(target), expectedQualifier(key, fixture))
       )
+      await expect(toast).toBeVisible({ timeout: EXPORT_BUDGET_MS })
+      await expect(toast).toContainText(IMAGE_EXPORT_COPY.png.toastTitle)
     })
   }
 })
@@ -191,14 +186,12 @@ test.describe.serial('image export – overlay clipboard per format', () => {
       await clearClipboard(appWithTestProject)
 
       await viewer.clickExport(viewer.fullScreenCopyButton())
-      await viewer.expectExportAnnouncement(
-        announcement(
-          IMAGE_EXPORT_COPY.clipboard.toastTitle,
-          IMAGE_EXPORT_TOAST_COPY.copied,
-          expectedQualifier(key, fixture)
-        ),
-        EXPORT_BUDGET_MS
+      const toast = toastWithMessage(
+        windowWithTestProject,
+        toastMessage(IMAGE_EXPORT_TOAST_COPY.copied, expectedQualifier(key, fixture))
       )
+      await expect(toast).toBeVisible({ timeout: EXPORT_BUDGET_MS })
+      await expect(toast).toContainText(IMAGE_EXPORT_COPY.clipboard.toastTitle)
 
       const clip = await readClipboardImage(appWithTestProject)
       expect(

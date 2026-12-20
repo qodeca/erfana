@@ -3,7 +3,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { clipboardMenuItems, clipboardShortcut, CLIPBOARD_LABELS } from './clipboardMenuItems'
 import { isMacOS } from '../../utils/platform'
-import { toAriaKeyShortcuts } from './ariaKeyShortcuts'
 
 vi.mock('../../utils/platform', () => ({ isMacOS: vi.fn(), isWindows: vi.fn() }))
 
@@ -33,16 +32,6 @@ describe('clipboardShortcut (#463)', () => {
     expect(clipboardShortcut('paste')).toBe('⌘V')
     expect(clipboardShortcut('delete')).toBe('⌫')
     expect(clipboardShortcut('delete', 'item')).toBe('⌘⌫')
-  })
-
-  it('every hint converts to a valid aria-keyshortcuts value', () => {
-    for (const mac of [true, false]) {
-      mockIsMacOS.mockReturnValue(mac)
-      for (const action of ['cut', 'copy', 'paste', 'delete'] as const) {
-        expect(toAriaKeyShortcuts(clipboardShortcut(action))).toBeDefined()
-      }
-      expect(toAriaKeyShortcuts(clipboardShortcut('delete', 'item'))).toBeDefined()
-    }
   })
 })
 

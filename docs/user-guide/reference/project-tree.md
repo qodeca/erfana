@@ -40,7 +40,7 @@ Related issues: [#210](https://github.com/qodeca/erfana/issues/210).
 
 ## Keyboard navigation
 
-**What it does:** The tree is one stop in the <kbd>Tab</kbd> order. Inside it, the arrow keys move between rows and open or close folders, <kbd>Enter</kbd> opens a file, or opens or closes a folder and selects it, and typing the first letters of a name jumps to it. <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> opens the focused row's menu. **How to reach it:** Press <kbd>Tab</kbd> until the tree has focus; the full list is in [keyboard shortcuts](keyboard-shortcuts.md#project-tree). Moving with the arrows does not change the selected folder; <kbd>Enter</kbd> does. The selected folder is the row with the lime edge, and it is where paste, **Create new markdown file** and import go; screen readers announce that row as selected. Opening a file does not select it. Screen readers hear each row's own name, level and position, such as "3 of 7".
+**What it does:** The tree is one stop in the <kbd>Tab</kbd> order. Inside it, the arrow keys move between rows and open or close folders, <kbd>Enter</kbd> opens a file, or opens or closes a folder and selects it, and typing the first letters of a name jumps to it. <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> opens the focused row's menu. **How to reach it:** Press <kbd>Tab</kbd> until the tree has focus; the full list is in [keyboard shortcuts](keyboard-shortcuts.md#project-tree). Moving with the arrows does not change the selected folder; <kbd>Enter</kbd> does. The selected folder is the row with the lime edge, and it is where paste, **Create new markdown file** and import go. Opening a file does not select it.
 
 ## Large projects
 

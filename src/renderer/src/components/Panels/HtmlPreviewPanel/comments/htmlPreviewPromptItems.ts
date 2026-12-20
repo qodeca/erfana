@@ -15,12 +15,11 @@
  *   line in it, its tag and name, the selected words, and the pick's prompt
  *   facts – its DOM path and an outer-HTML excerpt – which
  *   `executePromptTemplate` fences as untrusted page text before rendering.
- *   The facts are never shown in the menu or said in an announcement (M4).
+ *   The facts are never shown in the menu (M4).
  * - Every send goes through `sendTextPrompt` (`services/prompts/
  *   guardedPromptSend.ts`): main's guard, one bracketed paste to the most
- *   recently focused terminal, then Enter (#530 UAT 9, D33 retired); success
- *   says "Sent {action} to {terminal}" in the tab's polite region, a problem
- *   is a toast.
+ *   recently focused terminal, then Enter (#530 UAT 9, D33 retired); a
+ *   problem is a toast.
  * - A pick with no prompt facts (a frame the page could not describe) keeps
  *   the items, disabled, with their reason – the Menu card's described item.
  *
@@ -56,8 +55,6 @@ export interface HtmlPreviewPromptContext {
   readonly menu: ElementDraft
   /** The shared prompt dialog (`useDialog().showPrompt`); absent, the items that need input are disabled. */
   readonly showPrompt?: (config: Omit<PromptDialogConfig, 'id'>) => Promise<string | null>
-  /** Says a sentence in the tab's polite region. */
-  readonly announce: (text: string) => void
   /** The prompt dialog opened (`true`) or closed (`false`): the label over the still follows it. */
   readonly onDialog?: (open: boolean) => void
   /** The flow ended, however: focus goes back to the page. */
@@ -127,7 +124,7 @@ export function htmlPreviewDialogConfig(prompt: PromptConfig, ctx: HtmlPreviewPr
     send: async value => {
       const variables = htmlPreviewPromptVariables(menu, value)
       if (variables === null) return null
-      const { answer } = await (ctx.sendFromDialog ?? sendTextPromptFromDialog)({ promptId: prompt.id, variables, announce: ctx.announce })
+      const { answer } = await (ctx.sendFromDialog ?? sendTextPromptFromDialog)({ promptId: prompt.id, variables })
       return answer
     }
   }
@@ -153,7 +150,7 @@ async function runPrompt(prompt: PromptConfig, ctx: HtmlPreviewPromptContext): P
     }
     const variables = htmlPreviewPromptVariables(ctx.menu)
     if (variables === null) return
-    await (ctx.send ?? sendTextPrompt)({ promptId: prompt.id, variables, announce: ctx.announce })
+    await (ctx.send ?? sendTextPrompt)({ promptId: prompt.id, variables })
   } finally {
     ctx.onDone()
   }

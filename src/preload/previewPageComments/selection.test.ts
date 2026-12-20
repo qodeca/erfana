@@ -51,7 +51,7 @@ afterEach(() => {
 })
 
 const picks = (): Array<Record<string, unknown>> =>
-  (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+  h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 /** Select the words "ten customers" in #ship. */
 function selectWords(): void {

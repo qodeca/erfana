@@ -15,7 +15,7 @@ The central text-clipboard service: one main-process path for copy and paste, an
 | --- | --- | --- |
 | [Feedback – toasts](../../design-system/system/components/feedback/index.html#toast) | proposed | The clipboard error toast: stays until closed, never takes focus, a burst merges into one |
 | [Writing – errors](../../design-system/system/foundations/writing.html#errors) | proposed | The toast's wording: what happened, why, what to do; en dashes |
-| [Menu](../../design-system/system/components/menu/index.html) | decided | The keyboard contract of every menu below; disabled items still reached by the arrows; the danger Delete; hint glyphs (`⌘X`, `⌘⌫`, `Ctrl+V`) and their `aria-keyshortcuts` |
+| [Menu](../../design-system/system/components/menu/index.html) | decided | The keyboard contract of every menu below; disabled items still reached by the arrows; the danger Delete; hint glyphs (`⌘X`, `⌘⌫`, `Ctrl+V`) |
 
 The shipped toast text and its open wording defect (an em dash) are quoted in [`issue-203-clipboard-service.md`](issue-203-clipboard-service.md#design-system-2026-10-28).
 

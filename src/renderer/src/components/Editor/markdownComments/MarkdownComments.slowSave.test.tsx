@@ -80,7 +80,6 @@ describe('Markdown Preview comments – a slow save (W-10, P-F17)', () => {
       await waitFor(() => expect(screen.queryByTestId(TEST_IDS.COMMENT_SAVE_ERROR)).toBeNull())
       await waitFor(() => expect(api.list.mock.calls.length).toBeGreaterThan(reads))
       expect(onFileWritten).toHaveBeenCalledTimes(1)
-      await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)).toHaveTextContent('Comment saved to notes.md.'))
     })
 
     it('W-10 a write refused with main\'s reason keeps its Markdown sentence: no invitation to save a landed comment again', async () => {

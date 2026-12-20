@@ -9,7 +9,7 @@
 
 ## 1. Verdict
 
-The shipped HTML comment pieces are well built and follow the design system. The Markdown and selection proposals reuse them, which is the right call. Six reviews agree on where the weak points are. One is a real blocker: the proposed "(selected text: …)" suffix would make every selection comment show as Damaged in v0.23.1. I checked this in parse.ts:230-233 and format.ts:400-408. Three gaps cut across all the reviews: the Markdown side still speaks HTML (tag names, "element", "page", two meanings of "block", an HTML-only privacy notice, an HTML agent note), there is no keyboard or screen-reader route to selection comments or to Markdown picking, and the agent loop has no "the agent changed this, check and resolve" state. Instead, those outcomes show as warnings with Delete as the main way out. Most fixes are copy, token and card changes. A smaller set changes shipped behaviour: draft recovery, list refresh, spoken picker words, pin accessibility and the not-found window.
+The shipped HTML comment pieces are well built and follow the design system. The Markdown and selection proposals reuse them, which is the right call. Six reviews agree on where the weak points are. One is a real blocker: the proposed "(selected text: …)" suffix would make every selection comment show as Damaged in v0.23.1. I checked this in parse.ts:230-233 and format.ts:400-408. Three gaps cut across all the reviews: the Markdown side still speaks HTML (tag names, "element", "page", two meanings of "block", an HTML-only privacy notice, an HTML agent note), there is no keyboard route to selection comments or to Markdown picking, and the agent loop has no "the agent changed this, check and resolve" state. Instead, those outcomes show as warnings with Delete as the main way out. Most fixes are copy, token and card changes. A smaller set changes shipped behaviour: draft recovery, list refresh, pin accessibility and the not-found window.
 
 Lenses and findings: benchmark (11), visual (13), content (14), states (12), interaction (13), accessibility (11). After merging: 27 changes, 8 owner decisions, 5 findings rejected (§6).
 
@@ -43,7 +43,7 @@ Priority: **P0** must be in the enhanced designs; **P1** clear improvement, do n
 | [C-07](#c-07) | P0 | Keyboard route to selection comments: the 'Comment on specific words' field | selection-proposed, shared | yes |
 | [C-08](#c-08) | P0 | Markdown keyboard focus model for comment mode | markdown-proposed | no |
 | [C-09](#c-09) | P0 | 'Comments paused' state when the Markdown buffer differs from disk | markdown-proposed | no |
-| [C-10](#c-10) | P0 | Spoken target model: picker steps, window description and accessible names from main's facts | html-shipped, markdown-proposed | yes |
+| [C-10](#c-10) | – | Removed 2026-12-20 – screen-reader support removed (owner decision) | – | no |
 | [C-11](#c-11) | P0 | Pins: hidden from assistive tech in HTML, real buttons in Markdown | html-shipped, markdown-proposed | yes |
 | [C-12](#c-12) | P0 | Shared comment-mark tokens: one underline for both previews, distinct from selection and from links | shared, markdown-proposed, selection-proposed | yes |
 | [C-13](#c-13) | P1 | Step through comments: stepper, key pair, 'Resolve and next', 'Reply and resolve' | shared, html-shipped | yes |
@@ -108,7 +108,7 @@ Cards: docs/designs/comments/markdown-comments/index.html frame 4; docs/designs/
 
 **One noun system: plain kind names in Markdown, 'comment' for the stored item, no 'block', 'element' or 'page' in Markdown UI** – P0, surfaces: markdown-proposed, selection-proposed, shared. Source findings: CON-01, CON-02, CON-03, INT-08, VIS-08, ACC-07.
 
-**Problem.** Markdown titles, labels, menus, drawer rows and announcements use rendered tag names: 'Comment on p', 'Comment on li', 'Comment on whole li', 'pre line 40' (states.html:269,285,301). They also mix tags with words ('diagram', 'table cell 1,2'). Inherited HTML strings say 'element', 'page', 'Show on page', '640,000 elements' (commentCopy.ts:40-42,234,258,420,427,461-462; errors.ts:601,605). 'Block' means both the stored comment ('Delete block…') and the commented paragraph ('Erfana can't find this block'), so a destructive button reads as 'delete this paragraph'.
+**Problem.** Markdown titles, labels, menus and drawer rows use rendered tag names: 'Comment on p', 'Comment on li', 'Comment on whole li', 'pre line 40' (states.html:269,285,301). They also mix tags with words ('diagram', 'table cell 1,2'). Inherited HTML strings say 'element', 'page', 'Show on page', '640,000 elements' (commentCopy.ts:40-42,234,258,420,427,461-462; errors.ts:601,605). 'Block' means both the stored comment ('Delete block…') and the commented paragraph ('Erfana can't find this block'), so a destructive button reads as 'delete this paragraph'.
 
 **Design.**
 
@@ -138,7 +138,6 @@ Exact Markdown strings:
 - Window title: 'Comment on list item' / 'Comments on list item'. For a heading, include its text cut at 40 characters: 'Comments on H2 heading “Next steps”'.
 - Context line: 'plan.md, line 14' (mono, `--color-text-tertiary`). No repeated tag, because the title names the kind.
 - Drawer row label: 'List item · line 14'.
-- Announcements: 'Showing list item, line 14.'
 - Toolbar/menu: 'Show in preview' instead of 'Show on page'; 'Top level – no parent to select.'; 'Nothing inside to select.'
 - Unavailable: 'You can't comment on this file: {reason}'.
 - Limit: 'Erfana adds comments only to files of up to 25 MB with at most 100,000 paragraphs, list items and other parts.'
@@ -244,7 +243,7 @@ Cards: docs/designs/comments/html-comments/window.html (new state: changed); doc
 
 **Keyboard route to selection comments: the 'Comment on specific words' field** – P0, surfaces: selection-proposed, shared. Source findings: ACC-03, BEN-04.
 
-**Problem.** Selection comments have no keyboard route. S8 calls this a known limit (selection-comments.md:35). Erfana enables no caret browsing, and MarkdownPreview.tsx:1187-1243 builds selections from mouse events only. Keyboard, switch, voice and most screen-reader users can comment only on whole elements (WCAG 2.1.1). Pages with `user-select: none` block mouse users too (R2). A sloppy drag cannot be corrected.
+**Problem.** Selection comments have no keyboard route. S8 calls this a known limit (selection-comments.md:35). Erfana enables no caret browsing, and MarkdownPreview.tsx:1187-1243 builds selections from mouse events only. Keyboard, switch and voice users can comment only on whole elements (WCAG 2.1.1). Pages with `user-select: none` block mouse users too (R2). A sloppy drag cannot be corrected.
 
 **Design.**
 
@@ -270,14 +269,14 @@ Cards: docs/designs/comments/selection-comments/index.html (new frame: keyboard 
 
 **Markdown keyboard focus model for comment mode** – P0, surfaces: markdown-proposed. Source findings: ACC-04.
 
-**Problem.** The Markdown design lists picker keys but not where focus lives. `.markdown-preview` has no tabindex (MarkdownPreview.tsx:1273-1278). The menu opened only on a mouse right-click with a selection (since #463 it opens without one too, its items disabled). With no focus owner, Tab would walk links or leave the panel, and a screen reader would read nothing about the picked block.
+**Problem.** The Markdown design lists picker keys but not where focus lives. `.markdown-preview` has no tabindex (MarkdownPreview.tsx:1273-1278). The menu opened only on a mouse right-click with a selection (since #463 it opens without one too, its items disabled). With no focus owner, Tab would walk links or leave the panel.
 
 **Design.**
 
 Write into §9.2:
 1. The preview scroller is a tab stop: `tabindex=0`, aria-label 'Preview of plan.md'.
 2. Turning comment mode on from the keyboard moves DOM focus to the block holding the selection anchor, else the first block in view.
-3. The picked block gets `tabindex="-1"` and real focus, so NVDA and VoiceOver read its own role and text. It wears the Focus card's one ring (`foundations/focus.html#ring`, decided) – never the two-tone ring, which is only for the HTML Preview overlay over a third-party page (owner decision, 2026-10-28). The attribute is removed on blur and never exported (extend E-M10).
+3. The picked block gets `tabindex="-1"` and real focus. It wears the Focus card's one ring (`foundations/focus.html#ring`, decided) – never the two-tone ring, which is only for the HTML Preview overlay over a third-party page (owner decision, 2026-10-28). The attribute is removed on blur and never exported (extend E-M10).
 4. One keydown listener on `.markdown-preview`, active only in comment mode and in the active panel. It handles Tab / ⇧Tab / Shift+Tab (sibling blocks), ⌥↑ ⌥↓ / Alt+↑ Alt+↓ (parent/child), Enter (new comment), ⇧F10 / Shift+F10 or Menu (menu at the block's rect) and Esc (leave mode; focus returns to the Comment mode toggle).
 5. Outside comment mode, ⇧F10 / Shift+F10 or the Menu key with a selection opens the existing menu at the selection's rect, not the pointer.
 6. The drawer's 'Show in preview' keeps focus in the list, as in HTML. Under 640px of preview width, in both previews, the drawer takes the whole width and 'Show in preview' closes it first (owner decision, 2026-10-31).
@@ -308,27 +307,7 @@ Cards: docs/designs/comments/markdown-comments/states.html (two band states).
 
 **Spoken target model: picker steps, window description and accessible names from main's facts** – P0, surfaces: html-shipped, markdown-proposed. Source findings: ACC-01, ACC-05, ACC-07.
 
-**Problem.** The picker says only 'Showing p, line 42.' (commentCopy.ts:463-466). CommentPickerElement is `{tag,line,added}` (preview-comment-schema.ts:409-411). The starting element is never announced, and level ends are silent. The window never names its target to a screen reader: ariaDescribedBy is set only for identity (CommentWindow.tsx:299). Drawer rows are named by the selector ('button dot c t a'). Markdown copies all of this.
-
-**Design.**
-
-Add `spokenTarget(role, line, excerpt?, count?)` built from main-supplied facts (S-L-A preserved; no page-supplied ids or classes in speech). Extend CommentPickerElement with `role` (mapped from the tag in main: Paragraph, Heading level 2, List item, Table row, Image, Button…), `excerpt` (first 60 characters of parse5 visible text; none for script-built elements) and `comments` (open count).
-
-Picker announcements:
-- 'Paragraph, line 42: “We ship the beta to ten customers…”. 2 comments.' The first three steps add ' Enter to comment, Shift+F10 for the menu.'
-- Script-built element: 'Element added by a script, inside Section on line 12.'
-- At level ends: 'Last {kind} at this level – Up for the parent.' / 'First {kind} at this level.' (one template in both previews; {kind} is "section" in HTML, the kind noun in Markdown, D-04)
-- On keyboard entry, one combined sentence, sent after main confirms the page holds focus: 'Comment mode on. Paragraph, line 12: “…”.'
-
-Window: the context line, script note and selection quote get ids passed to BaseDialog `ariaDescribedBy` for the new and threads views. The textarea's aria-describedby lists the target first.
-
-Drawer row: accessible name = first message excerpt; description 'on Button, line 42 · 2 replies · Marcin Obel, Today 14:32'.
-
-Selection announcement: 'Text selected in paragraph, line 12. Press Shift+F10 to comment.' Never page ids or classes.
-
-The visible mono selector is unchanged in HTML. Markdown uses the C-03 nouns.
-
-Cards: docs/designs/comments/html-comments/overlay.html (announcement notes); docs/designs/comments/html-comments/drawer.html (row a11y notes); docs/designs/comments/markdown-comments/states.html.
+Removed 2026-12-20 – screen-reader support removed (owner decision), including the comment picker's spoken steps. The visible mono selector stays in HTML; Markdown uses the C-03 nouns.
 
 ### C-11
 
@@ -341,13 +320,12 @@ Cards: docs/designs/comments/html-comments/overlay.html (announcement notes); do
 HTML:
 - The pin layer gets `aria-hidden="true"`.
 - Remove role, tabindex and aria-label from pins; they are a visual cue.
-- The equivalent information reaches assistive tech through the picker count (C-10), the drawer (§10.8 guaranteed route) and the comment stepper (C-13).
+- The same information is reachable through the drawer (§10.8 guaranteed route) and the comment stepper (C-13).
 
 Markdown (Erfana owns the DOM):
 - Real `<button type="button">` pins, outside the Tab order (`tabindex=-1`) but natively pressable with Enter and Space.
 - Name: '2 comments on list item, line 18. Open.'
-- Each commented block carries `aria-details` pointing at its pin, so NVDA and JAWS announce 'has details' while reading.
-- Export strips `aria-details` and `tabindex` (E-M10).
+- Export strips `tabindex` (E-M10).
 
 The visual pin is unchanged in both previews.
 
@@ -397,7 +375,6 @@ Keys while focus is in the window or preview: ⌥F9 / Alt+F9 for next and ⇧⌥
 Each step:
 - reveals the next target (existing reveal command; HTML takes one fresh still);
 - re-places the window and keeps typed text in session drafts;
-- announces 'Comment 3 of 12, on Paragraph, line 42.'
 
 Thread footer:
 - When another open thread exists, the secondary 'Resolve' becomes 'Resolve and next' – unless the element has several open threads (R-21). It sits in the window foot with Close, one row with the primary last – Close, then Resolve and next (Dialog pattern, `patterns/dialog/index.html#anatomy`); Open in file and New comment move into a More actions (…) menu in the head (R-06, confirmed by the owner on 2026-10-28).
@@ -423,7 +400,7 @@ Markdown saves resolve only by line/tag/ordinal (md §7.3), so one added line ab
 
 1. Carried draft. On TARGET_MOVED or DRAFT_EXPIRED, the window stays open with the text, and the footer becomes [Select again] (primary) [Cancel]. 'Select again' hides the window, turns comment mode on and stores the text in a per-panel carried-draft slot. The next new-comment window in that panel consumes it and shows 'Your text from the last comment is here.' Copy: 'This section changed after you selected it. Select it again. Your text is safe.' (Markdown: '{kind}').
 2. No silent expiry. While the window has focus or its text changes, send a rate-limited (1 per minute) keep-alive to main. At Save on an expired draft, main re-resolves the stored target and, if it is unique, mints silently. Only when that fails, show (1).
-3. Markdown re-attach. Send `{lineStart, tag, ordinal, quote, id?, path, sel?}`; main applies the §6.2 re-attach rules. One match: save and announce 'Comment saved to plan.md, line 16 (the block moved).' The open window re-resolves on every render and updates its context line live.
+3. Markdown re-attach. Send `{lineStart, tag, ordinal, quote, id?, path, sel?}`; main applies the §6.2 re-attach rules. One match: save. The open window re-resolves on every render and updates its context line live.
 4. Live refresh. Add `stamp` (hash of sorted block rawHashes per file) to the commentsChanged payload; the renderer re-reads on a stamp change while the drawer or a window is open. In an open window:
    - an info strip 'Updated just now';
    - a 'New since you opened' divider above new messages;
@@ -458,7 +435,7 @@ Cards: docs/design-system/system/components/badge/index.html#counter (the attent
 
 **Visible selection 'Comment' button, parallel menu items, honest toggle, mode copy that teaches selection** – P1, surfaces: selection-proposed, markdown-proposed, shared. Source findings: INT-03, INT-04, BEN-04, CON-05, CON-14, INT-02.
 
-**Problem.** After a drag, nothing visible says what to do next; the only cue is a screen-reader announcement (selection-comments.md §5.1, §7.3). Menu items are not parallel: 'Add comment' silently means words or whole, and 'Comment on whole p.lede' puts a selector in a sentence. Turning the mode on with a stale selection opens a window instead of the mode (S4b). Mode tooltip, announcement and empty drawer still say only 'click an element' (commentCopy.ts:379,427,452).
+**Problem.** After a drag, nothing visible says what to do next (selection-comments.md §5.1, §7.3). Menu items are not parallel: 'Add comment' silently means words or whole, and 'Comment on whole p.lede' puts a selector in a sentence. Turning the mode on with a stale selection opens a window instead of the mode (S4b). Mode tooltip and empty drawer still say only 'click an element' (commentCopy.ts:379,427,452).
 
 **Design.**
 
@@ -473,12 +450,10 @@ Comment button (called the 'chip' in earlier drafts – the Badges card's chip i
 
 Menu with a selection: 'Comment on selection' (matches 'Copy selection'), then 'Comment on the whole {kind}' (HTML: 'Comment on the whole section'). Without a selection: 'Add comment'.
 
-Toggle: turning the mode on with a selection only turns the mode on. It outlines the container, shows the Comment button and announces 'Comment mode on. Text is selected – press Enter or click Comment to comment on it.' A selection outside the viewport is ignored.
+Toggle: turning the mode on with a selection only turns the mode on. It outlines the container, shows the Comment button. A selection outside the viewport is ignored.
 
 Copy:
 - HTML tooltip: 'Comment mode (Ctrl+Alt+M) – on: click an element or select text to comment, Esc to leave'.
-- HTML announce: 'Comment mode is on. Click a section or select text to comment. Press Tab to move between sections. Press Esc to stop.'
-- Markdown announce: 'Comment mode is on. Click a paragraph or select text to comment. Press Tab to move between paragraphs. Press Esc to stop.'
 - Empty drawer (differences table A-08, one sentence for both): 'No comments in this file yet. Select text and right-click, or turn on comment mode and click {an element | a paragraph}.'
 
 Markdown right-click with no selection, outside comment mode: the menu gets 'Comment on {kind}' aimed at the nearest `[data-line-start]` block, then a separator and the prompt items. 'Copy selection' is hidden when nothing is selected.
@@ -530,11 +505,11 @@ Cards: docs/designs/comments/markdown-comments/index.html (frame 3); docs/design
 
 **Every refusal names its reason and a next step; disabled items carry a visible reason** – P1, surfaces: shared, html-shipped. Source findings: ACC-08, ACC-09, CON-09, CON-11, CON-12.
 
-**Problem.** The disabled 'Can't comment here' menu item has no reason (PreviewCommentsLayer.tsx:111-118). ContextMenuItem has no description slot (ContextMenu.tsx:26-43). The proposals rely on hover tooltips, which keyboard and screen-reader users never get. COMMENT_LIMIT and PATH_REFUSED fold many reasons into vague sentences (errors.ts:608,614), though commentRefusals.ts holds the precise reason. Markdown's render-check refusal says 'changing how the file looks' with no way forward. 'Re-open' and 'Reopen it' mean different things (commentCopy.ts:228; errors.ts:602,606). Local validation errors and counter thresholds are not announced (NewCommentView.tsx:191-196).
+**Problem.** The disabled 'Can't comment here' menu item has no reason (PreviewCommentsLayer.tsx:111-118). ContextMenuItem has no description slot (ContextMenu.tsx:26-43). The proposals rely on hover tooltips, which keyboard users never get. COMMENT_LIMIT and PATH_REFUSED fold many reasons into vague sentences (errors.ts:608,614), though commentRefusals.ts holds the precise reason. Markdown's render-check refusal says 'changing how the file looks' with no way forward. 'Re-open' and 'Reopen it' mean different things (commentCopy.ts:228; errors.ts:602,606).
 
 **Design.**
 
-1. ContextMenuItem gets `description?: string`, rendered as a second line (`--text-base`, `--color-text-tertiary`) linked with aria-describedby. **Owner decision:** the Menu card is decided and has no description line, so this needs the owner to change it; the screens draw it as a labelled proposal. Example: 'Can't comment here' / 'You can't comment on the settings at the top of this file.' The toolbar toggle, when aria-disabled and pressed, speaks its reason in the polite region: 'Comment mode is unavailable: file too large.'
+1. ContextMenuItem gets `description?: string`, rendered as a second line (`--text-base`, `--color-text-tertiary`) linked with aria-describedby. **Owner decision:** the Menu card is decided and has no description line, so this needs the owner to change it; the screens draw it as a labelled proposal. Example: 'Can't comment here' / 'You can't comment on the settings at the top of this file.' The toolbar toggle, when aria-disabled and pressed, gives its reason in its tooltip: 'Comment mode is unavailable: file too large.'
 2. The save answer carries `reason` next to `code`. commentCopy keeps one table reason → {sentence, action}:
    - too-many-blocks: '{file} has 500 comments, which is the limit. Delete resolved comments to add more. Your text is still here.'
    - replies: 'This conversation has 200 replies, which is the limit. Start a new comment. Your text is still here.'
@@ -542,8 +517,8 @@ Cards: docs/designs/comments/markdown-comments/index.html (frame 3); docs/design
    - meta-charset: 'A comment here could make some letters on the page show incorrectly. Comment on a section further down.'
    - path: 'Erfana doesn't add comments to files in build, dependency or hidden folders such as {folder}.' / 'Erfana adds comments only to HTML and Markdown files.' / '{file} is not in this project, so you can't comment on it here.'
 3. Markdown render check: 'A comment here would change how plan.md looks. Comment on the whole list instead – your text is kept.' Add a secondary button 'Comment on the whole list' that re-targets the draft. With no parent: '…Copy your text and comment on a nearby paragraph.'
-4. Wording: the status action is 'Reopen' and the announcement 'Comment reopened.' Errors never say 'reopen': BLOCK_CHANGED see C-14; KEY_INVALID 'This comment changed or was removed. Close this window and open the comment again.'
-5. Local validation calls the window's assertive alert ('Write a comment first.' / 'Comments can be up to 4,000 characters. This one is 4,120.' – 4,000 is `COMMENT_MAX_CHARS`; screens bake it from the claims ledger). Counter crossings are announced once each in the polite region: '400 characters left', 'Over the limit by {n}'.
+4. Wording: the status action is 'Reopen'. Errors never say 'reopen': BLOCK_CHANGED see C-14; KEY_INVALID 'This comment changed or was removed. Close this window and open the comment again.'
+5. Local validation shows the window's error line ('Write a comment first.' / 'Comments can be up to 4,000 characters. This one is 4,120.' – 4,000 is `COMMENT_MAX_CHARS`; screens bake it from the claims ledger).
 
 **Owner decision OD-07 applied (2026-10-28):** no folder is refused, in either preview. The 'build, dependency or hidden folders' refusal and its string are removed; HTML decision 35's never-served list no longer limits commenting. Kept: 'Erfana adds comments only to HTML and Markdown files.' and '{file} is not in this project, so you can't comment on it here.'
 
@@ -639,7 +614,7 @@ Cards: docs/designs/comments/html-comments/drawer.html; docs/designs/comments/ht
 
 **Design.**
 
-When a previewed file changes on disk outside Erfana and at least one open thread is Changed or Words changed, a one-line band appears under the toolbar: '{file} changed · 4 of 7 open comments' targets changed' [Review changes] [Dismiss] (polite announcement).
+When a previewed file changes on disk outside Erfana and at least one open thread is Changed or Words changed, a one-line band appears under the toolbar: '{file} changed · 4 of 7 open comments' targets changed' [Review changes] [Dismiss].
 
 Review opens the window in pass layout:
 - title 'Review 1 of 4' with a dot progress strip;
@@ -730,7 +705,7 @@ The five card designers found gaps and conflicts in §3. These resolutions are b
 | R-04 | C-03 new-comment title in Markdown | "New comment on {kind}" (for example "New comment on paragraph"); threads keep "Comment on {kind}" / "Comments on {kind}". HTML keeps "New comment". |
 | R-05 | C-07 Comment on specific words | Folded by default, also from the Comment button – the words quote already shows the selection. Expanding it shows the field with the current range selected. |
 | R-06 | C-13 stepper | **Confirmed by the owner (2026-10-28).** Hidden once nothing is left to step to ("All open comments are resolved"). "Resolve and next" and "Close" sit in the window footer, one row, primary last (Close, then Resolve and next); "Open in file" and "New comment" move into the head's "More actions" (…) menu while the stepper is shown. |
-| R-07 | C-14 button order | Primary last, as everywhere in the window: [Cancel] [Select again]. Markdown save announcement: "Comment saved to plan.md, line 16 (the list item moved)." – never "block". |
+| R-07 | C-14 button order | Primary last, as everywhere in the window: [Cancel] [Select again]. Never "block" in Markdown copy. |
 | R-08 | §4.1 status-only rebuild | "Mark resolved" and "Keep open" are both secondary; focus starts on Cancel. |
 | R-09 | C-15 Can't edit count vs ▲ badge | The filter cell shows a plain count ("Can't edit 2"); the ▲ badge marks damaged rows and the toolbar count, where it counts damaged comments only. Empty Can't edit: "No comments have problems." |
 | R-10 | C-13 Enter on a drawer row | Enter opens the thread, like a click; arrow keys only reveal. Only the active row keeps its Open button (the second Tab stop); other rows lose it. |

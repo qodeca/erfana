@@ -247,6 +247,11 @@ export class PickDriver {
     return mainHook(this.app, 'pick', name, ...args)
   }
 
+  /** Record this window's pick events from now on (idempotent), for {@link events} and {@link waitForEvent}. */
+  recordEvents(): Promise<void> {
+    return installRecorder(this.window)
+  }
+
   events(): Promise<PickEventRecord[]> {
     return this.window.evaluate((id) => ((window as unknown as Recorder).__pickEvents ?? []).filter((e) => e.tabId === id), this.tabId)
   }

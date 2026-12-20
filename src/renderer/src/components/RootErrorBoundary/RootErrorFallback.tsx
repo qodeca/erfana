@@ -29,10 +29,8 @@
  *   mount. Focus deliberately lands on the CONTAINER, not on Restart — a
  *   buffered Enter keystroke must not relaunch the app the instant the fallback
  *   appears.
- * - One `role="status"` region carries every transient message (copy result,
- *   restart pending, the 3 s manual-quit guidance). It exists from the first
- *   render so the live region is registered before anything is written to it,
- *   and it is written clear-then-set so a repeated message re-announces.
+ * - One visible `role="status"` line carries every transient message (copy
+ *   result, restart pending, the 3 s manual-quit guidance).
  * - Restart pending uses `aria-disabled` + an early-return handler, NEVER the
  *   `disabled` attribute (Chromium blurs a control the moment it is disabled).
  *
@@ -188,11 +186,6 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [isRestarting, setIsRestarting] = useState(false)
   const [status, setStatus] = useState('')
-  const [announcement, setAnnouncement] = useState<{ text: string; seq: number }>({
-    text: '',
-    seq: 0
-  })
-  const seqRef = useRef(0)
 
   // Capability probes. Read per render rather than memoised: the bridge is
   // injected before first paint and never changes, and a stale memo here would
@@ -216,25 +209,6 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
   const message = canRestart ? MESSAGE_RESTARTABLE : MESSAGE_MANUAL_QUIT
   const describedById = isDegraded ? `${degradedId} ${logPathId}` : messageId
 
-  /**
-   * Queue a status message.
-   *
-   * Clear-then-set across TWO commits: a live region only speaks when its
-   * content mutates, so writing the same string twice in one commit would be
-   * silent. The first commit empties the region, the effect below fills it.
-   */
-  const announce = useCallback((text: string) => {
-    seqRef.current += 1
-    setStatus('')
-    setAnnouncement({ text, seq: seqRef.current })
-  }, [])
-
-  useEffect(() => {
-    if (announcement.seq === 0) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the second commit is the point: a live region speaks only when its content mutates, so announce() empties it and this fills it one commit later
-    setStatus(announcement.text)
-  }, [announcement])
-
   // Focus the labelled container, never the Restart button (design §2.3).
   useEffect(() => {
     containerRef.current?.focus()
@@ -254,13 +228,13 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
     if (isRestarting || !canRestart) return
 
     setIsRestarting(true)
-    announce(STATUS_RESTARTING)
+    setStatus(STATUS_RESTARTING)
 
     clearStalledTimer()
     stalledTimerRef.current = setTimeout(() => {
       stalledTimerRef.current = null
       setIsRestarting(false)
-      announce(STATUS_RESTART_STALLED)
+      setStatus(STATUS_RESTART_STALLED)
     }, RESTART_STALLED_MS)
 
     await closeProjectBestEffort()
@@ -270,9 +244,9 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
     } catch {
       clearStalledTimer()
       setIsRestarting(false)
-      announce(STATUS_RESTART_FAILED)
+      setStatus(STATUS_RESTART_FAILED)
     }
-  }, [announce, canRestart, clearStalledTimer, isRestarting])
+  }, [canRestart, clearStalledTimer, isRestarting])
 
   const handleCopy = useCallback(async () => {
     let copied = false
@@ -281,18 +255,18 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
     } catch {
       copied = false
     }
-    announce(copied ? STATUS_COPIED : STATUS_COPY_FAILED)
-  }, [announce, details])
+    setStatus(copied ? STATUS_COPIED : STATUS_COPY_FAILED)
+  }, [details])
 
   const handleOpenLogs = useCallback(async () => {
     try {
       // Resolves to '' on success, or an error string on failure.
       const failure = await loggingGateway.openLogsFolder()
-      announce(failure ? STATUS_LOGS_FAILED : STATUS_LOGS_OPENED)
+      setStatus(failure ? STATUS_LOGS_FAILED : STATUS_LOGS_OPENED)
     } catch {
-      announce(STATUS_LOGS_FAILED)
+      setStatus(STATUS_LOGS_FAILED)
     }
-  }, [announce])
+  }, [])
 
   const toggleDetails = useCallback(() => {
     setDetailsOpen((open) => !open)
@@ -327,7 +301,6 @@ export function RootErrorFallback({ details }: RootErrorFallbackProps) {
         <div
           className="root-error-status"
           role="status"
-          aria-live="polite"
           data-testid={TEST_IDS.ROOT_ERROR_STATUS}
         >
           {status}

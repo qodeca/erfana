@@ -432,25 +432,6 @@
   color: var(--color-text-primary);
 }
 
-/*
- * Visually hidden export live region, owned by the panel.
- *
- * Deliberately local rather than the global `.sr-only`: this is a CSS module,
- * and CameraDialog.css already records a cross-file class dependency of that
- * shape as fragile.
- */
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
 /* Transient good news: the app's positive signal colour, matching the editor. */
 .statusSlot--positive {
   color: var(--color-accent-secondary);

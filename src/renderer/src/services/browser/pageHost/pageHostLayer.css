@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+/*
+ * The <webview> page host (engine plan A3): one body-level layer over the app. It never takes a
+ * click itself; each page's clip does, and none does while something is dragged, so a drop target
+ * under a page still gets the drag. A hidden page keeps its guest: hiding is CSS only (A0).
+ */
+.erf-page-host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-base);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.erf-page-host__clip {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: auto;
+  visibility: hidden;
+}
+
+.erf-page-host__clip[data-shown='true'] {
+  visibility: visible;
+}
+
+.erf-page-host[data-dragging='true'] .erf-page-host__clip {
+  pointer-events: none;
+}
+
+.erf-page-host__page {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

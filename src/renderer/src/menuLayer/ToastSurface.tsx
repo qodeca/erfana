@@ -5,8 +5,7 @@
  * SEC-6): the toast stack drawn above a live page, at the main window's
  * bottom-left corner. It is the POINTER copy only: `aria-hidden`, its buttons
  * out of the Tab order and never focused by a press – the main window keeps
- * the live regions and a keyboard-reachable copy of every toast, so nothing
- * is announced twice. A click on an action or a close reports it; the main
+ * a keyboard-reachable copy of every toast. A click on an action or a close reports it; the main
  * window runs it.
  */
 import { useLayoutEffect, useRef, useState } from 'react'

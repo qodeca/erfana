@@ -3,21 +3,9 @@
 /**
  * What DialogField adds to the adopted Form controls CSS (styles/form.css,
  * which stays byte-identical to the card): the "(optional)" word after a
- * label, and the counter's polite region, which is read and never seen.
+ * label.
  */
 
 .erf-field__optional {
   color: var(--color-text-tertiary);
-}
-
-.erf-field__live {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
 }

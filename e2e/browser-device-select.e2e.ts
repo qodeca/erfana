@@ -21,7 +21,7 @@ import type { ElectronApplication } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabPage } from './pages/browser-tab.page'
 import { applyPreset } from './pages/browser-device.page'
-import { AgentTerminal, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
+import { AgentTerminal, contextFiles, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { cssToDip, rectOf } from './pages/browser-device-input.page'
 import { selectModeTab } from './pages/select-mode.page'
 import type { BrowserPickUi } from './pages/browser-pick-ui.page'
@@ -174,11 +174,13 @@ test.describe('#509 Select mode at device sizes', () => {
   test('at Phone Explain from the Select menu sends; Select mode stays on and the page runs again', async ({
     appWithTestProject,
     windowWithTestProject,
-    browserServers
+    browserServers,
+    testProject
   }) => {
     test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/device/touch-log.html'))
     const page = await flow.panel.page()
     const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
@@ -197,8 +199,9 @@ test.describe('#509 Select mode at device sizes', () => {
     // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
     await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Enter'))
     await expect(tab.menu()).toBeVisible({ timeout: PICK_WAIT_MS })
+    const before = await contextFiles(testProject.path)
     await flow.chooseAction('Explain')
-    await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PICK_WAIT_MS })
+    await agent.waitForSend(testProject.path, before)
     await expect(tab.menu()).toHaveCount(0)
     await flow.waitForFrozen(false)
     await flow.waitForActive(true)

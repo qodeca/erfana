@@ -60,7 +60,6 @@ export function CommentStepper({ step, onStep }: CommentStepperProps): React.JSX
         type="button"
         className="erf-comment-icon-btn"
         aria-label={WINDOW_COPY.previous}
-        aria-keyshortcuts="Alt+Shift+F9"
         aria-disabled={previous === null ? 'true' : undefined}
         onClick={() => previous !== null && onStep(previous)}
         data-testid={TEST_IDS.COMMENT_STEP_PREVIOUS}
@@ -74,7 +73,6 @@ export function CommentStepper({ step, onStep }: CommentStepperProps): React.JSX
         type="button"
         className="erf-comment-icon-btn"
         aria-label={WINDOW_COPY.next}
-        aria-keyshortcuts="Alt+F9"
         aria-disabled={next === null ? 'true' : undefined}
         onClick={() => next !== null && onStep(next)}
         data-testid={TEST_IDS.COMMENT_STEP_NEXT}

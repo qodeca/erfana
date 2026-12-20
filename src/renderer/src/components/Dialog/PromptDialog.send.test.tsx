@@ -102,7 +102,6 @@ describe('PromptDialog – send and draft (#530 slice 6)', () => {
       expect(button).toHaveAttribute('aria-disabled', 'true')
       expect(button).not.toBeDisabled()
       expect(button).toHaveAttribute('data-tip', CLOSE_WHILE_SENDING_REASON)
-      expect(button).toHaveAccessibleDescription(CLOSE_WHILE_SENDING_REASON)
       fireEvent.click(button)
     }
     fireEvent.keyDown(field(), { key: 'Escape' })

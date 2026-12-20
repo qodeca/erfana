@@ -21,15 +21,10 @@ export interface HostCommentModeOptions {
   readonly panelId: string
   /** The panel is in its preview view with comments on, tab shown or not. */
   readonly inPreview: boolean
-  /** The preview is on screen: only then is a turned-off mode said aloud. */
-  readonly live: boolean
   /** Why no new comment can be written, or `null`. */
   readonly blocked: string | null
   /** This panel is the active one; losing that ends the mode (D23). */
   readonly activePanel: boolean
-  /** The sentence said when `blocked` turns the mode off (the preview's `modeUnavailable`). */
-  readonly unavailableText: (reason: string) => string
-  readonly announce: (text: string) => void
 }
 
 /**
@@ -41,11 +36,8 @@ export interface HostCommentModeOptions {
 export function useHostCommentMode({
   panelId,
   inPreview,
-  live,
   blocked,
-  activePanel,
-  unavailableText,
-  announce
+  activePanel
 }: HostCommentModeOptions): (on: boolean) => boolean {
   const stored = usePanelCommentState(panelId).mode
   const store = usePreviewCommentStore
@@ -58,11 +50,8 @@ export function useHostCommentMode({
     [panelId, store]
   )
   useEffect(() => {
-    if (stored && (!inPreview || blocked !== null)) {
-      store.getState().patch(panelId, { mode: false })
-      if (blocked !== null && live) announce(unavailableText(blocked))
-    }
-  }, [stored, inPreview, live, blocked, panelId, store, announce, unavailableText])
+    if (stored && (!inPreview || blocked !== null)) store.getState().patch(panelId, { mode: false })
+  }, [stored, inPreview, blocked, panelId, store])
   // D23: only a change from active to inactive ends it – a panel that was never active keeps what it had.
   const wasActive = useRef(activePanel)
   useEffect(() => {

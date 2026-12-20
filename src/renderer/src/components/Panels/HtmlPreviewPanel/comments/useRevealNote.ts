@@ -29,12 +29,11 @@ export interface RevealNote {
 /**
  * @param notVisible - Thread keys main reported hidden now.
  * @param text - The sentence.
- * @param say - Says it aloud too.
  * @returns {@link RevealNote}
  */
-export function useRevealNote(notVisible: readonly string[], text: string, say: (text: string) => void): RevealNote {
+export function useRevealNote(notVisible: readonly string[], text: string): RevealNote {
   const [note, setNote] = useState<string | null>(null)
-  const latest = useLatestRef({ notVisible, text, say })
+  const latest = useLatestRef({ notVisible, text })
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -42,10 +41,7 @@ export function useRevealNote(notVisible: readonly string[], text: string, say: 
     (threadKey: string, hidden: boolean, found: Promise<{ readonly ok: boolean }>) => {
       setNote(null)
       clearTimeout(timer.current)
-      const tell = (): void => {
-        setNote(latest.current.text)
-        latest.current.say(latest.current.text)
-      }
+      const tell = (): void => setNote(latest.current.text)
       // Reported hidden at the press: the page's next report decides. Hidden only by the last list: nothing will change it.
       const reported = latest.current.notVisible.includes(threadKey)
       if (hidden) {

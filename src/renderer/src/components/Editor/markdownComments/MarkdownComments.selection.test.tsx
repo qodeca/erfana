@@ -66,7 +66,6 @@ const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdow
 const block = (selector: string): HTMLElement => content().querySelector<HTMLElement>(selector)!
 const paragraph = (): HTMLElement => block('p[data-line-start="6"]')
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
 
 /** The boundary point `offset` characters into `el`'s text. */
 function point(el: Node, offset: number): [Node, number] {
@@ -344,18 +343,6 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(screen.queryByTestId(TEST_IDS.COMMENT_WORDS)).toBeNull()
     const saved = await saveTyped(user, 'All of it')
     expect(saved).not.toHaveProperty('sel')
-  })
-
-  it('024-AC-005: words main did not keep are said after the save', async () => {
-    const user = userEvent.setup()
-    api.save.mockResolvedValue({ ok: true, threadKey: 'saved' })
-    await ready()
-    await user.click(modeTool())
-    await wordsMenuOn(user, paragraph(), () => selectWords(paragraph(), 'beta'))
-    await user.click(await screen.findByTestId(TEST_IDS.COMMENT_MENU_ADD))
-    api.list.mockResolvedValue({ ok: true, file: fileView([thread('saved', 6, 'p')]), placements: [{ threadKey: 'saved', line: 6, tag: 'p' }] })
-    await saveTyped(user, 'Which beta?')
-    await waitFor(() => expect(polite()).toHaveTextContent(SELECTION_COPY.wordsDropped('paragraph')))
   })
 
   it('024-AC-005: the words of an open selection comment are marked while they are found; a resolved one is not', async () => {

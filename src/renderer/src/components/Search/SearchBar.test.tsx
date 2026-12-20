@@ -191,7 +191,7 @@ describe('SearchBar', () => {
       render(<SearchBar provider={mockProvider} />)
 
       const matchCount = screen.getByLabelText(/find in document/i).querySelector(
-        '[aria-live="polite"]'
+        '.search-match-count'
       )
       expect(matchCount).toBeInTheDocument()
     })
@@ -1026,7 +1026,7 @@ describe('SearchBar', () => {
       render(<SearchBar provider={mockProvider} />)
 
       const matchCount = screen.getByLabelText(/find in document/i).querySelector(
-        '[aria-live="polite"]'
+        '.search-match-count'
       )
       expect(matchCount?.textContent).toBe('')
     })
@@ -1205,11 +1205,11 @@ describe('SearchBar', () => {
       expect(toggle).toHaveAttribute('aria-pressed', 'true')
     })
 
-    it('has aria-live region for match count', () => {
+    it('has a match count element inside the search region', () => {
       render(<SearchBar provider={mockProvider} />)
 
       const matchCount = screen.getByLabelText(/find in document/i).querySelector(
-        '[aria-live="polite"]'
+        '.search-match-count'
       )
       expect(matchCount).toBeInTheDocument()
     })

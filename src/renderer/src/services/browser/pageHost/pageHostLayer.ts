@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * The `<webview>` page host (engine plan A3, `docs/engine/plan/03-app-migration.md` § 3.3;
+ * decisions in `docs/engine/a0-design-notes.md`). Used only when the window runs the `<webview>`
+ * engine (`browserTabGateway.engine()`).
+ *
+ * One body-level layer holds one clip per browser tab, and each clip one `<webview>`. An element is
+ * appended once and never moved to another parent – moving or removing it destroys its guest – so a
+ * tab switch, a group move, a split, a maximise or a hidden panel never re-attach the page. The
+ * panel's placeholder decides where the clip goes: every placement the bounds owner sends to main
+ * (`browserViewBounds`) is applied here first, in the same frame. Hiding is CSS only.
+ *
+ * Open, per panel: main issues a ticket (`prepareWebview`), {@link PageHostLayer.mount} creates the
+ * element with the ticket in its `src` and waits for `did-attach`, then `browser-tab:create` with the
+ * ticket makes the tab around the attached guest; {@link PageHostLayer.adopt} then keys the clip by
+ * its tab id.
+ */
+import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
+import './pageHostLayer.css'
+
+/** The `src` prefix main's attach guard accepts; the ticket follows it. */
+export const WEBVIEW_SRC_PREFIX = 'about:blank#erfana-ticket='
+/** How long a mounted element may take to attach. */
+export const ATTACH_TIMEOUT_MS = 5_000
+
+export type MountResult = { readonly ok: true } | { readonly error: string }
+
+export interface PageHostLayer {
+  /** Create `panelId`'s element for `ticket` and wait for its guest to attach. */
+  mount(panelId: string, ticket: string): Promise<MountResult>
+  /** `panelId`'s page is tab `tabId` from now on. */
+  adopt(panelId: string, tabId: string): void
+  /** Place tab `tabId`'s clip at `rect` (CSS px in the window) and show or hide it; an unknown tab is ignored. */
+  place(tabId: string, rect: BrowserRect, shown: boolean): void
+  /** Remove `panelId`'s element (its guest goes with it). */
+  remove(panelId: string): void
+  /** How many elements the layer holds (tests and diagnostics). */
+  size(): number
+}
+
+interface Entry {
+  readonly clip: HTMLElement
+  tabId: string | null
+}
+
+/** `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. */
+export function createPageHostLayer(docOf: () => Document = () => document, timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window): PageHostLayer {
+  let root: HTMLElement | null = null
+  const byPanel = new Map<string, Entry>()
+  const panelOfTab = new Map<string, string>()
+
+  const layer = (): HTMLElement => {
+    if (root !== null && root.isConnected) return root
+    const doc = docOf()
+    root = doc.createElement('div')
+    root.className = 'erf-page-host'
+    root.id = 'erf-page-host'
+    doc.body.appendChild(root)
+    const dragging = (on: boolean) => () => root?.setAttribute('data-dragging', String(on))
+    doc.addEventListener('dragstart', dragging(true), true)
+    doc.addEventListener('dragend', dragging(false), true)
+    doc.addEventListener('drop', dragging(false), true)
+    return root
+  }
+
+  const remove = (panelId: string): void => {
+    const entry = byPanel.get(panelId)
+    if (entry === undefined) return
+    byPanel.delete(panelId)
+    if (entry.tabId !== null) panelOfTab.delete(entry.tabId)
+    entry.clip.remove()
+  }
+
+  return {
+    mount: (panelId, ticket) => {
+      remove(panelId)
+      const doc = docOf()
+      const timers = timersOf()
+      const clip = doc.createElement('div')
+      clip.className = 'erf-page-host__clip'
+      clip.dataset.panelId = panelId
+      const page = doc.createElement('webview') as unknown as HTMLElement
+      page.className = 'erf-page-host__page'
+      page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
+      clip.appendChild(page)
+      const entry: Entry = { clip, tabId: null }
+      byPanel.set(panelId, entry)
+      return new Promise<MountResult>((resolve) => {
+        const timer = timers.setTimeout(() => {
+          if (byPanel.get(panelId) === entry) remove(panelId)
+          resolve({ error: 'The page did not attach' })
+        }, ATTACH_TIMEOUT_MS)
+        page.addEventListener('did-attach', () => {
+          timers.clearTimeout(timer)
+          resolve(byPanel.get(panelId) === entry ? { ok: true } : { error: 'The tab closed' })
+        }, { once: true })
+        // Appended last, once: the element is never moved after this (A0).
+        layer().appendChild(clip)
+      })
+    },
+
+    adopt: (panelId, tabId) => {
+      const entry = byPanel.get(panelId)
+      if (entry === undefined) return
+      entry.tabId = tabId
+      entry.clip.dataset.tabId = tabId
+      panelOfTab.set(tabId, panelId)
+    },
+
+    place: (tabId, rect, shown) => {
+      const panelId = panelOfTab.get(tabId)
+      const entry = panelId === undefined ? undefined : byPanel.get(panelId)
+      if (entry === undefined) return
+      const style = entry.clip.style
+      style.left = `${rect.x}px`
+      style.top = `${rect.y}px`
+      style.width = `${rect.width}px`
+      style.height = `${rect.height}px`
+      entry.clip.dataset.shown = String(shown)
+    },
+
+    remove,
+
+    size: () => byPanel.size
+  }
+}
+
+/** The window's page host. */
+export const pageHostLayer: PageHostLayer = createPageHostLayer()

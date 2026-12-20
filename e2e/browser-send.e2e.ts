@@ -338,7 +338,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
 test.describe('025-AC-070 the send notice and the terminal reveal', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('plan D24: after a send nothing visible appears or comes later – no notice, no toast, no buttons; the polite region says it once', async ({
+  test('plan D24: after a send nothing visible appears or comes later – no notice, no toast, no buttons; only Open last capture turns on', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -356,7 +356,8 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await expect(send.pick.action('Explain')).toBeFocused()
     await send.pick.pressInMenu('Enter')
     await agent.waitForSubmitted()
-    await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
+    // The send ended in the tab: the capture it wrote is the last one (M16).
+    await expect(send.panel.rowButton('Open last capture')).not.toHaveAttribute('aria-disabled', 'true', { timeout: SEND_WAIT_MS })
     // The renderer's timers on Playwright's clock: well past the old notice's 5 s, nothing turns up.
     await window.clock.install()
     await window.clock.runFor(10_000)
@@ -388,7 +389,8 @@ test.describe('025-AC-070 the send notice and the terminal reveal', () => {
     await expect(send.pick.action('Explain')).toBeFocused()
     await send.pick.pressInMenu('Enter')
     await agent.waitForSubmitted()
-    await expect(send.announcer).toHaveText('Sent Explain to Terminal.', { timeout: SEND_WAIT_MS })
+    // The send ended in the tab: the capture it wrote is the last one (M16).
+    await expect(send.panel.rowButton('Open last capture')).not.toHaveAttribute('aria-disabled', 'true', { timeout: SEND_WAIT_MS })
     // No flash (plan D24: the post-send flash is gone): with the pointer parked off the page, the sent element is
     // not outlined on the live page, now or after the old flash's 1 s of main's clock.
     await expect(send.pick.actions).toHaveCount(0)

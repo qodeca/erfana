@@ -419,20 +419,3 @@ export function installImageViewerHarness(): ImageViewerHarness {
     }
   }
 }
-
-/**
- * Every `role="alert"` in the tree EXCEPT the panel's export alert region.
- *
- * The export feature (issue #73) mounts a permanently-present, empty
- * `role="alert"` region - a live region added to the DOM together with its text
- * is not announced, so it has to exist while idle. A bare `getAllByRole('alert')`
- * therefore no longer means "a banner or an error screen is showing", which is
- * what the assertions using this helper are actually about.
- *
- * @returns The alert elements that carry real content, in document order
- */
-export function alertsExcludingExportRegion(): HTMLElement[] {
-  return screen
-    .queryAllByRole('alert')
-    .filter((element) => element.dataset.testid !== TEST_IDS.IMAGE_VIEWER_EXPORT_ALERT)
-}

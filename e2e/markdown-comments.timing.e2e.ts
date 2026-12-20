@@ -178,8 +178,7 @@ test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', (
       const startedAt = await waitForMark(page, COMMENT_TIMING_MARKS.saveStart, 'save-start')
       saves.push(round(savedAt - startedAt))
       await expect(md.window()).toHaveCount(0, { timeout: STEP_GUARD_MS })
-      await expect(md.announce()).toHaveText(`Comment saved to ${FILE}.`, { timeout: STEP_GUARD_MS })
-      expect(await fsp.readFile(file, 'utf-8')).toContain(`Timing note ${i}`)
+      await expect.poll(async () => fsp.readFile(file, 'utf-8'), { timeout: STEP_GUARD_MS }).toContain(`Timing note ${i}`)
 
       await tabs.closeButton(FILE).click()
       await tabs.waitForTabGone(FILE)

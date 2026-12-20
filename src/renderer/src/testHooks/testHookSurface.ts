@@ -33,7 +33,8 @@ const surface: ErfanaTestHooks = {
   editorValue: () => null,
   editorView: () => null,
   editorSetCursor: () => null,
-  autosaveHold: () => false
+  autosaveHold: () => false,
+  dock: () => null
 }
 
 /**

@@ -22,18 +22,6 @@
   font-family: var(--font-sans);
 }
 
-.erf-brw-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ---------- navigation row ---------- */
 
 /* The toolbar (#508): the navigation row and the second row as one role="toolbar", stacked and never shrunk. */

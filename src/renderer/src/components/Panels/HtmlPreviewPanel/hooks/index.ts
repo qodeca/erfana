@@ -21,8 +21,7 @@ export { usePreviewFindShortcuts } from './usePreviewFindShortcuts'
 export { usePreviewNavigation, failedBannerNavigation } from './usePreviewNavigation'
 export type { PreviewNavigation, UsePreviewNavigationOptions } from './usePreviewNavigation'
 
-export { usePreviewMoveAnnouncer, previewMoveAnnouncementText } from './usePreviewMoveAnnouncer'
-export type { PreviewMoveAnnouncer, PreviewFrameScheduler } from './usePreviewMoveAnnouncer'
+export type { PreviewFrameScheduler } from './previewFrameScheduler'
 
 export { usePreviewPageEntry } from './usePreviewPageEntry'
 export { usePreviewOccluded } from './usePreviewOccluded'

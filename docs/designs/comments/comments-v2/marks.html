@@ -473,14 +473,13 @@
 <div class="ds-note">
   <strong>HTML (C-11): a visual cue only.</strong> The icon layer in the page's shadow root carries
   <code>aria-hidden="true"</code>; icons lose <code>role</code>, <code>tabindex</code> and <code>aria-label</code>.
-  Assistive tech gets the same facts from the picker's spoken count (C-10), the drawer – the guaranteed route to
+  The same facts are reachable through the drawer – the guaranteed route to
   every comment – and the stepper (C-13). Marks in the overlay are hidden the same way.
   <br><br>
   <strong>Markdown (C-11): real buttons.</strong> Erfana owns this DOM, so each icon is a
   <code>&lt;button type="button"&gt;</code>, outside the Tab order (<code>tabindex="-1"</code>) but pressable with
-  Enter and Space, named like "2 comments on list item, line 18. Open." Each commented block carries
-  <code>aria-details</code> pointing at its icon, so NVDA and JAWS say "has details" while reading. Export strips
-  both attributes (E-M10). The marks themselves are CSS highlights and add nothing to the accessibility tree.
+  Enter and Space, named like "2 comments on list item, line 18. Open." Export strips
+  the <code>tabindex</code> (E-M10). The marks themselves are CSS highlights and add nothing to the accessibility tree.
 </div>
 <pre class="mk-code"><span class="mk-muted">&lt;!-- HTML Preview: inside the overlay's closed shadow root --&gt;</span>
 &lt;div class="erf-hpc-root" aria-hidden="true"&gt;

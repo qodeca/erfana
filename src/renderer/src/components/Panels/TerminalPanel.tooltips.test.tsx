@@ -184,17 +184,15 @@ describe('TerminalPanel toolbar tooltips (#143)', () => {
       const tip = screen.getByRole('tooltip')
       expect(tip).toHaveTextContent('Restart terminal')
       expect(portalRoot).toContainElement(tip)
-      // Its words are the name already, so nothing is read twice.
-      expect(restart).not.toHaveAttribute('aria-description')
     })
 
-    it('describes Maximize with its shortcut, which its name does not say', async () => {
+    it('gives Maximize a tooltip with its shortcut, which its name does not say', async () => {
       installApi('darwin')
       const { TerminalPanel } = await import('./TerminalPanel')
       render(<TerminalPanel {...PANEL_PROPS} />)
 
       const expand = await screen.findByTestId(TEST_IDS.TERMINAL_BTN_EXPAND)
-      expect(expand).toHaveAccessibleDescription('Maximize terminal (⇧⌘M)')
+      expect(expand).toHaveAttribute('data-tip', 'Maximize terminal (⇧⌘M)')
     })
   })
 })

@@ -71,7 +71,7 @@ function pageListeners(): { seen: string[]; remove: () => void } {
 
 /** Picks, without the keyboard picker's `step`s (what the window's live region says). */
 const picks = (): Array<Record<string, unknown>> =>
-  (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+  h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 /**
  * A trusted click on the overlay inside the "…" bubble, drawn now: #530 (owner decisions 2026-12-16) a click only
@@ -434,21 +434,21 @@ describe('the window taking focus starts the picker (K-6)', () => {
   it('K-6 the picker starts only in comment mode, in the top frame, and once', () => {
     userMove(5, 5)
     h.controller.startPicker()
-    expect(h.sent(COMMENT_PICK_CHANNEL)).toEqual([])
+    expect(h.doubles.scrolledIntoView).toEqual([])
     h.state({ mode: false })
     h.state({ mode: true })
     h.controller.startPicker()
     h.controller.startPicker()
-    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toHaveLength(1)
+    expect(h.doubles.scrolledIntoView).toHaveLength(1)
   })
 
-  it('K-6 with only the page’s bare margin at the centre, it starts on the first element, which can be said', () => {
+  it('K-6 with only the page’s bare margin at the centre, it starts on the first element', () => {
     const margin = vi.spyOn(document, 'elementFromPoint').mockReturnValue(document.body)
     h.state({ mode: false })
     h.state({ mode: true })
     h.controller.startPicker()
     margin.mockRestore()
-    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
+    expect(h.doubles.scrolledIntoView.map(s => s.element)).toEqual([document.body.firstElementChild])
   })
 
   it('K-6 a document with no body and nothing at the centre starts nothing – and starts once it has one', () => {
@@ -459,19 +459,19 @@ describe('the window taking focus starts the picker (K-6)', () => {
     try {
       expect(document.body).toBeNull()
       expect(() => h.controller.startPicker()).not.toThrow()
-      expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toEqual([])
+      expect(h.doubles.scrolledIntoView).toEqual([])
     } finally {
       document.documentElement.append(body)
     }
     // Nothing was picked, so the mode is still just entering: the next focus starts the picker.
     h.controller.startPicker()
-    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string; say?: string }>).filter(p => p.kind === 'step').map(p => p.say)).toEqual(['showing'])
+    expect(h.doubles.scrolledIntoView).toHaveLength(1)
   })
 
-  it('K-6 a page loaded with the mode on stays quiet when focus comes back: it would talk over "Comment saved"', () => {
+  it('K-6 a page loaded with the mode on does not start the picker when focus comes back', () => {
     h.state({ mode: true })
     h.controller.startPicker()
-    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toEqual([])
+    expect(h.doubles.scrolledIntoView).toEqual([])
   })
 
   it('K-6 the mode coming on with focus already in the page starts it, with no focus event', () => {
@@ -479,7 +479,7 @@ describe('the window taking focus starts the picker (K-6)', () => {
     h.state({ mode: false })
     h.state({ mode: true })
     focused.mockRestore()
-    expect((h.sent(COMMENT_PICK_CHANNEL) as Array<{ kind: string }>).filter(p => p.kind === 'step')).toHaveLength(1)
+    expect(h.doubles.scrolledIntoView).toHaveLength(1)
   })
 })
 

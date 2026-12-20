@@ -91,8 +91,3 @@
              font-family: var(--font-mono); font-size: var(--ds-text-small); color: var(--color-text-tertiary);
              background: var(--color-bg-primary); padding: 0 var(--space-2); }
 
-/* A live region made visible, so a card can show what a screen reader hears. */
-.announce-view { font-family: var(--font-mono); font-size: var(--ds-text-small); color: var(--color-text-secondary);
-                 border-inline-start: var(--border-width-thick) solid var(--color-border-subtle);
-                 padding-inline-start: var(--space-4); margin-top: var(--space-4); min-height: var(--space-10); }
-.announce-view::before { content: 'live region: '; color: var(--color-text-tertiary); }

@@ -52,11 +52,7 @@ import { getRendererPlatform } from '../../../../utils/platform'
 import type { PreviewBannerReturnAction } from '../components/PreviewBanner'
 import type { PreviewNavControlsProps } from '../components/PreviewNavControls'
 import type { PreviewPanelView } from '../htmlPreview.logic'
-import {
-  scheduleNextFrame,
-  usePreviewMoveAnnouncer,
-  type PreviewFrameScheduler
-} from './usePreviewMoveAnnouncer'
+import { scheduleNextFrame, type PreviewFrameScheduler } from './previewFrameScheduler'
 import type { PreviewKeyEventLike } from './usePreviewGroupKeys'
 
 /** Inputs to {@link failedBannerNavigation}. */
@@ -140,7 +136,7 @@ export function failedBannerNavigation({
 
 /** Options for {@link usePreviewNavigation}. */
 export interface UsePreviewNavigationOptions {
-  /** The tab; its store entry holds the history state and the announcement. */
+  /** The tab; its store entry holds the history state. */
   panelId: string
   /** The page the tab shows now (`params.filePath`). */
   filePath: string
@@ -148,7 +144,7 @@ export interface UsePreviewNavigationOptions {
   view: PreviewPanelView
   /** The panel's dockview container; Back is found inside this tab's element. */
   containerApi: Pick<DockviewApi, 'getPanel'>
-  /** Frame scheduler for focus and announcements; tests step it by hand. */
+  /** Frame scheduler for focus; tests step it by hand. */
   schedule?: PreviewFrameScheduler
 }
 
@@ -167,14 +163,12 @@ export interface PreviewNavigation {
    * takes a native event too.
    */
   onRootKeyDown: (event: PreviewKeyEventLike) => void
-  /** Puts focus on Back one frame later; the announcement waits for it. */
+  /** Puts focus on Back one frame later. */
   focusBack: () => void
   /** Handles a `pageChanged` for this tab (wired through `usePreviewEvents`). */
   onPageChanged: (payload: PreviewPageChangedPayload) => void
   /** The failed banner's move-caused message and return button. */
   failedBanner: { message: string | null; returnAction?: PreviewBannerReturnAction }
-  /** The panel-root polite region's text. */
-  announcement: string
 }
 
 /**
@@ -187,7 +181,6 @@ export interface PreviewNavigation {
  * ```tsx
  * const navigation = usePreviewNavigation({ panelId, filePath, view, containerApi })
  * <div className="html-preview-panel" onKeyDown={navigation.onRootKeyDown}>
- *   <div className="erf-band__announce" role="status" aria-live="polite">{navigation.announcement}</div>
  *   <PreviewChromeBand leadingTools={<PreviewNavControls {...navigation.controls} />} … />
  * </div>
  * ```
@@ -204,9 +197,6 @@ export function usePreviewNavigation({
   // Read at render: the router mounts once with the editor area, before any
   // move can exist, so no subscription is needed for it to appear.
   const ready = getPreviewLinkRouter() !== null
-  const announcer = usePreviewMoveAnnouncer(panelId, schedule)
-  const { expectFocus, focusSettled } = announcer
-
   const containerApiRef = useLatestRef(containerApi)
 
   const step = useCallback(
@@ -222,17 +212,13 @@ export function usePreviewNavigation({
   )
 
   const focusBack = useCallback(() => {
-    expectFocus()
     createPreviewBackFocuser(
       () => containerApiRef.current,
       (callback) => {
-        schedule(() => {
-          callback()
-          focusSettled()
-        })
+        schedule(callback)
       }
     )(panelId)
-  }, [panelId, schedule, expectFocus, focusSettled, containerApiRef])
+  }, [panelId, schedule, containerApiRef])
 
   // The failed banner's return button (RU2-2). Its move unmounts the banner –
   // with focus on the pressed button – and mounts the band in one render, so
@@ -248,17 +234,13 @@ export function usePreviewNavigation({
       returnBusyRef.current = true
       setReturnBusy(true)
       focusIntentRef.current = true
-      expectFocus()
       void step(action, 'chrome').then((outcome) => {
         returnBusyRef.current = false
         setReturnBusy(false)
-        if (outcome?.status !== 'moved') {
-          focusIntentRef.current = false
-          focusSettled()
-        }
+        if (outcome?.status !== 'moved') focusIntentRef.current = false
       })
     },
-    [step, expectFocus, focusSettled]
+    [step]
   )
 
   const onRootKeyDown = useCallback(
@@ -284,20 +266,15 @@ export function usePreviewNavigation({
     focusBack()
   }, [view, focusBack])
 
-  const announcerOnPageChanged = announcer.onPageChanged
   const onPageChanged = useCallback(
     (payload: PreviewPageChangedPayload) => {
       setFailedPage(payload.failed ? payload.filePath : null)
       // The move landed: a failure from here on is not the move's to explain.
       if (!payload.failed) usePreviewTabStore.getState().setLastMove(panelId, null)
-      announcerOnPageChanged(payload)
-      if (payload.failed && focusIntentRef.current) {
-        // The way back is broken too: the banner stays, and focus with it.
-        focusIntentRef.current = false
-        focusSettled()
-      }
+      // The way back is broken too: the banner stays, and focus with it.
+      if (payload.failed) focusIntentRef.current = false
     },
-    [panelId, announcerOnPageChanged, focusSettled]
+    [panelId]
   )
 
   const onBack = useCallback(() => void step('back', 'chrome'), [step])
@@ -333,7 +310,6 @@ export function usePreviewNavigation({
             onAction: () => runReturn(returnStep.action)
           }
         : undefined
-    },
-    announcement: announcer.text
+    }
   }
 }

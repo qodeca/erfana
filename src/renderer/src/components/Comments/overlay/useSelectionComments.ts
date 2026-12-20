@@ -18,11 +18,10 @@
  *
  * @module components/Comments/overlay/useSelectionComments
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react'
-import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
+import { useCallback, useMemo } from 'react'
 import { lastLineInView } from '../../../../../shared/comments/overlayCore/selectionRules'
 import { useLatestRef } from '../../../hooks/useLatestRef'
-import type { NewCommentWords, NounSource } from '../commentWindowTypes'
+import type { NewCommentWords } from '../commentWindowTypes'
 import { wordsInTarget } from './domWords'
 import type { PreviewCommentAdapter } from './previewAdapter'
 
@@ -93,30 +92,4 @@ export function useSelectionComments(options: SelectionCommentsOptions): Selecti
   const read = useCallback(() => readSelection(latest.current.adapter, latest.current.scroller), [latest])
   const readInView = useCallback(() => inView(read(), latest.current.area), [read, latest])
   return useMemo(() => ({ read, readInView }), [read, readInView])
-}
-
-/**
- * A comment saved with words is checked once the list shows its thread:
- * main keeps `sel` only where its own parse of the file finds the words
- * once (024-FR-004), and when it did not, `onDropped` says so.
- *
- * @returns Call with the saved thread's key and its target's tag. `onDropped` gets the thread's
- *   placement – its tag and place (C-03) – when it is on that tag, else the tag.
- */
-export function useWordsCheck(
-  placements: readonly ThreadPlacement[],
-  onDropped: (target: NounSource) => void
-): (threadKey: string, tag: string) => void {
-  const pending = useRef<{ threadKey: string; tag: string } | null>(null)
-  const dropped = useLatestRef(onDropped)
-  useEffect(() => {
-    const check = pending.current
-    const placement = check === null ? undefined : placements.find(p => p.threadKey === check.threadKey)
-    if (check === null || placement === undefined) return
-    pending.current = null
-    if (placement.sel === undefined) dropped.current(placement.tag === check.tag ? placement : check.tag)
-  }, [placements, dropped])
-  return useCallback((threadKey: string, tag: string) => {
-    pending.current = { threadKey, tag }
-  }, [])
 }

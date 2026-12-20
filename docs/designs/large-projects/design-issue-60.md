@@ -5,6 +5,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Design – issue #60: renderer crash on very large projects (black window)
 
+> **Screen-reader support removed (2026-12-20, owner decision).** This is a dated record. Its live regions, announcements and spoken text (the status-region announcements and the single-alert channel) were removed from Erfana; read every such passage below as history, not as current behaviour. Roles, names, state attributes, keyboard and focus still hold.
+
 **Status**: shipped – issue #60 closed 2026-08-12 · approved at QG-4 on 2026-08-11 · **review_level**: full · **QG-4a lens review**: 31 findings folded in (see §10)
 **Test-plan drift (2026-09-05)**: the "no double-log" assertion listed for `installGlobalErrorTrail.test.ts` in §3, §5 and §6 does not exist – per the §2.3 correction both the trail and the logger's own pair fire, so the shipped test asserts idempotence ("registers one listener per event type however often it is called", "logs one record per event after repeated installs"), not suppression.
 **Issue**: #60 · **Tier**: n/a (bug/hardening) · **Phase**: 4 (Architecture)

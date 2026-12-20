@@ -47,7 +47,6 @@ import { BROWSER_TEST_IDS } from './browserTestIds'
 import { markLayerMenu, resetLayerMenusForTests } from '../../../services/menuLayer/layerMenuOpen'
 import { APP_TOOLTIP_HOVER_DELAY_MS } from '../../Tooltip/useAppTooltip'
 import { tooltipBubbleText } from '../../Tooltip/tooltipShortcut'
-import { ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
 
 const PANEL = 'browser-panel-1'
 const TAB = 'browser-tab-1'
@@ -148,6 +147,77 @@ describe('BrowserPanel', () => {
     expect(field).not.toHaveFocus()
   })
 
+  describe('an Erfana page arriving after Enter in the address bar (025-AC-021 race)', () => {
+    const certificate = { decisionId: 'd-1', host: 'selfsigned.test', code: -202, shownAt: 0 }
+    const arrive = (): void => {
+      act(() => useBrowserTabStore.getState().applyState(browserState({ erfanaPage: 'certificate', certificate })))
+    }
+    /** Enter sent focus to the page, which let go of the address field, then the page view went: focus is on the body. */
+    async function pageTookFocusFromAddress(): Promise<void> {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      const field = screen.getByRole('combobox', { name: 'Address and search' })
+      act(() => field.focus())
+      act(() => useBrowserTabStore.getState().setPageFocused(TAB, true))
+      act(() => useBrowserTabStore.getState().setPageFocused(TAB, false))
+      expect(document.activeElement).toBe(document.body)
+    }
+
+    it('focuses Back to safety although the page lost focus and focus fell to the body', async () => {
+      await pageTookFocusFromAddress()
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
+    })
+
+    it('focuses Back to safety when only main confirmed the focus request before the page went', async () => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
+      act(() => pageFocusOptions.onFocused?.())
+      expect(document.activeElement).toBe(document.body)
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
+    })
+
+    it('does not take focus another panel took after the page', async () => {
+      await pageTookFocusFromAddress()
+      const other = document.createElement('input')
+      document.body.appendChild(other)
+      try {
+        act(() => other.focus())
+        arrive()
+        expect(other).toHaveFocus()
+        // Focus falling to the body from the other panel is no longer this tab's.
+        act(() => other.blur())
+        act(() => useBrowserTabStore.getState().applyState(browserState({ erfanaPage: 'certificate', certificate: { ...certificate, decisionId: 'd-2' } })))
+        expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+      } finally {
+        other.remove()
+      }
+    })
+
+    it("does not take focus another browser tab's page took", async () => {
+      await pageTookFocusFromAddress()
+      act(() => {
+        useBrowserTabStore.getState().attach('browser-panel-2', 'browser-tab-2')
+        useBrowserTabStore.getState().setPageFocused('browser-tab-2', true)
+      })
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('does not take focus when this tab never held it', async () => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+    })
+  })
+
   it('keeps focus on a toolbar control other than the address field when the page is focused', async () => {
     renderPanel()
     host()
@@ -194,7 +264,7 @@ describe('BrowserPanel', () => {
     fireEvent.change(field, { target: { value: 'javascript:alert(1)' } })
     await act(async () => fireEvent.keyDown(field, { key: 'Enter' }))
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent("Error: Browser tabs can't open javascript: addresses.")
+    expect(alert).toHaveTextContent("Browser tabs can't open javascript: addresses.")
     expect(field).toHaveAccessibleDescription(/can't open javascript:/)
     fireEvent.change(field, { target: { value: 'javascript:alert(2)' } })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -318,80 +388,6 @@ describe('BrowserPanel', () => {
     expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 
-  it('#508 a user\'s width, scale or zoom change is not announced by any region of the tab', () => {
-    renderPanel()
-    host()
-    const regions = (): string[] => [...document.querySelectorAll('[aria-live]')].map(region => region.textContent ?? '')
-    const before = regions()
-    host({ widthPreset: 'phoneLandscape', fitScale: 0.72 })
-    host({ widthPreset: 'phone', fitScale: 0.5, zoomPercent: 125 })
-    host({ widthPreset: 'tablet', deviceNote: 'widthOnly', zoomPercent: 100 })
-    expect(regions()).toEqual(before)
-    expect(screen.queryByTestId(BROWSER_TEST_IDS.WIDTH_ANNOUNCER)).toBeNull()
-    // The controls carry them instead: the width in its button's name, the zoom on the percent.
-    expect(screen.getByRole('button', { name: 'Page width: Tablet width, 768px, width only' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '100% zoom, reset to 100%' })).toHaveTextContent('100%')
-  })
-
-  it('moves F6 into an Erfana page instead of the native page', async () => {
-    renderPanel()
-    host({ erfanaPage: 'crashed' })
-    act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Address and search' }), { key: 'F6' })
-    // The crash page's own Reload, not the navigation row's (whose tooltip text is its description).
-    const erfanaPage = document.querySelector<HTMLElement>('.erf-brw-frame__erfana')
-    expect(erfanaPage).not.toBeNull()
-    const pageReload = within(erfanaPage as HTMLElement).getByRole('button', { name: 'Reload' })
-    expect(pageReload).not.toHaveAttribute('data-tip')
-    expect(document.activeElement).toBe(pageReload)
-    expect(focusPage).not.toHaveBeenCalled()
-  })
-
-  it('wraps F6 to the address bar from the last zone on a first-run empty tab, where the page has nothing to focus', async () => {
-    gateway.suggest.mockResolvedValue({ rows: [] })
-    renderPanel()
-    host({ erfanaPage: 'empty', committedUrl: null })
-    await act(async () => undefined)
-    const address = screen.getByRole('combobox', { name: 'Address and search' })
-    act(() => address.focus())
-    fireEvent.keyDown(address, { key: 'F6' })
-    expect(address).toHaveFocus()
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Select mode' }), { key: 'F6' })
-    expect(address).toHaveFocus()
-    expect(focusPage).not.toHaveBeenCalled()
-  })
-
-  it('025-AC-065 the first Esc on a focused toolbar control only hides its tooltip; the second returns focus to the page', () => {
-    renderPanel()
-    host()
-    const reload = screen.getByRole('button', { name: 'Reload' })
-    act(() => reload.focus())
-    const tooltip = screen.getByRole('tooltip')
-    expect(tooltip).toHaveTextContent('Reload ⌘R')
-    // #530: the app tooltip, in the portal – no longer drawn inside the second row.
-    expect(portal).toContainElement(tooltip)
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ROW)).not.toContainElement(tooltip)
-    fireEvent.keyDown(reload, { key: 'Escape' })
-    expect(screen.queryByRole('tooltip')).toBeNull()
-    expect(reload).toHaveFocus()
-    expect(focusPage).not.toHaveBeenCalled()
-    fireEvent.keyDown(reload, { key: 'Escape' })
-    expect(focusPage).toHaveBeenCalled()
-  })
-
-  it('QG-4b M12 in Select mode one Esc on a focused toolbar control hides its tooltip and returns focus to the page', () => {
-    renderPanel()
-    host()
-    act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
-    const reload = screen.getByRole('button', { name: 'Reload' })
-    act(() => reload.focus())
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Reload ⌘R')
-    fireEvent.keyDown(reload, { key: 'Escape' })
-    expect(screen.queryByRole('tooltip')).toBeNull()
-    expect(focusPage).toHaveBeenCalledTimes(1)
-    act(() => useBrowserPickStore.getState().forget(TAB))
-  })
-
   it('025-AC-065 a hover-only tooltip on Select mode hides when the page\'s Esc ends Select mode', async () => {
     renderPanel()
     host()
@@ -404,17 +400,12 @@ describe('BrowserPanel', () => {
     act(() => useBrowserPickStore.getState().forget(TAB))
   })
 
-  it('has one hidden polite region for Select mode and send, and the visible label is not live (M-45, plan D15)', () => {
+  it('shows Select mode\'s words in the violet label only, never in the toolbar (#530, plan D20)', () => {
     renderPanel()
     host()
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)).toHaveAttribute('aria-live', 'polite')
-    // The visible toolbar is not live: its values (width, zoom) are on the controls, read when reached.
-    expect(screen.getByRole('toolbar', { name: 'Browser toolbar' }).querySelector('[aria-live]')).toBeNull()
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
-    expect(screen.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)).toHaveTextContent(ANNOUNCE_ON)
     // #530: the label is the violet label above the page, by place (plan D20) – its one place; the toolbar holds none of it.
     expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_LABEL)).toHaveTextContent('Select mode · click the page to continue')
-    expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_LABEL)).not.toHaveAttribute('aria-live')
     expect(screen.getByRole('toolbar', { name: 'Browser toolbar' })).not.toHaveTextContent('Select mode')
     act(() => useBrowserPickStore.getState().forget(TAB))
   })

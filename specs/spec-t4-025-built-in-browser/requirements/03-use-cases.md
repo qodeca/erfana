@@ -45,7 +45,7 @@ Fixed sentences quoted in the flows ("The page reloaded – …", "No agent is r
 - The capture files exist in `.erfana/browser/captures/`.
 - The menu and dialog are closed and the page runs again; Select mode stays on, and the same element stays selected with its outline and "…" bubble, so the next action needs one click (025-FR-060).
 - The prompt was submitted to the agent once.
-- Nothing new shows over the page; the tab's live region says "Sent Change to {terminal name}" (025-FR-060).
+- Nothing new shows over the page; the prompt reaches the target terminal (025-FR-060) (changed 2026-12-20: screen-reader support removed, owner decision).
 
 **Alternative flows:**
 - A1: At step 4 the reviewer chooses **Explain**; no dialog opens and step 6 follows at once. The menu stays open and unchanged while it sends (025-FR-031).

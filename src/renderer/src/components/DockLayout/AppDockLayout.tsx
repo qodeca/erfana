@@ -28,6 +28,7 @@ import {
   shouldPersistTerminalWidth,
   resolvePreExpandWidth
 } from './terminalExpand'
+import { installDockTestHook } from '../../testHooks/dockTestHook'
 import { fileGateway } from '../../services/fileGateway'
 
 // ============================================================================
@@ -65,7 +66,6 @@ export function AppDockLayout() {
   // (not on mount or on unrelated re-runs such as width changes).
   const prevShouldExpandRef = useRef<boolean | null>(null)
   // Screen-reader announcement for the maximize/restore layout change.
-  const [a11yAnnouncement, setA11yAnnouncement] = useState('')
 
   // Track when splitview API is ready to trigger terminal panel effect
   const [isSplitviewReady, setIsSplitviewReady] = useState(false)
@@ -119,6 +119,7 @@ export function AppDockLayout() {
           dockviewApiRef.current = api
           // Make available via store for cross-component operations
           useProjectStore.getState().setDockviewApi(api)
+          installDockTestHook(api)
           // Update left panel params with the dockview API
           const leftPanelRef = event.api.getPanel('left-sidebar')
           if (leftPanelRef) {
@@ -308,19 +309,16 @@ export function AppDockLayout() {
     }
     isApplyingExpandRef.current = false
 
-    // Move focus and announce only when transitioning between two real states (prev !== null),
-    // so keyboard/screen-reader users are never stranded on the hidden editor (WCAG 2.4.3/4.1.2).
+    // Move focus only when transitioning between two real states (prev !== null),
+    // so keyboard users are never stranded on the hidden editor (WCAG 2.4.3).
     if (prev !== null) {
       if (shouldExpand) {
         const termInput = document.querySelector(
           '[data-testid="terminal-instance"] textarea'
         ) as HTMLElement | null
         termInput?.focus()
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- announces the imperative dockview layout change this effect just made (both branches); there is no render-time value to derive it from
-        setA11yAnnouncement('Terminal maximized')
       } else {
         dockviewApiRef.current?.activePanel?.focus()
-        setA11yAnnouncement('Editor restored')
       }
     }
     prevShouldExpandRef.current = shouldExpand
@@ -411,9 +409,6 @@ export function AppDockLayout() {
         onPanelClick={(panelId) => handleActivityBarClick(panelId, 'right')}
         projectPath={projectPath}
       />
-      <div role="status" aria-live="polite" className="sr-only">
-        {a11yAnnouncement}
-      </div>
     </div>
   )
 }

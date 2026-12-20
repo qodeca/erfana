@@ -84,11 +84,12 @@ import {
   setGlobalSetting,
   singleBlockInsert,
   viewShown,
+  waitForBox,
   waitForOverlay,
   waitForViewShown
 } from './pages/html-preview.comments-ui'
 import { expectCentredInWindow } from './pages/dialog.page'
-import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
+import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type PreviewTarget } from './pages/html-preview.page'
 import { bringAppToFront, focusState } from './pages/html-preview.focus'
 import { dismissAllToasts } from './pages/html-preview.browser'
 import { previewTabs } from './pages/html-preview.navigation'
@@ -97,7 +98,7 @@ import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import { commentedPage } from '../src/main/services/preview/comments/__test-helpers__/commentedPages'
-import { ANNOUNCE_ON } from '../src/shared/selectMode/selectModeCopy'
+import { htmlOutline } from './pages/select-mode.page'
 import { PIN_BOX_PX, PIN_EDGE_INSET_PX } from '../src/preload/previewPageComments/constants'
 import { fullWidthCommentPage } from './fixtures/html-preview-comments-pages'
 import {
@@ -161,6 +162,20 @@ test.use({
 
 /** The static page's preview target. */
 const STATIC_TARGET = HtmlPreviewPage.target(STATIC)
+
+/**
+ * Wait until the Select outline is (or is not) drawn at the left edge of the
+ * element `elementId` – the picker's own visible state, drawn in the page.
+ */
+async function expectOutlined(app: ElectronApplication, elementId: string, outlined = true, target: PreviewTarget = STATIC_TARGET): Promise<void> {
+  const box = await waitForBox(app, elementId, target)
+  await expect
+    .poll(async () => {
+      const read = await htmlOutline(app, box, target)
+      return read === null ? null : Math.round(read.lineScreenPx) === 2
+    }, { timeout: PREVIEW_BUDGET_MS, message: `${elementId} is ${outlined ? '' : 'not '}outlined` })
+    .toBe(outlined)
+}
 
 /**
  * Open the page and wait for its title and its comment panel. A page with no
@@ -279,11 +294,8 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     await field.fill(NOTE)
     await page.getByTestId('comment-save').click()
 
-    // Saved: the window closes and the polite region says where it went.
+    // Saved: the window closes (only a landed write closes it).
     await expect(commentWindow).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
-    await expect(page.getByTestId('comment-announce')).toHaveText(`Comment saved to ${PAGE}.`, {
-      timeout: PREVIEW_BUDGET_MS
-    })
 
     // The pin is drawn on the element once the page has reloaded with the block.
     await waitForCommentLoad(app, PAGE, 'page', 1)
@@ -640,11 +652,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     // Resolve. C-13: with two open comments in the file the stepper shows and Resolve is
     // "Resolve and next": the thread is written resolved and the window steps to the other
-    // open comment (em#when), saying where it landed; the pin goes.
+    // open comment (em#when); the pin goes.
     await page.getByTestId('comment-resolve-next').click()
-    // Changed expectation under code review M-B (2026-10-30): the step counts the thread just resolved
-    // as resolved, so one open comment is left – "1 of 1", not the stale "1 of 2".
-    await expect(win.getByTestId('comment-window-polite')).toHaveText(/^Comment 1 of 1, on section, line \d+\.$/, { timeout: PREVIEW_BUDGET_MS })
     // #530: the title is the action; the context box names the target with the plain kind word (A-02).
     await expect(win.getByTestId('comment-window-title')).toHaveText('Comment thread')
     await expect(win.getByTestId('dialog-context-box')).toContainText('Section')
@@ -667,7 +676,6 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(win).toHaveAttribute('data-view', 'threads', { timeout: PREVIEW_BUDGET_MS })
     await page.getByTestId('comment-reopen').click()
     // C-19.4: the status action is spelled "Reopen".
-    await expect(chrome.announce()).toHaveText('Comment reopened.', { timeout: PREVIEW_BUDGET_MS })
     await expect(page.getByTestId('comment-reply-field')).toBeFocused({ timeout: PREVIEW_BUDGET_MS })
     await page.getByTestId('comment-cancel').click()
     await expect(win).toHaveCount(0)
@@ -807,22 +815,16 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await clickElement(app, 'unlimited', 'left', STATIC_TARGET)
     await expectPainted(app, STATIC_TARGET)
     await expect(chrome.menu()).toHaveCount(0)
-    // ↑ is its parent, ↓ its first child (#507; Alt+↑/↓ stay as aliases): each step is said in
-    // the panel's polite region (the page holds no screen-reader text, E-022), by
-    // the tag and line main parsed – never the page's ids or classes (S-L-A).
-    // C-10 (HTML): the kind from main's table and the first words from main's own parse of the file (never the
-    // page's text), as the Markdown picker says it; the first steps add the keys.
+    // ↑ is its parent, ↓ its first child (#507; Alt+↑/↓ stay as aliases): the outline moves with the selection.
     expect(await pressInPage(app, 'Up', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Paragraph, line 24: “For one person. Every plan includes unlimited previews.”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'starter-copy')
     expect(await pressInPage(app, 'Down', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Section, line 24: “unlimited”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
-    // Alt+↑ still takes the parent for one release. Only the first steps since the mode changed add the keys
-    // (PICKER_HINT_STEPS, commentLive.ts); these two are past them – the Select menu's outline after Esc above
-    // was one – so the sentence is said alone.
+    await expectOutlined(app, 'starter-copy', false)
+    // Alt+↑ still takes the parent for one release.
     expect(await pressInPage(app, 'Up', ['alt'], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Paragraph, line 24: “For one person. Every plan includes unlimited previews.”.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'starter-copy')
     expect(await pressInPage(app, 'Down', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Section, line 24: “unlimited”.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'starter-copy', false)
     // The arrows moved the selection, so one Enter opens the Select menu for it (owner decision 2026-12-17); Add
     // comment opens the window.
     expect(await pressInPage(app, 'Enter', [], STATIC_TARGET)).toBe(true)
@@ -916,28 +918,24 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: PREVIEW_BUDGET_MS })
     await expect.poll(async () => (await commentPanelState(app, panelId))?.commentableFrames ?? 0, { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(0)
     await waitForOverlay(preview, app, STATIC_TARGET)
-    // C-10: a keyboard entry says the mode and the picker's start in one sentence. Wait for it: main says
-    // picker steps newest-wins, so a Tab sent before the start is said drops the start, and that Tab's
-    // sentence gets the "Select mode on." prefix instead (the E-016 flake, run 50612935032).
-    const literal = ANNOUNCE_ON.replace(/[.*+?^$()[\]{}|\\]/g, '\\$&')
-    await expect(chrome.announce()).toHaveText(new RegExp(`^${literal} \\S`), { timeout: PREVIEW_BUDGET_MS })
+    // A keyboard entry hands native focus to the page, where the picker starts: wait for it before the first key.
+    await expect.poll(async () => (await focusState(app, STATIC_TARGET))?.preview, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
 
     // The picker starts under the pointer (else at the viewport's centre), and a
     // keyboard user's pointer is still somewhere: park it on a known element, so
     // a pointer left over the page's white margin cannot set the start.
     await clickElement(app, 'starter-name', 'none', STATIC_TARGET)
+    await expectOutlined(app, 'starter-name')
     // Owner decision 2026-12-17: with nothing selected the first move key – Tab – selects what is outlined, the
-    // heading under the parked pointer, and moves nothing. The next Tabs move the selection along the level, each step
-    // said in the polite region; the selected button's menu opens on one Enter, and its first item, Add comment, takes
-    // the keyboard – Enter again opens the window (#509 D17).
-    // C-10 (HTML): the kind from main's table and the first words from main's own parse of the file (never the
-    // page's text), as the Markdown picker says it; the first three steps add the keys.
+    // heading under the parked pointer, and moves nothing. The next Tabs move the selection, and its outline, along
+    // the level; the selected button's menu opens on one Enter, and its first item, Add comment, takes the keyboard –
+    // Enter again opens the window (#509 D17).
     expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Heading level 2, line 23: “Starter”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'starter-name')
     expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Paragraph, line 24: “For one person. Every plan includes unlimited previews.”. Enter or Shift+F10 for actions.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'starter-copy')
     expect(await pressInPage(app, 'Tab', [], STATIC_TARGET)).toBe(true)
-    await expect(chrome.announce()).toHaveText('Button, line 25: “Buy now”.', { timeout: PREVIEW_BUDGET_MS })
+    await expectOutlined(app, 'buy')
     await expectPainted(app, STATIC_TARGET)
     await expect(chrome.menu()).toHaveCount(0)
     // The button is the selected element (a move selects): Enter opens its Select menu.
@@ -955,8 +953,9 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await page.keyboard.type(TYPED)
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
-    await expect(chrome.announce()).toHaveText(`Comment saved to ${STATIC}.`, { timeout: PREVIEW_BUDGET_MS })
-    expect(insertedText(before, await diskBytes(file)).text).toContain(TYPED)
+    await expect
+      .poll(async () => singleBlockInsert(before, await diskBytes(file))?.inserted.toString('utf-8') ?? '', { timeout: PREVIEW_BUDGET_MS })
+      .toContain(TYPED)
   })
 
   test('E-016b the shortcut works with focus on the dockview group, where a tab switch leaves it – not in the page', { tag: OS_FOCUS_TAG }, async ({
@@ -1025,9 +1024,8 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
 
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+m' : 'Control+Alt+m')
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: PREVIEW_BUDGET_MS })
+    // No new page signal: the page sees the focus arrive and starts the picker; Esc in the page then leaves the mode.
     await expect.poll(async () => (await focusState(app, target))?.preview, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
-    // No new page signal: the page sees the focus arrive, starts, and says where through its usual step.
-    await expect(chrome.announce()).toContainText('Select mode on.', { timeout: PREVIEW_BUDGET_MS })
 
     expect(await pressInPage(app, 'Escape', [], target)).toBe(true)
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false', { timeout: PREVIEW_BUDGET_MS })
@@ -1154,7 +1152,6 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(field).toHaveValue(TYPED)
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
-    await expect(chrome.announce()).toHaveText(`Comment saved to ${STATIC}.`, { timeout: PREVIEW_BUDGET_MS })
     await expectPin(app, 'team-copy', true, STATIC_TARGET)
     const { text, tail } = insertedText(before, await diskBytes(file))
     expect(text).toContain(TYPED)

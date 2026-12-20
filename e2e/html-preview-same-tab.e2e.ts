@@ -33,7 +33,6 @@ import { dismissAllToasts } from './pages/html-preview.browser'
 import {
   clickLink,
   linkModeToggle,
-  moveAnnouncement,
   previewTabs,
   previewZoomLevel,
   recordSaveDialogs,
@@ -120,8 +119,6 @@ test.describe('HTML preview same tab – the link table (P3-AC1)', () => {
     await waitForLivePages(h.app, [PRICING])
     await expect(previewTabs(h.page)).toHaveCount(1)
     await expect(linkModeToggle(h.preview, 'pricing.html')).toHaveAttribute('aria-pressed', 'true')
-    // A page-started move that closed nothing says nothing (UX §6).
-    await expect(moveAnnouncement(h.preview, 'pricing.html')).toHaveText('')
   })
 
   test('should open a plain link in a new tab when the mode is off', async ({ nav: h }) => {

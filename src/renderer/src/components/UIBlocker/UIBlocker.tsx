@@ -47,7 +47,6 @@ export function UIBlockerBase({
       onWheel={(e) => e.preventDefault()}
       title={tooltip}
       role="status"
-      aria-live="polite"
       aria-label={message}
       data-testid={TEST_IDS.UI_BLOCKER}
     >

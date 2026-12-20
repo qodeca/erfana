@@ -44,10 +44,9 @@ describe('NavigationRow', () => {
       expect(button).toHaveAttribute('aria-disabled', 'true')
       expect(button).not.toBeDisabled()
     }
-    // Toolbar tooltips are the control's description and `data-tip`, never a native title (025-AC-065).
+    // Toolbar tooltips are `data-tip`, never a native title (025-AC-065).
     expect(back).toHaveAttribute('data-tip', 'Back – no earlier page')
-    expect(back).toHaveAccessibleDescription('Back – no earlier page')
-    expect(forward).toHaveAccessibleDescription('Forward – no later page')
+    expect(forward).toHaveAttribute('data-tip', 'Forward – no later page')
     expect(back).not.toHaveAttribute('title')
     // They keep focus, and a press does nothing.
     act(() => back.focus())
@@ -57,8 +56,8 @@ describe('NavigationRow', () => {
     expect(p.onBack).not.toHaveBeenCalled()
     expect(p.onForward).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Reload' })).toHaveAttribute(
-      'aria-keyshortcuts',
-      'Meta+R'
+      'data-tip',
+      'Reload (⌘R)'
     )
   })
 
@@ -68,7 +67,7 @@ describe('NavigationRow', () => {
     expect(screen.getByRole('group', { name: 'Navigation' })).not.toHaveAttribute(
       'aria-describedby'
     )
-    expect(screen.getByRole('button', { name: 'Back' })).toHaveAccessibleDescription('Back (⌘[)')
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveAttribute('data-tip', 'Back (⌘[)')
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Forward' }))
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
@@ -80,7 +79,6 @@ describe('NavigationRow', () => {
 
     rerender(<NavigationRow {...p} state={browserState({ loading: true })} />)
     const stop = screen.getByRole('button', { name: 'Stop loading' })
-    expect(stop).not.toHaveAttribute('aria-keyshortcuts')
     fireEvent.click(stop)
     expect(p.onStop).toHaveBeenCalledOnce()
   })

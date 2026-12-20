@@ -67,15 +67,6 @@ const MARKDOWN_LABELS: Readonly<Record<OverlayTargetId, string>> = {
   long: 'Select mode · Paragraph, line 5 · Esc to leave'
 }
 
-/** The kind word of each target (D-04). */
-const MARKDOWN_KINDS: Readonly<Record<OverlayTargetId, string>> = {
-  container: 'block quote',
-  first: 'block quote',
-  inner: 'paragraph',
-  second: 'paragraph',
-  long: 'paragraph'
-}
-
 /** The pane's (and every other element's) box: the fixture fits inside it, at the viewport's origin. */
 const PANE_BOX = new DOMRect(0, 0, 800, 600)
 
@@ -320,7 +311,6 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     modeIndicatorIdle: 'Select mode · Esc to leave',
     rightClickOutsideMode: 'menu',
     selectPick: 'menu',
-    kinds: MARKDOWN_KINDS,
     notOwned: {
       floatingLabel:
         'differences table D-05: the Markdown Preview draws no label at the outline – every block has its own box, and the comment-mode tab names the outlined block (its words are checked by OVL-L-01)',
@@ -337,7 +327,7 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
     async modeOnByKeys() {
       const ranges = savedRanges()
       fireEvent.click(modeTool(), { detail: 0 })
-      await waitFor(() => expect(pickRecorder.said.length).toBeGreaterThan(0))
+      await waitFor(() => expect(document.activeElement !== scroller() && scroller().contains(document.activeElement)).toBe(true))
       if (window.getSelection()?.toString() === '') act(() => putBack(ranges))
     },
     isModeOn,
@@ -446,10 +436,6 @@ export async function createMarkdownOverlayDriver(): Promise<SelectionDriver> {
       const init = { key: name, code, shiftKey: shift === true, altKey: alt === true, ctrlKey: ctrl === true, metaKey: meta === true }
       fireEvent.keyDown(document.activeElement ?? scroller(), init)
       fireEvent.keyUp(document.activeElement ?? scroller(), init)
-    },
-    saidAtEnd() {
-      const last = pickRecorder.said.at(-1) ?? ''
-      return /at this level|Top level|Nothing inside/.test(last) ? last : null
     },
     // A pick opens the Select menu (#509 D17); Esc in it closes it with nothing written.
     async cancelPick() {

@@ -42,7 +42,6 @@ function pick(): BrowserPick {
     dialogAction: null,
     busy: null,
     lastCapture: null,
-    sent: null,
     togglePick: vi.fn(),
     close: vi.fn(),
     choose: vi.fn(),

@@ -44,7 +44,7 @@
 <nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../../index.html#components">Components</a> <span aria-hidden="true">/</span> <span aria-current="page">Menu</span></nav>
 <main>
 <h1>Menu</h1>
-<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28</p>
+<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28 · 2026-12-20: the rule that an item names its keys with <code>aria-keyshortcuts</code> removed – screen-reader support removed, owner decision</p>
 <p class="ds-lede" id="decision">
   A menu that declares <code>role="menu"</code> keeps the whole keyboard contract – arrows, Home, End,
   Enter, Esc and a letter to jump – and a destructive item looks the same under the pointer and under the
@@ -62,9 +62,8 @@
   <code>tabIndex</code>, no arrow keys, no focus moved on open, no focus returned on close. Only
   <kbd>Esc</kbd> was bound.
   <br><br>
-  That was <strong>worse than declaring nothing</strong>. A screen reader switches to application mode on
-  a <code>menu</code> and hands the arrow keys straight to the widget, so the user lost their normal
-  browse-mode keys and got nothing in exchange – in a component with
+  That was <strong>worse than declaring nothing</strong>. The roles promised arrow keys, focus on
+  open and focus back on close, and the user got none of them – in a component with
   <strong><span data-claim="context-menu-dependants" title="files that import a context menu component (a value import of ContextMenu, EditorContextMenu, TerminalContextMenu, PreviewContextMenu or TextareaContextMenu – not a type, helper or hook)">21</span></strong> dependants.
   <br><br>
   <strong>After #90</strong>, <code>ContextMenu.tsx</code> keeps the whole contract below: a roving
@@ -229,29 +228,16 @@ preaches: with no arrow keys behind it, it declares <strong>no</strong> <code>me
 
 <h3 id="markup">The markup</h3>
 <p class="ds-muted">Roving <code>tabindex</code>: exactly one item is <code>0</code>. The visible shortcut glyph and the
-icon are <code>aria-hidden</code>; the item names its keys with <code>aria-keyshortcuts</code>, written in the ARIA key
-syntax – DOM <code>KeyboardEvent.key</code> names joined with <code>+</code>, modifiers first – never as the glyph. The
-app converts one to the other in <code>ariaKeyShortcuts.ts</code>.</p>
-<table>
-  <thead><tr><th>Hint drawn</th><th><code>aria-keyshortcuts</code></th></tr></thead>
-  <tbody>
-    <tr><td><code>⌘X</code></td><td><code>Meta+X</code></td></tr>
-    <tr><td><code>⇧⌘F</code></td><td><code>Shift+Meta+F</code></td></tr>
-    <tr><td><code>⌘⌫</code></td><td><code>Meta+Backspace</code></td></tr>
-    <tr><td><code>↩</code></td><td><code>Enter</code></td></tr>
-    <tr><td><code>Ctrl+V</code></td><td><code>Control+V</code></td></tr>
-    <tr><td>right-click</td><td>left off – a value that is not a key is invalid, so no attribute beats a wrong one</td></tr>
-  </tbody>
-</table>
+icon are <code>aria-hidden</code>.</p>
 <pre class="ds-code"><code>&lt;div role=&quot;menu&quot; aria-label=&quot;File actions&quot;&gt;
   &lt;div role=&quot;menuitem&quot; tabindex=&quot;0&quot;&gt;Open&lt;/div&gt;
   &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot;&gt;Open to the side&lt;/div&gt;
   &lt;div role=&quot;separator&quot;&gt;&lt;/div&gt;
-  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot; aria-keyshortcuts=&quot;Meta+X&quot;&gt;
+  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot;&gt;
     &lt;span aria-hidden=&quot;true&quot;&gt;✂&lt;/span&gt;Cut&lt;span aria-hidden=&quot;true&quot;&gt;⌘X&lt;/span&gt;&lt;/div&gt;
-  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot; aria-disabled=&quot;true&quot; aria-keyshortcuts=&quot;Meta+V&quot;&gt;
+  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot; aria-disabled=&quot;true&quot;&gt;
     &lt;span aria-hidden=&quot;true&quot;&gt;⎘&lt;/span&gt;Paste&lt;span aria-hidden=&quot;true&quot;&gt;⌘V&lt;/span&gt;&lt;/div&gt;
-  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot; aria-keyshortcuts=&quot;Meta+Backspace&quot;&gt;
+  &lt;div role=&quot;menuitem&quot; tabindex=&quot;-1&quot;&gt;
     &lt;span aria-hidden=&quot;true&quot;&gt;⌫&lt;/span&gt;Delete&lt;span aria-hidden=&quot;true&quot;&gt;⌘⌫&lt;/span&gt;&lt;/div&gt;
   …
 &lt;/div&gt;</code></pre>
@@ -271,8 +257,7 @@ Typeahead matches the label, never the reason. Both ids must be unique in the wi
     &lt;span class=&quot;erf-menu-desc&quot; id=&quot;mi-comment-reason&quot;&gt;You can't comment on the settings at the top of this file.&lt;/span&gt;
   &lt;/div&gt;
 &lt;/div&gt;</code></pre>
-<p class="ds-muted">A screen reader says roughly “Comment on file settings, dimmed, menu item, Comments can't be added to the
-frontmatter.” The reason is a visible line, not a tooltip or a <code>title</code>: a keyboard or touch user never sees a
+<p class="ds-muted">The reason is a visible line, not a tooltip or a <code>title</code>: a keyboard or touch user never sees a
 tooltip that only hover opens, and a reason that has to be found is not a reason.</p>
 
 <div class="ds-note">
@@ -361,7 +346,7 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
   <div class="erf-menu-item"><span class="erf-menu-icon">✎</span><span class="erf-menu-label">Rename</span><span class="erf-menu-shortcut">↩</span></div>
   <div class="erf-menu-item erf-menu-item--danger is-focus" aria-disabled="true"><span class="erf-menu-icon">⌫</span><span class="erf-menu-label">Delete permanently</span><span class="erf-menu-shortcut">⇧⌘⌫</span></div>
 </div>
-<figcaption><strong>Disabled + danger + focus</strong> – No fill, because nothing will happen, and no ring or extra edge: it looks like the disabled item at rest (owner decision, 2026-12-17). A screen reader still announces the item and its dimmed state.</figcaption>
+<figcaption><strong>Disabled + danger + focus</strong> – No fill, because nothing will happen, and no ring or extra edge: it looks like the disabled item at rest (owner decision, 2026-12-17).</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-menu" aria-hidden="true">
@@ -420,8 +405,7 @@ tooltip that only hover opens, and a reason that has to be found is not a reason
 </div>
 
 <h3 id="contrast">The shortcut hint, measured</h3>
-<p class="ds-muted">The hint is <code>aria-hidden</code> and repeated by <code>aria-keyshortcuts</code>, so assistive tech
-never depends on it – a sighted reader does, and reads it at <code>--text-sm</code>, so it needs 4.5:1 on every
+<p class="ds-muted">The hint is <code>aria-hidden</code>; a sighted reader depends on it and reads it at <code>--text-sm</code>, so it needs 4.5:1 on every
 surface it sits on. <code>--color-text-secondary</code>, which <code>ContextMenu.css</code> still ships, does not; the card
 moves it to <code>--color-text-tertiary</code>.</p>
 <table>
@@ -444,8 +428,8 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
 
 <div class="ds-note">
   <strong>The trigger has to say something too.</strong> Whatever opens a menu carries
-  <code>aria-haspopup="menu"</code> and <code>aria-expanded</code>. Without them a screen-reader user
-  has no way to know the control does anything before pressing it. Where ARIA forbids one of the two – a tree
+  <code>aria-haspopup="menu"</code> and <code>aria-expanded</code>. Without them nothing says the
+  control opens a menu before it is pressed. Where ARIA forbids one of the two – a tree
   row, a text field, a widget a library owns – the opener is listed under Exceptions with the reason.
 </div>
 
@@ -516,7 +500,7 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
       <td>Project-tree rows</td>
       <td>The opener carries <code>aria-haspopup</code> and <code>aria-expanded</code>.</td>
       <td>Neither. On a <code>treeitem</code>, <code>aria-expanded</code> already means "this folder is open",
-        so it cannot also report the row menu. The menu announces itself as a menu when it takes focus. See
+        so it cannot also report the row menu. See
         <code>ProjectTreeNode.tsx</code>.</td>
     </tr>
     <tr>
@@ -548,8 +532,7 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
     <tr>
       <td>HTML-preview comment menu (“Add comment”)</td>
       <td>The opener carries <code>aria-haspopup</code> and <code>aria-expanded</code>.</td>
-      <td>Neither. The opener is an element of the previewed page, inside a native view Erfana does not own, and
-        the in-page picker announces the element instead. The menu itself keeps this card's whole contract, opens
+      <td>Neither. The opener is an element of the previewed page, inside a native view Erfana does not own. The menu itself keeps this card's whole contract, opens
         with <kbd>Shift</kbd>+<kbd>F10</kbd> and the <kbd>Menu</kbd> key, and on close returns focus natively to
         the page. Planned for P6; see the proposed
         <a href="../../../../designs/comments/html-comments/index.html">Commenting on a page</a> card.</td>

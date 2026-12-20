@@ -3,9 +3,8 @@
 /**
  * Status-slot and degradation tests for {@link ImageViewerPanel} (AC3, UX-1).
  *
- * The slot is permanently mounted with `role="status"`: a live region that
- * enters the DOM at the same moment its text appears is never announced. These
- * tests pin that invariant plus the two "watch is dead" surfaces – a watcher
+ * The slot is permanently mounted with `role="status"`. These tests pin that
+ * invariant plus the two "watch is dead" surfaces – a watcher
  * error and a refused watch start – including the banner that carries the cause
  * and the remedy in visible text (QG-11a H3), and the feedback a failed Reload
  * gets (H4).
@@ -21,10 +20,7 @@ import { TEST_IDS } from '../../../constants/testids'
 import { INDICATOR_DURATION_MS } from '../../../constants/fileWatch'
 import { VIEWER_STATUS_COPY } from './imageViewerStatus.logic'
 import { installImageViewerHarness } from './__test__/testUtils'
-import {
-  FRESHNESS_NOTICE_COPY,
-  FRESHNESS_NOTICE_TEST_IDS
-} from '../../FileConflictNotification/freshnessNoticeCopy'
+import { FRESHNESS_NOTICE_COPY } from '../../FileConflictNotification/freshnessNoticeCopy'
 
 /** The first subscribe and its one automatic restart, both refused (#478 G5). */
 const REFUSED_TWICE = 2
@@ -43,7 +39,7 @@ describe('ImageViewerPanel – live refresh', () => {
       expect(slot).toHaveTextContent('')
     })
 
-    it('announces a refresh and clears itself after the indicator window', async () => {
+    it('shows a refresh and clears itself after the indicator window', async () => {
       await h.renderAndSettle('/proj/icon.png')
 
       h.readBytes.mockResolvedValue('data:image/png;base64,BBBB')
@@ -80,8 +76,7 @@ describe('ImageViewerPanel – live refresh', () => {
       expect(banner).toHaveTextContent(FRESHNESS_NOTICE_COPY.stopped('icon.png'))
       expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_RELOAD)).toBeInTheDocument()
 
-      // The toolbar slot does NOT repeat it: two regions announcing the same
-      // sentence is one message too many (QG-11a; one notice per panel – F13).
+      // The toolbar slot does NOT repeat it: one notice per panel (QG-11a, F13).
       const slot = screen.getByTestId(TEST_IDS.IMAGE_VIEWER_STATUS)
       expect(slot).toHaveAttribute('data-state', 'idle')
       expect(slot).toHaveTextContent('')
@@ -134,27 +129,21 @@ describe('ImageViewerPanel – live refresh', () => {
       expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_STATUS)).toHaveAttribute('data-state', 'idle')
     })
 
-    it('keeps exactly one live region per subject while full screen is open (QG-6 M5)', async () => {
-      // The toolbar renders twice - panel and portal. Two elements with
-      // role="status" and the same text announce every refresh twice.
+    it('keeps exactly one owning status slot while full screen is open (QG-6 M5)', async () => {
+      // The toolbar renders twice - panel and portal. Only the panel's copy
+      // carries the status role and testid.
       await h.renderAndSettle('/proj/icon.png')
 
       fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_FULLSCREEN))
       await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_FULLSCREEN)
 
       expect(screen.getAllByTestId(TEST_IDS.IMAGE_VIEWER_TOOLBAR)).toHaveLength(2)
-      // No getAllByTestId(...)[0] papering over a duplicate: there is one of
-      // each. Counted per SUBJECT rather than by role, because issue #73 added
-      // a second, unrelated live region for export progress - the defect this
-      // pins is two regions saying the SAME thing, not two subjects.
+      // No getAllByTestId(...)[0] papering over a duplicate: there is one.
       expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_STATUS)).toBeInTheDocument()
-      expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_EXPORT_STATUS)).toBeInTheDocument()
-      // The freshness notice's announcer (#478 F13) is the third subject, also once
-      expect(screen.getByTestId(FRESHNESS_NOTICE_TEST_IDS.status)).toBeInTheDocument()
-      expect(screen.getAllByRole('status')).toHaveLength(3)
+      expect(screen.getAllByRole('status')).toHaveLength(1)
     })
 
-    it('still announces a refresh that lands while full screen is open', async () => {
+    it('still shows a refresh that lands while full screen is open', async () => {
       await h.renderAndSettle('/proj/icon.png')
       fireEvent.click(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_FULLSCREEN))
       await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_FULLSCREEN)

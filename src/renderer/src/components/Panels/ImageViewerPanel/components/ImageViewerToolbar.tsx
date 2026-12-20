@@ -6,7 +6,7 @@
  *
  * Rendered twice – once in the panel and once inside the full-screen portal –
  * so it holds no state of its own, and only ONE of the two instances may carry
- * the status live region (see `showStatus`).
+ * the status testid (see `showStatus`).
  *
  * @module ImageViewerToolbar
  */
@@ -46,14 +46,11 @@ export interface ImageViewerToolbarProps {
   /** Whether this instance is the one inside the full-screen overlay. */
   isFullScreen: boolean
   /**
-   * Whether this instance renders the status live region.
+   * Whether this instance renders the owning status slot.
    *
-   * Exactly one instance may: two elements with `role="status"` and the same
-   * text make a screen reader announce "Reloaded from disk" twice, and two
-   * elements with the same testid break every `getByTestId` while full screen
-   * is open. The panel instance owns it, because the panel stays mounted for
-   * the whole life of the tab and a live region only announces if it was
-   * already in the DOM when its text changed.
+   * Exactly one instance may: two elements with the same testid break every
+   * `getByTestId` while full screen is open. The panel instance owns it,
+   * because the panel stays mounted for the whole life of the tab.
    *
    * @default true
    */
@@ -70,13 +67,6 @@ export interface ImageViewerToolbarProps {
   onExportPdf: () => void
   /** Copy the file on disk to the clipboard as PNG bytes. */
   onCopyImage: () => void
-  /**
-   * Called instead of an action when a click lands while an export is running.
-   *
-   * The export controls stay live while busy, so the click is legal and does
-   * nothing; this is what stops it being completely silent.
-   */
-  onBusyClick: () => void
   onZoomIn: () => void
   onZoomOut: () => void
   onReset: () => void
@@ -88,14 +78,8 @@ export interface ImageViewerToolbarProps {
 /**
  * Renders the viewer's toolbar.
  *
- * The status slot is **permanently mounted**. A live region that is added to
- * the DOM at the same moment its text appears is not announced, and for an
- * image the status text is the only channel a screen-reader user has that the
- * content changed – the pixels are opaque.
- *
- * The slot carries no `aria-label`: an author-supplied name on an `aria-atomic`
- * live region can replace or suppress the text a screen reader announces, and
- * it hid the cause of a degradation from everyone who can see the screen
+ * The status slot is **permanently mounted** and carries no `aria-label`: a
+ * label hid the cause of a degradation from everyone who can see the screen
  * (QG-11a H3). Cause and remedy are visible text in the banner instead.
  *
  * @param props - Metadata, status and control wiring
@@ -119,7 +103,6 @@ export interface ImageViewerToolbarProps {
  *   onExportPng={onExportPng}
  *   onExportPdf={onExportPdf}
  *   onCopyImage={onCopyImage}
- *   onBusyClick={onBusyClick}
  *   onZoomIn={zoomIn}
  *   onZoomOut={zoomOut}
  *   onReset={reset}
@@ -146,7 +129,6 @@ export function ImageViewerToolbar({
   onExportPng,
   onExportPdf,
   onCopyImage,
-  onBusyClick,
   onZoomIn,
   onZoomOut,
   onReset,
@@ -212,16 +194,14 @@ export function ImageViewerToolbar({
       {/* Spacer pushes the controls right. */}
       <div className={styles.toolbarSpacer} />
 
-      {/* Permanently mounted live region – but only on the instance that owns
-          it. `data-state` is the E2E hook; the text is what a screen reader
-          announces. The overlay instance renders the same text WITHOUT the live
-          region: one announcement, but a full-screen user still sees the news
+      {/* Permanently mounted status – the testid only on the instance that owns
+          it. `data-state` is the E2E hook. The overlay instance renders the same
+          text without the testid, so a full-screen user still sees the news
           (QG-11a). */}
       {showStatus ? (
         <span
           className={statusClassName}
           role="status"
-          aria-live="polite"
           data-state={status}
           data-testid={TEST_IDS.IMAGE_VIEWER_STATUS}
         >
@@ -251,7 +231,6 @@ export function ImageViewerToolbar({
           onClick={onReset}
           title="Reset zoom (0)"
           aria-label={`Zoom level ${formatZoomLevel(scale)}, click to reset`}
-          aria-live="polite"
           data-testid={TEST_IDS.IMAGE_VIEWER_ZOOM_LEVEL}
         >
           {formatZoomLevel(scale)}
@@ -293,7 +272,6 @@ export function ImageViewerToolbar({
         onExportPng={onExportPng}
         onExportPdf={onExportPdf}
         onCopyImage={onCopyImage}
-        onBusyClick={onBusyClick}
       />
 
       <div className={styles.toolbarSeparator} />
