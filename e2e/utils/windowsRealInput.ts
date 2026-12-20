@@ -38,7 +38,8 @@ public static class ErfanaRealInput {
   // mods: 1 Shift, 2 Ctrl, 4 Alt (the high byte of VkKeyScanW).
   public static void Tap(ushort vk, int mods) {
     if ((mods & 2) != 0) Key(0x11, false); if ((mods & 4) != 0) Key(0x12, false); if ((mods & 1) != 0) Key(0x10, false);
-    Key(vk, false); Key(vk, true);
+    // A 20 ms hold: on macOS a key with no hold lost 4 of 60 presses (M4).
+    Key(vk, false); Thread.Sleep(20); Key(vk, true);
     if ((mods & 1) != 0) Key(0x10, true); if ((mods & 4) != 0) Key(0x12, true); if ((mods & 2) != 0) Key(0x11, true);
   }
   public static void Type(string text, int delayMs) {
