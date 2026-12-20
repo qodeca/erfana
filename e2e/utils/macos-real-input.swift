@@ -49,7 +49,8 @@ func press(_ code: CGKeyCode, _ flags: CGEventFlags, _ text: String?) {
       event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
     }
     event.post(tap: .cghidEventTap)
-    usleep(8_000)
+    // A 20 ms hold between down and up: a key with no hold lost presses on macOS (engine plan M4).
+    usleep(20_000)
   }
 }
 
