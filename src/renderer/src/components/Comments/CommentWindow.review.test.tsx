@@ -23,11 +23,9 @@ import { commentDrafts, type CommentListState } from '../../stores/usePreviewCom
 import { TEST_IDS } from '../../constants/testids'
 import { fileView, newRequest, thread, threadsRequest } from '../Panels/HtmlPreviewPanel/comments/__test-helpers__/commentTestKit'
 import { COPY } from './commentCopy'
-import { HTML_WORDS } from './commentCopyWords'
 import { CommentWindow, type CommentWindowProps } from './CommentWindow'
 import { resetCommentPendingWrites } from './commentPendingWrites'
 import { resetCommentStepKeys, stepOpenWindow } from './commentStepKeys'
-import { WINDOW_COPY } from './commentWindowCopy'
 
 const TEXT = 'We ship the beta to ten customers by Friday.'
 const ready = (files: CommentFileView[]): CommentListState => ({ status: 'ready', files, generation: 1 })
@@ -89,14 +87,14 @@ describe('CommentWindow – second-review findings', () => {
     resetCommentStepKeys()
   })
 
-  it('024-AC-029 M-B Resolve and next announces the position without the comment it resolved', async () => {
+  it('024-AC-029 M-B Resolve and next steps to the next open comment', async () => {
     const user = userEvent.setup()
     const file = fileView({ threads: [thread(1), thread(2), thread(3)] })
-    setup({ list: ready([file]), onReveal: vi.fn() })
+    const onReveal = vi.fn()
+    setup({ list: ready([file]), onReveal })
     await user.click(screen.getByTestId('comment-resolve-next'))
     // t1 resolved: t2 is the first of the two left open.
-    const said = WINDOW_COPY.stepAnnounce(1, 2, HTML_WORDS.noun(thread(2)), thread(2).line)
-    await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW_POLITE)).toHaveTextContent(said))
+    await waitFor(() => expect(onReveal).toHaveBeenCalledWith('t2'))
   })
 
   it('024-AC-004 M-C stored words the field would call blank do not block an edit of the text alone', async () => {

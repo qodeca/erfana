@@ -918,21 +918,16 @@ const HOST_ORIGINS = [
   'https://onesingleunbreakablelabelwithnodotsatallthatcannotwrapatalabelboundary.example'
 ]
 
-/** One host row, exactly as the app's hostName.css primitive expects it: the
- * drawn host is aria-hidden (its <wbr> hints must not reach the name), and the
- * whole origin is announced from .erf-host__announced. Scheme and port are drawn
- * only when not the default; label boundaries get a <wbr>. */
+/** One host row, exactly as the app's HostName component draws it for the
+ * hostName.css primitive. Scheme and port are drawn only when not the default;
+ * label boundaries get a <wbr>. */
 export function hostRow(origin) {
   const url = new URL(origin)
   const host = url.hostname.endsWith('.') ? url.hostname.slice(0, -1) : url.hostname
   const scheme = url.protocol === 'https:' ? '' : `<span class="erf-host__scheme">${escapeHtml(url.protocol)}//</span>`
   const port = url.port === '' ? '' : `<span class="erf-host__port">:${escapeHtml(url.port)}</span>`
   const drawn = scheme + escapeHtml(host).replace(/\./g, '.<wbr>') + port
-  const announced = `Host ${url.protocol}//${host}${url.port === '' ? '' : `:${url.port}`}`
-  return (
-    `<div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">${drawn}</span>` +
-    `<span class="erf-host__announced">${escapeHtml(announced)}</span></div>`
-  )
+  return `<div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">${drawn}</span></span></div>`
 }
 
 export const GENERATED_REGIONS = {

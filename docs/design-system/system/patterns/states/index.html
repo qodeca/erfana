@@ -224,12 +224,12 @@ it is a task with its own progress and a way to cancel, and it does not belong o
 follows that life in four steps, and each step is a frame below. <strong>The two thresholds are proposed placeholders</strong>
 this card is deciding, not values measured from the app – no component implements either yet.</p>
 <table class="st-timeline">
-  <thead><tr><th>Step</th><th>When</th><th>What shows</th><th>What a screen reader hears</th></tr></thead>
+  <thead><tr><th>Step</th><th>When</th><th>What shows</th></tr></thead>
   <tbody>
-    <tr><td>Quiet</td><td>From the start until the show delay (proposed: 400 ms)</td><td>Nothing. The region keeps what it had, or stays blank. A load that ends here never flashes a spinner.</td><td>Nothing.</td></tr>
-    <tr><td>Waiting</td><td>From the show delay</td><td>Inline progress. Where Erfana cannot estimate the wait, <strong>words only, no spinner</strong>: the sentence names what is being waited for.</td><td>Nothing new. The sentence is in the status region, but the budget below holds its announcement back.</td></tr>
-    <tr><td>Escalated</td><td>From the escalation point (proposed: 10 s)</td><td>The same sentence, a second one that says it is taking longer than usual, and <strong>one Stop action</strong>.</td><td>Once, politely: the two sentences.</td></tr>
-    <tr><td>Ended</td><td>The wait finishes, fails or is stopped</td><td>The content, or the region's error state, or a stopped state with Try again.</td><td>Once, politely: what happened.</td></tr>
+    <tr><td>Quiet</td><td>From the start until the show delay (proposed: 400 ms)</td><td>Nothing. The region keeps what it had, or stays blank. A load that ends here never flashes a spinner.</td></tr>
+    <tr><td>Waiting</td><td>From the show delay</td><td>Inline progress. Where Erfana cannot estimate the wait, <strong>words only, no spinner</strong>: the sentence names what is being waited for.</td></tr>
+    <tr><td>Escalated</td><td>From the escalation point (proposed: 10 s)</td><td>The same sentence, a second one that says it is taking longer than usual, and <strong>one Stop action</strong>.</td></tr>
+    <tr><td>Ended</td><td>The wait finishes, fails or is stopped</td><td>The content, or the region's error state, or a stopped state with Try again.</td></tr>
   </tbody>
 </table>
 <div class="ds-frames">
@@ -272,11 +272,7 @@ this card is deciding, not values measured from the app – no component impleme
   </figure>
 </div>
 <div class="ds-note">
-  <strong>The announcement budget.</strong> A wait is announced <strong>at most twice</strong>: once when it escalates,
-  and once when it ends. Both go through the region's existing polite status (<code>role="status"</code>), never
-  <code>alert</code> and never a second live region. The waiting sentence is not announced on arrival, because most
-  waits end before it would finish being read; a wait that ends during the quiet step is announced only by its
-  result. Stop is never focused automatically – a key press meant for something else must not stop a wait.
+  <strong>Stop is never focused automatically</strong> – a key press meant for something else must not stop a wait.
 </div>
 
 <h3 id="error">Error</h3>
@@ -290,7 +286,7 @@ this card is deciding, not values measured from the app – no component impleme
         <div class="erf-state__actions"><button class="erf-state__action is-focus" type="button">Reload</button></div>
       </div>
     </div>
-    <figcaption><span class="ds-frame__step">8</span><strong>Panel error, first failure</strong> – <code>PanelErrorBoundary</code>. The title names what stopped; the hint says the damage is contained. If focus was inside the panel when it died, focus moves to Reload (drawn focused). If it was elsewhere, it stays there, and the title and hint are announced once through the app's polite status region. Today the app prints both as one sentence, “Project tree unavailable. The rest of Erfana still works.”</figcaption>
+    <figcaption><span class="ds-frame__step">8</span><strong>Panel error, first failure</strong> – <code>PanelErrorBoundary</code>. The title names what stopped; the hint says the damage is contained. If focus was inside the panel when it died, focus moves to Reload (drawn focused). If it was elsewhere, it stays there. Today the app prints both as one sentence, “Project tree unavailable. The rest of Erfana still works.”</figcaption>
   </figure>
   <figure class="ds-frame">
     <div class="mock mock--panel on-primary" inert aria-hidden="true">
@@ -378,14 +374,14 @@ this card is deciding, not values measured from the app – no component impleme
   <thead><tr><th>Key or event</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
     <tr><td>A panel throws, focus was inside it</td><td>The panel error replaces it.</td><td>Reload.</td></tr>
-    <tr><td>A panel throws, focus was elsewhere</td><td>The panel error replaces it, and its title and hint are announced once through the app's polite status region.</td><td>Wherever it was. A crash never steals focus.</td></tr>
+    <tr><td>A panel throws, focus was elsewhere</td><td>The panel error replaces it.</td><td>Wherever it was. A crash never steals focus.</td></tr>
     <tr><td><kbd>Enter</kbd> on Reload, success</td><td>The panel renders again.</td><td>The panel's content wrapper.</td></tr>
-    <tr><td><kbd>Enter</kbd> on Reload, failure</td><td>“…is still unavailable”</td><td>Reload, which announces the new description.</td></tr>
+    <tr><td><kbd>Enter</kbd> on Reload, failure</td><td>“…is still unavailable”</td><td>Reload.</td></tr>
     <tr><td>The app throws</td><td>The crash screen replaces the app.</td><td>The crash screen container – not Restart.</td></tr>
     <tr><td><kbd>Tab</kbd> on the crash screen</td><td>Restart, Copy, Open logs, the details toggle, the details region.</td><td>The next of those. There is nothing else to escape to.</td></tr>
     <tr><td><kbd>Enter</kbd> on the details toggle</td><td>Shows or hides the details; the label flips.</td><td>The toggle.</td></tr>
     <tr><td>A full block starts</td><td>Pointer and keyboard input stop.</td><td>Unchanged; it returns to the same place when the block ends.</td></tr>
-    <tr><td>A wait escalates and Stop appears</td><td>The escalation sentences are announced once.</td><td>Unchanged. Stop is never focused automatically.</td></tr>
+    <tr><td>A wait escalates and Stop appears</td><td>The escalation sentences show.</td><td>Unchanged. Stop is never focused automatically.</td></tr>
     <tr><td><kbd>Enter</kbd> on Stop</td><td>The wait ends; the stopped state replaces the progress.</td><td>Try again, because Stop has gone.</td></tr>
     <tr><td><kbd>Enter</kbd> on an empty state's action</td><td>Does what it says (opens, clears, shows).</td><td>The first thing the action produced – the new file, the search field.</td></tr>
   </tbody>
@@ -393,20 +389,6 @@ this card is deciding, not values measured from the app – no component impleme
 <p class="ds-muted">The tests that hold the shipping parts to this: <code>PanelErrorBoundary.test.tsx</code>,
 <code>RootErrorFallback.test.tsx</code>, <code>RootErrorBoundary.test.tsx</code>, <code>UIBlocker.test.tsx</code> and
 <code>EditorLoadError.test.tsx</code>. No test covers an empty state's copy or focus yet.</p>
-
-<h2 id="announce">What a screen reader hears</h2>
-<table>
-  <thead><tr><th>State</th><th>Announcement</th><th>How</th></tr></thead>
-  <tbody>
-    <tr><td>Empty, whole region</td><td>Nothing on arrival – it is the region's content, read when reached.</td><td>Plain text. Not a live region: an empty editor is not news.</td></tr>
-    <tr><td>No results</td><td>“No results for …” once, after typing stops.</td><td>The search's existing polite status region, not a second one.</td></tr>
-    <tr><td>Inline progress</td><td>Within the <a href="#loading-time">announcement budget</a>: nothing on arrival, once politely at escalation, once at the end. The list or content it fills is busy until it ends.</td><td><code>aria-busy</code> on the list or content element only. <code>role="status"</code> on the sentence, a sibling outside that element – a status inside a busy element may be held back until the wait is over.</td></tr>
-    <tr><td>Full block</td><td>The message, politely.</td><td>One status region. Not <code>alert</code>: waiting is not an error.</td></tr>
-    <tr><td>Panel error, focus was inside</td><td>Through Reload's description, when focus moves there.</td><td>No <code>role="alert"</code>: one announcement channel, not two.</td></tr>
-    <tr><td>Panel error, focus was elsewhere</td><td>The title and hint, once, without moving focus.</td><td>The app's one polite status region (<code>role="status"</code>), not a new live region per panel and not <code>alert</code>.</td></tr>
-    <tr><td>Root error</td><td>Heading and message, once.</td><td><code>role="alertdialog"</code>, named by the heading, described by the message.</td></tr>
-  </tbody>
-</table>
 
 <h2 id="consolidation">The consolidation set</h2>
 <p class="ds-muted">Every place the app draws one of these states today, checked in <code>src/renderer/</code> on
@@ -436,7 +418,7 @@ an empty value inside a table is data, not an empty region, so it does not take 
   <thead><tr><th>Where</th><th>File</th><th>Today</th></tr></thead>
   <tbody>
     <tr><td><code>UIBlocker</code></td><td><code>UIBlocker/UIBlocker.tsx</code>, <code>UIBlocker.css</code></td><td>The one full block, shown while the project changes. Its scrim is a colour literal rather than <code>--color-overlay-dialog</code>, its spinner has its own keyframe and duration, and its fallback copy uses three dots instead of an ellipsis.</td></tr>
-    <tr><td>Window picker</td><td><code>Dialog/WindowPickerDialog.tsx</code></td><td>Inline progress as text only, in a polite status – the right shape, no spinner (frame b). It shows from the first moment rather than after a show delay, announces on arrival, and has no escalation or Stop yet.</td></tr>
+    <tr><td>Window picker</td><td><code>Dialog/WindowPickerDialog.tsx</code></td><td>Inline progress as text only – the right shape, no spinner (frame b). It shows from the first moment rather than after a show delay, and has no escalation or Stop yet.</td></tr>
     <tr><td>Spinners</td><td>Many stylesheets</td><td>Counted on the <a href="../../foundations/motion.html">Motion</a> card, which owns the one spinner.</td></tr>
   </tbody>
 </table>
@@ -446,7 +428,7 @@ an empty value inside a table is data, not an empty region, so it does not take 
   <thead><tr><th>Boundary</th><th>File</th><th>What the user sees</th></tr></thead>
   <tbody>
     <tr><td><code>RootErrorBoundary</code> → <code>RootErrorFallback</code></td><td><code>RootErrorBoundary/</code></td><td>Frames 11–13. The reference implementation of this card.</td></tr>
-    <tr><td><code>PanelErrorBoundary</code></td><td><code>Panels/PanelErrorBoundary.tsx</code></td><td>Frames 8–9, unless a caller passes its own fallback. Today the title and hint are one sentence, and a crash while focus is elsewhere is announced nowhere.</td></tr>
+    <tr><td><code>PanelErrorBoundary</code></td><td><code>Panels/PanelErrorBoundary.tsx</code></td><td>Frames 8–9, unless a caller passes its own fallback. Today the title and hint are one sentence.</td></tr>
     <tr><td><code>EditorErrorBoundary</code></td><td><code>Editor/MarkdownEditorPanel/components/EditorErrorBoundary.tsx</code></td><td>“Component failed to render” in inline styles, as <code>role="alert"</code>, with no way to retry – or <code>null</code> where the caller passes it.</td></tr>
     <tr><td><code>GitErrorBoundary</code></td><td><code>ProjectTree/GitErrorBoundary.tsx</code></td><td>Its fallback or nothing: git decoration disappears silently. Defensible – the tree still works – but nothing says git status is missing.</td></tr>
     <tr><td><code>EditorLoadError</code></td><td><code>Panels/EditorLoadError.tsx</code></td><td>Not a boundary: a failed load, drawn with <code>.editor-empty</code> and a primary Try again.</td></tr>
@@ -462,14 +444,14 @@ an empty value inside a table is data, not an empty region, so it does not take 
   &lt;div class="erf-state__actions"&gt;&lt;button class="erf-state__action" type="button"&gt;New file&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
 
-&lt;!-- Inline progress: only the list is busy; the status sentence is its sibling, outside it.
+&lt;!-- Inline progress: only the list is busy; the sentence is its sibling, outside it.
      A wait Erfana cannot estimate drops the spinner and keeps the words. --&gt;
-&lt;span class="erf-progress" role="status"&gt;Looking for capturable windows…&lt;/span&gt;
+&lt;span class="erf-progress"&gt;Looking for capturable windows…&lt;/span&gt;
 &lt;ul class="window-list" aria-label="Windows" aria-busy="true"&gt;&lt;/ul&gt;
 
 &lt;!-- Escalated: one Stop, never auto-focused --&gt;
 &lt;div class="erf-state erf-state--inline"&gt;
-  &lt;span class="erf-progress" role="status"&gt;Looking for capturable windows…&lt;/span&gt;
+  &lt;span class="erf-progress"&gt;Looking for capturable windows…&lt;/span&gt;
   &lt;p class="erf-state__hint"&gt;This is taking longer than usual. …&lt;/p&gt;
   &lt;div class="erf-state__actions"&gt;&lt;button class="erf-state__action" type="button"&gt;Stop&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
@@ -479,10 +461,7 @@ an empty value inside a table is data, not an empty region, so it does not take 
   &lt;p class="erf-state__title" id="m1"&gt;Project tree unavailable&lt;/p&gt;
   &lt;p class="erf-state__hint" id="m2"&gt;The rest of Erfana still works.&lt;/p&gt;
   &lt;button class="erf-state__action" type="button" aria-label="Reload project tree" aria-describedby="m1 m2"&gt;Reload&lt;/button&gt;
-&lt;/div&gt;
-
-&lt;!-- Panel error while focus is elsewhere: one line, once, in the app's polite status region --&gt;
-&lt;div role="status"&gt;Project tree unavailable. The rest of Erfana still works.&lt;/div&gt;</pre>
+&lt;/div&gt;</pre>
 
 <h2 id="tokens">Tokens</h2>
 <table class="ds-tokens">
@@ -505,7 +484,7 @@ A token for each lands with the first component that implements them.</p>
     spinner and sentence; the <a href="../../components/feedback/index.html">Feedback</a> card uses it, inside its own page,
     for a progress bar. A shared feedback stylesheet must rename one of them before both can load on one screen.</li>
   <li><strong>No wait has a show delay or a Stop.</strong> Every loading state in the app appears at once and runs until it
-    ends; the window picker's sentence is announced on arrival.</li>
+    ends.</li>
   <li><strong>Empty states fail contrast on their surface.</strong> <code>.project-tree-empty</code> uses secondary text on
     the tertiary surface (see the consolidation set).</li>
 </ul>
@@ -513,7 +492,7 @@ A token for each lands with the first component that implements them.</p>
 <h2 id="related">Related</h2>
 <ul class="ds-muted">
   <li><a href="../dialog/index.html">Dialog</a>: the window picker's list lives in a dialog body; a dialog's own confirm steps.</li>
-  <li><a href="../../foundations/motion.html">Motion</a>: the one spinner, and announcing a busy state in words.</li>
+  <li><a href="../../foundations/motion.html">Motion</a>: the one spinner, and showing a busy state in words.</li>
   <li><a href="../../components/feedback/index.html">Feedback</a>: banners, toasts and the progress bar for a task.</li>
   <li><a href="../../foundations/writing.html">Writing</a>: sentence case, the real ellipsis, a verb on every button.</li>
   <li><a href="../../foundations/colors.html">Colours</a>: every text and surface pairing these states sit on.</li>

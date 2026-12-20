@@ -115,7 +115,6 @@ export function PopupStrip({ api }: PopupStripProps): JSX.Element {
         ref={setField}
         className="erf-popup-strip__address"
         aria-label="Pop-up window address"
-        aria-description={badge?.description}
         readOnly
         value={address}
         spellCheck={false}

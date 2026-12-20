@@ -277,7 +277,7 @@ test.describe('built-in browser tab chrome', () => {
     // At 100% the percent stays, disabled with its reason (#530, A19).
     await expect(panel.zoomPercent).toHaveText('100%', { timeout: WAIT_MS })
     await expect(panel.zoomPercent).toHaveAttribute('aria-disabled', 'true')
-    await expect(panel.zoomPercent).toHaveAccessibleDescription(/Already at 100%$/)
+    await expect(panel.zoomPercent).toHaveAttribute('data-tip', /Already at 100%$/)
   })
 
   test('025-AC-023 Clear data ▾ holds Clear browsing data and Forget, danger last; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({

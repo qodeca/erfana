@@ -40,7 +40,6 @@ export interface HostPanelKeys {
  */
 export function useHostPanelKeys(options: HostPanelKeysOptions): HostPanelKeys {
   const { drawerId, mode, windowOpen, menuOpen, leaveMode, closeWindow } = options
-  // The step keys speak in the tab's one polite region (#530 "Announcements").
   const stepKey = useHostStepKeys(options)
   const dismissWindow = (): void => {
     if (!dismissOpenWindow(drawerId)) closeWindow()

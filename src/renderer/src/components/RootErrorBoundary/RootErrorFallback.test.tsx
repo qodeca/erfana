@@ -181,13 +181,12 @@ describe('RootErrorFallback', () => {
       expect(restartButton()).not.toHaveFocus()
     })
 
-    it('renders exactly one live region, present from the first render', () => {
+    it('renders exactly one status line, empty from the first render', () => {
       renderFallback()
 
-      const liveRegions = screen.getAllByRole('status')
-      expect(liveRegions).toHaveLength(1)
-      expect(liveRegions[0]).toHaveAttribute('aria-live', 'polite')
-      expect(liveRegions[0]).toBeEmptyDOMElement()
+      const statusLines = screen.getAllByRole('status')
+      expect(statusLines).toHaveLength(1)
+      expect(statusLines[0]).toBeEmptyDOMElement()
     })
 
     it('keeps the raw error message out of the heading', () => {
@@ -257,7 +256,7 @@ describe('RootErrorFallback', () => {
   })
 
   describe('Copy error details', () => {
-    it('writes the capped report through the clipboard service and announces success', async () => {
+    it('writes the capped report through the clipboard service and shows success', async () => {
       const user = userEvent.setup()
       renderFallback()
 
@@ -274,36 +273,7 @@ describe('RootErrorFallback', () => {
       })
     })
 
-    it('re-announces on a repeat copy by clearing the region first', async () => {
-      const user = userEvent.setup()
-      renderFallback()
-
-      await user.click(screen.getByTestId(TEST_IDS.ROOT_ERROR_BTN_COPY))
-      await waitFor(() => {
-        expect(statusRegion()).toHaveTextContent('Error details copied to clipboard.')
-      })
-
-      // A live region only speaks when its content MUTATES, so writing the same
-      // string twice must go through an empty state in between. Observing the
-      // DOM directly is the only way to prove that happened.
-      const seen: string[] = []
-      const observer = new MutationObserver(() => {
-        seen.push(statusRegion().textContent ?? '')
-      })
-      observer.observe(statusRegion(), { childList: true, characterData: true, subtree: true })
-
-      await user.click(screen.getByTestId(TEST_IDS.ROOT_ERROR_BTN_COPY))
-      await waitFor(() => {
-        expect(statusRegion()).toHaveTextContent('Error details copied to clipboard.')
-      })
-      observer.disconnect()
-
-      expect(textClipboard.writeText).toHaveBeenCalledTimes(2)
-      expect(seen).toContain('')
-      expect(seen[seen.length - 1]).toBe('Error details copied to clipboard.')
-    })
-
-    it('announces failure when the clipboard write is refused', async () => {
+    it('shows failure when the clipboard write is refused', async () => {
       vi.mocked(textClipboard.writeText).mockResolvedValue(false)
       const user = userEvent.setup()
       renderFallback()
@@ -315,7 +285,7 @@ describe('RootErrorFallback', () => {
       })
     })
 
-    it('announces failure when the clipboard write rejects', async () => {
+    it('shows failure when the clipboard write rejects', async () => {
       vi.mocked(textClipboard.writeText).mockRejectedValue(new Error('IPC gone'))
       const user = userEvent.setup()
       renderFallback()
@@ -426,7 +396,7 @@ describe('RootErrorFallback', () => {
       expect(button).toHaveFocus()
     })
 
-    it('announces that a restart is under way', async () => {
+    it('shows that a restart is under way', async () => {
       const user = userEvent.setup()
       renderFallback()
 
@@ -477,7 +447,7 @@ describe('RootErrorFallback', () => {
       }
     })
 
-    it('re-enables and announces failure when relaunchApp rejects', async () => {
+    it('re-enables and shows failure when relaunchApp rejects', async () => {
       const user = userEvent.setup()
       installBridge({ relaunchApp: vi.fn().mockRejectedValue(new Error('relaunch refused')) })
       renderFallback()
@@ -515,7 +485,7 @@ describe('RootErrorFallback', () => {
   })
 
   describe('Open logs folder', () => {
-    it('calls the bridge and announces success', async () => {
+    it('calls the bridge and shows success', async () => {
       const user = userEvent.setup()
       const bridge = installBridge()
       renderFallback()
@@ -528,7 +498,7 @@ describe('RootErrorFallback', () => {
       })
     })
 
-    it('announces failure when the bridge reports one', async () => {
+    it('shows failure when the bridge reports one', async () => {
       const user = userEvent.setup()
       installBridge({ openLogsFolder: vi.fn().mockResolvedValue('ENOENT') })
       renderFallback()
@@ -540,7 +510,7 @@ describe('RootErrorFallback', () => {
       })
     })
 
-    it('announces failure when the bridge rejects', async () => {
+    it('shows failure when the bridge rejects', async () => {
       const user = userEvent.setup()
       installBridge({ openLogsFolder: vi.fn().mockRejectedValue(new Error('no handler')) })
       renderFallback()

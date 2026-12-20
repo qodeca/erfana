@@ -318,7 +318,7 @@ describe('ImportToolsSection', () => {
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(T14))
   })
 
-  it('draws no line under the buttons and no live region of its own – the toast container speaks', async () => {
+  it('draws no status line under the buttons – the toast carries the outcome', async () => {
     await renderWith('missing')
     mockToolStatus.mockResolvedValueOnce(ok('found'))
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))

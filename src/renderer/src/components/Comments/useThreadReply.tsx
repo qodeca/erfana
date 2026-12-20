@@ -21,7 +21,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CommentThreadView } from '../../../../shared/ipc/preview-comment-schema'
 import { commentDrafts } from '../../stores/usePreviewCommentStore'
-import { COPY, fieldHint, saveShortcutAria, saveShortcutLabel } from './commentCopy'
+import { COPY, fieldHint, saveShortcutLabel } from './commentCopy'
 import { replyDraftKey } from './commentLive'
 import { onCommentWriteSettled, useCommentWritePending } from './commentPendingWrites'
 import { validateCommentText } from './commentSchemas'
@@ -207,7 +207,6 @@ export function replyButtons(
         // C-21: an empty reply is blocked – dimmed, and it says what is missing.
         blocked={hasText ? null : WINDOW_COPY.writeReplyFirst}
         title={`${REPLY_LABEL} (${saveShortcutLabel()})`}
-        keyShortcut={saveShortcutAria()}
         onClick={() => void box.reply()}
         testId={TEST_IDS.COMMENT_REPLY}
       >

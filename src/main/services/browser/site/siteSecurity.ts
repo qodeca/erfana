@@ -56,13 +56,9 @@ export interface TabSecurityLink {
 }
 
 const NO_CRYPTO: CredentialCrypto = {
-  isEncryptionAvailable: () => false,
-  encryptString: () => {
-    throw new Error('no key store')
-  },
-  decryptString: () => {
-    throw new Error('no key store')
-  }
+  isAsyncEncryptionAvailable: async () => false,
+  encryptStringAsync: () => Promise.reject(new Error('no key store')),
+  decryptStringAsync: () => Promise.reject(new Error('no key store'))
 }
 
 interface NavigationDetails {

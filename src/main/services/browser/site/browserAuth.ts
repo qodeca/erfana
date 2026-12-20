@@ -149,7 +149,7 @@ export class TabAuth {
     this.pending.clear()
   }
 
-  private decide(input: {
+  private async decide(input: {
     store: BrowserCredentialStore
     key: CredentialKey
     details: AuthDetails
@@ -158,14 +158,19 @@ export class TabAuth {
     isMain: boolean
     first: boolean
     callback: LoginCallback
-  }): void {
+  }): Promise<void> {
     const { store, key, details, origin, topUrl, isMain, first, callback } = input
     if (!this.open) {
       callback()
       return
     }
+    const saved = await store.get(key)
+    // The tab may have closed while the saved sign-in was decrypted
+    if (!this.open) {
+      callback()
+      return
+    }
     const id = keyId(key)
-    const saved = store.get(key)
     const localTarget = isLocalOrPrivate(hostAddressClass(key.host))
     const topClass = urlAddressClass(topUrl)
     const localTop = topClass !== null && isLocalOrPrivate(topClass)

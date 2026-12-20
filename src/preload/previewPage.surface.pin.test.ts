@@ -164,11 +164,10 @@ beforeAll(async () => {
   dispatchTrusted(para, new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2 }))
   // The pin sits above the button's top-right corner (182, 74, 24 × 24), as in input.test.ts J-013.
   click(overlayHost(), { clientX: 190, clientY: 80 })
-  // The pin pick holds the button: Alt+↑ steps to its parent (a `step`); Enter selects it, Enter again opens it (a keyboard pick).
+  // The pin pick holds the button: Alt+↑ steps to its parent; Enter selects it, Enter again opens it (a keyboard pick).
   key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
   key({ key: 'Enter', code: 'Enter' })
   key({ key: 'Enter', code: 'Enter' })
-  await sentOn('preview-page:commentPick', p => p.kind === 'step')
   await sentOn('preview-page:commentPick', p => p.kind === 'menu' && p.via === 'keyboard')
   // #530 Esc order: the first Esc clears the selection, the second leaves the mode (an `exit`).
   key({ key: 'Escape', code: 'Escape' })

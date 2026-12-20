@@ -235,7 +235,7 @@ describe('ToolbarOverflow', () => {
       expect(charlie.querySelector('.context-menu-check svg')).not.toBeNull()
     })
 
-    it('shows a shortcut in the shortcut column and as aria-keyshortcuts', () => {
+    it('shows a shortcut in the shortcut column', () => {
       renderRow()
       resizeTo(BTN)
       fireEvent.click(more())
@@ -245,7 +245,6 @@ describe('ToolbarOverflow', () => {
       expect(max).toHaveAttribute('aria-checked', 'false')
       expect(max.querySelector('.context-menu-check svg')).toBeNull()
       expect(max.querySelector('.context-menu-shortcut')).toHaveTextContent('Ctrl+Shift+M')
-      expect(max).toHaveAttribute('aria-keyshortcuts', 'Control+Shift+M')
     })
 
     it('runs the action on click and closes, focus back on …', () => {
@@ -486,18 +485,15 @@ describe('ToolbarOverflow', () => {
       expect(more()).toHaveAttribute('data-tip', MORE_ACTIONS_LABEL)
     })
 
-    it('describes a button only when the tooltip says more than its name, as a title did', () => {
+    it('gives each button its own tooltip words', () => {
       renderRow(makeActions(), { appTooltip: true })
-      const max = screen.getByTestId('btn-max')
-      expect(max).toHaveAttribute('data-tip', 'Maximize (Ctrl+Shift+M)')
-      expect(max).toHaveAccessibleDescription('Maximize (Ctrl+Shift+M)')
-      expect(screen.getByTestId('btn-a')).not.toHaveAttribute('aria-description')
+      expect(screen.getByTestId('btn-max')).toHaveAttribute('data-tip', 'Maximize (Ctrl+Shift+M)')
     })
 
-    it('a toggle whose tooltip follows its state is described by the current words', () => {
+    it('a toggle whose tooltip follows its state shows the current words', () => {
       renderRow(makeActions({ c: { title: 'Disable Charlie lock' } }), { appTooltip: true })
       expect(screen.getByTestId('btn-c')).toHaveAccessibleName('Charlie lock')
-      expect(screen.getByTestId('btn-c')).toHaveAccessibleDescription('Disable Charlie lock')
+      expect(screen.getByTestId('btn-c')).toHaveAttribute('data-tip', 'Disable Charlie lock')
     })
 
     it('shows the bubble on keyboard focus, in #portal-root, with the button’s words', () => {

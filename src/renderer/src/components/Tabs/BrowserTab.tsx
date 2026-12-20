@@ -133,7 +133,6 @@ export function BrowserTab(props: IDockviewPanelHeaderProps<BrowserPanelParams>)
               {fitted}
             </bdi>
           )}
-          {loading && <span className="erf-brw-tab__sr">, loading</span>}
         </span>
         <button
           type="button"

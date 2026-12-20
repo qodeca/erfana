@@ -414,8 +414,7 @@
    One order at every width: no tier folds a tool or shrinks a margin by
    itself (R4-M1). Each modifier implies the steps before it; the component
    measures and sets them. Folded tools keep their shortcuts and sit in More in
-   toolbar order. If the focused tool folds, focus moves to More (no
-   announcement). More never shrinks and is never clipped.
+   toolbar order. If the focused tool folds, focus moves to More. More never shrinks and is never clipped.
    MORE ITSELF is always on the row (OD-22, P4; it counts in this order since
    R6-M2): it holds the data commands from full width on, and the folded tools
    and the pick row's width preset (the Page width group) as they fold; every
@@ -772,8 +771,7 @@
    least 8 characters (README § Tiers, A-30; below 380px down to "…"). Then the optional
    clauses leave in this order: "↑ ↓ parent and child", the hover echo, the ⌘E
    clause. Rule recorded on the Element picker card (#room). The visible slot is
-   plain text with no live role; announcements go to a separate hidden polite
-   region (M-45). */
+   plain text with no live role. */
 .erf-brw-pk-fill > .erf-brw-spacer { flex-grow: 0; }
 /* The slot is a size container, so it has no content size of its own: a floor
    in em – the first clause – keeps "Picking – Esc to stop" whole; at 380px

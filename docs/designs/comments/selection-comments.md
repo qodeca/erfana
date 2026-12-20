@@ -6,6 +6,7 @@
 > Changes: HTML Preview comments [decision 14](html-preview-comments.md#2-locked-decisions) ("area / text-selection comments" out of v1) is lifted for **text selection** by this design; area comments stay out.
 > Related: [Markdown Preview comments](markdown-preview-comments.md) (owner decisions M1 "one format" and M2 "text selection included", 2026-10-28). This document owns everything about selected text in **both** previews; the Markdown document points here.
 > Screen (proposed, plain HTML and CSS, no script): [`docs/designs/comments/selection-comments/`](selection-comments/index.html).
+> **Screen-reader support removed (2026-12-20, owner decision).** The selection announcements and live regions this proposal describes are dropped; read those passages below as history, not as the design to build. Roles, names, state attributes, keyboard and focus still hold.
 
 ## 1. Summary
 

@@ -147,8 +147,6 @@ export interface OverlayDriver {
    * selects, and asks for nothing.
    */
   readonly selectPick: 'open' | 'menu'
-  /** The word each target's end sentence uses (D-04: "section" in HTML, the kind noun in Markdown). */
-  readonly kinds: Readonly<Record<OverlayTargetId, string>>
   /** Why each part the host does not own is not here; read by the suite when it skips. */
   readonly notOwned?: Readonly<Partial<Record<OptionalPart, string>>>
 
@@ -207,8 +205,6 @@ export interface OverlayDriver {
   levelUpByKeys(): void
   /** Press and release one key with focus in the page. */
   pressKey(press: PickerKeyPress): void
-  /** The last sentence the picker said at a level end, else `null`. */
-  saidAtEnd(): string | null
   /** End a pick with nothing written: the menu or window it opened is gone (HTML: both are outside the page). */
   cancelPick(): void | Promise<void>
   /** Move the pick by keys, so real focus sits on the target. Optional: see `notOwned.pickFocus`. */
@@ -310,8 +306,6 @@ export interface PanelKeyDriver extends ModeLeaveDriver {
   keysInPreview(): boolean
   /** A comment window is open. */
   windowOpen(): boolean
-  /** The last sentence the panel said politely; it lands a frame after the key. */
-  said(): string
 }
 
 /** Who the reader is to the comment window: nobody yet, a name in Settings with the notice unseen, or all set. */

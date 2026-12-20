@@ -11,7 +11,7 @@
  * - **`layer`** – the stack crosses a live page and the toast layer is ready:
  *   the stack's data-only model goes to the toast layer with the stack's
  *   bottom-left corner, and the layer draws it there, above the page. The
- *   DOM stack stays in place as the keyboard and screen-reader copy, drawn
+ *   DOM stack stays in place as the keyboard copy, drawn
  *   invisible (`toast-container--layered`): the layer view covers its rect,
  *   so pointers reach the layer copy.
  * - **`occluded`** – no layer: a `toast` occluder WITH the stack's rect, so

@@ -25,11 +25,6 @@
  * returns focus to the page, as a dismissal does. The window is
  * {@link CommentWindow}.
  *
- * The tab's one polite region (#530 "Announcements") is mounted for the tab's
- * whole life and empty until it speaks: a region created together with its
- * text is not announced. It says mode changes, the picker, "Comment saved to
- * {file}.", sends and errors.
- *
  * @module HtmlPreviewPanel/comments/PreviewCommentsLayer
  */
 import { useRef } from 'react'
@@ -66,8 +61,6 @@ export interface PreviewCommentsLayerProps {
   readonly list: CommentListState
   readonly identity: CommentIdentitySettings | null
   readonly notVisible: readonly string[]
-  /** The tab's one polite region's text (#530). */
-  readonly polite: string
   /** `chosen`: an item ran (focus goes on with it); else focus returns to the page. */
   readonly onMenuClose: (chosen: boolean) => void
   /** The basic menu's Copy ran: copy the page's selected text (#463). Absent: the item is disabled. */
@@ -90,8 +83,8 @@ export interface PreviewCommentsLayerProps {
   readonly drawerId?: string
   /** Injected clock for the window's times (tests). */
   readonly now?: () => Date
-  /** Select mode's prompts (#509): says "Sent {action} to {terminal}"; absent, the Select menu has no prompts. */
-  readonly onPromptSent?: (text: string) => void
+  /** The Select menu offers the prompts (#509); absent or false, it has none. */
+  readonly prompts?: boolean
   /** A prompt's dialog opened (`true`) or closed: the label over the still follows it (#507 D20). */
   readonly onPromptDialog?: (open: boolean) => void
   /** A prompt ended – sent, cancelled or failed: native focus goes back to the page (F9). */
@@ -147,13 +140,12 @@ export function PreviewCommentsLayer(props: PreviewCommentsLayerProps): React.JS
       : { state: 'unavailable' }
     const openThread = picked.openThreadKeys !== undefined && props.onOpenThreads !== undefined ? () => props.onOpenThreads?.(picked) : undefined
     const prompts =
-      props.onPromptSent === undefined
+      props.prompts !== true
         ? []
         : promptMenuItems(
             htmlPreviewPromptItems({
               menu: picked,
               showPrompt: dialog?.showPrompt,
-              announce: text => props.onPromptSent?.(text),
               onDialog: props.onPromptDialog,
               onDone: () => props.onReturnToPage?.()
             })
@@ -169,14 +161,6 @@ export function PreviewCommentsLayer(props: PreviewCommentsLayerProps): React.JS
         : basicPreviewMenuItems({ copy: () => props.onCopySelection?.(), canCopy: selection && props.onCopySelection !== undefined })
   return (
     <>
-      <div
-        className="erf-band__announce"
-        role="status"
-        aria-live="polite"
-        data-testid="comment-announce"
-      >
-        {props.polite}
-      </div>
       {menu !== null && (
         <ContextMenu
           x={menu.point.x}

@@ -337,7 +337,7 @@ export function MarkdownToolbar({
       kind: 'pinned',
       id: 'status',
       content: (
-        <span className="file-status-slot" role="status" aria-live="polite">
+        <span className="file-status-slot" role="status">
           {isAutoSaving && (
             <span className="file-status-indicator" data-testid={TEST_IDS.AUTOSAVE_INDICATOR}>
               Auto-saving...

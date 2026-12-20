@@ -1,4 +1,4 @@
-<!-- @card group="Components" name="Feedback" subtitle="One warning colour, one banner in a boxed and a band form, toasts that never steal focus, and progress bars and meters that name themselves" status="proposed" reviewed="2026-08-31" answers="Show an error, warning or success; Show a note across a whole panel; Announce a change to a screen reader; Show a toast; Show progress; Show a level such as context usage" -->
+<!-- @card group="Components" name="Feedback" subtitle="One warning colour, one banner in a boxed and a band form, toasts that never steal focus, and progress bars and meters that name themselves" status="proposed" reviewed="2026-08-31" answers="Show an error, warning or success; Show a note across a whole panel; Show a toast; Show progress; Show a level such as context usage" -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 <!DOCTYPE html>
@@ -235,7 +235,7 @@ everyone else. It also needs a new <code>--color-success</code> value with its f
 <div class="erf-banner erf-banner--warning">
   <span class="erf-banner__icon"><svg data-icon="triangle-alert" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Warning: </span>This file changed on disk</p>
+    <p class="erf-banner__title">This file changed on disk</p>
     <p class="erf-banner__text">Someone edited it outside Erfana. Reloading discards your unsaved changes.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Reload</button><button type="button" class="erf-button erf-button--secondary erf-button--sm">Keep mine</button></div>
@@ -244,7 +244,7 @@ everyone else. It also needs a new <code>--color-success</code> value with its f
 <div class="erf-banner erf-banner--error">
   <span class="erf-banner__icon"><svg data-icon="circle-x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Error: </span>Could not save the approved host</p>
+    <p class="erf-banner__title">Could not save the approved host</p>
     <p class="erf-banner__text">The project settings file could not be written. Check that the folder is not read-only.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Try again</button></div>
@@ -253,7 +253,7 @@ everyone else. It also needs a new <code>--color-success</code> value with its f
 <div class="erf-banner erf-banner--success">
   <span class="erf-banner__icon"><svg data-icon="circle-check" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Done: </span>Exported to PDF</p>
+    <p class="erf-banner__title">Exported to PDF</p>
     <p class="erf-banner__text">Saved to your Downloads folder.</p>
   </div>
 </div>
@@ -261,19 +261,10 @@ everyone else. It also needs a new <code>--color-success</code> value with its f
 <div class="erf-banner erf-banner--info">
   <span class="erf-banner__icon"><svg data-icon="info" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Note: </span>Preview paused</p>
+    <p class="erf-banner__title">Preview paused</p>
     <p class="erf-banner__text">The page is hidden while this list is open, so it cannot cover the buttons.</p>
   </div>
 </div>
-</div>
-
-<div class="ds-note">
-  <strong>The severity is spoken as a word, not only shown as a colour.</strong> The icon is <code>aria-hidden</code> and
-  the tint is invisible to a screen reader, so every banner, band and toast title starts with a visually hidden word –
-  <code>Warning:</code>, <code>Error:</code>, <code>Note:</code> or <code>Done:</code> – and a screen-reader user hears
-  what a sighted user sees. The word lives in the title (or, in a band with no title, at the start of the sentence), not
-  in an <code>aria-label</code>, so it is read in order and survives translation. A banner without it is a defect, even
-  when its icon and colour are right.
 </div>
 
 <pre class="ds-code"><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;…/system/components/feedback/feedback.css&quot;&gt;
@@ -282,7 +273,7 @@ everyone else. It also needs a new <code>--color-success</code> value with its f
 &lt;div class=&quot;erf-banner erf-banner--warning&quot;&gt;          &lt;!-- add erf-banner--band for the band form --&gt;
   &lt;span class=&quot;erf-banner__icon&quot;&gt;&lt;svg aria-hidden=&quot;true&quot;&gt;…&lt;/svg&gt;&lt;/span&gt;
   &lt;div class=&quot;erf-banner__body&quot;&gt;
-    &lt;p class=&quot;erf-banner__title&quot;&gt;&lt;span class=&quot;erf-visually-hidden&quot;&gt;Warning: &lt;/span&gt;This file changed on disk&lt;/p&gt;
+    &lt;p class=&quot;erf-banner__title&quot;&gt;This file changed on disk&lt;/p&gt;
     &lt;p class=&quot;erf-banner__text&quot;&gt;Someone edited it outside Erfana. Reloading discards your unsaved changes.&lt;/p&gt;
   &lt;/div&gt;
   &lt;div class=&quot;erf-banner__actions&quot;&gt;
@@ -325,7 +316,7 @@ two, the one that resolves the situation first.</p>
 <div class="erf-banner erf-banner--warning">
   <span class="erf-banner__icon"><svg data-icon="triangle-alert" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Warning: </span>Edited in another window</p>
+    <p class="erf-banner__title">Edited in another window</p>
     <p class="erf-banner__text">Saving here replaces those changes.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Keep mine</button><button type="button" class="erf-button erf-button--secondary erf-button--sm">Reload</button></div>
@@ -338,7 +329,7 @@ two, the one that resolves the situation first.</p>
 <div class="erf-banner erf-banner--error">
   <span class="erf-banner__icon"><svg data-icon="circle-x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Error: </span>Could not save the comment</p>
+    <p class="erf-banner__title">Could not save the comment</p>
     <p class="erf-banner__text">The comments file is read-only. Make it writable, then try again.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Try again</button></div>
@@ -351,7 +342,7 @@ two, the one that resolves the situation first.</p>
 <div class="erf-banner erf-banner--info">
   <span class="erf-banner__icon"><svg data-icon="info" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Note: </span>Comments are stored beside the file</p>
+    <p class="erf-banner__title">Comments are stored beside the file</p>
     <p class="erf-banner__text">They travel with it when you commit.</p>
   </div>
 </div>
@@ -363,7 +354,7 @@ two, the one that resolves the situation first.</p>
 <div class="erf-banner erf-banner--success">
   <span class="erf-banner__icon"><svg data-icon="circle-check" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Done: </span>Comment restored</p>
+    <p class="erf-banner__title">Comment restored</p>
     <p class="erf-banner__text">It is back in its thread.</p>
   </div>
 </div>
@@ -380,7 +371,7 @@ two, the one that resolves the situation first.</p>
   <div class="erf-banner erf-banner--error erf-banner--band">
   <span class="erf-banner__icon"><svg data-icon="circle-x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Error: </span>notes.md was deleted on disk.</p>
+    <p class="erf-banner__title">notes.md was deleted on disk.</p>
     <p class="erf-banner__text">Save to restore it.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Save</button></div>
@@ -395,7 +386,7 @@ two, the one that resolves the situation first.</p>
   <div class="erf-banner erf-banner--warning erf-banner--band">
   <span class="erf-banner__icon"><svg data-icon="triangle-alert" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Warning: </span>Auto-refresh is off.</p>
+    <p class="erf-banner__title">Auto-refresh is off.</p>
     <p class="erf-banner__text">Too many files are being watched.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Reload</button></div>
@@ -410,7 +401,7 @@ two, the one that resolves the situation first.</p>
   <div class="erf-banner erf-banner--info erf-banner--band">
   <span class="erf-banner__icon"><svg data-icon="info" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Note: </span>Showing the saved version.</p>
+    <p class="erf-banner__title">Showing the saved version.</p>
     <p class="erf-banner__text">Your edits appear when you save.</p>
   </div>
 </div>
@@ -424,7 +415,7 @@ two, the one that resolves the situation first.</p>
   <div class="erf-banner erf-banner--success erf-banner--band">
   <span class="erf-banner__icon"><svg data-icon="circle-check" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Done: </span>Restored from disk.</p>
+    <p class="erf-banner__title">Restored from disk.</p>
     
   </div>
 </div>
@@ -439,7 +430,7 @@ two, the one that resolves the situation first.</p>
   <div class="erf-banner erf-banner--error erf-banner--band">
   <span class="erf-banner__icon"><svg data-icon="circle-x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
   <div class="erf-banner__body">
-    <p class="erf-banner__title"><span class="erf-visually-hidden">Error: </span>pricing.html could not be shown.</p>
+    <p class="erf-banner__title">pricing.html could not be shown.</p>
     <p class="erf-banner__text">It may have been moved or deleted.</p>
   </div>
   <div class="erf-banner__actions"><button type="button" class="erf-button erf-button--secondary erf-button--sm">Reload</button></div>
@@ -550,41 +541,7 @@ retired tokens are banned from this folder.</p>
 </figure>
 </div>
 
-<h2 id="announce">Decision three – telling a screen reader</h2>
-
 <div class="ds-note">
-  Erfana has <strong>four incompatible strategies</strong> for this, and three of them are unreliable.
-  <code>role="alert"</code> alone appears in <strong><span data-claim="alert-role-files" title="files announcing with role=&quot;alert&quot;">11</span></strong>
-  files – the most-used of the four, and the one whose own comments call it unreliable.
-  Only one is correct, and it is already in the toast module.
-</div>
-
-<table>
-  <thead><tr><th>Approach</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr>
-      <td>A hidden region that is <strong>always mounted</strong> and empty until there is news</td>
-      <td data-verdict="pass"><strong>This one.</strong> The browser watches the region for changes. It has to exist <em>before</em> the text arrives.</td>
-    </tr>
-    <tr>
-      <td><code>role="alert"</code> on a box that appears at the same moment as its text</td>
-      <td style="color: var(--color-error)">Unreliable. There was nothing to watch until the moment it changed. Erfana's own code comments say so, yet <code>role="alert"</code> appears in <span data-claim="alert-role-files" title="files announcing with role=&quot;alert&quot;">11</span> files, and not every one of them is mounted before its text.</td>
-    </tr>
-    <tr>
-      <td>Move focus and hope <code>aria-describedby</code> gets read</td>
-      <td style="color: var(--color-warning)">Works only when focus genuinely should move. Not an announcement mechanism.</td>
-    </tr>
-    <tr>
-      <td>A region that unmounts when idle</td>
-      <td style="color: var(--color-error)">Same failure as the second. It does not exist until it matters.</td>
-    </tr>
-  </tbody>
-</table>
-
-<div class="ds-note">
-  <strong>Politeness.</strong> <code>aria-live="polite"</code> for everything – it waits for a pause.
-  <code>assertive</code> interrupts whatever the person is reading, so it is for errors only.
-  <br><br>
   <strong>Reserve the height.</strong> A message appearing in an empty region shoves the page down. The
   crash screen reserves the space for its message for exactly this reason, and nothing else does.
 </div>
@@ -643,7 +600,7 @@ toast's colours.</p>
   <div class="erf-toast__content"><p class="erf-toast__title">Could not save notes.md<span class="erf-toast__count">×3</span></p><p class="erf-toast__message">The disk is full. Free some space, then save again.</p></div>
   <span class="erf-toast__close"><svg data-icon="x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
 </div>
-<figcaption><strong>Repeated</strong> – The same type, title and message merge into one toast with a count. The repeat is not announced again.</figcaption>
+<figcaption><strong>Repeated</strong> – The same type, title and message merge into one toast with a count.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-toast erf-toast--success is-paused" aria-hidden="true">
@@ -700,11 +657,11 @@ toast's colours.</p>
   </tbody>
 </table>
 
-<h3 id="toast-keys">The keyboard and screen-reader contract</h3>
+<h3 id="toast-keys">The keyboard contract</h3>
 <table class="ds-keys">
   <thead><tr><th>Key or event</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
-    <tr><td>A toast appears</td><td>Its title and message are written into an always-mounted hidden live region – polite for info, success and warning, assertive for an error. The toast itself carries no live role.</td><td><strong>Wherever it was.</strong> A toast never takes focus.</td></tr>
+    <tr><td>A toast appears</td><td>It draws in its stack.</td><td><strong>Wherever it was.</strong> A toast never takes focus.</td></tr>
     <tr><td><kbd>Tab</kbd></td><td>Reaches the toast's action and Close like any other buttons, in document order.</td><td>The action or Close.</td></tr>
     <tr><td><kbd>Esc</kbd> in a toast</td><td>Closes that toast only – not the dialog or menu under it.</td><td>The element focus came from before it entered the toast.</td></tr>
     <tr><td><kbd>Enter</kbd> on the action</td><td>Runs the action, then closes the toast.</td><td>The element focus came from.</td></tr>
@@ -770,7 +727,7 @@ document-import dialogs). A short wait inside a control is the Motion card's spi
   <div class="erf-progress-bar__label"><span>Imported report.pdf</span><span class="erf-progress-bar__value">100%</span></div>
   <div class="erf-progress-bar__track"><div class="erf-progress-bar__fill" style="width: 100%"></div></div>
 </div>
-<figcaption><strong>Done</strong> – The bar fills, then the surface moves on (the dialog closes or shows the result). Completion is announced once, politely.</figcaption>
+<figcaption><strong>Done</strong> – The bar fills, then the surface moves on (the dialog closes or shows the result).</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="erf-progress-bar fb-progress erf-progress-bar--indeterminate" aria-hidden="true">
@@ -801,9 +758,8 @@ document-import dialogs). A short wait inside a control is the Motion card's spi
   <thead><tr><th>Rule</th><th>Why</th></tr></thead>
   <tbody>
     <tr><td><code>role="progressbar"</code> with an <code>aria-label</code> that <strong>never changes</strong></td><td>A progress bar must have an accessible name. Putting the percentage in the name makes the name change on every tick; the value belongs in <code>aria-valuenow</code>.</td></tr>
-    <tr><td>Determinate: <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow</code></td><td>Assistive tech reads the value on request, without a live region shouting every percent.</td></tr>
+    <tr><td>Determinate: <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow</code></td><td>The value lives in the value attributes, never in the name.</td></tr>
     <tr><td>Indeterminate: no <code>aria-valuenow</code></td><td>Its absence is what tells assistive tech the amount is unknown.</td></tr>
-    <tr><td>Only start and finish are announced</td><td>Through the always-mounted live region of decision three – never once per percent.</td></tr>
     <tr><td>Reduced motion stops the sweep</td><td>And replaces it with a still fill that cannot be mistaken for a value.</td></tr>
     <tr><td>The fill is <code>--color-accent-primary</code></td><td><span data-contrast="--color-accent-primary on --color-bg-tertiary" data-min="3" data-result="pass">6.95:1 · pass</span> against the track, the 3:1 a graphic needs (WCAG 1.4.11).</td></tr>
   </tbody>
@@ -853,12 +809,11 @@ promises that it will finish, a meter does not. The reference is the terminal's 
   <thead><tr><th>Rule</th><th>Why</th></tr></thead>
   <tbody>
     <tr><td><code>role="meter"</code> with a stable name (<code>aria-label</code>) and <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow</code></td><td>The name says what is measured and never changes; the value lives in the value attributes, as for the progress bar.</td></tr>
-    <tr><td><code>aria-valuetext</code> in real units</td><td>“74% used, 148k of 200k tokens” – the reader hears the amount, not only a percentage of an unnamed whole. The name is not repeated inside it.</td></tr>
+    <tr><td><code>aria-valuetext</code> in real units</td><td>“74% used, 148k of 200k tokens” – the value names the amount, not only a percentage of an unnamed whole. The name is not repeated inside it.</td></tr>
     <tr><td>Each band is carried by the visible number as well as the colour</td><td>WCAG 1.4.1: colour is never the only signal. The value text takes the band colour, so it repeats the band rather than replacing it.</td></tr>
     <tr><td>Track <code>--color-bg-tertiary</code>, <code>--space-2</code> high, no border</td><td>A thin rule that sits in a status bar without crowding its text.</td></tr>
     <tr><td>Fill colours come from the Colours card</td><td>Safe, warning and critical are decided once, with their contrast, at <a href="../../foundations/colors.html#context-meter">Colours – context meter</a>. This card links to them rather than copying them, so there is one place to change.</td></tr>
     <tr><td>The width moves with <code>--transition-normal</code>, and stops moving under reduced motion</td><td>The value changes in steps; the motion only eases them, so removing it loses nothing.</td></tr>
-    <tr><td>Not announced on every change</td><td>The meter is read on request. A level crossing into critical is worth a polite announcement through decision three's region – once, not per token.</td></tr>
   </tbody>
 </table>
 
@@ -866,12 +821,12 @@ promises that it will finish, a meter does not. The reference is the terminal's 
 <table class="ds-keys">
   <thead><tr><th>Key or event</th><th>Result</th><th>Focus ends on</th></tr></thead>
   <tbody>
-    <tr><td>A banner or band appears</td><td>Announced through the always-mounted live region (decision three); the banner itself carries no live role.</td><td><strong>Wherever it was.</strong> A banner never takes focus – except a recovery band whose action is the only way on (the HTML preview's return action), which may focus that action on mount.</td></tr>
+    <tr><td>A banner or band appears</td><td>It shows in place.</td><td><strong>Wherever it was.</strong> A banner never takes focus – except a recovery band whose action is the only way on (the HTML preview's return action), which may focus that action on mount.</td></tr>
     <tr><td><kbd>Tab</kbd></td><td>Reaches the banner's actions in reading order, start to end.</td><td>The next action.</td></tr>
     <tr><td><kbd>Enter</kbd> or <kbd>Space</kbd> on an action</td><td>Runs it. If it resolves the situation, the banner leaves and focus moves to the panel's content.</td><td>The panel's content, or the same action if it stays.</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Nothing. A banner is a state, not a popup; it leaves when the state does.</td><td>Unchanged.</td></tr>
     <tr><td>A toast</td><td>See <a href="#toast-keys">the toast contract</a>.</td><td>Never the toast on arrival.</td></tr>
-    <tr><td>Progress bar, meter</td><td>Not focusable. Read by a screen reader's reading cursor; start and finish (and a meter's crossing into critical) are announced.</td><td>Unchanged.</td></tr>
+    <tr><td>Progress bar, meter</td><td>Not focusable.</td><td>Unchanged.</td></tr>
   </tbody>
 </table>
 
@@ -893,11 +848,6 @@ promises that it will finish, a meter does not. The reference is the terminal's 
 <ul class="ds-muted">
   <li><strong>Success and warning are both yellow.</strong> See <a href="#collision">decision one</a>; the shape and the
     word carry the difference until the palette changes.</li>
-  <li><strong>The comment window's banner has no spoken severity word.</strong> <code>CommentBanner</code>
-    (<code>CommentParts.tsx</code>, lines 89–110) renders the icon and the title but no visually hidden
-    “Warning:” / “Error:” / “Note:” / “Done:” before it, so a screen-reader user hears the sentence without its
-    severity. App follow-up: prefix the title (or the text, when there is no title) per <code>kind</code>. App code is
-    not changed by this card.</li>
   <li><strong>No info tone yet.</strong> <code>--color-info-bg</code> and <code>--color-info-border</code> do not exist
     in <code>design-tokens.css</code>; <code>.erf-banner--info</code> draws them from a fallback mix, and the
     comment window's info banner borrows the accent (see Exceptions).</li>

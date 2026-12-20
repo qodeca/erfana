@@ -58,24 +58,21 @@ function press(button: HTMLElement): void {
 }
 
 describe('StripRows', () => {
-  it('renders nothing but the announcer with no rows', () => {
-    render(<StripRows tabId={TAB} rows={[]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
+  it('renders nothing with no rows', () => {
+    const { container } = render(<StripRows tabId={TAB} rows={[]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
     expect(screen.queryByRole('group')).toBeNull()
-    expect(screen.getByTestId('browser-strip-announcer')).toHaveTextContent('')
+    expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows the refused address first, rows in kind order, and announces an arrival once', () => {
+  it('shows the refused address first, then rows in kind order', () => {
     const rows = [
       { row: row('k', { kind: 'keyring', text: 'Keyring notice', answers: ['dismiss'] }), since: now },
       { row: row('p'), since: now }
     ]
-    const { rerender } = render(<StripRows tabId={TAB} rows={rows} refused="Not an address" refusedId="ref" onEmpty={vi.fn()} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Error: Not an address')
+    render(<StripRows tabId={TAB} rows={rows} refused="Not an address" refusedId="ref" onEmpty={vi.fn()} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Not an address$/)
     const groups = screen.getAllByRole('group')
     expect(groups.map(g => g.getAttribute('data-request-id'))).toEqual(['p', 'k'])
-    expect(screen.getByTestId('browser-strip-announcer')).toHaveTextContent('www.a.test wants to use your camera. Press F6 to answer in the prompt above the page.')
-    rerender(<StripRows tabId={TAB} rows={rows.slice(1)} refused={null} refusedId="ref" onEmpty={vi.fn()} />)
-    expect(screen.getByTestId('browser-strip-announcer')).toHaveTextContent('www.a.test wants to use your camera. Press F6 to answer in the prompt above the page.')
   })
 
   it('blocks answers for 500 ms, ignores a press begun before the row, then answers', () => {
@@ -188,13 +185,10 @@ describe('StripRows', () => {
     render(<StripRows tabId={TAB} rows={[{ row: signIn, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
     expect(screen.getByLabelText('Password')).toHaveFocus()
     expect(screen.getByText(/isn't encrypted/)).toBeInTheDocument()
-    // A field error (Form card): both fields point at the line, which is no live region; the strip says it.
+    // A field error (Form card): both fields point at the line, which is no live region.
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription("Error: That username and password weren't accepted. Check them and sign in again.")
-    expect(screen.getByTestId('browser-strip-announcer')).toHaveTextContent(
-      "Sign in to www.a.test. That username and password weren't accepted. Check them and sign in again. Press F6 to answer in the prompt above the page."
-    )
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription("That username and password weren't accepted. Check them and sign in again.")
     pass(STRIP_INPUT_GUARD_MS)
     fireEvent.click(screen.getByRole('checkbox', { name: /Remember for this project/ }))
     const submit = screen.getByRole('button', { name: 'Sign in' })
@@ -234,18 +228,6 @@ describe('StripRows', () => {
       await Promise.resolve()
     })
     expect(screen.getByRole('button', { name: 'Signing in…' })).toHaveAttribute('aria-disabled', 'true')
-  })
-
-  it('announces a row again when it arrives with the same words as the last one', () => {
-    const { rerender } = render(<StripRows tabId={TAB} rows={[{ row: row('p1'), since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
-    const first = screen.getByTestId('browser-strip-announcer').textContent
-    rerender(<StripRows tabId={TAB} rows={[]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
-    rerender(<StripRows tabId={TAB} rows={[{ row: row('p2'), since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
-    const second = screen.getByTestId('browser-strip-announcer').textContent
-    expect(second).not.toBe(first)
-    expect(second?.trim()).toBe(first?.trim())
-    rerender(<StripRows tabId={TAB} rows={[{ row: row('p3'), since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
-    expect(screen.getByTestId('browser-strip-announcer').textContent).toBe(first)
   })
 
   it('sign-in without a keyring: Remember disabled with its reason; typed password sent; Cancel answers', () => {

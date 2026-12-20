@@ -158,7 +158,7 @@
     window – a panel at the window's edge – it flips and opens toward the window's interior. It floats over the
     neighbouring panel, is never clipped by its own panel, and never truncates a label; a long label widens it.</li>
   <li><strong>One copy of each action.</strong> A moved button leaves the row's layout and the accessibility tree; it
-    is not hidden with <code>visibility</code> or opacity. A screen reader meets each action once, in the row or in the
+    is not hidden with <code>visibility</code> or opacity. The keyboard meets each action once, in the row or in the
     menu.</li>
   <li><strong>No motion.</strong> Buttons leave and return instantly; nothing slides while the splitter is being
     dragged. A button returns only when it fits whole, so the row never flickers at the boundary. The open menu closes
@@ -526,7 +526,7 @@ the view modes and the diagram directions are radio items in the menu.</p>
     <tr><td>When … shows</td><td>Only once a button has moved</td><td>Always, even when everything fits – a fixed place, but a menu that is sometimes empty.</td><td>Recommended – approved 2026-11-03</td></tr>
     <tr><td>Title reserve</td><td>The title keeps a few letters until every button has moved</td><td>The title truncates to nothing first, so buttons stay longer.</td><td>Recommended – approved 2026-11-03</td></tr>
     <tr><td>Checked item</td><td>Lime check at the inline end (new on the Menu card)</td><td>The toolbar's pressed look – fill and lime foot – on the menu row.</td><td>Recommended – approved 2026-11-03</td></tr>
-    <tr><td>Choices in the menu (rule 7 exception, #461)</td><td>Make the view modes and the diagram directions <code>menuitemradio</code> items with the lime check, now that <code>ContextMenu</code> has radio items</td><td>Keep the recorded exception: a checked <code>menuitemcheckbox</code>, which tells a screen reader it is an independent toggle</td><td>Recommended – approved 2026-11-05; the exception is closed</td></tr>
+    <tr><td>Choices in the menu (rule 7 exception, #461)</td><td>Make the view modes and the diagram directions <code>menuitemradio</code> items with the lime check, now that <code>ContextMenu</code> has radio items</td><td>Keep the recorded exception: a checked <code>menuitemcheckbox</code>, an independent toggle</td><td>Recommended – approved 2026-11-05; the exception is closed</td></tr>
     <tr><td>Terminal order at the default width (#462)</td><td>Scroll to bottom and Lock scroll first, a 6 px gap</td><td>One Capture button for the four captures; or the owner’s own order</td><td>Owner’s own answer, 2026-11-05: Scroll lock, Restart and Scroll to bottom last, hiding first</td></tr>
   </tbody>
 </table>

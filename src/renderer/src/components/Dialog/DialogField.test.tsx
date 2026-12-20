@@ -26,7 +26,6 @@ function renderField(props: Partial<Parameters<typeof DialogField>[0]> = {}) {
 }
 
 const field = (): HTMLElement => screen.getByRole('textbox', { name: /Your question/ })
-const live = (container: HTMLElement): HTMLElement => container.querySelector('.erf-field__live') as HTMLElement
 
 describe('DialogField', () => {
   it('labels the field, marks an optional one, and reports every edit', () => {
@@ -59,30 +58,21 @@ describe('DialogField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Prompt not sent.')
   })
 
-  it('#530: the counter warns AT 3,600 and says so once, then says the limit at 4,000; a step down says nothing', () => {
-    const { container, rerender } = renderField({ value: 'a'.repeat(3599) })
+  it('#530: the counter warns AT 3,600, turns to the limit at 4,000, and steps back down', () => {
+    const { rerender } = renderField({ value: 'a'.repeat(3599) })
     const counter = (): HTMLElement => document.getElementById('f-counter') as HTMLElement
     expect(counter()).toHaveTextContent('3,599 / 4,000')
     expect(counter()).not.toHaveClass('erf-field__counter--near')
-    expect(live(container)).toHaveAttribute('aria-live', 'polite')
-    expect(live(container)).toHaveTextContent('')
 
     rerender(<DialogField id="f" label="Your question" value={'a'.repeat(3600)} onChange={vi.fn()} />)
     expect(counter()).toHaveClass('erf-field__counter--near')
     expect(counter().querySelector('svg')).not.toBeNull()
-    expect(live(container)).toHaveTextContent('400 characters left')
-
-    // Typing on inside the band does not repeat it.
-    rerender(<DialogField id="f" label="Your question" value={'a'.repeat(3700)} onChange={vi.fn()} />)
-    expect(live(container)).toHaveTextContent('400 characters left')
 
     rerender(<DialogField id="f" label="Your question" value={'a'.repeat(4000)} onChange={vi.fn()} />)
     expect(counter()).toHaveClass('erf-field__counter--over')
-    expect(live(container)).toHaveTextContent('Character limit reached: 4,000')
 
     rerender(<DialogField id="f" label="Your question" value="a" onChange={vi.fn()} />)
     expect(counter()).not.toHaveClass('erf-field__counter--near')
-    expect(live(container)).toHaveTextContent('')
   })
 
   it('honours a smaller limit and warning line, and is read-only while busy', () => {

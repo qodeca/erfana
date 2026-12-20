@@ -55,7 +55,7 @@
       <strong>moves 4 px or more</strong> selects text; a still click still opens the window on the element.
       Page scripts still never see the press.</p>
     <p class="step__text">The outline moves to the <strong>smallest element that holds the whole selection</strong>,
-      labelled <code>p.lede · selection</code>. Announced: "Text selected in p.lede. Press ⇧F10 to comment." – the key as <code>formatShortcut</code> renders it on macOS; “Shift+F10” on Windows and Linux.</p>
+      labelled <code>p.lede · selection</code>.</p>
   </div>
 </section>
 
@@ -101,7 +101,7 @@
         <textarea class="erf-comment-textarea" id="f1" placeholder="What should change here?" tabindex="-1">Friday is a holiday in two markets. Say Thursday.</textarea>
         <div class="erf-comment-field__foot"><p class="erf-comment-field__hint">Saves intoindex.html.</p><span class="erf-comment-counter">49 / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span></span></div></div>
         <p class="erf-comment-identity">Commenting as <bdi>Marcin Obel</bdi> <button class="erf-comment-link" type="button" tabindex="-1">Change</button></p></div>
-      <div class="erf-comment-window__foot"><button class="erf-comment-btn erf-comment-btn--secondary" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-comment-btn erf-comment-btn--primary" type="button" aria-keyshortcuts="Meta+Enter" tabindex="-1"><span>Save</span></button></div>
+      <div class="erf-comment-window__foot"><button class="erf-comment-btn erf-comment-btn--secondary" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-comment-btn erf-comment-btn--primary" type="button" tabindex="-1"><span>Save</span></button></div>
     </div>
   </div></div></div>
   <div>
@@ -154,8 +154,7 @@
     <p class="step__no">5 · select first</p>
     <h3 class="step__title" id="h5">Or select, then turn on comment mode</h3>
     <p class="step__text">With the mode off the page keeps its own mouse, so double-click and triple-click select
-      words and lines. Turning the mode on with a selection skips the picker and opens the window on the words.
-      Announced: "Comment mode on. Commenting on the selected text."</p>
+      words and lines. Turning the mode on with a selection skips the picker and opens the window on the words.</p>
     <p class="step__text">Works the same in the Markdown preview.</p>
   </div>
 </section>
@@ -183,7 +182,7 @@
       </div><button class="erf-comment-icon-btn" type="button" aria-label="Close" tabindex="-1"><svg width="16" height="16" data-icon="x" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <div class="erf-comment-window__body">
         <div class="erf-banner erf-banner--warning"><span class="erf-banner__icon" aria-hidden="true"><svg width="16" height="16" data-icon="triangle-alert" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
-          <div class="erf-banner__body"><p class="erf-banner__text"><span class="erf-visually-hidden">Warning: </span>This text isn't in index.html as written – a script may have changed it.</p>
+          <div class="erf-banner__body"><p class="erf-banner__text">This text isn't in index.html as written – a script may have changed it.</p>
             <span class="erf-comment-quote">9.99 EUR / month</span></div>
           <div class="erf-banner__actions"><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Comment on the whole section instead</span></button></div></div>
       </div>
@@ -229,7 +228,7 @@
       </div><button class="erf-comment-icon-btn" type="button" aria-label="Close" tabindex="-1"><svg width="16" height="16" data-icon="x" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <div class="erf-comment-window__body">
         <div class="erf-banner erf-banner--info"><span class="erf-banner__icon" aria-hidden="true"><svg width="16" height="16" data-icon="info" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
-          <div class="erf-banner__body"><p class="erf-banner__text"><span class="erf-visually-hidden">Note: </span>The selected text changed. The comment is still on this element.</p><span class="erf-comment-quote">ship by Friday</span></div></div>
+          <div class="erf-banner__body"><p class="erf-banner__text">The selected text changed. The comment is still on this element.</p><span class="erf-comment-quote">ship by Friday</span></div></div>
         <article class="erf-comment-message"><div class="erf-comment-message__meta"><span class="erf-comment-message__meta-text"><bdi class="erf-comment-message__author">Marcin Obel</bdi> · <time datetime="2026-10-28T12:40">Today, 12:40</time></span></div>
           <p class="erf-comment-message__text" dir="auto">Friday is a holiday in two markets. Say Thursday.</p></article>
       </div>

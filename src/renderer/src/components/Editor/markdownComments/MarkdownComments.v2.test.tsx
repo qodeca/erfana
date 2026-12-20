@@ -16,8 +16,7 @@ import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-sch
 import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { COMMENT_LIST_COPY, MARKDOWN_COPY, MD_SPOKEN_COPY, MD_SURFACE_COPY, SELECTION_COPY } from '../../Comments/commentCopyWords'
-import { ANNOUNCE_ON } from '../../../../../shared/selectMode/selectModeCopy'
+import { COMMENT_LIST_COPY, MARKDOWN_COPY, MD_SURFACE_COPY, SELECTION_COPY } from '../../Comments/commentCopyWords'
 import { COMMENT_ACTIVE_HIGHLIGHT, COMMENT_HIGHLIGHT } from '../../Comments/overlay/commentHighlights'
 import { SELECTION_BUTTON_DELAY_MS } from '../../../../../shared/comments/overlayCore/selectionRules'
 import {
@@ -60,7 +59,6 @@ const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdow
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="6"]')!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
 
 /** The boundary point `offset` characters into `el`'s text. */
 function point(el: Node, offset: number): [Node, number] {
@@ -333,43 +331,20 @@ describe('Markdown Preview comments – comments-v2', () => {
     })
   })
 
-  describe('C-10 (Markdown) the spoken target', () => {
-    it('C-10 (Markdown) keyboard entry says the mode and the first target in one sentence, then kind, line, words and comments', async () => {
-      const user = userEvent.setup()
-      await ready()
-      await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
-      // QG-8 UX-03: one sentence – the shared "on" words, then the first target; no second sentence in the same frame.
-      await waitFor(() => expect(polite().textContent).toBe(MARKDOWN_SELECT_WORDS.onAt(MD_SPOKEN_COPY.target('H1 heading', 4, 'Plan', 0))))
-      expect(polite().textContent?.startsWith(MARKDOWN_SELECT_WORDS.modeOn)).toBe(true)
-      // The first key selects the outlined heading and says it again (owner decision 2026-12-17); the next moves.
-      await user.keyboard('{Tab}')
-      await waitFor(() => expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.target('H1 heading', 4, 'Plan', 0) + MARKDOWN_SELECT_WORDS.stepHint))
-      await user.keyboard('{Tab}')
-      await waitFor(() =>
-        expect(polite()).toHaveTextContent(
-          MD_SPOKEN_COPY.target('paragraph', 6, 'We ship the beta to ten customers by Friday.', 1) + MARKDOWN_SELECT_WORDS.stepHint
-        )
-      )
-      // The list, into it, then its second item: past the third step the keys are no longer added.
-      await user.keyboard('{Tab}{Alt>}{ArrowDown}{/Alt}{Tab}')
-      expect(listItem(9)).toHaveFocus()
-      await waitFor(() => expect(polite().textContent).toBe(MD_SPOKEN_COPY.target('list item', 9, 'two', 1)))
-      expect(polite().textContent).toBe('List item, line 9: “two”. 1 comment.')
-    })
-
-    it('C-10 (Markdown) Tab past either end of a level says so, with the one template and its kind word', async () => {
+  describe('C-10 (Markdown) keyboard steps', () => {
+    it('C-10 (Markdown) keyboard entry focuses the first target; Tab and Alt+Down then walk the blocks', async () => {
       const user = userEvent.setup()
       await ready()
       await user.keyboard('{Control>}{Alt>}m{/Alt}{/Control}')
       await waitFor(() => expect(content().querySelector('h1')).toHaveFocus())
-      // The first key selects the outlined heading (owner decision 2026-12-17).
-      await user.keyboard('{Shift>}{Tab}{/Shift}')
-      await user.keyboard('{Shift>}{Tab}{/Shift}')
-      await waitFor(() => expect(polite()).toHaveTextContent('First H1 heading at this level.'))
-      for (let i = 0; i < 3; i += 1) await user.keyboard('{Tab}')
-      await waitFor(() => expect(polite()).toHaveTextContent('Paragraph, line 11: “Second paragraph here.”.'))
+      // The first key selects the outlined heading (owner decision 2026-12-17); the next moves.
       await user.keyboard('{Tab}')
-      await waitFor(() => expect(polite()).toHaveTextContent('Last paragraph at this level – Up for the parent.'))
+      expect(content().querySelector('h1')).toHaveFocus()
+      await user.keyboard('{Tab}')
+      expect(paragraph()).toHaveFocus()
+      // The list, into it, then its second item.
+      await user.keyboard('{Tab}{Alt>}{ArrowDown}{/Alt}{Tab}')
+      expect(listItem(9)).toHaveFocus()
     })
   })
 
@@ -432,13 +407,12 @@ describe('Markdown Preview comments – comments-v2', () => {
       vi.spyOn(Range.prototype, 'getClientRects').mockReturnValue([new DOMRect(100, 200, 80, 20)] as unknown as DOMRectList)
     })
 
-    it('C-16 #530 (Markdown) turning the mode on with words selected only turns it on – no Comment chip – and says so', async () => {
+    it('C-16 #530 (Markdown) turning the mode on with words selected only turns it on – no Comment chip', async () => {
       await ready()
       selectWords(paragraph(), 'beta')
       fireEvent.click(modeTool())
       expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
       expect(screen.queryByRole('dialog')).toBeNull()
-      await waitFor(() => expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.modeOnSelected))
       expect(screen.queryByRole('button', { name: 'Comment' })).toBeNull()
     })
 
@@ -449,7 +423,6 @@ describe('Markdown Preview comments – comments-v2', () => {
       // for a block that is not editable.
       fireEvent.keyDown(document.body, { key: 'm', code: 'KeyM', ctrlKey: true, altKey: true })
       await waitFor(() => expect(paragraph()).toHaveFocus())
-      await waitFor(() => expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.modeOnSelected))
       // jsdom drops the selection when a block takes focus; a browser keeps it. Put it back as a browser has it.
       selectWords(paragraph(), 'beta')
       fireEvent.keyDown(paragraph(), { key: 'Enter' })
@@ -475,9 +448,8 @@ describe('Markdown Preview comments – comments-v2', () => {
       await user.keyboard('{Escape}')
       window.getSelection()?.removeAllRanges()
       fireEvent.click(modeTool(), { detail: 1 })
-      await waitFor(() => expect(polite()).toHaveTextContent(MARKDOWN_COPY.modeOn))
-      // #507 D6: the tooltip names Select mode and both chords; the on-sentence teaches click, right-click and Enter.
-      expect(MARKDOWN_COPY.modeOn).toBe(ANNOUNCE_ON)
+      expect(modeTool()).toHaveAttribute('aria-pressed', 'true')
+      // #507 D6: the tooltip names Select mode and both chords.
       expect(modeTool().dataset.tip).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
       // The empty drawer teaches both gestures too.
       api.list.mockResolvedValue({ ok: true, file: fileView([]), placements: [] })

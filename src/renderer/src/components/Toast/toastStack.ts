@@ -11,7 +11,7 @@
  * 1. **Repeats merge.** A toast with the same type, title and message as one
  *    already on screen bumps that toast's `count` (shown as "×3") instead of
  *    adding a second one. Nothing else about the existing toast changes: its
- *    position, its timer and its announcement stay as they were.
+ *    position and its timer stay as they were.
  * 2. **Sticky toasts are capped** at {@link MAX_STICKY_TOASTS}. When a new one
  *    would exceed the cap, the OLDEST sticky toast that does not hold keyboard
  *    focus is dropped. Timed toasts are not counted: they clear themselves.

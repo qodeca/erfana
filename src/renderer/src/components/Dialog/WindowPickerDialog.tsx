@@ -142,11 +142,11 @@ export const WindowPickerDialog = memo(function WindowPickerDialog({
 
         <div className="dialog-body">
           {isLoading && !hasSources ? (
-            <div className="window-picker-loading" role="status" aria-live="polite">
+            <div className="window-picker-loading" role="status">
               Looking for capturable windows…
             </div>
           ) : !hasSources ? (
-            <div className="window-picker-empty" role="status" aria-live="polite">
+            <div className="window-picker-empty" role="status">
               No capturable windows found.
             </div>
           ) : (

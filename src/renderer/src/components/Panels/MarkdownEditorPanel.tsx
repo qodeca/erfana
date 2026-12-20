@@ -654,7 +654,6 @@ export function MarkdownEditorPanel(
           <FreshnessNotice
             notice={selectNotice({ state: watch.state, fileName: getBasename(currentFile.path) || 'File', tab: 'editor', tooLargeSize: watch.tooLargeSize, limitedDismissed })}
             fileName={getBasename(currentFile.path) || 'File'}
-            isActive={isActivePanel}
             handlers={{
               restore: () => void handleSave('user'), close: () => props.api.close(),
               'reload-from-disk': () => void watch.reloadFromDisk(), 'keep-local': watch.keepLocal,

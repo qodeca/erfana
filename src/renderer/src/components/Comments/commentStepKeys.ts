@@ -16,7 +16,7 @@
  *    within the drawer's current filter – or on the first (last) one when
  *    none was shown yet or it is gone ({@link stepTargetFrom}).
  *
- * A step with nothing to go to says so (K-26). Both previews read the keys at
+ * A step with nothing to go to does nothing (K-26). Both previews read the keys at
  * panel level, drawer and toolbar included (I-25); the HTML page's own press is
  * matched by main (`previewInputForward.ts`) and forwarded as `comment-next` /
  * `comment-previous`.
@@ -27,8 +27,6 @@ import { useEffect } from 'react'
 import type { CommentStep } from '../../../../shared/commentStepKey'
 import type { CommentFileView } from '../../../../shared/ipc/comment-common-schema'
 import type { DrawerFilter } from './commentRows'
-import type { NounSource } from './commentTargetNoun'
-import { WINDOW_COPY } from './commentWindowCopy'
 import { inDrawerFilter, stepPosition } from './commentWindowStates'
 
 /** An open window's answer to a step asked from outside it: `true` when it took the step. */
@@ -114,10 +112,6 @@ export interface PreviewStepHost {
   readonly filter: DrawerFilter
   /** Open the thread's window (and bring its target into view). */
   readonly open: (target: StepTarget) => void
-  /** Say where the step landed ("Comment 3 of 12, on paragraph, line 42."). */
-  readonly announce: (text: string) => void
-  /** The target word of a tag in this preview. */
-  readonly noun: (target: NounSource) => string
 }
 
 /**
@@ -131,14 +125,8 @@ export interface PreviewStepHost {
 export function takePreviewStep(host: PreviewStepHost, step: CommentStep): boolean {
   if (stepOpenWindow(host.panelKey, step)) return true
   const target = stepTargetFrom(host.panelKey, host.files(), host.filter, step)
-  if (target === null) {
-    host.announce(WINDOW_COPY.noStepTarget)
-    return false
-  }
+  if (target === null) return false
   host.open(target)
-  const thread = target.file.threads.find(t => t.threadKey === target.threadKey)
-  const at = stepPosition(target.file, [target.threadKey], host.filter)
-  if (thread !== undefined && at !== null) host.announce(WINDOW_COPY.stepAnnounce(at.at, at.of, host.noun(thread), thread.line))
   return true
 }
 

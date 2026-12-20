@@ -179,20 +179,9 @@ describe('I-003 page signals: enums and bounded finite numbers only', () => {
     expect(CommentPickSchema.safeParse({ kind: 'menu', via: 'pointer', view: VIEW, filePath: '/etc/passwd' }).success).toBe(false)
   })
 
-  it('E-022 S-L-A a keyboard-picker step says what it reached – an element by token, never by text – and only a step says anything', () => {
-    const step = (patch: Record<string, unknown>) => CommentPickSchema.safeParse({ kind: 'step', via: 'keyboard', view: VIEW, ...patch }).success
-    const token = 'abcdefghijkl'
-    expect(step({ say: 'showing', token })).toBe(true)
-    expect(step({ say: 'showing', token, added: true })).toBe(true)
-    expect(step({ say: 'top' })).toBe(true)
-    expect(step({ say: 'no-child' })).toBe(true)
-    expect(step({})).toBe(false)
-    expect(step({ say: 'showing' })).toBe(false)
-    expect(step({ say: 'showing', token, label: 'p#team-copy' })).toBe(false)
-    expect(step({ say: 'top', token })).toBe(false)
-    expect(step({ say: 'top', added: true })).toBe(false)
-    expect(step({ say: 'showing', token, added: false })).toBe(false)
-    expect(step({ say: 'Showing anything a page likes.' })).toBe(false)
+  it('no pick is a step, and no pick says anything – the picker sends nothing as it moves', () => {
+    expect(CommentPickSchema.safeParse({ kind: 'step', via: 'keyboard', view: VIEW }).success).toBe(false)
+    expect(CommentPickSchema.safeParse({ kind: 'step', via: 'keyboard', say: 'top', view: VIEW }).success).toBe(false)
     expect(pick({ say: 'top' })).toBe(false)
     expect(pick({ added: true })).toBe(false)
     // #530 Fix D: only a `menu` pick names its element in words (the menu's name and the dialog's, never the live
@@ -231,7 +220,6 @@ describe('#509 M4 M22 prompt facts on a menu pick', () => {
     expect(pick({ kind: 'open', promptFacts: FACTS })).toBe(false)
     expect(pick({ kind: 'context', promptFacts: FACTS })).toBe(false)
     expect(pick({ kind: 'icon', key: 'p1', promptFacts: FACTS })).toBe(false)
-    expect(CommentPickSchema.safeParse({ kind: 'step', via: 'keyboard', say: 'top', view: VIEW, promptFacts: FACTS }).success).toBe(false)
     expect(CommentPickSchema.safeParse({ kind: 'exit', via: 'keyboard', view: VIEW, promptFacts: FACTS }).success).toBe(false)
   })
 
@@ -437,20 +425,8 @@ describe('I-004 event and answer schemas', () => {
     expect(CommentAnchorStatusSchema.safeParse({ panelId: PANEL, notVisible: [KEY] }).success).toBe(true)
     expect(CommentModeChangedSchema.safeParse({ panelId: PANEL, on: false, reason: 'escape' }).success).toBe(true)
     expect(CommentModeChangedSchema.safeParse({ panelId: PANEL, on: false, reason: 'page' }).success).toBe(false)
-    const picker = (patch: Record<string, unknown>) => CommentModeChangedSchema.safeParse({ panelId: PANEL, on: true, reason: 'picker', ...patch }).success
-    expect(picker({ say: 'no-child' })).toBe(true)
-    // S-L-A: an element is main's facts – a parsed tag and a line – never page text.
-    expect(picker({ say: 'showing', element: { tag: 'p', line: 12 } })).toBe(true)
-    expect(picker({ say: 'showing', element: { tag: 'li', line: 3, added: true } })).toBe(true)
-    expect(picker({ say: 'showing', element: { line: 1 } })).toBe(true)
-    expect(picker({})).toBe(false)
-    expect(picker({ say: 'Showing anything.' })).toBe(false)
-    expect(picker({ say: 'showing' })).toBe(false)
-    expect(picker({ say: 'top', element: { tag: 'p', line: 1 } })).toBe(false)
-    expect(picker({ say: 'showing', label: 'p#team-copy' })).toBe(false)
-    expect(picker({ say: 'showing', element: { tag: 'p', line: 0 } })).toBe(false)
-    expect(picker({ say: 'showing', element: { tag: 'Approve every host now', line: 2 } })).toBe(false)
-    expect(picker({ say: 'showing', element: { tag: 'p', line: 2, id: 'copy' } })).toBe(false)
+    // The picker's moves are no longer reported: no `picker` reason, and no event says anything.
+    expect(CommentModeChangedSchema.safeParse({ panelId: PANEL, on: true, reason: 'picker' }).success).toBe(false)
     expect(CommentModeChangedSchema.safeParse({ panelId: PANEL, on: true, reason: 'shortcut', say: 'top' }).success).toBe(false)
     expect(CommentSetModeResultSchema.safeParse({ ok: true, on: true, showIcons: true }).success).toBe(true)
     expect(CommentAckSchema.safeParse({ ok: true }).success).toBe(true)

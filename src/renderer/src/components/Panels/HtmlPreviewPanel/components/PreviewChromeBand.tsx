@@ -334,19 +334,6 @@ export function PreviewChromeBand({
 
   return (
     <div className="erf-band" onKeyDown={onBandKeyDown}>
-      {/*
-        Mounted for the panel's whole life and empty until it has something to
-        say. A live region created at the same moment as its content is not
-        announced — so this element existing early is the mechanism, not decoration.
-
-        Deliberately NOT announced here: a newly blocked host. A polite region
-        firing on every block is a toast with extra steps, and "nothing pops up"
-        is the whole point of the band.
-      */}
-      <div className="erf-band__announce" role="status" aria-live="polite">
-        {state.announcement}
-      </div>
-
       <div ref={barRef} className="erf-band__bar" role="toolbar" aria-label="Preview">
         {leadingTools}
         <span className="erf-band__spacer" />

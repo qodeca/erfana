@@ -160,7 +160,6 @@ export const IMAGE_EXPORT_COPY = {
     tooltip: 'Export as PNG',
     ariaLabel: 'Export image as PNG',
     ariaLabelBusy: 'Exporting PNG, please wait',
-    announceBusy: 'Exporting PNG…',
     toastTitle: 'PNG exported',
     toastErrorTitle: 'Export failed'
   },
@@ -168,7 +167,6 @@ export const IMAGE_EXPORT_COPY = {
     tooltip: 'Export as PDF',
     ariaLabel: 'Export image as PDF',
     ariaLabelBusy: 'Exporting PDF, please wait',
-    announceBusy: 'Exporting PDF…',
     toastTitle: 'PDF exported',
     toastErrorTitle: 'Export failed'
   },
@@ -176,7 +174,6 @@ export const IMAGE_EXPORT_COPY = {
     tooltip: 'Copy to clipboard',
     ariaLabel: 'Copy image to clipboard',
     ariaLabelBusy: 'Copying image, please wait',
-    announceBusy: 'Copying image…',
     toastTitle: 'Copied to clipboard',
     toastErrorTitle: 'Copy failed'
   }

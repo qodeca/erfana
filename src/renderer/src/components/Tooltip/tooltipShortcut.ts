@@ -3,8 +3,8 @@
 /**
  * The keyboard shortcut in an app tooltip's line (#530 QG-9 D-b; design
  * "Find in page ⌘F", the Tooltip card's `<kbd>`): a control's tooltip text
- * keeps the form `formatShortcut` callers write – "Find in page (⌘F)" – so
- * its `aria-description` reads as before; the bubble draws the action, then
+ * keeps the form `formatShortcut` callers write – "Find in page (⌘F)"; the
+ * bubble draws the action, then
  * the shortcut as a `<kbd>` chip, with no brackets.
  *
  * Only a bracketed tail that reads as a shortcut is split off: macOS glyphs

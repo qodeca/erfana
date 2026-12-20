@@ -43,7 +43,7 @@
 <nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../../index.html#components">Components</a> <span aria-hidden="true">/</span> <span aria-current="page">Rows and lists</span></nav>
 <main>
 <h1>Rows and lists</h1>
-<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28</p>
+<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28 · 2026-12-20: the spoken git letter and the hidden full-host copy removed – screen-reader support removed, owner decision</p>
 <p class="ds-lede" id="decision">
   The densest thing in Erfana. A file tree row, a picker option, a host in the permission band – all the
   same primitive: one selected state, one keyboard contract, and no state carried by colour alone. The frames
@@ -150,9 +150,8 @@
 <p class="ds-muted">Roving <code>tabindex</code>: exactly one row is <code>0</code>. A folder's children sit in a
 nested <code>role="group"</code> that is a sibling of the folder's row, never inside it – a treeitem that wraps
 its children makes the folder's name swallow its contents (#89). Every row states its level, position and set
-size, because the tree is virtualised and assistive tech cannot count rows that are not rendered. The git
-letter is drawn <code>aria-hidden</code> and spoken from visually hidden text (“, untracked”) – real text is read in
-order and survives translation, where an <code>aria-label</code> on a span may not be read at all.</p>
+size, because the tree is virtualised and rows that are not rendered cannot be counted. The git
+letter is drawn <code>aria-hidden</code>.</p>
 <pre class="ds-code"><code>&lt;div role=&quot;tree&quot; aria-label=&quot;Project files&quot;&gt;
   &lt;div role=&quot;treeitem&quot; tabindex=&quot;0&quot;  aria-level=&quot;1&quot; aria-posinset=&quot;1&quot; aria-setsize=&quot;3&quot;
        aria-selected=&quot;true&quot;&gt;README.md&lt;/div&gt;
@@ -160,7 +159,7 @@ order and survives translation, where an <code>aria-label</code> on a span may n
        aria-expanded=&quot;true&quot;&gt;src&lt;/div&gt;
   &lt;div role=&quot;group&quot;&gt;
     &lt;div role=&quot;treeitem&quot; tabindex=&quot;-1&quot; aria-level=&quot;2&quot; aria-posinset=&quot;1&quot; aria-setsize=&quot;3&quot;&gt;
-      PreviewChromeBand.tsx&lt;span aria-hidden=&quot;true&quot;&gt;U&lt;/span&gt;&lt;span class=&quot;erf-visually-hidden&quot;&gt;, untracked&lt;/span&gt;&lt;/div&gt;
+      PreviewChromeBand.tsx&lt;span aria-hidden=&quot;true&quot;&gt;U&lt;/span&gt;&lt;/div&gt;
     …
   &lt;/div&gt;
   &lt;div role=&quot;treeitem&quot; tabindex=&quot;-1&quot; aria-level=&quot;1&quot; aria-posinset=&quot;3&quot; aria-setsize=&quot;3&quot;&gt;package.json&lt;/div&gt;
@@ -192,7 +191,7 @@ order and survives translation, where an <code>aria-label</code> on a span may n
 <div class="stage">
   <div>
     <p class="ds-muted">Drag the frame's bottom-right corner to narrow it.</p>
-    <div class="host-frame ds-resize" data-generated="host-elide"><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">a-very-long-subdomain.<wbr>cdn.<wbr>evil.<wbr>com</span><span class="erf-host__announced">Host https://a-very-long-subdomain.cdn.evil.com</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">cdn.<wbr>jsdelivr.<wbr>net</span><span class="erf-host__announced">Host https://cdn.jsdelivr.net</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">evil.<wbr>com<span class="erf-host__port">:8443</span></span><span class="erf-host__announced">Host https://evil.com:8443</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true"><span class="erf-host__scheme">http://</span>localhost<span class="erf-host__port">:3000</span></span><span class="erf-host__announced">Host http://localhost:3000</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">evil.<wbr>com</span><span class="erf-host__announced">Host https://evil.com</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">xn--80ak6aa92e.<wbr>com</span><span class="erf-host__announced">Host https://xn--80ak6aa92e.com</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">xn--mgbh0fb.<wbr>xn--kgbechtv.<wbr>evil.<wbr>com</span><span class="erf-host__announced">Host https://xn--mgbh0fb.xn--kgbechtv.evil.com</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">averyveryverylongregistrabledomainname.<wbr>example</span><span class="erf-host__announced">Host https://averyveryverylongregistrabledomainname.example</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">assets.<wbr>tracking.<wbr>eu-west-1.<wbr>metrics.<wbr>a-very-long-tenant-name.<wbr>example.<wbr>co.<wbr>uk</span><span class="erf-host__announced">Host https://assets.tracking.eu-west-1.metrics.a-very-long-tenant-name.example.co.uk</span></div><div class="erf-row"><span class="erf-host" dir="ltr" aria-hidden="true">onesingleunbreakablelabelwithnodotsatallthatcannotwrapatalabelboundary.<wbr>example</span><span class="erf-host__announced">Host https://onesingleunbreakablelabelwithnodotsatallthatcannotwrapatalabelboundary.example</span></div></div>
+    <div class="host-frame ds-resize" data-generated="host-elide"><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">a-very-long-subdomain.<wbr>cdn.<wbr>evil.<wbr>com</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">cdn.<wbr>jsdelivr.<wbr>net</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">evil.<wbr>com<span class="erf-host__port">:8443</span></span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn"><span class="erf-host__scheme">http://</span>localhost<span class="erf-host__port">:3000</span></span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">evil.<wbr>com</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">xn--80ak6aa92e.<wbr>com</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">xn--mgbh0fb.<wbr>xn--kgbechtv.<wbr>evil.<wbr>com</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">averyveryverylongregistrabledomainname.<wbr>example</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">assets.<wbr>tracking.<wbr>eu-west-1.<wbr>metrics.<wbr>a-very-long-tenant-name.<wbr>example.<wbr>co.<wbr>uk</span></span></div><div class="erf-row"><span class="erf-host" dir="ltr"><span class="erf-host__drawn">onesingleunbreakablelabelwithnodotsatallthatcannotwrapatalabelboundary.<wbr>example</span></span></div></div>
   </div>
   <div class="notes">
     <div class="ds-note">
@@ -248,14 +247,10 @@ order and survives translation, where an <code>aria-label</code> on a span may n
       stripped; <code>example.com..</code> is not a host and stays refused.
     </div>
     <div class="ds-note">
-      <strong>Two things CSS cannot decide.</strong>
+      <strong>One thing CSS cannot decide.</strong>
       Truncation is not the only way to lie about a host: <code>аpple.com</code> with a Cyrillic <code>а</code>
       truncates perfectly and is still a different domain. Render the punycode form when the label mixes
-      scripts. And what a screen reader hears must be the <em>full</em> host, in real text: the row draws the
-      host <code>aria-hidden</code> and puts a visually hidden copy beside it (<code>.erf-host__announced</code>,
-      “Host https://evil.com”). Not <code>title</code> – unreachable by keyboard and by touch – and not
-      <code>aria-label</code> on the span – ARIA does not let a generic element be named, so a screen reader may
-      drop it. The <code>&lt;wbr&gt;</code> break hints after each dot stay in the drawn copy only.
+      scripts. Never put the full host only in <code>title</code> – unreachable by keyboard and by touch.
     </div>
   </div>
 </div>
@@ -332,7 +327,7 @@ order and survives translation, where an <code>aria-label</code> on a span may n
 
 <h2 id="no-drag">Every drag has a route without one</h2>
 <p class="ds-muted">WCAG 2.2 SC 2.5.7 (Dragging movements): anything done by dragging can also be done with single
-clicks or the keyboard. Moving a file in the tree is a drag, so it needs a second route – and a screen-reader or
+clicks or the keyboard. Moving a file in the tree is a drag, so it needs a second route – a keyboard or
 switch user cannot drag at all.</p>
 <div class="ds-frames">
 <figure class="ds-frame">

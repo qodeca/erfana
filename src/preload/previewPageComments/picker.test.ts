@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACTION_BUBBLE_GAP_PX as GAP } from '../../shared/comments/overlayCore/actionBubble'
 import { COMMENT_PICK_CHANNEL, TOKEN_ATTRIBUTE } from './constants'
-import { byId, createHarness, dispatchTrusted, drawnText, lastStep, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, dispatchTrusted, drawnText, lastMoved, microtasks, mount, token, userKey, userMouse, userMove, type Harness } from './__test-helpers__/harness'
 
 const T = TOKEN_ATTRIBUTE
 const PAGE = [
@@ -56,10 +56,11 @@ const outlineTop = (): string | undefined => {
   const outline = h.root()?.querySelector('.erf-hpc-outline') as HTMLElement | null | undefined
   return outline === null || outline === undefined || outline.classList.contains('erf-hpc-hidden') ? undefined : outline.style.top
 }
-/** What the window's live region is told to say, through main – the page holds no screen-reader text. */
-const spoken = (): string | undefined => lastStep(h, COMMENT_PICK_CHANNEL)
-const picks = (): Array<Record<string, unknown>> =>
-  (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+/** Where the keyboard picker last moved the selection, as `"tag#id"`. */
+const moved = (): string | undefined => lastMoved(h)
+/** How many moves the keyboard picker has made: a key at an end makes none. */
+const moves = (): number => h.doubles.scrolledIntoView.length
+const picks = (): Array<Record<string, unknown>> => h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 describe('#530 one label: the mode tab names the outlined target (J-001)', () => {
   const part = (cls: string): HTMLElement => h.root()?.querySelector(cls) as HTMLElement
@@ -130,35 +131,40 @@ describe('Alt+↑ / Alt+↓ (J-002)', () => {
   it('J-002 the first key selects what is outlined; Alt+↑ goes to the parent, Alt+↓ to the first child – never back the way up', () => {
     userMove(10, 100) // li#two
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
-    expect(spoken()).toBe('showing li#two')
+    expect(moved()).toBe('li#two')
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
-    expect(spoken()).toBe('showing main#main')
+    expect(moved()).toBe('main#main')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing h1#title')
+    expect(moved()).toBe('h1#title')
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing li#one')
+    expect(moved()).toBe('li#one')
     // Every move took the selection – its bubble's menu is for where the keys ended.
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing footer#foot')
+    expect(moved()).toBe('footer#foot')
     userKey({ key: 'Enter', code: 'Enter' })
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(7) })
   })
 
-  it('J-002 stops at a leaf (“Nothing inside to select”) and at <body> (“Top level”)', () => {
+  it('J-002 stops at a leaf and at <body>', () => {
     userMove(10, 305)
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing p#last')
+    expect(moved()).toBe('p#last')
+    const atLeaf = moves()
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('no-child')
+    expect(moves()).toBe(atLeaf)
+    expect(moved()).toBe('p#last')
     userMove(10, 60)
     for (let i = 0; i < 4; i += 1) userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
-    expect(spoken()).toBe('top')
+    expect(moved()).toBe('body')
+    const atTop = moves()
+    userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true })
+    expect(moves()).toBe(atTop)
     expect(picks()).toEqual([])
   })
 
@@ -182,14 +188,14 @@ describe('keyboard picker (J-010)', () => {
     // No pointer yet: the element at the centre of the 1024 × 768 test viewport. The first key lands on it (K-6).
     vi.spyOn(document, 'elementFromPoint').mockImplementationOnce(() => byId('title'))
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing h1#title')
+    expect(moved()).toBe('h1#title')
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
     userKey({ key: 'Tab' })
     // <script> is skipped.
-    expect(spoken()).toBe('showing p#last')
+    expect(moved()).toBe('p#last')
     userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
     // Each move scrolls the element into view.
     expect(h.doubles.scrolledIntoView.at(-1)).toEqual({
       element: byId('list'),
@@ -197,25 +203,27 @@ describe('keyboard picker (J-010)', () => {
     })
   })
 
-  it('A-15 Tab at the end of a level stays and says so: it never climbs to the parent’s next sibling', () => {
+  it('A-15 Tab at the end of a level stays: it never climbs to the parent’s next sibling', () => {
     userMove(10, 100) // li#two, the last item
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing li#two')
+    expect(moved()).toBe('li#two')
+    const atLast = moves()
     userKey({ key: 'Tab' })
-    // C-10: the window says "Last section at this level – …".
-    expect(spoken()).toBe('last')
+    expect(moves()).toBe(atLast)
     userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('showing li#one')
+    expect(moved()).toBe('li#one')
+    const atFirst = moves()
     userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('first')
+    expect(moves()).toBe(atFirst)
+    expect(moved()).toBe('li#one')
   })
 
-  it('024-AC-018 C-10 (HTML) Shift+Tab on the first element stays put and says it is the first', () => {
+  it('024-AC-018 C-10 (HTML) Shift+Tab on the first element stays put', () => {
     userMove(10, 60) // li#one
     for (let i = 0; i < 6; i += 1) userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('first')
+    expect(moved()).toBe('li#one')
     userKey({ key: 'Tab' })
-    expect(spoken()).toMatch(/^showing /)
+    expect(moved()).toBe('li#two')
   })
 
   it('J-010 #509 D17 #530 Enter selects; Enter again, Shift+F10 and the Menu key all open the Select menu – keyboard picks under the bubble', () => {
@@ -290,24 +298,24 @@ describe('picker edges', () => {
     vi.spyOn(document, 'elementFromPoint').mockImplementationOnce(() => byId('title'))
     userKey({ key: 'Tab' })
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing li#one')
+    expect(moved()).toBe('li#one')
     // A hidden first child is passed over: with the selection gone (Esc), the first key selects main, the next goes in.
     h.doubles.setVisible(byId('title'), false)
     userKey({ key: 'Escape', code: 'Escape' })
     userMove(10, 200) // main itself
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing main#main')
+    expect(moved()).toBe('main#main')
     userKey({ key: 'ArrowDown', code: 'ArrowDown', altKey: true })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
   })
 
   it('Shift+Tab passes over what cannot be shown, too', () => {
     userMove(10, 305) // p#last
     userKey({ key: 'Tab', shiftKey: true })
     userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
   })
 
   it('keeps the keyboard’s element when the pointer leaves the frame, and drops a hovered one', () => {
@@ -337,7 +345,7 @@ describe('picker edges', () => {
     at.mockReturnValueOnce(null).mockReturnValueOnce(null).mockReturnValueOnce(byId('title'))
     userMove(10, 60)
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('showing h1#title')
+    expect(moved()).toBe('h1#title')
   })
 
   it('works in a document without a <body>', () => {
@@ -345,8 +353,10 @@ describe('picker edges', () => {
     Object.defineProperty(document, 'body', { configurable: true, get: () => null })
     try {
       userKey({ key: 'Tab' }, document.documentElement)
+      const atTop = moves()
       userKey({ key: 'ArrowUp', code: 'ArrowUp', altKey: true }, document.documentElement)
-      expect(spoken()).toBe('top')
+      expect(moves()).toBe(atTop)
+      expect(moved()).toBe('html')
     } finally {
       delete (document as unknown as Record<string, unknown>).body
     }
@@ -355,13 +365,13 @@ describe('picker edges', () => {
   it('on a page with nothing to show the picker stands on <body>, and Tab stays there', () => {
     document.body.innerHTML = '<script id="js">1</script>'
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(document.body)
-    // The first key lands on <body> (K-6); main has no token for it, so nothing is said yet.
+    // The first key lands on <body> (K-6).
     userKey({ key: 'Tab' })
-    expect(spoken()).toBeUndefined()
+    expect(moved()).toBe('body')
+    const onBody = moves()
     userKey({ key: 'Tab' })
-    expect(spoken()).toBe('last')
     userKey({ key: 'Tab', shiftKey: true })
-    expect(spoken()).toBe('first')
+    expect(moves()).toBe(onBody)
   })
 
   it('picks nothing in a frame that cannot take comments, and at most 5 per second elsewhere', () => {
@@ -436,7 +446,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     h.controller.renderNow()
     expect(label()).toBe('List item “one”')
     altUp()
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
   })
 
   it('holds it when the leave comes before the page is hidden, and through a move that lands while it is', () => {
@@ -451,7 +461,7 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     expect(outlineTop()).toBe('50px')
     expect(label()).toBe('List item “one”')
     altUp()
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
   })
 
   it('lets go at the first move on the shown page: a normal leave clears the outline again', () => {
@@ -474,9 +484,9 @@ describe('a pick’s menu or window holds the picker on its element (macOS: the 
     h.controller.renderNow()
     expect(label()).toBe('List item “one”')
     altUp()
-    expect(spoken()).toBe('showing li#one')
+    expect(moved()).toBe('li#one')
     altUp()
-    expect(spoken()).toBe('showing ul#list')
+    expect(moved()).toBe('ul#list')
   })
 
   it('a page’s own visibilitychange moves nothing', () => {

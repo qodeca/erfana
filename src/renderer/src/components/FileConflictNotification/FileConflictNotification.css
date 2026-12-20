@@ -145,19 +145,6 @@
   color: var(--color-info);
 }
 
-/* The panel's always-mounted status region (#478, F13): heard, not seen */
-.file-freshness-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .file-conflict-notification {

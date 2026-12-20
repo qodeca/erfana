@@ -260,6 +260,8 @@ export class BrowserProfileService {
    * ready.
    */
   async runPendingDeletes(): Promise<void> {
+    // An entry that does not verify is dropped, so the key must be there first
+    await this.deps.signer.ready()
     await finishAllPendingClears(this.deps.dataDir, this.deps.platform)
     await runPendingDeletes(this.deleteDeps())
   }
@@ -304,6 +306,8 @@ export class BrowserProfileService {
   }
 
   private async createProfile(canonical: string): Promise<BrowserProfile> {
+    // Without a loaded key the marker would pass unsigned and trust would be 'memory'
+    await this.deps.signer.ready()
     await this.requireProjectLock(canonical)
     await ensureBrowserFolder(canonical)
     const folder = await resolveProfileFolder(this.deps.dataDir, canonical, this.deps.platform)

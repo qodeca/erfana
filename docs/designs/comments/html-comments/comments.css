@@ -18,8 +18,7 @@
  *    .dialog-btn (CommentParts.tsx) until button.css is adopted;
  *  - banners: .erf-banner (Feedback card, feedback.css);
  *  - drawer rows: .erf-row-list > .erf-row (Rows card, row.css);
- *  - drawer empty, loading and error: .erf-state (States pattern, states.css);
- *  - screen-reader text: .erf-visually-hidden (ds.css).
+ *  - drawer empty, loading and error: .erf-state (States pattern, states.css).
  * The classes those replace stay below as LEGACY MIRRORS, because the
  * comments-v2, markdown-comments and selection-comments screens still draw
  * with them. Delete one only when grep over docs/designs/comments finds no
@@ -516,22 +515,6 @@
 /* Inward into the transparent border – the Focus card's recorded checkbox case. */
 .erf-comment-check:focus-visible { outline: var(--border-width-thick) solid var(--color-border-focus);
                                    outline-offset: calc(var(--space-1) * -1); }
-
-/* LEGACY MIRROR. Text for a screen reader only: an author's email as the
-   message's description, and the always-mounted live regions. The
-   html-comments screens use ds.css's .erf-visually-hidden. */
-.erf-comment-sr {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- the standard visually-hidden pattern: a 1px offset, not spacing */
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* ================= the comments drawer ================= */
 

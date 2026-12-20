@@ -30,7 +30,7 @@ import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { usePreviewCommentStore } from '../../../stores/usePreviewCommentStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { MARKDOWN_COPY, MARKDOWN_WORDS, MD_SPOKEN_COPY, MD_SURFACE_COPY } from '../../Comments/commentCopyWords'
+import { MARKDOWN_COPY, MARKDOWN_WORDS, MD_SURFACE_COPY } from '../../Comments/commentCopyWords'
 import { IDENTITY_COPY } from '../../Comments/commentCopy'
 import { htmlWithoutCommentAttributes } from '../../Comments/overlay/commentContentAttrs'
 import type { ViewMode } from '../MarkdownEditorPanel/types'
@@ -51,7 +51,6 @@ import {
   thread,
   type FileCommentsMock
 } from './__test-utils__/harness'
-import { MARKDOWN_SELECT_WORDS } from '../../Comments/selectModeWords'
 
 const DOC = ['---', 'title: Notes', '---', '# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
@@ -59,7 +58,6 @@ const modeTool = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MOD
 const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview:not(.erf-block-picture) .markdown-preview-content')!
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="6"]')!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
-const polite = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
 
 /** The panel itself, in the dockview the dirty guard reads. */
 function dockWith(conflict = false) {
@@ -333,16 +331,15 @@ describe('Markdown Preview comments', () => {
       // The first move key selects the outlined heading; from then on each one moves the selection (owner decision 2026-12-17).
       await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
       expect(heading).toHaveFocus()
+      // At the top level Alt+Up stays where it is.
       await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
-      await waitFor(() => expect(polite()).toHaveTextContent(MARKDOWN_COPY.pickerTop))
+      expect(heading).toHaveFocus()
       await user.keyboard('{Tab}')
       expect(paragraph()).toHaveFocus()
-      // C-10: the step says the kind, line and opening words (was "Showing paragraph, line 6."), with the keys at first.
-      await waitFor(() =>
-        expect(polite()).toHaveTextContent(MD_SPOKEN_COPY.target('paragraph', 6, 'First paragraph.', 0) + MARKDOWN_SELECT_WORDS.stepHint)
-      )
+      expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)).toHaveTextContent('Select mode · Paragraph, line 6 · Esc to leave')
+      // Nothing inside the paragraph: Alt+Down stays where it is.
       await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
-      await waitFor(() => expect(polite()).toHaveTextContent(MARKDOWN_COPY.pickerNoChild))
+      expect(paragraph()).toHaveFocus()
       await user.keyboard('{Tab}')
       await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
       expect(listItem(8)).toHaveFocus()

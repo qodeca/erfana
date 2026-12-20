@@ -361,7 +361,7 @@ the app test that holds the shipping component to each row; a row without one is
     <tr><td><kbd>Esc</kbd> in an inline confirm</td><td>Cancels the question only; the item comes back. The dialog stays open.</td><td>The control that asked (for example Delete).</td><td>No app test named here</td></tr>
     <tr><td><kbd>Enter</kbd> <kbd>Space</kbd></td><td>Activate the focused button. There is no hidden default button: <kbd>Enter</kbd> on Cancel cancels.</td><td>The opener, once the dialog closes.</td><td>No app test</td></tr>
     <tr><td>Screen reader</td><td><code>role="dialog"</code>, <code>aria-modal="true"</code> exactly while the trap is on, <code>aria-labelledby</code> the title, <code>aria-describedby</code> the message.</td><td>–</td><td><code>BaseDialog.test.tsx</code> – “modality and the trap travel together (#91)”. <code>aria-labelledby</code> on every dialog: <strong>no app test</strong></td></tr>
-    <tr><td>Everything behind the scrim</td><td>Should be <code>inert</code>, so a pointer, <kbd>Tab</kbd> or a screen reader's virtual cursor cannot reach it.</td><td>–</td><td><strong>Not implemented, no app test</strong> – the app relies on <code>aria-modal</code> and the Tab trap alone (see Open defects)</td></tr>
+    <tr><td>Everything behind the scrim</td><td>Should be <code>inert</code>, so neither a pointer nor <kbd>Tab</kbd> can reach it.</td><td>–</td><td><strong>Not implemented, no app test</strong> – the app relies on <code>aria-modal</code> and the Tab trap alone (see Open defects)</td></tr>
   </tbody>
 </table>
 
@@ -415,8 +415,8 @@ the app test that holds the shipping component to each row; a row without one is
 
 <h2 id="open-defects">Open defects this card names</h2>
 <ul class="ds-muted">
-  <li><strong>The page behind a dialog is not <code>inert</code>.</strong> A screen reader's virtual cursor and a pointer
-    can still reach it; only <kbd>Tab</kbd> is trapped, and <code>aria-modal</code> is a hint some screen readers ignore.
+  <li><strong>The page behind a dialog is not <code>inert</code>.</strong> A pointer can still reach it; only
+    <kbd>Tab</kbd> is trapped.
     Fix in <code>BaseDialog.tsx</code>: mark the app root <code>inert</code> while the topmost modal is open.</li>
   <li><strong>The whole container scrolls.</strong> <code>.dialog-container</code> in <code>Dialog.css</code> sets
     <code>max-height: 85vh</code> with <code>overflow-y: auto</code>, so a long body scrolls the title and the buttons

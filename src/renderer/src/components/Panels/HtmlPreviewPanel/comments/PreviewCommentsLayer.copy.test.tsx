@@ -30,7 +30,6 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    polite: '',
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCopySelection: vi.fn(),
@@ -72,17 +71,15 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
     expect(screen.queryByRole('separator')).not.toBeInTheDocument()
   })
 
-  it('shows Ctrl+C on Windows and Linux, and exposes it as aria-keyshortcuts', () => {
+  it('shows Ctrl+C on Windows and Linux', () => {
     setup({ menu: menuDraft({ selection: true, words: WORDS }) })
     expect(copyItem()).toHaveTextContent('CopyCtrl+C')
-    expect(copyItem()).toHaveAttribute('aria-keyshortcuts', 'Control+C')
   })
 
   it('shows ⌘C on macOS', () => {
     vi.mocked(isMacOS).mockReturnValue(true)
     setup({ menu: menuDraft({ selection: true, words: WORDS }) })
     expect(copyItem()).toHaveTextContent('Copy⌘C')
-    expect(copyItem()).toHaveAttribute('aria-keyshortcuts', 'Meta+C')
   })
 
   it('without a selection: shown, disabled, and inert', async () => {

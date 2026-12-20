@@ -142,31 +142,15 @@ describe('selectNotice – copy and actions per reason', () => {
 })
 
 describe('FreshnessNotice', () => {
-  const renderNotice = (s: FreshnessState, props: { isActive?: boolean; handlers?: Record<string, () => void> } = {}) => {
+  const renderNotice = (s: FreshnessState, props: { handlers?: Record<string, () => void> } = {}) => {
     const notice = selectNotice(input(s))
-    return render(
-      <FreshnessNotice notice={notice} fileName="a.md" handlers={props.handlers ?? {}} isActive={props.isActive ?? true} />
-    )
+    return render(<FreshnessNotice notice={notice} fileName="a.md" handlers={props.handlers ?? {}} />)
   }
 
   it('renders one notice for stacked states', () => {
     renderNotice(state({ content: { kind: 'deleted' }, watch: { kind: 'queued' } }))
     expect(screen.getByTestId(FRESHNESS_NOTICE_TEST_IDS.deleted)).toBeInTheDocument()
     expect(screen.queryByTestId(FRESHNESS_NOTICE_TEST_IDS.queued)).not.toBeInTheDocument()
-  })
-
-  it('the status region is always mounted, speaks the notice while active, and is silent in a background panel', () => {
-    const { rerender } = renderNotice(state({}))
-    const region = screen.getByRole('status')
-    expect(region).toHaveTextContent('')
-    const queued = selectNotice(input(state({ watch: { kind: 'queued' } })))
-    rerender(<FreshnessNotice notice={queued} fileName="a.md" handlers={{}} isActive={false} />)
-    expect(screen.getByRole('status')).toHaveTextContent('')
-    rerender(<FreshnessNotice notice={queued} fileName="a.md" handlers={{}} isActive />)
-    expect(screen.getByRole('status')).toHaveTextContent(FRESHNESS_NOTICE_COPY.queued)
-    // The visible notice itself is no second live region
-    expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('deleted: Restore file and Close tab call their handlers with no arguments', async () => {
@@ -214,7 +198,7 @@ describe('FreshnessNotice', () => {
     outside.focus()
     const { rerender } = renderNotice(state({}))
     const notice = selectNotice(input(state({ watch: { kind: 'stopped', reason: 'watcher-error' } })))
-    rerender(<FreshnessNotice notice={notice} fileName="a.md" handlers={{ reload: vi.fn() }} isActive />)
+    rerender(<FreshnessNotice notice={notice} fileName="a.md" handlers={{ reload: vi.fn() }} />)
     expect(document.activeElement).toBe(outside)
     outside.remove()
   })

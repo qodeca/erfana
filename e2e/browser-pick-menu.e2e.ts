@@ -26,6 +26,7 @@ import { AgentTerminal, IS_MAC, near, PickFlow, PICK_WAIT_MS as WAIT_MS, selectL
 import { escapeRe, type Box } from './pages/browser-pick.page'
 import { browserSelectLabel } from '../src/shared/selectMode/selectModeCopy'
 import { ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 // The status bar's Select label in each place (#508, browserSelectLabel).
 const MENU_BANNER = browserSelectLabel('menu')
@@ -124,8 +125,6 @@ async function expectFrozenAsks(flow: PickFlow, rows: Locator, before: number, r
   expect((await flow.state()).frozen, 'the page stays frozen under the menu and the dialog').toBe(true)
   await expect(rows).toHaveCount(before)
   await expect(flow.panel.stripRow('permission')).toHaveCount(0)
-  // Nothing held: the polite region does not say a request is waiting (#530 T10 – it says so only while one is held).
-  await expect(flow.announcer).not.toContainText('site request waiting')
   expect(request.ran(), 'the frozen page has not run the request').toBe(false)
 }
 
@@ -135,7 +134,6 @@ async function expectAskedAfterClose(flow: PickFlow, frozenFrom: number, closedA
   await expect(flow.panel.stripRow('permission')).toBeVisible({ timeout: WAIT_MS })
   // The request is still waiting for the strip's answer: the page clicked only now.
   expect(await flow.eval<string>("document.getElementById('result-camera').textContent")).toBe('pending')
-  await expect(flow.announcer).not.toContainText('site request waiting')
   await flow.expectNoStatusText('site request waiting')
   await expectTimerHeldThenResumed(flow, frozenFrom, closedAt)
 }
@@ -398,7 +396,7 @@ test.describe('025-AC-030 the Select menu', () => {
     await flow.pickByClick('#save-label', 'span#save-label ')
     await expect(flow.action('Explain')).toBeFocused()
     await flow.pressInMenu('Enter')
-    await expect(windowWithTestProject.getByRole('alert').filter({ hasText: 'Prompt not sent' })).toContainText(
+    await expect(windowWithTestProject.getByTestId(`${TEST_IDS.TOAST}-error`).filter({ hasText: 'Prompt not sent' })).toContainText(
       /Terminal shows a shell with nothing running|No terminal is open/,
       { timeout: WAIT_MS }
     )
@@ -536,16 +534,13 @@ test.describe('025-AC-031 dialog rules per action', () => {
         await flow.ui.pressWhereKeysAre('Enter')
       }
       await expect(flow.dialog).toHaveCount(0)
-      await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
-      await expect.poll(async () => (await contextFiles(testProject.path)).length, { timeout: WAIT_MS }).toBe(before.length + 1)
+      // The one prompt reached the agent.
+      await agent.waitForSend(testProject.path, before)
       // Nothing visible after a send, and Select mode stays on (plan D24).
       await flow.expectNoStatusText('Sent')
       await expect(flow.actions).toHaveCount(0)
       await flow.waitForActive(true)
       await flow.passClickWindows()
-      // The one prompt reached the agent.
-      const written = (await contextFiles(testProject.path)).filter((f) => !before.includes(f))
-      await expect.poll(() => agent.count(written[0]), { timeout: WAIT_MS }).toBeGreaterThan(0)
       expect((await contextFiles(testProject.path)).length, `${press}: one send`).toBe(before.length + 1)
     }
   })
@@ -562,7 +557,8 @@ test.describe('025-AC-031 dialog rules per action', () => {
       testProject
     }) => {
       const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-      await new AgentTerminal(windowWithTestProject, flow).start()
+      const agent = new AgentTerminal(windowWithTestProject, flow)
+      await agent.start()
       await flow.load(browserServers.sites.static.url('/elements.html'))
       // Select mode stays on after a send (plan D24): turned on once.
       await flow.pickButton.click()
@@ -585,9 +581,11 @@ test.describe('025-AC-031 dialog rules per action', () => {
 
         const text = `${action} via ${submit} ${Date.now()}`
         await field.fill(text)
+        const files = await contextFiles(testProject.path)
         if (submit === 'keys') await windowWithTestProject.keyboard.press(SEND_KEY)
         else await flow.dialogSend.click()
-        await expect(flow.announcer).toHaveText(`Sent ${action} to Terminal.`, { timeout: WAIT_MS })
+        await agent.waitForSend(testProject.path, files)
+        await expect.poll(() => agent.count(text), { timeout: WAIT_MS }).toBeGreaterThan(0)
         await expect(flow.dialog).toHaveCount(0)
         await expect.poll(async () => (await contextFiles(testProject.path)).length, { timeout: WAIT_MS }).toBe(before + 1)
         await flow.expectNoStatusText('Sent')
@@ -629,12 +627,14 @@ test.describe('025-AC-031 dialog rules per action', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/elements.html'))
     // Select mode stays on after a send (plan D24): turned on once.
     await flow.pickButton.click()
     for (const submit of ['keys', 'pointer'] as const) {
-      const before = (await contextFiles(testProject.path)).length
+      const files = await contextFiles(testProject.path)
+      const before = files.length
       await flow.pickByClick('#save-label', 'span#save-label ')
       await flow.chooseAction('Change')
       await flow.dialogField.fill(`twice by ${submit}`)
@@ -644,7 +644,7 @@ test.describe('025-AC-031 dialog rules per action', () => {
         await windowWithTestProject.keyboard.press('Enter')
         await windowWithTestProject.keyboard.up(IS_MAC ? 'Meta' : 'Control')
       } else await flow.dialogSend.dblclick()
-      await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
+      await agent.waitForSend(testProject.path, files)
       await flow.waitForActive(true)
       await flow.passClickWindows()
       await expect.poll(async () => (await contextFiles(testProject.path)).length, { timeout: WAIT_MS }).toBe(before + 1)

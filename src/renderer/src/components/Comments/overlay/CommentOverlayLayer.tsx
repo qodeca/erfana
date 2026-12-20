@@ -4,8 +4,7 @@
  * What the renderer's comment overlay host draws over a preview (spec 024
  * architecture note 001 § 2; differences table D-05 – D-07; comments-v2
  * A-03, C-11, C-17): the Select-mode label, the outline on the target and
- * the comment icons. The tab's one polite region is the host panel's
- * (`MarkdownCommentsOverlay`, #530 "Announcements"), always mounted there.
+ * the comment icons.
  *
  * Select mode looks the same in all three tabs (#530 "The HTML preview", "The
  * Markdown preview"): a solid 2 px violet-active frame inside the content edge,
@@ -53,7 +52,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { Ellipsis } from 'lucide-react'
 import { ACTION_BUBBLE_LABEL, type BubbleBox } from '../../../../../shared/comments/overlayCore/actionBubble'
 import { AppTooltip } from '../../Tooltip/AppTooltip'
-import { tooltipOnly } from '../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../Tooltip/tooltipProps'
 import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
@@ -394,7 +393,7 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
           style={{ left: bubble.left, top: bubble.top, width: bubble.size, height: bubble.size }}
           aria-label={ACTION_BUBBLE_LABEL}
           aria-haspopup="menu"
-          {...tooltipOnly(ACTION_BUBBLE_LABEL)}
+          {...tooltipProps(ACTION_BUBBLE_LABEL)}
           data-testid={TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE}
           // The press keeps focus and the selected words where they are: the menu is about them.
           onMouseDown={event => event.preventDefault()}

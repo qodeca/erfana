@@ -906,19 +906,6 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
                 onCancel={() => setShowWindowPickerDialog(false)}
               />
             )}
-            {/* Shared SR status for the in-progress capture.
-              *
-              * (#164 round-2 F#4): the live region MUST be present
-              * before the value changes, otherwise NVDA / JAWS see a
-              * region added and removed and never announce its
-              * contents. Always render the span; the text content
-              * (empty when idle) is what changes, which is what AT
-              * listens for. */}
-            <span role="status" aria-live="polite" className="sr-only">
-              {capturingMode === 'screen' && 'Capturing screen…'}
-              {capturingMode === 'window' && 'Capturing window…'}
-              {capturingMode === 'area' && 'Capturing area…'}
-            </span>
           </>
         )}
         <TerminalStatusContent

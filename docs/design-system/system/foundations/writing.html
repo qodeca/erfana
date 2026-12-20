@@ -69,7 +69,7 @@
 <p class="ds-muted">Sentence case everywhere – titles, buttons, menu items, tabs, settings, tooltips, toasts. Capitalise
 the first word and proper nouns only: Erfana, Claude Code, Markdown, Mermaid, GitHub, macOS, Windows. Uppercase is a
 <em>style</em> two roles apply with CSS (panel titles and column headers – see Typography), never typed into the string,
-so a screen reader does not spell it out and a translation is not shouted.</p>
+so a translation is not shouted.</p>
 <div class="wr-pair">
   <figure class="wr-ex wr-ex--do"><span class="ds-verdict wr-verdict">Do</span><div aria-hidden="true"><span class="wr-label">Open recent project</span></div>
     <figcaption>Sentence case. Reads as a phrase.</figcaption></figure>
@@ -138,7 +138,6 @@ the rule.</p>
   <tr><td>Key names</td><td>A named key is spelled out with a capital: Esc, Enter, Tab, Space, Backspace, Delete. Arrow keys are the glyphs ↑ ↓ ← →. A letter key is upper case. The same on every platform, alone or in a chord</td><td><kbd>Esc</kbd>, <kbd>⌘Enter</kbd>, <kbd>Ctrl+Enter</kbd>, <kbd>↑</kbd></td></tr>
   <tr><td>Boxes</td><td>One <code>&lt;kbd&gt;</code> per chord, on both platforms: the box holds the whole label. Never one box per glyph or per word, and never a + between boxes – the app already renders <code>&lt;kbd&gt;{formatShortcut(…)}&lt;/kbd&gt;</code></td><td><kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd></td></tr>
   <tr><td>Code that renders a label</td><td>Always <code>formatShortcut(key, { mod, alt, shift })</code> from <code>utils/shortcutLabel.ts</code> – glyphs on macOS, Ctrl+ on Windows and Linux. Never a typed string</td><td><code>formatShortcut('B', { mod: true })</code></td></tr>
-  <tr><td><code>aria-keyshortcuts</code></td><td>The ARIA key names – Control, Alt, Shift, Meta, in that order, then the key – joined with +. <code>toAriaKeyShortcuts</code> in <code>ContextMenu/ariaKeyShortcuts.ts</code> derives it from the label</td><td><code>Meta+C</code>, <code>Alt+Meta+C</code>, <code>Control+V</code></td></tr>
   <tr><td>Docs, cards and issues</td><td>Both platforms, macOS first, separated by a slash. A card that draws the app at one platform shows that platform's form</td><td><kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd></td></tr>
 </tbody>
 </table>
@@ -174,7 +173,7 @@ intelligence is the agent's. Copy that blurs this overclaims, and breaks the day
 
 <h2 id="glossary">Product words</h2>
 <p class="ds-muted">Proposed. One word for each thing the reader handles, used the same way in every preview, menu,
-tooltip, announcement and error. The words below are the comment feature's, because that is where the vocabulary
+tooltip and error. The words below are the comment feature's, because that is where the vocabulary
 drifted first: the HTML preview shipped its own nouns, and the Markdown and selection comments inherited them. Decided
 for the comment feature by <a href="../../../designs/comments/comments-v2.md">Comments v2</a> (C-03 and the toolbar
 finding); this card makes them the app's words.</p>
@@ -215,7 +214,7 @@ string uses these nouns.</p>
 </tbody>
 </table>
 <p class="ds-muted"><strong>Casing.</strong> A noun is capitalised at the start of a label, a title or a row and lower
-case inside a sentence: “List item · line 14” in the drawer, “Showing list item, line 14.” as an announcement,
+case inside a sentence: “List item · line 14” in the drawer,
 “Comments on H2 heading “Next steps”” as a window title. “H2” keeps its capital everywhere, because it is a name.
 “Code block” and “HTML block” are the only places the word <em>block</em> may appear – as part of a Markdown noun the
 reader already knows.</p>

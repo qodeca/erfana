@@ -16,14 +16,12 @@
  *   terminal (T2), and presses Enter for every prompt (UAT 9).
  * - Text that reached the terminal is never reported "not sent": a held-back
  *   Enter is "Prompt pasted, not sent" (QG L3).
- * - After a send the terminal panel shows without taking focus, and the tab's
- *   polite region says "Sent {action} to {terminal}".
+ * - After a send the terminal panel shows without taking focus.
  */
 import { getPrompt } from '../../prompts/registry'
 import type { PromptVariables } from '../../prompts/types'
 import { executePromptTemplate, type PromptResult } from '../../utils/panelUtils'
 import { useTerminalStore } from '../../stores/useTerminalStore'
-import { sentAnnouncement } from '../../../../shared/selectMode/selectModeCopy'
 import { ERROR_MESSAGES, ErrorCode } from '../../../../shared/errors'
 import type { SendPromptOutcome } from '../../../../shared/ipc/terminal-schema'
 import { inlineSendError, sendProblem, TERMINAL_NAME, type SendProblem } from './sendWords'
@@ -41,8 +39,6 @@ export interface GuardedSendResult {
 export interface TextPromptRequest {
   readonly promptId: string
   readonly variables: PromptVariables
-  /** Says a sentence in the tab's polite region. */
-  readonly announce: (text: string) => void
 }
 
 /** What the send needs from the app; the defaults are the real stores and services. */
@@ -78,7 +74,7 @@ export function failedTextOf(result: PromptResult): string {
 /**
  * Send one text prompt to the most recently focused terminal.
  *
- * @param request - The prompt, its variables, and the tab's announce.
+ * @param request - The prompt and its variables.
  * @param deps - The stores and services; the real ones by default.
  * @returns How the send ended. Every outcome but `sent` has shown its toast.
  */
@@ -107,7 +103,6 @@ export async function sendTextPrompt(request: TextPromptRequest, deps: TextPromp
   }
   const outcome = outcomeOf(result)
   deps.showProblem(sendProblem(outcome, TERMINAL_NAME, outcome === 'failed' ? failedTextOf(result) : undefined))
-  if (outcome === 'sent') request.announce(sentAnnouncement(config.label, TERMINAL_NAME))
   return { outcome, process: result.process ?? null }
 }
 
@@ -127,7 +122,7 @@ export type DialogSendAnswer = PromptSendAnswer
  * "Prompt pasted, not sent" still toasts: the dialog closes, since a second
  * Send would paste twice.
  *
- * @param request - The prompt, its variables, and the tab's announce
+ * @param request - The prompt and its variables
  * @param deps - The stores and services; the real ones by default
  * @returns How the send ended, and the dialog's {@link DialogSendAnswer}
  */

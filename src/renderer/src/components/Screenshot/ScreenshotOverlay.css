@@ -117,21 +117,6 @@ body,
   outline-offset: 2px;
 }
 
-/* Visually-hidden status region for screen-reader announcements (#164 F[19]).
- * Standard `sr-only` pattern — kept inline because the overlay can't reach
- * the host app's tokens. */
-.screenshot-overlay-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* Windows High Contrast / forced-colors mode (#164 F[17], round-2 F#3).
  *
  * The overlay scrim MUST stay transparent so the user can see the desktop

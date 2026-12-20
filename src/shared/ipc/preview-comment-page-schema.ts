@@ -48,8 +48,6 @@ export const CommentRuntimeTagSchema = CommentTagNameSchema.max(PICK_RUNTIME_TAG
 /** A `pathBelow` path: `tag:nth-of-type(n)` segments joined by ` > `, or `''`. */
 const RUNTIME_PATH = /^(?:[A-Za-z][\w.:-]*:nth-of-type\(\d{1,6}\)(?: > [A-Za-z][\w.:-]*:nth-of-type\(\d{1,6}\))*)?$/
 const quotePart = z.string().max(PREVIEW_LIMITS.COMMENT_QUOTE_MAX_CHARS)
-/** What the keyboard picker reached (§10.10 "Announce"): an element, the top of the page, or a leaf. */
-export const CommentPickerSaySchema = z.enum(['showing', 'top', 'no-child', 'last', 'first'])
 
 /** A point in CSS pixels (a pick's `screen` or `point`, a menu point). */
 export const CommentPointSchema = z.object({ x: coordinate, y: coordinate }).strict()
@@ -134,11 +132,8 @@ export type CommentPromptFacts = z.infer<typeof CommentPromptFactsSchema>
 /** `preview-page:commentPick` (§8, §19 R3-5, R3-8). */
 export const CommentPickSchema = z
   .object({
-    /**
-     * `step`: the keyboard picker moved – nothing is picked; the window's live region says it (§10.8).
-     * `context`: the reader's right-click, Shift+F10 or Menu key outside comment mode that the page did not cancel (OD-01, K-1) – a menu, never a write.
-     */
-    kind: z.enum(['menu', 'open', 'icon', 'parent', 'exit', 'step', 'context']),
+    /** `context`: the reader's right-click, Shift+F10 or Menu key outside comment mode that the page did not cancel (OD-01, K-1) – a menu, never a write. */
+    kind: z.enum(['menu', 'open', 'icon', 'parent', 'exit', 'context']),
     via: z.enum(['pointer', 'keyboard']),
     /** The element's token, or its nearest tokened ancestor's. */
     token: z.string().regex(ELEMENT_TOKEN_PATTERN).optional(),
@@ -156,10 +151,6 @@ export const CommentPickSchema = z
     box: CommentBoxSchema.optional(),
     ws: z.enum(['collapse', 'preserve']).optional(),
     runtime: CommentPickRuntimeSchema.optional(),
-    /** A `step`: what the picker reached; `showing` names it by `token` – main words it, never the page (S-L-A). */
-    say: CommentPickerSaySchema.optional(),
-    /** A `showing` step: the element reached lies below the tokened one (a script built it). */
-    added: z.literal(true).optional(),
     /** A `menu`, `open` or `context` pick made on a text selection: the words, cut to their first 200 code points. */
     sel: CommentPickSelSchema.optional(),
     /** The selection was longer than 200 code points and `sel.exact` is its start. */
@@ -181,11 +172,6 @@ export const CommentPickSchema = z
   })
   .refine(pick => pick.kind !== 'icon' || pick.key !== undefined, { message: 'a pin pick names its key' })
   .refine(pick => pick.stack === undefined || pick.kind === 'icon', { message: 'only a pin pick names a stack' })
-  .refine(pick => (pick.kind === 'step') === (pick.say !== undefined), { message: 'only a step says, and it says something' })
-  .refine(pick => pick.kind !== 'step' || (pick.say === 'showing') === (pick.token !== undefined), {
-    message: 'a showing step names its element by token, and only it does'
-  })
-  .refine(pick => pick.added === undefined || pick.say === 'showing', { message: 'only a showing step reaches an added element' })
   .refine(pick => pick.runtime === undefined || pick.token !== undefined, { message: 'a runtime element is described below a tokened ancestor' })
   .refine(pick => pick.promptFacts === undefined || pick.kind === 'menu', { message: 'only a menu pick carries prompt facts' })
   .refine(pick => pick.label === undefined || pick.kind === 'menu', { message: 'only a menu pick carries a label' })

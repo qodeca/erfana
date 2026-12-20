@@ -173,12 +173,6 @@ describe('UIBlocker', () => {
       expect(screen.getByRole('status')).toBeInTheDocument()
     })
 
-    it('should have aria-live="polite"', () => {
-      render(<UIBlocker />)
-      const blocker = screen.getByRole('status')
-      expect(blocker).toHaveAttribute('aria-live', 'polite')
-    })
-
     it('should have aria-label matching message prop', () => {
       render(<UIBlocker />)
       const blocker = screen.getByRole('status')

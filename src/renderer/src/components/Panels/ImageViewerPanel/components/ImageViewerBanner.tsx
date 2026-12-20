@@ -52,8 +52,7 @@ function treatment(variant: ViewerBannerVariant, notice: NoticeModel | null | un
 }
 
 /**
- * Renders the banner. It carries no live-region role: the panel's status
- * region announces the notice while the tab is active (F13). The button is
+ * Renders the banner. It carries no role of its own (F13). The button is
  * never autofocused – the user is looking at an image.
  *
  * @example

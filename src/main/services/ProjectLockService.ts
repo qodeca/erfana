@@ -209,7 +209,7 @@ export class ProjectLockService implements IProjectLockService {
 
       try {
         // Attempt exclusive create (atomic, fails if exists)
-        const signedLock: LockInfo = { ...lockInfo, hmac: signLock(lockInfo) }
+        const signedLock: LockInfo = { ...lockInfo, hmac: await signLock(lockInfo) }
         const fileHandle = await open(lockPath, 'wx', 0o600)
         try {
           await fileHandle.writeFile(JSON.stringify(signedLock, null, 2))
@@ -344,7 +344,7 @@ export class ProjectLockService implements IProjectLockService {
 
       const now = this.clock.nowIso()
       const freshLockInfo: LockInfo = { ...lockInfo, timestamp: now, lastHeartbeat: now }
-      const signedFreshLock: LockInfo = { ...freshLockInfo, hmac: signLock(freshLockInfo) }
+      const signedFreshLock: LockInfo = { ...freshLockInfo, hmac: await signLock(freshLockInfo) }
       const fileHandle = await open(lockPath, 'wx', 0o600)
       try {
         await fileHandle.writeFile(JSON.stringify(signedFreshLock, null, 2))
@@ -721,7 +721,7 @@ export class ProjectLockService implements IProjectLockService {
         focus_request: true,
         requester_pid: process.pid
       }
-      const signedUpdatedLock: LockInfo = { ...updatedLock, hmac: signLock(updatedLock) }
+      const signedUpdatedLock: LockInfo = { ...updatedLock, hmac: await signLock(updatedLock) }
 
       await atomicWriteJSON(lockPath, signedUpdatedLock)
 
@@ -866,7 +866,7 @@ export class ProjectLockService implements IProjectLockService {
       const parsed = JSON.parse(content)
       const validated = LockInfoSchema.parse(parsed)
 
-      const verifyResult = verifyLock(validated)
+      const verifyResult = await verifyLock(validated)
       if (verifyResult === 'invalid') {
         logger.warn('ProjectLockService: Lock failed HMAC verification — treating as absent', {
           lockPath: redactPath(lockPath),

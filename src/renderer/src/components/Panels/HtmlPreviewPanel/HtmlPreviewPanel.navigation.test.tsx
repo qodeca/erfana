@@ -21,7 +21,6 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react'
 import type { IDockviewPanelProps } from 'dockview'
 
 import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from './HtmlPreviewPanel'
-import { ErrorCode } from '../../../../../shared/errors'
 import type { PreviewPageChangedPayload } from '../../../../../shared/ipc/preview-navigation-schema'
 import type { PreviewNavigateRequest } from '../../../../../shared/ipc/preview-navigation-schema'
 import {
@@ -30,7 +29,7 @@ import {
 } from '../../../services/preview/PreviewLinkRouter'
 import { PREVIEW_BACK_BUTTON_SELECTOR } from '../../../services/preview/previewTabMove'
 import { useProjectStore } from '../../../stores/useProjectStore'
-import { usePreviewTabStore, type PreviewMoveAnnouncement } from '../../../stores/usePreviewTabStore'
+import { usePreviewTabStore } from '../../../stores/usePreviewTabStore'
 import { useSearchStore } from '../../../stores/useSearchStore'
 import { installHtmlPreviewPanelHarness } from './__test__/panelHarness'
 
@@ -102,8 +101,7 @@ function renderPanel(filePath: string, panelId = 'preview-1') {
     const nextProps: IDockviewPanelProps<HtmlPreviewPanelParams> = { ...props, params: entry.params }
     utils.rerender(<HtmlPreviewPanel {...nextProps} />)
   }
-  const region = within(element).getByTestId('preview-move-announcement')
-  return { ...utils, element, region, showPage }
+  return { ...utils, element, showPage }
 }
 
 function changed(
@@ -154,9 +152,6 @@ const frames = (): Promise<void> =>
       new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   )
 
-const announcement = (): PreviewMoveAnnouncement | null =>
-  usePreviewTabStore.getState().getTab('preview-1').announcement
-
 describe('HtmlPreviewPanel – Back and Forward keys', () => {
   it('ignores a key pressed outside the panel, and takes the same key inside it', async () => {
     const { element } = renderPanel(PRICING.filePath)
@@ -200,8 +195,8 @@ describe('HtmlPreviewPanel – Back and Forward keys', () => {
     expect(preview.navigate).not.toHaveBeenCalled()
   })
 
-  it('routes a forwarded Back from the page, and a page-started move that closed nothing is silent', async () => {
-    const { region } = renderPanel(PRICING.filePath)
+  it('routes a forwarded Back from the page', async () => {
+    renderPanel(PRICING.filePath)
     onPricingFromOverview()
     acceptMovesTo(OVERVIEW)
 
@@ -209,9 +204,7 @@ describe('HtmlPreviewPanel – Back and Forward keys', () => {
     await waitFor(() => expect(preview.navigate).toHaveBeenCalledTimes(2))
     act(() => listeners.pageChanged?.(changed(OVERVIEW.filePath, { canGoForward: true, forwardTarget: PRICING })))
     await frames()
-
-    expect(region.textContent).toBe('')
-    expect(announcement()).toBeNull()
+    expect(preview.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ panelId: 'preview-1', action: 'back' }))
   })
 })
 
@@ -303,19 +296,10 @@ describe('HtmlPreviewPanel – the failed banner after a move', () => {
     expect(within(alert).getByRole('button', { name: 'Reload' })).toHaveFocus()
   })
 
-  it('after a banner-started move, lands focus on Back, then speaks in the region that was already there', async () => {
-    const { element, region, showPage } = renderPanel(PRICING.filePath)
+  it('after a banner-started move, lands focus on Back', async () => {
+    const { element, showPage } = renderPanel(PRICING.filePath)
     failOnPricing()
     acceptMovesTo(OVERVIEW)
-    expect(region.textContent).toBe('')
-
-    // What the region held at the moment Back took focus.
-    let textWhenBackFocused: string | null = null
-    element.addEventListener('focusin', (event) => {
-      if ((event.target as Element).matches(PREVIEW_BACK_BUTTON_SELECTOR)) {
-        textWhenBackFocused = region.textContent
-      }
-    })
 
     fireEvent.click(within(element).getByRole('button', { name: 'Back to overview.html' }))
     await waitFor(() => expect(preview.navigate).toHaveBeenCalledTimes(2))
@@ -330,95 +314,5 @@ describe('HtmlPreviewPanel – the failed banner after a move', () => {
     showPage(OVERVIEW.filePath)
 
     await waitFor(() => expect(element.querySelector(PREVIEW_BACK_BUTTON_SELECTOR)).toHaveFocus())
-    await waitFor(() => expect(region.textContent).toBe('Showing overview.html.'))
-    expect(textWhenBackFocused).toBe('')
-    // The same element: created before the move, not with its text.
-    expect(within(element).getByTestId('preview-move-announcement')).toBe(region)
-  })
-})
-
-describe('HtmlPreviewPanel – what a landed move says (UX spec §6)', () => {
-  it.each([
-    ['chrome', 0, 'Showing pricing.html.'],
-    ['chrome', 1, 'Showing pricing.html. Closed the other tab that showed it.'],
-    ['page', 2, 'Closed 2 other tabs that showed it.'],
-    ['page', 0, '']
-  ] as const)('%s-started, %i closed: "%s"', async (origin, closedCount, words) => {
-    const { region } = renderPanel(OVERVIEW.filePath)
-    act(() =>
-      usePreviewTabStore
-        .getState()
-        .setAnnouncement('preview-1', { origin, closedCount, target: PRICING, focusMoved: false })
-    )
-
-    act(() => listeners.pageChanged?.(changed(PRICING.filePath)))
-    await frames()
-    expect(region.textContent).toBe(words)
-    expect(announcement()).toBeNull()
-  })
-
-  it('speaks a Back button move: "Showing overview.html."', async () => {
-    const { element, region } = renderPanel(PRICING.filePath)
-    onPricingFromOverview()
-    acceptMovesTo(OVERVIEW)
-
-    fireEvent.click(within(element).getByTestId('preview-band-back'))
-    await waitFor(() => expect(preview.navigate).toHaveBeenCalledTimes(2))
-    act(() => listeners.pageChanged?.(changed(OVERVIEW.filePath, { canGoForward: true, forwardTarget: PRICING })))
-
-    await waitFor(() => expect(region.textContent).toBe('Showing overview.html.'))
-  })
-
-  it('is silent for a refused move', async () => {
-    const { element, region } = renderPanel(PRICING.filePath)
-    onPricingFromOverview()
-    preview.navigate.mockImplementation(async (request: PreviewNavigateRequest) =>
-      request.phase === 'check'
-        ? { ok: true, target: OVERVIEW, generation: 2 }
-        : { ok: false, errorCode: ErrorCode.PREVIEW_NAV_SKIPPED }
-    )
-
-    fireEvent.click(within(element).getByTestId('preview-band-back'))
-    await waitFor(() => expect(preview.navigate).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(announcement()).toBeNull())
-    await frames()
-    expect(region.textContent).toBe('')
-  })
-
-  it('stays silent when a refused commit is followed by a #section jump', async () => {
-    const { element, region } = renderPanel(PRICING.filePath)
-    onPricingFromOverview()
-    preview.navigate.mockImplementation(async (request: PreviewNavigateRequest) =>
-      request.phase === 'check'
-        ? { ok: true, target: OVERVIEW, generation: 2 }
-        : { ok: false, errorCode: ErrorCode.PREVIEW_NAV_UNAVAILABLE }
-    )
-    fireEvent.click(within(element).getByTestId('preview-band-back'))
-    await waitFor(() => expect(preview.navigate).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(announcement()).toBeNull())
-
-    act(() =>
-      listeners.pageChanged?.(
-        changed(PRICING.filePath, { anchor: 'section', sameDocument: true, canGoBack: true, backTarget: OVERVIEW })
-      )
-    )
-    await frames()
-    expect(region.textContent).toBe('')
-  })
-
-  it('clears an announcement without a word when another target lands', async () => {
-    const { region } = renderPanel(PRICING.filePath)
-    act(() =>
-      usePreviewTabStore
-        .getState()
-        .setAnnouncement('preview-1', { origin: 'chrome', closedCount: 0, target: OVERVIEW, focusMoved: false })
-    )
-
-    act(() =>
-      listeners.pageChanged?.(changed(PRICING.filePath, { anchor: 'section', sameDocument: true }))
-    )
-    await frames()
-    expect(region.textContent).toBe('')
-    expect(announcement()).toBeNull()
   })
 })

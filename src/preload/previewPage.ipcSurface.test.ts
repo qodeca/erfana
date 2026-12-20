@@ -9,7 +9,7 @@
  * `electron` module is a recording stand-in: every property the preload reads
  * on the module and on `ipcRenderer` is written down while the preload loads
  * with comments on, in the main frame, and then works – a hello, a state
- * from main, a comment-mode pick, a keyboard step, a link click and a CSP
+ * from main, a comment-mode pick by keys, a link click and a CSP
  * refusal. The surface it used must be `send` and one `on`, for the one
  * literal state channel, and every send must go to a channel main knows.
  * Anything else – `invoke`, `sendSync`, `once`, a second listener, a new
@@ -103,11 +103,13 @@ beforeAll(async () => {
   const [, onState] = recording.listeners[0] ?? []
   const fromMain = (state: unknown): void => onState?.({ sender: 'main' }, state)
 
-  // Comment mode: a pick by click, and a keyboard step.
+  // Comment mode: a click selects; the keys select and open the Select menu (a keyboard pick).
   fromMain({ mode: true, commentable: true, icons: [] })
   const para = document.getElementById('para') as HTMLElement
   dispatchTrusted(para, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, button: 0, detail: 1 }))
-  dispatchTrusted(document.body, new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, composed: true }))
+  for (const key of ['Tab', 'Enter', 'Enter']) {
+    dispatchTrusted(document.body, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }))
+  }
 
   // Mode off: a link click and a CSP refusal, the link and CSP reporter's work.
   fromMain({ mode: false, commentable: true, icons: [] })

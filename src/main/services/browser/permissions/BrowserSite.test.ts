@@ -20,7 +20,7 @@ import type { PurposeSigner } from '../browserProfileMarker'
 import { BrowserSite, type BrowserSiteDeps, type TabSiteLink } from './BrowserSite'
 import { STRIP_INPUT_GUARD_MS, STRIP_NOTICE_MS } from './tabStrip'
 
-const MEMORY_ONLY: PurposeSigner = { hasKey: () => false, sign: () => undefined, verify: () => 'no-key' }
+const MEMORY_ONLY: PurposeSigner = { ready: async () => undefined, hasKey: () => false, sign: () => undefined, verify: () => 'no-key' }
 const PAGE = 'https://garden.test/news'
 const ORIGIN = 'https://garden.test'
 

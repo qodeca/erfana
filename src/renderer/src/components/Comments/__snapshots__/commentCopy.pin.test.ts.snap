@@ -2,19 +2,6 @@
 
 exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Windows and Linux 1`] = `
 {
-  "ANNOUNCE": {
-    "deleted": "Comment deleted from index.html.",
-    "modeOff": "Select mode off.",
-    "pickerNoChild": "Nothing inside to select.",
-    "pickerShowing (added)": "Showing a section created by a script, near line 12.",
-    "pickerShowing (added, no tag)": "Showing a section created by a script, near line 12.",
-    "pickerShowing (no tag)": "Showing a section, line 12.",
-    "pickerShowing (tag)": "Showing a section, line 12.",
-    "pickerTop": "Top level – no parent to select.",
-    "rebuilt": "Comment repaired.",
-    "reopened": "Comment reopened.",
-    "resolved": "Comment resolved.",
-  },
   "COMMENT_TOAST_COPY": {
     "allResolvedTitle": "All open comments are resolved",
     "noUnsavedMessage": "The other tab has no unsaved changes now. You can add your comment.",
@@ -29,7 +16,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "change": "Change",
     "close": "Close",
     "conflictText": "This comment has two versions mixed together. Fix this in the file, or ask a developer to help.",
-    "copyFailed": "Couldn't copy the comment text.",
     "copyRaw": "Copy comment text",
     "damagedComment": "Damaged comment",
     "damagedText": "This comment is damaged, so Erfana can't read it. You can delete it, or fix it in the file.",
@@ -51,7 +37,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "openThread": "Open conversation",
     "pickAgain": "Select again",
     "placeholder": "What should change here?",
-    "rawCopied": "Comment text copied.",
     "rawLabel": "Comment text as saved",
     "reopen": "Reopen",
     "reply": "Reply",
@@ -100,8 +85,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
   "KIND_COPY": {
     "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
     "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
-    "modeOn (a paragraph)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
-    "modeOn (an element)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",
@@ -134,9 +117,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "page-too-large": "the page is too big",
     "prepare-failed": "Erfana couldn't get the page ready",
     "too-large": "it is too big. The limit is 25 MB",
-  },
-  "commentModeAriaShortcut": {
-    "()": "Control+Alt+M",
   },
   "commentModeShortcutLabel": {
     "()": "Ctrl+Alt+M",
@@ -265,17 +245,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
       "text": "Couldn't save the comment. Your text is still here – try again.",
     },
   },
-  "saveShortcutAria": {
-    "()": "Control+Enter",
-  },
   "saveShortcutLabel": {
     "()": "Ctrl+Enter",
-  },
-  "savedAnnouncement": {
-    "index.html": "Comment saved to index.html.",
-  },
-  "selectModeAriaShortcuts": {
-    "()": "Control+E Control+Alt+M",
   },
   "selectModeShortcutLabel": {
     "()": "Ctrl+E",
@@ -304,35 +275,11 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
   "unsavedSourceText": {
     "index.html": "index.html has unsaved changes in another tab. Save them first, so that you don't lose any work.",
   },
-  "writtenAnnouncement": {
-    "add": "Comment saved to index.html.",
-    "deleteBlock": "Comment deleted from index.html.",
-    "deleteMessage": "Comment deleted from index.html.",
-    "deleteThread": "Comment deleted from index.html.",
-    "editMessage": "Comment saved to index.html.",
-    "rebuildBlock": "Comment repaired.",
-    "reply": "Comment saved to index.html.",
-    "setStatus open": "Comment reopened.",
-    "setStatus resolved": "Comment resolved.",
-  },
 }
 `;
 
 exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macOS 1`] = `
 {
-  "ANNOUNCE": {
-    "deleted": "Comment deleted from index.html.",
-    "modeOff": "Select mode off.",
-    "pickerNoChild": "Nothing inside to select.",
-    "pickerShowing (added)": "Showing a section created by a script, near line 12.",
-    "pickerShowing (added, no tag)": "Showing a section created by a script, near line 12.",
-    "pickerShowing (no tag)": "Showing a section, line 12.",
-    "pickerShowing (tag)": "Showing a section, line 12.",
-    "pickerTop": "Top level – no parent to select.",
-    "rebuilt": "Comment repaired.",
-    "reopened": "Comment reopened.",
-    "resolved": "Comment resolved.",
-  },
   "COMMENT_TOAST_COPY": {
     "allResolvedTitle": "All open comments are resolved",
     "noUnsavedMessage": "The other tab has no unsaved changes now. You can add your comment.",
@@ -347,7 +294,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "change": "Change",
     "close": "Close",
     "conflictText": "This comment has two versions mixed together. Fix this in the file, or ask a developer to help.",
-    "copyFailed": "Couldn't copy the comment text.",
     "copyRaw": "Copy comment text",
     "damagedComment": "Damaged comment",
     "damagedText": "This comment is damaged, so Erfana can't read it. You can delete it, or fix it in the file.",
@@ -369,7 +315,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "openThread": "Open conversation",
     "pickAgain": "Select again",
     "placeholder": "What should change here?",
-    "rawCopied": "Comment text copied.",
     "rawLabel": "Comment text as saved",
     "reopen": "Reopen",
     "reply": "Reply",
@@ -418,8 +363,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
   "KIND_COPY": {
     "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
     "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
-    "modeOn (a paragraph)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
-    "modeOn (an element)": "Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",
@@ -452,9 +395,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "page-too-large": "the page is too big",
     "prepare-failed": "Erfana couldn't get the page ready",
     "too-large": "it is too big. The limit is 25 MB",
-  },
-  "commentModeAriaShortcut": {
-    "()": "Meta+Alt+M",
   },
   "commentModeShortcutLabel": {
     "()": "⌥⌘M",
@@ -583,17 +523,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
       "text": "Couldn't save the comment. Your text is still here – try again.",
     },
   },
-  "saveShortcutAria": {
-    "()": "Meta+Enter",
-  },
   "saveShortcutLabel": {
     "()": "⌘Enter",
-  },
-  "savedAnnouncement": {
-    "index.html": "Comment saved to index.html.",
-  },
-  "selectModeAriaShortcuts": {
-    "()": "Meta+E Meta+Alt+M",
   },
   "selectModeShortcutLabel": {
     "()": "⌘E",
@@ -621,17 +552,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
   },
   "unsavedSourceText": {
     "index.html": "index.html has unsaved changes in another tab. Save them first, so that you don't lose any work.",
-  },
-  "writtenAnnouncement": {
-    "add": "Comment saved to index.html.",
-    "deleteBlock": "Comment deleted from index.html.",
-    "deleteMessage": "Comment deleted from index.html.",
-    "deleteThread": "Comment deleted from index.html.",
-    "editMessage": "Comment saved to index.html.",
-    "rebuildBlock": "Comment repaired.",
-    "reply": "Comment saved to index.html.",
-    "setStatus open": "Comment reopened.",
-    "setStatus resolved": "Comment resolved.",
   },
 }
 `;

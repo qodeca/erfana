@@ -93,22 +93,18 @@ describe('C-13 a step key from the preview', () => {
     expect(stepTargetFrom('d1', [other], 'open', 'previous')?.threadKey).toBe('t8')
   })
 
-  it('024-AC-019 C-13 with no window, the host opens the target and says where the step landed', () => {
+  it('024-AC-019 C-13 with no window, the host opens the target', () => {
     const open = vi.fn()
-    const announce = vi.fn()
-    const host = { panelKey: 'd1', files: () => [file], filter: 'open' as const, open, announce, noun: () => 'paragraph' }
+    const host = { panelKey: 'd1', files: () => [file], filter: 'open' as const, open }
     expect(takePreviewStep(host, 'previous')).toBe(true)
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ threadKey: 't5' }))
-    expect(announce).toHaveBeenCalledWith('Comment 3 of 3, on paragraph, line 15.')
     expect(takePreviewStep({ ...host, filter: 'cantEdit' }, 'next')).toBe(false)
   })
 
-  it('K-26 a step with nothing to go to says so', () => {
-    const announce = vi.fn()
+  it('K-26 a step with nothing to go to opens nothing', () => {
     const open = vi.fn()
-    expect(takePreviewStep({ panelKey: 'empty', files: () => [], filter: 'open', open, announce, noun: () => 'paragraph' }, 'next')).toBe(false)
+    expect(takePreviewStep({ panelKey: 'empty', files: () => [], filter: 'open', open }, 'next')).toBe(false)
     expect(open).not.toHaveBeenCalled()
-    expect(announce).toHaveBeenCalledWith('No comments to go to.')
   })
 
   it('024-AC-019 C-13 the key rule is the same pair on every system: Alt+F9 next, Alt+Shift+F9 previous', () => {

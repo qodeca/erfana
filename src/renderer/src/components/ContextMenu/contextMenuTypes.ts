@@ -30,7 +30,7 @@ export interface ContextMenuItem {
   separator?: boolean
   /** Greyed out and inert, but still reachable by the arrow keys */
   disabled?: boolean
-  /** Shortcut hint, e.g. `⌘C`; exposed as `aria-keyshortcuts` (`Meta+C`) */
+  /** Shortcut hint, e.g. `⌘C`, drawn in the shortcut column */
   shortcut?: string
   /** Optional test ID for automated UI testing */
   testId?: string

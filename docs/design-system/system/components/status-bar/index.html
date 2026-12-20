@@ -1,4 +1,4 @@
-<!-- @card group="Components" name="Status bar" subtitle="One display-only footer strip for a panel – identity, a spacer, values that are never dropped, and one polite announcement" status="proposed" reviewed="never" answers="Add a footer to a panel; Show a live value under a terminal; Show git status under the project tree" -->
+<!-- @card group="Components" name="Status bar" subtitle="One display-only footer strip for a panel – identity, a spacer, and values that are never dropped" status="proposed" reviewed="never" answers="Add a footer to a panel; Show a live value under a terminal; Show git status under the project tree" -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 <!DOCTYPE html>
@@ -58,9 +58,7 @@
   spacer, the trailing values. As the panel narrows the meter goes first, then the badge, then the name ellipsises;
   <strong>the value is never dropped</strong>. It is display-only and never a tab stop – <strong>unless it holds a
   button</strong>: then its buttons form one <code>role="toolbar"</code> cluster with a roving tabindex, one Tab stop while it
-  holds a button and none when it holds none (<a href="#interactive">Interactive items</a>). A bar that announces uses one
-  polite live region for a change of band, and nothing else; a bar whose panel already has a polite region has no live
-  region of its own.
+  holds a button and none when it holds none (<a href="#interactive">Interactive items</a>).
 </p>
 
 <div class="ds-note">
@@ -102,7 +100,7 @@ percentage trail. The fill is <code>--color-context-safe</code>; the percentage 
   </div>
 </div>
 <figcaption><strong>Warning band</strong> – from <span data-claim="claude-status-amber-threshold" title="AMBER_THRESHOLD in thresholds.ts – the context percentage where the Claude status bar turns warning">30</span>% used, fill and percentage in <code>--color-warning</code>. The figure says it; the
-colour repeats it. Entering the band is announced once: “Context usage high: 48% used.”</figcaption>
+colour repeats it.</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -129,8 +127,7 @@ anyone who goes to read it.</figcaption>
   </div>
 </div>
 <figcaption><strong>Git, with changes</strong> – the branch leads; the counts trail, each a git letter and a number in the
-tree's git colours. Each count also carries words for a screen reader (“3 modified”). No live region: counts change
-too often to announce, and the git bar has no bands.</figcaption>
+tree's git colours.</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -156,8 +153,7 @@ read and says nothing more.</figcaption>
   </div>
 </div>
 <figcaption><strong>Git, partial</strong> – too many changes to count. Today that is an icon with a <code>title</code>,
-which neither the keyboard nor a screen reader reaches. Here it is the word “Partial” after a warning icon, with the full
-sentence (“Too many changes to count – showing some of them”) as visually hidden text beside it.</figcaption>
+which the keyboard never reaches. Here it is the word “Partial” after a warning icon.</figcaption>
 </figure>
 
 </div>
@@ -254,8 +250,6 @@ percent that resets the zoom. The rule for every such bar:</p>
   <code>-1</code>; ←/→ move between them and wrap, Home/End jump. With no button showing, nothing in the bar is focusable and Tab skips it.</li>
   <li><strong>Focus never falls to the page body.</strong> A focused button that goes away (its value went back to normal, or it dropped at a narrow
   width) sends focus to a named control of the panel – for example its first toolbar control.</li>
-  <li><strong>No live region on the bar.</strong> A value the user changed is not announced; anything that must be heard goes through the panel's single
-  hidden polite region, never through the bar.</li>
   <li><strong>Buttons keep their names and a 24 × 24 target</strong> (Surfaces card floor), the Buttons card's ghost look at the bar's text size, and the
   Focus card's ring.</li>
   <li><strong>Nothing is cut in a word.</strong> A bar with its own drop order drops whole items (<code>white-space: nowrap</code>, no <code>text-overflow</code>
@@ -270,8 +264,7 @@ Everything the bar shows is on screen as text, or in the meter's value text.</p>
   <tbody>
     <tr><td><kbd>Tab</kbd></td><td>Skips a display-only bar. A bar holding a button: one stop, on the cluster's current button.</td><td>The next control after the panel, or the cluster's button.</td><td>No app test – no bar holds a button today</td></tr>
     <tr><td><kbd>←</kbd> / <kbd>→</kbd>, <kbd>Home</kbd> / <kbd>End</kbd></td><td>Inside the cluster: the previous / next button, wrapping; the first / last.</td><td>That button.</td><td>No app test – no bar holds a button today</td></tr>
-    <tr><td>Screen reader, reading</td><td>The bar is a <code>role="group"</code> named for its panel (“Claude Code status”). The meter is <code>role="meter"</code>, named “Claude Code context usage”, with <code>aria-valuetext</code> “Opus 4.8, 48% used, 96k of 200k tokens”. A git count reads as words (“3 modified”), not as “M3”.</td><td>–</td><td><code>ClaudeStatusBar.test.tsx</code> holds the meter's name and value text; no test for the git words</td></tr>
-    <tr><td>Screen reader, live</td><td>One <code>aria-live="polite"</code> region per bar, present and empty from the start. It speaks only when the band changes: “Context usage high: 48% used.”, “Context almost full: 72% used.”, “Context usage back to normal: 20% used.”</td><td>–</td><td>No app test – no live region ships today</td></tr>
+    <tr><td>Roles and names</td><td>The bar is a <code>role="group"</code> named for its panel (“Claude Code status”). The meter is <code>role="meter"</code>, named “Claude Code context usage”, with <code>aria-valuetext</code> “Opus 4.8, 48% used, 96k of 200k tokens”.</td><td>–</td><td><code>ClaudeStatusBar.test.tsx</code> holds the meter's name and value text</td></tr>
   </tbody>
 </table>
 
@@ -290,12 +283,9 @@ Everything the bar shows is on screen as text, or in the meter's value text.</p>
     &lt;/span&gt;
     &lt;span class="erf-status-bar__value" data-band="warning"&gt;48%&lt;/span&gt;
   &lt;/span&gt;
-  &lt;span class="erf-visually-hidden" aria-live="polite"&gt;&lt;!-- set only on a band change --&gt;&lt;/span&gt;
 &lt;/div&gt;
-&lt;!-- A git count: the letter for the eye, the words for a screen reader.
-     &lt;span class="erf-status-bar__value" data-git="modified"&gt;
-       &lt;span aria-hidden="true"&gt;M3&lt;/span&gt;&lt;span class="erf-visually-hidden"&gt;3 modified&lt;/span&gt;
-     &lt;/span&gt; --&gt;</code></pre>
+&lt;!-- A git count: the letter and the number.
+     &lt;span class="erf-status-bar__value" data-git="modified"&gt;M3&lt;/span&gt; --&gt;</code></pre>
 
 <h2 id="tokens">Tokens</h2>
 <table class="ds-tokens">
@@ -328,7 +318,6 @@ approximations of the shipping CSS.</p>
           <li>The meter becomes a fixed slot; the spacer takes the free width.</li>
           <li>The badge becomes an <code>.erf-counter</code>.</li>
           <li><code>title</code> goes.</li>
-          <li>A live region is added.</li>
         </ul>
       </td>
     </tr>
@@ -360,7 +349,6 @@ approximations of the shipping CSS.</p>
   <code>--border-width</code>.</li>
   <li><strong>Information only in <code>title</code>.</strong> The exact token counts and the git bar's partial-count warning
   live in <code>title</code>, which the keyboard never shows.</li>
-  <li><strong>A band change is silent.</strong> Neither bar has a live region; crossing into the danger band is seen, not heard.</li>
   <li><strong>No collapse order.</strong> Neither bar decides what goes first when its panel narrows; the git bar's branch
   name pushes the counts.</li>
 </ul>

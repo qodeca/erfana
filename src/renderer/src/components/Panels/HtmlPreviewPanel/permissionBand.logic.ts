@@ -29,8 +29,6 @@ export interface PermissionBandState {
   readonly mode: PermissionBandMode
   /** The host whose last approval failed, and why. Survives collapsing the list. */
   readonly failure: { readonly host: string; readonly text: string } | null
-  /** Written into the live region. Empty until there is something to say. */
-  readonly announcement: string
   /**
    * Whether the list was opened from the keyboard. The card: "Opening the list
    * with the keyboard moves focus to the first Allow; opening it with the mouse
@@ -43,7 +41,6 @@ export const INITIAL_BAND_STATE: PermissionBandState = {
   expanded: false,
   mode: { kind: 'idle' },
   failure: null,
-  announcement: '',
   openedByKeyboard: false
 }
 
@@ -102,35 +99,27 @@ export function bandReducer(
         mode: { kind: 'confirming', host: action.host },
         // A new question clears the previous answer's failure banner, but only
         // for the host being asked about again.
-        failure: state.failure?.host === action.host ? null : state.failure,
-        announcement: `Approving ${action.host}. This cannot be undone. Cancel or confirm.`
+        failure: state.failure?.host === action.host ? null : state.failure
       }
 
     case 'cancelConfirm':
-      return { ...state, mode: { kind: 'idle' }, announcement: '' }
+      return { ...state, mode: { kind: 'idle' } }
 
     case 'approveStarted':
-      return { ...state, mode: { kind: 'approving', host: action.host }, announcement: '' }
+      return { ...state, mode: { kind: 'approving', host: action.host } }
 
     case 'approveSucceeded':
       return {
         ...state,
         mode: { kind: 'idle' },
-        failure: null,
-        announcement: `${action.host} is now allowed in this project. The preview is reloading.`
+        failure: null
       }
 
     case 'approveFailed':
       return {
         ...state,
         mode: { kind: 'idle' },
-        failure: { host: action.host, text: approveFailureText(action.errorCode) },
-        // A timeout is not a refusal: the grant was written before main's first
-        // await, so saying "still blocked" would be false.
-        announcement:
-          action.errorCode === ErrorCode.PREVIEW_APPROVE_TIMED_OUT
-            ? `Saved ${action.host}, but the preview did not confirm. Reload it.`
-            : `Could not save ${action.host} to this project. It is still blocked.`
+        failure: { host: action.host, text: approveFailureText(action.errorCode) }
       }
 
     default:

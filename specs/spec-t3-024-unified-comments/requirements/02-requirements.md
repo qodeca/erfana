@@ -234,7 +234,7 @@ An automated test is the default. A **recorded check** is allowed only for items
 
 ### 024-FR-018: comments-v2 P1 changes
 
-**Description:** The remaining P1 changes of comments-v2 – C-13, C-15, C-17, C-18, C-20 and C-21 – should be built, in both previews where the change applies to both, with the same pass rule as 024-FR-017. A change left out is listed in the pull request with its reason and with what the user sees instead. C-23 (screen-reader gate) is out of scope: Erfana is dropping screen-reader support (#440).
+**Description:** The remaining P1 changes of comments-v2 – C-13, C-15, C-17, C-18, C-20 and C-21 – should be built, in both previews where the change applies to both, with the same pass rule as 024-FR-017. A change left out is listed in the pull request with its reason and with what the user sees instead. C-23 (screen-reader gate) is out of scope: Erfana has removed screen-reader support (#440; owner decision 2026-12-20) (changed 2026-12-20: screen-reader support removed, owner decision).
 
 **Priority:** Should
 
@@ -422,7 +422,7 @@ The pins come in two classes. **Invariants** are never updated: writer bytes, go
 
 **Category:** Accessibility
 
-**Description:** Every comment action in both previews works with the keyboard alone: picking a target, narrowing to words, writing, saving, replying, editing, deleting, reopening, resolving, stepping through, Rebuild from data, Select again, the drawer filter and sort, the icons checkbox, opening a thread from an icon or an underline, Save {file} in the paused band, and the HTML outside-mode menu through Shift+F10. Focused items are never fully hidden by comment UI (WCAG 2.4.11), and the stepping keys work on all three systems. Screen-reader checks are out of scope (#440).
+**Description:** Every comment action in both previews works with the keyboard alone: picking a target, narrowing to words, writing, saving, replying, editing, deleting, reopening, resolving, stepping through, Rebuild from data, Select again, the drawer filter and sort, the icons checkbox, opening a thread from an icon or an underline, Save {file} in the paused band, and the HTML outside-mode menu through Shift+F10. Focused items are never fully hidden by comment UI (WCAG 2.4.11), and the stepping keys work on all three systems. Screen-reader checks are out of scope: Erfana has removed screen-reader support (#440) (changed 2026-12-20: screen-reader support removed, owner decision).
 
 **Metric:** 100 % of the listed actions completed with no mouse event.
 

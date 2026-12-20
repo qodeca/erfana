@@ -42,7 +42,6 @@ function pick(overrides: Partial<BrowserPick> = {}, capture: Partial<HeldCapture
     dialogAction: null,
     busy: null,
     lastCapture: null,
-    sent: null,
     togglePick: vi.fn(),
     close: vi.fn(),
     choose: vi.fn(),

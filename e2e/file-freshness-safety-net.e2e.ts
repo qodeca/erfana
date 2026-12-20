@@ -190,7 +190,7 @@ test.describe('#478 one notice per panel (F13)', () => {
     expect(await monaco.getContent()).toContain('typed-b')
   })
 
-  test('a background tab stays silent; its status region speaks once its tab is in front', async ({
+  test('a background tab shows its deleted notice once its tab is in front', async ({
     windowWithTestProject: page,
     appWithTestProject: app,
     testProject
@@ -201,11 +201,11 @@ test.describe('#478 one notice per panel (F13)', () => {
 
     await rm(join(testProject.path, 'a.md'))
     await expect(fresh.deletedTabMark('a.md')).toBeVisible({ timeout: DELETE_BUDGET_MS })
-    // No region speaks while b.md is in front
-    await expect(fresh.statusRegions().first()).toBeAttached()
-    await expect(fresh.statusRegions().filter({ hasText: /\S/ })).toHaveCount(0)
+    // b.md is in front and its file is untouched: no deleted notice shows
+    await expect(fresh.deletedNotice().filter({ visible: true })).toHaveCount(0)
 
     await tabs.tab('a.md').click()
-    await expect(fresh.statusRegions().filter({ hasText: 'a.md was deleted, renamed or moved on disk.' })).toHaveCount(1)
+    await expect(fresh.deletedNotice().filter({ visible: true })).toHaveCount(1)
+    await expect(fresh.deletedNotice().filter({ visible: true })).toContainText('a.md was deleted, renamed or moved on disk.')
   })
 })

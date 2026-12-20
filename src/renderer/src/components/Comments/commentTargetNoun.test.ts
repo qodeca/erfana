@@ -20,10 +20,8 @@ import { headingOf } from './commentWindowHeading'
 import { WINDOW_COPY, windowRefusal } from './commentWindowCopy'
 import { markdownKindNoun, markdownTargetNoun, nounTagOf, placeNoun } from './commentTargetNoun'
 import { hostMenuLabel } from './overlay/hostMenu'
-import { spokenTarget } from './overlay/hostParts'
 import { newRequestExtras } from './overlay/hostWindow'
 import { targetNounOf, type PreviewCommentAdapter } from './overlay/previewAdapter'
-import { takePreviewStep } from './commentStepKeys'
 import type { CommentWindowRequest } from './commentWindowTypes'
 
 const ROW_2: CommentTargetPlace = { kind: 'row', row: 2 }
@@ -105,7 +103,6 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
       attach: () => null
     } as unknown as PreviewCommentAdapter
     expect(targetNounOf(adapter, row)).toBe('row 2')
-    expect(spokenTarget(row, adapter, [], null)).toBe('Row 2, line 6: “Piotr Load test Fri”.')
     expect(MD_SURFACE_COPY.iconName(1, targetNounOf(adapter, row), 6)).toBe('1 comment on row 2, line 6. Open.')
     expect(MD_SURFACE_COPY.modeTab({ noun: targetNounOf(adapter, row), line: 6 })).toBe('Select mode · Row 2, line 6 · Esc to leave')
   })
@@ -125,12 +122,7 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(WINDOW_COPY.commentOnWhole(MARKDOWN_WORDS.noun(parentTag!))).toBe('Comment on the whole row 2')
   })
 
-  it('024-AC-008 C-03 the stepper announcement, the hidden-target line and a refused save', () => {
-    const file = fileView({ displayPath: 'plan.md', threads: [cellThread] })
-    const said: string[] = []
-    const host = { panelKey: 'p', files: () => [file], filter: 'open', open: () => {}, announce: (text: string) => said.push(text), noun: MARKDOWN_WORDS.noun }
-    takePreviewStep(host as never, 'next')
-    expect(said[0]).toBe(WINDOW_COPY.stepAnnounce(1, 1, 'row 2, column 3', 5))
+  it('024-AC-008 C-03 the hidden-target line and a refused save', () => {
     expect(MARKDOWN_WORDS.notVisibleText(cellThread)).toContain('This row 2, column 3 is hidden right now')
     expect(windowRefusal(MARKDOWN_WORDS, ErrorCode.COMMENT_TARGET_MOVED, 'plan.md', { tag: 'pre', place: DIAGRAM }).text).toContain('This diagram changed')
   })

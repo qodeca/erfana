@@ -42,7 +42,7 @@ export interface NoticeModel {
   readonly kind: NoticeKind
   /** `warning`: the tab is behind or blocked; `info`: it still follows, more slowly. */
   readonly severity: 'warning' | 'info'
-  /** The sentence the notice shows and the status region announces. */
+  /** The sentence the notice shows. */
   readonly message: string
   /** Buttons, in order. */
   readonly actions: readonly NoticeAction[]
@@ -82,9 +82,7 @@ export const FRESHNESS_NOTICE_TEST_IDS = {
   limited: 'freshness-notice-limited',
   restore: 'freshness-notice-btn-restore',
   close: 'freshness-notice-btn-close',
-  dismissLimited: 'freshness-notice-btn-dismiss',
-  /** The always-mounted `role="status"` region of a panel. */
-  status: 'freshness-status-region'
+  dismissLimited: 'freshness-notice-btn-dismiss'
 } as const
 
 /** Button labels. */

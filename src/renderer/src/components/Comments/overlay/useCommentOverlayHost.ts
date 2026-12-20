@@ -26,8 +26,8 @@
  *   the mode a right-click opens only the basic menu, Copy and Select all
  *   (#530 A6), and a click on commented words opens that thread (C-17). Turning the mode on with
  *   words selected only turns it on – no floating Comment chip, the menu is the one way (#530 UAT 8);
- *   the mode label follows focus (`useSelectPlace.ts`, D20), and the tab has one polite region (#530);
- * - a slow save – `useCommentSettleNotices.ts` says how a "still saving" write
+ *   the mode label follows focus (`useSelectPlace.ts`, D20);
+ * - a slow save – `useCommentSettleNotices.ts` follows how a "still saving" write
  *   ended (W-10), `useSavingSign.ts` stands until a new icon is drawn (P-F17);
  * - the removed-outside note (OD-06, `commentRemovedOutside.ts`);
  * - the window's page – the target its context box pictures and the scroller
@@ -47,16 +47,14 @@ import { usePanelCommentState, usePreviewCommentStore } from '../../../stores/us
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import { textClipboard } from '../../../services/textClipboard'
 import { getBasename } from '../../../utils/fileUtils'
-import { COPY, writtenAnnouncement } from '../commentCopy'
 import { ErrorCode } from '../../../../../shared/errors'
-import { COMMENT_LIST_COPY, MARKDOWN_COPY, MD_SPOKEN_COPY, SELECTION_COPY } from '../commentCopyWords'
+import { MARKDOWN_COPY } from '../commentCopyWords'
 import { useRemovedOutside } from '../commentRemovedOutside'
 import type { CommentDrawerProps } from '../CommentDrawer'
 import { useNarrowElement } from '../useNarrowPanel'
 import { selectModeTool, type CommentToolbarToolsProps } from '../CommentToolbarTools'
 import type { CommentWindowProps } from '../CommentWindow'
 import type { CommentWindowPage, CommentWindowRequest, NewCommentWords } from '../commentWindowTypes'
-import { useLiveText } from '../commentLive'
 import { renewTrackedDraft } from '../commentPendingWrites'
 import { useSaveCommentIdentity } from '../useIdentityGate'
 import { fileCommentGateway } from '../../../services/comments/fileCommentGateway'
@@ -70,7 +68,7 @@ import { hostMenuItems, hostSelectMenuName, targetlessMenu } from './hostMenu'
 import { BASIC_PREVIEW_MENU_LABEL, domPreviewMenuItems } from '../../ContextMenu/basicPreviewMenu'
 import { drawn, newRequestExtras, threadTarget, useDraftKeepAlive, windowTargetOf } from './hostWindow'
 import type { CommentOverlayHost, CommentOverlayHostOptions, HostMenu } from './hostTypes'
-import { useSelectionComments, useWordsCheck } from './useSelectionComments'
+import { useSelectionComments } from './useSelectionComments'
 import { nounTargetOf } from './previewAdapter'
 import { useHostCommentMode } from './useHostCommentMode'
 import { useHostPointer } from './hostPointerOptions'
@@ -100,9 +98,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const state = usePanelCommentState(panelId)
   const store = usePreviewCommentStore
   const drawerId = `comment-drawer-${useId().replace(/[^\w-]/g, '')}`
-  // #530 "Announcements": one polite region per tab – errors are said there too.
-  const [polite, announce] = useLiveText()
-  const alert = announce
   const [request, setRequest] = useState<CommentWindowRequest | null>(null)
   const [menu, setMenu] = useState<HostMenu | null>(null)
   const [scrollTick, setScrollTick] = useState(0)
@@ -113,7 +108,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const modeButtonRef = useRef<HTMLButtonElement>(null)
   const optionsRef = useLatestRef(options)
   // Set once the pointer hook exists: the mode toggle moves focus with it.
-  const focusFirst = useRef<(lead?: boolean) => boolean>(() => false)
+  const focusFirst = useRef<() => boolean>(() => false)
   const markOwner = `marks-${drawerId}`
 
   const { refreshList, placements, off, unreadable } = useHostList(options, live)
@@ -126,36 +121,21 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const blocked = (off ? MARKDOWN_COPY.off : null) ?? readOnly ?? paused
   const mode = live && blocked === null && state.mode
 
-  const setMode = useHostCommentMode({ panelId, inPreview: enabled && previewView, live, blocked, activePanel, unavailableText: words.modeUnavailable, announce })
+  const setMode = useHostCommentMode({ panelId, inPreview: enabled && previewView, blocked, activePanel })
   const selection = useSelectionComments({ adapter, scroller, area })
-  const reveal = useHostReveal(adapter, placements, announce)
+  const reveal = useHostReveal(adapter, placements)
   const { openedOn } = reveal
 
   const toggleMode = useCallback(
     (byKeyboard: boolean) => {
       const on = !(store.getState().panels.get(panelId)?.mode ?? false)
-      if (on && blocked !== null) {
-        announce(words.modeUnavailable(blocked))
-        return
-      }
-      setMode(on)
+      if (on && blocked !== null) return
       // C-16: words selected in view – the mode only turns on; the menu acts on them (#530: no chip).
-      const selected = on && selection.readInView()?.refused === null
-      // C-10, QG-8 UX-03: a keyboard entry says one sentence, a frame later, as it focuses the first block –
-      // two in the same frame and the region keeps only the second.
-      const saysLater = on && byKeyboard && !selected
-      if (!saysLater) announce(!on ? words.modeOff : selected ? MD_SPOKEN_COPY.modeOnSelected : words.modeOn)
-      if (on && byKeyboard) {
-        requestAnimationFrame(() => {
-          // With words selected, the button's sentence stays the last word.
-          const said = focusFirst.current(!selected)
-          if (selected) announce(MD_SPOKEN_COPY.modeOnSelected)
-          // Nothing to focus: the plain "on" sentence, unless the mode went off again meanwhile.
-          else if (!said && (store.getState().panels.get(panelId)?.mode ?? false)) announce(words.modeOn)
-        })
-      }
+      setMode(on)
+      // A keyboard entry focuses the selection's block, else the first block in view, a frame later (C-10, QG-8 UX-03).
+      if (on && byKeyboard) requestAnimationFrame(() => void focusFirst.current())
     },
-    [panelId, store, blocked, setMode, announce, words, selection]
+    [panelId, store, blocked, setMode]
   )
 
   const openNew = useCallback(
@@ -166,10 +146,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
       if (pick === null) return
       const listed = store.getState().panels.get(panelId)?.list.files[0]
       const draft = await optionsRef.current.source.openDraft(pick)
-      if (!draft.ok) {
-        alert(words.saveFailure(draft.code, fileName, nounTargetOf(adapter, target), draft.reason).text)
-        return
-      }
+      if (!draft.ok) return
       picks.current.set(draft.draftToken, pick)
       pickedTargets.current.set(draft.draftToken, target)
       openedOn(draft.draftToken, target)
@@ -191,7 +168,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
         ...newRequestExtras(target, adapter, draft)
       })
     },
-    [blocked, adapter, store, panelId, optionsRef, alert, words, fileName, filePath, openedOn]
+    [blocked, adapter, store, panelId, optionsRef, fileName, filePath, openedOn]
   )
 
   const { openThreads, openStepped, openRow } = useHostThreads({
@@ -240,16 +217,15 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     [store, panelId, adapter, blocked, words, openNew, selection, openThreads, scroller]
   )
 
-  const panelKeys = useHostPanelKeys({ live, adapter, file, placements, drawerId, reveal: reveal.showThread, openThreads: openStepped, announce, mode, windowOpen: request !== null, menuOpen: menu !== null, leaveMode: () => (setMode(false), announce(words.modeOff)), closeWindow: () => setRequest(null) })
+  const panelKeys = useHostPanelKeys({ live, adapter, file, placements, drawerId, reveal: reveal.showThread, openThreads: openStepped, mode, windowOpen: request !== null, menuOpen: menu !== null, leaveMode: () => setMode(false), closeWindow: () => setRequest(null) })
 
   const pointer = useHostPointer({
-    ...{ live, mode, activePanel, adapter, scroller, placements, file, markOwner, selection, setMode, openThreads },
+    ...{ live, mode, activePanel, adapter, scroller, markOwner, selection, setMode, openThreads },
     scrollerLabel: options.scrollerLabel,
     windowOpen: request !== null || menu !== null,
     onToggleMode: toggleMode,
     onWindowEscape: panelKeys.dismissWindow,
     onMenu: openMenu,
-    onSay: announce,
     modeButton: () => modeButtonRef.current,
     onScroll: () => setScrollTick(n => n + 1)
   })
@@ -259,7 +235,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
 
   const liveDraft = useDraftKeepAlive(request?.kind === 'new' ? request.draftToken : null, () => optionsRef.current.source.openDraft())
   const { saving, expectIcon } = useSavingSign()
-  const expectWords = useWordsCheck(placements, target => announce(SELECTION_COPY.wordsDropped(words.noun(target))))
   const save = useCallback(
     (request: CommentSaveRequest, sel?: AnchorSelection): Promise<FileCommentSaveResult> => {
       const { source: src, panelId: id, filePath: path, scroller: el } = optionsRef.current
@@ -280,35 +255,25 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
         renewTrackedDraft(id, request.draftToken, draftToken)
         const answer = await src.save({ ...add, text: request.text, view: viewOf(el) })
         if (answer.ok && answer.threadKey !== null) expectIcon(answer.threadKey)
-        // Main keeps the words only where its own parse finds them once (024-FR-004): checked on the next list.
-        // When main already said it dropped them, the window says so – the host does not say it twice.
-        if (answer.ok && sel !== undefined && answer.threadKey !== null && answer.wordsDropped !== true) {
-          expectWords(answer.threadKey, target.tag)
-        }
         return relistOnUnconfirmed(answer)
       })
     },
-    [optionsRef, refreshList, expectWords, ownDelete, liveDraft, expectIcon]
+    [optionsRef, refreshList, ownDelete, liveDraft, expectIcon]
   )
 
   const closeWindow = useCallback(() => setRequest(null), [])
-  // W-10: a write answered "still saving" ended: say how, even with its window closed.
+  // W-10: a write answered "still saving" ended: close the window that sent it, and read the list again.
   useCommentSettleNotices({
     panelId,
     request,
-    pageName: fileName,
-    announce,
-    alert,
     closeWindow,
-    failureText: (code, name, reason) => words.saveFailure(code, name, undefined, reason).text,
     onSettled: landed => {
       if (landed) optionsRef.current.source.written?.()
       void refreshList()
     }
   })
   const onWritten = useCallback(
-    (written: CommentSaveRequest, name: string) => {
-      announce(writtenAnnouncement(written, name || fileName))
+    (written: CommentSaveRequest) => {
       if (written.op === 'add') {
         picks.current.delete(written.draftToken)
         pickedTargets.current.delete(written.draftToken)
@@ -316,7 +281,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
       }
       void refreshList()
     },
-    [announce, fileName, refreshList]
+    [refreshList]
   )
 
   const setDrawerOpen = useCallback(
@@ -390,9 +355,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
           removed: removed.removed,
           onDismissRemoved: removed.dismiss,
           onCopyText: text => {
-            void textClipboard
-              .writeText(text)
-              .then(ok => (ok ? announce(COMMENT_LIST_COPY.textCopied) : alert(COMMENT_LIST_COPY.copyTextFailed)))
+            void textClipboard.writeText(text)
           },
           onTurnOnMode: mode || blocked !== null ? undefined : () => toggleMode(false),
           bulk: { run: request => fileCommentGateway.bulk({ panelId, ...request }), onSettled: listener => fileCommentGateway.onBulkSettled(event => {
@@ -423,7 +386,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
             options.onOpenInSource(line)
           },
           onCopyRaw: text => {
-            void textClipboard.writeText(text).then(ok => (ok ? announce(COPY.rawCopied) : alert(COPY.copyFailed)))
+            void textClipboard.writeText(text)
           },
           pausedText: paused,
           page,
@@ -448,8 +411,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
     menu: live ? menu : null,
     closeMenu: () => setMenu(null),
     window: window_,
-    polite,
-    say: announce,
     place,
     outlined,
     selected: mode ? pointer.selected : null,

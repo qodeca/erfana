@@ -106,10 +106,6 @@ export function TxtCommentsPreview({ text, source }: TxtCommentsPreviewProps): R
             activeThreads={host.activeThreads}
           />
         )}
-        {/* #530: the tab's one polite region, always mounted. */}
-        <p className="erf-comment-sr" role="status" aria-live="polite" data-testid={TEST_IDS.COMMENT_ANNOUNCE}>
-          {host.polite}
-        </p>
         {host.drawer !== null && <CommentDrawer {...host.drawer} />}
         {/* #509 D17: a Select-mode click opens the host's menu; this test preview has no prompts, only the comment items. */}
         {host.menu !== null && (

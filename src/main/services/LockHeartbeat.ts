@@ -106,7 +106,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     projectPath: string
   ): Promise<boolean> {
     const updated: LockInfo = { ...lockInfo, lastHeartbeat: deps.clock.nowIso() }
-    const signed: LockInfo = { ...updated, hmac: signLock(updated) }
+    const signed: LockInfo = { ...updated, hmac: await signLock(updated) }
     try {
       await atomicWriteJSON(lockPath, signed)
       return true
@@ -146,7 +146,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
       requester_pid: undefined,
       lastHeartbeat: deps.clock.nowIso()
     }
-    const signedCleared: LockInfo = { ...cleared, hmac: signLock(cleared) }
+    const signedCleared: LockInfo = { ...cleared, hmac: await signLock(cleared) }
     try {
       await atomicWriteJSON(lockPath, signedCleared)
       return true

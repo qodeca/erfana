@@ -47,13 +47,17 @@ fi
 if ! tart get "$VM" >/dev/null 2>&1; then
   echo "Creating the VM '$VM' from $IMAGE (one-time download, about 33 GB)." >&2
   tart clone "$IMAGE" "$VM" || exit 1
-  # 1920x1200: some tests widen the window to 1800 px.
-  tart set "$VM" --cpu 6 --memory 16384 --disk-size 90 --display 1920x1200 || exit 1
+  tart set "$VM" --cpu 6 --memory 16384 --disk-size 90 || exit 1
 fi
 
 # Start the VM headless when it is not running; stop it at the end only if we started it.
 started=0
 if ! tart exec "$VM" true >/dev/null 2>&1; then
+  # 1920x1200 real pixels at 1x: some tests widen the window to 1800 px, and the pointer and
+  # device-scale tests assume devicePixelRatio 1. The "px" unit matters: Tart reads a bare size
+  # on a macOS VM as points, and the guest then came up at 1024x768 at 2x (about 55 failures).
+  # Set on every cold start, so a VM made by an older copy of this script is corrected too.
+  tart set "$VM" --display 1920x1200px || exit 1
   mkdir -p "$ROOT/.local"
   tart run --no-graphics --no-audio "$VM" >"$ROOT/.local/e2e-macos-vm.vm.log" 2>&1 &
   started=1

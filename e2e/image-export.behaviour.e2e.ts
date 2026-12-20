@@ -12,8 +12,7 @@
  *   panel: zooming the viewer changes nothing, and rewriting the source
  *   between two exports changes everything;
  * - **the full-screen overlay is a first-class surface** — all three actions
- *   run from it, and the settled sentence goes to the in-overlay live region
- *   rather than a toast the `aria-modal` overlay would hide;
+ *   run from it, and their toasts show above it;
  * - **a cancelled save dialog is silent** — nothing written, nothing said.
  *
  * Split out of `image-export.e2e.ts` to keep both halves under the 500-line
@@ -144,12 +143,10 @@ test.describe('image export – full-screen overlay', () => {
       const header = readPngHeader(await readExported(out))
       expect({ width: header.width, height: header.height }).toEqual(fixture.expected)
 
-      // While the overlay is `aria-modal`, the settled sentence goes into the
-      // in-overlay live region instead of being left to the toast outside it.
-      await viewer.expectExportAnnouncement(
-        `${IMAGE_EXPORT_COPY.png.toastTitle}: ${IMAGE_EXPORT_TOAST_COPY.saved('overlay.png')}`,
-        EXPORT_BUDGET_MS
-      )
+      // The toast is drawn above the overlay.
+      const toast = toastWithMessage(windowWithTestProject, IMAGE_EXPORT_TOAST_COPY.saved('overlay.png'))
+      await expect(toast).toBeVisible({ timeout: EXPORT_BUDGET_MS })
+      await expect(toast).toContainText(IMAGE_EXPORT_COPY.png.toastTitle)
     })
 
     await test.step('PDF from the overlay', async () => {
@@ -169,10 +166,9 @@ test.describe('image export – full-screen overlay', () => {
 
     await test.step('copy from the overlay', async () => {
       await viewer.clickExport(viewer.fullScreenCopyButton())
-      await viewer.expectExportAnnouncement(
-        `${IMAGE_EXPORT_COPY.clipboard.toastTitle}: ${IMAGE_EXPORT_TOAST_COPY.copied}`,
-        EXPORT_BUDGET_MS
-      )
+      const toast = toastWithMessage(windowWithTestProject, IMAGE_EXPORT_TOAST_COPY.copied)
+      await expect(toast).toBeVisible({ timeout: EXPORT_BUDGET_MS })
+      await expect(toast).toContainText(IMAGE_EXPORT_COPY.clipboard.toastTitle)
     })
   })
 })

@@ -7,8 +7,6 @@ import { PreviewContextMenu } from './PreviewContextMenu'
 import { DialogProvider } from '../Dialog'
 import * as DialogModule from '../Dialog'
 import { useTerminalStore } from '../../stores/useTerminalStore'
-import { TERMINAL_NAME } from '../../services/prompts/sendWords'
-import { sentAnnouncement } from '../../../../shared/selectMode/selectModeCopy'
 import type { DialogContextType } from '../Dialog/types'
 
 // Mock logger
@@ -540,24 +538,13 @@ describe('PreviewContextMenu Component', () => {
       expect(mockExecute).not.toHaveBeenCalled()
     })
 
-    it('D33: a send says "Sent {action} to {terminal}" in the tab\'s polite region', async () => {
-      const onAnnounce = vi.fn()
-      renderWithProvider(<PreviewContextMenu {...defaultProps} onAnnounce={onAnnounce} />)
-
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
-
-      await waitFor(() => expect(onAnnounce).toHaveBeenCalledWith(sentAnnouncement('Explain', TERMINAL_NAME)))
-    })
-
-    it('D33: a failed send announces nothing and shows the toast', async () => {
-      const onAnnounce = vi.fn()
+    it('D33: a failed send shows the toast', async () => {
       mockExecute.mockResolvedValue({ success: false })
-      renderWithProvider(<PreviewContextMenu {...defaultProps} onAnnounce={onAnnounce} />)
+      renderWithProvider(<PreviewContextMenu {...defaultProps} />)
 
       await userEvent.click(screen.getByRole('menuitem', { name: 'Explain' }))
 
       await waitFor(() => expect(mockShowError).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', title: 'Prompt not sent' })))
-      expect(onAnnounce).not.toHaveBeenCalled()
     })
   })
 })

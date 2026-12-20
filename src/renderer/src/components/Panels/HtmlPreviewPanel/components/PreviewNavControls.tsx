@@ -7,8 +7,7 @@
  * They act on THIS TAB – where its history goes, and what a plain link does in
  * it – so they come before Find, which acts on the page. Back leads because
  * every browser, Finder and Explorer put it at the leading edge. There is no
- * Forward button (settled): Back's tooltip names the Forward key instead, and
- * Back's `aria-keyshortcuts` carries the Back key.
+ * Forward button (settled): Back's tooltip names the Forward key instead.
  *
  * - **Back is `aria-disabled`, never `disabled`.** Pressing Back onto the first
  *   page is exactly when it turns disabled, and Chromium drops focus from a
@@ -30,7 +29,7 @@ import type { PreviewPageTarget } from '../../../../../../shared/ipc/preview-typ
 import type { PreviewLinkMode } from '../../../../stores/usePreviewTabStore'
 import { getBasename } from '../../../../utils/fileUtils'
 import { renderIcon } from '../../../../utils/iconRegistry'
-import { tooltipFor } from '../../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../../Tooltip/tooltipProps'
 
 /** The toolbar's glyph size: lucide at 16px, stroke 2, like every band tool. */
 const TOOL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const
@@ -45,7 +44,7 @@ export interface PreviewNavControlsProps {
   readonly linkMode: PreviewLinkMode
   /** A link router exists to move the tab with; without one Back is disabled. */
   readonly ready: boolean
-  /** Picks the shortcut the tooltip and `aria-keyshortcuts` name. */
+  /** Picks the shortcut the tooltip names. */
   readonly platform: NodeJS.Platform
   /** Step this tab back. Not called while Back is disabled. */
   readonly onBack: () => void
@@ -129,8 +128,7 @@ export function PreviewNavControls({
         type="button"
         className="erf-band__tool"
         aria-label="Back"
-        {...tooltipFor(backTooltip(canGoBack, backTarget, platform), 'Back')}
-        aria-keyshortcuts={previewNavKeyFor('back', platform).ariaKeyShortcuts}
+        {...tooltipProps(backTooltip(canGoBack, backTarget, platform))}
         aria-disabled={backDisabled ? 'true' : undefined}
         data-preview-nav="back"
         data-testid="preview-band-back"
@@ -146,7 +144,7 @@ export function PreviewNavControls({
         className="erf-band__tool erf-band__tool--toggle"
         aria-label="Open links in this tab"
         aria-pressed={sameTab}
-        {...tooltipFor(linkModeTooltip(linkMode), 'Open links in this tab')}
+        {...tooltipProps(linkModeTooltip(linkMode))}
         data-testid="preview-band-link-mode"
         onClick={() => onLinkModeChange(sameTab ? 'new-tab' : 'same-tab')}
       >

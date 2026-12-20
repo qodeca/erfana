@@ -5,6 +5,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Design – issue #124: Phase 5 as built – deviations log
 
+> **Screen-reader support removed (2026-12-20, owner decision).** This is a dated record. Its live regions, announcements and spoken text (`usePreviewMoveAnnouncer`, the `preview-move-announcement` region) and `aria-keyshortcuts` were removed from Erfana; read every such passage below as history, not as current behaviour. Roles, names, state attributes, keyboard and focus still hold.
+
 Parent: [design-issue-124.md](design-issue-124.md). Where what each Phase 5 group built differs from the reviewed plan, group by group; the parent's tables (§3, §4), the [files doc](design-issue-124-files.md) and the part documents show the result. Section numbers without a document name are the parent's.
 
 The G1 and G2 blocks moved here from the parent §3 at the G3 reconcile, when the parent reached its line cap. Their text is unchanged, except that the G1 block's "the tables above" now names the parent's §3.

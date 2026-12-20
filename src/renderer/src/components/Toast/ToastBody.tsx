@@ -56,7 +56,7 @@ export function ToastBody({ toast, onAction, onClose, pointerOnly = false }: Toa
       <div className="toast-content">
         <div className="toast-title">
           {toast.title}
-          {/* Repeats merge into one toast (toastStack.ts). The count is not re-announced: the live region already read this message once. */}
+          {/* Repeats merge into one toast (toastStack.ts). */}
           {(toast.count ?? 1) > 1 && (
             <span className="toast-count" data-testid={TEST_IDS.TOAST_COUNT}>
               ×{toast.count}

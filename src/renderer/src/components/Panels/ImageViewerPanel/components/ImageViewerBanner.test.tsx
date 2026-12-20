@@ -43,7 +43,7 @@ describe('ImageViewerBanner', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('carries no live-region role: the panel status region announces (F13)', () => {
+  it('carries no role of its own (F13)', () => {
     render(
       <ImageViewerBanner
         variant="notice"

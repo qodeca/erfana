@@ -33,7 +33,6 @@ exports[`previewPage preload – page-reachable surface (invariant) > PIN-S-003 
       "runtime.quote.suffix",
       "runtime.snapshot",
       "runtime.tag",
-      "say",
       "screen",
       "screen.x",
       "screen.y",
@@ -78,7 +77,6 @@ exports[`previewPage preload – page-reachable surface (invariant) > PIN-S-003 
     "exit",
     "icon",
     "menu",
-    "step",
   ],
   "sends": [
     "preview-page:commentAnchors",

@@ -45,15 +45,6 @@ export interface ImageViewerExportControlsProps {
   onExportPdf: () => void
   /** Copy the image to the clipboard (no dialog). */
   onCopyImage: () => void
-  /**
-   * Called instead of an action when a click is swallowed because an export is
-   * already running.
-   *
-   * It re-states the running export's busy sentence in the panel's polite live
-   * region. It must never raise a toast - a click the UI itself swallowed is
-   * not an error.
-   */
-  onBusyClick: () => void
 }
 
 /** Props for the single-button building block below. */
@@ -68,8 +59,6 @@ interface ExportButtonProps {
   testId: string
   /** Click handler; not invoked while busy. */
   onActivate: () => void
-  /** Called in place of `onActivate` when the click is swallowed as busy. */
-  onBusyClick: () => void
 }
 
 /** Glyph per action. `FileDown` is the same icon the markdown toolbar's Export-to-PDF uses. */
@@ -90,8 +79,7 @@ function ExportButton({
   isRunning,
   isBusy,
   testId,
-  onActivate,
-  onBusyClick
+  onActivate
 }: ExportButtonProps): JSX.Element {
   const copy = IMAGE_EXPORT_COPY[action]
   const Icon = ACTION_ICONS[action]
@@ -99,18 +87,11 @@ function ExportButton({
   // `aria-disabled` does not stop a click the way `disabled` does, so the guard
   // has to be here as well - otherwise the attribute would be a lie for anyone
   // reading it. The hook holds a second, ref-based guard against two clicks
-  // landing in the same tick, before React has re-rendered these flags.
-  //
-  // A swallowed click is not silently dropped: nothing about these buttons
-  // changes while another export runs (no dimming, by design), so the only
-  // other feedback is `cursor: progress` on hover. `onBusyClick` re-states the
-  // RUNNING export's busy sentence in the panel's polite live region. It is
-  // never a toast - the UI allowed this click, so refusing it is not an error.
+  // landing in the same tick, before React has re-rendered these flags. A
+  // swallowed click is never a toast - the UI allowed it, so refusing it is not
+  // an error.
   const handleClick = (): void => {
-    if (isBusy) {
-      onBusyClick()
-      return
-    }
+    if (isBusy) return
     onActivate()
   }
 
@@ -156,7 +137,6 @@ function ExportButton({
  *   onExportPng={exports.onExportPng}
  *   onExportPdf={exports.onExportPdf}
  *   onCopyImage={exports.onCopyImage}
- *   onBusyClick={exports.onBusyClick}
  * />
  * ```
  */
@@ -166,8 +146,7 @@ export function ImageViewerExportControls({
   isCopying,
   onExportPng,
   onExportPdf,
-  onCopyImage,
-  onBusyClick
+  onCopyImage
 }: ImageViewerExportControlsProps): JSX.Element {
   // Derived, never a prop of its own: the three flags ARE the busy state, and a
   // separate one could disagree with them.
@@ -185,7 +164,6 @@ export function ImageViewerExportControls({
         isBusy={isBusy}
         testId={TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PNG}
         onActivate={onExportPng}
-        onBusyClick={onBusyClick}
       />
       <ExportButton
         action="pdf"
@@ -193,7 +171,6 @@ export function ImageViewerExportControls({
         isBusy={isBusy}
         testId={TEST_IDS.IMAGE_VIEWER_BTN_EXPORT_PDF}
         onActivate={onExportPdf}
-        onBusyClick={onBusyClick}
       />
       <ExportButton
         action="clipboard"
@@ -201,7 +178,6 @@ export function ImageViewerExportControls({
         isBusy={isBusy}
         testId={TEST_IDS.IMAGE_VIEWER_BTN_COPY}
         onActivate={onCopyImage}
-        onBusyClick={onBusyClick}
       />
     </div>
   )

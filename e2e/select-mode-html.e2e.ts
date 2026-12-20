@@ -182,7 +182,6 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
     await openSelectMenu(app, 'team-copy', STATIC_TARGET)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await tab.choose('Explain')
-    await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
 
     await expect
       .poll(async () => (await terminal.readScreen()).lines.join('\n'), { timeout: PREVIEW_BUDGET_MS, message: 'the prompt reached the terminal' })
@@ -209,7 +208,6 @@ test.describe('#507 #509 Select mode in the HTML Preview', () => {
     await openSelectMenu(app, 'child-note', IN_CHILD)
     await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await tab.choose('Explain')
-    await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
     await expect
       .poll(async () => (await terminal.readScreen()).lines.join('\n'), { timeout: PREVIEW_BUDGET_MS, message: 'the frame pick reached the terminal' })
       .toMatch(/DOM path: html[^\n]*p#child-note/)

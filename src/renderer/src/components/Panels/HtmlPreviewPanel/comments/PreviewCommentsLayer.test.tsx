@@ -31,7 +31,6 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    polite: '',
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCloseWindow: vi.fn(),
@@ -211,13 +210,6 @@ describe('PreviewCommentsLayer', () => {
       rerender(<PreviewCommentsLayer {...props} request={null} />)
       expect(useOverlayOccluderStore.getState().isOccluded()).toBe(false)
     })
-  })
-
-  it('R-013 #530 carries one polite live region, and no assertive one', () => {
-    setup({ polite: 'Comment saved to index.html.' })
-    expect(screen.getByTestId('comment-announce')).toHaveTextContent('Comment saved to index.html.')
-    expect(screen.getByTestId('comment-announce')).toHaveAttribute('aria-live', 'polite')
-    expect(document.querySelectorAll('[aria-live="assertive"], [role="alert"]')).toHaveLength(0)
   })
 
   it('opens the comment window for a request, keyed by draft', () => {
