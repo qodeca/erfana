@@ -41,8 +41,6 @@ export const PICKS_PER_SECOND = 5
  * second, each kind on its own budget – so a burst of clicks never drops Esc.
  */
 export const CONTROL_PICKS_PER_SECOND = 3
-/** Keyboard-picker `step`s one frame sends per second; the newest one held back follows when there is room. */
-export const STEPS_PER_SECOND = 10
 /** UTF-8 bytes of a JS-built element's snapshot (`PREVIEW_LIMITS.COMMENT_SNAPSHOT_MAX_BYTES`). */
 export const SNAPSHOT_MAX_BYTES = 256 * 1024
 /** Characters of a runtime path (`PREVIEW_LIMITS.COMMENT_RUNTIME_PATH_MAX_CHARS`). */

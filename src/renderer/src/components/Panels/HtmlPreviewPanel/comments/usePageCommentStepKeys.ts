@@ -24,7 +24,6 @@ import type { CommentStep } from '../../../../../../shared/commentStepKey'
 import { previewGateway } from '../../../../services/previewGateway'
 import { usePreviewCommentStore } from '../../../../stores/usePreviewCommentStore'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
-import { HTML_WORDS } from '../../../Comments/commentCopyWords'
 import { drawerFilterOf } from '../../../Comments/commentDrawerFilter'
 import { takePreviewStep, useForgetPanelStepsOnClose, type StepTarget } from '../../../Comments/commentStepKeys'
 
@@ -42,15 +41,14 @@ export interface PageCommentStepKeysOptions {
   readonly readList: () => Promise<void>
   /** Open the thread's window; `chrome` when the press came from the panel's chrome, not the page. */
   readonly open: (target: StepTarget, chrome: boolean) => void
-  readonly announce: (text: string) => void
 }
 
 /** One step, the list read first when the tab has not read it yet. `latest`: the read is awaited. */
 function takeStep(panelId: string, latest: { readonly current: PageCommentStepKeysOptions }, step: CommentStep, chrome: boolean): void {
   const files = () => usePreviewCommentStore.getState().panels.get(panelId)?.list.files ?? []
   const go = (): void => {
-    const { drawerId, open, announce } = latest.current
-    takePreviewStep({ panelKey: drawerId, files, filter: drawerFilterOf(drawerId), open: target => open(target, chrome), announce, noun: HTML_WORDS.noun }, step)
+    const { drawerId, open } = latest.current
+    takePreviewStep({ panelKey: drawerId, files, filter: drawerFilterOf(drawerId), open: target => open(target, chrome) }, step)
   }
   if (usePreviewCommentStore.getState().panels.get(panelId)?.list.status === 'ready') go()
   else void latest.current.readList().then(go)

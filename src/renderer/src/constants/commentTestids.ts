@@ -29,8 +29,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_TOOL_LIST: 'preview-band-comments',
   /** Show comment icons toggle in the preview toolbar */
   COMMENT_TOOL_ICONS: 'preview-band-comment-icons',
-  /** The Select-mode toggle's hidden description: its reason and chords (#507 M13) */
-  COMMENT_TOOL_MODE_DESCRIPTION: 'preview-band-comment-mode-description',
 
   // Element menu and live regions
   /** The element menu (right-click in comment mode) */
@@ -43,8 +41,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_MENU_PROMPT: 'comment-menu-prompt',
   /** The Select-mode label drawn over the still frame while the menu or the prompt dialog is open (#507 D20) */
   COMMENT_STILL_LABEL: 'comment-still-label',
-  /** The tab's polite live region */
-  COMMENT_ANNOUNCE: 'comment-announce',
 
   // Comment window
   /** The comment window (data-view: identity / new / threads) */
@@ -53,8 +49,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_WINDOW_TITLE: 'comment-window-title',
   /** Close (x) in the window head */
   COMMENT_WINDOW_CLOSE: 'comment-window-close',
-  /** The window's own assertive live region */
-  COMMENT_WINDOW_ALERT: 'comment-window-alert',
   /** Couldn't read comments – the list failed */
   COMMENT_WINDOW_READ_ERROR: 'comment-window-read-error',
   /** Try again after a failed list read */
@@ -205,8 +199,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_SETTINGS_EMAIL: 'settings-comment-email',
   /** Visibility notice */
   COMMENT_SETTINGS_NOTICE: 'settings-comment-notice',
-  /** Assertive region for blur-save errors */
-  COMMENT_SETTINGS_ALERT: 'settings-comment-alert',
   /** Feature flag: Comments in Markdown preview (spec 024, 024-FR-022) */
   COMMENT_SETTINGS_MD_TOGGLE: 'settings-toggle-md-comments',
 
@@ -300,8 +292,6 @@ export const COMMENT_TEST_IDS = {
   COMMENT_RETARGET: 'comment-retarget',
   /** 024-FR-004: saved on the whole target – the words were not kept */
   COMMENT_WORDS_DROPPED: 'comment-words-dropped',
-  /** The window's polite live region (a step's announcement) */
-  COMMENT_WINDOW_POLITE: 'comment-window-polite',
   /** OD-05: Rebuild from data… */
   COMMENT_REBUILD: 'comment-rebuild',
   /** OD-05: the rebuild confirmation */

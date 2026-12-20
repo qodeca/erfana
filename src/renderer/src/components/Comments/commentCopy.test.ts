@@ -11,7 +11,6 @@ vi.mock('../../utils/platform', () => ({
 }))
 
 import {
-  ANNOUNCE,
   COPY,
   DRAWER_COPY,
   FILE_LIMIT_TEXT,
@@ -25,8 +24,7 @@ import {
   saveFailureCopy,
   saveShortcutLabel,
   unavailableTooltip,
-  unreadFilesText,
-  writtenAnnouncement
+  unreadFilesText
 } from './commentCopy'
 import { HTML_WORDS } from './commentCopyWords'
 
@@ -35,18 +33,13 @@ describe('commentCopy', () => {
     platform.mac = false
   })
 
-  it('C-13 a reply that also resolves is announced as resolved; a plain reply as saved', () => {
-    const reply = { panelId: 'p', op: 'reply', fileKey: 'f', threadKey: 't', rawHash: 'h', text: 'x' } as const
-    expect(writtenAnnouncement({ ...reply, resolve: true }, 'a.html')).toBe(ANNOUNCE.resolved)
-    expect(writtenAnnouncement(reply, 'a.html')).not.toBe(ANNOUNCE.resolved)
-  })
-
   it('names the shortcuts per platform', () => {
     expect(commentModeShortcutLabel()).toBe('Ctrl+Alt+M')
     expect(saveShortcutLabel()).toBe('Ctrl+Enter')
     platform.mac = true
     expect(commentModeShortcutLabel()).toBe('⌥⌘M')
     expect(saveShortcutLabel()).toBe('⌘Enter')
+    platform.mac = false
   })
 
   describe('R-021 M-10 unavailable sentence with each reason – "for this file" (menu matrix § 3)', () => {
@@ -155,7 +148,6 @@ describe('commentCopy', () => {
     expect(deleteThreadText(1)).toBe('Delete this conversation and its 1 reply?')
     expect(deleteThreadText(4)).toBe('Delete this conversation and its 4 replies?')
     expect(deleteBlockText('a.html')).toContain('from a.html')
-    expect(ANNOUNCE.deleted('a.html')).toBe('Comment deleted from a.html.')
   })
 
   it('names the list button with open and attention counts', () => {
@@ -172,10 +164,8 @@ describe('commentCopy', () => {
     expect(modeTooltip(true)).toBe(modeTooltip(false))
   })
 
-  it('024-AC-007 A-05 A-06 A-10: the drawer action, the picker ends and the not-found tag read the Markdown words', () => {
+  it('024-AC-007 A-05 A-10: the drawer action and the not-found tag read the Markdown words', () => {
     expect(COPY.showInPreview).toBe('Show in preview')
-    expect(ANNOUNCE.pickerTop).toBe('Top level – no parent to select.')
-    expect(ANNOUNCE.pickerNoChild).toBe('Nothing inside to select.')
     expect(DRAWER_COPY.notFound).toBe('Not found')
   })
 })

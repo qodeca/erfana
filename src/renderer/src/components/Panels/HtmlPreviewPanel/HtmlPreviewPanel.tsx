@@ -21,8 +21,8 @@
  *   release pushes the settled rect (via `useSplitterDragFreeze`);
  * - a memoised {@link PreviewPageSearchProvider} rendered against the shared
  *   {@link SearchBar} for find-in-page;
- * - Back, the link-mode toggle and the Back/Forward keys, and the polite region
- *   a same-tab move is announced in (via {@link usePreviewNavigation}).
+ * - Back, the link-mode toggle and the Back/Forward keys (via
+ *   {@link usePreviewNavigation}).
  *
  * This file is deliberately glue only: state lives in `hooks/`, chrome lives in
  * `components/`, and every decision lives in `htmlPreview.logic.ts` — mirroring
@@ -360,14 +360,6 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     // Back/Forward keys with focus anywhere in THIS panel's chrome – a React
     // handler on the root, so another panel's keys never reach it (§3.7).
     <div className="html-preview-panel" ref={panelRootRef} onKeyDown={onRootKeyDown} onKeyDownCapture={comments.onRootKeyDownCapture}>
-      {/* Move announcements (part 3 §3.8, RU3-1). On the ROOT, mounted in every
-          view: a move started from the failed banner mounts the band in the
-          same render it lands, and a live region created with its text is not
-          announced. The band's own visually-hidden class, same idiom. */}
-      <div className="erf-band__announce" role="status" aria-live="polite" data-testid="preview-move-announcement">
-        {navigation.announcement}
-      </div>
-
       {view === 'limit-reached' && <PreviewBanner {...limitReachedBanner} />}
 
       {view === 'failed' && <PreviewBanner {...failedBanner} />}

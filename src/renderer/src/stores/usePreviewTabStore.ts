@@ -15,9 +15,9 @@
  *   `by-mode`, and `commit` re-checks eligibility whatever the mode, RA7). Memory
  *   only – after a restart every tab is in new-tab mode.
  * - main's Back and Forward state, as the last `preview:pageChanged` carried it.
- * - the move in flight's announcement and the last committed move, written by
- *   the move coordinator (`previewTabMove.ts`, part 3 §3.6, §3.8) and read by
- *   the panel's polite region and its failed banner.
+ * - the last committed move, written by the move coordinator
+ *   (`previewTabMove.ts`, part 3 §3.6, §3.8) and read by the panel's failed
+ *   banner.
  *
  * LIFETIME. An entry is created when the panel mounts ({@link PreviewTabStoreState.seed})
  * or by the first history report, and removed ONLY when dockview removes the
@@ -57,31 +57,6 @@ export type PreviewMoveOrigin = 'chrome' | 'page'
 export type PreviewMoveAction = 'open' | 'back' | 'forward'
 
 /**
- * What to say once a move lands (part 3 §3.8). Written by the coordinator just
- * before the commit and cleared, without a word, when the commit is refused.
- * The panel speaks it only on a `pageChanged` for this tab whose page and
- * anchor equal {@link PreviewMoveAnnouncement.target} and whose `failed` is
- * false, then clears it.
- */
-export interface PreviewMoveAnnouncement {
-  /**
-   * `chrome` – the Back button or a key with focus in the toolbar: "Showing
-   * pricing.html." `page` – a link or a key inside the page, whose own title
-   * announcement covers the change: nothing, unless tabs closed.
-   */
-  readonly origin: PreviewMoveOrigin
-  /** Other tabs the move closes: "Closed the other tab…" / "Closed 2 other tabs…". */
-  readonly closedCount: number
-  /** The page main checked; only a `pageChanged` naming it speaks this text. */
-  readonly target: PreviewPageTarget
-  /**
-   * The move put focus on the tab's Back button (the prompt was answered), so
-   * the text waits one animation frame after that focus change (part 3 §3.8).
-   */
-  readonly focusMoved: boolean
-}
-
-/**
  * The last move main accepted for this tab (part 3 §3.8). The failed banner
  * reads it: when it caused the failure, the banner names `to` ("pricing.html
  * could not be shown…") and offers to go back to `from`.
@@ -113,8 +88,6 @@ export interface PreviewTabState {
    * `PREVIEW_NAV_SKIPPED`, and Back is disabled until a report says otherwise.
    */
   readonly generation: number
-  /** The move in flight's announcement, or `null` (see {@link PreviewMoveAnnouncement}). */
-  readonly announcement: PreviewMoveAnnouncement | null
   /** The last move main accepted, or `null` (see {@link PreviewLastMove}). */
   readonly lastMove: PreviewLastMove | null
 }
@@ -130,7 +103,6 @@ export const NO_PREVIEW_TAB: PreviewTabState = Object.freeze({
   backTarget: null,
   forwardTarget: null,
   generation: 0,
-  announcement: null,
   lastMove: null
 })
 
@@ -187,13 +159,6 @@ export interface PreviewTabStoreState {
    */
   setHistory: (panelId: string, history: PreviewHistoryState) => void
   /**
-   * Set or clear the tab's pending move announcement.
-   *
-   * @param panelId - Tab to update; clearing a tab with no entry is a no-op
-   * @param announcement - What to say when the move lands, or `null`
-   */
-  setAnnouncement: (panelId: string, announcement: PreviewMoveAnnouncement | null) => void
-  /**
    * Record, or forget, the last move main accepted for the tab.
    *
    * @param panelId - Tab to update; clearing a tab with no entry is a no-op
@@ -235,11 +200,11 @@ function withTab(
  *
  * @param tabs - The current map
  * @param panelId - Tab to write
- * @param field - `announcement` or `lastMove`
+ * @param field - `lastMove`
  * @param value - Its new value
  * @returns The state patch, or `{}` when nothing changes
  */
-function writeField<K extends 'announcement' | 'lastMove'>(
+function writeField<K extends 'lastMove'>(
   tabs: ReadonlyMap<string, PreviewTabState>,
   panelId: string,
   field: K,
@@ -290,9 +255,6 @@ export const usePreviewTabStore = create<PreviewTabStoreState>((set, get) => ({
         })
       }
     }),
-
-  setAnnouncement: (panelId, announcement) =>
-    set((state) => writeField(state.tabs, panelId, 'announcement', announcement)),
 
   setLastMove: (panelId, lastMove) =>
     set((state) => writeField(state.tabs, panelId, 'lastMove', lastMove)),

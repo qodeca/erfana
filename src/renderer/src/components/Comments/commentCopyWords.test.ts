@@ -7,7 +7,6 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
-import { ANNOUNCE_OFF, ANNOUNCE_ON } from '../../../../shared/selectMode/selectModeCopy'
 import { bannedMarkdownWords } from './__test-utils__/commentWordBans'
 import { COPY, DRAWER_COPY, saveFailureCopy } from './commentCopy'
 import {
@@ -17,7 +16,6 @@ import {
   MARKDOWN_COPY,
   MARKDOWN_FILE_LIMIT_TEXT,
   MARKDOWN_WORDS,
-  MD_SPOKEN_COPY,
   MD_SURFACE_COPY,
   REASON_COPY,
   SELECTION_COPY,
@@ -33,12 +31,7 @@ const COMMENT_CODES = Object.values(ErrorCode).filter(code => code.startsWith('C
 const REASONS = ['read-only', 'encoding', 'conflict-markers', 'too-large', 'too-many-blocks', 'unterminated-block', 'link', 'missing', 'generated-region', 'frontmatter', 'changed-during-save', 'comments-off']
 const FILE = 'notes.md'
 
-/**
- * #507: Select mode's on-sentence is one sentence in all three tabs (plan S1,
- * D20), so it keeps its "element" in the Markdown Preview too – the one
- * Markdown string outside the ban, by its exact text.
- */
-const bannedWords = (text: string): string[] => (text === ANNOUNCE_ON ? [] : bannedMarkdownWords(text))
+const bannedWords = (text: string): string[] => bannedMarkdownWords(text)
 
 /** Every Markdown sentence the preview can show, with a name to fail by. */
 function markdownStrings(): Array<[string, string]> {
@@ -60,7 +53,6 @@ function markdownStrings(): Array<[string, string]> {
     add(`context ${tag}`, MARKDOWN_WORDS.context(target, FILE))
     add(`menuLabel ${tag}`, MARKDOWN_WORDS.menuLabel(tag))
     add(`modeTab ${tag}`, MD_SURFACE_COPY.modeTab({ noun: markdownKindNoun(tag), line: 14 }) ?? '')
-    add(`showing ${tag}`, MD_SURFACE_COPY.showing(markdownKindNoun(tag), 14))
     add(`iconName ${tag}`, MD_SURFACE_COPY.iconName(3, markdownKindNoun(tag), 14))
     add(`changedIconName ${tag}`, CHANGE_MARK_COPY.iconName(3, markdownKindNoun(tag), 14, 1))
     add(`notVisibleText ${tag}`, MARKDOWN_WORDS.notVisibleText(tag))
@@ -238,8 +230,6 @@ describe('commentCopyWords', () => {
     // #507: both previews are Select mode (Markdown since S8b, HTML since S8c): only the {kind} word differs.
     expect(swap(HTML_WORDS.drawerNone)).toBe(MARKDOWN_WORDS.drawerNone)
     for (const words of [HTML_WORDS, MARKDOWN_WORDS]) {
-      expect(words.modeOn).toBe(ANNOUNCE_ON)
-      expect(words.modeOff).toBe(ANNOUNCE_OFF)
       expect(words.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
       expect(words.modeTooltip(false)).toBe(words.modeTooltip(true))
       expect(words.turnOnMode).toBe('Turn on Select mode')
@@ -274,18 +264,7 @@ describe('commentCopyWords', () => {
     expect(MARKDOWN_WORDS.drawerNone).toBe(
       'No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.'
     )
-    // #507 S8c: the mode's sentences are Select mode's, the same in all three tabs.
-    expect(HTML_WORDS.modeOn).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
-    expect(HTML_WORDS.modeOff).toBe('Select mode off.')
     expect(HTML_WORDS.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
-    expect(MD_SPOKEN_COPY.hint).toBe(' Enter or Shift+F10 for actions.')
-    // QG-8 UX-03: one sentence – the shared "on" words, then where focus landed.
-    expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(`${HTML_WORDS.modeOn} Paragraph, line 3.`)
-    expect(MD_SPOKEN_COPY.modeOnAt('Paragraph, line 3.')).toBe(
-      'Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave. Paragraph, line 3.'
-    )
-    expect(MARKDOWN_COPY.pickerTop).toBe('Top level – no parent to select.')
-    expect(MARKDOWN_COPY.pickerNoChild).toBe('Nothing inside to select.')
   })
 
   it('024-AC-007 S-02 D-13 the hidden-target banner is one {kind} template; only the cause differs by preview', () => {

@@ -343,12 +343,6 @@ describe('CommentWindow – new comment', () => {
           selector: '.erf-comment-banner__text'
         })
       ).toBeVisible()
-      // H1: and spoken from inside the modal subtree.
-      await waitFor(() =>
-        expect(screen.getByTestId('comment-window-alert')).toHaveTextContent(
-          "Couldn't save the comment."
-        )
-      )
     })
 
     it('B: a save still being written is news, not an error – and offers no second Save', async () => {
@@ -417,9 +411,6 @@ describe('CommentWindow – new comment', () => {
         expect(field().value).toBe('Keep me')
         expect(field()).not.toHaveAttribute('readonly')
         expect(saveButton()).not.toHaveAttribute('aria-disabled')
-        await waitFor(() =>
-          expect(screen.getByTestId('comment-window-alert')).toHaveTextContent("Couldn't save the comment.")
-        )
       })
 
       it('a window reopened on the same element while the write is pending offers no second Save; a landed write empties it', async () => {
@@ -438,7 +429,7 @@ describe('CommentWindow – new comment', () => {
       })
     })
 
-    it('H1 speaks the unsaved-source refusal too', async () => {
+    it('H1 shows the unsaved-source refusal too', async () => {
       const user = userEvent.setup()
       setup({
         onSave: vi.fn(async () => ({ ok: false as const, code: ErrorCode.COMMENT_UNSAVED_SOURCE }))
@@ -446,7 +437,7 @@ describe('CommentWindow – new comment', () => {
       await user.type(field(), 'x')
       await user.click(saveButton())
       await waitFor(() =>
-        expect(screen.getByTestId('comment-window-alert')).toHaveTextContent(
+        expect(screen.getByTestId('comment-unsaved-banner')).toHaveTextContent(
           'index.html has unsaved changes in another tab.'
         )
       )

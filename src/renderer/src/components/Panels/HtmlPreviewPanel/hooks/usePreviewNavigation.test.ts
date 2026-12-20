@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DockviewApi } from 'dockview'
 
 import { failedBannerNavigation, usePreviewNavigation, type UsePreviewNavigationOptions } from './usePreviewNavigation'
-import type { PreviewFrameScheduler } from './usePreviewMoveAnnouncer'
+import type { PreviewFrameScheduler } from './previewFrameScheduler'
 import type { PreviewPageChangedPayload } from '../../../../../../shared/ipc/preview-navigation-schema'
 import type { PreviewLinkRouter } from '../../../../services/preview/PreviewLinkRouter'
 import type { PreviewMoveOutcome } from '../../../../services/preview/previewTabMove'
@@ -304,7 +304,7 @@ describe('usePreviewNavigation', () => {
     element.remove()
   })
 
-  it('moves no focus, and holds no announcement, when a banner Back key has nowhere to go', async () => {
+  it('moves no focus when a banner Back key has nowhere to go', async () => {
     const { result, rerender } = renderNavigation({ view: 'failed' })
 
     const keyDown = key()
@@ -312,15 +312,6 @@ describe('usePreviewNavigation', () => {
     expect(keyDown.preventDefault).toHaveBeenCalled()
     expect(move).not.toHaveBeenCalled()
 
-    // The announcer is settled: a landed move's words still go out a frame later.
-    act(() =>
-      usePreviewTabStore.getState().setAnnouncement('preview-1', {
-        origin: 'chrome',
-        closedCount: 0,
-        target: PRICING,
-        focusMoved: false
-      })
-    )
     act(() =>
       result.current.onPageChanged({
         panelId: 'preview-1',
@@ -336,7 +327,6 @@ describe('usePreviewNavigation', () => {
     )
     rerender({ view: 'normal' })
     nextFrame()
-    expect(result.current.announcement).toBe('Showing pricing.html.')
     expect(getPanel).not.toHaveBeenCalled()
   })
 

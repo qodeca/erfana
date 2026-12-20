@@ -24,7 +24,6 @@ import { z } from 'zod'
 import { ErrorCode } from '../errors'
 import { PREVIEW_LIMITS } from '../preview-limits'
 import { TAG_MAX_CHARS } from '../comments/format'
-import { SPOKEN_EXCERPT_MAX_CODE_POINTS, isSpokenExcerpt } from '../comments/spokenExcerpt'
 import {
   COMMENT_PATH_MAX_CHARS,
   CommentDraftWordsSchema,
@@ -36,12 +35,10 @@ import {
 import type { CommentBulkRequest, CommentBulkResult, CommentBulkSettled, CommentSaveResult } from './comment-common-schema'
 import {
   CommentKeySchema as KeySchema,
-  CommentPickerSaySchema as PickerSaySchema,
   CommentPickSelSchema,
   CommentPointSchema,
   CommentPromptFactsSchema,
-  CommentRuntimeTagSchema as RuntimeTagSchema,
-  CommentTagNameSchema as TagNameSchema
+  CommentRuntimeTagSchema as RuntimeTagSchema
 } from './preview-comment-page-schema'
 import { PanelIdSchema } from './preview-schema'
 import { CommentElementLabelSchema, CommentLabelShorteningsSchema } from './preview-comment-label-schema'
@@ -360,54 +357,14 @@ export const CommentAnchorStatusSchema = z
   .strict()
 export type CommentAnchorStatus = z.infer<typeof CommentAnchorStatusSchema>
 
-/** The spoken kind of a picked element (comments-v2 C-10), from main's own table – never page text. */
-export const CommentPickerRoleSchema = z.enum([
-  'paragraph', 'list item', 'list', 'table', 'table row', 'table cell', 'image', 'button', 'link', 'section', 'article',
-  'navigation', 'header', 'footer', 'aside', 'main', 'block quote', 'code block', 'figure', 'form', 'element',
-  'heading level 1', 'heading level 2', 'heading level 3', 'heading level 4', 'heading level 5', 'heading level 6'
-])
-export type CommentPickerRole = z.infer<typeof CommentPickerRoleSchema>
-
-/**
- * Where the keyboard picker stopped, as MAIN's token table has it – the tag main parsed and the line of its start
- * tag; `added`: the element reached lies below it (a script built it). Never page text (security review S-L-A); a
- * parsed tag no tag name can spell is left out. C-10 adds its spoken kind and its open comments, both main's, and
- * its opening words – from MAIN's own parse of the file served, never from the page (`commentWordsCore.ts`).
- */
-export const CommentPickerElementSchema = z
-  .object({
-    tag: TagNameSchema.optional(),
-    line: z.number().int().min(1),
-    added: z.literal(true).optional(),
-    /** C-10: the kind main names the element by (absent for a script-built one). */
-    role: CommentPickerRoleSchema.optional(),
-    /** C-10: open comments on the element. */
-    comments: z.number().int().min(1).max(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE).optional(),
-    /** C-10: the element's first words as main parsed them – whitespace collapsed, at most 60 code points and "…". */
-    excerpt: z
-      .string()
-      .max(2 * SPOKEN_EXCERPT_MAX_CODE_POINTS + 1)
-      .refine(isSpokenExcerpt, 'C-10 an excerpt is words: at most 60 code points, and "…" when cut')
-      .optional()
-  })
-  .strict()
-export type CommentPickerElement = z.infer<typeof CommentPickerElementSchema>
-
-/**
- * `preview:commentModeChanged` – Esc in the page (its exit pick) or the shortcut changed the mode; `picker`: it did not –
- * the keyboard picker moved to `say` (`element`: main's own facts), for the window's live region to word (§10.2, §10.8).
- */
+/** `preview:commentModeChanged` – Esc in the page (its exit pick) or the shortcut changed the mode. */
 export const CommentModeChangedSchema = z
   .object({
     panelId: PanelIdSchema,
     on: z.boolean(),
-    reason: z.enum(['escape', 'shortcut', 'picker']),
-    say: PickerSaySchema.optional(),
-    element: CommentPickerElementSchema.optional()
+    reason: z.enum(['escape', 'shortcut'])
   })
   .strict()
-  .refine(event => (event.reason === 'picker') === (event.say !== undefined), { message: 'only a picker event says' })
-  .refine(event => (event.say === 'showing') === (event.element !== undefined), { message: 'a showing step names its element' })
 export type CommentModeChanged = z.infer<typeof CommentModeChangedSchema>
 
 /** Every `preview:commentSave` operation. */

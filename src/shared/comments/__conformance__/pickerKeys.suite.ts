@@ -61,16 +61,16 @@ const MOVES: ReadonlyArray<readonly [OverlayTargetId, string, PickerKeyPress, Ov
   ['second', 'Left', LEFT, 'first']
 ]
 
-/** From, key, and what is said: the picker stays where it is. Tab never climbs out of its level (A-15). */
-const ENDS: ReadonlyArray<readonly [OverlayTargetId, string, PickerKeyPress, (kind: string) => string]> = [
-  ['long', 'Tab', TAB, kind => `Last ${kind} at this level – Up for the parent.`],
-  ['inner', 'Tab', TAB, kind => `Last ${kind} at this level – Up for the parent.`],
-  ['first', 'Shift+Tab', SHIFT_TAB, kind => `First ${kind} at this level.`],
-  ['inner', 'Shift+Tab', SHIFT_TAB, kind => `First ${kind} at this level.`],
-  ['inner', 'Alt+Down', ALT_DOWN, () => 'Nothing inside to select.'],
-  ['inner', 'Down', DOWN, () => 'Nothing inside to select.'],
-  ['long', 'Right', RIGHT, kind => `Last ${kind} at this level – Up for the parent.`],
-  ['first', 'Left', LEFT, kind => `First ${kind} at this level.`]
+/** From and key at an end: the picker stays where it is. Tab never climbs out of its level (A-15). */
+const ENDS: ReadonlyArray<readonly [OverlayTargetId, string, PickerKeyPress]> = [
+  ['long', 'Tab', TAB],
+  ['inner', 'Tab', TAB],
+  ['first', 'Shift+Tab', SHIFT_TAB],
+  ['inner', 'Shift+Tab', SHIFT_TAB],
+  ['inner', 'Alt+Down', ALT_DOWN],
+  ['inner', 'Down', DOWN],
+  ['long', 'Right', RIGHT],
+  ['first', 'Left', LEFT]
 ]
 
 /** Keys the picker leaves alone: they stay the page's, in both previews. */
@@ -141,20 +141,22 @@ export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver 
       expectSelected(to)
     })
 
-    it.each(ENDS)(`${title}KEY-02 from %s, %s stays and says so`, async (from, _key, press, sentence) => {
+    it.each(ENDS)(`${title}KEY-02 from %s, %s stays`, async (from, _key, press) => {
       await walkTo(from)
       d.pressKey(press)
       expect(d.outlinedTarget()).toBe(from)
-      expect(d.saidAtEnd()).toBe(sentence(d.kinds[from]))
       expectSelected(from)
     })
 
-    it(`${title}KEY-03 Alt+Up at the top says so`, async () => {
+    it(`${title}KEY-03 Alt+Up at the top stays`, async () => {
       await walkTo('container')
       // The HTML page has one level more, <body>; the Markdown Preview's top is the quote.
       d.pressKey(ALT_UP)
-      if (d.saidAtEnd() === null) d.pressKey(ALT_UP)
-      expect(d.saidAtEnd()).toBe('Top level – no parent to select.')
+      const top = d.outlinedTarget()
+      d.pressKey(ALT_UP)
+      d.pressKey(ALT_UP)
+      expect(d.outlinedTarget()).toBe(top)
+      expect(d.pageSaw()).toEqual([])
     })
 
     // Owner decision 2026-12-17: Down is always the first child – it no longer goes back the way Up came.
@@ -386,11 +388,10 @@ export function runPanelKeySuite(name: string, makeDriver: () => PanelKeyDriver 
       await vi.waitFor(() => expect(d.windowOpen()).toBe(true))
     })
 
-    it.each(CHROME)(`${title}KEY-21 K-26: Alt+F9 on %s with no comment says so`, async place => {
+    it.each(CHROME)(`${title}KEY-21 K-26: Alt+F9 on %s with no comment opens nothing`, async place => {
       await d.focusOn(place)
       await d.pressStep(place)
       expect(d.windowOpen()).toBe(false)
-      await vi.waitFor(() => expect(d.said()).toBe('No comments to go to.'))
     })
 
     it(`${title}KEY-22 I-17: the shortcut from the toolbar takes the keyboard into the preview`, async () => {

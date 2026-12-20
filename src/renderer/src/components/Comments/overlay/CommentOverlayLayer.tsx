@@ -4,8 +4,7 @@
  * What the renderer's comment overlay host draws over a preview (spec 024
  * architecture note 001 § 2; differences table D-05 – D-07; comments-v2
  * A-03, C-11, C-17): the Select-mode label, the outline on the target and
- * the comment icons. The tab's one polite region is the host panel's
- * (`MarkdownCommentsOverlay`, #530 "Announcements"), always mounted there.
+ * the comment icons.
  *
  * Select mode looks the same in all three tabs (#530 "The HTML preview", "The
  * Markdown preview"): a solid 2 px violet-active frame inside the content edge,

@@ -2,20 +2,18 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Small pure parts of the renderer's comment overlay host
- * (`useCommentOverlayHost.ts`): a pick's draft key, the toolbar counts, a
- * target's open threads and spoken name, and where a window opened on a
- * target is anchored.
+ * (`useCommentOverlayHost.ts`): a pick's draft key, the toolbar counts, and
+ * where a window opened on a target is anchored.
  *
  * @module components/Comments/overlay/hostParts
  */
 import { hashText } from '../../../../../shared/comments/blocks'
-import type { PickedTargetRequest, ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
+import type { PickedTargetRequest } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { CommentUnavailableReason } from '../../../../../shared/ipc/preview-comment-schema'
 import type { CommentCounts } from '../../../stores/usePreviewCommentStore'
-import { MD_SPOKEN_COPY, SPOKEN_EXCERPT_MAX_CHARS, type CommentWords } from '../commentCopyWords'
+import type { CommentWords } from '../commentCopyWords'
 import { listCounts } from '../commentRows'
-import { targetNounOf, type PreviewCommentAdapter } from './previewAdapter'
 
 /** A pick's draft key: 128 bits of the target's place, so the same target gets its text back. */
 export function draftKeyOf(pick: PickedTargetRequest): string {
@@ -36,43 +34,6 @@ export function countsOf(file: CommentFileView | null): CommentCounts | null {
 /** The toolbar's counts ({@link countsOf}) and its changed count (R-14), read once from the list. */
 export function toolbarCounts(file: CommentFileView | null): { readonly counts: CommentCounts | null; readonly changed: number } {
   return { counts: countsOf(file), changed: file === null ? 0 : listCounts([file]).changed }
-}
-
-/**
- * The open threads attached to `target` now, in list order (C-22: a click on
- * a commented target opens them instead of a blank new comment).
- *
- * @returns Their thread keys; empty when the target has none.
- */
-export function threadsOn(
-  target: HTMLElement,
-  adapter: PreviewCommentAdapter,
-  placements: readonly ThreadPlacement[],
-  file: CommentFileView | null
-): string[] {
-  const open = new Set(file?.threads.filter(t => t.status === 'open' && t.attached).map(t => t.threadKey) ?? [])
-  return placements.filter(p => open.has(p.threadKey) && adapter.attach(p) === target).map(p => p.threadKey)
-}
-
-/**
- * What the picker says about `target` (C-10): its kind, line, opening words
- * and open comments – the rendered text and main's list, never an id or a class.
- */
-export function spokenTarget(
-  target: HTMLElement,
-  adapter: PreviewCommentAdapter,
-  placements: readonly ThreadPlacement[],
-  file: CommentFileView | null
-): string {
-  const text = collapsedWords(target.textContent ?? '')
-  const excerpt = text.length > SPOKEN_EXCERPT_MAX_CHARS ? `${text.slice(0, SPOKEN_EXCERPT_MAX_CHARS).trimEnd()}…` : text
-  const count = threadsOn(target, adapter, placements, file).length
-  return MD_SPOKEN_COPY.target(targetNounOf(adapter, target), adapter.lineOf(target), excerpt, count)
-}
-
-/** Whitespace runs to one space, trimmed. */
-function collapsedWords(text: string): string {
-  return text.replace(/\s+/g, ' ').trim()
 }
 
 /** The preview's viewport as a pick records it: size, pixel ratio and scroll. */

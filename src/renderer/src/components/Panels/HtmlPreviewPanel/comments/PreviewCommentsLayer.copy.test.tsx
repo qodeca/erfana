@@ -30,7 +30,6 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     list: INITIAL_PANEL_COMMENT_STATE.list,
     identity: { authorName: 'Ada', identityNoticeSeen: true },
     notVisible: [],
-    polite: '',
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCopySelection: vi.fn(),

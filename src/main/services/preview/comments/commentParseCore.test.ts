@@ -202,7 +202,7 @@ describe('instrumentDocument – the token table', () => {
       const tag = doc.tagNames[doc.tagCodes[i]]
       if (i > 0) expect(offset).toBeGreaterThan(doc.offsets[i - 1])
       expect(page[offset]).toBe('<')
-      // S-L-A: the line the picker announces is the menu's line for the element.
+      // The recorded line is the menu's line for the element.
       expect(doc.lines[i]).toBe(lineAt(page, offset))
       expect(original.elementAt(offset)?.tag).toBe(tag)
       // The same element in the served copy carries exactly this token.

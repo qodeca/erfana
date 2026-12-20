@@ -5,15 +5,13 @@
  * 024-AC-029; comments-v2 C-08; differences table A-15, D-31). The keys and the
  * moves are the overlay core's (`overlayCore/pickerKeys`), the same rule the
  * HTML page's preload runs; this is what a level is in a preview that names its
- * targets through an adapter, and the sentences both previews say at an end.
+ * targets through an adapter.
  *
  * Pure apart from reading the adapter.
  *
  * @module components/Comments/overlay/pickerKeys
  */
-import type { PickerEnd, PickerTree } from '../../../../../shared/comments/overlayCore/pickerKeys'
-import { ANNOUNCE } from '../commentCopy'
-import { WINDOW_COPY } from '../commentWindowCopy'
+import type { PickerTree } from '../../../../../shared/comments/overlayCore/pickerKeys'
 import type { PreviewCommentAdapter } from './previewAdapter'
 
 /**
@@ -40,19 +38,6 @@ export function previewTree(adapter: PreviewCommentAdapter): PickerTree<HTMLElem
       return null
     }
   }
-}
-
-/**
- * What the picker says at an end, in both previews (A-06, C-10).
- *
- * @param end - The end reached.
- * @param noun - The word for the target the picker is on (D-04).
- * @returns The sentence.
- */
-export function pickerEndSentence(end: PickerEnd, noun: string): string {
-  if (end === 'top') return ANNOUNCE.pickerTop
-  if (end === 'no-child') return ANNOUNCE.pickerNoChild
-  return end === 'last' ? WINDOW_COPY.pickerLast(noun) : WINDOW_COPY.pickerFirst(noun)
 }
 
 /**

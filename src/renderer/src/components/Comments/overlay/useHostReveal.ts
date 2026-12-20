@@ -5,8 +5,7 @@
  * P-F07): one step for a drawer row, a row's Open and a step key – open the
  * folded part, scroll, flash (`revealThread`, `overlayCore/reveal`). The flash
  * is static, as the HTML overlay's, so reduced motion needs nothing. A target
- * that still cannot be seen gets the drawer's visible note, never only a spoken
- * sentence.
+ * that still cannot be seen gets the drawer's visible note.
  *
  * @module components/Comments/overlay/useHostReveal
  */
@@ -22,7 +21,7 @@ export interface HostReveal {
   readonly flash: HTMLElement | null
   /** The drawer's note: the last "Show in preview" could not show its target. */
   readonly note: string | null
-  /** A row's "Show in preview": a target that cannot show gets the note, and `say`. */
+  /** A row's "Show in preview": a target that cannot show gets the note. */
   readonly showRow: (threadKey: string | undefined) => void
   /** A window or a step opened on this thread: the same step, and the window itself says when it is hidden. */
   readonly showThread: (threadKey: string) => void
@@ -39,10 +38,9 @@ export interface HostReveal {
 /**
  * @param adapter - The preview's adapter.
  * @param placements - Where main placed the listed threads.
- * @param say - Says a sentence aloud.
  * @returns {@link HostReveal}
  */
-export function useHostReveal(adapter: PreviewCommentAdapter, placements: readonly ThreadPlacement[], say: (text: string) => void): HostReveal {
+export function useHostReveal(adapter: PreviewCommentAdapter, placements: readonly ThreadPlacement[]): HostReveal {
   // An object, so a second reveal of one target starts its time again.
   const [flash, setFlash] = useState<{ readonly element: HTMLElement } | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -65,11 +63,9 @@ export function useHostReveal(adapter: PreviewCommentAdapter, placements: readon
   }, [])
   const showRow = useCallback(
     (threadKey: string | undefined) => {
-      const text = show(threadKey) === null ? latest.current.adapter.words.notOnScreen : null
-      setNote(text)
-      if (text !== null) say(text)
+      setNote(show(threadKey) === null ? latest.current.adapter.words.notOnScreen : null)
     },
-    [show, say]
+    [show]
   )
   const showThread = useCallback(
     (threadKey: string) => {

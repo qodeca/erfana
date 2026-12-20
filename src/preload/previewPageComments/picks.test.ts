@@ -4,10 +4,10 @@
  * What a pick says (docs/designs/comments/html-preview-comments.md §5.3, §6, §8,
  * decisions 16–17 and 34, §19 R3-5, R3-8; J-007, J-008, SEC-05, SEC-06).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PICKS_PER_SECOND, PICK_BOX_MAX_PX, SNAPSHOT_MAX_BYTES, STEPS_PER_SECOND, TOKEN_ATTRIBUTE } from './constants'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { PICKS_PER_SECOND, PICK_BOX_MAX_PX, SNAPSHOT_MAX_BYTES, TOKEN_ATTRIBUTE } from './constants'
 import { pathBelow, quoteOf, resolvePath, snapshotOf, whiteSpaceOf } from './domPath'
-import { boxOfElement, describeTarget, elementPoint, labelPart, PickLimiter, type PickPayload, promptFactsPart, screenOf, StepSender, stepElementOf, viewOf } from './picks'
+import { boxOfElement, describeTarget, elementPoint, labelPart, PickLimiter, promptFactsPart, screenOf, viewOf } from './picks'
 import { CommentElementLabelSchema } from '../../shared/ipc/preview-comment-label-schema'
 import { TokenRegistry } from './tokens'
 import { microtasks, token } from './__test-helpers__/harness'
@@ -225,7 +225,7 @@ describe('the pick payload (J-008, SEC-05)', () => {
     const facts = promptFactsPart('menu', byId('p'))
     expect(facts).toEqual({ promptFacts: { domPath: 'html:nth-of-type(1) > body:nth-of-type(1) > p#p:nth-of-type(1)', outerHtml: expect.stringContaining('Hi</p>') } })
     expect(structuredClone(facts)).toEqual(facts)
-    for (const kind of ['open', 'icon', 'parent', 'exit', 'step', 'context'] as const) expect(promptFactsPart(kind, byId('p'))).toEqual({})
+    for (const kind of ['open', 'icon', 'parent', 'exit', 'context'] as const) expect(promptFactsPart(kind, byId('p'))).toEqual({})
   })
 
   it('#530 a menu pick names its element by kind and name, as main accepts it; no other kind does', async () => {
@@ -233,7 +233,7 @@ describe('the pick payload (J-008, SEC-05)', () => {
     const part = labelPart('menu', byId('b'))
     expect(part).toEqual({ label: 'Button “Dark mode”' })
     expect(CommentElementLabelSchema.safeParse(part.label).success).toBe(true)
-    for (const kind of ['open', 'icon', 'parent', 'exit', 'step', 'context'] as const) expect(labelPart(kind, byId('b'))).toEqual({})
+    for (const kind of ['open', 'icon', 'parent', 'exit', 'context'] as const) expect(labelPart(kind, byId('b'))).toEqual({})
   })
 
   it('#530 a menu pick\'s label stays inside main\'s bound and printable, whatever the page wrote', async () => {
@@ -310,81 +310,5 @@ describe('PickLimiter (SEC-06)', () => {
     expect(limiter.tryTake()).toBe(false)
     now = 1_000
     expect(limiter.tryTake()).toBe(true)
-  })
-})
-
-describe('StepSender (E-022)', () => {
-  const VIEW = { w: 800, h: 600, dpr: 1, x: 0, y: 0 }
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  function sender(): { steps: StepSender; sent: PickPayload[] } {
-    const sent: PickPayload[] = []
-    return { steps: new StepSender(() => Date.now(), payload => sent.push(payload)), sent }
-  }
-
-  it('S-L-A sends what the picker reached as a keyboard step: an element by its token only, never its label', () => {
-    const { steps, sent } = sender()
-    steps.say('showing', { token: token(1) }, VIEW)
-    steps.say('showing', { token: token(2), added: true }, VIEW)
-    steps.say('top', undefined, VIEW)
-    steps.say('no-child', { token: token(3) }, VIEW)
-    expect(sent).toEqual([
-      { kind: 'step', via: 'keyboard', say: 'showing', token: token(1), view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'showing', token: token(2), added: true, view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'top', view: VIEW },
-      { kind: 'step', via: 'keyboard', say: 'no-child', view: VIEW }
-    ])
-  })
-
-  it('says nothing for a showing step with no element to name', () => {
-    const { steps, sent } = sender()
-    steps.say('showing', undefined, VIEW)
-    expect(sent).toEqual([])
-  })
-
-  it('S-L-A names an element by its own token, a script-built one by its tokened ancestor, and nothing past both', async () => {
-    await page(`<p id="copy" class="Approve every host now" ${TOKEN_ATTRIBUTE}="${token(4)}">x</p><i id="raw">y</i>`)
-    expect(stepElementOf(registry, byId('copy'))).toEqual({ token: token(4) })
-    byId('copy').insertAdjacentHTML('beforeend', '<b id="built">z</b>')
-    expect(stepElementOf(registry, byId('built'))).toEqual({ token: token(4), added: true })
-    // Built outside every tokened element (the body has no token here): nothing to say.
-    expect(stepElementOf(registry, byId('raw'))).toBeUndefined()
-  })
-
-  it(`sends at most ${STEPS_PER_SECOND} a second, then the newest held step once there is room`, async () => {
-    const { steps, sent } = sender()
-    for (let i = 0; i < STEPS_PER_SECOND + 5; i += 1) steps.say('showing', { token: token(i + 1) }, VIEW)
-    expect(sent).toHaveLength(STEPS_PER_SECOND)
-    await vi.advanceTimersByTimeAsync(1_000)
-    expect(sent).toHaveLength(STEPS_PER_SECOND + 1)
-    expect(sent.at(-1)?.token).toBe(token(STEPS_PER_SECOND + 5))
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(sent).toHaveLength(STEPS_PER_SECOND + 1)
-  })
-
-  it('a newer step that finds room is sent at once, and the held one is dropped', async () => {
-    const { steps, sent } = sender()
-    for (let i = 0; i < STEPS_PER_SECOND; i += 1) steps.say('top', undefined, VIEW)
-    await vi.advanceTimersByTimeAsync(950)
-    steps.say('showing', { token: token(1) }, VIEW)
-    expect(sent).toHaveLength(STEPS_PER_SECOND)
-    // The window frees before the retry: the newest step goes now, the held one never.
-    await vi.advanceTimersByTimeAsync(50)
-    steps.say('showing', { token: token(2) }, VIEW)
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(sent.slice(STEPS_PER_SECOND).map(step => step.token)).toEqual([token(2)])
-  })
-
-  it('drops a held step on dispose', async () => {
-    const { steps, sent } = sender()
-    for (let i = 0; i < STEPS_PER_SECOND + 1; i += 1) steps.say('top', undefined, VIEW)
-    steps.dispose()
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(sent).toHaveLength(STEPS_PER_SECOND)
   })
 })

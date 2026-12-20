@@ -31,7 +31,7 @@
  * - **Still saving** (`COMMENT_SAVE_PENDING`): the info banner, the field
  *   read-only and no Save while a write for this element is outstanding
  *   (`commentPendingWrites`) – in this window or one closed earlier. Main says
- *   how it ended: landed, the panel announces it and closes the window; refused,
+ *   how it ended: landed, the panel closes the window; refused,
  *   the banner turns into the refusal and Save comes back, text kept. The
  *   editor's autosave stays held until then, not just until the answer.
  * - **Words** (spec 024 024-FR-004, C-07): when the preview sends the
@@ -64,7 +64,7 @@ import { counterState, countCharacters, visibleString } from './commentFormat'
 import { validateCommentText, type IdentityFormData } from './commentSchemas'
 import { CommentBanner, CommentField, DialogButton, VisibleText } from './CommentParts'
 import { IdentityEditor } from './IdentityStep'
-import { useClearedToast, useCommentAlert, useInnerStep } from './commentLive'
+import { useClearedToast, useInnerStep } from './commentLive'
 import { onCommentWriteSettled, reasonOf, trackCommentWrite, useCommentWritePending } from './commentPendingWrites'
 import { draftKeyOf, type CommentWindowRequest } from './commentWindowTypes'
 import { useCommentWords } from './commentWords'
@@ -138,7 +138,6 @@ export function NewCommentView({
   const [changingIdentity, setChangingIdentity] = useState(false)
   const [refusedUnsaved, setRefusedUnsaved] = useState(false)
   const guard = useCommentDirtyGuard(request.file.filePath)
-  const alert = useCommentAlert()
   const words = useCommentWords()
   const changeRef = useRef<HTMLButtonElement>(null)
   const doneRef = useRef<HTMLButtonElement>(null)
@@ -219,16 +218,14 @@ export function NewCommentView({
     }
     if (copy.action === 'unsaved') {
       setRefusedUnsaved(true)
-      alert(unsavedElsewhereText(words, file))
       return
     }
     setFailure(copy)
-    alert(copy.text)
   }
   const refusedRef = useLatestRef(refused)
 
-  // A pending write for this element settled. Landed: the panel announces it
-  // and closes the window that sent it; an earlier window's text is spent.
+  // A pending write for this element settled. Landed: the panel closes the
+  // window that sent it; an earlier window's text is spent.
   // Refused: the refusal replaces "Still saving…", and Save is back.
   const { draftToken } = request
   useEffect(
@@ -243,10 +240,7 @@ export function NewCommentView({
 
   const save = async (): Promise<void> => {
     if (saving || pending || closedOff || dropped) return
-    if (generated !== null) {
-      alert(generated)
-      return
-    }
+    if (generated !== null) return
     const result = validateCommentText(text)
     if (!result.ok) {
       setFieldError(result.error)
@@ -254,12 +248,8 @@ export function NewCommentView({
       return
     }
     if (unsaved) return
-    // Words that cannot be stored: the notice above the field says why, and the window says it aloud.
-    if (choice.kind === 'blank' || choice.kind === 'tie') {
-      const noun = words.noun(request.target)
-      alert(choice.kind === 'blank' ? SELECTION_COPY.blank(noun) : SELECTION_COPY.tie(noun))
-      return
-    }
+    // Words that cannot be stored: the notice above the field says why.
+    if (choice.kind === 'blank' || choice.kind === 'tie') return
     setSaving(true)
     setFailure(null)
     setRefusedUnsaved(false)
@@ -285,11 +275,9 @@ export function NewCommentView({
     if (answer.ok && answer.wordsDropped === true) {
       // Saved on the whole target: the window says so (024-FR-004), and closes on Close.
       setDropped(true)
-      alert(wordsDroppedText(words, request.target))
       onRefresh?.()
     } else if (answer.ok) onSaved()
-    else if (answer.code === ErrorCode.COMMENT_SAVE_PENDING) alert(saveFailureCopy(answer.code, file).text)
-    else refused(answer.code, answer.reason)
+    else if (answer.code !== ErrorCode.COMMENT_SAVE_PENDING) refused(answer.code, answer.reason)
   }
 
   const unsavedBanner = unsaved ? (

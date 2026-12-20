@@ -48,7 +48,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const picks = (): Array<Record<string, unknown>> => (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+const picks = (): Array<Record<string, unknown>> => h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 function realClick(target: Element, at = ON_LINE): void {
   userMouse(target, 'mousedown', { ...at, detail: 1 })

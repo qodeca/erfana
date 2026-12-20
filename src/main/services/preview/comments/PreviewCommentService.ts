@@ -37,8 +37,6 @@ import { createCommentFrameBroadcaster, type CommentFrameBroadcaster, type Comme
 import type { CommentBinding } from '../../comments/commentKeyStore'
 import { CommentDraftKeys } from './commentDraftKeys'
 import { createCommentPickHandler, type CommentPickHandler, type PageSignalEvent } from './commentPickHandler'
-import { createPickerSpeaker, type PickerStepEvent } from './commentPickerSpeaker'
-import type { PickerStep } from './commentPickerStep'
 import { createCommentDraftOpener, type CommentDraftOpener, type DraftOpenerGeometry } from './commentDraftOpener'
 import { buildCommentList } from '../../comments/commentListBuilder'
 import { selectRgb } from './commentOverlayTheme'
@@ -111,7 +109,6 @@ export class PreviewCommentService implements CommentServiceApi {
   private readonly broadcaster: CommentFrameBroadcaster
   private readonly coordinator: CommentReloadCoordinator
   private readonly signals: CommentPickHandler
-  private readonly speak: (step: PickerStepEvent) => Promise<void>
   private readonly opener: CommentDraftOpener
   private readonly threads: ThreadActions
   private readonly saveFlow: (request: CommentSaveRequest) => Promise<CommentSaveResult>
@@ -146,7 +143,6 @@ export class PreviewCommentService implements CommentServiceApi {
     this.label = new CommentLabel({ broadcast: () => this.broadcaster.broadcast(), mode: () => this.mode, still: { ...deps.still, panelId: deps.panelId, contents: deps.contents } })
     this.threads = createThreadActions({ binding: this.binding, keys: this.keys, frames: this.frames, showPin: (frame, reveal) => this.broadcaster.send(frame, { reveal }), platform: deps.platform })
     ;[this.saveFlow, this.bulkFlow] = createPreviewSaveFlows({ ...deps, binding: this.binding, jobs: this.jobs, keys: this.keys, coordinator: this.coordinator, onLateSettled: settled => this.onLateSettled(settled), onBulkSettled: settled => this.onBulkFileSettled(settled) })
-    this.speak = createPickerSpeaker({ realRoot: deps.realRoot, jobs: this.jobs, platform: deps.platform, say: step => this.onStep(step) })
     this.signals = createCommentPickHandler({
       panelId: deps.panelId,
       frames: this.frames,
@@ -162,7 +158,6 @@ export class PreviewCommentService implements CommentServiceApi {
         hello: frame => this.guard(this.onHello(frame)),
         exit: () => this.changeMode(false, 'escape'),
         parent: frame => this.onParent(frame),
-        step: step => void this.speak(step),
         icon: (frame, record, key, pick, word) => this.guard(this.opener.icon(frame, record, key, pick, word)),
         element: (frame, record, entry, pick, wordsRequired) => this.guard(this.opener.element(frame, record, entry, pick, wordsRequired)),
         anchors: (_frame, record, anchors) => this.onAnchors(record, anchors)
@@ -447,12 +442,6 @@ export class PreviewCommentService implements CommentServiceApi {
   private onParent(frame: CommentFrameLike): void {
     if (frame.parent === null) return
     this.broadcaster.send(frame.parent, { focusFrame: this.frames.record(frame.frameTreeNodeId).key })
-  }
-
-  /** The keyboard picker moved: the window's live region says where, in main's words (S-L-A; C-10 words read async). */
-  private onStep(step: PickerStep): void {
-    if (this.disposed || !this.mode) return
-    this.deps.shared.emit.modeChanged(this.windowId, { panelId: this.panelId, on: this.mode, reason: 'picker', ...step })
   }
 
   private onAnchors(record: FrameRecord, anchors: CommentAnchors): void {

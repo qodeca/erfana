@@ -10,7 +10,6 @@ const FACTS = { domPath: 'html:nth-of-type(1) > body:nth-of-type(1)', outerHtml:
 
 const ctx = (patch = {}) => ({
   menu: menuDraft({ promptFacts: FACTS }),
-  announce: vi.fn(),
   onDone: vi.fn(),
   send: vi.fn(async () => true),
   ...patch
@@ -82,11 +81,11 @@ describe('htmlPreviewPromptItems', () => {
     expect(blind.every(item => item.disabled === true && item.reason === PROMPTS_UNAVAILABLE_REASON)).toBe(true)
   })
 
-  it('Explain sends once, through the guarded send with the announcement and no "Send anyway?" question, then ends; a failed send still ends', async () => {
+  it('Explain sends once, through the guarded send with no "Send anyway?" question, then ends; a failed send still ends', async () => {
     const c = ctx()
     htmlPreviewPromptItems(c)[0].action()
     await vi.waitFor(() => expect(c.onDone).toHaveBeenCalledTimes(1))
-    expect(c.send).toHaveBeenCalledWith(expect.objectContaining({ promptId: 'html-preview-explain', announce: c.announce }))
+    expect(c.send).toHaveBeenCalledWith(expect.objectContaining({ promptId: 'html-preview-explain' }))
     expect(c.send.mock.calls[0]).not.toHaveProperty('0.confirm')
     const failing = ctx({ send: vi.fn(async () => Promise.reject(new Error('no terminal'))) })
     htmlPreviewPromptItems(failing)[0].action()
@@ -141,8 +140,7 @@ describe('htmlPreviewDialogConfig (#530 slice 6)', () => {
     await expect(config.send?.('Make it red')).resolves.toEqual(refusal)
     expect(sendFromDialog).toHaveBeenCalledWith({
       promptId: 'html-preview-change',
-      variables: expect.objectContaining({ userInput: 'Make it red', domPath: FACTS.domPath }),
-      announce: c.announce
+      variables: expect.objectContaining({ userInput: 'Make it red', domPath: FACTS.domPath })
     })
     // Without the page's facts nothing is sent and the dialog closes.
     const blind = htmlPreviewDialogConfig(change(), ctx({ menu: menuDraft(), sendFromDialog }))

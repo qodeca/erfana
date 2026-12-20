@@ -113,8 +113,8 @@ describe('usePreviewTabStore', () => {
       store().seed('preview-a', 'same-tab')
       store().setHistory('preview-a', HISTORY)
 
-      // Changed on purpose (WI-19): an entry now also carries `announcement`
-      // and `lastMove`, both null until a move writes them.
+      // Changed on purpose (WI-19): an entry now also carries `lastMove`,
+      // null until a move writes it.
       expect(store().getTab('preview-a')).toEqual({
         ...NO_PREVIEW_TAB,
         linkMode: 'same-tab',
@@ -137,9 +137,8 @@ describe('usePreviewTabStore', () => {
 
       const entry = store().getTab('preview-a') as unknown as Record<string, unknown>
       expect(Object.keys(entry).sort()).toEqual(
-        // Changed on purpose (WI-19): plus the move's `announcement` and `lastMove`.
+        // Changed on purpose (WI-19): plus the move's `lastMove`.
         [
-          'announcement',
           'backTarget',
           'canGoBack',
           'canGoForward',
@@ -164,14 +163,8 @@ describe('usePreviewTabStore', () => {
     })
   })
 
-  describe('announcement and lastMove (WI-19)', () => {
+  describe('lastMove (WI-19)', () => {
     const TARGET = { filePath: '/proj/site/pricing.html', anchor: null }
-    const ANNOUNCEMENT = {
-      origin: 'chrome' as const,
-      closedCount: 1,
-      target: TARGET,
-      focusMoved: false
-    }
     const LAST_MOVE = {
       action: 'open' as const,
       from: { filePath: '/proj/site/index.html', anchor: null },
@@ -180,20 +173,7 @@ describe('usePreviewTabStore', () => {
 
     it('starts empty', () => {
       store().seed('preview-a')
-      expect(store().getTab('preview-a')).toMatchObject({ announcement: null, lastMove: null })
-    })
-
-    it('writes and clears the announcement, keeping everything else', () => {
-      store().seed('preview-a', 'same-tab')
-
-      store().setAnnouncement('preview-a', ANNOUNCEMENT)
-      expect(store().getTab('preview-a')).toMatchObject({
-        linkMode: 'same-tab',
-        announcement: ANNOUNCEMENT
-      })
-
-      store().setAnnouncement('preview-a', null)
-      expect(store().getTab('preview-a').announcement).toBeNull()
+      expect(store().getTab('preview-a')).toMatchObject({ lastMove: null })
     })
 
     it('records and forgets the last move', () => {
@@ -204,14 +184,12 @@ describe('usePreviewTabStore', () => {
       expect(store().getTab('preview-a').lastMove).toBeNull()
     })
 
-    it('a history report keeps the announcement and the last move', () => {
-      store().setAnnouncement('preview-a', ANNOUNCEMENT)
+    it('a history report keeps the last move', () => {
       store().setLastMove('preview-a', LAST_MOVE)
 
       store().setHistory('preview-a', HISTORY)
 
       expect(store().getTab('preview-a')).toMatchObject({
-        announcement: ANNOUNCEMENT,
         lastMove: LAST_MOVE,
         generation: HISTORY.generation
       })
@@ -219,14 +197,13 @@ describe('usePreviewTabStore', () => {
 
     it('a clear changes nothing for a tab with no entry or nothing to clear', () => {
       const empty = store().tabs
-      store().setAnnouncement('preview-ghost', null)
       store().setLastMove('preview-ghost', null)
       expect(store().tabs).toBe(empty)
       expect(store().tabs.has('preview-ghost')).toBe(false)
 
       store().seed('preview-a')
       const seeded = store().tabs
-      store().setAnnouncement('preview-a', null)
+      store().setLastMove('preview-a', null)
       expect(store().tabs).toBe(seeded)
     })
   })

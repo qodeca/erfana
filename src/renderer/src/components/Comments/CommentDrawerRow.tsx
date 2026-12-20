@@ -17,7 +17,6 @@
  * @module components/Comments/CommentDrawerRow
  */
 import { COPY } from './commentCopy'
-import { COMMENT_LIST_COPY } from './commentCopyWords'
 import { plural, visibleString } from './commentFormat'
 import { VisibleText } from './CommentParts'
 import type { DrawerRow } from './commentRows'
@@ -72,12 +71,10 @@ export function DrawerRowView({
   const named = row.excerpt !== ''
   // `title` alone is not read once `aria-describedby` is set, so everything is in the description.
   const describedBy = [
-    named ? `${base}-on` : null,
     row.words !== '' ? `${base}-w` : null,
     row.replies > 0 ? `${base}-r` : null,
     `${base}-m`,
-    `${base}-t`,
-    `${base}-a`
+    `${base}-t`
   ]
     .filter(Boolean)
     .join(' ')
@@ -107,14 +104,6 @@ export function DrawerRowView({
       <div className="erf-comment-row__line">
         <span className="erf-comment-row__label" id={`${base}-l`} dir="ltr">
           <VisibleText text={row.label} />
-        </span>
-        {named && (
-          <span className="erf-comment-sr" id={`${base}-on`}>
-            {COMMENT_LIST_COPY.rowOn(visibleString(row.label))}
-          </span>
-        )}
-        <span className="erf-comment-sr" id={`${base}-a`}>
-          {mainLabel}
         </span>
         {row.replies > 0 && (
           <span className="erf-comment-row__count" id={`${base}-r`}>

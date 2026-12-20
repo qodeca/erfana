@@ -18,13 +18,9 @@
  * @module HtmlPreviewPanel/comments/commentCopy
  */
 import { ERROR_MESSAGES, ErrorCode } from '../../../../shared/errors'
-import type {
-  CommentPickerElement,
-  CommentSaveRequest,
-  CommentUnavailableReason
-} from '../../../../shared/ipc/preview-comment-schema'
+import type { CommentUnavailableReason } from '../../../../shared/ipc/preview-comment-schema'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
-import { ANNOUNCE_OFF, ANNOUNCE_ON, SELECT_MODE_NAME, disabledReason, toggleTooltip } from '../../../../shared/selectMode/selectModeCopy'
+import { SELECT_MODE_NAME, disabledReason, toggleTooltip } from '../../../../shared/selectMode/selectModeCopy'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { plural } from './commentFormat'
 
@@ -229,11 +225,8 @@ export const COPY = {
   newerText: 'A newer version of Erfana wrote this comment. Update Erfana to change it.',
   newerTag: 'Needs a newer Erfana',
   attachedTo: 'It was attached to:',
-  rawCopied: 'Comment text copied.',
   // not in §10.10: the read-error sentence when no file name is known yet.
-  thisFile: 'this file',
-  // not in §10.10: the clipboard refused the raw text.
-  copyFailed: "Couldn't copy the comment text."
+  thisFile: 'this file'
 } as const
 
 /**
@@ -267,9 +260,7 @@ export function savedAnnouncement(file: string): string {
 /** Sentences both previews share with one `{kind}` slot (D-04, A-02, A-08, C-16): `noun` "element" / "list item", `clickTarget` "an element" / "a paragraph". */
 export const KIND_COPY = {
   drawerNone: (clickTarget: string): string =>
-    `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`,
-  /** #507: the same on-sentence in all three tabs, whatever the click target. */
-  modeOn: (_clickTarget: string): string => ANNOUNCE_ON
+    `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`
 } as const
 
 /** "Delete this comment from {file}? If the file is in git, old versions still keep it." */
@@ -422,41 +413,4 @@ export function listButtonName(open: number, attention: number, resolved = 0): s
     return resolved > 0 ? 'Comments, none open' : 'Comments, none yet'
   if (attention === 0) return `Comments, ${open} open`
   return `Comments, ${open} open, ${attention} ${attention === 1 ? 'needs' : 'need'} attention`
-}
-
-/** §10.10 "Announce". */
-export const ANNOUNCE = {
-  modeOff: ANNOUNCE_OFF,
-  // not in §10.10
-  resolved: 'Comment resolved.',
-  reopened: 'Comment reopened.',
-  // OD-05: a damaged comment rebuilt from its data line.
-  rebuilt: 'Comment repaired.',
-  deleted: (file: string): string => `Comment deleted from ${file}.`,
-  // keyboard picker (§10.8): spoken by the panel, never drawn in the page. The
-  // element is named by the line MAIN parsed, never by its ids or classes, which
-  // are the page's words (security review S-L-A), or by a bare tag (K-33).
-  pickerTop: 'Top level – no parent to select.', // A-06: the Markdown sentences, in both
-  pickerNoChild: 'Nothing inside to select.',
-  pickerShowing: ({ line, added }: CommentPickerElement): string =>
-    added ? `Showing a section created by a script, near line ${line}.` : `Showing a section, line ${line}.`
-} as const
-
-/**
- * What the panel says once a write landed, by its operation – answered in
- * time, or settled after "still saving".
- *
- * @param save - The write.
- * @param file - The file as the reader knows it.
- * @returns The polite announcement.
- */
-export function writtenAnnouncement(save: CommentSaveRequest, file: string): string {
-  if (save.op === 'setStatus') return save.status === 'resolved' ? ANNOUNCE.resolved : ANNOUNCE.reopened
-  // "Reply and resolve" (C-13): the reply landed and the thread is resolved.
-  if (save.op === 'reply' && save.resolve === true) return ANNOUNCE.resolved
-  if (save.op === 'rebuildBlock') return ANNOUNCE.rebuilt
-  if (save.op === 'deleteMessage' || save.op === 'deleteThread' || save.op === 'deleteBlock') {
-    return ANNOUNCE.deleted(file)
-  }
-  return savedAnnouncement(file)
 }

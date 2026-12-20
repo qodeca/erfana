@@ -5,7 +5,7 @@
  * (comments-v2 C-14, C-19, C-21, C-03; spec 024 state table W-01, W-02,
  * W-07 – W-10, 024-FR-004 words dropped).
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
@@ -29,7 +29,7 @@ vi.mock('../../hooks/useCommentDirtyGuard', () => ({
 
 import { newRequest } from '../Panels/HtmlPreviewPanel/comments/__test-helpers__/commentTestKit'
 import { carriedDrafts } from './commentCarriedDrafts'
-import { MARKDOWN_COPY, MARKDOWN_WORDS, SELECTION_COPY } from './commentCopyWords'
+import { MARKDOWN_WORDS, SELECTION_COPY } from './commentCopyWords'
 import { CommentWindow, type CommentWindowProps } from './CommentWindow'
 import { resetCommentPendingWrites } from './commentPendingWrites'
 import { WINDOW_COPY } from './commentWindowCopy'
@@ -187,7 +187,6 @@ describe('CommentWindow – v2 new comment', () => {
   it('W-08 (Markdown) a pick already known to be generated is refused before typing, Save blocked', () => {
     setup({ request: mdRequest({ refused: 'generated-region' }) }, true)
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(saveButton()).toHaveAccessibleDescription(MARKDOWN_COPY.generated)
   })
 
   // ---- 024-FR-004 words dropped ----
@@ -210,21 +209,35 @@ describe('CommentWindow – v2 new comment', () => {
   })
 
   // ---- C-21 ----
-  it('C-21 an empty Save is blocked and says what is missing; typing unblocks it', async () => {
+  it('C-21 an empty Save is blocked; typing unblocks it', async () => {
     const user = userEvent.setup()
     setup()
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(saveButton()).toHaveAccessibleDescription(WINDOW_COPY.writeCommentFirst)
     await fieldFocused()
     await user.type(field(), 'Fine')
     expect(saveButton()).not.toHaveAttribute('aria-disabled')
   })
 
-  it('C-21 an unsaved source blocks Save with its own reason', () => {
+  it('024-AC-018 C-19 #530 A20 the counter says each crossing once in its polite region: 400 characters left, then the limit', async () => {
+    setup()
+    await fieldFocused()
+    // The one dialog field's region (DialogField): typing stops at 4,000, so the limit is the last crossing.
+    const live = screen.getByTestId('comment-window').querySelector('.erf-field__live') as HTMLElement
+    expect(live).toHaveAttribute('aria-live', 'polite')
+    expect(live).toBeEmptyDOMElement()
+    fireEvent.change(field(), { target: { value: 'a'.repeat(3_600) } })
+    expect(live).toHaveTextContent('400 characters left')
+    fireEvent.change(field(), { target: { value: 'a'.repeat(4_000) } })
+    expect(live).toHaveTextContent('Character limit reached: 4,000')
+    fireEvent.change(field(), { target: { value: 'a'.repeat(10) } })
+    expect(live).toBeEmptyDOMElement()
+  })
+
+  it('C-21 an unsaved source blocks Save', () => {
     guard.current = { ...guard.current, state: 'dirty' }
     try {
       setup()
-      expect(saveButton()).toHaveAccessibleDescription(WINDOW_COPY.saveFileFirst('index.html'))
+      expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
     } finally {
       guard.current = { ...guard.current, state: 'clean' }
     }
@@ -238,7 +251,6 @@ describe('CommentWindow – v2 new comment', () => {
     await user.type(field(), 'Saving')
     await user.click(saveButton())
     expect(saveButton()).toHaveAttribute('aria-busy', 'true')
-    expect(saveButton()).not.toHaveAccessibleDescription(WINDOW_COPY.writeCommentFirst)
     answer({ ok: true, threadKey: 't1' })
   })
 
