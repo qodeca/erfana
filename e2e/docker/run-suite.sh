@@ -25,7 +25,9 @@ npm ci --no-audit --no-fund || status=$?
 # Electron may open a display); the check reads process.versions.electron, which needs no display.
 if [ "$status" -eq 0 ] && [ "${ERFANA_ENGINE:-}" = own ]; then
   want="$(node -p "require('./electron-engine.lock.json').platforms['linux-x64'].tag.replace(/^v/, '').replace(/-erfana\\.[0-9]+\$/, '')")" || status=$?
-  echo "electron --version: $(timeout 60 xvfb-run -a node_modules/electron/dist/electron --version 2>&1 | tail -1)"
+  # Shown in full (first 20 lines) with its exit code: a crash here is information, not a stop – the check below decides.
+  ver_out="$(timeout 60 xvfb-run -a node_modules/electron/dist/electron --version 2>&1)"; ver_rc=$?
+  echo "electron --version (exit $ver_rc):"; printf '%s\n' "$ver_out" | head -20 | sed 's/^/  /'
   got="$(ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron -p 'process.versions.electron' 2>&1)"
   echo "ENGINE: own, process.versions.electron=$got, lock wants $want ($(cat node_modules/electron/dist/.erfana-engine.json 2>/dev/null | tr -d '\n '))"
   if [ "$got" != "$want" ]; then
