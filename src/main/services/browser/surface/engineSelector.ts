@@ -11,13 +11,33 @@
  *      attach gate S4 and the page host A3 land);
  *   3. an unpackaged app may be told `ERFANA_BROWSER_ENGINE=webview|view` (developers and tests);
  *   4. else the per-OS default ({@link ENGINE_DEFAULT}).
- * There is no user setting (owner decision Q-5).
+ * There is no user setting (owner decision Q-5): this table and the lock's `stock` entry are the
+ * only internal switch (engine plan A11, `docs/engine/plan/03-app-migration.md` § 3.2).
  */
 import type { BrowserEngine } from './BrowserSurface'
 import type { EngineIdentity } from '../../engine/engineIdentity'
 
-/** The per-OS default once the `<webview>` back end exists (owner decision D-14: per OS). */
-export const ENGINE_DEFAULT: Readonly<Record<'darwin' | 'win32' | 'linux', BrowserEngine>> = { darwin: 'view', win32: 'view', linux: 'view' }
+/** The operating systems the per-OS default table covers. */
+export type EngineOs = 'darwin' | 'win32' | 'linux'
+
+/**
+ * The per-OS default once the `<webview>` back end exists (owner decision D-14: per OS; plan A11).
+ *
+ * Every OS is `'view'` today: the table is "filled from the K/W rows; Windows unknown"
+ * (`docs/engine/plan/03-app-migration.md` § 11, O-5), and no K/W row has been measured yet
+ * (PLAN M11). An OS moves to `'webview'` only on its rows; Windows stays on `'view'` "if its
+ * key/IME rows fail" (§ 3.2, D-14). Flipping a value is a rollback level too (PLAN § 5, L-1).
+ * Frozen, so nothing at run time can switch an OS's engine.
+ */
+export const ENGINE_DEFAULT: Readonly<Record<EngineOs, BrowserEngine>> = Object.freeze({ darwin: 'view', win32: 'view', linux: 'view' })
+
+/**
+ * The table's default for `platform`, or `undefined` for an OS without one. Own keys only, so a
+ * `platform` such as `'constructor'` or `'__proto__'` never reads an inherited value.
+ */
+export function engineDefaultFor(platform: string): BrowserEngine | undefined {
+  return Object.hasOwn(ENGINE_DEFAULT, platform) ? ENGINE_DEFAULT[platform as EngineOs] : undefined
+}
 
 /** Whether the `<webview>` back end is built; flipped by the attach gate (plan S4). */
 export const WEBVIEW_BACKEND_READY = false
@@ -40,7 +60,7 @@ export function selectEngine({ identity, platform, isPackaged, env, webviewReady
   if (!webviewReady) return { engine: 'view', reason: 'the <webview> back end is not built yet' }
   const override = isPackaged ? undefined : env.ERFANA_BROWSER_ENGINE
   if (override === 'view' || override === 'webview') return { engine: override, reason: 'ERFANA_BROWSER_ENGINE (unpackaged app)' }
-  const byOs = (ENGINE_DEFAULT as Record<string, BrowserEngine | undefined>)[platform]
+  const byOs = engineDefaultFor(platform)
   return byOs === undefined ? { engine: 'view', reason: `no default for ${platform}` } : { engine: byOs, reason: `default for ${platform}` }
 }
 
