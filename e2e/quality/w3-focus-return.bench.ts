@@ -41,6 +41,8 @@ interface CycleResult {
   pageHasFocus: boolean | null
   /** The target's value after the key, for a failed cycle. */
   valueAfter: string
+  /** How the key changed the target's text (`typedEdit`). */
+  edit: ReturnType<typeof typedEdit>
   hostFocused: boolean
   keyReachedTarget: boolean
   pageInputEvents: number
@@ -50,6 +52,21 @@ interface CycleResult {
 }
 
 test.use({ needsOsFocus: true })
+
+/**
+ * How one typed `key` changed `before` into `after`: put at the end, put in at the caret, or put in
+ * place of a selection (focus can come back with the text selected); null when it did not arrive once.
+ */
+function typedEdit(before: string, after: string, key: string): 'appended' | 'inserted' | 'replaced selection' | null {
+  if (after === before + key) return 'appended'
+  for (let i = after.indexOf(key); i !== -1; i = after.indexOf(key, i + 1)) {
+    const head = after.slice(0, i)
+    const tail = after.slice(i + key.length)
+    if (!before.startsWith(head) || !before.endsWith(tail) || head.length + tail.length > before.length) continue
+    return head.length + tail.length === before.length ? 'inserted' : 'replaced selection'
+  }
+  return null
+}
 
 /** The screen point (physical pixels) of the centre of an element of Erfana's window. */
 async function hostScreenPoint(app: ElectronApplication, target: Locator): Promise<{ x: number; y: number }> {
@@ -129,17 +146,14 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
     const fieldBefore = await tabA.page.eval<string>("window.__quality.value('text-field')")
     const addressBefore = await address.inputValue()
     const keySent = await input.key('x', { pid }).then(() => true, () => false)
-    let keyReachedTarget = false
-    if (keySent && where === 'page') {
-      keyReachedTarget = await expect.poll(() => tabA.page.eval<string>("window.__quality.value('text-field')"), { timeout: INPUT_EFFECT_MS }).toBe(fieldBefore + 'x').then(() => true, () => false)
-    } else if (keySent) {
-      // A click in the address bar selects its text, and focus returning keeps the selection: the key then replaces it.
-      keyReachedTarget = await expect
-        .poll(() => address.inputValue(), { timeout: INPUT_EFFECT_MS })
-        .toMatch(new RegExp(`^(${addressBefore.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?x$`))
-        .then(() => true, () => false)
-    }
-    const valueAfter = where === 'page' ? await tabA.page.eval<string>("window.__quality.value('text-field')") : await address.inputValue()
+    // The key arrived when the text changed by exactly that key: at the end, at the caret where the click put it, or
+    // over a selection that the return kept.
+    const before = where === 'page' ? fieldBefore : addressBefore
+    const valueNow = (): Promise<string> => (where === 'page' ? tabA.page.eval<string>("window.__quality.value('text-field')") : address.inputValue())
+    const keyReachedTarget =
+      keySent && (await expect.poll(async () => typedEdit(before, await valueNow(), 'x') !== null, { timeout: INPUT_EFFECT_MS }).toBe(true).then(() => true, () => false))
+    const valueAfter = await valueNow()
+    const edit = typedEdit(before, valueAfter, 'x')
     const pageInputEvents = (await takePageEvents(tabA.page)).filter((e) => e.type === 'input').length
     const hostKeydowns = (await takeHostKeydowns(window)).length
     const focusBack = where === 'page' ? active === '#text-field' && pageHasFocus === true : hostFocused
@@ -155,6 +169,7 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
       pageActive: active,
       pageHasFocus,
       valueAfter,
+      edit,
       hostFocused,
       keyReachedTarget,
       pageInputEvents,
