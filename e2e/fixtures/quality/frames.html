@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quality fixture – frames</title>
+<script src="quality-log.js"></script>
+<style>
+  /*
+   * Marker colours the frame analyzer looks for (PLAN M3, plan § 3.6). Keep them
+   * in step with e2e/fixtures/quality/README.md § Frames fixture.
+   */
+  :root { --edge: #ff00ff; --outline: #00ffff; --bit-on: #ffffff; --bit-off: #000000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #202020; }
+  #counter { position: fixed; left: 0; top: 0; display: flex; z-index: 2; }
+  #counter i { width: 8px; height: 8px; background: var(--bit-off); }
+  #counter i.on { background: var(--bit-on); }
+  #edge-right { position: fixed; top: 0; right: 0; width: 1px; height: 100%; background: var(--edge); }
+  #edge-bottom { position: fixed; left: 0; bottom: 0; height: 1px; width: 100%; background: var(--edge); }
+  #outline-target { position: absolute; left: 40%; top: 40%; width: 120px; height: 60px; box-shadow: 0 0 0 1px var(--outline); }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(240px); } }
+  #mover { position: absolute; left: 24px; top: 80px; width: 48px; height: 48px; background: #c62828; animation: slide 2s linear infinite alternate; }
+</style>
+</head>
+<body>
+<div id="counter" aria-hidden="true"></div>
+<div id="edge-right"></div>
+<div id="edge-bottom"></div>
+<div id="outline-target"></div>
+<div id="mover"></div>
+<script>
+  ;(function () {
+    'use strict'
+    // 16 bits, least significant on the left: frame number modulo 65536.
+    var BITS = 16
+    var strip = document.getElementById('counter')
+    var cells = []
+    for (var i = 0; i < BITS; i++) cells.push(strip.appendChild(document.createElement('i')))
+    var frame = 0
+    function paint() {
+      frame += 1
+      for (var b = 0; b < BITS; b++) cells[b].className = (frame >> b) & 1 ? 'on' : ''
+      requestAnimationFrame(paint)
+    }
+    requestAnimationFrame(paint)
+    window.__quality.frames = function () { return frame }
+  })()
+</script>
+</body>
+</html>

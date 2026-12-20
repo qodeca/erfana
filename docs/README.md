@@ -64,6 +64,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [Build](./build/README.md) - electron-builder, ASAR, fuses, troubleshooting
 - [Engine switch plan](./engine/README.md) - Erfana's own Electron build and the Surface Embed browser tab
   - [A0 results](./testing/engine-switch/probes/README.md) and [A0 design notes](./engine/a0-design-notes.md) - Early measurements of the `<webview>` on the own build (Linux, Windows, macOS) and the page-host and key decisions they force
+  - [Engine-switch quality results](./testing/engine-switch/results/README.md) - The measurement tools of engine PLAN M1, M4 and M5 (fixtures, result schema, real OS input on macOS) and their result files, starting with the C0 tool check of K0, K8 and K9
 - [Release signing keys](./release-pubkey.txt) - Published minisign public keys (primary + standby rotation) for verifying release artifacts
 - [Windows Enablement](./windows/README.md) - Phase roadmap, Windows-only behaviour and the test-flake register. **[`implementation-plan.md`](./windows/implementation-plan.md) § Status snapshot is the canonical status.** Issue, PR and release numbers from before the public-repo migration do not resolve on `qodeca/erfana`; the provenance banner at the top of each `docs/windows/` file explains how they are kept
   - [Implementation Plan](./windows/implementation-plan.md) - Canonical phased roadmap + status snapshot + Phase 4 test inventory
@@ -85,6 +86,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [Opening a large project: the lazy tree walk](./performance/2026-10-22-lazy-tree-walk.md) - finding [32], v0.22.0
   - [Manual Windows run on a 222k-entry project](./performance/211-large-project-windows-run.md) - #211, W17 (no-exclusion arm)
   - [Built-in browser: pick highlight latency](./performance/browser-025-highlight.md) - spec 025, 025-AC-049 (Linux; macOS history)
+  - [Engine switch: memory and CPU (P9, P10)](./performance/engine-memory.md) - engine PLAN M5, the C0 baseline on macOS with 10 tabs; C1 not yet measured
   - [Built-in browser: send latency](./performance/browser-025-send.md) - spec 025, 025-AC-050 (macOS)
 - Spikes (`spikes/`) - time-boxed findings that a decision rests on
   - [ASAR packaging with integrity enforcement](./spikes/2026-10-22-asar-integrity.md) - the v0.22.0 `app.asar` integrity check

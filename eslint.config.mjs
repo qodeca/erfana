@@ -469,7 +469,10 @@ export default [
       'e2e/fixtures/browser/apps/static/**',
       'e2e/fixtures/browser/apps/staging/**',
       'e2e/fixtures/browser/apps/*/bundle/**',
-      'e2e/fixtures/browser/hostile/**'
+      'e2e/fixtures/browser/hostile/**',
+      // Engine-switch quality pages (e2e/fixtures/quality/README.md): scripts
+      // that run inside a browser tab, as the spec 025 pages above.
+      'e2e/fixtures/quality/*.js'
     ]
   },
   { files: ['**/*.{js,mjs,cjs,ts,jsx,tsx}'] },
