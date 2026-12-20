@@ -30,9 +30,21 @@ export function browserEngine(): EngineChoice {
   return choice
 }
 
-/** The main window's extra preload arguments for the engine. */
+/**
+ * Whether main windows get `webviewTag`: only when the engine is `'webview'` AND the attach guard
+ * is installed ({@link installWebviewHost}). A window must never allow `<webview>` without the guard,
+ * so a missing install fails closed (logged) instead of opening an unguarded page host.
+ */
+export function webviewTagEnabled(): boolean {
+  if (browserEngine().engine !== 'webview') return false
+  if (tickets !== undefined) return true
+  logger.error('The <webview> attach guard is not installed; main windows open without <webview>')
+  return false
+}
+
+/** The main window's extra preload arguments for the engine: the renderer is told `'webview'` only when the tag is on. */
 export function browserEngineArgs(): string[] {
-  return browserEngine().engine === 'webview' ? [BROWSER_ENGINE_WEBVIEW_ARG] : []
+  return webviewTagEnabled() ? [BROWSER_ENGINE_WEBVIEW_ARG] : []
 }
 
 /**
@@ -42,7 +54,7 @@ export function browserEngineArgs(): string[] {
 export function installWebviewHost(): AttachTickets<WebviewTicketProfile, WebContents> | undefined {
   if (browserEngine().engine !== 'webview') return undefined
   if (tickets !== undefined) return tickets
-  const issued = new AttachTickets<WebviewTicketProfile, WebContents>({ now: () => Date.now(), newId: randomUUID, setTimer: setTimeout, clearTimer: clearTimeout })
+  const issued = new AttachTickets<WebviewTicketProfile, WebContents>({ newId: randomUUID, setTimer: setTimeout, clearTimer: clearTimeout })
   installWebviewAttachGuard(app as unknown as Parameters<typeof installWebviewAttachGuard>[0], {
     tickets: issued,
     isMainHost: (contents) => appWebContentsKind(contents as unknown as WebContents) === 'main',

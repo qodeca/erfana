@@ -203,7 +203,13 @@ export class BrowserTabService {
         taken.guest.close()
         return { error: 'The project changed while the browser was starting' }
       }
-      tab = this.openTab(host, panelId, profile, caseSensitive, undefined, taken.guest)
+      try {
+        tab = this.openTab(host, panelId, profile, caseSensitive, undefined, taken.guest)
+      } catch (error) {
+        // The ticket is spent: a guest no tab owns would live on in the page host.
+        if (!taken.guest.isDestroyed()) taken.guest.close()
+        throw error
+      }
     }
     // The empty tab's first state: no address, Back and Forward disabled.
     this.sendState(tab)

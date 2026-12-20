@@ -49,7 +49,7 @@ import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
 import { logEngineIdentity } from './services/engine/engineIdentity'
-import { browserEngine, browserEngineArgs } from './services/browser/webview/webviewMode'
+import { browserEngineArgs, webviewTagEnabled } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
 import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
@@ -214,7 +214,7 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       // sandbox: true is the default since Electron 20 (2022); <webview> only on Erfana's own engine (plan A2/S3, G-15)
-      webviewTag: browserEngine().engine === 'webview',
+      webviewTag: webviewTagEnabled(),
       contextIsolation: true,
       nodeIntegration: false,
       webgl: true,
