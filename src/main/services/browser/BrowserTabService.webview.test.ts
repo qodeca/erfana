@@ -21,7 +21,7 @@ let a: FakeHost
 beforeEach(() => {
   project = { realRoot: '/p', caseSensitive: true }
   let n = 0
-  tickets = new AttachTickets({ now: () => 0, newId: () => `0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c${n++}`, setTimer: () => 0 as never, clearTimer: () => undefined })
+  tickets = new AttachTickets({ newId: () => `0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c${n++}`, setTimer: () => 0 as never, clearTimer: () => undefined })
   deps = {
     openProfile: vi.fn(async () => ({ projectRoot: '/p', session: SESSION })),
     currentProject: () => project,
@@ -43,6 +43,7 @@ async function attachGuest(host: FakeHost = a, panelId = 'panel'): Promise<{ tic
   const hostId = host.host.webContents.id
   expect(tickets.approve(hostId, `${WEBVIEW_SRC_PREFIX}${prepared.ticket}`).ok).toBe(true)
   const guest = fakeView(SESSION).contents as unknown as WebContents
+  expect(tickets.created(guest, () => undefined)).not.toBeNull()
   expect(tickets.attached(hostId, guest)).not.toBeNull()
   return { ticket: prepared.ticket, guest }
 }
@@ -81,7 +82,23 @@ describe('BrowserTabService – the <webview> page host (engine plan A3)', () =>
     expect(await service.prepareWebview(a.host, 'panel')).toEqual({ error: 'The project changed while the browser was starting' })
     service = new BrowserTabService({ ...deps, webviewTickets: undefined })
     expect(await service.prepareWebview(a.host, 'panel')).toEqual({ error: 'The <webview> page host is off' })
+  })
+
+  it('the view engine refuses a create that carries a ticket, and builds nothing', async () => {
+    service = new BrowserTabService({ ...deps, webviewTickets: undefined })
     expect(await service.create(a.host, 'panel', '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4')).toEqual({ error: 'The page could not attach' })
+    expect(deps.openProfile).not.toHaveBeenCalled()
+    expect(deps.createView).not.toHaveBeenCalled()
+    expect(service.list()).toHaveLength(0)
+  })
+
+  it('closes the taken guest when building the tab throws', async () => {
+    const { ticket, guest } = await attachGuest()
+    vi.spyOn(service as unknown as { openTab(): never }, 'openTab').mockImplementation(() => {
+      throw new Error('boom')
+    })
+    await expect(service.create(a.host, 'panel', ticket)).rejects.toThrow('boom')
+    expect((guest as unknown as { isDestroyed(): boolean }).isDestroyed()).toBe(true)
   })
 
   it('create without a ticket still builds the native view (the view engine is unchanged)', async () => {

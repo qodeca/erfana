@@ -10,95 +10,134 @@ const ID = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
 const ID2 = '1b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
 const session = { name: 'browser' }
 const binding = (over: Partial<{ hostId: number; panelId: string }> = {}) => ({ hostId: 7, windowId: 1, panelId: 'browser-panel-1', session, profile: 'p', ...over })
-const guest = (ses: object = session) => ({ session: ses, gone: false, isDestroyed() { return this.gone }, close: vi.fn() })
+let nextGuestId = 100
+const guest = (ses: object = session) => ({ id: nextGuestId++, session: ses, gone: false, isDestroyed() { return this.gone }, close: vi.fn() })
+type G = ReturnType<typeof guest>
 
 describe('AttachTickets (engine plan A3)', () => {
-  let now = 0
   let ids: string[]
   let timers: Array<{ run: () => void; ms: number; cleared: boolean }>
-  let tickets: AttachTickets<string, ReturnType<typeof guest>>
+  let tickets: AttachTickets<string, G>
+  const src = (ticket: string): string => `${WEBVIEW_SRC_PREFIX}${ticket}`
+  /** will-attach, the guest's creation in the same call, then did-attach – as Electron runs them. */
+  const attach = (ticket: string, g: G = guest(), release = vi.fn()): G => {
+    expect(tickets.approve(7, src(ticket))).toMatchObject({ ok: true })
+    expect(tickets.created(g, release)).not.toBeNull()
+    expect(tickets.attached(7, g)).not.toBeNull()
+    return g
+  }
   beforeEach(() => {
-    now = 1000
     ids = [ID, ID2]
     timers = []
     tickets = new AttachTickets({
-      now: () => now,
       newId: () => ids.shift() ?? 'x',
       setTimer: (run, ms) => { const t = { run, ms, cleared: false }; timers.push(t); return t as never },
       clearTimer: (t) => { (t as unknown as { cleared: boolean }).cleared = true }
     })
   })
 
-  it('approves its ticket once, from its window, and hands the guest to create once', () => {
+  it('approves its ticket once, from its window, and hands the guest to create once, releasing the hold', () => {
     const ticket = tickets.issue(binding())
-    expect(tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)).toMatchObject({ ok: true })
-    expect(tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)).toEqual({ ok: false, reason: 'ticket already used' })
-    const g = guest()
-    expect(tickets.attached(7, g)).toMatchObject({ panelId: 'browser-panel-1' })
+    const release = vi.fn()
+    const g = attach(ticket, guest(), release)
+    expect(tickets.approve(7, src(ticket))).toEqual({ ok: false, reason: 'ticket already used' })
+    expect(release).not.toHaveBeenCalled()
     expect(tickets.take(ticket, 7, 'browser-panel-1')?.guest).toBe(g)
+    expect(release).toHaveBeenCalledOnce()
     expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
-    expect(timers[0]?.cleared).toBe(true)
+    expect(timers.every((t) => t.cleared)).toBe(true)
   })
 
   it.each([
     ['a missing src', undefined, 'src is not a ticket'],
     ['another src', 'https://example.com/', 'src is not a ticket'],
     ['a malformed ticket', `${WEBVIEW_SRC_PREFIX}abc`, 'malformed ticket'],
-    ['an unknown ticket', `${WEBVIEW_SRC_PREFIX}${ID2}`, 'unknown ticket']
-  ])('refuses %s', (_name, src, reason) => {
+    ['an unknown ticket', `${WEBVIEW_SRC_PREFIX}${ID2}`, 'unknown or expired ticket']
+  ])('refuses %s', (_name, value, reason) => {
     tickets.issue(binding())
-    expect(tickets.approve(7, src)).toEqual({ ok: false, reason })
+    expect(tickets.approve(7, value)).toEqual({ ok: false, reason })
   })
 
-  it('refuses a ticket from another window, and an expired one', () => {
+  it('refuses a ticket from another window', () => {
     const ticket = tickets.issue(binding())
-    expect(tickets.approve(8, `${WEBVIEW_SRC_PREFIX}${ticket}`)).toEqual({ ok: false, reason: 'ticket of another window' })
-    now += ATTACH_WINDOW_MS + 1
-    expect(tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)).toEqual({ ok: false, reason: 'ticket expired' })
+    expect(tickets.approve(8, src(ticket))).toEqual({ ok: false, reason: 'ticket of another window' })
+  })
+
+  it('an issued or approved ticket expires after the attach window; a created guest stops that clock', () => {
+    const issued = tickets.issue(binding())
+    expect(timers[0]?.ms).toBe(ATTACH_WINDOW_MS)
+    timers[0]?.run()
+    expect(tickets.approve(7, src(issued))).toEqual({ ok: false, reason: 'unknown or expired ticket' })
+    const approved = tickets.issue(binding())
+    tickets.approve(7, src(approved))
+    timers[1]?.run()
+    expect(tickets.created(guest(), vi.fn())).toBeNull()
+  })
+
+  it('approval without did-attach, then a second attach gets the right ticket', () => {
+    const a = tickets.issue(binding())
+    const b = tickets.issue(binding({ panelId: 'browser-panel-2' }))
+    expect(tickets.approve(7, src(a))).toMatchObject({ ok: true })
+    tickets.disarm() // the guest for `a` was never created
+    expect(tickets.approve(7, src(b))).toMatchObject({ ok: true })
+    const g = guest()
+    expect(tickets.created(g, vi.fn())?.panelId).toBe('browser-panel-2')
+    expect(tickets.attached(7, g)?.panelId).toBe('browser-panel-2')
+    expect(tickets.take(b, 7, 'browser-panel-2')?.guest).toBe(g)
+    expect(tickets.take(a, 7, 'browser-panel-1')).toBeNull()
+  })
+
+  it('binds by identity: did-attach of a guest that was not created for a ticket, or on another window, gets nothing', () => {
+    const ticket = tickets.issue(binding())
+    tickets.approve(7, src(ticket))
+    const g = guest()
+    tickets.created(g, vi.fn())
+    expect(tickets.attached(7, guest())).toBeNull()
+    expect(tickets.attached(8, g)).toBeNull()
+    expect(tickets.attached(7, g)?.panelId).toBe('browser-panel-1')
   })
 
   it('gives no guest without an approval, or of another session', () => {
-    expect(tickets.attached(7, guest())).toBeNull()
+    expect(tickets.created(guest(), vi.fn())).toBeNull()
     const ticket = tickets.issue(binding())
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)
-    expect(tickets.attached(7, guest({ other: true }))).toBeNull()
+    tickets.approve(7, src(ticket))
+    expect(tickets.created(guest({ other: true }), vi.fn())).toBeNull()
     expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
   })
 
-  it('take needs the same window and panel', () => {
+  it('take needs an attached guest, the same window and panel', () => {
     const ticket = tickets.issue(binding())
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)
-    tickets.attached(7, guest())
+    tickets.approve(7, src(ticket))
+    const g = guest()
+    tickets.created(g, vi.fn())
+    expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
+    tickets.attached(7, g)
     expect(tickets.take(ticket, 8, 'browser-panel-1')).toBeNull()
     expect(tickets.take(ticket, 7, 'browser-panel-2')).toBeNull()
     expect(tickets.take(ticket, 7, 'browser-panel-1')).not.toBeNull()
   })
 
+  it('a destroyed guest is not handed out', () => {
+    const ticket = tickets.issue(binding())
+    const g = attach(ticket)
+    g.gone = true
+    expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
+  })
+
   it('closes a guest nobody takes within the claim window', () => {
     const ticket = tickets.issue(binding())
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)
-    const g = guest()
-    tickets.attached(7, g)
-    expect(timers[0]?.ms).toBe(CLAIM_WINDOW_MS)
-    timers[0]?.run()
+    const g = attach(ticket)
+    const claim = timers.find((t) => t.ms === CLAIM_WINDOW_MS)
+    expect(claim).toBeDefined()
+    claim?.run()
     expect(g.close).toHaveBeenCalledOnce()
     expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
   })
 
-  it('matches attaches to approvals in order, per window', () => {
-    const a = tickets.issue(binding())
-    const b = tickets.issue(binding({ panelId: 'browser-panel-2' }))
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${a}`)
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${b}`)
-    expect(tickets.attached(7, guest())?.panelId).toBe('browser-panel-1')
-    expect(tickets.attached(7, guest())?.panelId).toBe('browser-panel-2')
-  })
-
   it('revoking a window drops its tickets and closes its unclaimed guests', () => {
     const ticket = tickets.issue(binding())
-    tickets.approve(7, `${WEBVIEW_SRC_PREFIX}${ticket}`)
-    const g = guest()
-    tickets.attached(7, g)
+    const g = attach(ticket)
+    tickets.issue(binding({ hostId: 9 }))
     tickets.revokeHost(7)
     expect(g.close).toHaveBeenCalledOnce()
     expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
