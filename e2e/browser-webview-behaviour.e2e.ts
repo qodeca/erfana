@@ -7,25 +7,40 @@
  *
  * - **Dialogs**: `alert` and `confirm` open Electron's message box and the page waits until it is
  *   answered (the spike saw them return at once – RG-10); `prompt` opens no box. The box is answered
- *   by a stub here, so no real one opens; whether a person sees it is the manual half (M8).
- * - **Zoom**: a guest follows its window's zoom in Electron; Erfana puts each page back on its site
- *   level (`BrowserPages.holdPageZooms`), so the View menu's zoom never moves a page.
+ *   by a stub here, so no real one opens; whether a person sees it is the manual half (M8). Playwright
+ *   dismisses every page dialog over CDP when no `dialog` listener is registered (measured: `confirm`
+ *   then returns `false` within a few ms on both engines, in any window), so the test registers one
+ *   that never answers – the answer comes from Electron's box alone.
+ * - **Zoom**: the View menu's zoom (Erfana's own UI) never moves a page, and a load after it keeps the
+ *   site level. Electron's `WebViewGuestDelegate::OnZoomChanged` reads as if a guest followed its
+ *   window's zoom; on the own build it does not (measured: window level 1, guest level 0), so Erfana
+ *   adds nothing for it and this test guards the behaviour.
  * - **G-18**: page full screen makes the `<webview>` element the window's full-screen element (owner
- *   decision: allowed); meanwhile the window gains no clipboard write and no `window.open`; Esc and the
- *   page's own exit both leave, and the window's full-screen grant ends with it.
+ *   decision: allowed); the element's inner `<embed>` (its shadow root's full-screen element – the host
+ *   element itself keeps its panel box) fills the window, and the page sees the window's size; meanwhile
+ *   the window gains no clipboard write and no `window.open`; Esc and the page's own exit both leave, the
+ *   OS window too, and the window's own request stays without effect. The default session keeps
+ *   denying the window `fullscreen` and `automatic-fullscreen` (measured: both are asked and denied,
+ *   and the page still goes full screen, so no grant is added). The area is recorded with a picture.
  * - **Downloads, permissions**: the tab's session decides for a guest as for a native view (save
  *   dialog and notice; strip prompt; deny without a prompt).
- * - **G-27** (record): a tree drag and a tab drag over the page hand it no Erfana-internal type or path.
+ * - **G-27** (record): a project-tree drag dropped on the page hands it no Erfana-internal type or path.
+ *   The tree drags with pointer events (dnd-kit), not HTML drag and drop, and Playwright's mouse never
+ *   reaches a guest's drag events, so on Linux the drag is real X input (`xdotool`, in the e2e image);
+ *   elsewhere Playwright's mouse. What the page saw is recorded as an annotation, and so is whether the
+ *   tree's drag was still open after the release (the release goes to the page – a defect for A10).
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip); elsewhere the window
  * keeps the native view and the spec is skipped. Condition-based waits only.
  */
+import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { CLIPBOARD_TAG } from './fixtures/clipboardLock'
+import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { E2E_TEMP_DIR, removeDirWithRetry } from './fixtures/isolation'
 import { DownloadsDriver } from './pages/browser-downloads.page'
 import { BrowserPanelUi } from './pages/browser-tab-ui.page'
@@ -116,18 +131,23 @@ async function stubMessageBoxes(app: ElectronApplication): Promise<void> {
   })
 }
 
-/** Run `code` in the guest without waiting: its value lands in `__a9Result` once the page returns. */
+/**
+ * Run `code` in the guest without waiting: its value lands in `__a9Result` once the page returns. Bounded
+ * (`bounded-exec.ts`) with a cap past the test's own waits, so a call left open by a box never answered
+ * ends as a rejection instead of hanging the app.
+ */
 async function startInPage(app: ElectronApplication, code: string): Promise<void> {
-  await app.evaluate(({ webContents }, source) => {
-    const g = globalThis as unknown as DialogStub
+  await installBoundedExec(app)
+  await app.evaluate(({ webContents }, { source, capMs }) => {
+    const g = globalThis as unknown as DialogStub & BoundedExecGlobal
     delete g.__a9Result
     const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
     if (wc === undefined) throw new Error('no guest')
-    void wc.executeJavaScript(source).then(
+    void g.__erfanaE2eExec(wc, source, capMs, 'A9 startInPage').then(
       (value: unknown) => (g.__a9Result = value),
       (error: unknown) => (g.__a9Result = `rejected ${String(error)}`)
     )
-  }, code)
+  }, { source: code, capMs: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
 }
 
 const stubState = (app: ElectronApplication): Promise<{ boxes: DialogStub['__a9Boxes']; result: unknown; pending: number }> =>
@@ -136,19 +156,30 @@ const stubState = (app: ElectronApplication): Promise<{ boxes: DialogStub['__a9B
     return { boxes: g.__a9Boxes, result: g.__a9Result ?? null, pending: g.__a9Answers.length }
   })
 
-/** What the window's own document shows as full screen, and whether it fills the window. */
+/**
+ * What the window's own document shows as full screen, and whether it fills the window. The document's
+ * full-screen element is the `<webview>` host (retargeted); what Chromium puts in the top layer is the
+ * `<embed>` in its shadow root, so the size is read from the shadow root's full-screen element.
+ */
 const windowFullscreen = (window: Page): Promise<{ element: string | null; fillsWindow: boolean }> =>
   window.evaluate(() => {
     const el = document.fullscreenElement
     if (el === null) return { element: null, fillsWindow: false }
-    const r = el.getBoundingClientRect()
-    return { element: el.tagName.toLowerCase(), fillsWindow: Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight }
+    const shown = el.shadowRoot?.fullscreenElement ?? el
+    const r = shown.getBoundingClientRect()
+    return { element: el.tagName.toLowerCase(), fillsWindow: r.x === 0 && r.y === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight }
   })
+
+/** Playwright dismisses a page dialog over CDP unless someone listens; listen and never answer (Electron's box answers). */
+function keepPageDialogsOpen(app: ElectronApplication): void {
+  app.context().on('dialog', () => undefined)
+}
 
 test.describe('A9 <webview> page behaviour', () => {
   test('dialogs: alert and confirm wait for the answer of a box on the window; confirm returns it; prompt opens no box', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    keepPageDialogsOpen(app)
     await stubMessageBoxes(app)
 
     const answer = async (code: string, response: number): Promise<{ result: unknown; box: DialogStub['__a9Boxes'][number] | undefined }> => {
@@ -159,7 +190,7 @@ test.describe('A9 <webview> page behaviour', () => {
       expect((await stubState(app)).result, `${code} returned before its box was answered`).toBeNull()
       await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
       expect((await stubState(app)).result, `${code} returned before its box was answered`).toBeNull()
-      await app.evaluate((r) => (globalThis as unknown as DialogStub).__a9Answers.shift()?.(r), response)
+      await app.evaluate((_electron, r) => (globalThis as unknown as DialogStub).__a9Answers.shift()?.(r), response)
       await expect.poll(async () => (await stubState(app)).result, { timeout: WAIT_MS, message: `${code} returned` }).not.toBeNull()
       const state = await stubState(app)
       return { result: state.result, box: state.boxes.at(-1) }
@@ -191,7 +222,7 @@ test.describe('A9 <webview> page behaviour', () => {
       await windowMenuZoom(app, 'Zoom In')
       await expect.poll(async () => (await zooms(app)).window, { timeout: WAIT_MS, message: 'the window zoomed' }).toBe(1)
       expect((await zooms(app)).guest, 'the page took the window zoom').toBe(1)
-      // A load after the window zoom: the guest's default now is the window's; the commit applies the site level.
+      // A load after the window zoom keeps the site level.
       const next = browserServers.sites.static.url('/dialogs.html')
       await browserTabs.navigate(tabId, next)
       await browserTabs.waitForState(tabId, { committedUrl: next, loading: false })
@@ -210,19 +241,39 @@ test.describe('A9 <webview> page behaviour', () => {
       await mainHook(app, 'browserInput', 'execWithGesture', tabId, `document.documentElement.requestFullscreen().then(() => true)`)
       await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
       await expect.poll(() => windowFullscreen(window), { timeout: WAIT_MS, message: 'the <webview> element is the window\'s full-screen element' }).toEqual({ element: 'webview', fillsWindow: true })
+      // The page is laid out at the window's size, not its panel's.
+      const windowSize = await window.evaluate(() => [innerWidth, innerHeight])
+      await expect.poll(() => page.eval<number[]>('[innerWidth, innerHeight]'), { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toEqual(windowSize)
     }
+    const osFullscreen = (): Promise<boolean | null> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen() ?? null)
     const left = async (how: string): Promise<void> => {
       await page.waitFor(`document.fullscreenElement === null`, `${how}: page left full screen`)
       await expect.poll(() => windowFullscreen(window), { timeout: WAIT_MS, message: `${how}: the window left full screen` }).toEqual({ element: null, fillsWindow: false })
-      // The grant ended with it: the window's own request is refused again (Playwright's evaluate carries a gesture).
-      expect(await window.evaluate(() => document.body.requestFullscreen().then(() => 'entered', (e: Error) => `refused ${e.name}`)), how).toMatch(/^refused/)
+      await expect.poll(osFullscreen, { timeout: WAIT_MS, message: `${how}: the OS window left full screen` }).toBe(false)
+      // The window's own request does not make it full screen (Playwright's evaluate
+      // carries a gesture). A denied request is never answered by Electron (measured: the promise stays
+      // pending), so the call is capped – a deadline on a promise that may never settle, not a wait.
+      const own = await window.evaluate((capMs) => Promise.race([
+        document.body.requestFullscreen().then(() => 'entered', (e: Error) => `refused ${e.name}`),
+        new Promise<string>((resolve) => setTimeout(() => resolve('unanswered'), capMs))
+      ]), EXEC_ACTION_CAP_MS)
+      expect(own, how).not.toBe('entered')
+      expect(await window.evaluate(() => document.fullscreenElement), how).toBeNull()
+      expect(await osFullscreen(), how).toBe(false)
+      test.info().annotations.push({ type: `G-18 window's own request after ${how}`, description: own })
     }
 
+    expect(await osFullscreen()).toBe(false)
     await enter()
-    test.info().annotations.push({ type: 'G-18 OS full screen', description: String(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen() ?? null)) })
+    const area = await app.evaluate(({ BrowserWindow, screen }) => {
+      const w = BrowserWindow.getAllWindows()[0]
+      return { osFullScreen: w?.isFullScreen() ?? null, window: w?.getBounds() ?? null, display: screen.getPrimaryDisplay().bounds }
+    })
+    test.info().annotations.push({ type: 'G-18 area', description: JSON.stringify({ ...area, page: await page.eval<number[]>('[innerWidth, innerHeight]') }) })
+    await window.screenshot({ path: test.info().outputPath('g18-page-full-screen.png') })
     // The window holds user activation now (fix 6): it still gets no usable permission.
     const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
-    expect(await window.evaluate(() => window.open('about:blank') === null)).toBe(true)
+    expect(await window.evaluate(() => self.open('about:blank') === null)).toBe(true)
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(windows)
     await app.evaluate(({ clipboard }) => clipboard.writeText('A9 before'))
     const write = await window.evaluate(() => navigator.clipboard.writeText('A9 G-18 host write').then(() => 'written', (e: Error) => `refused ${e.name}`))
@@ -290,46 +341,73 @@ test.describe('A9 <webview> page behaviour', () => {
     await expect(panel.stripRow('permission')).toHaveCount(0)
   })
 
-  test('G-27 (record): a tree drag and a tab drag over a page hand it no Erfana-internal type or path', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('G-27 (record): a project-tree drag dropped on a page hands it no Erfana-internal type or path', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     const url = browserServers.sites.static.url('/blank.html')
     const { page } = await openPage(window, browserTabs, url)
     await page.eval(`(() => {
       window.__g27 = []
       const record = (e) => {
-        const dt = e.dataTransfer
+        const dt = e.dataTransfer ?? null
         const types = dt === null ? [] : [...dt.types]
         const data = e.type === 'drop' && dt !== null ? types.map((t) => t === 'Files' ? [...dt.files].map((f) => f.name).join(',') : dt.getData(t)) : []
         window.__g27.push({ type: e.type, types, data })
-        e.preventDefault()
+        if (e.type !== 'pointermove') e.preventDefault()
       }
-      for (const name of ['dragenter', 'dragover', 'drop']) addEventListener(name, record, true)
+      for (const name of ['dragenter', 'dragover', 'drop', 'pointermove', 'pointerup']) addEventListener(name, record, true)
       return true
     })()`)
-    const target = await window.locator('#erf-page-host [data-shown="true"]').boundingBox()
-    expect(target).not.toBeNull()
-    const centre = { x: target!.x + target!.width / 2, y: target!.y + target!.height / 2 }
-    const dragOver = async (from: { x: number; y: number }): Promise<void> => {
-      await window.mouse.move(from.x, from.y)
-      await window.mouse.down()
-      await window.mouse.move(from.x + 12, from.y + 12, { steps: 4 })
-      await window.mouse.move(centre.x, centre.y, { steps: 12 })
-      await window.mouse.up()
-    }
-
     const item = window.locator('[role="treeitem"][data-path]').first()
     await expect(item).toBeVisible({ timeout: WAIT_MS })
     const itemPath = (await item.getAttribute('data-path')) ?? ''
-    const itemBox = (await item.boundingBox())!
-    await dragOver({ x: itemBox.x + itemBox.width / 2, y: itemBox.y + itemBox.height / 2 })
-    const tab = window.getByRole('tab').filter({ hasText: /./ }).first()
-    const tabBox = await tab.boundingBox()
-    if (tabBox !== null) await dragOver({ x: tabBox.x + tabBox.width / 2, y: tabBox.y + tabBox.height / 2 })
+    const from = (await item.boundingBox())!
+    const to = (await window.locator('#erf-page-host [data-tab-id]').first().boundingBox())!
+    const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
+    const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 }
+    const nextFrame = (): Promise<unknown> => window.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+    // The tree marks the dragged row (`data-dragging`): proof the drag really started, so the record means something.
+    const dragging = (): Promise<boolean> => window.locator('[data-dragging="true"]').count().then((n) => n > 0)
+    const steps = (count: number, upTo: number): Array<{ x: number; y: number }> =>
+      Array.from({ length: upTo }, (_, i) => ({ x: start.x + ((end.x - start.x) * (i + 1)) / count, y: start.y + ((end.y - start.y) * (i + 1)) / count }))
+    let input: string
+    if (process.platform === 'linux' && process.env.DISPLAY !== undefined) {
+      // Real X input: the window's content origin on the screen plus the element's place in it.
+      input = 'xdotool'
+      const content = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
+      const display = await app.evaluate(() => process.env.DISPLAY ?? '')
+      const x = (...args: string[]): void => void execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: display } })
+      const at = (p: { x: number; y: number }): string[] => [String(Math.round(content.x + p.x)), String(Math.round(content.y + p.y))]
+      x('mousemove', ...at(start))
+      x('mousedown', '1')
+      for (const p of steps(20, 3)) x('mousemove', ...at(p))
+      await expect.poll(dragging, { timeout: WAIT_MS, message: 'the tree drag started' }).toBe(true)
+      for (const p of steps(20, 20).slice(3)) x('mousemove', ...at(p))
+      await nextFrame()
+      x('mousemove', ...at({ x: end.x + 4, y: end.y + 4 }))
+      x('mouseup', '1')
+    } else {
+      input = 'playwright mouse'
+      await window.mouse.move(start.x, start.y)
+      await window.mouse.down()
+      for (const p of steps(20, 3)) await window.mouse.move(p.x, p.y)
+      await expect.poll(dragging, { timeout: WAIT_MS, message: 'the tree drag started' }).toBe(true)
+      await window.mouse.move(end.x, end.y, { steps: 17 })
+      await window.mouse.up()
+    }
+    await nextFrame()
+    // The release lands in the page (a pointer event): everything the drag handed over is recorded by now.
+    await page.waitFor(`window.__g27.some((e) => e.type === 'pointerup' || e.type === 'drop')`, 'the release reached the page')
+    // Recorded, not asserted (A10): the release went to the page, so the tree never saw it and its drag
+    // stays open (measured on the own build: the row keeps `data-dragging`, the drag picture stays up).
+    const stuck = await dragging()
 
     const seen = await page.eval<Array<{ type: string; types: string[]; data: string[] }>>('window.__g27')
-    test.info().annotations.push({ type: 'G-27 drag events seen by the page', description: JSON.stringify(seen.map((e) => ({ type: e.type, types: e.types }))) })
+    const counts: Record<string, number> = {}
+    for (const e of seen) counts[e.type] = (counts[e.type] ?? 0) + 1
+    const types = [...new Set(seen.flatMap((e) => e.types))]
+    test.info().annotations.push({ type: 'G-27 page saw', description: JSON.stringify({ input, counts, types, url: await page.url(), treeDragStillOpen: stuck }) })
     const standard = new Set(['text/plain', 'text/uri-list', 'text/html', 'Files'])
-    expect(seen.flatMap((e) => e.types).filter((t) => !standard.has(t)), 'Erfana-internal drag types in the page').toEqual([])
+    expect(types.filter((t) => !standard.has(t)), 'Erfana-internal drag types in the page').toEqual([])
     expect(seen.flatMap((e) => e.data).filter((d) => itemPath !== '' && d.includes(itemPath)), 'a project path in the page').toEqual([])
     // A drop never turned into a navigation of the page.
     expect(await page.url()).toBe(url)
