@@ -34,6 +34,7 @@
  * keeps the native view and the spec is skipped. Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
+import { WindowsRealInput } from './utils/windowsRealInput'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -385,6 +386,47 @@ test.describe('A9 <webview> page behaviour', () => {
       await nextFrame()
       x('mousemove', ...at({ x: end.x + 4, y: end.y + 4 }))
       x('mouseup', '1')
+    } else if (process.platform === 'win32') {
+      // Real Windows input (SendInput): physical pixels, with the window kept on the primary work area first.
+      input = 'SendInput'
+      await app.evaluate(({ BrowserWindow, screen }) => {
+        const area = screen.getPrimaryDisplay().workArea
+        const win = BrowserWindow.getAllWindows()[0]!
+        const { width, height } = win.getBounds()
+        win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+      })
+      const from2 = (await item.boundingBox())!
+      const to2 = (await window.locator('#erf-page-host [data-tab-id]').first().boundingBox())!
+      start.x = from2.x + from2.width / 2
+      start.y = from2.y + from2.height / 2
+      end.x = to2.x + to2.width / 2
+      end.y = to2.y + to2.height / 2
+      const at = (p: { x: number; y: number }): Promise<{ x: number; y: number }> =>
+        app.evaluate(({ BrowserWindow, screen }, q) => {
+          const content = BrowserWindow.getAllWindows()[0]!.getContentBounds()
+          const point = screen.dipToScreenPoint({ x: Math.round(content.x + q.x), y: Math.round(content.y + q.y) })
+          return { x: Math.round(point.x), y: Math.round(point.y) }
+        }, p)
+      const win = await WindowsRealInput.start()
+      try {
+        const s0 = await at(start)
+        await win.down(s0.x, s0.y)
+        for (const p of steps(20, 3)) {
+          const q = await at(p)
+          await win.move(q.x, q.y)
+        }
+        await expect.poll(dragging, { timeout: WAIT_MS, message: 'the tree drag started' }).toBe(true)
+        for (const p of steps(20, 20).slice(3)) {
+          const q = await at(p)
+          await win.move(q.x, q.y)
+        }
+        await nextFrame()
+        const last = await at({ x: end.x + 4, y: end.y + 4 })
+        await win.move(last.x, last.y)
+        await win.up()
+      } finally {
+        win.stop()
+      }
     } else {
       input = 'playwright mouse'
       await window.mouse.move(start.x, start.y)
