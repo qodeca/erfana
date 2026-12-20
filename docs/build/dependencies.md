@@ -55,10 +55,10 @@ The app is packed into `app.asar`; native addons and executables are listed file
 `node-pty` ships prebuilt binaries. The rebuild happens at install time, not at package time:
 
 ```json
-"postinstall": "patch-package && install-electron && electron-builder install-app-deps"
+"postinstall": "patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps"
 ```
 
-`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures), `install-electron` downloads the Electron binary, then `electron-builder install-app-deps` rebuilds native modules against Electron's bundled Node.js.
+`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures), `install-electron` downloads the Electron binary, `scripts/install-engine.mjs` does nothing unless `ERFANA_ENGINE=own` is set ([own Electron build](#erfanas-own-electron-build-engine-lock)), then `electron-builder install-app-deps` rebuilds native modules against Electron's bundled Node.js.
 
 Because `electron-builder.yml` sets **`npmRebuild: false`**, the packager does *not* rebuild from source during packaging. Two consequences fall out of that, both handled in the `afterPack` hook:
 
@@ -153,6 +153,17 @@ Some features lean on Electron and Chromium behaviour that is documented only in
 | **Frame order** – `WebFrameMain.frames` order and `window[i]` still match, and `WebFrameMain.send` reaches a single frame | The parent maps child frames to `<iframe>` elements this way | J-017, `frameFileMap.test.ts` |
 
 Run `npm run test:e2e -- e2e/html-preview-comments*.e2e.ts` on every platform you ship, not only the one you upgraded on.
+
+## Erfana's own Electron build (engine lock)
+
+Erfana can run on its own Electron build from [qodeca/erfana-engine](https://github.com/qodeca/erfana-engine) instead of the stock binary. The `electron` npm package stays stock (types, `require('electron')`); only `node_modules/electron/dist` changes. For now this is opt-in: a default `npm ci` installs stock Electron as before.
+
+- **`electron-engine.lock.json`** pins the binary per platform (`darwin-arm64`, `darwin-x64`, `linux-x64`, `win32-x64`): `{ "engine": "stock" }`, or `{ "engine": "own", "tag", "asset", "sha256", "size" }` for a release asset. The format and its checks live in `scripts/lib/engine-lock.mjs`; `scripts/engine-lock.test.mjs` fails on an invalid committed lock.
+- **Tags** are `v<Electron version>-erfana.<n>`. Only the Electron part decides whether a build is a pre-release: `v46.0.1-erfana.1` is a stable 46.0.1, `v46.0.0-beta.6-erfana.0` is a beta.
+- **Update a pin** with `node scripts/engine-lock.mjs pin <platform> <tag>`. It reads the release by tag (never "latest"), takes the SHA-256 from that platform's `SHASUMS256-<os>-<arch>.txt` and checks it against GitHub's digest. `node scripts/engine-lock.mjs stock <platform>` goes back to stock, and `node scripts/engine-lock.mjs check` validates the file. Only the named platform's lines change, so a Windows-only update leaves the macOS lines byte-identical.
+- **Install** with `ERFANA_ENGINE=own npm ci`, or `ERFANA_ENGINE=own node scripts/install-engine.mjs` after an install. `postinstall` runs `scripts/install-engine.mjs` after the stock `install-electron`; without `ERFANA_ENGINE=own` it does nothing. With it, the script downloads the pinned asset and checks its size and SHA-256 before it unpacks anything: a mismatch fails and unpacks nothing. It then swaps the build in as `node_modules/electron/dist` and writes `node_modules/electron/path.txt`. A `stock` entry runs the normal Electron download.
+- **Trap:** the own build's `dist/version` differs from the stock package version, so a later plain `npx install-electron` replaces it with stock Electron. Run the install script again afterwards.
+- **Not done yet:** the script does not check the minisign signature, CI and packaging (`electronDist`) still use stock Electron, and the default is still stock.
 
 ## Verification
 

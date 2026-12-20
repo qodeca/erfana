@@ -61,7 +61,7 @@ npm ci
 # - Rebuild native modules (node-pty) for current platform
 ```
 
-**Important**: The `postinstall` script is `patch-package && install-electron && electron-builder install-app-deps`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch` (which fixes two `node-pty` build failures on default-hardened Windows 11 — a `cmd.exe` current-directory resolution failure under `NoDefaultCurrentDirectoryInExePath=1` and an MSVC Spectre-libs requirement; see [windows.md](./windows.md#node-pty-build-failures-on-windows-11)), then `install-electron` (the `electron` package's own bin) downloads the Electron binary, and `electron-builder install-app-deps` rebuilds native modules for Electron's Node.js version.
+**Important**: The `postinstall` script is `patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch` (which fixes two `node-pty` build failures on default-hardened Windows 11 — a `cmd.exe` current-directory resolution failure under `NoDefaultCurrentDirectoryInExePath=1` and an MSVC Spectre-libs requirement; see [windows.md](./windows.md#node-pty-build-failures-on-windows-11)), then `install-electron` (the `electron` package's own bin) downloads the Electron binary, `scripts/install-engine.mjs` does nothing unless `ERFANA_ENGINE=own` is set ([dependencies.md](./dependencies.md#erfanas-own-electron-build-engine-lock)), and `electron-builder install-app-deps` rebuilds native modules for Electron's Node.js version.
 
 > **Maintenance note**: the patch is keyed to the exact resolved version (`node-pty+1.1.0.patch`). When `node-pty` is bumped, regenerate the patch and re-commit it:
 > ```bash
