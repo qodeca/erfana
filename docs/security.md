@@ -35,13 +35,21 @@ Erfana follows **2025 Electron security best practices** with comprehensive hard
 // src/main/index.ts
 webPreferences: {
   preload: join(__dirname, '../preload/index.js'),
-  // sandbox: true is the default since Electron 20 (2022)
-  // Renderer process is sandboxed for security, preload scripts work correctly
-  contextIsolation: true,
-  nodeIntegration: false,
+  ...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14)
+  webviewTag: …, // Erfana's own engine only
   webgl: true
 }
+
+// src/main/services/session/mainWindowHardening.ts
+export const MAIN_WINDOW_SECURITY_PREFERENCES = Object.freeze({
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+  nodeIntegrationInSubFrames: false
+} as const)
 ```
+
+The values equal Electron's defaults (sandbox on since Electron 20); they are written out so a default change or an edit that drops one shows in review, in the unit test and in the e2e read-back of `getLastWebPreferences()` (`e2e/main-window-hardening.e2e.ts`, G-14).
 
 ### What Is Sandboxing?
 
@@ -310,10 +318,9 @@ From v0.6.0 until v0.22.0 ASAR was off (v0.21.0 was never released). The recorde
 
 ```typescript
 // src/main/index.ts
-webPreferences: {
+// src/main/services/session/mainWindowHardening.ts
   contextIsolation: true,    // NEVER disable
   nodeIntegration: false,    // NEVER enable
-}
 ```
 
 ### What Is Context Isolation?
@@ -358,7 +365,9 @@ Renderer can ONLY access exposed APIs, never raw `ipcRenderer` or Node.js. The m
                script-src 'self';
                style-src 'self' 'unsafe-inline';
                font-src 'self' data:;
-               img-src 'self' https: data:;" />
+               img-src 'self' https: data:;
+               object-src 'self';
+               frame-src 'none';" />
 ```
 
 ### Policy Breakdown:
@@ -370,6 +379,10 @@ Renderer can ONLY access exposed APIs, never raw `ipcRenderer` or Node.js. The m
 | `style-src` | `'self' 'unsafe-inline'` | Inline styles needed for dockview dynamic styling |
 | `font-src` | `'self' data:` | App fonts + data URIs (Monaco editor) |
 | `img-src` | `'self' https: data:` | App images + HTTPS external + data URIs (ImageViewerPanel base64, DOCX export SVG-to-PNG) |
+| `object-src` | `'self'` | Written out, never `'none'`: on Erfana's own engine `'none'` blanks every browser tab (engine plan S2) |
+| `frame-src` | `'none'` | The main window has exactly one frame, which the `<webview>` attach gate relies on (engine plan S2, G-12) |
+
+**Main window, one frame (engine plan S2).** Besides `frame-src 'none'`: the Markdown sanitize schema allows no frame-like or custom element (guard test in `src/shared/markdown/previewPipeline.test.ts`); no renderer file may create `object`, `embed`, `iframe`, `frame`, `frameset`, `webview`, `portal`, `fencedframe` or `applet`, by DOM call or JSX (lint, `RENDERER_NO_SUBFRAME_SELECTORS` in `eslint.config.mjs`); every `webContents` that is not the main window refuses `will-attach-webview`; and the main window refuses a sub-frame `will-frame-navigate` (`src/main/services/session/mainWindowHardening.ts`). Measured on Electron 44: a scripted `src` frame (`data:`, `file:`) is blocked by the CSP and ends empty with an opaque origin, and Electron sends no `will-frame-navigate` for it. **Known gap:** a scripted `srcdoc` frame still loads, with the app's origin – `frame-src` does not cover `about:srcdoc`, and Electron sends no `will-frame-navigate` for it. Only script already running in the app window can make one; `e2e/main-window-hardening.e2e.ts` pins the gap as an expected failure.
 
 ### Why `'unsafe-inline'` for Styles?
 
