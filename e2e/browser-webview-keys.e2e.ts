@@ -97,6 +97,16 @@ async function openFieldPage(app: ElectronApplication, window: Page, browserTabs
     appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
     expect(appDisplay).toMatch(/^:\d+/)
   }
+  if (process.platform === 'win32') {
+    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
+    // (measured in the VM: x 1320, 1400 wide). Put it on the primary display's work area first.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows()[0]!
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+  }
   expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
   await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(1)
   const tabId = (await window.locator('#erf-page-host [data-tab-id]').first().getAttribute('data-tab-id')) ?? ''
@@ -115,6 +125,9 @@ async function screenPoint(app: ElectronApplication, rect: { x: number; y: numbe
   return app.evaluate(({ BrowserWindow, screen }, r) => {
     const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
     const dip = { x: Math.round(origin.x + r.x + r.width / 2), y: Math.round(origin.y + r.y + r.height / 2) }
+    // A point off every display would be clamped to a screen edge and click something else.
+    const on = screen.getAllDisplays().some(({ bounds: b }) => dip.x >= b.x && dip.x < b.x + b.width && dip.y >= b.y && dip.y < b.y + b.height)
+    if (!on) throw new Error(`click point ${JSON.stringify(dip)} is off every display`)
     const point = process.platform === 'win32' ? screen.dipToScreenPoint(dip) : dip
     return [Math.round(point.x), Math.round(point.y)] as [number, number]
   }, rect)
