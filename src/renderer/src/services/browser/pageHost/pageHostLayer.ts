@@ -80,6 +80,7 @@ export function createPageHostLayer(docOf: () => Document = () => document, time
       const clip = doc.createElement('div')
       clip.className = 'erf-page-host__clip'
       clip.dataset.panelId = panelId
+      // eslint-disable-next-line no-restricted-syntax -- the A3 page host: the one <webview>, behind the S4 attach guard and the own-engine flag
       const page = doc.createElement('webview') as unknown as HTMLElement
       page.className = 'erf-page-host__page'
       page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
