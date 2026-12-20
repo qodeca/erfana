@@ -73,6 +73,7 @@ import type { CertificateAnswerResult } from './site/browserCertificates'
 import { AppWindowBrowserKeys } from './input/appWindowBrowserKeys'
 import type { BrowserTabInput } from './input/BrowserTabInput'
 import type { TabInputSetup } from './input/tabInputFactory'
+import { WindowKeyGuard } from './input/keyGuard'
 import type { BrowserPages } from './page/BrowserPages'
 import type { BrowserTabPage, PageHangSource } from './page/BrowserTabPage'
 import { decorateTabState } from './page/tabPageState'
@@ -152,6 +153,8 @@ export class BrowserTabService {
   private readonly tabs = new Map<string, BrowserTab>()
   private readonly entries = new WeakMap<BrowserTab, TabEntry>()
   private readonly windowKeys = new Map<number, AppWindowBrowserKeys>()
+  /** Each `<webview>` window's key guard (engine plan A4, L10; `input/keyGuard.ts`). */
+  private readonly keyGuards = new Map<number, WindowKeyGuard>()
   private counter = 0
 
   constructor(private readonly deps: BrowserTabServiceDeps) {}
@@ -393,6 +396,22 @@ export class BrowserTabService {
     for (const tab of this.list()) if (tab.windowId === windowId) this.closeTab(tab)
     this.windowKeys.get(windowId)?.dispose()
     this.windowKeys.delete(windowId)
+    this.keyGuards.get(windowId)?.dispose()
+    this.keyGuards.delete(windowId)
+  }
+
+  /**
+   * Focus moved from a page to one of Erfana's own controls in `host` (`browser-tab:claimFocus`): its `<webview>`
+   * pages get no keys until a real click in one, Erfana focusing one, or a Tab into one (`input/keyGuard.ts`).
+   * Nothing on a window without `<webview>` pages.
+   */
+  claimFocus(host: Pick<TabHost, 'id'>): void {
+    this.keyGuards.get(host.id)?.claim()
+  }
+
+  /** Whether `windowId`'s `<webview>` pages get no keys now; `null` without a guard (test hook). */
+  keyGuardClaimed(windowId: number): boolean | null {
+    return this.keyGuards.get(windowId)?.isClaimed() ?? null
   }
 
   /** Close every tab of the project at `projectRoot` (teardown stage `closeViews`). */
@@ -426,11 +445,13 @@ export class BrowserTabService {
       onStateChange: (changed) => this.sendState(changed),
       onDestroyed: (gone) => this.forget(gone),
       onPageMoved: () => entry.input?.recordRowShift(),
+      onFocusPage: () => this.keyGuards.get(host.id)?.release('app focus'),
       local: this.deps.local,
       armLeave: (repeat, outcome) => entry.extras?.arm(repeat, outcome)
     })
     this.tabs.set(tab.id, tab)
     this.entries.set(tab, entry)
+    if (guest !== undefined) this.guardKeys(host, entry, guest)
     attachTabFeatures(tab, entry, this.deps, {
       windowKeys: this.windowKeys,
       hang: cdp.link,
@@ -440,6 +461,18 @@ export class BrowserTabService {
       forceClose: () => this.closeTab(tab)
     })
     return tab
+  }
+
+  /** Put `guest`, the `<webview>` page of `tab`, under its window's key guard, made at the window's first page. */
+  private guardKeys(host: TabHost, entry: TabEntry, guest: WebContents): void {
+    let guard = this.keyGuards.get(host.id)
+    if (guard === undefined) {
+      if (host.webContents.isDestroyed()) return
+      guard = new WindowKeyGuard(host.webContents)
+      this.keyGuards.set(host.id, guard)
+    }
+    const unwatch = guard.watch(guest)
+    entry.features.add({ name: 'keyGuard', detach: unwatch })
   }
 
   private nextId(): string {

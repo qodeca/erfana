@@ -8,8 +8,10 @@ const gateway = vi.hoisted(() => ({
   focusOrigin: vi.fn(
     async (tabId: string, from: string) => void calls.push(`origin:${tabId}:${from}`)
   ),
-  focusPage: vi.fn(async (tabId: string) => void calls.push(`page:${tabId}`))
+  focusPage: vi.fn(async (tabId: string) => void calls.push(`page:${tabId}`)),
+  engine: vi.fn(() => 'view')
 }))
+const pageHost = vi.hoisted(() => ({ focus: vi.fn((tabId: string) => (calls.push(`element:${tabId}`), true)) }))
 const applied = vi.hoisted(() => ({
   listener: null as null | ((tabId: string, visible: boolean) => void)
 }))
@@ -27,6 +29,7 @@ vi.mock('../../../services/browser/browserViewBounds', () => ({
 vi.mock('../../../services/preview/OverlayGuardService', () => ({
   getOverlayGuard: () => ({ visiblePanelId: () => guard.visible })
 }))
+vi.mock('../../../services/browser/pageHost/pageHostLayer', () => ({ pageHostLayer: pageHost }))
 vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
 
 import { useBrowserPageFocus } from './useBrowserPageFocus'
@@ -49,6 +52,17 @@ describe('useBrowserPageFocus', () => {
     )
     await act(async () => result.current())
     expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+  })
+
+  it('engine plan A4: on the <webview> engine also gives the page element the window\'s focus, after main focused the guest', async () => {
+    guard.visible = PANEL
+    gateway.engine.mockReturnValue('webview')
+    const { result } = renderHook(() =>
+      useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null })
+    )
+    await act(async () => result.current())
+    expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`, `element:${TAB}`])
+    gateway.engine.mockReturnValue('view')
   })
 
   it('sends a request for the editor tab on screen at once while its page is covered: main keeps it until the page shows', async () => {
