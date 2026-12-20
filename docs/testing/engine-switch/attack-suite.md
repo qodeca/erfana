@@ -23,7 +23,7 @@ Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#
 | G-13 | Other windows | `browser-webview-lifetime.e2e.ts` "G-13"; unit in PR #621 (`mainWindowHardening.test.ts`, app-wide refusal) | Unit + own | Present |
 | G-14 | Main window prefs | S2, PR #621: `mainWindowHardening.test.ts`, `e2e/main-window-hardening.e2e.ts` | Unit + both | In PR #621 |
 | G-15 | Stock fallback | `src/main/services/browser/surface/engineSelector.test.ts` "G-15" (2 tests) | Unit | **Partial**: the packaged smoke on a stock build needs the packaging steps (PLAN S3, S7) |
-| G-16 | Keys after code focus | `browser-webview-keys.e2e.ts` "G-16" (real `xdotool` keys: address bar, find row, address-bar Enter hand-back; K9 dialog) and "L10" (keys sent straight into the page, which only the main-side guard stops) | Own + manual | Present on Linux; macOS and Windows are manual |
+| G-16 | Keys after code focus | `browser-webview-keys.e2e.ts` "G-16" (real `xdotool` keys: address bar, find row, address-bar Enter hand-back; K9 dialog) and "L10" (keys sent straight into the page, which only the main-side guard stops) | Own + manual | Present: `xdotool` on Linux, `SendInput` on Windows; macOS is manual |
 | G-17 | Page cannot pull focus | `browser-webview-keys.e2e.ts` "G-17" (page `focus()` every 40 ms for 10 s while typing in the address bar) | Own | Present on Linux |
 | G-18 | Fullscreen | – | Own + manual | **Missing**: PLAN A9 (fix 6) |
 | G-19 | Host reload / crash | `attachGuard.test.ts` "G-19"; `browser-webview-lifetime.e2e.ts` "G-19" (3 tests) | Unit + own | Present |
