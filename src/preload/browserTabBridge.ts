@@ -7,14 +7,16 @@
  * payload. The page views themselves have no preload and never see this.
  */
 import { ipcRenderer } from 'electron'
-import { BROWSER_TAB_CHANNELS, BROWSER_TAB_EVENTS } from '../shared/ipc/browser-tab-channels'
+import { BROWSER_ENGINE_WEBVIEW_ARG, BROWSER_TAB_CHANNELS, BROWSER_TAB_EVENTS } from '../shared/ipc/browser-tab-channels'
 import type { BrowserTabBridge } from '../shared/ipc/browser-tab-bridge-types'
 import { subscribe } from './ipcSubscribe'
 
 const C = BROWSER_TAB_CHANNELS
 
 export const browserTabBridge: BrowserTabBridge = {
-  create: (panelId) => ipcRenderer.invoke(C.create, { panelId }),
+  create: (panelId, ticket) => ipcRenderer.invoke(C.create, ticket === undefined ? { panelId } : { panelId, ticket }),
+  prepareWebview: (panelId) => ipcRenderer.invoke(C.prepareWebview, { panelId }),
+  engine: () => (process.argv.includes(BROWSER_ENGINE_WEBVIEW_ARG) ? 'webview' : 'view'),
   close: (tabId, byUser) => ipcRenderer.invoke(C.close, byUser === undefined ? { tabId } : { tabId, byUser }),
   onTabClosed: (callback) => subscribe(BROWSER_TAB_EVENTS.tabClosed, callback),
   onNewTabCommand: (callback) => subscribe(BROWSER_TAB_EVENTS.newTabCommand, callback),

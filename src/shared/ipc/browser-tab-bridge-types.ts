@@ -20,6 +20,7 @@ import type {
   ContextActionRequestSchema,
   ContextMenuEventSchema,
   CreateResponse,
+  PrepareWebviewResponse,
   DevToolsRequestSchema,
   FindRequestSchema,
   FindResultEventSchema,
@@ -63,7 +64,11 @@ export type ContextActionRequest = z.infer<typeof ContextActionRequestSchema>
 
 export interface BrowserTabBridge {
   /** Open an empty tab for the panel; `{ error }` names why it cannot open (a toast). */
-  create(panelId: string): Promise<CreateResponse>
+  create(panelId: string, ticket?: string): Promise<CreateResponse>
+  /** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the page host element. */
+  prepareWebview(panelId: string): Promise<PrepareWebviewResponse>
+  /** The window's browser engine, fixed for its life: `'webview'` hosts pages in body-level `<webview>` elements (engine plan A3). */
+  engine(): 'view' | 'webview'
   /**
    * Close the tab. The user's close (`byUser`, the default) lets the page ask
    * to stay (025-FR-058); `byUser: false` is Erfana's close of a tab whose
