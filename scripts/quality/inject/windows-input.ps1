@@ -15,6 +15,9 @@
 #   click     -X X -Y Y [-TargetPid P]            left click
 #   drag      -X X -Y Y -ToX X2 -ToY Y2 -Ms MS -Steps N [-TargetPid P]
 #   focused   -TargetPid P                        P's focused element (UI Automation)
+#   serve                                         read one {"command", "options"} JSON object per line on
+#                                                 stdin and answer each with one JSON line; index.mjs uses
+#                                                 this, as a new Windows PowerShell per call costs about 1 s
 #
 # Windows has no per-process key posting, so every input enters the system
 # input stream (SendInput) and goes to the foreground window. With -TargetPid
@@ -42,8 +45,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-function Write-Json($Object) { [Console]::Out.WriteLine(($Object | ConvertTo-Json -Compress -Depth 4)) }
-function Fail([string]$Message) { Write-Json @{ error = $Message }; exit 1 }
+function Write-Json($Object) { [Console]::Out.WriteLine(($Object | ConvertTo-Json -Compress -Depth 4)); [Console]::Out.Flush() }
+# A refusal or bad input: the caller turns it into {"error": ...} (and exit 1 outside serve).
+class HelperFailure : Exception { HelperFailure([string]$Message) : base($Message) {} }
+function Fail([string]$Message) { throw [HelperFailure]::new($Message) }
 
 $source = @'
 using System;
@@ -192,7 +197,7 @@ try {
     }
     Add-Type -Path $dll
   }
-} catch { Fail "could not build the input helper: $($_.Exception.Message)" }
+} catch { Write-Json @{ error = "could not build the input helper: $($_.Exception.Message)" }; exit 1 }
 [ErfanaWinInput]::DpiAware()
 
 $modifierKeys = @{ shift = 0x10; ctrl = 0x11; alt = 0x12; meta = 0x5B }
@@ -260,74 +265,107 @@ function Get-Focused {
   return $out
 }
 
-switch ($Command) {
-  'trust' {
-    # Windows needs no permission to post input; it needs a live input desktop, and the
-    # target must not run elevated above us (UIPI) – the first is what can be checked here.
-    $desktop = [ErfanaWinInput]::InputDesktopName()
-    Write-Json ([ordered]@{ axTrusted = $true; postEventAccess = ($desktop -eq 'Default'); inputDesktop = $desktop })
-  }
-  'session' { Write-Json (Get-Session) }
-  'activate' {
-    if ($TargetPid -le 0) { Fail '-TargetPid is required' }
-    if ($null -eq (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue)) { Fail "no running process with id $TargetPid" }
-    $hwnd = [ErfanaWinInput]::TopWindowOf([uint32]$TargetPid)
-    if ($hwnd -eq [IntPtr]::Zero) {
-      $owners = ([ErfanaWinInput]::WindowOwners() -split ',' | ForEach-Object { Get-ProcessLabel ([int]$_) }) -join '; '
-      Fail "process $TargetPid has no visible top-level window (windows belong to: $owners)"
+# One command. Options come in as parameters (the command line) or a hashtable (serve); the helper
+# functions above read them by PowerShell's dynamic scope.
+function Invoke-Helper {
+  param(
+    [string]$Command, [int]$TargetPid = 0, [int]$Code = -1, [string]$Mods = '', [string]$TextB64 = '',
+    [double]$X = [double]::NaN, [double]$Y = [double]::NaN, [double]$ToX = [double]::NaN, [double]$ToY = [double]::NaN,
+    [int]$Ms = -1, [int]$Steps = -1
+  )
+  switch ($Command) {
+    'trust' {
+      # Windows needs no permission to post input; it needs a live input desktop, and the
+      # target must not run elevated above us (UIPI) – the first is what can be checked here.
+      $desktop = [ErfanaWinInput]::InputDesktopName()
+      return ([ordered]@{ axTrusted = $true; postEventAccess = ($desktop -eq 'Default'); inputDesktop = $desktop })
     }
-    Write-Json ([ordered]@{ ok = [ErfanaWinInput]::Activate($hwnd) })
-  }
-  'key' {
-    if ($Code -lt 1 -or $Code -gt 254) { Fail '-Code must be a virtual key code 1..254' }
-    $held = Get-Modifiers
-    Assert-KeyTarget
-    [ErfanaWinInput]::Press([uint16]$Code, $held)
-    Write-Json ([ordered]@{ ok = $true; code = $Code; mods = @($Mods -split ',' | Where-Object { $_ -ne '' }); target = $(if ($TargetPid -gt 0) { $TargetPid } else { $null }) })
-  }
-  'text' {
-    if ($TextB64 -eq '') { Fail '-TextB64 must not be empty' }
-    $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($TextB64))
-    Assert-KeyTarget
-    [ErfanaWinInput]::Text($text)
-    Write-Json ([ordered]@{ ok = $true; length = $text.Length })
-  }
-  'move' {
-    $at = Get-Point $X $Y 'move'
-    Assert-PointerTarget @(, $at)
-    [ErfanaWinInput]::MoveTo($at[0], $at[1])
-    Write-Json ([ordered]@{ ok = $true; x = $at[0]; y = $at[1] })
-  }
-  'click' {
-    $at = Get-Point $X $Y 'click'
-    Assert-PointerTarget @(, $at)
-    $before = [ErfanaWinInput]::Pointer()
-    [ErfanaWinInput]::MoveTo($at[0], $at[1])
-    Start-Sleep -Milliseconds 20
-    [ErfanaWinInput]::Button($false)
-    [ErfanaWinInput]::Button($true)
-    [ErfanaWinInput]::MoveTo($before.X, $before.Y)
-    Write-Json ([ordered]@{ ok = $true; x = $at[0]; y = $at[1] })
-  }
-  'drag' {
-    $from = Get-Point $X $Y 'drag'
-    $to = Get-Point $ToX $ToY 'drag (-ToX, -ToY)'
-    if ($Steps -lt 1 -or $Steps -gt 10000 -or $Ms -lt 0 -or $Ms -gt 600000) { Fail '-Steps 1..10000, -Ms 0..600000' }
-    Assert-PointerTarget @($from, $to)
-    $before = [ErfanaWinInput]::Pointer()
-    [ErfanaWinInput]::MoveTo($from[0], $from[1])
-    [ErfanaWinInput]::Button($false)
-    $pause = [int]($Ms / $Steps)
-    for ($i = 1; $i -le $Steps; $i++) {
-      $f = $i / $Steps
-      Start-Sleep -Milliseconds $pause
-      [ErfanaWinInput]::MoveTo([int]($from[0] + ($to[0] - $from[0]) * $f), [int]($from[1] + ($to[1] - $from[1]) * $f))
+    'session' { return (Get-Session) }
+    'activate' {
+      if ($TargetPid -le 0) { Fail '-TargetPid is required' }
+      if ($null -eq (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue)) { Fail "no running process with id $TargetPid" }
+      $hwnd = [ErfanaWinInput]::TopWindowOf([uint32]$TargetPid)
+      if ($hwnd -eq [IntPtr]::Zero) {
+        $owners = ([ErfanaWinInput]::WindowOwners() -split ',' | ForEach-Object { Get-ProcessLabel ([int]$_) }) -join '; '
+        Fail "process $TargetPid has no visible top-level window (windows belong to: $owners)"
+      }
+      return ([ordered]@{ ok = [ErfanaWinInput]::Activate($hwnd) })
     }
-    [ErfanaWinInput]::Button($true)
-    [ErfanaWinInput]::MoveTo($before.X, $before.Y)
-    Write-Json ([ordered]@{ ok = $true; steps = $Steps; ms = $Ms })
+    'key' {
+      if ($Code -lt 1 -or $Code -gt 254) { Fail '-Code must be a virtual key code 1..254' }
+      $held = Get-Modifiers
+      Assert-KeyTarget
+      [ErfanaWinInput]::Press([uint16]$Code, $held)
+      return ([ordered]@{ ok = $true; code = $Code; mods = @($Mods -split ',' | Where-Object { $_ -ne '' }); target = $(if ($TargetPid -gt 0) { $TargetPid } else { $null }) })
+    }
+    'text' {
+      if ($TextB64 -eq '') { Fail '-TextB64 must not be empty' }
+      $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($TextB64))
+      Assert-KeyTarget
+      [ErfanaWinInput]::Text($text)
+      return ([ordered]@{ ok = $true; length = $text.Length })
+    }
+    'move' {
+      $at = Get-Point $X $Y 'move'
+      Assert-PointerTarget @(, $at)
+      [ErfanaWinInput]::MoveTo($at[0], $at[1])
+      return ([ordered]@{ ok = $true; x = $at[0]; y = $at[1] })
+    }
+    'click' {
+      $at = Get-Point $X $Y 'click'
+      Assert-PointerTarget @(, $at)
+      $before = [ErfanaWinInput]::Pointer()
+      [ErfanaWinInput]::MoveTo($at[0], $at[1])
+      Start-Sleep -Milliseconds 20
+      [ErfanaWinInput]::Button($false)
+      [ErfanaWinInput]::Button($true)
+      [ErfanaWinInput]::MoveTo($before.X, $before.Y)
+      return ([ordered]@{ ok = $true; x = $at[0]; y = $at[1] })
+    }
+    'drag' {
+      $from = Get-Point $X $Y 'drag'
+      $to = Get-Point $ToX $ToY 'drag (-ToX, -ToY)'
+      if ($Steps -lt 1 -or $Steps -gt 10000 -or $Ms -lt 0 -or $Ms -gt 600000) { Fail '-Steps 1..10000, -Ms 0..600000' }
+      Assert-PointerTarget @($from, $to)
+      $before = [ErfanaWinInput]::Pointer()
+      [ErfanaWinInput]::MoveTo($from[0], $from[1])
+      [ErfanaWinInput]::Button($false)
+      $pause = [int]($Ms / $Steps)
+      for ($i = 1; $i -le $Steps; $i++) {
+        $f = $i / $Steps
+        Start-Sleep -Milliseconds $pause
+        [ErfanaWinInput]::MoveTo([int]($from[0] + ($to[0] - $from[0]) * $f), [int]($from[1] + ($to[1] - $from[1]) * $f))
+      }
+      [ErfanaWinInput]::Button($true)
+      [ErfanaWinInput]::MoveTo($before.X, $before.Y)
+      return ([ordered]@{ ok = $true; steps = $Steps; ms = $Ms })
+    }
+    'focused' { return (Get-Focused) }
+    default { Fail "unknown command '$Command' (trust, session, activate, key, text, move, click, drag, focused)" }
   }
-  'focused' { Write-Json (Get-Focused) }
-  default { Fail "unknown command '$Command' (trust, session, activate, key, text, move, click, drag, focused)" }
+}
+
+if ($Command -eq 'serve') {
+  Write-Json ([ordered]@{ ready = $true })
+  while ($null -ne ($line = [Console]::In.ReadLine())) {
+    try {
+      $request = $line | ConvertFrom-Json
+      $options = @{}
+      if ($null -ne $request.options) { foreach ($p in $request.options.PSObject.Properties) { $options[$p.Name] = $p.Value } }
+      if ($options.ContainsKey('Command')) { Fail 'Command is not an option' }
+      Write-Json (Invoke-Helper -Command ([string]$request.command) @options)
+    } catch [HelperFailure] {
+      Write-Json @{ error = $_.Exception.Message }
+    } catch {
+      Write-Json @{ error = "$($_.Exception.Message)" }
+    }
+  }
+  exit 0
+}
+try {
+  Write-Json (Invoke-Helper -Command $Command -TargetPid $TargetPid -Code $Code -Mods $Mods -TextB64 $TextB64 -X $X -Y $Y -ToX $ToX -ToY $ToY -Ms $Ms -Steps $Steps)
+} catch {
+  Write-Json @{ error = "$($_.Exception.Message)" }
+  exit 1
 }
 exit 0

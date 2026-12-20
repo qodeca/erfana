@@ -11,7 +11,10 @@
  * record-only (plan § 0 Q-X2) and have no helper.
  *
  * Helper contract (one command per process, argv `<command> --<option> <value>…`,
- * one JSON object on stdout, exit 1 with `{"error": "…"}` on failure):
+ * one JSON object on stdout, exit 1 with `{"error": "…"}` on failure; on
+ * Windows the same commands also run through one long-lived `serve` process,
+ * one JSON request and one JSON answer per line, which this module uses, as a
+ * new Windows PowerShell per call costs about a second):
  *   trust → {axTrusted, postEventAccess}; session → {screenLocked, frontApp, frontPid};
  *   activate, key, text, move, click, drag → {ok, …}; focused → {found, role?, title?, domId?, …}.
  *
@@ -35,10 +38,12 @@
  * transform, so the helper's folder is passed in (`helperDir`).
  */
 import { Buffer } from 'node:buffer'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { clearTimeout, setTimeout } from 'node:timers'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -234,16 +239,71 @@ async function callMacHelper(helperDir, cacheDir, args, timeout) {
   }
 }
 
-async function callWindowsHelper(helperDir, args, timeout) {
-  const script = join(helperDir, WINDOWS_FILE)
-  try {
-    const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], { timeout, windowsHide: true })
-    return parseHelperOutput(stdout)
-  } catch (error) {
-    if (error && typeof error === 'object' && 'stdout' in error && String(error.stdout).trim() !== '') {
-      return parseHelperOutput(String(error.stdout))
-    }
-    throw error
+/**
+ * The Windows helper's `serve` request for one call: the same names and checks
+ * as {@link helperArgs} on Windows, as a JSON object.
+ *
+ * @param {string} command
+ * @param {Record<string, string | number | undefined>} options
+ * @returns {{ command: string, options: Record<string, string> }}
+ */
+export function windowsRequest(command, options = {}) {
+  const args = helperArgs(command, options, 'win32')
+  const out = {}
+  for (let i = 1; i < args.length; i += 2) out[args[i].slice(1)] = args[i + 1]
+  return { command, options: out }
+}
+
+const SERVE_START_TIMEOUT_MS = 60_000
+
+/**
+ * One long-lived Windows helper (`windows-input.ps1 serve`). Calls are answered
+ * in order; a call that times out stops the process, and the next call starts
+ * a new one.
+ */
+class WindowsHelperServer {
+  constructor(helperDir) {
+    this.helperDir = helperDir
+    this.child = null
+    this.waiting = []
+    this.ready = null
+  }
+
+  start() {
+    const script = join(this.helperDir, WINDOWS_FILE)
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, 'serve'], { windowsHide: true })
+    this.child = child
+    let stderr = ''
+    child.stderr.on('data', (chunk) => (stderr += String(chunk)))
+    createInterface({ input: child.stdout }).on('line', (line) => this.waiting.shift()?.resolve(line))
+    child.on('exit', (code) => {
+      if (this.child === child) this.child = null
+      this.ready = null
+      for (const waiter of this.waiting.splice(0)) waiter.reject(new Error(`the Windows input helper exited (${code}): ${stderr.trim().slice(0, 500)}`))
+    })
+    process.once('exit', () => child.kill())
+    this.ready = this.next(SERVE_START_TIMEOUT_MS).then(parseHelperOutput)
+    return this.ready
+  }
+
+  next(timeout) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.child?.kill()
+        reject(new Error(`the Windows input helper did not answer within ${timeout} ms`))
+      }, timeout)
+      this.waiting.push({
+        resolve: (line) => (clearTimeout(timer), resolve(line)),
+        reject: (error) => (clearTimeout(timer), reject(error))
+      })
+    })
+  }
+
+  async call(request, timeout) {
+    await (this.child === null || this.ready === null ? this.start() : this.ready)
+    const answer = this.next(timeout)
+    this.child.stdin.write(JSON.stringify(request) + '\n')
+    return parseHelperOutput(await answer)
   }
 }
 
@@ -251,10 +311,15 @@ async function callWindowsHelper(helperDir, args, timeout) {
  * @param {{ platform?: NodeJS.Platform, helperDir: string, cacheDir: string }} options
  */
 export function createInjector({ platform = process.platform, helperDir, cacheDir }) {
+  let windowsServer = null
   const call = async (command, options, timeout = CALL_TIMEOUT_MS) => {
+    if (platform === 'win32') {
+      const request = windowsRequest(command, options)
+      windowsServer ??= new WindowsHelperServer(helperDir)
+      return windowsServer.call(request, timeout)
+    }
     const args = helperArgs(command, options, platform)
     if (platform === 'darwin') return callMacHelper(helperDir, cacheDir, args, timeout)
-    if (platform === 'win32') return callWindowsHelper(helperDir, args, timeout)
     throw new Error(`no OS input helper for ${platform} in this module (macOS and Windows only)`)
   }
   return {

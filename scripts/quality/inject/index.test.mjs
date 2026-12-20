@@ -5,7 +5,7 @@ import { Buffer } from 'node:buffer'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { KEY_NAMES, createInjector, helperArgs, macKeyCode, parseHelperOutput, resolveModifiers, windowsKeyCode } from './index.mjs'
+import { KEY_NAMES, createInjector, helperArgs, macKeyCode, parseHelperOutput, resolveModifiers, windowsKeyCode, windowsRequest } from './index.mjs'
 
 const HELPER_DIR = dirname(fileURLToPath(import.meta.url))
 
@@ -106,6 +106,14 @@ describe('helperArgs on Windows', () => {
     expect(() => helperArgs('click', { x: Number.NaN, y: 0 }, 'win32')).toThrow(/x must be a finite number/)
     expect(() => helperArgs('key', { code: 1.5 }, 'win32')).toThrow(/code must be an integer/)
     expect(() => helperArgs('key', { nope: 1 }, 'win32')).toThrow(/unknown option nope/)
+  })
+})
+
+describe('windowsRequest', () => {
+  it('carries the same parameters as the command line, as one serve request', () => {
+    expect(windowsRequest('key', { code: 0x46, mods: 'ctrl', pid: 42 })).toEqual({ command: 'key', options: { Code: '70', Mods: 'ctrl', TargetPid: '42' } })
+    expect(windowsRequest('session')).toEqual({ command: 'session', options: {} })
+    expect(() => windowsRequest('click', { x: Number.NaN, y: 0 })).toThrow(/x must be a finite number/)
   })
 })
 

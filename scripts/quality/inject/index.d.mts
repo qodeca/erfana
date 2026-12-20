@@ -37,6 +37,7 @@ export declare function macKeyCode(name: string): number
 export declare function windowsKeyCode(name: string): number
 export declare function resolveModifiers(mods: readonly string[], platform: NodeJS.Platform): string[]
 export declare function helperArgs(command: string, options?: Record<string, string | number | undefined>, platform?: NodeJS.Platform): string[]
+export declare function windowsRequest(command: string, options?: Record<string, string | number | undefined>): { command: string; options: Record<string, string> }
 export declare function parseHelperOutput(stdout: string): Record<string, unknown>
 export declare function ensureMacHelper(helperDir: string, cacheDir: string): Promise<string>
 export declare function createInjector(options: { platform?: NodeJS.Platform; helperDir: string; cacheDir: string }): Injector
