@@ -20,8 +20,8 @@ const agent = (number, day, extra = {}) => ({
 const human = (number, day) => ({ number, createdAt: `2026-12-${day}T10:00:00Z`, body: 'by hand', labels: [] })
 
 describe('WIP cap', () => {
-  it('is 3 at autonomy level 0 (decision 9)', () => {
-    expect(CAP).toBe(3)
+  it('is 8 open agent PRs (decision 74, raising decisions 9 and 48 from 3)', () => {
+    expect(CAP).toBe(8)
   })
 
   it('recognises agent PRs by session link, Claude-Session line or agent label', () => {
@@ -56,16 +56,22 @@ describe('WIP cap', () => {
     const prs = [agent(1, 1), owner(2, 2), bot, other, owner(7, 7), owner(8, 8)]
     expect(evaluate(prs, 5)).toMatchObject({ agent: false, over: false })
     expect(evaluate(prs, 6)).toMatchObject({ agent: false, over: false })
-    expect(evaluate(prs, 7)).toEqual({ agent: true, rank: 3, open: [1, 2, 7, 8], over: false })
-    expect(evaluate(prs, 8)).toMatchObject({ rank: 4, over: true })
+    expect(evaluate(prs, 7, 3)).toEqual({ agent: true, rank: 3, open: [1, 2, 7, 8], over: false })
+    expect(evaluate(prs, 8, 3)).toMatchObject({ rank: 4, over: true })
   })
 
-  it('passes the oldest three and fails the fourth, drafts included', () => {
-    const prs = [agent(14, 4), agent(11, 1), agent(12, 2, { isDraft: true }), agent(13, 3), human(20, 10)]
-    expect(evaluate(prs, 11).over).toBe(false)
-    expect(evaluate(prs, 12).over).toBe(false)
-    expect(evaluate(prs, 13).over).toBe(false)
-    expect(evaluate(prs, 14)).toEqual({ agent: true, rank: 4, open: [11, 12, 13, 14], over: true })
+  it('passes the oldest eight and fails the ninth, drafts and human PRs in the mix', () => {
+    // Created out of order; one draft; a human PR in between that must not take a slot.
+    const prs = [agent(19, 9), human(30, 5), ...[11, 12, 13, 14, 15, 16, 17, 18].map((n) => agent(n, n - 10, { isDraft: n === 12 }))]
+    for (const n of [11, 12, 13, 14, 15, 16, 17]) expect(evaluate(prs, n).over).toBe(false)
+    expect(evaluate(prs, 18)).toMatchObject({ agent: true, rank: 8, over: false })
+    expect(evaluate(prs, 19)).toEqual({ agent: true, rank: 9, open: [11, 12, 13, 14, 15, 16, 17, 18, 19], over: true })
+  })
+
+  it('still honours a smaller cap passed in, drafts included', () => {
+    const prs = [agent(14, 4), agent(11, 1), agent(12, 2, { isDraft: true }), agent(13, 3)]
+    expect(evaluate(prs, 13, 3).over).toBe(false)
+    expect(evaluate(prs, 14, 3)).toEqual({ agent: true, rank: 4, open: [11, 12, 13, 14], over: true })
   })
 
   it('ignores human PRs and does not count them', () => {
@@ -75,17 +81,20 @@ describe('WIP cap', () => {
   })
 
   it('frees a slot when an older PR is gone', () => {
-    const prs = [agent(2, 2), agent(3, 3), agent(4, 4)]
-    expect(evaluate(prs, 4).over).toBe(false)
+    const nine = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => agent(n, n))
+    expect(evaluate(nine, 9).over).toBe(true)
+    expect(evaluate(nine.slice(1), 9)).toMatchObject({ rank: 8, over: false })
   })
 
-  it('exits 1 over the cap and 0 within it', () => {
-    const prs = JSON.stringify([agent(1, 1), agent(2, 2), agent(3, 3), agent(4, 4)])
-    const over = spawnSync(process.execPath, [SCRIPT, '4'], { input: prs, encoding: 'utf8' })
+  it('exits 1 for the ninth open agent PR and 0 for the eighth', () => {
+    const prs = JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => agent(n, n)))
+    const over = spawnSync(process.execPath, [SCRIPT, '9'], { input: prs, encoding: 'utf8' })
     expect(over.status).toBe(1)
-    expect(over.stdout).toMatch(/WIP cap reached/)
-    const within = spawnSync(process.execPath, [SCRIPT, '3'], { input: prs, encoding: 'utf8' })
+    expect(over.stdout).toMatch(/WIP cap reached: 9 open agent PRs, cap 8/)
+    const within = spawnSync(process.execPath, [SCRIPT, '8'], { input: prs, encoding: 'utf8' })
     expect(within.status).toBe(0)
+    expect(within.stdout).toMatch(/#8 is number 8; the cap is 8 \(decisions 9, 48 and 74\)/)
+    expect(within.stdout).not.toMatch(/WIP cap reached/)
   })
 
   it('counts a PR whose commits carry the line, as strings or gh commit objects', () => {
@@ -110,11 +119,11 @@ describe('WIP cap', () => {
     try {
       const file = path.join(dir, 'commits.json')
       writeFileSync(file, JSON.stringify(['feat: x\n\nClaude-Session: 1234']))
-      const prs = JSON.stringify([agent(1, 1), agent(2, 2), agent(3, 3), human(4, 4)])
-      const withCommits = spawnSync(process.execPath, [SCRIPT, '4', file], { input: prs, encoding: 'utf8' })
+      const prs = JSON.stringify([...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => agent(n, n)), human(9, 9)])
+      const withCommits = spawnSync(process.execPath, [SCRIPT, '9', file], { input: prs, encoding: 'utf8' })
       expect(withCommits.status).toBe(1)
-      expect(withCommits.stdout).toMatch(/#4 is number 4/)
-      const without = spawnSync(process.execPath, [SCRIPT, '4'], { input: prs, encoding: 'utf8' })
+      expect(withCommits.stdout).toMatch(/#9 is number 9/)
+      const without = spawnSync(process.execPath, [SCRIPT, '9'], { input: prs, encoding: 'utf8' })
       expect(without.status).toBe(0)
       expect(without.stdout).toMatch(/not agent work/)
     } finally {
