@@ -106,10 +106,11 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03; `bug`, `documentation`, `dependencies` and `security` were removed with the agent pipeline's label set, and a bug is marked by its `[Bug]: ` title prefix). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed with the agent pipeline's label set). Do not create new ones without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|
+| `bug` | #d73a4a | Something isn't working; applied by the bug form |
 | `enhancement` | #a2eeef | New feature or request |
 | `duplicate` | #cfd3d7 | Already exists |
 | `good first issue` | #7057ff | Good for newcomers |
@@ -142,7 +143,7 @@ form. Fill the form's fields; do not invent your own heading structure.
 
 | Form | File | Auto title prefix | Auto label |
 |---|---|---|---|
-| Bug report | [`bug_report.yml`](../../.github/ISSUE_TEMPLATE/bug_report.yml) | `[Bug]: ` | none |
+| Bug report | [`bug_report.yml`](../../.github/ISSUE_TEMPLATE/bug_report.yml) | `[Bug]: ` | `bug` |
 | Feature request | [`feature_request.yml`](../../.github/ISSUE_TEMPLATE/feature_request.yml) | `[Feature]: ` | `enhancement` |
 
 `config.yml` also offers three contact links away from the issue tracker entirely: security
@@ -178,6 +179,7 @@ heading in the body:
 ```bash
 gh issue create \
   --title "[Bug]: file watcher misses changes in symlinked directories" \
+  --label bug \
   --body "## What happened?
 …
 

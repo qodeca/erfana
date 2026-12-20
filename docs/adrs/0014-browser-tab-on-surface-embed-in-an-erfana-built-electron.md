@@ -79,7 +79,7 @@ The builds are of `electron/electron` branch `46-x-y` at `9001cc02c6`, with the 
 
 - **macOS arm64:** spec subset 967 passed, 0 failed. Probe passed: 0 of 301 frames with a gap during a resize (the native view: 10 of 51), focus returns to the host 5 of 5, 50 remounts of a busy site with 0 failed DevTools commands.
 - **Linux x64** (X11 and Wayland, in a container): spec subset 971 passed, 2 failed, both on the list of known host failures (font fallback, a USB device). Probe passed with 0 gap frames; 0 to 5 of about 3,730 DevTools commands were refused with "target closed while handling command" during remounts.
-- **Windows x64:** not measured yet.
+- **Windows x64:** spec subset 959 passed, 1 failed – the UNC path test, which needs administrator rights for `net share` (a known host failure; the series has no UNC code). Probe passed on every check that runs on Windows: the guest is a Surface Embed (`application/x-chromium-surface-embed`); during a resize, 161 frames with none dropped against the median frame time (the gap count from OS screenshots is macOS-only and did not run); 56 of 56 attach and detach cycles with every guest destroyed; 50 remounts of a busy site with 1 of 2,516 DevTools commands failed (its error text was not recorded). Input sent through DevTools reaches the page; input sent with `sendInputEvent` to the host page does not – not yet compared with macOS, so whether this matters is open. The macOS-only checks (OS screenshots, app switching through AppleScript) did not run.
 
 **Requirement from the measurement.** A DevTools command refused with "target closed while handling command" while a page closes is a normal answer, and the app treats it as one: no error shown, no retry loop.
 
@@ -100,7 +100,7 @@ The builds are of `electron/electron` branch `46-x-y` at `9001cc02c6`, with the 
 | Falling behind on an Electron security fix (no shadow-mode period before the first release) | A weekly security release; the 7-day and 2-day limits; the agent may publish an all-green release after 48 hours without an owner answer (Amended 2026-12-19). No stock-Electron fallback release |
 | A one-person project: only the owner's machines and agents can update the build | Scripted builds run by an agent on each machine; a written runbook; the weekly canary; the 48-hour agent publish rule |
 | Chromium rebases break the port or the patches (the draft is unfinished and may be reshaped upstream) | Small patch set rebased continuously; a recurring check against the newest Electron releases (decision 3); keep the old engine switchable |
-| Windows-only problems, screen readers or IME worse than today | Not yet tested; measured three-OS checks before shipping |
+| Windows-only problems, screen readers or IME worse than today | Windows spec subset and probe measured (see [Measured on the first Electron 46 test builds](#measured-on-the-first-electron-46-test-builds-2026-12-19)); screen readers and IME (input for languages such as Chinese or Japanese) not yet tested; measured three-OS checks before shipping |
 | Upstream ships soon after Erfana does | The exit is a version change: no Erfana-only Electron API is used, and the outline patch's CDP commands already have a run-time fallback |
 
 ## Alternatives considered

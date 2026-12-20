@@ -1,6 +1,7 @@
 name: Bug report
 description: Report a reproducible problem in Erfana
 title: "[Bug]: "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:

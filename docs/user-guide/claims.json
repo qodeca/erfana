@@ -15057,11 +15057,11 @@
       "id": "docs-claude-code-github-issues-protocol/01",
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| Bug report | [`bug_report.yml`](../../.github/ISSUE_TEMPLATE/bug_report.yml) | `[Bug]: ` | none |",
+      "quote": "| Bug report | [`bug_report.yml`](../../.github/ISSUE_TEMPLATE/bug_report.yml) | `[Bug]: ` | `bug` |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:3",
-      "match": "title: \"[Bug]: \""
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:4",
+      "match": "labels: [\"bug\"]"
     },
     {
       "id": "docs-claude-code-github-issues-protocol/02",
@@ -15090,7 +15090,7 @@
       "quote": "| What happened? | textarea — description plus what you expected | **yes** |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:13",
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:14",
       "match": "label: What happened?"
     },
     {
@@ -15100,7 +15100,7 @@
       "quote": "| Steps to reproduce | textarea — minimal ordered steps | **yes** |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:21",
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:22",
       "match": "label: Steps to reproduce"
     },
     {
@@ -15110,7 +15110,7 @@
       "quote": "| Erfana version | input — shown in the window title as `ERFANA v<version>` (macOS also: Erfana → About Erfana) | **yes** |",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:33",
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:34",
       "match": "Shown in the window title as `ERFANA v<version>`",
       "note": "Said 'from Help → About'; the form and the app put the version in the window title (and macOS app menu About), there is no Help menu."
     },
@@ -15121,7 +15121,7 @@
       "quote": "| Operating system | dropdown — `macOS` or `Windows` | **yes** |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:40",
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml:41",
       "match": "label: Operating system"
     },
     {

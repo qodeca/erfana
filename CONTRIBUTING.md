@@ -192,7 +192,7 @@ Never commit a real secret, even to history – rewrite it out and rotate the cr
   `Unit tests`, `Build`, `Coverage`, `License compliance` and `Secret scan`, and on `develop`
   also `E2E (Linux, xvfb)`.
 - **Labels**: a feature request carries `enhancement`; a bug report is marked by its `[Bug]: `
-  title prefix. A maintainer applies the rest.
+  title prefix and carries `bug`. A maintainer applies the rest.
 - **Documents** go under `docs/`, by subject; [docs/README.md](docs/README.md) lists the folders.
 - **Pull request titles** follow Conventional Commits, so the merge commit on `develop` reads well.
 - **How work moves**, stage by stage, is in [SDLC.md](SDLC.md). Branch from `develop`, open a pull

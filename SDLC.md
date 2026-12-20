@@ -111,6 +111,8 @@ owner-only decision.
   every session see, reuse and clean up the others' worktrees. An agent that finds a worktree
   outside `.local/worktrees/` stops and reports it to the owner; it does not move or delete it
   while another session may be working in it.
+- **Before `git worktree remove`, copy out what you need.** The command also deletes the
+  worktree's ignored files, such as its own `.local/` folder with a review run folder or a report.
 
 ## How a change moves
 
@@ -164,7 +166,7 @@ A change is done when every line holds, each with named evidence:
 
 Issues and pull requests carry GitHub's triage labels (`enhancement`, `duplicate`, `wontfix` and
 the like), Dependabot's ecosystem labels (`javascript`, `github_actions`, `docker`) and the
-project's area labels (`windows`, `graph-engine`, …). A bug is marked by its `[Bug]: ` title prefix. Labels describe the work; they do not drive a process, and no check reads them.
+project's area labels (`windows`, `graph-engine`, …). A bug carries the `[Bug]: ` title prefix and the `bug` label, both applied by the bug form. Labels describe the work; they do not drive a process, and no check reads them.
 
 ## The checks
 
