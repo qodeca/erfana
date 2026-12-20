@@ -185,13 +185,21 @@ export class PickBubble {
         const contents = webContents.fromId(id)
         if (contents === undefined || contents === null) throw new Error('The page is gone')
         const image = await contents.capturePage()
-        const size = image.getSize()
-        // Image px per view DIP.
-        const scale = size.width / width
         const bitmap = image.toBitmap()
-        const x = Math.min(size.width - 1, Math.max(0, Math.round(px * scale)))
-        const y = Math.min(size.height - 1, Math.max(0, Math.round(py * scale)))
-        const i = (y * size.width + x) * 4
+        // The bitmap's own size: Electron 46 gives getSize() in DIP, not bitmap px (electron-46-breaking-changes.md
+        // 46-6), so the bitmap's width is the DIP width times its scale – the representation's, or the measured one.
+        const size = image.getSize()
+        const pixels = Math.floor(bitmap.length / 4)
+        const measured = Math.sqrt(pixels / (size.width * size.height))
+        const known = Math.max(0, ...image.getScaleFactors().filter((f) => Number.isFinite(f) && f > 0))
+        const imageScale = known > 0 && Math.abs(known - measured) < 0.5 ? known : measured
+        const bitmapWidth = Math.round(size.width * imageScale)
+        const bitmapHeight = Math.floor(pixels / bitmapWidth)
+        // Bitmap px per view DIP.
+        const scale = bitmapWidth / width
+        const x = Math.min(bitmapWidth - 1, Math.max(0, Math.round(px * scale)))
+        const y = Math.min(bitmapHeight - 1, Math.max(0, Math.round(py * scale)))
+        const i = (y * bitmapWidth + x) * 4
         // Skia's native order: BGRA.
         return [bitmap[i + 2], bitmap[i + 1], bitmap[i]] as [number, number, number]
       },

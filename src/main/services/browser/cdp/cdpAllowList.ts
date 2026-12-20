@@ -25,6 +25,14 @@
  * live pick highlight is `Overlay.highlightQuad` with its fill pinned to none
  * (ADR 0007 decision 6, owner decision Q2); `Overlay.highlightNode` – fill,
  * band and engine label – is not on the list.
+ *
+ * `Runtime.getProperties` (tab kind only) is pinned to own properties, no
+ * accessor-only listing and no preview: the inspector reads stored values and
+ * lists an accessor's getter without calling it, so no page code runs. Its one
+ * use is the stack text of the React 19 `_debugStack` error handle, which
+ * Electron 46's V8 no longer puts in the handle's description
+ * (`pick/pickCdp.ts` `callErrorDescription`; electron-46-breaking-changes.md
+ * row 46-10).
  */
 import {
   AUTO_ATTACH_PARAMS,
@@ -242,6 +250,10 @@ const TAB_RULES: Readonly<Record<string, ParamsCheck>> = {
   'Emulation.setTouchEmulationEnabled': oneOfPinned([TOUCH_ON, TOUCH_OFF]),
   'Emulation.setEmitTouchEventsForMouse': oneOfPinned([EMIT_ON, EMIT_OFF]),
   'Runtime.callFunctionOn': callFunctionOn,
+  'Runtime.getProperties': shape(
+    { objectId: nonEmptyStr, ownProperties: is(true) },
+    { accessorPropertiesOnly: is(false), generatePreview: is(false), nonIndexedPropertiesOnly: is(true) }
+  ),
   'Page.getFrameTree': noParams,
   'Page.getLayoutMetrics': noParams,
   'Page.createIsolatedWorld': shape({ frameId: nonEmptyStr, worldName: is(ISOLATED_WORLD_NAME) }, { grantUniveralAccess: is(false) }),

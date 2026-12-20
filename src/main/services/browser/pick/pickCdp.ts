@@ -211,15 +211,41 @@ export class PickReader {
   }
 
   /**
-   * Run a pinned function on `objectId` that returns an `Error` by handle,
-   * and give that error's protocol description – V8 writes its stack there –
-   * or null when the result is not an error. The handle stays in the pick
-   * object group until {@link releaseAll}.
+   * Run a pinned function on `objectId` that returns an `Error` by handle, and
+   * give that error's stack text, or null when the result is not an error. The
+   * handle stays in the pick object group until {@link releaseAll}.
+   *
+   * The text comes from one more call on that handle only: `Runtime.getProperties`,
+   * own properties, the `stack` property's stored string. Electron 44's V8 wrote the
+   * stack into the handle's description as well; Electron 46's V8 leaves the frames
+   * out when the handle came from a side-effect-free call, so the description is only
+   * the message (electron-46-breaking-changes.md row 46-10). The extra call is safe:
+   * the handle itself still comes from the side-effect-free pinned function, and the
+   * inspector reads an own data property's stored value without running page code –
+   * an accessor (a page that replaced `stack` with a getter) is listed with its
+   * getter, which is never called, and gives no text here. The description stays the
+   * fallback when no stored string is there.
    */
   async callErrorDescription(sessionKey: string, objectId: string, fn: CdpPageFunction): Promise<string | null> {
     const raw = await this.call('Runtime.callFunctionOn', this.callParams(objectId, fn, [], false), sessionKey)
     const result = resultValue(fn.name, raw) as Record<string, unknown>
-    return result.subtype === 'error' && typeof result.description === 'string' ? result.description : null
+    if (result.subtype !== 'error') return null
+    const description = typeof result.description === 'string' ? result.description : null
+    if (typeof result.objectId !== 'string' || result.objectId === '') return description
+    return (await this.storedStack(sessionKey, result.objectId)) ?? description
+  }
+
+  /** The `stack` own data property's string of the error handle `objectId`, or null (see {@link callErrorDescription}). */
+  private async storedStack(sessionKey: string, objectId: string): Promise<string | null> {
+    const raw = await this.call(
+      'Runtime.getProperties',
+      { objectId, ownProperties: true, accessorPropertiesOnly: false, generatePreview: false, nonIndexedPropertiesOnly: true },
+      sessionKey
+    ).catch(() => null)
+    const props = (raw as { result?: unknown } | null)?.result
+    if (!Array.isArray(props)) return null
+    const stack = props.find((p): p is { name: string; value?: { type?: unknown; value?: unknown } } => typeof p === 'object' && p !== null && (p as { name?: unknown }).name === 'stack')
+    return stack?.value?.type === 'string' && typeof stack.value.value === 'string' ? stack.value.value : null
   }
 
   /** Run a pinned function on `node` in the isolated world. */
