@@ -48,7 +48,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { safeStorage } from 'electron'
 import type { LockInfo } from '../../shared/ipc/project-lock-schema'
 import { logger } from '../services/LoggingService'
-import { syncSafeStorage } from './legacySafeStorage'
+import { decryptStringCompat, syncSafeStorage } from './legacySafeStorage'
 
 /** Label whose ciphertext was the HMAC key before the random secret (legacy). */
 const LEGACY_KEY_LABEL = 'erfana-lock-hmac-v1'
@@ -72,26 +72,14 @@ function secretPath(): string {
 }
 
 /**
- * Decrypt a stored secret file. The async decrypt reads files written by the
- * sync `encryptString` of older builds; on an Electron that still has the sync
- * method it is tried as well, so nothing changes there if that ever fails.
- * `shouldReEncrypt` is ignored: the file is never rewritten (see the header),
- * and the old ciphertext keeps decrypting.
+ * Decrypt the stored secret, or null when absent / unreadable. Files written
+ * by the sync `encryptString` of older builds decrypt too. `shouldReEncrypt`
+ * is ignored: the file is never rewritten (see the header), and the old
+ * ciphertext keeps decrypting.
  */
-async function decryptSecretFile(data: Buffer): Promise<string> {
-  try {
-    return (await safeStorage.decryptStringAsync(data)).result
-  } catch (error) {
-    const sync = syncSafeStorage()
-    if (sync === null) throw error
-    return sync.decryptString(data)
-  }
-}
-
-/** Decrypt the stored secret, or null when absent / unreadable. */
 async function readStoredSecret(): Promise<Buffer | null> {
   try {
-    const hex = await decryptSecretFile(readFileSync(secretPath()))
+    const hex = await decryptStringCompat(safeStorage, readFileSync(secretPath()))
     const secret = Buffer.from(hex, 'hex')
     return secret.length === SECRET_BYTES ? secret : null
   } catch {

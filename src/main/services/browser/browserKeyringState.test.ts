@@ -192,6 +192,26 @@ describe('notices file robustness', () => {
     }
   })
 
+  it('on Electron 44/45, a canary the async decrypt rejects is read with the sync decrypt: no reset', async () => {
+    const crypto = fakeCrypto(1)
+    await assessKeyring(project, 'keychain', crypto)
+    const interopFails = {
+      ...crypto,
+      decryptStringAsync: () => Promise.reject(new Error('async/sync interop failed')),
+      encryptString: vi.fn(),
+      decryptString: vi.fn(crypto.decrypt)
+    }
+    expect(await assessKeyring(project, 'keychain', interopFails)).toEqual({ weakProtection: false, keyringReset: false })
+    expect(interopFails.decryptString).toHaveBeenCalledTimes(1)
+  })
+
+  it('on Electron 46, a canary the async decrypt rejects counts as a changed key', async () => {
+    const crypto = fakeCrypto(1)
+    await assessKeyring(project, 'keychain', crypto)
+    const rejects = { ...crypto, decryptStringAsync: () => Promise.reject(new Error('cannot decrypt')) }
+    expect((await assessKeyring(project, 'keychain', rejects)).keyringReset).toBe(true)
+  })
+
   it('a failing encrypt is logged and the browser keeps working', async () => {
     const broken: KeyringCrypto = {
       encryptStringAsync: () => Promise.reject(new Error('Encryption is not available')),

@@ -52296,7 +52296,7 @@
       "quote": "Every lock body is HMAC-SHA-256 signed with a per-user key",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:265",
+      "source": "src/main/utils/lockHmac.ts:253",
       "match": "createHmac('sha256', key)"
     },
     {
@@ -52306,7 +52306,7 @@
       "quote": "The file is published by hard-linking a fully written temp file",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:122",
+      "source": "src/main/utils/lockHmac.ts:110",
       "match": "linkSync(tempPath, secretPath())"
     },
     {
@@ -52326,7 +52326,7 @@
       "quote": "safeStorage unavailable, or Linux's `basic_text` backend",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:157",
+      "source": "src/main/utils/lockHmac.ts:145",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'"
     },
     {

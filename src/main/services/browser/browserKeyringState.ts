@@ -33,6 +33,7 @@ import { rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { logger } from '../LoggingService'
+import { decryptStringCompat } from '../../utils/legacySafeStorage'
 import { BrowserProfileError, createFileExclusive, readFileNoFollow } from './browserProfileGuards'
 import { BROWSER_DIR_SEGMENTS, PROFILE_DIR_NAME, PROFILE_ERFANA_DIR_NAME } from './browserProfilePaths'
 
@@ -69,7 +70,9 @@ type Notices = z.infer<typeof NoticesSchema>
 /**
  * `safeStorage`'s async string encryption, injected for tests. The sync
  * methods are gone in Electron 46; the async decrypt also reads a canary an
- * older build wrote with the sync `encryptString`.
+ * older build wrote with the sync `encryptString`. Where the sync decrypt
+ * still exists (Electron 44, 45) it is tried before a canary counts as
+ * changed, so an interop failure never shows "keyring changed".
  */
 export interface KeyringCrypto {
   encryptStringAsync(text: string): Promise<Buffer>
@@ -149,7 +152,7 @@ async function canaryHolds(canonical: string, crypto: KeyringCrypto): Promise<bo
   }
   if (text === null) return null
   try {
-    return (await crypto.decryptStringAsync(Buffer.from(text.trim(), 'base64'))).result === KEYRING_CANARY_TEXT
+    return (await decryptStringCompat(crypto, Buffer.from(text.trim(), 'base64'))) === KEYRING_CANARY_TEXT
   } catch {
     return false
   }

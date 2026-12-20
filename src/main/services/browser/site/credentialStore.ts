@@ -27,6 +27,7 @@ import type { PurposeSigner } from '../browserProfileMarker'
 import { profileGenerations } from '../profileGenerations'
 import { profileErfanaSegments, readSignedList, SerialWriter, writeSignedList, type SignedListFile } from './signedProfileFile'
 import { logger } from '../../LoggingService'
+import { decryptStringCompat } from '../../../utils/legacySafeStorage'
 
 export const CREDENTIALS_FILE_NAME = 'credentials.json'
 export const CREDENTIALS_PURPOSE = 'browser-saved-credentials'
@@ -51,7 +52,9 @@ export interface Credentials {
 /**
  * `safeStorage`'s async methods, as far as the store needs them. The sync ones
  * are gone in Electron 46; the async decrypt also reads entries an older build
- * wrote with the sync `encryptString`.
+ * wrote with the sync `encryptString`. Where `safeStorage` still has the sync
+ * decrypt (Electron 44, 45), an entry the async one rejects is tried with it
+ * before it is dropped.
  */
 export interface CredentialCrypto {
   isAsyncEncryptionAvailable(): Promise<boolean>
@@ -136,18 +139,20 @@ export class BrowserCredentialStore {
     await this.saves
     const entry = this.saved.get(text)
     if (entry === undefined) return undefined
+    const generation = this.generation
+    // Cleared, or replaced, while it was decrypted: what was read is no longer the saved sign-in
+    const stillSaved = (): boolean => generation === this.generation && this.saved.get(text) === entry
+    let plain: Credentials
     try {
-      const { result } = await this.crypto.decryptStringAsync(Buffer.from(entry.secret, 'base64'))
-      return PlainSchema.parse(JSON.parse(result))
+      plain = PlainSchema.parse(JSON.parse(await decryptStringCompat(this.crypto, Buffer.from(entry.secret, 'base64'))))
     } catch {
+      if (!stillSaved()) return undefined
       logger.warn('Browser saved sign-ins: an entry no longer decrypts, dropped')
-      // Only this entry: a newer one saved while decrypting stays
-      if (this.saved.get(text) === entry) {
-        this.saved.delete(text)
-        void this.persist(true)
-      }
+      this.saved.delete(text)
+      void this.persist(true)
       return undefined
     }
+    return stillSaved() ? plain : undefined
   }
 
   /** Save `credentials` for `key`, replacing any. Resolves when written; never rejects. */

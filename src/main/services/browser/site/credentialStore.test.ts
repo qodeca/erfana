@@ -197,6 +197,50 @@ describe('BrowserCredentialStore', () => {
       expect(store.size()).toBe(1)
     })
 
+    it('a read racing Clear gives nothing and drops nothing more', async () => {
+      const crypto = testCrypto()
+      const store = await open({ crypto })
+      await store.set(KEY, SECRET)
+      const decrypt = crypto.decryptStringAsync
+      let release: (() => void) | null = null
+      crypto.decryptStringAsync = (data: Buffer) => new Promise<void>((resolve) => (release = resolve)).then(() => decrypt(data))
+      const reading = store.get(KEY)
+      await vi.waitFor(() => expect(release).not.toBeNull())
+      await store.clear()
+      release!()
+      expect(await reading).toBeUndefined()
+      expect(store.size()).toBe(0)
+    })
+
+    it('a read racing a failed decrypt and Clear does not log a drop', async () => {
+      const crypto = testCrypto()
+      const store = await open({ crypto })
+      await store.set(KEY, SECRET)
+      let fail: (() => void) | null = null
+      crypto.decryptStringAsync = () => new Promise((_resolve, reject) => (fail = () => reject(new Error('cannot decrypt'))))
+      const reading = store.get(KEY)
+      await vi.waitFor(() => expect(fail).not.toBeNull())
+      await store.clear()
+      const { logger } = await import('../../LoggingService')
+      vi.mocked(logger.warn).mockClear()
+      fail!()
+      expect(await reading).toBeUndefined()
+      expect(logger.warn).not.toHaveBeenCalled()
+    })
+
+    it('on Electron 44/45, an entry the async decrypt rejects is read with the sync decrypt, not dropped', async () => {
+      const crypto = testCrypto()
+      const store = await open({ crypto })
+      await store.set(KEY, SECRET)
+      // The sync pair reads the fake's ciphertext (tag 'ENC1', XOR 0x5a)
+      const decryptString = vi.fn((data: Buffer): string => Buffer.from(data.subarray(4).map((b) => b ^ 0x5a)).toString('utf8'))
+      Object.assign(crypto, { encryptString: vi.fn(), decryptString })
+      crypto.decryptStringAsync = () => Promise.reject(new Error('async/sync interop failed'))
+      expect(await store.get(KEY)).toEqual(SECRET)
+      expect(decryptString).toHaveBeenCalledTimes(1)
+      expect(store.size()).toBe(1)
+    })
+
     it('stays in memory only when the async availability check says no', async () => {
       const store = await open({ crypto: testCrypto(false) })
       expect(store.persistence).toBe('session')
