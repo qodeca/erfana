@@ -26,6 +26,7 @@ import { browserSessionRegistry } from '../services/browser/browserSessionRegist
 import { hardenBrowserContents, hardenBrowserSession } from '../services/browser/browserSessionPolicy'
 import { buildBrowserWebPreferences } from '../services/browser/browserWebPreferences'
 import { BrowserCdpSession, type CdpDetachInfo, type LogSnapshot } from '../services/browser/cdp/BrowserCdpSession'
+import { toBitmap } from '../services/browser/pick/pickCaptureReads'
 
 /** The probe views' own in-memory browser session. */
 const PROBE_PARTITION = 'erfana-engine-probe'
@@ -146,7 +147,7 @@ interface ProbeView {
   readonly detaches: ProbeDetachRecord[]
   readonly mouse: ProbeMouseRecord[]
   readonly emitted: string[]
-  readonly captures: Map<string, { bitmap: Buffer; width: number; height: number }>
+  readonly captures: Map<string, { bitmap: Uint8Array; width: number; height: number }>
   withdrawDevTools: (() => void) | null
 }
 
@@ -394,9 +395,9 @@ export function createBrowserProbeHook(getRuntime: () => BrowserRuntime | null):
     },
     probeCapture: async (id, name) => {
       const p = probe(id)
-      const image = await p.contents.capturePage()
-      const { width, height } = image.getSize()
-      p.captures.set(name, { bitmap: image.toBitmap(), width, height })
+      // The bitmap's own pixel size: Electron 46 gives getSize() in DIP (electron-46-breaking-changes.md 46-6).
+      const { data, width, height } = toBitmap(await p.contents.capturePage())
+      p.captures.set(name, { bitmap: data, width, height })
       return { width, height }
     },
     probeCaptureDiff: (id, a, b, rect, tolerance = 8) => {
