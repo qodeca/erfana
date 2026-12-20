@@ -128,7 +128,7 @@ INFERRED design; every box marked "new" below has to be built.
 
 ### 3.3 Renderer page host
 
-- **Problem.** On Surface Embed a `<webview>` that is removed from the DOM or hidden with `display:none` detaches and re-attaches (PR #54314 body lists "`display:none` detaches" as a breaking change – SOURCED). Dockview hides inactive panels with `display:none` on an ancestor and removes the element on whole-group moves (MEASURED code). The gate's "attach once" rule (L11) would close such a tab unless main arms a remount.
+- **Problem.** On Surface Embed a `<webview>` that is removed from the DOM or hidden with `display:none` detaches and re-attaches (PR #54314 body lists "`display:none` detaches" as a breaking change – SOURCED). Dockview hides inactive panels with `display:none` on an ancestor and removes the element on whole-group moves (MEASURED code). The gate's "attach once" rule (L11) would close such a tab unless main arms a remount. (changed 2026-12-20: A0 measured it – an ancestor `display:none` or `visibility:hidden` gave 0 re-attach and kept state, 20/20 on all three OS; only removing or moving the element re-attaches. See [A0 design notes](../a0-design-notes.md).)
 - **Design (recommended, INFERRED): a body-level `PageHostLayer`, never re-parented.** Each tab's `<webview>` lives in one layer outside dockview. The panel renders an empty `PagePlaceholder`. The host layer copies the placeholder's rectangle and visibility onto the `<webview>` in the **same frame** in the renderer – never through main (the spike's main round trip is the likely cause of its 8 px misses, INFERRED). Hidden tabs use `visibility: hidden` plus zero-size clipping, never `display:none`.
   - Position-only moves do not fire `ResizeObserver`, so the layer runs a `requestAnimationFrame` reader while dockview reports a layout change (sash drag, group move, maximise) and stops when it settles. INFERRED; must be measured.
   - Costs: panel overlays (find row, address suggestions, page context menu) paint under a body-level `<webview>` – they move into a portal above the host layer. Dockview drags must pass through the page (the spike's `elementFromPoint` hit `WEBVIEW`) – the layer turns `pointer-events: none` while a dockview drag runs.
@@ -528,7 +528,7 @@ Run on the own build from a **stable** Electron tag, inside Erfana, OS sandbox o
 ## 11. Open items
 
 1. **O-1 Page host variant** (in-panel vs body-level) – decided by probe P-1 (PLAN A0); not yet run.
-2. **O-2 Does an ancestor `display:none` re-attach a Surface Embed guest?** Unmeasured; P-1 answers it.
+2. **O-2 Does an ancestor `display:none` re-attach a Surface Embed guest?** Unmeasured; P-1 answers it. (changed 2026-12-20: A0 measured it – an ancestor `display:none` or `visibility:hidden` gave 0 re-attach and kept state, 20/20 on all three OS; only removing or moving the element re-attaches. See [A0 design notes](../a0-design-notes.md).)
 3. **O-3 Engine self-check timing** – whether the `<webview>` shadow root holds the Surface Embed `<embed>` before attach; needs a probe on the own build.
 4. **O-4 Page-opened tabs** (D-24) – depends on G-20; if confirmed, choose "guest's own navigation" or an "Open link?" step.
 5. **O-5 Per-OS default table** (D-14) – filled from the K/W rows; Windows unknown. (changed 2026-12-20: screen-reader rows dropped)
