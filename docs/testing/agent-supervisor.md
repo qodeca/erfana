@@ -4,7 +4,7 @@ A small program – not an AI session – that starts the agent sessions, watche
 
 ## What it does
 
-- **Starts one session per slot** in the config: one lead, plus builders up to the autonomy level's WIP cap (section 13: 3 at levels 0 and 1). Extra builder slots are skipped and listed in the status.
+- **Starts one session per slot** in the config: one lead, plus builders up to the autonomy level's builder cap (`LEVEL_CAPS` in `scripts/agents/config.mjs`: 3 at levels 0 and 1). Decision 74 raised only the open agent PR cap that the `WIP cap` check enforces (3 → 8); the builder cap is unchanged. Extra builder slots are skipped and listed in the status.
 - **Gives the lead the lead lease** before it starts, and renews it every tick while the lead runs. If another session took the lease, the supervisor stops its lead and waits until the lease is free.
 - **Records the managed-settings fingerprint** (SHA-256 of the agent-guard files under `C:\Program Files\ClaudeCode\`) at every session start, in `fingerprints.jsonl`. A change is flagged in the record and the event log. Agents write this record, so it is a deterrent, not proof (section 5).
 - **Restarts a session that ended**, from its saved state – see the table below.
