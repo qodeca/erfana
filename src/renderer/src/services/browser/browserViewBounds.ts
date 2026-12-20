@@ -30,6 +30,7 @@
  */
 import type { BoundsRequest, BrowserRect } from '../../../../shared/ipc/browser-tab-schema'
 import { browserTabGateway } from '../browserTabGateway'
+import { pageHostLayer } from './pageHost/pageHostLayer'
 
 /** Where a tab's page sits: the page area, and the clipping panel (ADR 0011 decision 6). */
 export interface BrowserViewPlacement {
@@ -210,6 +211,10 @@ export function createBrowserViewBounds(
 
 /** The production bounds owner, sending through the browser tab gateway. */
 export const browserViewBounds: BrowserViewBounds = createBrowserViewBounds(
-  (request) => browserTabGateway.setBounds(request),
+  (request) => {
+    // A `<webview>` page (engine plan A3) moves here, in this frame; main only learns where it is.
+    pageHostLayer.place(request.tabId, request.bounds, request.visible)
+    browserTabGateway.setBounds(request)
+  },
   (report) => browserTabGateway.onBoundsApplied((event) => report(event.tabId, event.visible, event.seq))
 )

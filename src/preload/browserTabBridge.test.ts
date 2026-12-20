@@ -10,7 +10,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BROWSER_TAB_CHANNELS as C, BROWSER_TAB_EVENTS as E } from '../shared/ipc/browser-tab-channels'
+import { BROWSER_ENGINE_WEBVIEW_ARG, BROWSER_TAB_CHANNELS as C, BROWSER_TAB_EVENTS as E } from '../shared/ipc/browser-tab-channels'
 import {
   CertificateRequestSchema,
   CloseRequestSchema,
@@ -64,6 +64,25 @@ beforeEach(() => {
 })
 
 describe('browserTabBridge requests', () => {
+  it('engine plan A3: create carries a ticket, prepareWebview asks for one, and engine reads the preload flag', async () => {
+    const ticket = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
+    ipc.invoke.mockResolvedValue('answer')
+    await browserTabBridge.create('panel-1', ticket)
+    await browserTabBridge.prepareWebview('panel-1')
+    expect(ipc.invoke.mock.calls).toEqual([
+      [C.create, { panelId: 'panel-1', ticket }],
+      [C.prepareWebview, { panelId: 'panel-1' }]
+    ])
+    expect(CreateRequestSchema.safeParse(ipc.invoke.mock.calls[0]?.[1]).success).toBe(true)
+    expect(browserTabBridge.engine()).toBe('view')
+    process.argv.push(BROWSER_ENGINE_WEBVIEW_ARG)
+    try {
+      expect(browserTabBridge.engine()).toBe('webview')
+    } finally {
+      process.argv.pop()
+    }
+  })
+
   it('wraps each request in the payload main validates, on its own channel', async () => {
     ipc.invoke.mockResolvedValue('answer')
     expect(await browserTabBridge.create('panel-1')).toBe('answer')

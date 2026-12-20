@@ -57,7 +57,8 @@ import { markDownloadQuarantined } from './downloads/downloadQuarantine'
 import type { PurposeSigner } from './browserProfileMarker'
 import { hardenBrowserSession } from './browserSessionPolicy'
 import { currentBrowserUserAgentOverride } from './site/browserUserAgent'
-import { adoptedBrowserViewOptions, buildBrowserWebPreferences } from './browserWebPreferences'
+import { adoptedBrowserViewOptions, browserWebPreferencesFor, buildBrowserWebPreferences } from './browserWebPreferences'
+import { installWebviewHost } from './webview/webviewMode'
 import { installAppRequestFilter } from './browserAppRequestFilter'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { BrowserTabService, type TabCdpLink, type TabInputSetup } from './BrowserTabService'
@@ -78,7 +79,6 @@ import { openExternalSafe, openExternalSafeDetached } from '../../utils/openExte
 import { BrowserPopups } from './popups/BrowserPopups'
 import { electronPopupWindows } from './popups/popupWindowElectron'
 import { enablePageDialogEvents } from './dialogs/pageDialogs'
-import { browserWebPreferencesFor } from './browserWebPreferences'
 import { installBrowserPicks, registerPickSession } from './pick/pickAppSetup'
 import type { BrowserCommentAccess } from './comments/BrowserComments'
 import type { BrowserPicks } from './pick/BrowserPicks'
@@ -93,11 +93,7 @@ import { PageClipboardMarks, watchPageClipboard } from './site/pageClipboardMark
 export const BROWSER_DISK_CACHE_BYTES = 512 * 1024 * 1024
 
 /** `lockHmac`'s purpose-bound functions as a {@link PurposeSigner}. */
-export const lockHmacSigner: PurposeSigner = {
-  hasKey: hasHmacKey,
-  sign: signForPurpose,
-  verify: verifyForPurpose
-}
+export const lockHmacSigner: PurposeSigner = { hasKey: hasHmacKey, sign: signForPurpose, verify: verifyForPurpose }
 
 /**
  * Must run at module scope of `index.ts`, before `app.whenReady()`.
@@ -326,6 +322,7 @@ export function installBrowserAfterReady(deps: BrowserAfterReadyDeps): BrowserRu
     local: localFiles,
     pages: pickSetup.withPicks(pages),
     createClip: () => new View(),
+    webviewTickets: installWebviewHost(),
     extras: {
       clock: mainClock,
       resolveDomain: pinnedRegistrableDomain,

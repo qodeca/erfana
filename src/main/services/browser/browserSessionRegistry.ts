@@ -65,6 +65,8 @@ const DEVTOOLS_CONTENTS_TYPE = 'remote'
 /** The type Electron gives the `webContents` Chromium creates for a page-opened window (measured on Electron 44). */
 const PAGE_WINDOW_CONTENTS_TYPE = 'window'
 
+const WEBVIEW_CONTENTS_TYPE = 'webview'
+
 /** What `web-contents-created` should do with a new `webContents`. */
 export type CreatedWebContentsVerdict =
   /** Not a browser session: the app-wide baseline applies. */
@@ -94,6 +96,8 @@ export class BrowserSessionRegistry implements CreatedWebContentsGate {
   private readonly devToolsIds = new Set<number>()
   /** Per session: page-opened windows an allowed open is about to create. */
   private readonly pageWindowsExpected = new Map<object, number>()
+  /** Per session: `<webview>` guests the attach guard let through and is about to see created (engine plan A3). */
+  private readonly webviewsExpected = new Map<object, number>()
 
   /** Record `session` as a browser session. Idempotent. */
   registerSession(session: object): void {
@@ -162,6 +166,15 @@ export class BrowserSessionRegistry implements CreatedWebContentsGate {
     return this.expect(this.pageWindowsExpected, session)
   }
 
+  /**
+   * Expect one `<webview>` guest in `session`: the attach guard approved an attach and Electron is about to
+   * create the guest (engine plan A3). It is registered as a browser view when it turns up. Returns the
+   * function that withdraws the expectation if it was not used – call it once the attach settled.
+   */
+  expectWebview(session: object): () => void {
+    return this.expect(this.webviewsExpected, session)
+  }
+
   /** True when `contents` is a live DevTools front end accepted by {@link expectDevTools}. */
   isDevToolsFrontEnd(contents: Pick<BrowserViewContents, 'id' | 'isDestroyed'> | null | undefined): boolean {
     if (!contents) return false
@@ -179,6 +192,7 @@ export class BrowserSessionRegistry implements CreatedWebContentsGate {
     }
     if (this.takeDevToolsExpectation(contents)) return 'baseline'
     if (this.takePageWindowExpectation(contents)) return 'exempt'
+    if (this.takeTypedExpectation(this.webviewsExpected, contents, WEBVIEW_CONTENTS_TYPE)) return 'exempt'
     return 'refused'
   }
 
@@ -202,6 +216,17 @@ export class BrowserSessionRegistry implements CreatedWebContentsGate {
     if (contents.getType?.() !== PAGE_WINDOW_CONTENTS_TYPE) return false
     if (expected === 1) this.pageWindowsExpected.delete(contents.session)
     else this.pageWindowsExpected.set(contents.session, expected - 1)
+    this.registerId(contents)
+    return true
+  }
+
+  /** Register `contents` of `type` against one expectation in `counts`, using it up. */
+  private takeTypedExpectation(counts: Map<object, number>, contents: BrowserViewContents, type: string): boolean {
+    const expected = counts.get(contents.session) ?? 0
+    if (expected === 0 || contents.isDestroyed()) return false
+    if (contents.getType?.() !== type) return false
+    if (expected === 1) counts.delete(contents.session)
+    else counts.set(contents.session, expected - 1)
     this.registerId(contents)
     return true
   }

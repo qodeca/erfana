@@ -78,7 +78,11 @@ export const NavigateSourceSchema = z.enum(['address', 'history', 'terminalLink'
 
 const tabOnly = z.object({ tabId: BrowserTabIdSchema }).strict()
 
-export const CreateRequestSchema = z.object({ panelId: PanelIdSchema }).strict()
+/** `ticket`: the attach ticket of the panel's `<webview>` guest (engine plan A3, `prepareWebview`); absent for a native view. */
+export const CreateRequestSchema = z.object({ panelId: PanelIdSchema, ticket: z.uuid().optional() }).strict()
+/** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the panel's page host element. */
+export const PrepareWebviewRequestSchema = z.object({ panelId: PanelIdSchema }).strict()
+export const PrepareWebviewResponseSchema = z.union([z.object({ ticket: z.uuid() }).strict(), z.object({ error: text }).strict()])
 export const CreateResponseSchema = z.union([
   z.object({ tabId: BrowserTabIdSchema }).strict(),
   z.object({ error: text }).strict()
@@ -293,6 +297,7 @@ export const PopupCloseRequestSchema = z.object({}).strict()
 
 export type CreateRequest = z.infer<typeof CreateRequestSchema>
 export type CreateResponse = z.infer<typeof CreateResponseSchema>
+export type PrepareWebviewResponse = z.infer<typeof PrepareWebviewResponseSchema>
 export type NavigateRequest = z.infer<typeof NavigateRequestSchema>
 export type NavigateResponse = z.infer<typeof NavigateResponseSchema>
 export type BoundsRequest = z.infer<typeof BoundsRequestSchema>

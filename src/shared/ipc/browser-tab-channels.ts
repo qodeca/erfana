@@ -23,6 +23,8 @@
 /** Renderer → main requests (`invoke` unless marked `send`). */
 export const BROWSER_TAB_CHANNELS = {
   create: 'browser-tab:create',
+  /** The `<webview>` page host's attach ticket (engine plan A3); main windows on the `<webview>` engine only. */
+  prepareWebview: 'browser-tab:prepareWebview',
   close: 'browser-tab:close',
   navigate: 'browser-tab:navigate',
   openLocalFile: 'browser-tab:openLocalFile',
@@ -102,3 +104,13 @@ export type BrowserTabEvent = (typeof BROWSER_TAB_EVENTS)[keyof typeof BROWSER_T
 
 /** The channel prefix every name above carries. */
 export const BROWSER_TAB_PREFIX = 'browser-tab:'
+
+/**
+ * Passed to the main window's preload when the window runs the `<webview>` browser engine
+ * (engine plan A3; chosen by `selectEngine`, own engine only). The renderer then hosts each browser
+ * tab's page in a body-level `<webview>` instead of a native view.
+ *
+ * @see src/main/services/browser/webview/webviewMode.ts - browserEngineArgs()
+ * @see src/preload/browserTabBridge.ts - engine()
+ */
+export const BROWSER_ENGINE_WEBVIEW_ARG = '--erfana-browser-engine=webview'

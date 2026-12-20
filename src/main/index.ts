@@ -48,8 +48,8 @@ import { settingsService } from './services/SettingsService'
 import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
-import { engineIdentity, logEngineIdentity } from './services/engine/engineIdentity'
-import { selectEngine, webviewTagFor } from './services/browser/surface/engineSelector'
+import { logEngineIdentity } from './services/engine/engineIdentity'
+import { browserEngine, browserEngineArgs } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
 import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
@@ -191,7 +191,7 @@ function buildAdditionalArguments(): string[] {
   if (!app.isPackaged && process.env.ERFANA_E2E_TEST_HOOKS === '1') {
     args.push(TEST_HOOKS_ARG)
   }
-  return args
+  return [...args, ...browserEngineArgs()]
 }
 
 function createWindow(): BrowserWindow {
@@ -214,7 +214,7 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       // sandbox: true is the default since Electron 20 (2022); <webview> only on Erfana's own engine (plan A2/S3, G-15)
-      webviewTag: webviewTagFor(selectEngine({ identity: engineIdentity(), platform: process.platform, isPackaged: app.isPackaged, env: process.env })),
+      webviewTag: browserEngine().engine === 'webview',
       contextIsolation: true,
       nodeIntegration: false,
       webgl: true,
