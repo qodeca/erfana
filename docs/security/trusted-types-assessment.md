@@ -2,17 +2,17 @@
 
 Engine plan step S11 (task S17 in [04-security.md](../engine/plan/04-security.md), open question O12), aimed at issue [#614](https://github.com/qodeca/erfana/issues/614): a script in the main window can still create a sub-frame that loads with the app's origin.
 
-Date: 2026-12-20. Measured on stock Electron 44.9.3 (macOS, arm64) with throw-away probe windows that carry the main window's CSP and preferences (`sandbox`, `contextIsolation`), not on the own engine (Electron 46).
+Date: 2026-12-20. Measured on stock Electron 44.9.3 (macOS, arm64) with throw-away probe windows that carry the main window's CSP and preferences (`sandbox`, `contextIsolation`). The removal (below) was then measured on Windows on Electron 44.9.3, stock 46.0.0-beta.6 and the erfana-engine 46 build.
 
 ## Result
 
 | Question | Answer |
 |---|---|
 | Roll out Trusted Types now? | **No.** It blocks the scripted `srcdoc` frame, but only with a default policy that has to judge about 45 HTML writes from Monaco, Mermaid, d3, micromark and React. Strict enough to be a control, it breaks Mermaid; loose enough not to, it is a regex that can be bypassed. And it does not stop a script from creating an empty frame with the app's origin. |
-| What is done instead? | A main-side watch on the main window's `frame-created` event that logs every sub-frame (issue criterion 2). Implemented in [`mainWindowFrameWatch.ts`](../../src/main/services/session/mainWindowFrameWatch.ts). |
-| What closes #614 fully? | Removing the frame as well. Measured to work (15 of 15 runs), but it needs main to run page script (`executeJavaScript`), which the #499 guard forbids – **owner decision**, see [Removal: the owner's call](#removal-the-owners-call). |
-| Is the watch a security boundary? | **No.** It detects; it does not prevent. The boundaries stay the Markdown sanitizer, `script-src 'self'` and the renderer lint guards. |
-| Effort | Watch: done (about 70 lines and a unit suite). Removal: about 20 lines plus one guard exception, once approved. Trusted Types: 2–4 agent days plus a Mermaid regression risk – revisit when Mermaid no longer renders into the main window or the Sanitizer API (`setHTML`) is stable in our engine. |
+| What is done instead? | A main-side watch on the main window's `frame-created` event that logs every sub-frame (issue criterion 2) **and removes it** (criterion 1). Implemented in [`mainWindowFrameWatch.ts`](../../src/main/services/session/mainWindowFrameWatch.ts). |
+| What closes #614? | The removal: owner-approved on 2026-12-20 as the one named exception to the #499 `executeJavaScript` guard. See [Removal](#removal). |
+| Is the watch a security boundary? | **Not a full one.** It removes every script-made sub-frame before the frame's own scripts run (measured), but the parent page can still reach the frame's first, empty document in the same task that created it. The boundaries stay the Markdown sanitizer, `script-src 'self'` and the renderer lint guards. |
+| Effort | Watch and removal: done (about 130 lines, two unit suites, one e2e file, one guard exception). Trusted Types: 2–4 agent days plus a Mermaid regression risk – revisit when Mermaid no longer renders into the main window or the Sanitizer API (`setHTML`) is stable in our engine. |
 
 ## 1. What a script in the main window can do today
 
@@ -64,38 +64,43 @@ So a useful policy must sanitize **every** HTML string in the window. The robust
 | Option | Verdict |
 |---|---|
 | Renderer-side guard: a `MutationObserver` that removes frames, or a patched `HTMLIFrameElement.prototype.srcdoc` setter | **Not a security boundary.** It runs in the same page as the script it guards against: that script can disconnect the observer, act before it fires, or take a clean prototype from a fresh frame. Not implemented. |
-| Main-side `frame-created` watch on the main window's `webContents` | **Implemented, detection only.** Runs in the main process, which page script cannot reach, and fires for every scripted sub-frame before its own script loads. |
-| Main-side removal on `frame-created` | **Measured, not implemented** – see below. |
+| Main-side `frame-created` watch on the main window's `webContents` | **Implemented.** Runs in the main process, which page script cannot reach, and fires for every scripted sub-frame before its own script loads. |
+| Main-side removal on `frame-created` | **Implemented** – see below. |
 | Fail closed: reload or crash the main window on any sub-frame | Not done: it loses unsaved editor state, and a sub-frame today means a bug or an attack that already runs script. Owner's call if wanted. |
 
-### Removal: the owner's call
+### Removal
 
-Electron 44 has no API to destroy a sub-frame (`WebFrameMain` has no `destroy`). What works is running `window.frameElement.remove()` inside the new frame with `frame.executeJavaScript` on `frame-created`, then checking a second later that `frame.detached` is true. Measured: in 15 of 15 probe runs every scripted `srcdoc` and empty frame was gone before its `'self'` script ran; without it, both ran every time.
+Electron 44 has no API to destroy a sub-frame (`WebFrameMain` has no `destroy`). On `frame-created`, the watch runs one fixed script (`REMOVE_SUBFRAME_SCRIPT`) in the new frame with `frame.executeJavaScript`; the script takes the frame's own `<iframe>` element out of the parent page. The promise of a removed frame never settles, so nothing waits on it; a frame the script cannot reach (no frame element, so cross-origin – the CSP blocks those first) is logged.
 
-It is not implemented because `src/main/services/browser/cdp/cdpSendCommandGuard.test.ts` (#499) forbids `.executeJavaScript(` in main-process code outside the test hooks (only `PdfService` is exempt). That guard is about browser-tab pages; this use would run Erfana's own one-line script in Erfana's own window. Adding a second exception is a change to a security guard, so it is left to the owner:
+- **Owner decision (2026-12-20):** this file is the one named new exception to the #499 guard in `src/main/services/browser/cdp/cdpSendCommandGuard.test.ts`, which forbids `.executeJavaScript(` in main-process code outside the test hooks. The guard lists each exception with its reason and checks that the file still calls it exactly once – here only as `executeJavaScript(REMOVE_SUBFRAME_SCRIPT)`. Everything else stays banned.
+- **Tamper-proofing:** the script reads and calls only the NEW frame's own built-ins (`window.frameElement` and its `Node`, `Element` and `ShadowRoot` prototypes), which no page script has touched yet. A main-world script that patches the parent's `Element.prototype.remove` or `Node.prototype.getRootNode` cannot stop the removal or fake a `<webview>` (unit test in a real DOM: `mainWindowFrameWatch.script.test.ts`; probe below).
+- **Measured** on Windows, a probe window with the main window's CSP plus `'unsafe-inline'` (so a frame script that ran would show), an `<iframe srcdoc>` with an inline script, an empty `<iframe>` and a `<webview>`, 5 runs each, with and without a parent that patched those prototypes first:
 
-| Option | Effect |
-|---|---|
-| Keep detection only (current) | #614 criterion 2 met; criterion 1 left to S4's attach gate on the own engine and open on stock 44 |
-| Allow `mainWindowFrameWatch.ts` in the #499 guard and add the removal | Criterion 1 met on stock 44 in the probe (best effort: page script can race or tamper with it) |
+| Engine | Frames left | Frame scripts that ran | `<webview>` guest |
+|---|---|---|---|
+| Electron 44.9.3 | none | none | kept |
+| Stock 46.0.0-beta.6 (Chromium 160.0.8195.45) | none | none | kept |
+| erfana-engine 46 build | none | none | kept |
 
-### The `<webview>` caveat
+Without the removal, both frame scripts ran every time. In the app, `e2e/main-window-frame-watch.e2e.ts` adds an `srcdoc` and an empty frame to the main window and shows both gone and the `srcdoc` document never loaded (5 of 5 in the Windows VM on 44); with the removal switched off it fails.
 
-With the `<webview>` tag on (Erfana's own engine), a guest arrives as a sub-frame of the main window too, and at `frame-created` it looks exactly like a `srcdoc` frame (empty URL, the app's origin). Measured on Electron 44 with `webviewTag: true`. So the watch warns only when the main window has no `<webview>` tag and logs at `info` otherwise (`{ webviewTag }` in `src/main/index.ts`); a removal, if approved, must apply only without the tag. Telling a guest from a foreign frame belongs to the attach gate (engine plan S4), which knows which frames carry a guest.
+### The `<webview>` case
+
+On Electron 44 and stock 46, a `<webview>` puts an inner `<iframe>` in its shadow root, and that arrives at `frame-created` like any other sub-frame (same parent, same origin, same owner `webContents`). Removing it kills the guest – measured. So the script keeps a frame whose element sits in a `<webview>`'s shadow root; a page cannot fake that, because `attachShadow` refuses an unknown `webview` element and `webview` is not a valid custom element name. On the erfana-engine 46 build a `<webview>` sends no `frame-created` at all (measured). The log level still follows the tag: a warning without the `<webview>` tag, `info` with it.
 
 ### Limits of the watch
 
-- It detects and logs; the frame keeps loading. With removal, the frame would still exist briefly with the app's origin, and the script that made it could race or tamper with the removal.
+- The frame exists briefly, with the app's origin, until the removal lands. The script that made it can reach the frame's first, empty document in that same task, with the parent's own powers only; it cannot stop the removal (see Tamper-proofing).
 - A second frame gives a script that already runs in the main window nothing new except a second frame identity – which is what S4's attach gate needs to refuse.
 - The log carries only an origin class – `app`, `opaque` or `other` – never the frame's URL or origin text.
-- Not measured on the own engine (Electron 46). Re-measure there with issue #614's e2e test.
+- Measured on Windows only (44, stock 46, erfana-engine 46); the Linux e2e lanes run `e2e/main-window-frame-watch.e2e.ts` on 44 and on the own engine.
 
 ## What #614 still needs
 
 | Criterion | State |
 |---|---|
-| 1. `srcdoc` frame runs no script, on 44 and 46 | Open. Inline script is blocked by the inherited CSP; a `'self'` script still runs. Closing it on 44 needs the removal the owner has to approve; on 46 with `<webview>` on, it needs S4's attach gate. 46 unmeasured. |
-| 2. Main detects and logs every sub-frame, origin redacted | Done (`mainWindowFrameWatch.ts`, unit suite `mainWindowFrameWatch.test.ts`). |
+| 1. `srcdoc` frame runs no script, on 44 and 46 | Done: the removal (above). Measured on 44, stock 46 and the erfana-engine 46 build; e2e `main-window-frame-watch.e2e.ts`. |
+| 2. Main detects and logs every sub-frame, origin redacted | Done (`mainWindowFrameWatch.ts`, unit suites `mainWindowFrameWatch.test.ts` and `mainWindowFrameWatch.script.test.ts`). |
 | 3. The `test.fail()` gap test passes | Not done: the test lives on `feature/s2-main-window-hardening`, not yet on `develop`. Flip it when S2 and this branch meet, and run it on the Linux e2e lane. |
-| 4. Mermaid, Monaco and preview e2e still pass | No renderer code changed; e2e not run in this step. |
+| 4. Mermaid, Monaco and preview e2e still pass | No renderer code changed. Run in the Windows VM on 44 (see the PR). |
 | 5. `docs/security.md` no longer lists the gap as open | The S2 branch adds that entry; update it to point here when the branches merge. |
