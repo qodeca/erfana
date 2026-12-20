@@ -49,9 +49,8 @@ export interface WebContentsCreatedSource {
  * - The main window refuses every sub-frame navigation; its main frame stays with the window's own `will-navigate`
  *   lock. Other kinds keep their own guards (a browser tab's frames are the page's). Defence in depth behind the
  *   CSP: measured on Electron 44, Electron sends no `will-frame-navigate` for a scripted `data:` or `file:` frame
- *   (the CSP blocks those first) nor for an `about:srcdoc` frame, which the CSP does not cover and which still
- *   loads – a known gap, tracked in https://github.com/qodeca/erfana/issues/614 and pinned as an expected failure
- *   in `e2e/main-window-hardening.e2e.ts`.
+ *   (the CSP blocks those first) nor for an `about:srcdoc` frame, which the CSP does not cover – the main-window
+ *   frame watch (`mainWindowFrameWatch.ts`, #614) removes every sub-frame element on `frame-created` instead.
  */
 export function installMainWindowHardening(
   app: WebContentsCreatedSource,
