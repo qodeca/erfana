@@ -317,7 +317,7 @@ D-42 (routine default):
 | S14 | Chromium 162+ patch: `validate_renderer_messages` + `ContentIdFilter` (+ optional closed shadow root); Chromium browser test – with the 48 rebase (PLAN U9) (changed 2026-12-20: D-01) | `patches/` entry, G-29 | 48 rebase |
 | S15 | Spec and docs changes (§ 7): 025-NFR-001, NFR-002, FR-041, AC rows; `docs/security.md`; `electron-security-log.md`; ADR 0014 / 0011 / 0007 amendments | Doc PR | Q-4, D-43 |
 | S16 | Release security audit on the new engine (025-NFR-001 audit), report linked from the release | Audit report | S13 |
-| S17 | Optional hardening: Trusted Types in the main window (`require-trusted-types-for 'script'` with one policy for the two `dangerouslySetInnerHTML` sites and Mermaid) – assess first | Assessment, then code | – |
+| S17 | Optional hardening: Trusted Types in the main window (`require-trusted-types-for 'script'` with one policy for the two `dangerouslySetInnerHTML` sites and Mermaid) – assess first (assessed 2026-12-20: not now; a main-side sub-frame watch instead – [assessment](../../security/trusted-types-assessment.md)) | Assessment, then code | – |
 
 Order: S1, S2 (can land on stock 44) → S3 → S4, S5, S6, S7 in parallel → S9, S10, S11 → S12 → S13 → S16; S14 with the 48 rebase. S8 can start now: its fixtures run on today's engine. S15 runs alongside S3 so the spec is right before the code review. (changed 2026-12-20: S0 removed, S14 moved to the 48 rebase)
 

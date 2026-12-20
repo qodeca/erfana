@@ -21,6 +21,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [API Services – Features](./api-services-features.md) - Feature service implementations (Git, Transcription, Camera, etc.)
 - [IPC Patterns](./ipc-patterns.md) - Inter-process communication patterns
 - [Security](./security.md) - Security considerations and implementations
+  - [Trusted Types assessment](./security/trusted-types-assessment.md) - Engine plan S17: why the main window does not adopt Trusted Types yet, and the main-side sub-frame watch (detection) for #614
 - [Error Codes](./error-codes.md) - Project-wide `ErrorCode` enum index (grouped by category; operator actions for the most-visible ones)
 - [Architecture Decision Records](./adrs/README.md) - Durable rationale for load-bearing design choices; the index lists every record
 - [Technical Debt](./technical-debt.md) - Technical debt tracking and priorities
