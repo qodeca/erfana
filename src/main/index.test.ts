@@ -1170,6 +1170,22 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
+  describe('Main-window hardening (engine plan S2, G-12/G-14)', () => {
+    it('writes the security preferences out and installs the app-wide hardening hook', async () => {
+      await import('./index')
+      await flushStartup()
+      const windowConfig = mockBrowserWindow.mock.calls[0][0]
+      expect(windowConfig.webPreferences).toMatchObject({
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        nodeIntegrationInSubFrames: false
+      })
+      const appEvents = (mockApp.on as Mock).mock.calls.map((c) => c[0])
+      expect(appEvents).toContain('web-contents-created')
+    })
+  })
+
   describe('E2E Crash Flag (#60)', () => {
     it('should pass the crash flag to the renderer when ERFANA_E2E_FORCE_CRASH=1', async () => {
       mockIs.dev = false
