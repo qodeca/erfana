@@ -63,6 +63,7 @@ import { useStillSurface } from './useStillSurface'
 import { pickPlace } from './pickRow.logic'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { useMenuLayerStatus } from '../../../services/menuLayer/menuLayerStatus'
+import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { usePreviewOccluded } from '../HtmlPreviewPanel/hooks/usePreviewOccluded'
 import { useProjectManagementContextSafe } from '../../../context/ProjectManagementContext'
 import './BrowserPanel.css'
@@ -399,7 +400,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         still={still}
         outline={pick.tab.capture?.summary.box ?? null}
         pickFrame={pick.tab.on || pick.surface !== 'none' ? (pageFocused || toolbarFocused ? 'on' : 'away') : null}
-        overlayOverLive={layerMenu}
+        overlayOverLive={layerMenu || browserPagesInDom()}
         overlay={
           <PickSurface
             pick={pick}

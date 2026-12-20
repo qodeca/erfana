@@ -19,11 +19,15 @@
  * page, so a picture would only freeze the page for nothing. The address
  * suggestions are a listbox with focus left in the address field, not a menu
  * (they are not drawn in the layer), so they keep the picture.
+ *
+ * On the `<webview>` engine (engine plan A7) every surface opens AT ONCE with
+ * no picture: the page is DOM, and the surface paints above it.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { browserStill } from '../../../services/browser/browserStill'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import { ensureMenuLayerStatus, menuLayerReady } from '../../../services/menuLayer/menuLayerStatus'
+import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
 
 /** Open and close one surface over the page's picture. */
 export interface StillSurface {
@@ -61,7 +65,8 @@ export function useStillSurface(tabId: string | null, holder: string, options: {
     (show: () => void) => {
       const tab = tabRef.current
       const attempt = ++attemptRef.current
-      if (tab === null || (menu && menuLayerReady())) {
+      // A DOM page (the `<webview>` engine, engine plan A7) is under every surface: no picture, open at once.
+      if (tab === null || browserPagesInDom() || (menu && menuLayerReady())) {
         show()
         return
       }

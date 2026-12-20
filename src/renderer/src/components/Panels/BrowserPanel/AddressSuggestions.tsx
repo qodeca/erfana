@@ -13,10 +13,13 @@
  * - {@link AddressSuggestions} draws the `listbox`; the field stays the
  *   focus (`aria-activedescendant`), so typing never stops. A row is chosen
  *   by click, or by Enter on the row the arrows reached.
+ * - On the `<webview>` engine (engine plan A7) the page is DOM: no still is
+ *   held, the list paints above the live page, and it ignores presses for
+ *   500 ms after it opens over the page (G-28).
  *
  * Rows hold addresses only, never a stored title (deck *History row*).
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { History, Search } from 'lucide-react'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { logger } from '../../../utils/logger'
@@ -24,6 +27,7 @@ import { realClock } from '../../../../../shared/clock'
 import { requestErrorCode, startTimedRequest } from '../../../../../shared/browser/requestTiming'
 import { suggestionLabel, suggestionOptions, type SuggestionOption } from './addressSuggestions.logic'
 import type { StillSurface } from './useStillSurface'
+import { usePagePointerGuard } from '../../../hooks/usePagePointerGuard'
 
 /** Options for {@link useAddressSuggestions}. */
 export interface UseAddressSuggestionsOptions {
@@ -110,9 +114,12 @@ export function suggestionId(listId: string, index: number): string {
  * @returns The listbox, or nothing without rows
  */
 export function AddressSuggestions({ id, options, active, onChoose, onHover }: AddressSuggestionsProps): JSX.Element | null {
+  const listRef = useRef<HTMLUListElement>(null)
+  // Over a `<webview>` page the list ignores presses for 500 ms after it opens (engine plan A7, G-28).
+  usePagePointerGuard(listRef, options.length > 0 ? 'open' : null)
   if (options.length === 0) return null
   return (
-    <ul id={id} className="erf-brw-suggest" role="listbox" aria-label="Suggestions">
+    <ul ref={listRef} id={id} className="erf-brw-suggest" role="listbox" aria-label="Suggestions">
       {options.map((option, index) => (
         <li
           key={option.kind === 'history' ? option.url : `search:${option.text}`}

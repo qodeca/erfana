@@ -37,11 +37,15 @@ export interface PageHostLayer {
   remove(panelId: string): void
   /** How many elements the layer holds (tests and diagnostics). */
   size(): number
+  /** Where every shown page is now (CSS px in the window): what an Erfana surface over a page crosses (engine plan A7). */
+  shownRects(): readonly BrowserRect[]
 }
 
 interface Entry {
   readonly clip: HTMLElement
   tabId: string | null
+  /** The last placement, while the page is shown; `null` while hidden or never placed. */
+  shownAt: BrowserRect | null
 }
 
 /** `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. */
@@ -84,7 +88,7 @@ export function createPageHostLayer(docOf: () => Document = () => document, time
       page.className = 'erf-page-host__page'
       page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
       clip.appendChild(page)
-      const entry: Entry = { clip, tabId: null }
+      const entry: Entry = { clip, tabId: null, shownAt: null }
       byPanel.set(panelId, entry)
       return new Promise<MountResult>((resolve) => {
         const timer = timers.setTimeout(() => {
@@ -118,11 +122,14 @@ export function createPageHostLayer(docOf: () => Document = () => document, time
       style.width = `${rect.width}px`
       style.height = `${rect.height}px`
       entry.clip.dataset.shown = String(shown)
+      entry.shownAt = shown && rect.width > 0 && rect.height > 0 ? { ...rect } : null
     },
 
     remove,
 
-    size: () => byPanel.size
+    size: () => byPanel.size,
+
+    shownRects: () => [...byPanel.values()].flatMap((entry) => (entry.shownAt === null ? [] : [entry.shownAt]))
   }
 }
 

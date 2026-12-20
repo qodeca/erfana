@@ -13,7 +13,9 @@
  * - Where it is drawn is `useFindLayer`'s: over the page's top-right corner
  *   where the window's find layer runs (this bar is then the keyboard and
  *   screen-reader copy, and the layer draws the one the reader sees over the
- *   live page), else in a band above the page.
+ *   live page), else in a band above the page. On the `<webview>` engine the
+ *   page is DOM: the bar itself is over it, with no layer (engine plan A7), and
+ *   ignores presses for 500 ms after it opens, as the layer copy does (G-28).
  */
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
@@ -25,6 +27,8 @@ import { logger } from '../../../utils/logger'
 import { findCount } from './browserMenus.logic'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { useFindLayer } from '../../Search/useFindLayer'
+import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
+import { usePagePointerGuard } from '../../../hooks/usePagePointerGuard'
 import '../../Search/SearchBar.css'
 
 /** Props for {@link FindRow}. */
@@ -128,8 +132,10 @@ export function FindRow({ tabId, result, onClose, pageLive = true, onScreen = tr
     state: { text, selection: [selection[0], selection[1]], placeholder: PLACEHOLDER, toggles: NO_TOGGLES, count: shownCount, canStep: !empty, focus },
     pageLive,
     enabled: onScreen,
+    pageInDom: browserPagesInDom(),
     onPress: onLayerPress
   })
+  usePagePointerGuard(barRef, onScreen ? 'open' : null)
   const onBarFocus = (event: FocusEvent<HTMLDivElement>): void => setFocus(controlOf(event.target))
 
   // UAT (owner, 2026-12-16): one find bar everywhere – the previews' SearchBar

@@ -38,6 +38,9 @@
  * covers the page while a request's own capture is in flight, that request
  * stops waiting and shares the covering picture.
  *
+ * On the `<webview>` engine (engine plan A7) every page is DOM under Erfana's surfaces, so
+ * {@link BrowserStill.hold} and {@link BrowserStill.showPick} answer `false` at once and take nothing.
+ *
  * Only a live page needs this: an Erfana page is DOM already, so
  * {@link BrowserStill.hold} answers `false` and the caller opens its surface
  * at once. A failed capture also answers `false` – the surface still opens,
@@ -51,6 +54,7 @@ import { useBrowserStillStore, type StillBitmap } from '../../stores/useBrowserS
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { browserTabGateway } from '../browserTabGateway'
 import { browserViewBounds } from './browserViewBounds'
+import { browserPagesInDom } from './pageHost/pagesInDom'
 import { logger } from '../../utils/logger'
 
 /** The holder name of the pick's capture (the Select menu's dialogs). */
@@ -76,6 +80,11 @@ export interface BrowserStillDeps {
   readonly whenShown: (tabId: string, done: () => void) => () => void
   /** Times the capture request for its log lines; the real clock when absent. */
   readonly clock?: Clock
+  /**
+   * The window's pages are DOM (the `<webview>` engine, engine plan A7): every surface paints above the
+   * live page, so no picture is ever taken or shown. Absent means never.
+   */
+  readonly pagesInDom?: () => boolean
 }
 
 /** The still path of every browser tab in this window. */
@@ -218,6 +227,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
 
   return {
     hold: async (tabId, holder) => {
+      if (deps.pagesInDom?.() === true) return false
       const panel = deps.panelOf(tabId)
       if (panel === null || !panel.live) return false
       const hold = entry(tabId)
@@ -254,6 +264,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
     },
 
     showPick: async (tabId, holder, image) => {
+      if (deps.pagesInDom?.() === true) return false
       entry(tabId).holders.add(holder)
       return present(tabId, holder, image, 'pick')
     },
@@ -340,5 +351,6 @@ export const browserStill: BrowserStill = createBrowserStill({
     else store.set(tabId, { image, source })
   },
   setCover: (panelId, covered) => useBrowserTabStore.getState().setStillCover(panelId, covered),
-  whenShown
+  whenShown,
+  pagesInDom: browserPagesInDom
 })
