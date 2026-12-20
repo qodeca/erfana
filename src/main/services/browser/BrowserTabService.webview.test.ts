@@ -101,6 +101,45 @@ describe('BrowserTabService – the <webview> page host (engine plan A3)', () =>
     expect((guest as unknown as { isDestroyed(): boolean }).isDestroyed()).toBe(true)
   })
 
+  it('engine plan S4: armRemount arms the tab\'s guest for its own window only, and never a native view', async () => {
+    const { ticket, guest } = await attachGuest()
+    const tabId = ((await service.create(a.host, 'panel', ticket)) as { tabId: string }).tabId
+    expect(service.armRemount(fakeHost().host, tabId)).toBe(false)
+    expect(service.armRemount(a.host, 'browser-tab-unknown')).toBe(false)
+    expect(service.armRemount(a.host, tabId)).toBe(true)
+    expect(tickets.takeRemount((guest as unknown as { id: number }).id)).toBe(true)
+    const view = await service.create(a.host, 'panel-2')
+    expect(service.armRemount(a.host, (view as { tabId: string }).tabId)).toBe(false)
+  })
+
+  it('engine plan A4: a <webview> window gets one key guard; claimFocus claims it, a click releases it, closing the tab unwatches the page', async () => {
+    expect(service.keyGuardClaimed(a.host.id)).toBeNull()
+    const { ticket, guest } = await attachGuest()
+    const tabId = ((await service.create(a.host, 'panel', ticket)) as { tabId: string }).tabId
+    expect(service.keyGuardClaimed(a.host.id)).toBe(true)
+    const page = guest as unknown as NodeJS.EventEmitter
+    const toPage = (): boolean => {
+      const event = { preventDefault: vi.fn() }
+      page.emit('before-input-event', event, { type: 'keyDown', key: 'a' })
+      return event.preventDefault.mock.calls.length === 0
+    }
+    expect(toPage()).toBe(false)
+    page.emit('before-mouse-event', {}, { type: 'mouseDown' })
+    expect(service.keyGuardClaimed(a.host.id)).toBe(false)
+    expect(toPage()).toBe(true)
+    service.claimFocus(a.host)
+    expect(service.keyGuardClaimed(a.host.id)).toBe(true)
+    expect(toPage()).toBe(false)
+    service.claimFocus(fakeHost().host)
+    service.close(a.host.id, tabId)
+    expect(page.listenerCount('before-mouse-event')).toBe(0)
+  })
+
+  it('engine plan A4: the native view gets no key guard', async () => {
+    await service.create(a.host, 'panel')
+    expect(service.keyGuardClaimed(a.host.id)).toBeNull()
+  })
+
   it('create without a ticket still builds the native view (the view engine is unchanged)', async () => {
     expect(await service.create(a.host, 'panel')).toHaveProperty('tabId')
     expect(deps.createView).toHaveBeenCalledWith(SESSION)

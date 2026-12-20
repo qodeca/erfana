@@ -93,6 +93,8 @@ export interface BrowserTabDeps {
    * went – for the click guard (025-FR-047, `input/BrowserTabInput.ts`).
    */
   readonly onPageMoved?: () => void
+  /** Erfana is about to move keyboard focus into the page (`page/TabPageFocus.ts`): the window's key guard lets go. */
+  readonly onFocusPage?: () => void
   /** Served local folders; without them no local file loads. */
   readonly local?: TabLocalFiles
   /**
@@ -168,7 +170,7 @@ export class BrowserTab {
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
     this.documentAddress = trackDocumentAddress(this.contents)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.surface.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.surface.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id, deps.onFocusPage), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
     this.deviceMode = new PageDeviceMode({
       contents: this.contents,
       frame: this.surface,

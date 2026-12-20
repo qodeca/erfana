@@ -73,6 +73,7 @@ import type { CertificateAnswerResult } from './site/browserCertificates'
 import { AppWindowBrowserKeys } from './input/appWindowBrowserKeys'
 import type { BrowserTabInput } from './input/BrowserTabInput'
 import type { TabInputSetup } from './input/tabInputFactory'
+import { WindowKeyGuards } from './input/keyGuard'
 import type { BrowserPages } from './page/BrowserPages'
 import type { BrowserTabPage, PageHangSource } from './page/BrowserTabPage'
 import { decorateTabState } from './page/tabPageState'
@@ -152,6 +153,8 @@ export class BrowserTabService {
   private readonly tabs = new Map<string, BrowserTab>()
   private readonly entries = new WeakMap<BrowserTab, TabEntry>()
   private readonly windowKeys = new Map<number, AppWindowBrowserKeys>()
+  /** Each `<webview>` window's key guard (engine plan A4, L10). */
+  private readonly keyGuards = new WindowKeyGuards()
   private counter = 0
 
   constructor(private readonly deps: BrowserTabServiceDeps) {}
@@ -270,6 +273,16 @@ export class BrowserTabService {
     }
   }
 
+  /**
+   * Arm one remount of `tabId`'s `<webview>` guest for `host` (`browser-tab:armRemount`, engine plan S4,
+   * L11): its next attach is let through once. `false` for a tab of another window or a native view.
+   */
+  armRemount(host: TabHost, tabId: string): boolean {
+    const tab = this.tabOf(host.id, tabId)
+    if (tab === null || tab.surface.engine !== 'webview') return false
+    return this.deps.webviewTickets?.armRemount(host.webContents.id, tab.contents.id) ?? false
+  }
+
   /** The tab `tabId` if it belongs to `windowId`; a tab of another window is refused. */
   tabOf(windowId: number, tabId: string): BrowserTab | null {
     const tab = this.tabs.get(tabId)
@@ -383,6 +396,17 @@ export class BrowserTabService {
     for (const tab of this.list()) if (tab.windowId === windowId) this.closeTab(tab)
     this.windowKeys.get(windowId)?.dispose()
     this.windowKeys.delete(windowId)
+    this.keyGuards.dispose(windowId)
+  }
+
+  /** Focus moved from a page to an Erfana control in `host` (`browser-tab:claimFocus`): its pages get no keys (`input/keyGuard.ts`). */
+  claimFocus(host: Pick<TabHost, 'id'>): void {
+    this.keyGuards.claim(host.id)
+  }
+
+  /** Whether `windowId`'s `<webview>` pages get no keys now; `null` without a guard (test hook). */
+  keyGuardClaimed(windowId: number): boolean | null {
+    return this.keyGuards.isClaimed(windowId)
   }
 
   /** Close every tab of the project at `projectRoot` (teardown stage `closeViews`). */
@@ -416,11 +440,14 @@ export class BrowserTabService {
       onStateChange: (changed) => this.sendState(changed),
       onDestroyed: (gone) => this.forget(gone),
       onPageMoved: () => entry.input?.recordRowShift(),
+      onFocusPage: () => this.keyGuards.release(host.id, 'app focus'),
       local: this.deps.local,
       armLeave: (repeat, outcome) => entry.extras?.arm(repeat, outcome)
     })
     this.tabs.set(tab.id, tab)
     this.entries.set(tab, entry)
+    const unwatch = guest === undefined ? null : this.keyGuards.watch(host.id, host.webContents, guest)
+    if (unwatch !== null) entry.features.add({ name: 'keyGuard', detach: unwatch })
     attachTabFeatures(tab, entry, this.deps, {
       windowKeys: this.windowKeys,
       hang: cdp.link,

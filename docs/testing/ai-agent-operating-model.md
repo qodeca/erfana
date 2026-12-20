@@ -547,15 +547,15 @@ Only one Windows and one Mac machine do per-PR proof, so **one proof runs at a t
 | Limit | Today | What sets it |
 |---|---|---|
 | Proofs running at once (admitted cap) | 1 | Number of proof pairs |
-| Agent work in progress (WIP cap), drafts included | 3 | Decision 9, enforced by CI from M0 [G7] |
-| Active builder sessions | 3 | Same as the WIP cap [G7] |
+| Agent work in progress (WIP cap), drafts included | 8 | Decision 74 (raised from 3, decisions 9 and 48), enforced by CI from M0 [G7] |
+| Active builder sessions | 3 | The supervisor's level cap (`LEVEL_CAPS` in `scripts/agents/config.mjs`); it matched the WIP cap until decision 74 raised only the open-PR cap [G7] |
 | Proofs per hour | About 2.5 | About 24 minutes per proof [inferred] |
 | Merges per day, ceiling | About 20–30 ordinary PRs | Merge queue on Win-B / Mac-B [inferred] |
 
-- Decision 21 says the cap is "never above free Windows + Mac proof slots", which is 1 today. Decision 48 reads it as: at most 1 PR **in proof** (equal to proof pairs) and at most 3 pieces of agent work open, drafts included [G8].
+- Decision 21 says the cap is "never above free Windows + Mac proof slots", which is 1 today. Decision 48 reads it as: at most 1 PR **in proof** (equal to proof pairs) and at most 3 pieces of agent work open, drafts included [G8]. Decision 74 (20 Dec 2026) raised the open-work cap to 8: finished work with green checks was waiting for a slot, and the merge queue still serializes merges; 1 PR in proof stands.
 - WIP is counted from the PR author (every non-bot PR from your account, decision 67), the `Claude-Session:` line and the `agent` label. That count can be fooled, but it is for planning, not security (section 5).
 - **The 30-minute target only holds without waiting.** If two PRs become ready together, the second waits about 24 minutes, so its ready → verdict is about 54 minutes [inferred].
-- **Growth past 3 needs more proof pairs.** With 4 physical machines, the only path is macOS VMs, plus Windows VMs if they prove stable (verify). Level 2 is out of reach until then [F34].
+- **More proofs at once need more proof pairs.** Decision 74 raised the open-PR cap to 8 on the same single pair, so open PRs now queue for proof and the merge queue instead of waiting for a slot. With 4 physical machines, the only path is macOS VMs, plus Windows VMs if they prove stable (verify). Level 2 is out of reach until then [F34].
 
 ### Time to merge [F99]
 
@@ -599,7 +599,7 @@ This is tight. What is dropped first when a night overruns: coverage maps, then 
 
 | Level | WIP cap | Proofs at once | Merge group | Judge | Unattended overnight | Unlocked by |
 |---|---|---|---|---|---|---|
-| 0 Now | **3, CI-enforced** [F12, G7] | 1 [G106] | 1 | – | **No** – no admissions and no merges except reverts [G32] | Today |
+| 0 Now | **8 open agent PRs, CI-enforced** (decision 74, raised from 3); builder sessions stay at 3 [F12, G7] | 1 [G106] | 1 | – | **No** – no admissions and no merges except reverts [G32] | Today |
 | 1 Guarded | 3 | 1 | 1 | Advisory | No | M0–M4 exit tests passed; features restart (decision 31) |
 | 2 Earned | 5 | 2 – needs a second proof pair [F34] | 2–3 | Blocking once qualified (section 8) | Up to "proof green" | 4 weeks: 0 escapes on listed flows, flake rate under 2%, p90 ready → verdict under 30 min, catch rates published |
 | 3 Trusted | 8 | 3+ | 3 | Blocking | Yes | 3 months at level 2; nightly full suites green on 90% of nights |

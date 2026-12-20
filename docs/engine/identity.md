@@ -12,6 +12,8 @@ Erfana's own Electron build reports the same `process.versions` as stock Electro
 
 Main writes one line to the log at startup: `ENGINE: own <tag> (Electron <version>, sha256 <hash>)` or `ENGINE: stock (Electron <version>; <reason>)`.
 
+The macOS About box (**Erfana > About Erfana**) shows the same fact for people, without the hash or reason (plan A13, `announceEngineIdentity` in `src/main/services/engine/engineIdentity.ts`): `Engine: Erfana's own Electron build <tag without v> (Electron <version>)`, keeping the visible `-erfana.N` suffix, or `Engine: stock Electron <version>`.
+
 ## Fail-closed rules at build time
 
 | Situation | Result |

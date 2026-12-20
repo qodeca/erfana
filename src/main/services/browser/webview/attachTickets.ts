@@ -17,8 +17,11 @@
  *      the next turn drops an arm no guest used (a creation that failed);
  *   5. `did-attach-webview` finds the ticket by the guest's id ({@link AttachTickets.attached});
  *   6. `browser-tab:create` with the ticket {@link AttachTickets.take}s the guest for the new tab, once.
- * A guest nobody takes within {@link CLAIM_WINDOW_MS} of its creation is closed. Full S4 adds the
- * guest shield, the event strip, the lifetime rules and armed remounts.
+ * A guest nobody takes within {@link CLAIM_WINDOW_MS} of its creation is closed.
+ *
+ * Engine plan S4 adds the window's live guests (lifetime L9: {@link AttachTickets.closeHost} closes them
+ * all when the window reloads, navigates or its renderer dies) and armed remounts (L11: a guest may
+ * attach a second time only once main armed it, {@link AttachTickets.armRemount}).
  */
 import { logger } from '../../LoggingService'
 
@@ -71,6 +74,10 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
   private armed: string | null = null
   /** Ticket per guest `webContents` id, from its creation until a tab takes it. */
   private readonly byGuest = new Map<number, string>()
+  /** Every guest attached through a ticket, per window, until it is destroyed (L9). */
+  private readonly live = new Map<number, Set<G>>()
+  /** Armed remounts: guest id → its window and the timer that disarms it (L11). */
+  private readonly remounts = new Map<number, { readonly hostId: number; readonly timer: ReturnType<typeof setTimeout> }>()
 
   constructor(private readonly deps: AttachTicketsDeps) {}
 
@@ -139,7 +146,49 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
     const ticket = id === undefined ? undefined : this.tickets.get(id)
     if (ticket === undefined || ticket.state !== 'created' || ticket.guest !== guest || ticket.binding.hostId !== hostId) return null
     ticket.state = 'attached'
+    const guests = this.live.get(hostId) ?? new Set<G>()
+    guests.add(guest)
+    this.live.set(hostId, guests)
     return ticket.binding
+  }
+
+  /** `guest` is gone: it leaves its window's live guests, its ticket and any armed remount. */
+  forget(guest: G): void {
+    const id = this.byGuest.get(guest.id)
+    const ticket = id === undefined ? undefined : this.tickets.get(id)
+    if (id !== undefined && ticket !== undefined) this.drop(id, ticket)
+    for (const [hostId, guests] of this.live) {
+      if (guests.delete(guest) && guests.size === 0) this.live.delete(hostId)
+    }
+    this.disarmRemount(guest.id)
+  }
+
+  /**
+   * Arm one remount of the live guest `guestId` in window `hostId`: its next attach is let through, once,
+   * within {@link ATTACH_WINDOW_MS}. `false` when that window holds no such guest – a window arms only
+   * its own guests (the accepted residual of `04-security.md` § 0 S-X8).
+   */
+  armRemount(hostId: number, guestId: number): boolean {
+    const guest = [...(this.live.get(hostId) ?? [])].find((g) => g.id === guestId)
+    if (guest === undefined || guest.isDestroyed()) return false
+    this.disarmRemount(guestId)
+    const timer = this.deps.setTimer(() => this.remounts.delete(guestId), ATTACH_WINDOW_MS)
+    this.remounts.set(guestId, { hostId, timer })
+    return true
+  }
+
+  /** A guest attached again: whether a remount was armed for it (the arm is spent either way). */
+  takeRemount(guestId: number): boolean {
+    const armed = this.remounts.has(guestId)
+    this.disarmRemount(guestId)
+    return armed
+  }
+
+  private disarmRemount(guestId: number): void {
+    const armed = this.remounts.get(guestId)
+    if (armed === undefined) return
+    this.deps.clearTimer(armed.timer)
+    this.remounts.delete(guestId)
   }
 
   /** `browser-tab:create` with `ticket`: the attached guest and its binding, once, for the same window and panel. */
@@ -153,13 +202,26 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
     return { binding: entry.binding, guest: entry.guest }
   }
 
-  /** The window `hostId` is gone: its tickets go, and guests nobody took are closed. */
-  revokeHost(hostId: number): void {
+  /**
+   * The window `hostId` reloaded, navigated, lost its renderer or is gone (L9): its tickets are revoked
+   * and every guest it held is closed, taken by a tab or not. Returns how many guests were closed.
+   */
+  closeHost(hostId: number): number {
+    const guests = new Set<G>(this.live.get(hostId) ?? [])
+    this.live.delete(hostId)
     for (const [id, ticket] of this.tickets) {
       if (ticket.binding.hostId !== hostId) continue
       this.drop(id, ticket)
-      if (ticket.guest !== null && !ticket.guest.isDestroyed()) ticket.guest.close()
+      if (ticket.guest !== null) guests.add(ticket.guest)
     }
+    for (const [guestId, armed] of this.remounts) if (armed.hostId === hostId) this.disarmRemount(guestId)
+    let closed = 0
+    for (const guest of guests) {
+      if (guest.isDestroyed()) continue
+      guest.close()
+      closed += 1
+    }
+    return closed
   }
 
   private drop(id: string, ticket: Ticket<P, G>): void {

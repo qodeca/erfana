@@ -1,7 +1,7 @@
 name: WIP Cap
 
-# Operating model v4, M0, finding G7; decisions 9 and 48: at most 3 open agent
-# PRs, drafts included. The oldest three pass; a newer one fails until an
+# Operating model v4, M0, finding G7; decisions 9 and 48, cap raised by decision
+# 74: at most 8 open agent PRs, drafts included. The oldest eight pass; a newer one fails until an
 # older one merges or closes (re-run the check then). Agent work is a PR from
 # a non-bot agent account (AGENT_ACCOUNTS in scripts/wip-cap/agent-work.mjs,
 # decision 67), a session link or `Claude-Session:` line in the description or

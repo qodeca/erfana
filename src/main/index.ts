@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { app, BrowserWindow, Menu, dialog, session, powerMonitor } from 'electron'
 import { join } from 'path'
-import { APP_ID } from '../shared/constants'
+import { APP_ID, FORCE_CRASH_ARG, LOGS_DIR_RELATIVE, TEST_HOOKS_ARG } from '../shared/constants'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { spawnNewInstance } from './utils/spawnNewInstance'
 import { moveToSafeWorkingDirectory } from './utils/safeWorkingDirectory'
@@ -37,7 +37,6 @@ import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
 import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
-import { FORCE_CRASH_ARG, LOGS_DIR_RELATIVE, TEST_HOOKS_ARG } from '../shared/constants'
 import { createApplicationMenu, setPreviewZoomHandler } from './menu'
 import { fileService } from './services/FileService'
 import { redactedLogError } from './utils/redactUserInput'
@@ -48,7 +47,7 @@ import { settingsService } from './services/SettingsService'
 import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
-import { logEngineIdentity } from './services/engine/engineIdentity'
+import { announceEngineIdentity } from './services/engine/engineIdentity'
 import { browserEngineArgs, webviewTagEnabled } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
@@ -66,6 +65,7 @@ import { isBenignShutdownTimerError } from './utils/isBenignShutdownTimerError'
 import { installDefaultSessionPermissions } from './services/session/defaultSessionPermissions'
 import { loadTestHooks } from './testHooks/loadTestHooks'
 import { registerAppWebContents } from './ipc/appWebContents'
+import { installMainWindowHardening, MAIN_WINDOW_SECURITY_PREFERENCES } from './services/session/mainWindowHardening'
 import { installMenuLayer } from './services/menuLayer/menuLayerWindows'
 import {
   registerAppCrashLogging,
@@ -213,10 +213,8 @@ function createWindow(): BrowserWindow {
     backgroundColor: '#161312',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      // sandbox: true is the default since Electron 20 (2022); <webview> only on Erfana's own engine (plan A2/S3, G-15)
+      ...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14); <webview> only on Erfana's own engine (A2/S3, G-15)
       webviewTag: webviewTagEnabled(),
-      contextIsolation: true,
-      nodeIntegration: false,
       webgl: true,
       additionalArguments: buildAdditionalArguments()
     }
@@ -424,6 +422,7 @@ app.whenReady().then(async () => {
 
   // Deny every page permission except the camera preview (Electron grants all by default)
   installDefaultSessionPermissions(session.defaultSession)
+  installMainWindowHardening(app) // only the main window attaches a <webview>; it has one frame (engine plan S2, G-12)
 
   // Application menu with Edit roles: native clipboard, so Cmd+C/V work in textarea and input elements
   Menu.setApplicationMenu(createApplicationMenu())
@@ -464,7 +463,7 @@ app.whenReady().then(async () => {
     startupDetailsSaved = writeCrashFallbackLine('[crash] startup-logging-init', error) || startupDetailsSaved
     startupProblems.push('The log files could not be set up, so activity is not being recorded to disk.')
   }
-  logEngineIdentity() // the ENGINE: line (engine plan S3), once the log files are set up
+  announceEngineIdentity(app) // the ENGINE: line in the log (plan S3) and the About box (A13), once logs are set up
 
   // Record renderer / child-process deaths (#60 E). Registered once, app-wide,
   // so it also covers the overlay windows, the PDF/DOCX render window and the
