@@ -7,7 +7,7 @@
 | 025-CA-001 | Google refuses sign-in in embedded browsers | Google sign-in may fail | Best effort only (025-FR-024); documented (025-FR-044) |
 | 025-CA-002 | Electron has no password manager or Chrome extension store | No password saving, no extensions | Out of scope; cookies keep logins |
 | 025-CA-003 | React source data exists only in dev builds and relies on unstable internals | Hints may break on a React update | Quiet fallback (025-FR-037) |
-| 025-CA-004 | The browser engine updates only with Erfana releases | Unpatched engine if releases lag | 14-day release duty (025-NFR-002, 025-FR-041) |
+| 025-CA-004 | The browser engine updates only with Erfana releases | Unpatched engine if releases lag | 7-day release duty from every tag of the shipped line, 2 days for a bug exploited in the wild (025-NFR-002, 025-FR-041) |
 | 025-CA-005 | Turning cookie encryption on is one-way, applies to the whole app, and keeps the key outside the project | Every user pays a start-up cost; a profile copied to another machine or account starts signed out; dev and unpackaged runs do not encrypt | ADR 0010; 025-NFR-010 budget; packaged test lane; user-guide note (025-FR-017) |
 | 025-CA-009 | Erfana keeps the `GrantFileProtocolExtraPrivileges` fuse on because its window loads from `file://` | Raw `file://` pages could read the disk | Local files confined (025-FR-005, rule 1) by a per-folder loopback server, decided in ADR 0012 (accepted 2026-11-03) before any local file loads |
 
@@ -55,7 +55,7 @@
 
 **Impact:** A slow release leaves users browsing arbitrary sites with publicly known holes.
 
-**Mitigation:** The owner commits to an Erfana release within 14 days of each Electron security release, triggered by a separate Dependabot pull request.
+**Mitigation:** The owner commits to an Erfana release within 7 days of each stable tag of the shipped Electron line, within 2 days for a bug exploited in the wild, on a weekly Thursday train, triggered by a release watcher on `releases.electronjs.org` (owner answer Q-4; Dependabot still opens a separate pull request for stock-Electron builds).
 
 **Traces to:** 025-NFR-002, 025-FR-041
 
@@ -111,7 +111,7 @@ Owner decisions taken knowingly in the 2026-10-31 interview:
 | No feature flag or off-switch; a security issue is handled by a release within 14 days | Accepted (reconfirmed 2026-11-01) | 025-FR-040, 025-NFR-002 |
 | Full URLs in log files | Accepted (reconfirmed 2026-11-01); recorded exception to `redactUserInput` | 025-FR-042 |
 | The builder grades the precision test (an independent grader was offered and declined) | Accepted | 025-NFR-003 |
-| Interim: Select mode's selected mark (the selected element's line and "…" bubble) is one node Erfana adds to the page's document while something is selected, so a page can tell that something is selected and where, and can hide or move the mark; 025-AC-073's "nothing in the page" check fails for it | Accepted by the owner (2026-12-17, #530 D5 interim) until the browser tab moves to the Surface Embed engine with a Chromium outline change; ADR 0007 amendment 2026-12-17 | 025-FR-054, 025-NFR-001, 025-AC-073 |
+| Interim: Select mode's selected mark (the selected element's line and "…" bubble) is one node Erfana adds to the page's document while something is selected, so a page can tell that something is selected and where, and can hide or move the mark; 025-AC-073's "nothing in the page" check fails for it | Accepted by the owner (2026-12-17, #530 D5 interim) on every engine without the outline patch; where the patch is present nothing is added to the page (engine plan S5); ADR 0007 amendment 2026-12-17 | 025-FR-054, 025-NFR-001, 025-AC-073 |
 | Selecting an element freezes the page, so while something is selected its timers, animations driven by script and the wheel stop, and a same-site tab sharing its renderer process may pause too | Accepted by the owner (2026-12-17, #530 D9: "Freeze the page on the click"), so hover-only menus stay open on the way to the "…" bubble | 025-FR-028 |
 
 ---

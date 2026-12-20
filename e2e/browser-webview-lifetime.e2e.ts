@@ -18,13 +18,16 @@
  * project session, and the ticket never reaches its history; an element that asks for a preload, a
  * partition, `webpreferences` or `allowpopups` with a live ticket is refused by name and creates no guest.
  * The same test reads G-25's process half: the guest never shares an OS process with a window.
+ * G-25, its profile half: a cookie a page sets in project A stays in A's profile; after a switch to
+ * project B, B's page runs in another profile and sees none of it, and Erfana's own session never has it.
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
+import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './fixtures/browserHarness'
-import { appLogsDir } from './fixtures/isolation'
+import { appLogsDir, E2E_TEMP_DIR, removeDirWithRetry } from './fixtures/isolation'
 import { LogTail } from './fixtures/logTail'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
@@ -287,6 +290,52 @@ test.describe('S4 attach once and guest lifetime', () => {
     await expect.poll(() => window.evaluate(() => document.querySelectorAll('body > webview[data-g01-refused]').length), { timeout: WAIT_MS }).toBe(hostile.length)
     for (const [name] of hostile) await log.waitFor(new RegExp(`Refused a <webview> attach.*attribute ${name} set`), { timeout: WAIT_MS, message: `refused ${name} by name` })
     expect((await guestState(app)).alive).toEqual([guestId])
+  })
+
+  test('G-25: a cookie a page sets in project A is in A\'s session only; project B\'s page and Erfana\'s own session never see it', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const url = browserServers.sites.static.url('/blank.html')
+    const name = `g25_${test.info().workerIndex}_${test.info().retry}`
+    const a = await openTab(app, window)
+    await browserTabs.navigate(a.tabId, url)
+    await browserTabs.waitForState(a.tabId, { committedUrl: url, loading: false })
+    const pageA = browserTabs.page(a.tabId)
+    await pageA.eval(`document.cookie = '${name}=from-a; max-age=3600; path=/'`)
+    await expect.poll(async () => (await pageA.cookies(url)).filter((c) => c.name === name).map((c) => c.value), { timeout: WAIT_MS }).toEqual(['from-a'])
+    const where = (guestId: number): Promise<{ storagePath: string | null; defaultSession: boolean; inErfanaSession: number } | null> =>
+      app.evaluate(async ({ webContents, session }, { id, cookie }) => {
+        const wc = webContents.fromId(id)
+        if (wc === undefined) return null
+        const own = await session.defaultSession.cookies.get({ name: cookie })
+        return { storagePath: wc.session.storagePath, defaultSession: wc.session === session.defaultSession, inErfanaSession: own.length }
+      }, { id: guestId, cookie: name })
+    const inA = await where(a.guestId)
+    expect(inA).toMatchObject({ defaultSession: false, inErfanaSession: 0 })
+    expect(inA!.storagePath, 'project A has a persistent profile of its own').not.toBeNull()
+
+    // Project B in the same window: its page runs in another profile and has no cookie of A's.
+    await fs.promises.mkdir(E2E_TEMP_DIR, { recursive: true })
+    const projectB = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'g25-b-'))
+    try {
+      await fs.promises.writeFile(path.join(projectB, 'b.md'), '# B\n', 'utf-8')
+      await window.evaluate(async (p) => {
+        await (window as unknown as { api: { file: { openProjectByPath(a: { projectPath: string }): Promise<unknown> } } }).api.file.openProjectByPath({ projectPath: p })
+      }, projectB)
+      await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(0)
+      const b = await openTab(app, window)
+      await browserTabs.navigate(b.tabId, url)
+      await browserTabs.waitForState(b.tabId, { committedUrl: url, loading: false })
+      const pageB = browserTabs.page(b.tabId)
+      expect(await pageB.cookies(url)).toEqual([])
+      expect(await pageB.eval<string>('document.cookie')).toBe('')
+      const inB = await where(b.guestId)
+      expect(inB).toMatchObject({ defaultSession: false, inErfanaSession: 0 })
+      expect(inB!.storagePath).not.toBeNull()
+      expect(inB!.storagePath, 'project B has its own profile').not.toBe(inA!.storagePath)
+    } finally {
+      await removeDirWithRetry(projectB)
+    }
   })
 
   test('G-13: only the main window allows <webview>; every other webContents has the tag off', async ({ appWithTestProject: app, windowWithTestProject: window }) => {

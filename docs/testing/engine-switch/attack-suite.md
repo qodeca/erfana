@@ -1,6 +1,6 @@
 # Attack suite register (G-01 to G-32)
 
-Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) lives in the repo, and what is still missing (engine plan S6). The pass bars are in § 6; this page only maps them to files. Updated 2026-12-20 on `feature/s5-s6-s10`.
+Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) lives in the repo, and what is still missing (engine plan S6). The pass bars are in § 6; this page only maps them to files.
 
 **How to read the engine column.** *Own* – the test needs the `<webview>` page host, so it runs only on Erfana's own engine (`ERFANA_ENGINE=own`, the advisory [own-engine lane](../../ci.md#linux-e2e-on-our-own-engine-e2e-linux-engineyml)). There it must not skip: `needWebviewEngine` fails the test when the page host is not `webview`. On stock Electron it skips. *Both* – it runs on stock Electron and on the own engine. *Unit* – Vitest, every engine.
 
@@ -32,13 +32,13 @@ Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#
 | G-22 | Hostile-page suite | `browser-tab-isolation`, `browser-hostile-pages`, `browser-hostile-terminal`, `browser-local-files`, `browser-origin-spoofing`, `browser-popups-dialogs` (`.e2e.ts`); CI job `Browser isolation` | Stock (native view) | **Partial**: these drive tabs through the native view; on the own lane they still run the native view, not `<webview>` |
 | G-23 | Debugger teardown | `browser-attack-rows.e2e.ts` "G-23" (50 close cycles with the CDP session attached) | Both, native view | **Partial**: the `<webview>` path waits for the own engine's per-OS default |
 | G-24 | CDP pinning | `src/main/services/browser/cdp/cdpAllowList.test.ts` "G-24" (34 tests); `cdpOutlineSupport.test.ts` (`-32601` detection); `browser-outline-support.e2e.ts` (the engine's real answer) | Unit + both | Present. Drawing the outline (Select mode client) is PLAN A6 |
-| G-25 | Session pinning | `browser-webview-lifetime.e2e.ts` "G-01" (guest in a project session and in its own OS process); `browser-hostile-pages.e2e.ts` (a tab's cookie is absent from Erfana's and the preview's session) | Own + stock | **Partial**: "project A's cookie only in A's profile" with two projects is not written |
+| G-25 | Session pinning | `browser-webview-lifetime.e2e.ts` "G-01" (guest in a project session and in its own OS process) and "G-25" (a cookie a page sets in project A is in A's session only; after a switch, project B's page runs in another profile with none of it; Erfana's own session never has it); `browser-hostile-pages.e2e.ts` and `browser-tab-persistence.e2e.ts` (the same on the native view) | Own + stock | Present |
 | G-26 | Fuses and integrity | – | Packaging | **Missing**: PLAN S7 and the packaging tests |
 | G-27 | Drag types | – | Own | **Missing**: PLAN A9 (record only) |
 | G-28 | Pointer guard | – | Own | **Missing**: PLAN A7 |
 | G-29 | Compromised-host robustness | – | Chromium browser test | **Missing**: 162+ patch (04 S14, with the 48 rebase) |
 | G-30 | Engine identity | – | Packaging | **Missing**: PLAN S3 packaging checks |
 | G-31 | Patch robustness | – | Own, release build | **Missing**: a 10-minute fuzz of the outline commands on the own release build; needs the engine to write and run |
-| G-32 | Untrusted text stays text | `browser-attack-rows.e2e.ts` "G-32" (a markup page title in the editor tab) | Both, native view | **Partial**: URLs, console text and selection with markup are not written |
+| G-32 | Untrusted text stays text | `browser-attack-rows.e2e.ts` "G-32" (a markup page title in the editor tab; a markup URL in the address bar) | Both, native view | **Partial**: console text and a selection with markup are not written. No view in Erfana's window shows page console text (it goes to the capture file, under 025-AC-036's untrusted block); a selection with markup needs the Select-mode fixtures and belongs with PLAN A6. The `<webview>` path waits for the own engine's per-OS default |
 
 Evidence for a release still comes from a recorded run on the own build (04 § 6 evidence rule), committed under `docs/testing/engine-switch/<tag>/security/`.

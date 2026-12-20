@@ -6,7 +6,8 @@
  * - G-23 debugger teardown: 50 tab-close cycles, each tab with its tab-kind CDP session attached, end with
  *   no crashed process and Erfana still answering.
  * - G-32 untrusted text stays text: a page title made of markup shows in Erfana's editor tab as those
- *   characters, and no element or script of it runs in Erfana's window.
+ *   characters, and a URL made of markup shows in the address bar as text; no element or script of
+ *   either runs in Erfana's window.
  *
  * They run on the default engine of the binary under test – the native view on stock Electron and on the
  * own-engine lane today – so the `<webview>` path of both rows waits for the own engine's per-OS default
@@ -80,5 +81,28 @@ test.describe('S6 attack rows on the default engine', () => {
       bold: [...document.querySelectorAll('b')].filter((b) => b.textContent === 'G32').length
     }))
     expect(inWindow).toEqual({ ran: null, tabImages: 0, handlers: 0, bold: 0 })
+  })
+  test('G-32: a URL made of markup shows as text in the address bar and runs nothing in Erfana\'s window', async ({
+    appWithTestProject: app,
+    windowWithTestProject: window,
+    browserServers
+  }) => {
+    const ui = new BrowserTabUiPage(app, window)
+    const panel = await ui.openWithButton()
+    // The engine percent-encodes `<`, `>`, `"` and spaces in a query and a fragment, and the address bar shows
+    // that committed form, so the guard here is against a display that ever decodes it into markup.
+    const url = new URL(browserServers.sites.static.url('/blank.html?q=<img src=x onerror="top.__g32u=1"><b>G32U</b>#<i>G32F</i>')).href
+    await panel.load(url)
+    await panel.waitForState({ committedUrl: url, loading: false })
+    await expect(panel.addressDisplay).toContainText('G32U', { timeout: WAIT_MS })
+    test.info().annotations.push({ type: 'G-32 address shown', description: (await panel.addressDisplay.textContent()) ?? '' })
+    const inWindow = await window.evaluate(() => ({
+      ran: (window as unknown as { __g32u?: unknown }).__g32u ?? null,
+      images: document.querySelectorAll('img[src="x"]').length,
+      handlers: document.querySelectorAll('[onerror]').length,
+      bold: [...document.querySelectorAll('b')].filter((b) => b.textContent === 'G32U').length,
+      italic: [...document.querySelectorAll('i')].filter((i) => i.textContent === 'G32F').length
+    }))
+    expect(inWindow).toEqual({ ran: null, images: 0, handlers: 0, bold: 0, italic: 0 })
   })
 })

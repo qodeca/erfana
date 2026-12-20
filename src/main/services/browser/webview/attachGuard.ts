@@ -267,7 +267,9 @@ export function onDidAttach<P>(deps: AttachGuardDeps<P>, host: GuardedContents, 
     }
     // Electron's own `did-attach` listener runs before this one (it emits `did-attach-webview`) and has
     // already called `loadURL(src)`, so the forwarders of that first load (did-start-navigation and the
-    // like) fired before the strip. `src` is `about:blank#erfana-ticket=…` today; the page loads later.
+    // like) fired before the strip. That first load is plain `about:blank`, never the ticket: the
+    // `did-attach` closure in Electron's `guest-view-manager.ts` reads the same `params` object that
+    // `onWillAttach` rewrote (`src = 'about:blank'`, no user agent, no referrer). The page loads later.
     const stripped = stripForwarders(guest as unknown as StrippableGuest, before)
     logger.info('Stripped the <webview> event forwarders', { hostId: host.id, events: stripped.length })
     return true

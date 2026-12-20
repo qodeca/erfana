@@ -48,8 +48,8 @@ The first and third objectives are business aims, judged by the owner after rele
 | Criterion | Metric | Target |
 |-----------|--------|--------|
 | Pick precision | First-try hits, 3 runs of the same 20 pre-registered picks over the sample apps, Claude Code (025-NFR-003) | ≥ 54 of 60 |
-| Isolation holds | Hostile-page tests on every pull request, and high or critical findings in the release security audit (025-NFR-001) | All pass; 0 |
-| Engine stays patched | Days from an Electron security release to an Erfana release (025-NFR-002) | ≤ 14 |
+| Isolation holds | Hostile-page tests and the attack suite G-01 to G-32 on every pull request, and high or critical findings in the release security audit (025-NFR-001) | All pass; 0 |
+| Engine stays patched | Days from a stable tag of the shipped Electron line to an Erfana release (025-NFR-002) | ≤ 7 (≤ 2 for a bug exploited in the wild) |
 | Works everywhere Erfana ships | Platforms that pass the acceptance suite (025-NFR-006) | macOS, Windows, Linux |
 | Logins survive a restart | Signed-in session still valid after Erfana restarts (025-AC-015) | Yes, on all three platforms |
 | Team use | Two-week dogfood log by the Qodeca team, with no telemetry: picks per day, menus closed without sending, dialogs cancelled, action used, re-sends on the same element within 10 minutes; summarised in `docs/testing/browser-dogfood.md` | Owner-judged after the first release (not a release gate) |
