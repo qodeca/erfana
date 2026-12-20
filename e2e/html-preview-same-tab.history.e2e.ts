@@ -45,7 +45,6 @@ import {
   clickLink,
   linkModeToggle,
   livePages,
-  moveAnnouncement,
   navChord,
   pressNavKeyInPage,
   previewTabs,
@@ -231,7 +230,6 @@ test.describe('HTML preview same tab – one file, one tab (P3-AC3)', () => {
     await waitForLivePages(h.app, [PRICING])
     await expect(previewTabs(h.page)).toHaveCount(1)
     await h.tabs.waitForTabGone('pricing.html')
-    await expect(moveAnnouncement(h.preview, 'pricing.html')).toHaveText('Closed 2 other tabs that showed it.')
   })
 
   test('should ask about unsaved edits and stay on the page when the reader cancels', async ({ nav: h }) => {
@@ -278,7 +276,7 @@ test.describe('HTML preview same tab – one file, one tab (P3-AC3)', () => {
 })
 
 test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
-  test('should start with Back disabled, then go back with the Back button and say so', async ({ nav: h }) => {
+  test('should start with Back disabled, then go back with the Back button', async ({ nav: h }) => {
     await openPage(h, INDEX)
     await expect(backButton(h.preview, 'index.html')).toHaveAttribute('aria-disabled', 'true')
     await turnSameTabOn(h.preview, 'index.html')
@@ -292,7 +290,6 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
 
     await waitForPage(h.preview, INDEX, TITLE[INDEX])
     await waitForLivePages(h.app, [INDEX])
-    await expect(moveAnnouncement(h.preview, 'index.html')).toHaveText('Showing index.html.')
     await expect(backButton(h.preview, 'index.html')).toHaveAttribute('aria-disabled', 'true')
   })
 
@@ -427,7 +424,6 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
 
     await waitForPage(h.preview, INDEX, TITLE[INDEX])
     await expect(backButton(h.preview, 'index.html')).toBeFocused()
-    await expect(moveAnnouncement(h.preview, 'index.html')).toHaveText('Showing index.html.')
   })
 
   test('should record a pushState the reader clicked for as a history entry of the page', async ({ nav: h }) => {

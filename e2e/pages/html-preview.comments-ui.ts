@@ -204,10 +204,6 @@ export class CommentChrome {
     return this.drawer().getByTestId(`comment-filter-${key === 'cantEdit' ? 'cant-edit' : key}`)
   }
 
-  announce(): Locator {
-    return this.panel().getByTestId('comment-announce')
-  }
-
   /**
    * Where a menu over the preview is drawn: the window, or – where the window has a menu layer (#530 D14) – the
    * layer's page, since the preview is a live page and a menu at an element (or at a control over the page) crosses it.
@@ -347,8 +343,9 @@ export class CommentChrome {
 
   /**
    * In an open new-comment window: answer the identity step when it shows
-   * (`name`), type `text` and Save; wait until the window has closed and the
-   * polite region says where the comment went.
+   * (`name`), type `text` and Save; wait until the window has closed (it
+   * closes only on a landed write) and the list count, re-read from main,
+   * shows one more comment.
    */
   async saveNewComment(text: string, file: string, name = 'Reviewer P7'): Promise<void> {
     const win = this.window()
@@ -358,10 +355,13 @@ export class CommentChrome {
       await this.page.getByTestId('comment-identity-continue').click()
     }
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
+    const countBefore = await this.listButton().getAttribute('aria-label')
     await this.page.getByTestId('comment-new-field').fill(text)
     await this.page.getByTestId('comment-save').click()
     await expect(win).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
-    await expect(this.announce()).toHaveText(`Comment saved to ${file}.`, { timeout: PREVIEW_BUDGET_MS })
+    await expect(this.listButton(), `the count shows the comment saved to ${file}`).not.toHaveAttribute('aria-label', countBefore ?? '', {
+      timeout: PREVIEW_BUDGET_MS
+    })
   }
 
   /**

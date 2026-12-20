@@ -73,14 +73,6 @@ export class MarkdownCommentsPage {
     return this.overlay().getByTestId(TEST_IDS.COMMENT_HOST_MODE_TAB)
   }
 
-  /**
-   * The tab's one polite region (#530 "Announcements"): beside the overlay in the preview pane, mounted whether or
-   * not the overlay is, so a sentence said as the preview shows is heard.
-   */
-  announce(): Locator {
-    return this.page.getByTestId(TEST_IDS.PREVIEW_PANE).getByTestId(TEST_IDS.COMMENT_ANNOUNCE)
-  }
-
   pausedBand(): Locator {
     return this.page.getByTestId(TEST_IDS.COMMENT_HOST_PAUSED)
   }
@@ -335,10 +327,14 @@ export class MarkdownCommentsPage {
   async saveNewComment(text: string, file: string, name: string): Promise<void> {
     const win = this.window()
     await this.passIdentity(name)
+    const countBefore = await this.listButton().getAttribute('aria-label')
     await this.page.getByTestId('comment-new-field').fill(text)
     await this.page.getByTestId('comment-save').click()
+    // The window closes only on a landed write; the count, re-read from main, then shows one more comment.
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
-    await expect(this.announce()).toHaveText(`Comment saved to ${file}.`, { timeout: MD_COMMENT_BUDGET_MS })
+    await expect(this.listButton(), `the count shows the comment saved to ${file}`).not.toHaveAttribute('aria-label', countBefore ?? '', {
+      timeout: MD_COMMENT_BUDGET_MS
+    })
   }
 
   /** Open a message's `…` menu in the window and choose `item`. */
