@@ -50,21 +50,6 @@ export function setPreviewZoomHandler(
   previewZoomHandler = handler
 }
 
-/**
- * Called after the View menu zoomed a window's own web contents (`null`: nobody).
- *
- * WHY. Electron makes a `<webview>` guest follow its window's zoom
- * (`WebViewGuestDelegate::OnZoomChanged`): zooming Erfana's UI would zoom every
- * browser page of the window too, off its site's level (engine plan A9). The
- * browser re-applies each page's own level here.
- */
-let windowZoomListener: (() => void) | null = null
-
-/** Register (or clear, with `null`) the listener told after the menu zoomed a window. */
-export function setWindowZoomListener(listener: (() => void) | null): void {
-  windowZoomListener = listener
-}
-
 /** Apply a zoom step to the focused window's own web contents. */
 function zoomFocusedWindow(step: number): void {
   const wc = BrowserWindow.getFocusedWindow()?.webContents
@@ -76,7 +61,6 @@ function zoomFocusedWindow(step: number): void {
       ? 0
       : Math.min(PREVIEW.MAX_ZOOM_LEVEL, Math.max(PREVIEW.MIN_ZOOM_LEVEL, wc.getZoomLevel() + step))
   wc.setZoomLevel(next)
-  windowZoomListener?.()
 }
 
 /** A View-menu zoom item that prefers a focused preview over the window. */

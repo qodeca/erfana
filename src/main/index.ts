@@ -35,10 +35,10 @@ import { registerBrowserHandlers } from './ipc/browser-handlers'
 import { registerMarkdownImageHandlers } from './ipc/markdown-image-handlers'
 import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
-import { closeBrowserWindow, disposeBrowserForQuit, getBrowserRuntime, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
+import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
 import { FORCE_CRASH_ARG, LOGS_DIR_RELATIVE, TEST_HOOKS_ARG } from '../shared/constants'
-import { createApplicationMenu, setPreviewZoomHandler, setWindowZoomListener } from './menu'
+import { createApplicationMenu, setPreviewZoomHandler } from './menu'
 import { fileService } from './services/FileService'
 import { redactedLogError } from './utils/redactUserInput'
 import { fileWatcherService } from './services/FileWatcherService'
@@ -64,7 +64,6 @@ import { registerProcessCrashLogging } from './utils/processCrashLogging'
 import { writeCrashFallbackLine } from './utils/crashFallbackLog'
 import { isBenignShutdownTimerError } from './utils/isBenignShutdownTimerError'
 import { installDefaultSessionPermissions } from './services/session/defaultSessionPermissions'
-import { hostFullscreenGrants } from './services/browser/webview/hostFullscreen'
 import { loadTestHooks } from './testHooks/loadTestHooks'
 import { registerAppWebContents } from './ipc/appWebContents'
 import { installMenuLayer } from './services/menuLayer/menuLayerWindows'
@@ -423,9 +422,8 @@ app.whenReady().then(async () => {
   // ignores it, so an environment variable cannot change quit cleanup there (#305)
   terminalService.allowDiagnostics(!app.isPackaged)
 
-  // Deny every page permission except the camera preview (Electron grants all by default), and full
-  // screen while one of the window's <webview> pages is in page full screen (engine fix 6, G-18)
-  installDefaultSessionPermissions(session.defaultSession, { pageFullscreenHost: (wc) => hostFullscreenGrants.allows(wc.id) })
+  // Deny every page permission except the camera preview (Electron grants all by default)
+  installDefaultSessionPermissions(session.defaultSession)
 
   // Application menu with Edit roles: native clipboard, so Cmd+C/V work in textarea and input elements
   Menu.setApplicationMenu(createApplicationMenu())
@@ -548,8 +546,6 @@ app.whenReady().then(async () => {
   // once. The menu holds a late-bound handler because it is installed before this
   // graph exists.
   setPreviewZoomHandler((step) => previewHandlers?.zoomFocused(step) ?? Promise.resolve(false))
-  // A <webview> page follows its window's zoom (Electron): put every page back on its site level (engine plan A9)
-  setWindowZoomListener(() => getBrowserRuntime()?.pages.holdPageZooms())
   // Built-in browser (spec 025): profiles, project-switch teardown, erfana-local refused here
   installBrowserAfterReady({ defaultSession: session.defaultSession, projectSession: projectService.session, lockService: projectLockService, terminalOutput: terminalService, commentAccess: previewHandlers.commentAccess })
 

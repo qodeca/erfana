@@ -11,21 +11,6 @@ import { isTrustedAppWebContents } from '../../ipc/senderValidation'
  */
 const CAMERA_MEDIA_TYPE = 'video'
 
-/**
- * The permissions a window's `<webview>` element needs to mirror its page's full screen (engine fix 6):
- * the `fullscreen` request and the `automatic-fullscreen` check Chromium 160 consults even with a gesture
- * (`electron-46-breaking-changes.md` row 46-11). See `browser/webview/hostFullscreen.ts`.
- */
-const PAGE_FULLSCREEN_PERMISSIONS: ReadonlySet<string> = new Set(['fullscreen', 'automatic-fullscreen'])
-
-export interface DefaultSessionPermissionOptions {
-  /**
-   * Whether the window `webContents` may go full screen now: one of its `<webview>` pages is in page
-   * full screen (`hostFullscreenGrants.allows`). Absent: never.
-   */
-  readonly pageFullscreenHost?: (webContents: WebContents) => boolean
-}
-
 interface PermissionQuery {
   /**
    * The `webContents` asking. Must be one of Erfana's own registered windows:
@@ -46,17 +31,12 @@ interface PermissionQuery {
  * Allow/deny decision shared by the request and check handlers.
  *
  * Allowed: `media` for video only, from the top-level page of one of the app's
- * own windows – identity and the renderer URL both required – and, from the same
- * page, full screen while one of that window's `<webview>` pages is in page full
- * screen (`options.pageFullscreenHost`). Everything else is denied, including
- * audio-capable media requests.
+ * own windows – identity and the renderer URL both required. Everything else is
+ * denied, including audio-capable media requests.
  */
-export function isPermissionAllowed(query: PermissionQuery, options: DefaultSessionPermissionOptions = {}): boolean {
+export function isPermissionAllowed(query: PermissionQuery): boolean {
   if (!query.isMainFrame) return false
   if (!isTrustedAppWebContents(query.webContents, query.requestingUrl)) return false
-  if (PAGE_FULLSCREEN_PERMISSIONS.has(query.permission)) {
-    return query.webContents !== null && options.pageFullscreenHost?.(query.webContents) === true
-  }
   if (query.permission !== 'media') return false
   return query.mediaTypes.length > 0 && query.mediaTypes.every((t) => t === CAMERA_MEDIA_TYPE)
 }
@@ -65,7 +45,7 @@ export function isPermissionAllowed(query: PermissionQuery, options: DefaultSess
  * Install permission handlers on the default session (the one the main window
  * uses). Without them Electron grants every permission request.
  */
-export function installDefaultSessionPermissions(defaultSession: Session, options: DefaultSessionPermissionOptions = {}): void {
+export function installDefaultSessionPermissions(defaultSession: Session): void {
   defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const mediaTypes =
       'mediaTypes' in details && details.mediaTypes ? details.mediaTypes : []
@@ -76,7 +56,7 @@ export function installDefaultSessionPermissions(defaultSession: Session, option
         requestingUrl: details.requestingUrl,
         isMainFrame: details.isMainFrame,
         mediaTypes
-      }, options)
+      })
     )
   })
 
@@ -88,6 +68,6 @@ export function installDefaultSessionPermissions(defaultSession: Session, option
       requestingUrl: details.requestingUrl ?? requestingOrigin,
       isMainFrame: details.isMainFrame,
       mediaTypes: mediaType ? [mediaType] : []
-    }, options)
+    })
   })
 }

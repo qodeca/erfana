@@ -15,7 +15,7 @@ vi.mock('@electron-toolkit/utils', () => ({
   }
 }))
 
-import { installDefaultSessionPermissions, type DefaultSessionPermissionOptions } from './defaultSessionPermissions'
+import { installDefaultSessionPermissions } from './defaultSessionPermissions'
 import { RENDERER_FILE_URL } from '../../ipc/senderValidation'
 import { createAppSender, createFakeWebContents } from '../../ipc/__test-helpers__/appSender'
 
@@ -35,13 +35,13 @@ type CheckHandler = (
   details: Record<string, unknown>
 ) => boolean
 
-function install(options: DefaultSessionPermissionOptions = {}): { request: RequestHandler; check: CheckHandler } {
+function install(): { request: RequestHandler; check: CheckHandler } {
   let request!: RequestHandler
   let check!: CheckHandler
   installDefaultSessionPermissions({
     setPermissionRequestHandler: (h: RequestHandler) => (request = h),
     setPermissionCheckHandler: (h: CheckHandler) => (check = h)
-  } as never, options)
+  } as never)
   return { request, check }
 }
 
@@ -55,10 +55,9 @@ const APP_WEB_CONTENTS = createAppSender()
 function ask(
   permission: string,
   details: Record<string, unknown>,
-  webContents: unknown = APP_WEB_CONTENTS,
-  options: DefaultSessionPermissionOptions = {}
+  webContents: unknown = APP_WEB_CONTENTS
 ): { request: boolean; check: boolean } {
-  const { request, check } = install(options)
+  const { request, check } = install()
   let granted: boolean | undefined
   request(webContents, permission, (g) => (granted = g), details)
   // The sync check reports one kind per call; a mixed request has no single kind.
@@ -172,46 +171,5 @@ describe('default session permissions', () => {
     expect(ask('media', { ...media, requestingUrl: 'http://localhost:5173/' }).request).toBe(true)
     expect(ask('media', { ...media, requestingUrl: 'http://localhost:9999/' }).request).toBe(false)
     expect(ask('media', { ...media, requestingUrl: RENDERER_FILE_URL }).request).toBe(false)
-  })
-
-  describe('page full screen on the <webview> host (engine plan A9, G-18, fix 6)', () => {
-    const held = new Set<unknown>()
-    const options: DefaultSessionPermissionOptions = { pageFullscreenHost: (wc) => held.has(wc) }
-
-    beforeEach(() => held.clear())
-
-    it('grants full screen and the automatic-fullscreen check to the app window only while one of its pages is in page full screen', () => {
-      for (const permission of ['fullscreen', 'automatic-fullscreen']) {
-        expect(ask(permission, app, APP_WEB_CONTENTS, options), `${permission} before`).toEqual({ request: false, check: false })
-        held.add(APP_WEB_CONTENTS)
-        expect(ask(permission, app, APP_WEB_CONTENTS, options), `${permission} held`).toEqual({ request: true, check: true })
-        held.clear()
-        expect(ask(permission, app, APP_WEB_CONTENTS, options), `${permission} after`).toEqual({ request: false, check: false })
-      }
-    })
-
-    it('a held window gains nothing else: clipboard, pop-ups, microphone and the rest stay denied', () => {
-      held.add(APP_WEB_CONTENTS)
-      for (const permission of ['clipboard-read', 'clipboard-sanitized-write', 'openExternal', 'pointerLock', 'notifications', 'geolocation']) {
-        expect(ask(permission, app, APP_WEB_CONTENTS, options), permission).toEqual({ request: false, check: false })
-      }
-      expect(ask('media', { ...app, mediaTypes: ['audio'] }, APP_WEB_CONTENTS, options)).toEqual({ request: false, check: false })
-    })
-
-    it('never grants full screen to a sub frame, another URL, a non-Erfana webContents or no webContents, held or not', () => {
-      const stranger = createFakeWebContents()
-      held.add(APP_WEB_CONTENTS)
-      held.add(stranger)
-      expect(ask('fullscreen', { ...app, isMainFrame: false }, APP_WEB_CONTENTS, options)).toEqual({ request: false, check: false })
-      expect(ask('fullscreen', { requestingUrl: 'https://example.com/', isMainFrame: true }, APP_WEB_CONTENTS, options)).toEqual({ request: false, check: false })
-      expect(ask('fullscreen', app, stranger, options)).toEqual({ request: false, check: false })
-      expect(ask('fullscreen', app, null, options)).toEqual({ request: false, check: false })
-    })
-
-    it('without the option, full screen is denied even to the app window', () => {
-      held.add(APP_WEB_CONTENTS)
-      expect(ask('fullscreen', app)).toEqual({ request: false, check: false })
-      expect(ask('automatic-fullscreen', app)).toEqual({ request: false, check: false })
-    })
   })
 })

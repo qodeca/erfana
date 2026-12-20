@@ -455,38 +455,6 @@ describe('View menu zoom — what the item actually does', () => {
     mod.setPreviewZoomHandler(null)
   })
 
-  it('A9: tells the window zoom listener after the window zoomed, and not when a preview took the step', async () => {
-    const order: string[] = []
-    const setZoomLevel = vi.fn(() => order.push('window'))
-    const { mod, item } = await loadMenu({ getZoomLevel: () => 0, setZoomLevel })
-    const listener = vi.fn(() => order.push('listener'))
-    mod.setWindowZoomListener(listener)
-    mod.setPreviewZoomHandler(vi.fn(async () => true))
-    item('Zoom In').click()
-    await new Promise((resolve) => setImmediate(resolve))
-    expect(listener).not.toHaveBeenCalled()
-
-    mod.setPreviewZoomHandler(null)
-    item('Zoom Out').click()
-    await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce())
-    expect(order).toEqual(['window', 'listener'])
-    mod.setWindowZoomListener(null)
-    item('Actual Size').click()
-    await vi.waitFor(() => expect(setZoomLevel).toHaveBeenCalledTimes(2))
-    expect(listener).toHaveBeenCalledOnce()
-  })
-
-  it('A9: no focused window, no zoom and no listener call', async () => {
-    const { mod, item } = await loadMenu(null)
-    const listener = vi.fn()
-    mod.setWindowZoomListener(listener)
-    mod.setPreviewZoomHandler(null)
-    item('Zoom In').click()
-    await new Promise((resolve) => setImmediate(resolve))
-    expect(listener).not.toHaveBeenCalled()
-    mod.setWindowZoomListener(null)
-  })
-
   it('clamps the window fall-through to the zoom bounds, and Actual Size resets to 0', async () => {
     const setZoomLevel = vi.fn()
     const { mod, item } = await loadMenu({ getZoomLevel: () => 99, setZoomLevel })

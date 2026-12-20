@@ -158,27 +158,6 @@ describe('BrowserPages zoom', () => {
     expect(blank.tab.contents.zoom).toBe(1)
   })
 
-  it('A9: after the window zoom moved the pages (a <webview> follows it), each page goes back to the level Erfana applied', () => {
-    const { pages, attach } = setup()
-    const zoomed = attach(fakePageTab(projectA, 'http://app.test/'))
-    const plain = attach(fakePageTab(projectA, 'http://other.test/'))
-    const fresh = attach(fakePageTab(projectA, 'http://new.test/'))
-    zoomed.page.zoom('in')
-    plain.page.applyZoom(100)
-    // Electron copies the window's new zoom onto every guest.
-    for (const t of [zoomed, plain, fresh]) t.tab.contents.zoom = 1.5
-    const sentBefore = [zoomed, plain, fresh].map((t) => t.outlet.stateChanged.mock.calls.length)
-    pages.holdPageZooms()
-    expect(zoomed.tab.contents.zoom).toBe(1.1)
-    expect(plain.tab.contents.zoom).toBe(1)
-    // Never applied by Erfana: nothing to go back to (its commit applies the site level).
-    expect(fresh.tab.contents.zoom).toBe(1.5)
-    expect(fresh.outlet.stateChanged.mock.calls.length).toBe(sentBefore[2])
-    // A page whose level still holds is not touched and sends no state.
-    pages.holdPageZooms()
-    expect(zoomed.outlet.stateChanged.mock.calls.length).toBe(sentBefore[0]! + 1)
-  })
-
   it('025-AC-012 a width preset resets the site zoom to 100%', () => {
     const { attach } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
