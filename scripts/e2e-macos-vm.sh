@@ -118,7 +118,7 @@ tart exec "$VM" /bin/bash -c "
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
   # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
-  CI='${CI:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
+  CI='${CI:-}' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
 "
 status=$?
 

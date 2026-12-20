@@ -26,7 +26,10 @@ The GitHub checks that gate a pull request are `Lint`, `Typecheck`, `Unit tests`
 `Coverage`, `License compliance` (`.github/workflows/checks.yml`) and `Secret scan`
 (`.github/workflows/secret-scan.yml`). CI also runs `reuse lint` and gitleaks over every ref, which the
 local checks do not. CI runs e2e as the `E2E (Linux, xvfb)` job, required on `develop` (owner decision 58), Linux only: for Electron-specific
-changes run `npm run test:e2e` locally.
+changes run `npm run test:e2e` locally – headless by default (Docker on Linux, the Tart VM on Apple Silicon macOS, the Hyper-V VM on Windows;
+on the screen on Intel Macs); add `-- --show` to run on the screen; on macOS also run the timing gate on the
+Mac itself ([e2e-testing.md](docs/testing/e2e-testing.md#headless-by-default---show-to-watch); Windows VM setup and troubleshooting:
+[e2e-windows-vm.md](docs/testing/e2e-windows-vm.md)).
 
 `npm run lint:check` reports lint errors without edits. `npm run lint` runs ESLint with `--fix`:
 commit what it changes. Install with `npm ci`, never
@@ -44,7 +47,9 @@ scan of eight sessions (November 2026) found the same checks run hundreds of tim
   `design-tokens.css` changed**, and `npm run check:claims` once after a group of edits (run
   `-- --update` straight after moving anchored lines). They ran 310 and 153 times, 329 minutes.
 - **Build once, then run the e2e specs together.** `npm run build:e2e` once per change set, then
-  one `npx playwright test` call with every spec you need. Do not rebuild when only test files
+  one `npx playwright test` call with every spec you need – this runs on the screen, like `--show` (on Windows run it from Git Bash, or the
+  browser and terminal specs fail: [Prerequisites](docs/testing/e2e-testing.md#prerequisites));
+  the headless way is `npm run test:e2e -- <specs>`, which builds inside Docker or the VM each time. Do not rebuild when only test files
   changed. Builds ran 102 times and e2e runs 164 times, 386 minutes.
 - **Ask independent questions together** – up to four in one question box, not one round each.
   There were 140 rounds of questions, 103 of them in one session.

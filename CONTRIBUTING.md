@@ -75,7 +75,8 @@ machine and CI run the same build. `npm run tools` downloads all of them at once
 | `lint:docs:links` | lychee (pinned, downloaded on first use), network | macOS, Linux, Windows; CI `Docs lint` (advisory) |
 | `check:secrets` | gitleaks (pinned, downloaded on first use) | macOS, Linux, Windows; CI `Secret scan` also runs trufflehog |
 | `check:links`, `check:headers`, `check:version-drift`, `check:trace:025` | git | everywhere |
-| `test:e2e`, `test:e2e:browser-isolation` | a desktop session (the app opens windows) | macOS, Windows |
+| `test:e2e` | Headless: Docker (Linux), Tart (Apple Silicon macOS) or a Hyper-V VM (Windows; one-time setup in [e2e-windows-vm.md](docs/testing/e2e-windows-vm.md#one-time-setup)). A desktop session with `-- --show` and on Intel Macs | macOS, Linux, Windows |
+| `test:e2e:browser-isolation` | a desktop session (the app opens windows) | macOS, Windows |
 | `test:e2e:visual` | a desktop session; baselines are macOS-only | macOS |
 | `test:e2e:linux` | bash and Docker (Docker Desktop, Colima or OrbStack) sharing the checkout into its VM | macOS, Linux; Windows from WSL or Git Bash |
 | `test:e2e:macos-vm` | Tart and a macOS VM (created on first run, about 33 GB); no desktop session, so it runs while the screen is locked | macOS on Apple Silicon |
@@ -136,9 +137,9 @@ do not saturate the machine. Raise or lower it for one run or one machine with
 For changes touching Electron-specific paths, also run the end-to-end suite locally:
 
 ```bash
-npm run test:e2e        # the Playwright Electron suite on your machine
+npm run test:e2e        # the suite, headless by default (Docker on Linux, Tart VM on macOS); -- --show to watch
 npm run test:e2e:linux  # the same suite headless in Docker under xvfb, as CI runs it
-npm run test:e2e:macos-vm  # the macOS suite in a Tart VM: no one needs to keep the screen unlocked
+npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the suite in a Tart VM
 ```
 
 The macOS e2e workflow is disabled. The only e2e run on CI is the advisory `E2E (Linux, xvfb)` job

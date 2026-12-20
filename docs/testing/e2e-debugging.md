@@ -4,7 +4,11 @@ CI/CD integration for the Playwright E2E suites.
 
 For debugging locally, use the standard Playwright tooling – `PWDEBUG=1` for the
 Inspector, `npx playwright show-trace <trace.zip>` for a failed run's trace, and
-`npm run test:e2e:headed` for a visible window. None of it is customised here, so
+`npm run test:e2e -- --show` (or its alias `npm run test:e2e:headed`) for a visible
+window. A plain `npm run test:e2e` is headless – in Docker on Linux, in the Tart VM on
+macOS – so the Inspector and a watched run both need `--show`
+([e2e-testing.md § Headless by default](./e2e-testing.md#headless-by-default---show-to-watch)).
+Apart from `--show`, none of it is customised here, so
 the [Playwright debugging docs](https://playwright.dev/docs/debug) are the
 better reference.
 

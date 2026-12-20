@@ -76,6 +76,8 @@ Enable it once:
 
 (No reboot required. Alternatively, run the npm script from an elevated terminal — but Developer Mode is the cleaner fix.)
 
+The e2e suite needs it too: the `html-preview-frames`, `html-preview-open-in-browser` and `browser-profile-safety` specs seed symlinks, and without Developer Mode they fail with `EPERM: operation not permitted, symlink` ([e2e-windows-vm.md](../testing/e2e-windows-vm.md) turns it on in the test VM for this reason).
+
 ### 5. Enable long paths
 
 Erfana's `node_modules` tree easily exceeds the historical Windows 260-character path limit. You need both Git and Windows itself to allow long paths.

@@ -75,6 +75,8 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 ### E2E/UI (Playwright Electron)
 
+**[e2e-windows-vm.md](./e2e-windows-vm.md)** – Windows e2e in a Hyper-V VM: setup, how a run works, risks, troubleshooting; the default `npm run test:e2e` runner on Windows
+
 **[e2e-testing.md](./e2e-testing.md)** – Comprehensive E2E testing guide
 
 - Playwright setup and configuration for Electron (four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression)
@@ -87,7 +89,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 **Commands**:
 ```bash
-npm run test:e2e                   # Functional E2E tests (electron project) – local-only today
+npm run test:e2e                   # electron, timing and perf; headless by default (Docker on Linux, Tart VM on Apple Silicon, Hyper-V VM on Windows)
 npm run test:e2e:visual            # Visual regression tests (visual project) – local-only
 npm run test:e2e:update-screenshots  # Update visual baselines
 ```
@@ -146,7 +148,9 @@ npm run test:e2e:update-screenshots  # Update visual baselines
 | `ERFANA_E2E_FAST_SHELL=1` | Launch environment | POSIX only: the PTY bootstrap execs `/bin/sh -i` instead of `exec -l "$SHELL" -i`, so no user rc files are sourced and terminal specs start deterministically (a heavy zsh framework can otherwise cost seconds). Production and any run without the variable are unchanged. See `TerminalService.createTerminal()` and [known issues](../known-issues.md) |
 | `ERFANA_E2E_BROWSER_SEAM=1` | Launch environment (`html-preview-open-in-browser.e2e.ts` sets it in `test.beforeAll`) | #124: in an unpackaged build only (`app.isPackaged` is checked first), a function at `globalThis.__erfanaE2eBrowserLaunch` in the main process replaces the real browser launch, so no test ever starts a browser. See `browserLauncher.ts` and [e2e-testing.md](./e2e-testing.md) |
 | `ERFANA_E2E_TRANSCRIPTION=1` | Shell running Playwright | Enables the `transcription` Playwright project (`audio-transcription.e2e.ts`), which makes real, paid OpenAI API calls; also needs `OPENAI_API_KEY`. Without it the project is `grepInvert`-ed to nothing, and the `capability-summary` reporter prints a `SKIPPED CAPABILITIES` line so the gap is auditable rather than a silent green tick |
-| `ERFANA_E2E_MENU_LAYER=1` | Shell running Playwright (`scripts/e2e-linux.sh` forwards it into the container) | The fixtures launch every app with the menu layer (#530) on wherever neither `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps the default, off. See [e2e-testing.md](./e2e-testing.md) |
+| `ERFANA_E2E_MENU_LAYER=1` | Shell running Playwright (the runner scripts forward it into the Linux container and the macOS and Windows VMs) | The fixtures launch every app with the menu layer (#530) on wherever neither `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps the default, off. See [e2e-testing.md](./e2e-testing.md) |
+| `ERFANA_E2E_WINDOWS_VM_WORKERS=N` | Shell running `npm run test:e2e` on Windows | `scripts/e2e-windows-vm.ps1` passes `--workers=N` to the VM run; unset keeps the config's 2. Ignored with `CI` set or `--workers` / `-j` in the arguments. See [e2e-windows-vm.md](./e2e-windows-vm.md#risks) |
+| `ERFANA_E2E_WIN_VM=<name>` | Shell running the Windows VM scripts | The Hyper-V VM to use (default `erfana-e2e`). See [e2e-windows-vm.md](./e2e-windows-vm.md) |
 | `ERFANA_TEST_BUILD=true` | Build environment (`npm run build:mac:test`) | afterPack (`scripts/fuses.js`) leaves `EnableNodeCliInspectArguments` **on** and renames the bundle with a "(TEST BUILD)" suffix. Required for `--inspect`-based debugging of a packaged app; never distribute such a build |
 
 `OPENAI_API_KEY` (from `.env`, see `.env.example`) is the only credential any suite needs.

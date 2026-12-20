@@ -277,7 +277,7 @@ gh workflow run windows-native-smoke.yml --ref develop -f ref=<branch-or-sha> -f
 
 **E2E remains the local-only verification path**:
 ```bash
-npm run test:e2e                  # Functional electron suite
+npm run test:e2e                  # electron, timing and perf; headless by default (Docker on Linux, Tart VM on macOS)
 npm run test:e2e:visual           # Visual regression suite
 npm run test:e2e:update-screenshots  # Update visual baselines
 ```
@@ -324,7 +324,7 @@ npx electron-vite build   # Build – also runs the preload self-containment che
 npm run check:headers     # License compliance, first half (reuse lint needs pipx)
 npm run check:secrets     # Secret scan – gitleaks half, pinned binary from scripts/tools.mjs
 npm run lint:docs         # advisory Docs lint – Vale, markdownlint, lychee
-npm run test:e2e          # electron project – local-only today (e2e.yml is disabled)
+npm run test:e2e          # electron, timing and perf; headless by default (Docker on Linux, Tart VM on macOS) – e2e.yml is disabled
 npm run test:e2e:visual   # visual project – local-only today (visual hang on macos-latest)
 npm run test:e2e:browser-isolation  # hostile-page suite – what the advisory Browser isolation job runs
 ```

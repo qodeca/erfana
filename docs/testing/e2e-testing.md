@@ -25,6 +25,13 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 
 - Node.js 24+
 - Playwright: already a devDependency (`@playwright/test`), installed by `npm ci`
+- On Windows, a Git Bash environment – run the suite from Git Bash, or have all three of these:
+  - `bash` on `PATH` (Git for Windows' `C:\Program Files\Git\bin`; its installer adds only `Git\cmd`): the browser specs make their `*.test` certificates with `bash generate.sh` (`e2e/fixtures/browser/server/certs.ts`), which uses Git's `openssl`. Without it every browser spec fails once `e2e/fixtures/browser/certs/generated/` is missing
+  - `SHELL` = `C:\Program Files\Git\usr\bin\bash.exe` (the value Git Bash gives a program it starts): Erfana's terminal opens `$SHELL` when it exists and PowerShell otherwise, and the terminal specs type bash into it
+  - Developer Mode on: several specs seed symlinks ([build/windows.md § 4](../build/windows.md))
+
+  In the VM, `npm run test:e2e` (`npm run test:e2e:windows-vm`) sets the first two, and the VM build turns on Developer Mode there. `npm run test:e2e:windows-vm -- --show` sets the first two for its own process when `SHELL` is unset; `npm run test:e2e -- --show` and a bare `npx playwright test` set nothing. Developer Mode on the host is the owner's step: no script turns it on
+
 
 ---
 
@@ -35,8 +42,8 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 On macOS, run the full suite in the Tart VM by default, and only the timing gate on the Mac itself (owner decision 73 in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md); setup and reasons: [macOS in a virtual machine](#macos-in-a-virtual-machine-tart)):
 
 ```bash
-# macOS default: the full suite (electron, timing, perf) in the VM
-npm run test:e2e:macos-vm
+# The suite (electron, timing, perf), headless: Docker on Linux, the Tart VM on macOS, the Hyper-V VM on Windows (see below)
+npm run test:e2e
 
 # macOS, on the Mac itself: the timing gate (024-AC-024 is enforced only on bare metal)
 npm run build:e2e
@@ -44,11 +51,10 @@ caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
 ```
 
 ```bash
-# Functional E2E tests (builds in e2e mode, with the main-process test hooks).
-# On macOS this is the bare-metal option: see the prerequisites in the macOS VM section
-npm run test:e2e
+# The same run on this machine's own screen (builds in e2e mode, with the main-process test hooks)
+npm run test:e2e -- --show
 
-# Run with visible window
+# Alias of `npm run test:e2e -- --show`
 npm run test:e2e:headed
 
 # Visual regression tests (builds in e2e mode too: the built-in browser cases drive the test hooks)
@@ -59,6 +65,30 @@ npm run test:e2e:update-screenshots
 
 # The built-in browser's hostile-page suite – what the `Browser isolation` CI job runs
 npm run test:e2e:browser-isolation
+```
+
+### Headless by default, --show to watch
+
+On Linux, Apple Silicon macOS and Windows, `npm run test:e2e` runs the suite where no window shows on your screen, so it never takes over the machine and runs while the screen is locked; on Intel Macs it prints one line and runs on the screen. `scripts/e2e.mjs` picks the runner by operating system:
+
+| OS | `npm run test:e2e` | `npm run test:e2e -- --show` |
+|----|--------------------|------------------------------|
+| Linux | Docker under xvfb – `scripts/e2e-linux.sh`, as `npm run test:e2e:linux` ([below](#headless-on-linux-in-docker)) | On this machine's screen |
+| macOS (Apple Silicon) | Tart VM – `scripts/e2e-macos-vm.sh`, as `npm run test:e2e:macos-vm` ([below](#macos-in-a-virtual-machine-tart)) | On this machine's screen |
+| macOS (Intel) | No VM (Tart needs Apple Silicon): prints one line and runs on the screen | On this machine's screen |
+| Windows | Hyper-V VM – `scripts/e2e-windows-vm.ps1`, as `npm run test:e2e:windows-vm` ([below](#windows-in-a-virtual-machine-hyper-v)). Needs the one-time VM setup; without it the run stops with an error, and `-- --show` is the way to run | On this machine's screen (in the [Git Bash environment](#prerequisites)) |
+
+- `--show` can go anywhere among the arguments. It runs `npm run build:e2e`, then `playwright test`; the script removes `--show` first, because Playwright stops on an option it does not know.
+- Every other argument passes through unchanged: `--project=…`, file paths, `-g`, `--workers`, `--repeat-each` and so on.
+- With no `--project`, the run adds `--project=electron --project=timing --project=perf` – the same list `scripts/e2e-linux.sh`, `scripts/e2e-macos-vm.sh` and `scripts/e2e-windows-vm.ps1` add, which `scripts/e2e.test.mjs` checks.
+- `npm run test:e2e:headed` is an alias of `npm run test:e2e -- --show`. `npm run test:e2e:no-build` still runs Playwright on the screen without a build.
+- The Windows VM is switched on in one place: `WINDOWS_VM_READY` in `scripts/e2e.mjs` (true since 2026-12-19; false sends Windows back to the screen with one line).
+- Environment variables reach the Docker or VM run only when the runner script forwards them: `CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH` and `ERFANA_BENCH_LABEL`, and on the Windows VM also `ERFANA_E2E_TRANSCRIPTION` (but not `OPENAI_API_KEY`, so the `transcription` project still needs `-- --show`). Anything else, such as `ERFANA_MENU_LAYER`, needs `-- --show`.
+- CI does not use this script: the workflows call `bash scripts/e2e-linux.sh` or `npx playwright test` directly.
+
+```bash
+npm run test:e2e -- e2e/terminal-prompt-detection.e2e.ts           # one file, headless, the three default projects
+npm run test:e2e -- --show --project=electron e2e/foo.e2e.ts -g "x"  # one test, on your screen
 ```
 
 ### Test build vs production build
@@ -96,7 +126,7 @@ What `scripts/e2e-linux.sh` does:
 
 1. Builds the image from `e2e/docker/Dockerfile` for the host's native architecture (arm64 on Apple Silicon, amd64 elsewhere): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty. apt drops a mirror that sends nothing for 20 seconds and retries the download (up to 5 times), so a stalled mirror costs seconds rather than minutes. On CI the image is built once per run and loaded by every shard instead (`ERFANA_E2E_LINUX_IMAGE_ARCHIVE`, `ERFANA_E2E_LINUX_BUILD_ONLY` – [ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)); a local run sets neither and builds as before.
 2. Mounts the repo read-write at `/work`, running as your own user id (HOME is `/tmp/home`). `node_modules`, `out/`, `.e2e-temp/` and the npm download cache live in **named Docker volumes** (`erfana-e2e-node-modules-<hash>`, `erfana-e2e-out-<hash>`, `erfana-e2e-temp-<hash>`, `erfana-e2e-npm-cache-<hash>`), so the macOS copies on the host are never touched. The test projects in `.e2e-temp/` stay on the Docker VM's own disk because, read through Docker Desktop's shared folder, a file the app saves atomically (temp file, then rename) can briefly look missing; the host's `.e2e-temp/` is not used by a Linux run. The image tag carries the same hash. The source is read live from the mount, so a branch switch or an edit in the checkout the run started from, while the run is going, can mix two versions of the code.
-3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
+3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build --mode e2e` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
 4. Writes the HTML report and the test results straight to `.local/e2e-linux/` (git-ignored, emptied at the start of every run); the repo-root `playwright-report/` and `test-results/` are not used.
 
 **Comparing two commits** (a before/after flake count): run each commit in its own worktree under `.local/worktrees/<name>/` (the worktree rule in [SDLC.md](../../SDLC.md)), one run after the other – load alone makes tests fail ([A full run is noisy](#a-full-run-is-noisy)). The image tag and the volumes are keyed by a hash of the checkout path, so a new worktree's first run builds its own image and runs a fresh `npm ci`. Give the worktree a real `node_modules` folder or none: the Docker run replaces a symlinked one ([ci.md § Browser isolation](../ci.md#browser-isolation-browser-isolationyml)). A worktree's `.git` is only a pointer into the main clone's `.git`, outside `/work`, so `scripts/e2e-linux.sh` also mounts that shared git folder (`git rev-parse --git-common-dir`) read-only at the same absolute path; without it `git` in the container fails ("fatal: not a git repository"), and so do the six tests of `file-freshness-latency.timing.e2e.ts`, which record the commit with `git rev-parse`.
@@ -174,7 +204,7 @@ One test helper was changed for the container, safely for macOS and Windows too:
 
 ### macOS in a virtual machine (Tart)
 
-**This is the default macOS path** (owner decision 73, 2026-12-19, in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md)). `npm run test:e2e:macos-vm` runs the full suite in a macOS virtual machine on the same Mac. The VM has a fixed 1920×1200 display, logs in automatically and has no screen lock, and the owner's mouse, keyboard and focus never reach it, so the run does not depend on the host screen. The real Mac runs only the timing gate, because 024-AC-024 is gated only on bare metal (the VM records it):
+**This is the default macOS path** (owner decision 73, 2026-12-19, in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md)): on a Mac, `npm run test:e2e` runs this VM (`scripts/e2e.mjs`), the same as `npm run test:e2e:macos-vm`. A run on the Mac itself (`npm run test:e2e -- --show`) needs someone at it (why: below). The VM has a fixed 1920×1200 display, logs in automatically and has no screen lock, and the owner's mouse, keyboard and focus never reach it, so the run does not depend on the host screen. The real Mac runs only the timing gate, because 024-AC-024 is gated only on bare metal (the VM records it):
 
 ```bash
 npm run test:e2e:macos-vm                        # electron, timing and perf, as test:e2e
@@ -191,13 +221,13 @@ Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) nee
 - On a headless Mac the only display is the Screen Sharing virtual display, and its resolution follows the connecting client: 1920×1080 against 1728×966 broke `browser-device-geometry.e2e.ts:124` and `:149` (page height 763 against 844), 2026-12-18.
 - Display sleep after 10 minutes broke every `needsOsFocus` test with the same message, and the owner's own input stole focus (2026-12-18).
 
-**Bare-metal option.** `npm run test:e2e` on the Mac still runs the whole suite – a full run was measured stable on 2026-12-18 (1,058 passed, 0 failed at `9f106e38`) – when all of these hold:
+**Bare-metal option.** `npm run test:e2e -- --show` on the Mac still runs the whole suite – a full run was measured stable on 2026-12-18 (1,058 passed, 0 failed at `9f106e38`) – when all of these hold:
 
 - the screen is at least 1920×1080 and keeps its size for the whole run (a Screen Sharing client must not change it);
 - nobody uses the mouse or keyboard during the run;
-- the run is kept awake: `caffeinate -dimsu npm run test:e2e`.
+- the run is kept awake: `caffeinate -dimsu npm run test:e2e -- --show`.
 
-The script keeps the host awake itself: it re-runs itself under `caffeinate -dimsu` when it is not already under `caffeinate`, and runs Playwright in the VM under `caffeinate -dimsu` too.
+The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-runs itself under `caffeinate -dimsu` when it is not already under `caffeinate`, and runs Playwright in the VM under `caffeinate -dimsu` too.
 
 **One-time setup** (Apple Silicon only):
 
@@ -220,6 +250,10 @@ The script keeps the host awake itself: it re-runs itself under `caffeinate -dim
 **What the first VM run found** (2026-11-10): 25 tests failed because the VM has only macOS's own `openssl` (LibreSSL 3.3), and `e2e/fixtures/browser/certs/generate.sh` then wrote EC keys with explicit curve parameters (Chromium and Node refuse them: "Certificate public key has explicit ECC parameters") and a CA named `placeholder` (LibreSSL ignores `-subj` when the config sets `prompt = no`). The script now asks for named curves and keeps the CA name in its config, so both OpenSSL and LibreSSL write the same certificates. Any Mac without Homebrew's OpenSSL had the same failures.
 
 Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IMAGE` (base image). Tart's licence is FSL-1.1-ALv2: any use except a product that competes with Tart.
+
+### Windows in a virtual machine (Hyper-V)
+
+`npm run test:e2e:windows-vm` runs the same suite in a Hyper-V VM on a Windows host, so the run does not depend on the host desktop's focus, lock state or screen size; `-- --show` runs it natively on the host instead. It is what `npm run test:e2e` runs on Windows; a full `electron` run takes about an hour ([Resources](./e2e-windows-vm.md#risks)). Setup (one admin step for the owner, then an unattended VM build), how a run works, the risks and troubleshooting: [e2e-windows-vm.md](./e2e-windows-vm.md).
 
 ---
 
@@ -575,7 +609,7 @@ forward instead of waiting 500 ms for a guard to expire. Those hooks live in
 
 - **Build time** – they are compiled in only by `npm run build:e2e`
   (`electron-vite build --mode e2e`), which sets `__ERFANA_TEST_HOOKS__` to
-  `true`. `npm run test:e2e` and `npm run test:e2e:headed` build this way. Every
+  `true`. `npm run test:e2e -- --show` (and `npm run test:e2e:headed`) build this way, and so do the Docker and VM runs. Every
   other build sets the flag to `false`, so the hooks are dropped from the
   bundle entirely.
 - **Run time** – an unpackaged app launched with `ERFANA_E2E_TEST_HOOKS=1`,
@@ -775,10 +809,12 @@ These variables (mostly `ERFANA_E2E_*`) change behaviour for tests. Most are rea
 | `ERFANA_E2E_TRANSCRIPTION=1` | Enables the `transcription` Playwright project (real, paid OpenAI calls; also needs `OPENAI_API_KEY`). Without it the project matches nothing and the `capability-summary` reporter prints a `SKIPPED CAPABILITIES` line |
 | `ERFANA_E2E_TEST_HOOKS=1` | In an unpackaged build only, installs the e2e test hooks – `window.__erfanaTest` (terminal screen, editor value) and main's `globalThis.__erfanaE2eComments`, plus main's `globalThis.__erfanaTestHooks` in an e2e-mode build ([Main-process test hooks and the test clock](#main-process-test-hooks-and-the-test-clock)). Set by `buildAppEnv()` for every fixture launch |
 | `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project (`*.bench.ts`); without it the project matches nothing. `scripts/e2e-linux.sh` forwards it (and `ERFANA_BENCH_LABEL`) into the container: `ERFANA_E2E_BENCH=1 npm run test:e2e:linux -- --project=bench e2e/browser-pick-highlight.bench.ts` |
-| `ERFANA_MENU_LAYER=0` / `1` | Not test-only: turns the menu layer (#530) off or on whatever the platform default (on for macOS and Linux, off for Windows; `menuLayerSupport.ts`). The e2e fixtures launch with `0` by default (`buildAppEnv`), so the specs drive the DOM menu over the page's still; `e2e/menu-layer.e2e.ts` turns it on with `test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })`, and `ERFANA_MENU_LAYER=1 npm run test:e2e` runs the whole suite with it (technical debt 75) |
-| `ERFANA_E2E_MENU_LAYER=1` | The fixtures' default for `ERFANA_MENU_LAYER` (`defaultMenuLayer` in `e2e/fixtures/isolation.ts`): `1` launches every app with the menu layer on wherever neither the environment's `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps it off; any other value fails the launch. Unlike `ERFANA_MENU_LAYER`, `scripts/e2e-linux.sh` forwards it into the container, so the layer path – what macOS and Linux users get – runs headless: `ERFANA_E2E_MENU_LAYER=1 npm run test:e2e:linux -- --project=electron e2e/browser-*.e2e.ts` |
+| `ERFANA_MENU_LAYER=0` / `1` | Not test-only: turns the menu layer (#530) off or on whatever the platform default (on for macOS and Linux, off for Windows; `menuLayerSupport.ts`). The e2e fixtures launch with `0` by default (`buildAppEnv`), so the specs drive the DOM menu over the page's still; `e2e/menu-layer.e2e.ts` turns it on with `test.use({ appEnv: { ERFANA_MENU_LAYER: '1' } })`, and `ERFANA_MENU_LAYER=1 npm run test:e2e -- --show` runs the whole suite with it (technical debt 75) |
+| `ERFANA_E2E_MENU_LAYER=1` | The fixtures' default for `ERFANA_MENU_LAYER` (`defaultMenuLayer` in `e2e/fixtures/isolation.ts`): `1` launches every app with the menu layer on wherever neither the environment's `ERFANA_MENU_LAYER` nor a spec's `appEnv` chooses; unset or `0` keeps it off; any other value fails the launch. Unlike `ERFANA_MENU_LAYER`, the runner scripts forward it (`scripts/e2e-linux.sh` into the container, the macOS and Windows VM scripts into their VM), so the layer path – what macOS and Linux users get – runs headless: `ERFANA_E2E_MENU_LAYER=1 npm run test:e2e:linux -- --project=electron e2e/browser-*.e2e.ts` |
 | `ERFANA_E2E_SHARD=i/n` | Linux Docker run only: `scripts/e2e-linux.sh` checks the `i/n` form and forwards it, `e2e/docker/run-suite.sh` turns it into Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter for `playwright merge-reports`. `e2e-linux.yml` sets it to `1/6` … `6/6` ([Sharded runs](#headless-on-linux-in-docker)) |
 | `ERFANA_E2E_LINUX_WORKERS=N` | Linux Docker run only, local: the worker count `scripts/e2e-linux.sh` passes as `--workers=N`. Unset: 3 on a Docker machine with 8 or more CPUs, else the config's 2. Ignored when `CI` is set or the arguments name `--workers` / `-j` ([Headless on Linux](#headless-on-linux-in-docker)) |
+| `ERFANA_E2E_WINDOWS_VM_WORKERS=N` | Windows VM run only: `scripts/e2e-windows-vm.ps1` passes `--workers=N`; unset keeps the config's 2. Ignored with `CI` set or `--workers` / `-j` in the arguments ([e2e-windows-vm.md § Risks](./e2e-windows-vm.md#risks)) |
+| `ERFANA_E2E_WIN_VM=<name>` | Windows VM scripts only: the Hyper-V VM to use (default `erfana-e2e`; [e2e-windows-vm.md](./e2e-windows-vm.md)) |
 
 `ERFANA_TEST_BUILD=true` is a *build*-time variable, not a test-time one – see [Test build vs production build](#test-build-vs-production-build) above. Canonical table: [Testing overview § E2E environment variables](./README.md#e2eui-playwright-electron).
 
