@@ -142,6 +142,38 @@ describe('PickReader', () => {
     expect(await reader.callErrorDescription('', 'o', REACT_DEBUG_STACK)).toBeNull()
   })
 
+  it('46-10: reads the stack from the handle\'s own stored `stack` string when the description has only the message', async () => {
+    const stored = 'Error: react-stack-top-frame\n    at exports.jsxDEV (http://x/app.js:1:2)\n    at ItemRow (http://x/app.js:3:4)'
+    let props: unknown = { result: [{ name: 'message', value: { type: 'string', value: 'react-stack-top-frame' } }, { name: 'stack', value: { type: 'string', value: stored } }] }
+    const cdp = new FakePickCdp()
+      .handle('Runtime.callFunctionOn', () => ({ result: { type: 'object', subtype: 'error', objectId: 'e1', description: 'Error: react-stack-top-frame' } }))
+      .handle('Runtime.getProperties', () => props)
+    const reader = new PickReader(cdp)
+    expect(await reader.callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe(stored)
+    expect(cdp.calls('Runtime.getProperties')[0]).toMatchObject({
+      sessionKey: 'S1',
+      params: { objectId: 'e1', ownProperties: true, accessorPropertiesOnly: false, generatePreview: false, nonIndexedPropertiesOnly: true }
+    })
+    // A page that made `stack` an accessor: listed with its getter, never called – no text from it, the description stays.
+    props = { result: [{ name: 'stack', get: { type: 'function', objectId: 'g1' } }] }
+    expect(await reader.callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe('Error: react-stack-top-frame')
+    props = { result: [{ name: 'stack', value: { type: 'number', value: 3 } }] }
+    expect(await reader.callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe('Error: react-stack-top-frame')
+    props = 'junk'
+    expect(await reader.callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe('Error: react-stack-top-frame')
+    // A refused or failed read keeps the description too.
+    const failing = new FakePickCdp()
+      .handle('Runtime.callFunctionOn', () => ({ result: { type: 'object', subtype: 'error', objectId: 'e2', description: 'Error: m' } }))
+      .handle('Runtime.getProperties', () => {
+        throw new Error('refused')
+      })
+    expect(await new PickReader(failing).callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe('Error: m')
+    // A handle without an id: nothing more to ask.
+    const noId = new FakePickCdp().handle('Runtime.callFunctionOn', () => ({ result: { type: 'object', subtype: 'error', description: 'Error: n' } }))
+    expect(await new PickReader(noId).callErrorDescription('S1', 'o', REACT_DEBUG_STACK)).toBe('Error: n')
+    expect(noId.calls('Runtime.getProperties')).toEqual([])
+  })
+
   it('runs a function on a node in the isolated world', async () => {
     const cdp = new FakePickCdp()
       .handle('Page.createIsolatedWorld', () => ({ executionContextId: 1 }))
