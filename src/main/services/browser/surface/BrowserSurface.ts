@@ -57,5 +57,9 @@ export interface BrowserSurface {
   detach(): void
 }
 
-/** Builds a tab's surface; the tab passes the listeners it needs. */
+/**
+ * Builds a tab's surface; the tab passes the listeners it needs. It must not call
+ * any of `events` before it returns: the tab builds the surface first and wires the
+ * parts those listeners reach (CDP, focus, device mode) after it.
+ */
 export type SurfaceFactory = (events: SurfaceEvents) => BrowserSurface

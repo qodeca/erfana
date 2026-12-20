@@ -16,6 +16,8 @@ vi.mock('../../LoggingService', () => ({ logger }))
 import { createManualClock } from '../../../../shared/clock'
 import { INITIAL_ROUTING_STATE, reduceRouting, type RoutingState } from '../../../../shared/browser/routingState'
 import type { BrowserTab, TabHost } from '../BrowserTab'
+import type { BrowserSurface } from '../surface/BrowserSurface'
+import type { PagePlacement } from '../page/widthPresetLayout'
 import type { TargetTerminals } from '../capture/BrowserTargetStatus'
 import { CAPTURES_REL } from '../capture/CaptureStore'
 import type { TabInputPick } from '../input/BrowserTabInput'
@@ -23,6 +25,14 @@ import { BrowserPicks, type TabPickInput } from './BrowserPicks'
 import type { Box } from './pickGeometry'
 import { FakePickContents, settle } from './__test-helpers__/pickHarness'
 import { samplePage } from './__test-helpers__/samplePage'
+
+/** A full-size placement of the page view at `view` (page area = view, no fit). */
+const placementAt = (view: { x: number; y: number; width: number; height: number }): PagePlacement => ({
+  clip: view,
+  view,
+  viewInClip: { x: 0, y: 0, width: view.width, height: view.height },
+  fit: null
+})
 
 const OWNER = 42
 
@@ -74,7 +84,7 @@ describe('BrowserPicks edges', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  function setup(placement: () => unknown = () => ({ view: { x: 10, y: 20, width: 400, height: 300 } })) {
+  function setup(placement: () => PagePlacement | null = () => placementAt({ x: 10, y: 20, width: 400, height: 300 })) {
     const page = samplePage({ crossSite: false })
     const contents = new FakePickContents()
     const tab = {
@@ -85,7 +95,7 @@ describe('BrowserPicks edges', () => {
       windowId: 1,
       documentAddress: { current: () => 'http://127.0.0.1:4100/tok/page.html' },
       deviceMode: deviceMode(contents),
-      surface: { placement, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+      surface: { placement, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
     } as unknown as BrowserTab
     const host = { id: 1, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -154,7 +164,7 @@ describe('BrowserPicks edges', () => {
   })
 
   it('reads the view size from the tab’s placement, none while the page is out of the window', () => {
-    let placed: unknown = { view: { x: 10, y: 20, width: 400, height: 300 } }
+    let placed: PagePlacement | null = placementAt({ x: 10, y: 20, width: 400, height: 300 })
     const s = setup(() => placed)
     const deps = (s.pick as unknown as { deps: { viewSize: () => unknown } }).deps
     expect(deps.viewSize()).toEqual({ x: 10, y: 20, width: 400, height: 300 })
@@ -166,14 +176,14 @@ describe('BrowserPicks edges', () => {
     function bandRig(covers: () => readonly Box[]) {
       const page = samplePage({ crossSite: false })
       const contents = new FakePickContents()
-      const placed = { clip: { x: 0, y: 0, width: 400, height: 300 }, view: { x: 0, y: 0, width: 400, height: 300 } }
+      const placed = placementAt({ x: 0, y: 0, width: 400, height: 300 })
       const tab = {
         id: 'tab-band',
         contents,
         projectRoot: root,
         windowId: 7,
         deviceMode: deviceMode(contents),
-        surface: { placement: () => placed, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+        surface: { placement: () => placed, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
       } as unknown as BrowserTab
       let destroyed = false
       const host = { id: 7, isDestroyed: () => destroyed, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost

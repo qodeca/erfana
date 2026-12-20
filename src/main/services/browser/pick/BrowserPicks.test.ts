@@ -12,6 +12,7 @@ import { createManualClock } from '../../../../shared/clock'
 import { INITIAL_ROUTING_STATE, reduceRouting, type RoutingState } from '../../../../shared/browser/routingState'
 import type { PickEvent } from '../../../../shared/ipc/browser-tab-schema'
 import type { BrowserTab, TabHost } from '../BrowserTab'
+import type { BrowserSurface } from '../surface/BrowserSurface'
 import type { TargetTerminals } from '../capture/BrowserTargetStatus'
 import type { Bitmap } from '../capture/captureImage'
 import { CAPTURES_REL } from '../capture/CaptureStore'
@@ -192,7 +193,7 @@ describe('BrowserPicks', () => {
               released = true
             }
           }
-        }
+        } satisfies Partial<BrowserSurface>
       } as unknown as BrowserTab
       const clock = createManualClock(0)
       const image = { data: new Uint8Array(4), width: 1, height: 1 }

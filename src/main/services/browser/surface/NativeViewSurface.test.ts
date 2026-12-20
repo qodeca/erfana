@@ -3,6 +3,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fakeHost, fakeView } from '../__test-helpers__/fakeBrowserView'
 import { NativeViewSurface, nativeViewSurface } from './NativeViewSurface'
+import { deviceProfile } from '../../../../shared/browser/deviceProfiles'
 
 const events = () => ({ onShown: vi.fn(), onPageMoved: vi.fn(), onPlacement: vi.fn() })
 const RECT = { x: 0, y: 40, width: 800, height: 600 }
@@ -36,12 +37,37 @@ describe('NativeViewSurface', () => {
     expect(surface.currentFit).toBeNull()
     expect(surface.placedDevice).toBeNull()
     surface.setMode('full')
+    expect(surface.isAttached()).toBe(true)
     const release = surface.holdOut()
     expect(surface.isAttached()).toBe(false)
+    expect(ev.onShown).toHaveBeenLastCalledWith(false)
     release()
+    expect(surface.isAttached()).toBe(true)
+    expect(ev.onShown).toHaveBeenLastCalledWith(true)
+    expect(host.addChildView).toHaveBeenCalledTimes(2)
     stop()
+    const calls = moved.mock.calls.length
     surface.detach()
     expect(surface.isAttached()).toBe(false)
+    expect(surface.placement()).toBeNull()
+    expect(host.removeChildView).toHaveBeenLastCalledWith(view.view)
+    expect(ev.onShown).toHaveBeenLastCalledWith(false)
+    expect(moved).toHaveBeenCalledTimes(calls)
+  })
+
+  it('places a device-mode page at the device and reports the new fit', () => {
+    const ev = events()
+    const surface = nativeViewSurface(fakeHost().host, fakeView().view)(ev)
+    surface.push({ bounds: RECT, clip: RECT }, 1, true)
+    expect(ev.onPlacement).not.toHaveBeenCalled()
+    surface.setMode({ device: deviceProfile('phone') })
+    expect(surface.placedDevice).toBe('phone')
+    expect(surface.currentFit).toMatchObject({ kind: 'device' })
+    expect(ev.onPlacement).toHaveBeenLastCalledWith(surface.currentFit)
+    expect(surface.placedScale).toBe(surface.currentFit?.scale)
+    surface.setMode('full')
+    expect(surface.placedDevice).toBeNull()
+    expect(ev.onPlacement).toHaveBeenLastCalledWith(null)
   })
 
   it('puts the page view into a fresh page-area parent when one is made', () => {

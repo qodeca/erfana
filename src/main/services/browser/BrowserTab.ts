@@ -151,6 +151,7 @@ export class BrowserTab {
     this.windowId = deps.host.id
     this.projectRoot = deps.projectRoot
     this.caseSensitive = deps.caseSensitive
+    // Built before the trackers and listeners below: a SurfaceFactory must not call these events while it builds.
     this.surface = deps.surface({
       onShown: (shown) => {
         this.cdp?.setVisible(shown)
