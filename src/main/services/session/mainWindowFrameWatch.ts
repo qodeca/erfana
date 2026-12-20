@@ -11,14 +11,26 @@
  * `frame-created` for both, before the frame's own scripts run.
  *
  * This watch logs each sub-frame of the main window, without its URL: only whether its origin is the app's own,
- * opaque or another one. Without the `<webview>` tag every sub-frame is foreign, so it logs a warning; with the tag
- * on (Erfana's own engine) a `<webview>` guest also arrives as a sub-frame, looking exactly like a `srcdoc` frame at
- * creation, so it logs at info level. Telling a guest from a foreign frame belongs to the attach gate (engine plan S4).
+ * opaque or another one – a warning without the `<webview>` tag, info with it (Erfana's own engine). Then it removes
+ * the frame: it runs one fixed script in the new frame (`REMOVE_SUBFRAME_SCRIPT`) that takes the frame's own
+ * `<iframe>` element out of the page. Measured on Electron 44.9.3, stock 46.0.0-beta.6 and the erfana-engine 46
+ * build (Windows, 5 runs each, a `srcdoc` frame with an inline script and an empty frame): both frames were gone and
+ * neither script ran; the Mac agent measured 15/15 on 44.9.3.
  *
- * DETECTION ONLY, NOT A BOUNDARY. Electron has no API to destroy a sub-frame. Removing it would mean running page
- * script from main (`executeJavaScript`), which the #499 guard in `cdpSendCommandGuard.test.ts` forbids outside the
- * test hooks; that trade is the owner's call (see the assessment). The boundaries stay the Markdown sanitizer,
- * `script-src 'self'` and the renderer lint guards.
+ * `<webview>` guests are kept. On 44 and stock 46 a `<webview>` has an inner `<iframe>` in its shadow root, which
+ * arrives here as a sub-frame like any other; the script leaves a frame whose element sits in a `<webview>`'s shadow
+ * root (a page cannot fake that: `attachShadow` refuses an unknown `webview` element, and `webview` is not a valid
+ * custom element name). On the erfana-engine 46 build a `<webview>` sends no `frame-created` at all. Measured: the
+ * guest survived in every run on all three engines; removing its inner frame kills it.
+ *
+ * The script reads and calls only the NEW frame's own built-ins (its `Node`, `Element` and `ShadowRoot`
+ * prototypes), which no page script has touched yet, so a main-world script that patched the parent's prototypes
+ * (`remove`, `getRootNode`, `host`) cannot stop the removal or fake a `<webview>`.
+ *
+ * NOT A FULL BOUNDARY. The parent page can still reach the frame's first, empty document in the same task that
+ * created it, before `frame-created` reaches main – with the parent's own powers only. The boundaries stay the
+ * Markdown sanitizer, `script-src 'self'` and the renderer lint guards. Running page script from main is the one
+ * named exception to the #499 guard (`cdpSendCommandGuard.test.ts`), owner-approved 2026-12-20 for this call only.
  */
 import { logger } from '../LoggingService'
 
@@ -27,7 +39,26 @@ export interface WatchedFrame {
   readonly origin: string
   readonly detached: boolean
   isDestroyed(): boolean
+  executeJavaScript(code: string): Promise<unknown>
 }
+
+/**
+ * Run in the new sub-frame: take its own frame element out of the parent page, unless that element is a
+ * `<webview>`'s inner frame. Every call and getter comes from the frame's own realm (see the module comment).
+ * Returns what it did; the promise of a removed frame may never settle, so nothing waits on it.
+ */
+export const REMOVE_SUBFRAME_SCRIPT = `(() => {
+  const el = window.frameElement;
+  if (el === null) return 'no-element';
+  const root = Node.prototype.getRootNode.call(el);
+  const ownerDocument = Object.getOwnPropertyDescriptor(Node.prototype, 'ownerDocument').get.call(el);
+  if (root !== ownerDocument) {
+    const host = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'host').get.call(root);
+    if (Object.getOwnPropertyDescriptor(Element.prototype, 'localName').get.call(host) === 'webview') return 'webview';
+  }
+  Element.prototype.remove.call(el);
+  return 'removed';
+})()`
 
 /** The part of the main window's `webContents` the watch uses. */
 export interface FrameWatchContents {
@@ -50,7 +81,8 @@ export function frameOriginKind(origin: string, appOrigin: string): FrameOriginK
 }
 
 /**
- * Watch the main window's `webContents` for sub-frames and log each one.
+ * Watch the main window's `webContents` for sub-frames: log each one, then remove it (a `<webview>`'s inner frame
+ * excepted).
  *
  * @param contents - The main window's `webContents`.
  * @param options - Whether the window has the `<webview>` tag.
@@ -66,5 +98,20 @@ export function installMainWindowFrameWatch(contents: FrameWatchContents, option
     } else {
       logger.warn('Unexpected sub-frame created in the main window', { originKind })
     }
+    removeSubFrame(frame)
   })
+}
+
+/** Run the removal in `frame`; a refusal is logged, a removed frame's promise is left to Electron. */
+function removeSubFrame(frame: WatchedFrame): void {
+  try {
+    frame.executeJavaScript(REMOVE_SUBFRAME_SCRIPT).then(
+      (result) => {
+        if (result === 'no-element') logger.warn('Main-window sub-frame could not be removed: no frame element')
+      },
+      () => logger.warn('Main-window sub-frame removal did not run')
+    )
+  } catch {
+    logger.warn('Main-window sub-frame removal did not run')
+  }
 }

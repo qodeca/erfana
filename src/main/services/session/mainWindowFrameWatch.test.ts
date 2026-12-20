@@ -7,17 +7,32 @@ vi.mock('../LoggingService', () => ({
 }))
 
 import { logger } from '../LoggingService'
-import { frameOriginKind, installMainWindowFrameWatch, type FrameWatchContents, type WatchedFrame } from './mainWindowFrameWatch'
+import {
+  REMOVE_SUBFRAME_SCRIPT,
+  frameOriginKind,
+  installMainWindowFrameWatch,
+  type FrameWatchContents,
+  type WatchedFrame
+} from './mainWindowFrameWatch'
 
 interface FakeFrame extends WatchedFrame {
   detached: boolean
   destroyed: boolean
+  executeJavaScript: ReturnType<typeof vi.fn>
 }
 
-function fakeFrame(origin: string): FakeFrame {
-  const frame: FakeFrame = { origin, detached: false, destroyed: false, isDestroyed: () => frame.destroyed }
+function fakeFrame(origin: string, result: Promise<unknown> = new Promise(() => {})): FakeFrame {
+  const frame: FakeFrame = {
+    origin,
+    detached: false,
+    destroyed: false,
+    isDestroyed: () => frame.destroyed,
+    executeJavaScript: vi.fn(() => result)
+  }
   return frame
 }
+
+const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
 type Listener = (event: unknown, details: { frame: WatchedFrame | null | undefined }) => void
 
@@ -63,6 +78,35 @@ describe('installMainWindowFrameWatch (#614)', () => {
     emit(detached)
     expect(logger.warn).not.toHaveBeenCalled()
     expect(logger.info).not.toHaveBeenCalled()
+    for (const frame of [main, destroyed, detached]) expect(frame.executeJavaScript).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('removes every sub-frame with the one fixed script (webview tag %s)', (webviewTag) => {
+    const { emit } = setup(webviewTag)
+    const frames = [fakeFrame('file://'), fakeFrame('null'), fakeFrame('https://example.com')]
+    for (const frame of frames) emit(frame)
+    for (const frame of frames) expect(frame.executeJavaScript.mock.calls).toEqual([[REMOVE_SUBFRAME_SCRIPT]])
+  })
+
+  it('logs a frame it could not reach, a refused run and a throwing call, and never throws itself', async () => {
+    const { emit } = setup(false)
+    emit(fakeFrame('null', Promise.resolve('no-element')))
+    emit(fakeFrame('file://', Promise.reject(new Error('Render frame was disposed'))))
+    const throwing = fakeFrame('file://')
+    throwing.executeJavaScript.mockImplementation(() => {
+      throw new Error('Object has been destroyed')
+    })
+    expect(() => emit(throwing)).not.toThrow()
+    // A webview's inner frame is kept and not logged as a failure; a removed frame's promise never settles.
+    emit(fakeFrame('file://', Promise.resolve('webview')))
+    emit(fakeFrame('file://', Promise.resolve('removed')))
+    await flush()
+    const removalLogs = vi.mocked(logger.warn).mock.calls.filter(([m]) => String(m).includes('removal') || String(m).includes('could not be removed'))
+    expect(removalLogs).toEqual([
+      ['Main-window sub-frame removal did not run'],
+      ['Main-window sub-frame could not be removed: no frame element'],
+      ['Main-window sub-frame removal did not run']
+    ])
   })
 
   it('without the webview tag, warns about every sub-frame by origin class only', () => {
