@@ -30,6 +30,13 @@ describe('browserPagesInDom (engine plan A7)', () => {
     expect(browserPagesInDom()).toBe(expected)
   })
 
+  it('reads false for a bridge with no engine answer (a gateway mock) and does not keep it', () => {
+    setEngine(() => undefined as unknown as string)
+    expect(browserPagesInDom()).toBe(false)
+    setEngine(() => 'webview')
+    expect(browserPagesInDom()).toBe(true)
+  })
+
   it('asks the preload once: the engine is fixed for the window', () => {
     const engine = vi.fn(() => 'webview')
     setEngine(engine)

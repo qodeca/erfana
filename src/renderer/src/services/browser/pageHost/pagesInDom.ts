@@ -10,13 +10,13 @@
  * Electron, every packaged build until the switch) this reads `false`, and every surface keeps the menu
  * layer and still-picture path unchanged. HTML preview pages stay native views on both engines.
  *
- * The engine is fixed for the window's life, so the first answer from the preload is kept. The bridge is
- * read from `window.api` directly rather than through `browserTabGateway`: this is asked from modules
- * every renderer test loads (the native-view geometry, the overlay guard), and a window without the
- * bridge – a unit test, the menu-layer page – is a native-view window.
+ * The engine is fixed for the window's life, so the first answer from the preload is kept. This is the
+ * one engine check every still bypass reads (`browserStill`, `useStillSurface`, the overlay guard, the
+ * splitter drag freeze). It is asked from modules every renderer test loads (the native-view geometry,
+ * the overlay guard), so a window without the bridge – a unit test, a gateway mock without `engine`, the
+ * menu-layer page – reads as a native-view window, and that answer is not kept.
  */
-
-type EngineBridge = { readonly api?: { readonly browserTab?: { readonly engine?: () => 'view' | 'webview' } } }
+import { browserTabGateway } from '../../browserTabGateway'
 
 let known: boolean | null = null
 
@@ -27,9 +27,15 @@ let known: boolean | null = null
  */
 export function browserPagesInDom(): boolean {
   if (known !== null) return known
-  const engine = typeof window === 'undefined' ? undefined : (window as unknown as EngineBridge).api?.browserTab?.engine
-  if (engine === undefined) return false
-  known = engine() === 'webview'
+  let engine: unknown
+  try {
+    engine = browserTabGateway.engine()
+  } catch {
+    // No bridge (or a mock without `engine`): a native-view window, asked again next time.
+    return false
+  }
+  if (engine !== 'webview' && engine !== 'view') return false
+  known = engine === 'webview'
   return known
 }
 

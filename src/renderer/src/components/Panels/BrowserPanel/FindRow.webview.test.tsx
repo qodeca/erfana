@@ -40,6 +40,8 @@ beforeEach(() => {
   resetFindLayerForTests()
   setBrowserPagesInDomForTests(true)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ ...BAR, toJSON: () => BAR } as DOMRect)
+  // Laid out: jsdom gives no client rects, and OverPage hides a frame whose block has none.
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([BAR] as unknown as DOMRectList)
   vi.spyOn(performance, 'now').mockReturnValue(10_000)
 })
 
@@ -71,6 +73,22 @@ describe('FindRow over a <webview> page (engine plan A7)', () => {
     vi.mocked(performance.now).mockReturnValue(10_000 + PAGE_POINTER_GUARD_MS)
     fireEvent.click(close)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('is drawn in #portal-root, above the body-level page host, in a frame that keeps the over-page offsets', () => {
+    const portalRoot = document.createElement('div')
+    portalRoot.id = 'portal-root'
+    document.body.appendChild(portalRoot)
+    try {
+      render(<FindRow tabId="browser-tab-1" result={undefined} onClose={vi.fn()} />)
+      const bar = screen.getByRole('search', { name: 'Find in page' })
+      expect(portalRoot.contains(bar)).toBe(true)
+      expect(bar.parentElement?.classList.contains('erf-brw-find--over')).toBe(true)
+      expect(screen.getByTestId(BROWSER_TEST_IDS.FIND_ROW).contains(bar)).toBe(false)
+    } finally {
+      cleanup()
+      portalRoot.remove()
+    }
   })
 
   it('takes Escape at once: keys are never guarded', () => {

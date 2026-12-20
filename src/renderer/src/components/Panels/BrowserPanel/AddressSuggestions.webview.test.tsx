@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /** The address suggestions over a `<webview>` page ignore presses for 500 ms after they open (engine plan A7, G-28). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('../../../services/browser/pageHost/pageHostLayer', () => ({
   pageHostLayer: { shownRects: () => [{ x: 0, y: 100, width: 1000, height: 700 }] }
@@ -18,6 +18,8 @@ const OPTIONS: SuggestionOption[] = [{ kind: 'history', url: 'https://a.test/' }
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ ...LIST, toJSON: () => LIST } as DOMRect)
+  // Laid out: jsdom gives no client rects, and OverPage hides a frame whose block has none.
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([LIST] as unknown as DOMRectList)
   vi.spyOn(performance, 'now').mockReturnValue(2_000)
 })
 afterEach(() => {
@@ -38,11 +40,27 @@ describe('AddressSuggestions over a <webview> page (engine plan A7)', () => {
     expect(onChoose).toHaveBeenCalledWith(OPTIONS[0])
   })
 
-  it('chooses at once on the native-view engine (unchanged)', () => {
+  it('chooses at once on the native-view engine (unchanged), drawn in place', () => {
     setBrowserPagesInDomForTests(false)
     const onChoose = vi.fn()
-    render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
+    const { container } = render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
+    expect(container.querySelector(':scope > ul[role="listbox"]')).not.toBeNull()
     fireEvent.click(screen.getByRole('option'))
     expect(onChoose).toHaveBeenCalledTimes(1)
+  })
+
+  it('on the <webview> engine is drawn in #portal-root, above the body-level page host', () => {
+    setBrowserPagesInDomForTests(true)
+    const portalRoot = document.createElement('div')
+    portalRoot.id = 'portal-root'
+    document.body.appendChild(portalRoot)
+    try {
+      const { container } = render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={vi.fn()} />)
+      expect(portalRoot.contains(screen.getByRole('listbox', { name: 'Suggestions' }))).toBe(true)
+      expect(container.querySelector('.erf-brw-over-page__marker')).not.toBeNull()
+    } finally {
+      cleanup()
+      portalRoot.remove()
+    }
   })
 })

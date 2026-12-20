@@ -29,6 +29,7 @@ import { BROWSER_TEST_IDS } from './browserTestIds'
 import { useFindLayer } from '../../Search/useFindLayer'
 import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { usePagePointerGuard } from '../../../hooks/usePagePointerGuard'
+import { OverPage } from './OverPage'
 import '../../Search/SearchBar.css'
 
 /** Props for {@link FindRow}. */
@@ -144,52 +145,55 @@ export function FindRow({ tabId, result, onClose, pageLive = true, onScreen = tr
   // live page). `band`: in a strip the page sits below.
   return (
     <div className={`erf-brw-find erf-brw-find--${place}`} data-find-place={place} data-testid={BROWSER_TEST_IDS.FIND_ROW}>
-      <div ref={barRef} className="search-bar" role="search" aria-label="Find in page" onFocus={onBarFocus} onBlur={() => setFocus(null)}>
-        <input
-          ref={inputRef}
-          type="search"
-          className="search-input erf-brw-find__input"
-          aria-label="Find in page"
-          placeholder={PLACEHOLDER}
-          maxLength={BROWSER_FIND_MAX_CHARS}
-          spellCheck={false}
-          value={text}
-          data-find-control="field"
-          onChange={event => onChange(event.target.value)}
-          onSelect={readSelection}
-          onKeyDown={onKeyDown}
-        />
-        <span className="search-match-count" aria-hidden="true">
-          {shownCount}
-        </span>
-        <div className="search-navigation">
-          <button
-            type="button"
-            className="search-nav-btn"
-            aria-label="Previous match"
-            data-find-control="previous"
-            title={stepTitle('Previous match', 'Shift+Enter')}
-            aria-disabled={empty ? true : undefined}
-            onClick={() => search(text, false, false)}
-          >
-            <ChevronUp {...ICON} />
-          </button>
-          <button
-            type="button"
-            className="search-nav-btn"
-            aria-label="Next match"
-            data-find-control="next"
-            title={stepTitle('Next match', 'Enter')}
-            aria-disabled={empty ? true : undefined}
-            onClick={() => search(text, true, false)}
-          >
-            <ChevronDown {...ICON} />
+      {/* Above a `<webview>` page the bar is portalled over the page host; in place on the native engine. */}
+      <OverPage frameClassName={`erf-brw-find--${place}`}>
+        <div ref={barRef} className="search-bar" role="search" aria-label="Find in page" onFocus={onBarFocus} onBlur={() => setFocus(null)}>
+          <input
+            ref={inputRef}
+            type="search"
+            className="search-input erf-brw-find__input"
+            aria-label="Find in page"
+            placeholder={PLACEHOLDER}
+            maxLength={BROWSER_FIND_MAX_CHARS}
+            spellCheck={false}
+            value={text}
+            data-find-control="field"
+            onChange={event => onChange(event.target.value)}
+            onSelect={readSelection}
+            onKeyDown={onKeyDown}
+          />
+          <span className="search-match-count" aria-hidden="true">
+            {shownCount}
+          </span>
+          <div className="search-navigation">
+            <button
+              type="button"
+              className="search-nav-btn"
+              aria-label="Previous match"
+              data-find-control="previous"
+              title={stepTitle('Previous match', 'Shift+Enter')}
+              aria-disabled={empty ? true : undefined}
+              onClick={() => search(text, false, false)}
+            >
+              <ChevronUp {...ICON} />
+            </button>
+            <button
+              type="button"
+              className="search-nav-btn"
+              aria-label="Next match"
+              data-find-control="next"
+              title={stepTitle('Next match', 'Enter')}
+              aria-disabled={empty ? true : undefined}
+              onClick={() => search(text, true, false)}
+            >
+              <ChevronDown {...ICON} />
+            </button>
+          </div>
+          <button type="button" className="search-close-btn" aria-label="Close find" data-find-control="close" title="Close find (Esc)" onClick={close}>
+            <X {...ICON} />
           </button>
         </div>
-        <button type="button" className="search-close-btn" aria-label="Close find" data-find-control="close" title="Close find (Esc)" onClick={close}>
-          <X {...ICON} />
-        </button>
-      </div>
+      </OverPage>
     </div>
   )
 }
