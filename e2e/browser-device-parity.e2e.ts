@@ -22,12 +22,55 @@ import {
   deviceState,
   expectDesktopReading,
   expectGoldenReading,
+  headersWithRunningBrands,
   readGolden,
+  runningChromeMajor,
   type DesktopIdentity,
-  type DevicePreset
+  type DevicePreset,
+  type GoldenDevice
 } from './pages/browser-device.page'
+import type { DeviceProbeReading } from './pages/browser-page.page'
 
 type Brand = DesktopIdentity['userAgentMetadata']['brands'][number]
+
+/**
+ * The first Chromium whose device emulation reaches a cross-site frame: CL 8459645 "Propagate emulated screen info
+ * to remote frames" (https://chromium-review.googlesource.com/c/chromium/src/+/8459645, Electron 46). Accepted as
+ * upstream behaviour (owner 2026-12-20); an engine patch is tracked in qodeca/erfana-engine#2.
+ */
+const REMOTE_FRAME_EMULATION_CHROME = 160
+
+/**
+ * What the cross-site frame must report at first script and after load. The golden was recorded on a 1× display
+ * before Chromium 160, where the frame keeps the host's screen and pixel ratio, so those come from this host's own
+ * Full width reading. From Chromium 160 the frame reports the emulated screen, pixel ratio and orientation (the
+ * golden page's), and its CSS size is the golden frame's divided by the emulated pixel ratio over the host's. Its
+ * content then overflows, so after load `clientWidth` loses the frame's own measured scrollbar width (15 px on Linux).
+ */
+function expectedFrame(golden: GoldenDevice, host: DeviceProbeReading, loadScrollbarWidth: number): GoldenDevice['frame'] {
+  const media = { ...golden.frame.first.media, orientation: host.media.orientation }
+  if (runningChromeMajor() < REMOTE_FRAME_EMULATION_CHROME) {
+    const hostScreen = { screenWidth: host.screenWidth, screenHeight: host.screenHeight, devicePixelRatio: host.devicePixelRatio, orientation: host.orientation }
+    return { first: { ...golden.frame.first, ...hostScreen, media }, load: { ...golden.frame.load, ...hostScreen, media } }
+  }
+  const emulated = golden.probe.first
+  const scale = host.devicePixelRatio / emulated.devicePixelRatio
+  const innerWidth = Math.round(golden.frame.first.innerWidth * scale)
+  const shrunk = {
+    screenWidth: emulated.screenWidth,
+    screenHeight: emulated.screenHeight,
+    devicePixelRatio: emulated.devicePixelRatio,
+    orientation: emulated.orientation,
+    orientationAngle: emulated.orientationAngle,
+    innerWidth,
+    innerHeight: Math.round(golden.frame.first.innerHeight * scale),
+    media
+  }
+  return {
+    first: { ...golden.frame.first, ...shrunk, clientWidth: innerWidth },
+    load: { ...golden.frame.load, ...shrunk, clientWidth: innerWidth - loadScrollbarWidth, scrollbarWidth: loadScrollbarWidth }
+  }
+}
 
 /** The request kinds Chromium sends client hints on in a secure page (the parity golden: subresources and `fetch`, not navigations, workers or WebSockets). */
 const HINTED_KINDS = ['script', 'stylesheet', 'image', 'fetch'] as const
@@ -101,21 +144,20 @@ test.describe('#499 device parity', () => {
       const probe: DeviceProbe = await page.readProbe()
       expectGoldenReading('page, first script', probe.first, golden.probe.first, host.platform)
       expectGoldenReading('page, after load', probe.load, golden.probe.load, host.platform)
-      // A cross-site frame reports the host's screen and pixel ratio under DevTools' device mode too (golden):
-      // the golden was recorded on a 1× display, so those three come from this host's own Full width reading.
+      // A cross-site frame under DevTools' device mode: the host's screen before Chromium 160, the emulated one after.
       const frame = probe.kinds!.frame!
-      const hostScreen = { screenWidth: host.screenWidth, screenHeight: host.screenHeight, devicePixelRatio: host.devicePixelRatio, orientation: host.orientation }
-      const hostMedia = { ...golden.frame.first.media, orientation: host.media.orientation }
-      expectGoldenReading('frame, first script', frame.first, { ...golden.frame.first, ...hostScreen, media: hostMedia }, host.platform)
-      expectGoldenReading('frame, after load', frame.load, { ...golden.frame.load, ...hostScreen, media: hostMedia }, host.platform)
+      expect(frame.load.scrollbarWidth, 'frame, after load: the scrollbar leaves some content width').toBeLessThan(frame.load.innerWidth)
+      const want = expectedFrame(golden, host, frame.load.scrollbarWidth)
+      expectGoldenReading('frame, first script', frame.first, want.first, host.platform)
+      expectGoldenReading('frame, after load', frame.load, want.load, host.platform)
       expect(probe.kinds!.worker, 'dedicated worker').toMatchObject(golden.worker)
 
-      // Every request kind of the reload carries exactly the golden's identity headers.
+      // Every request kind of the reload carries exactly the golden's identity headers, client-hint brands the running Chromium's.
       const requests = requestsSince(browserServers.requests, since)
       for (const [kind, matches] of Object.entries(DEVICE_PROBE_REQUEST_KINDS)) {
         const request = requests.find((r) => matches(r.path))
         expect(request, `a ${kind} request after the preset`).toBeTruthy()
-        expect(request!.headers, `${kind} headers`).toEqual(golden.headers[kind])
+        expect(request!.headers, `${kind} headers`).toEqual(headersWithRunningBrands(`${kind} headers`, golden.headers[kind]))
       }
     })
   }

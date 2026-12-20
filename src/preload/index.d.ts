@@ -91,6 +91,8 @@ declare global {
        * release re-arms the autosave delay. Returns whether it is held now
        */
       autosaveHold: (panelId: string, on: boolean) => boolean
+      /** Drive the editor area's dockview (engine plan A3 e2e): see `src/renderer/src/testHooks/dockTestHook.ts` */
+      dock: (op: import('../renderer/src/testHooks/dockTestHook').DockTestOp) => string | number | boolean | null
     }
   }
 }

@@ -143,7 +143,7 @@
       "quote": "left sidebar 170–600px, center editor 400px minimum",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:105",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:106",
       "match": "maximumSize: 600"
     },
     {
@@ -153,7 +153,7 @@
       "quote": "terminal 170–`TERMINAL_MAX` (1200px)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:50",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:51",
       "match": "const TERMINAL_MAX = 1200"
     },
     {
@@ -163,7 +163,7 @@
       "quote": "`TERMINAL_EXPANDED_MAX` (`Number.MAX_SAFE_INTEGER`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:51",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:52",
       "match": "TERMINAL_EXPANDED_MAX = Number.MAX_SAFE_INTEGER"
     },
     {
@@ -3806,7 +3806,7 @@
       "quote": "**Left**: Project icon (Cmd/Ctrl+B) toggles project tree",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b'"
     },
     {
@@ -3816,7 +3816,7 @@
       "quote": "**Right**: Terminal icon (Cmd/Ctrl+J) toggles terminal panel",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (modKey && e.key === 'j'"
     },
     {
@@ -4307,7 +4307,7 @@
       "quote": "| `Cmd/Ctrl+Shift+M` | Maximize terminal over the editor |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M') && !e.altKey) {"
     },
     {
@@ -4317,7 +4317,7 @@
       "quote": "**Implementation**: `AppDockLayout.tsx` bubble-phase `window` keydown listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:377",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:379",
       "match": "window.addEventListener('keydown', handleKeyDown)"
     },
     {
@@ -4337,7 +4337,7 @@
       "quote": "- Right: `TerminalPanel` (added only when a project is open)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:208",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:210",
       "match": "// Add terminal panel if project is loaded and panel doesn't exist"
     },
     {
@@ -4347,7 +4347,7 @@
       "quote": "**Min**: 170px sidebars, 400px center",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:45",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:46",
       "match": "centerEditor: 400"
     },
     {
@@ -4357,7 +4357,7 @@
       "quote": "**Max**: 600px left sidebar, 1200px terminal (`TERMINAL_MAX`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:50",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:51",
       "match": "const TERMINAL_MAX = 1200"
     },
     {
@@ -4367,7 +4367,7 @@
       "quote": "relaxed to `Number.MAX_SAFE_INTEGER` while the terminal is maximized",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:51",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:52",
       "match": "const TERMINAL_EXPANDED_MAX = Number.MAX_SAFE_INTEGER"
     },
     {
@@ -4387,7 +4387,7 @@
       "quote": "splitviewApiRef.current.getPanel('left-sidebar').api.setVisible(false)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:102",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:103",
       "match": "id: 'left-sidebar',"
     },
     {
@@ -5021,7 +5021,7 @@
       "quote": "2. Map the component in the `splitviewComponents` registry in `AppDockLayout.tsx`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:382",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:384",
       "match": "const splitviewComponents = {",
       "note": "Said \"Map ID\"; the mapping is the splitviewComponents registry."
     },
@@ -6165,7 +6165,7 @@
       "quote": "(Cmd/Ctrl+Shift+M or header button",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -11116,7 +11116,7 @@
       "quote": "**Symptom:** Cmd/Ctrl+B doesn't toggle sidebar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -13092,7 +13092,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:717",
+      "source": "eslint.config.mjs:722",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -13192,7 +13192,7 @@
       "quote": "2. Register in `splitviewComponents` in `AppDockLayout.tsx`:",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:382",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:384",
       "match": "const splitviewComponents = {"
     },
     {
@@ -13362,7 +13362,7 @@
       "quote": "it calls `panel.api.setVisible(...)` on the `left-sidebar` / `terminal-panel` splitview panels",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:173",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:175",
       "match": "splitviewApiRef.current.getPanel('left-sidebar')"
     },
     {
@@ -15208,7 +15208,7 @@
       "quote": "- **Keyboard**: `Cmd/Ctrl+J` - Toggle terminal panel",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "e.key === 'j'"
     },
     {
@@ -15218,7 +15218,7 @@
       "quote": "- Trigger with `Cmd/Ctrl+Shift+M` or the maximize/restore button in the panel header",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "(e.key === 'm' || e.key === 'M')"
     },
     {
@@ -15228,7 +15228,7 @@
       "quote": "hide the project panel with `Cmd/Ctrl+B` for a full-screen terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "e.key === 'b'"
     },
     {
@@ -16720,7 +16720,7 @@
       "quote": "Cmd/Ctrl+B: toggle the Project panel (`AppDockLayout.tsx`, a `window` keydown listener)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:353",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:355",
       "match": "// Cmd/Ctrl + B - Toggle Project",
       "note": "Claimed Monaco's bold binding always loses; the code does not establish that, so the doc now states both bindings."
     },
@@ -25203,7 +25203,7 @@
       "quote": "Toggle sidebar (`AppDockLayout.tsx`, bubble-phase `window` keydown listener)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29779,7 +29779,7 @@
       "quote": "| KEY-01 | <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | Show or hide the Project sidebar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29789,7 +29789,7 @@
       "quote": "| KEY-02 | <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> | Show or hide the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29799,7 +29799,7 @@
       "quote": "| KEY-03 | <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> | Maximize the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M') && !e.altKey) {",
       "test": "e2e/terminal-expand.e2e.ts"
     },
@@ -30707,7 +30707,7 @@
       "quote": "(<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey) {",
       "note": "Added the Terminal toggle shortcut; modKey is metaKey on macOS and ctrlKey elsewhere (AppDockLayout.tsx:355). Checker repointed source from the activity-bar metadata to the actual key handler."
     },
@@ -30870,7 +30870,7 @@
       "quote": "Open a project, open **Terminal**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
       "match": "if (!projectPath) return // Terminal requires a project",
       "note": "Added by checker: the terminal needs an open project first."
     },
@@ -36640,7 +36640,7 @@
       "quote": "| Show or hide Project sidebar | <kbd>⌘B</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -36650,7 +36650,7 @@
       "quote": "| Show or hide terminal | <kbd>⌘J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -36660,7 +36660,7 @@
       "quote": "| Maximize terminal | <kbd>⇧⌘M</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -36670,7 +36670,7 @@
       "quote": "The terminal shortcuts do nothing until a project is open.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
       "match": "if (!projectPath) return // Terminal requires a project",
       "note": "Added: Cmd/Ctrl+J and Cmd/Ctrl+Shift+M return early without an open project; the page did not say so."
     },
@@ -40278,7 +40278,7 @@
       "quote": "<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "modKey && e.key === 'j' && !e.shiftKey && !e.altKey"
     },
     {
@@ -40348,7 +40348,7 @@
       "quote": "<kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> maximizes it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:370",
       "match": "modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -40744,7 +40744,7 @@
       "quote": "maximizes it, opening the terminal if closed",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:371",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:373",
       "match": "useActivityBarStore.getState().toggleTerminalExpanded()",
       "test": "e2e/terminal-expand.e2e.ts",
       "note": "The shortcut toggles: pressing it again restores the layout."
@@ -41298,7 +41298,7 @@
       "quote": "Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "modKey && e.key === 'j'"
     },
     {
@@ -41723,7 +41723,7 @@
       "quote": "Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:363",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:365",
       "match": "handleActivityBarClick('terminal', 'right')"
     },
     {
@@ -41854,7 +41854,7 @@
       "quote": "<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "modKey && e.key === 'j'"
     },
     {
@@ -41864,7 +41864,7 @@
       "quote": "On Windows, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:351",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:353",
       "match": "const modKey = isMac ? e.metaKey : e.ctrlKey"
     },
     {
@@ -42232,7 +42232,7 @@
       "quote": "Outside the editor, `Cmd/Ctrl+B` toggles the sidebar.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:356",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -42242,7 +42242,7 @@
       "quote": "so the key never bubbles up to the `window` listener",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:377",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:379",
       "match": "window.addEventListener('keydown', handleKeyDown)",
       "note": "The sidebar toggle is a bubble-phase window listener; Monaco stops propagation of matched keybindings on the editor node (monaco-editor standaloneServices.js:262-266), so the event never reaches it."
     },
@@ -42312,7 +42312,7 @@
       "quote": "A terminal opens when the project loads.",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:73",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:74",
       "match": "useAutoOpenTerminal()",
       "test": "e2e/guide-tasks/run-an-agent.guide.ts",
       "note": "Added: the step omitted that the terminal auto-opens on project load, which is why selecting Terminal first closed it."
@@ -46687,7 +46687,7 @@
       "quote": "`app_launch` → `wait_for_selector(.app-dock-layout)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:389",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:391",
       "match": "<div className=\"app-dock-layout\">"
     },
     {
@@ -51020,7 +51020,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:652",
+      "source": "eslint.config.mjs:657",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51030,7 +51030,7 @@
       "quote": "(type-only imports are exempt, being erased by the compiler)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:707",
+      "source": "eslint.config.mjs:712",
       "match": "allowTypeImports: true,"
     },
     {
@@ -51355,7 +51355,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:743",
+      "source": "eslint.config.mjs:748",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -52066,7 +52066,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:980",
+      "source": "eslint.config.mjs:985",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -52848,7 +52848,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:599",
+      "source": "eslint.config.mjs:604",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
@@ -52881,7 +52881,7 @@
       "quote": "which already carries the `ipcMain` rule and the layer patterns",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:750",
+      "source": "eslint.config.mjs:755",
       "match": "patterns: MAIN_LAYER_PATTERNS",
       "note": "Said adding the block meant restructuring the config; the src/main block already holds the ipcMain rule and layer patterns, so the pattern can be added there"
     },
