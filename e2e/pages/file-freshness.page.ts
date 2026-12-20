@@ -63,7 +63,6 @@ const NOTICE_IDS = {
   deleted: 'freshness-notice-deleted',
   unavailable: 'freshness-notice-unavailable',
   queued: 'freshness-notice-queued',
-  status: 'freshness-status-region',
   restore: 'freshness-notice-btn-restore',
   close: 'freshness-notice-btn-close'
 } as const
@@ -133,11 +132,6 @@ export class FileFreshnessPage {
   /** The notice of a tab that cannot show its file now (too large, binary, encoding, unreadable – C1, L2). */
   unavailableNotice(): Locator {
     return byTestId(this.page, NOTICE_IDS.unavailable)
-  }
-
-  /** Every panel's always-mounted `role="status"` region (one per editor or image panel – F13). */
-  statusRegions(): Locator {
-    return byTestId(this.page, NOTICE_IDS.status)
   }
 
   /** The deleted notice's Restore file button (F14). */

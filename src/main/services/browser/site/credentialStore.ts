@@ -27,6 +27,7 @@ import type { PurposeSigner } from '../browserProfileMarker'
 import { profileGenerations } from '../profileGenerations'
 import { profileErfanaSegments, readSignedList, SerialWriter, writeSignedList, type SignedListFile } from './signedProfileFile'
 import { logger } from '../../LoggingService'
+import { decryptStringCompat } from '../../../utils/legacySafeStorage'
 
 export const CREDENTIALS_FILE_NAME = 'credentials.json'
 export const CREDENTIALS_PURPOSE = 'browser-saved-credentials'
@@ -48,11 +49,17 @@ export interface Credentials {
   readonly password: string
 }
 
-/** `safeStorage`, as far as the store needs it. */
+/**
+ * `safeStorage`'s async methods, as far as the store needs them. The sync ones
+ * are gone in Electron 46; the async decrypt also reads entries an older build
+ * wrote with the sync `encryptString`. Where `safeStorage` still has the sync
+ * decrypt (Electron 44, 45), an entry the async one rejects is tried with it
+ * before it is dropped.
+ */
 export interface CredentialCrypto {
-  isEncryptionAvailable(): boolean
-  encryptString(text: string): Buffer
-  decryptString(encrypted: Buffer): string
+  isAsyncEncryptionAvailable(): Promise<boolean>
+  encryptStringAsync(text: string): Promise<Buffer>
+  decryptStringAsync(encrypted: Buffer): Promise<{ result: string }>
 }
 
 const EntrySchema = z
@@ -61,7 +68,7 @@ const EntrySchema = z
     host: z.string().min(1).max(255),
     port: z.number().int().min(0).max(65_535),
     realm: z.string().max(1024),
-    /** Base64 of `safeStorage.encryptString(JSON.stringify({ username, password }))`. */
+    /** Base64 of `safeStorage.encryptStringAsync(JSON.stringify({ username, password }))`. */
     secret: z.string().min(1).max(16 * 1024).regex(/^[A-Za-z0-9+/=]+$/)
   })
   .strict()
@@ -87,6 +94,14 @@ export class BrowserCredentialStore {
   private readonly saved = new Map<string, Entry>()
   private readonly memory = new Map<string, Credentials>()
   private readonly writer = new SerialWriter()
+  /**
+   * Saves are encrypted and recorded one after another, so the last `set` for
+   * a key wins although encryption is async, and a `get` sees every `set`
+   * made before it.
+   */
+  private saves: Promise<void> = Promise.resolve()
+  /** Bumped by `clear`, so a save still encrypting when the user cleared is dropped. */
+  private generation = 0
 
   private constructor(
     private readonly file: SignedListFile<Entry>,
@@ -110,27 +125,34 @@ export class BrowserCredentialStore {
       // A revoked entry must not come back through a lost write.
       removalsMustStick: true
     }
-    const store = new BrowserCredentialStore(file, options.crypto, persistenceOf(options))
+    const store = new BrowserCredentialStore(file, options.crypto, await persistenceOf(options))
     if (store.persistence === 'saved') {
       for (const entry of await readSignedList(file)) store.saved.set(keyText(entry), entry)
     }
     return store
   }
 
-  /** The sign-in saved for `key`, or `undefined`. */
-  get(key: CredentialKey): Credentials | undefined {
+  /** The sign-in saved for `key`, or `undefined`. Never rejects. */
+  async get(key: CredentialKey): Promise<Credentials | undefined> {
     const text = keyText(key)
     if (this.persistence === 'session') return this.memory.get(text)
+    await this.saves
     const entry = this.saved.get(text)
     if (entry === undefined) return undefined
+    const generation = this.generation
+    // Cleared, or replaced, while it was decrypted: what was read is no longer the saved sign-in
+    const stillSaved = (): boolean => generation === this.generation && this.saved.get(text) === entry
+    let plain: Credentials
     try {
-      return PlainSchema.parse(JSON.parse(this.crypto.decryptString(Buffer.from(entry.secret, 'base64'))))
+      plain = PlainSchema.parse(JSON.parse(await decryptStringCompat(this.crypto, Buffer.from(entry.secret, 'base64'))))
     } catch {
+      if (!stillSaved()) return undefined
       logger.warn('Browser saved sign-ins: an entry no longer decrypts, dropped')
       this.saved.delete(text)
       void this.persist(true)
       return undefined
     }
+    return stillSaved() ? plain : undefined
   }
 
   /** Save `credentials` for `key`, replacing any. Resolves when written; never rejects. */
@@ -144,21 +166,30 @@ export class BrowserCredentialStore {
       this.trim(this.memory)
       return Promise.resolve()
     }
-    let secret: string
-    try {
-      secret = this.crypto.encryptString(JSON.stringify(plain.data)).toString('base64')
-    } catch (error) {
-      logger.warn('Browser saved sign-ins: encryption failed, not saved', { error: String(error) })
-      return Promise.resolve()
-    }
-    const replaced = this.saved.delete(text)
-    this.saved.set(text, { scheme: key.scheme, host: key.host.toLowerCase(), port: key.port, realm: key.realm, secret })
-    const dropped = this.trim(this.saved)
-    return this.persist(replaced || dropped)
+    const generation = this.generation
+    // Encrypt and record in call order; the write to disk follows outside the queue
+    const recorded = this.saves.then(async (): Promise<boolean | null> => {
+      let secret: string
+      try {
+        secret = (await this.crypto.encryptStringAsync(JSON.stringify(plain.data))).toString('base64')
+      } catch (error) {
+        logger.warn('Browser saved sign-ins: encryption failed, not saved', { error: String(error) })
+        return null
+      }
+      if (generation !== this.generation) return null
+      const replaced = this.saved.delete(text)
+      this.saved.set(text, { scheme: key.scheme, host: key.host.toLowerCase(), port: key.port, realm: key.realm, secret })
+      const dropped = this.trim(this.saved)
+      return replaced || dropped
+    })
+    // `recorded` never rejects (a failed encryption is caught above), so the queue never stalls
+    this.saves = recorded.then(() => undefined)
+    return recorded.then((removes) => (removes === null ? undefined : this.persist(removes)))
   }
 
   /** Forget every saved sign-in (Clear browsing data, 025-FR-023). Never rejects. */
   clear(): Promise<void> {
+    this.generation += 1
     this.saved.clear()
     this.memory.clear()
     return this.persist(true)
@@ -185,10 +216,10 @@ export class BrowserCredentialStore {
   }
 }
 
-function persistenceOf(options: CredentialStoreOptions): 'saved' | 'session' {
+async function persistenceOf(options: CredentialStoreOptions): Promise<'saved' | 'session'> {
   if (options.backend === 'basic_text' || !options.signer.hasKey()) return 'session'
   try {
-    return options.crypto.isEncryptionAvailable() ? 'saved' : 'session'
+    return (await options.crypto.isAsyncEncryptionAvailable()) ? 'saved' : 'session'
   } catch {
     return 'session'
   }

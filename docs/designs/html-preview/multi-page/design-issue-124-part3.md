@@ -5,6 +5,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Design – issue #124, part 3: links can open in the same tab
 
+> **Screen-reader support removed (2026-12-20, owner decision).** This is a dated record. Its live regions, announcements and spoken text (§3.8 announcements, `usePreviewMoveAnnouncer`, the `preview-move-announcement` region) and Back's `aria-keyshortcuts` were removed from Erfana; read every such passage below as history, not as current behaviour. Roles, names, state attributes, keyboard and focus still hold.
+
 Parent: [design-issue-124.md](design-issue-124.md). Covers P3-AC1 to P3-AC5, user answer 2 and UX spec §1–§3, §5–§7. Work items WI-7, WI-17a, WI-17b, WI-18 to WI-20 and WI-25. Supersedes sd-074b decision D4 ("every link opens a new tab").
 
 ## 3.1 Who decides what

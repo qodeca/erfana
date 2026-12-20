@@ -7,7 +7,7 @@
  * same bubble, drawn once in `#portal-root` at fixed coordinates instead of
  * inside a clipping row.
  *
- * A control opts in with `tooltipProps(text)` / `tooltipOnly(text)`
+ * A control opts in with `tooltipProps(text)`
  * (`./tooltipProps.ts`): `data-tip` carries the text. Triggers are found by
  * delegation inside `scope`, so a row's buttons need no per-button wiring.
  *

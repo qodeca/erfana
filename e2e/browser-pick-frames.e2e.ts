@@ -118,7 +118,8 @@ test.describe('025-AC-029 picks inside frames', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     const page = browserServers.sites.static.url('/frames.html')
     await flow.load(page)
     const top = new URL(page).origin
@@ -163,8 +164,7 @@ test.describe('025-AC-029 picks inside frames', () => {
       await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
       const before = await contextFiles(testProject.path)
       await flow.chooseAction('Explain')
-      await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: WAIT_MS })
-      const capture = await newCapture(testProject.path, before)
+      const capture = await agent.waitForSend(testProject.path, before)
       expect(section(capture.text, 'Frame chain'), `${kind.id} frame chain`).toEqual(kind.origins)
       await expect(flow.actions).toHaveCount(0)
       await flow.waitForActive(true)

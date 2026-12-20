@@ -20,9 +20,6 @@ import {
   EXPORT_TOAST_ERROR_MS,
   EXPORT_TOAST_SUCCESS_MS,
   formatExportToast,
-  formatSettledAnnouncement,
-  politeAnnouncement,
-  SILENT_ANNOUNCEMENT,
   TOAST_FILENAME_MAX_LENGTH,
   truncateMiddle
 } from './imageExportToast.logic'
@@ -224,59 +221,6 @@ describe('formatExportToast', () => {
       // Unreachable through the schema, which requires `filePath` on a
       // non-clipboard success - but a half-sentence would be worse than silence.
       expect(formatExportToast(saved({ filePath: undefined }), { target: 'png' })).toBeNull()
-    })
-  })
-})
-
-describe('formatSettledAnnouncement', () => {
-  const toast = {
-    title: 'PNG exported',
-    message: 'Saved as diagram.png',
-    type: 'success'
-  } as const
-
-  const failure = {
-    title: 'Export failed',
-    message: 'Could not write to that folder',
-    type: 'error'
-  } as const
-
-  it('clears the regions while the panel is the top surface', () => {
-    // The toast region is reachable there, so letting it speak avoids saying
-    // the same sentence twice.
-    expect(formatSettledAnnouncement(toast, { isFullScreen: false })).toEqual(SILENT_ANNOUNCEMENT)
-  })
-
-  it('keeps the sentence while full screen, politely for a success', () => {
-    // The overlay is aria-modal and the toast lives outside it, so this region
-    // is the only channel a screen-reader user has.
-    expect(formatSettledAnnouncement(toast, { isFullScreen: true })).toEqual({
-      text: 'PNG exported: Saved as diagram.png',
-      region: 'polite'
-    })
-  })
-
-  it('routes a FAILURE to the assertive region', () => {
-    // A politely announced failure can be queued behind whatever the reader is
-    // already saying, or dropped - and the user is then left believing the file
-    // was written.
-    expect(formatSettledAnnouncement(failure, { isFullScreen: true })).toEqual({
-      text: 'Export failed: Could not write to that folder',
-      region: 'alert'
-    })
-  })
-
-  it('announces nothing when there was no toast', () => {
-    expect(formatSettledAnnouncement(null, { isFullScreen: true })).toEqual(SILENT_ANNOUNCEMENT)
-    expect(formatSettledAnnouncement(null, { isFullScreen: false })).toEqual(SILENT_ANNOUNCEMENT)
-  })
-})
-
-describe('politeAnnouncement', () => {
-  it('wraps a sentence for the polite region', () => {
-    expect(politeAnnouncement('Exporting as PNG…')).toEqual({
-      text: 'Exporting as PNG…',
-      region: 'polite'
     })
   })
 })

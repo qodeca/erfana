@@ -10,7 +10,7 @@
  * - **Comment on specific words** is a disclosure, folded by default (R-05). Open, it
  *   is a read-only field holding the target's text; selecting in it with
  *   Shift+arrow (by character) or Ctrl+Shift+arrow / Option+Shift+arrow (by
- *   word) chooses the words – the guaranteed keyboard route (C-07). A polite
+ *   word) chooses the words – the guaranteed keyboard route (C-07). A
  *   line says what the comment will be on, with a Whole {kind} button.
  * - **Notices**: the selection ran past the target and was cut to it; the
  *   words appear twice with the same context (a tie – Save waits, and the
@@ -156,7 +156,7 @@ export function CommentWordsPicker(props: CommentWordsPickerProps): React.JSX.El
               }}
               data-testid={TEST_IDS.COMMENT_NARROW_FIELD}
             />
-            <p className="erf-comment-narrow__result" aria-live="polite" data-testid={TEST_IDS.COMMENT_NARROW_RESULT}>
+            <p className="erf-comment-narrow__result" data-testid={TEST_IDS.COMMENT_NARROW_RESULT}>
               {exact !== null && (
                 <>
                   <span>

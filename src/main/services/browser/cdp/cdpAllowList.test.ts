@@ -82,10 +82,29 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
       'Runtime.discardConsoleEntries',
       'Runtime.enable',
       'Runtime.evaluate',
+      'Runtime.getProperties',
       'Runtime.releaseObjectGroup',
       'Runtime.runIfWaitingForDebugger',
       'Target.setAutoAttach'
     ])
+  })
+
+  it('46-10: Runtime.getProperties only lists own properties, without previews or accessor-only listing, and not on a popup', () => {
+    const ok = { objectId: 'o1', ownProperties: true, accessorPropertiesOnly: false, generatePreview: false, nonIndexedPropertiesOnly: true }
+    expect(() => checkCdpCommand('tab', 'Runtime.getProperties', ok)).not.toThrow()
+    expect(() => checkCdpCommand('tab', 'Runtime.getProperties', { objectId: 'o1', ownProperties: true })).not.toThrow()
+    for (const bad of [
+      { objectId: 'o1' },
+      { objectId: '', ownProperties: true },
+      { objectId: 'o1', ownProperties: false },
+      { objectId: 'o1', ownProperties: true, generatePreview: true },
+      { objectId: 'o1', ownProperties: true, accessorPropertiesOnly: true },
+      { objectId: 'o1', ownProperties: true, nonIndexedPropertiesOnly: false },
+      { objectId: 'o1', ownProperties: true, extra: 1 }
+    ]) {
+      expect(() => checkCdpCommand('tab', 'Runtime.getProperties', bad), JSON.stringify(bad)).toThrow(CdpRefusedError)
+    }
+    expect(refusal(() => checkCdpCommand('popup', 'Runtime.getProperties', ok)).rule).toBe('not allowed for the popup kind')
   })
 
   it('pins the popup-kind list exactly: no pick, overlay, freeze or page function', () => {

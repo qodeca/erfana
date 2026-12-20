@@ -48,6 +48,7 @@ function fakeSigner(keyed: boolean, secret = 'k'): PurposeSigner {
   const digest = (purpose: string, body: string): string =>
     createHmac('sha256', `${secret}:${purpose}`).update(body).digest('hex')
   return {
+    ready: async () => undefined,
     hasKey: () => keyed,
     sign: (purpose, body) => (keyed ? digest(purpose, body) : undefined),
     verify: (purpose, body, value) => {

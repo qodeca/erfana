@@ -80,8 +80,8 @@ so a script that slipped past the guard still cannot run in a browser.
 Interaction is drawn with CSS – `:hover`, `:focus-visible`, `:checked` with a `<label>`, `<details>`,
 `:target`, `popover`/`popovertarget`, a `.ds-resize` frame the reader drags instead of a range slider – or
 as **separate static frames, one per state**, with a key → result → focus table beside them. A frame is a
-picture: it carries `inert` or `aria-hidden="true"` and no interactive roles, so a screen reader is not
-handed a dozen fake menus.
+picture: it carries `inert` or `aria-hidden="true"` and no interactive roles, so the keyboard never lands
+on a dozen fake menus.
 
 ## Bake targets: how a card states a number without typing it
 
@@ -325,7 +325,7 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 | [#92](https://github.com/qodeca/erfana/issues/92) | The app's root document has no `lang`. Closed as not planned, **still shipping** | – |
 | [#93](https://github.com/qodeca/erfana/issues/93) | Places with `outline: none` and no visible focus replacement. Closed as not planned, **still shipping** | [Focus and keyboard](system/foundations/focus.html) |
 | [#94](https://github.com/qodeca/erfana/issues/94) | Unnamed fields; no error linked to its field | [Form controls](system/components/form/index.html) |
-| [#95](https://github.com/qodeca/erfana/issues/95) | Folder git state is colour-alone; status changes unannounced | [Rows and lists](system/components/row/index.html) |
+| [#95](https://github.com/qodeca/erfana/issues/95) | Folder git state is colour-alone | [Rows and lists](system/components/row/index.html) |
 | [#96](https://github.com/qodeca/erfana/issues/96) | Reduced motion and 24 × 24 targets – still open on GitHub | [Motion](system/foundations/motion.html), [Surfaces and elevation](system/foundations/surfaces.html) |
 | `ResizableDivider` | The editor/preview divider has no role, no keyboard operation and no value (`Editor/ResizableDivider.tsx`) | [Focus and keyboard](system/foundations/focus.html) |
 | `AppDockLayout.css` | `:is([textContent="Project"], …)` selectors never match – `textContent` is not an attribute (`AppDockLayout.css:164`) | – |
@@ -348,13 +348,13 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 | Tab close button | Hidden with `opacity: 0` and shown only on hover or when dirty (`Tabs/EditorTab.css:112`, `:118`, `:123`) – never for keyboard focus and never on the selected tab | [Tabs](system/components/tabs/index.html) |
 | Toolbar keyboard | `role="toolbar"` with no roving `tabindex` and no arrow keys (`ToolbarOverflow/ToolbarOverflow.tsx:278`, shared by the Markdown and Mermaid toolbars, and `ImageViewerToolbar.tsx:173`) | [Toolbar](system/components/toolbar/index.html) |
 | Toolbar literals | `MarkdownToolbar.css` types its separator width as a pixel literal, off the border token | [Toolbar](system/components/toolbar/index.html) |
-| Dialog backdrop not inert | The page behind a modal is not `inert`; only Tab is trapped, so a pointer or a screen reader's virtual cursor still reaches it (`Dialog/BaseDialog.tsx:677` sets `aria-modal` only) | [Dialog](system/patterns/dialog/index.html) |
+| Dialog backdrop not inert | The page behind a modal is not `inert`; only Tab is trapped, so a pointer still reaches it (`Dialog/BaseDialog.tsx:677` sets `aria-modal` only) | [Dialog](system/patterns/dialog/index.html) |
 | Dialog scrolls as a whole | `.dialog-container` caps its height in `vh` and scrolls itself (`Dialog/Dialog.css:60`–`61`), so a long body scrolls the title and the buttons away | [Dialog](system/patterns/dialog/index.html) |
 | Dialog name untested | `BaseDialog` does not require `aria-labelledby`, and no shared test fails if a dialog ships without a name; only some dialogs' own tests check it (`CameraDialog.test.tsx:823`) | [Dialog](system/patterns/dialog/index.html) |
 | Tooltip not hoverable | `pointer-events: none` on the shipping tooltips (`Dialog/Dialog.css:411`, `DiagramViewer/ChatBubble.css:349`) – the pointer cannot move onto them, which fails SC 1.4.13 | [Tooltip](system/components/tooltip/index.html) |
 | `title` as the only name | Icon buttons named only by `title=`, for example the Mermaid error's bug-report button (`Editor/MermaidDiagram.tsx:302`) – no name on keyboard focus or touch | [Tooltip](system/components/tooltip/index.html) |
-| No selection colour | No app-wide `::selection` rule. The renderer has two scoped ones: xterm's, which hides text selected in its screen-reader tree, and the Markdown preview's (`CommentOverlayLayer.css`). Other selected text takes the OS accent and the terminal its own colour | [Theme](system/foundations/theme.html) |
-| Selection-policy count | The `utilities.css:26` comment names two CSS-module surfaces that set `user-select: text`; `ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:518`) | [Theme](system/foundations/theme.html) |
+| No selection colour | No app-wide `::selection` rule. The renderer has two scoped ones: xterm's and the Markdown preview's (`CommentOverlayLayer.css`). Other selected text takes the OS accent and the terminal its own colour | [Theme](system/foundations/theme.html) |
+| Selection-policy count | The `utilities.css:26` comment names two CSS-module surfaces that set `user-select: text`; `ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:499`) | [Theme](system/foundations/theme.html) |
 | Two terminal themes | `TERMINAL_THEME` (`terminalPanel.logic.ts:56`) and `XTERM_OPTIONS.theme` (`useXtermSession.ts:64`) carry the same palette twice; only the second ships, and the first carries scrollbar colours that are never applied | [Terminal and code colours](system/foundations/terminal.html) |
 | Terminal palette literals | The background, the selection, `theme.cursor` and `cursorAccent` (overridden by `--color-cursor` in CSS), the default text and the 16 ANSI colours are hex (`useXtermSession.ts:65`–`85`), so no token change reaches them. On the black background red, blue and bright black fall below 4.5:1 | [Terminal and code colours](system/foundations/terminal.html) |
 | Terminal header border | The header's bottom border is a literal translucent white, not `--color-border-default` (`TerminalPanel.css:26`) | [Terminal and code colours](system/foundations/terminal.html) |

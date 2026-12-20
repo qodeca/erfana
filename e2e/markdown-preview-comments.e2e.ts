@@ -146,10 +146,9 @@ test.describe('Markdown Preview comments', () => {
 
     await page.getByTestId('comment-resolve').click()
     await expect(win.getByTestId('comment-resolved-thread')).toHaveCount(1, { timeout: MD_COMMENT_BUDGET_MS })
-    await expect(md.announce()).toHaveText('Comment resolved.', { timeout: MD_COMMENT_BUDGET_MS })
-    expect(await fsp.readFile(file, 'utf-8')).toContain(`status: resolved by ${NAME}`)
+    await expect.poll(async () => fsp.readFile(file, 'utf-8'), { timeout: MD_COMMENT_BUDGET_MS }).toContain(`status: resolved by ${NAME}`)
     await page.getByTestId('comment-reopen').click()
-    await expect(md.announce()).toHaveText('Comment reopened.', { timeout: MD_COMMENT_BUDGET_MS })
+    await expect(win.getByTestId('comment-resolved-thread')).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
 
     // Deleting the first message deletes the thread; the bytes come back.
     await md.messageAction(0, 'Delete')
@@ -208,10 +207,6 @@ test.describe('Markdown Preview comments', () => {
     await page.keyboard.press('Tab')
     await expect(md.target('p', 3)).toBeFocused()
     await md.waitForSelected(md.target('p', 3))
-    // C-10: the step names the kind, line and opening words (was "Showing paragraph, line 3.").
-    await expect(md.announce()).toHaveText(
-      'Paragraph, line 3: “First paragraph of the review.”. Enter or Shift+F10 for actions.'
-    )
     await page.keyboard.press('Tab')
     await expect(md.target('ul', 5)).toBeFocused()
     await md.waitForSelected(md.target('ul', 5))
@@ -279,18 +274,17 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.target('li', 5)).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(md.target('li', 6)).toBeFocused()
+    // Tab at the last item of a level stays on it.
     await page.keyboard.press('Tab')
     await expect(md.target('li', 6)).toBeFocused()
-    await expect(md.announce()).toHaveText('Last list item at this level – Up for the parent.')
   })
 
-  test('I-25, K-26 Alt+F9 from the toolbar: with no comment it says so, in the panel, with no mouse', async ({ windowWithTestProject }) => {
+  test('I-25, K-26 Alt+F9 from the toolbar: with no comment it opens nothing and keeps focus, with no mouse', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     await md.modeButton().focus()
     await page.keyboard.press('Alt+F9')
-    // The tab's one polite region says it (#530 – one announcement region per tab).
-    await expect(md.announce()).toHaveText('No comments to go to.')
+    await expect(md.window()).toHaveCount(0)
     await expect(md.modeButton()).toBeFocused()
   })
 
@@ -737,14 +731,12 @@ test.describe('Markdown Preview comments', () => {
     await expect(stepper).toContainText('1 of 2')
     await page.keyboard.press('Alt+F9')
     await expect(stepper).toContainText('2 of 2')
-    await expect(win.getByTestId(TEST_IDS.COMMENT_WINDOW_POLITE)).toHaveText(/Comment 2 of 2, on paragraph, line \d+\./)
     await expect(win.getByTestId(TEST_IDS.COMMENT_WINDOW_TITLE)).toBeFocused()
     await page.keyboard.press('Alt+Shift+F9')
     await expect(stepper).toContainText('1 of 2')
 
     // Resolve and next: one write, then the other comment – the last open one, so no stepper.
     await win.getByTestId(TEST_IDS.COMMENT_RESOLVE_NEXT).click()
-    await expect(md.announce()).toHaveText('Comment resolved.', { timeout: MD_COMMENT_BUDGET_MS })
     await expect(stepper).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
     await win.getByTestId(TEST_IDS.COMMENT_RESOLVE).click()
     // #530 T6: a toast says so; Cancel takes focus.

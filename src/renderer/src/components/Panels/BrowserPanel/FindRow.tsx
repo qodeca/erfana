@@ -6,7 +6,7 @@
  *
  * - Typing starts a new search (`findNext: true`); Enter and Next move
  *   forward, Shift+Enter and Previous back. The count is main's
- *   `findResult`: "N of M", "0 of 0" with a hidden "No matches".
+ *   `findResult`: "N of M", or "No results" when nothing matches.
  * - Previous and Next are `aria-disabled` with "Type to find" while empty.
  * - Esc or Close ends the search, clears the highlights and returns focus to
  *   the page.
@@ -155,9 +155,6 @@ export function FindRow({ tabId, result, onClose, pageLive = true, onScreen = tr
         />
         <span className="search-match-count" aria-hidden="true">
           {shownCount}
-        </span>
-        <span className="erf-brw-hidden" aria-live="polite">
-          {empty || result === undefined ? '' : noMatch ? 'No matches.' : `${count}.`}
         </span>
         <div className="search-navigation">
           <button

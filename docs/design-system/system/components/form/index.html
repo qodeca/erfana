@@ -1,4 +1,4 @@
-<!-- @card group="Components" name="Form controls" subtitle="One input, one multi-line field, one select, one checkbox – and an error that a screen reader can find" status="decided" reviewed="2026-10-28" answers="Add a text field or select; Add a multi-line field with a character limit; Show a field error; Make a field read-only; Describe a checkbox" -->
+<!-- @card group="Components" name="Form controls" subtitle="One input, one multi-line field, one select, one checkbox – and an error tied to its field" status="decided" reviewed="2026-10-28" answers="Add a text field or select; Add a multi-line field with a character limit; Show a field error; Make a field read-only; Describe a checkbox" -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 <!DOCTYPE html>
@@ -30,7 +30,7 @@
 <nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../../index.html#components">Components</a> <span aria-hidden="true">/</span> <span aria-current="page">Form controls</span></nav>
 <main>
 <h1>Form controls</h1>
-<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28</p>
+<p class="ds-meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28 · 2026-12-20: “Messages that are not about one field” (live regions) and the save button’s <code>aria-keyshortcuts</code> removed – screen-reader support removed, owner decision</p>
 <p class="ds-lede" id="decision">
   One text field, one multi-line field, one select and one checkbox, all drawn by
   <a href="form.css"><code>form.css</code></a>. The boundary is <code>--color-border-input</code>, hover brightens
@@ -223,25 +223,14 @@ count as you type. Its warning and error states are drawn below.</p>
 <table>
   <thead><tr><th>Rule</th><th>Why</th></tr></thead>
   <tbody>
-    <tr><td>The field carries <code>aria-invalid="true"</code></td><td>It is how a screen reader knows this field is the problem.</td></tr>
-    <tr><td>The field points at the message with <code>aria-describedby</code></td><td>Otherwise the message is read out of order, or not at all. A hint and an error both go in the list: <code>aria-describedby="name-err name-hint"</code>, error first.</td></tr>
+    <tr><td>The field carries <code>aria-invalid="true"</code></td><td>It marks this field as the problem, for styling and for tests.</td></tr>
+    <tr><td>The field points at the message with <code>aria-describedby</code></td><td>It ties the message to its field. A hint and an error both go in the list: <code>aria-describedby="name-err name-hint"</code>, error first.</td></tr>
     <tr><td>The border changes, and there is an icon</td><td>Colour alone is invisible to some readers. Two signals, always.</td></tr>
     <tr><td>The message says what to do</td><td>“Invalid name” is a verdict. “Cannot contain a space – try <code>my-notes</code>” is help.</td></tr>
     <tr><td>The message sits directly under the field</td><td>Not at the top of the form. Not in a toast.</td></tr>
-    <tr><td>Validate on submit and on blur – never on every keystroke</td><td>An error that appears while the first character is typed is noise, and it re-announces on every key.</td></tr>
-    <tr><td><strong>On submit, focus moves to the first invalid field</strong></td><td>The reader lands on the problem, and the field's <code>aria-describedby</code> reads the message out. No separate announcement is needed for one field.</td></tr>
+    <tr><td>Validate on submit and on blur – never on every keystroke</td><td>An error that appears while the first character is typed is noise.</td></tr>
+    <tr><td><strong>On submit, focus moves to the first invalid field</strong></td><td>The reader lands on the problem, with its message directly under it.</td></tr>
     <tr><td>The submit button stays enabled</td><td>A disabled submit gives no reason. Let it be pressed, then move focus to what failed.</td></tr>
-  </tbody>
-</table>
-
-<h3 id="live-regions">Messages that are not about one field</h3>
-<table>
-  <thead><tr><th>Message</th><th>Where it is announced</th></tr></thead>
-  <tbody>
-    <tr><td>A field error, on submit</td><td>Nowhere extra – focus moves to the field and its description is read. The message is <strong>not</strong> a live region, or it is read twice.</td></tr>
-    <tr><td>A field error, on blur</td><td>Nowhere extra – the field is already named; the reader hears it on returning. Do not steal focus on blur.</td></tr>
-    <tr><td>Several fields fail at once</td><td>Focus still goes to the first. A count above the form (“2 fields need attention”) is optional and, if drawn, sits in a <code>role="status"</code> region.</td></tr>
-    <tr><td>Saved, or could not save</td><td>One polite <code>role="status"</code> region per surface, present in the DOM <em>before</em> the text is put in – a region inserted together with its text is not announced. A failure that blocks work uses <code>role="alert"</code> (see Feedback).</td></tr>
   </tbody>
 </table>
 
@@ -250,8 +239,8 @@ count as you type. Its warning and error states are drawn below.</p>
 <div class="ds-note">
   <strong>Every control has exactly one name, from exactly one source.</strong> Either a visible
   <code>&lt;label for&gt;</code> tied to the control's <code>id</code>, or an <code>aria-label</code> when
-  there is genuinely no visible text. <strong>Never both</strong> – they compete, and the reader hears the
-  wrong one. A <code>title</code> is never the name (see <a href="../tooltip/index.html">Tooltip</a>).
+  there is genuinely no visible text. <strong>Never both</strong> – they compete, and the wrong one
+  wins. A <code>title</code> is never the name (see <a href="../tooltip/index.html">Tooltip</a>).
   <br><br>
   The name is short. A sentence that explains the control is a <strong>description</strong>: its own
   element, linked with <code>aria-describedby</code> – never inside the <code>&lt;label&gt;</code>, where it
@@ -272,14 +261,13 @@ error contract unchanged and adds four things. The shipping copy is <code>Commen
     <tr><td>Four lines to start: <code>rows="4"</code> and the matching <code>min-block-size</code></td><td>Enough to show a paragraph is welcome; one line says “keep it short”.</td></tr>
     <tr><td>It grows by dragging, vertically only: <code>resize: vertical</code></td><td>A sideways drag breaks the panel's layout; a taller field breaks nothing.</td></tr>
     <tr><td>The reply variant, <code>.erf-textarea--reply</code>, starts at two lines</td><td>It sits inside a thread, under messages that matter more than the empty box.</td></tr>
-    <tr><td>A counter beside the hint, always shown: “count / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span>”</td><td>The limit is visible before it is reached, not announced after.</td></tr>
+    <tr><td>A counter beside the hint, always shown: “count / <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span>”</td><td>The limit is visible before it is reached.</td></tr>
     <tr><td>From <span data-claim="comment-warn-chars" title="TEXT_INPUT_LIMITS.WARNING_THRESHOLD in shared/constants.ts – where the character counter starts warning">3600</span> characters the counter takes a warning glyph and <code>--color-warning</code></td><td>Warns while there is still room to cut. The field is not invalid and can be saved.</td></tr>
     <tr><td>Past <span data-claim="comment-max-chars" title="TEXT_INPUT_LIMITS.MAX_LENGTH in shared/constants.ts – characters one prompt, comment or reply may hold">4000</span> the counter takes an error glyph and <code>--color-error</code>, and the field takes <code>aria-invalid</code>, a red edge and a message that names the limit and the count</td><td>Over the limit is an error like any other, so it gets the whole error contract above.</td></tr>
     <tr><td><strong>Never colour alone</strong>: each counter state changes the glyph as well as the colour</td><td>SC 1.4.1. A reader who cannot tell amber from grey still sees the triangle.</td></tr>
-    <tr><td>The counter is in the field's <code>aria-describedby</code>, after the error and the hint – and is not a live region</td><td>It is read when the field is focused; announcing every keystroke's count would drown the typing.</td></tr>
+    <tr><td>The counter is in the field's <code>aria-describedby</code>, after the error and the hint</td><td>It belongs to the field, like the hint.</td></tr>
     <tr><td><kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd> saves the focused field; a plain <kbd>Enter</kbd> is a new line</td><td>Enter belongs to the text in a multi-line field. Either modifier works on every platform; the label names the platform's own, written as the <a href="../../foundations/writing.html#shortcuts">Writing card</a> says.</td></tr>
     <tr><td>One press is one save: a held key's auto-repeat, or <kbd>Enter</kbd> that confirms an IME composition, does not save again</td><td>A double save writes the comment twice.</td></tr>
-    <tr><td>The save button carries <code>aria-keyshortcuts</code> (<code>Meta+Enter</code> / <code>Control+Enter</code>)</td><td>The shortcut is discoverable from the button, not only from a tooltip.</td></tr>
   </tbody>
 </table>
 
@@ -290,7 +278,7 @@ not disabled: a disabled field leaves the Tab order and dims, and its text can n
 <table>
   <thead><tr><th>Rule</th><th>Why</th></tr></thead>
   <tbody>
-    <tr><td>The native <code>readonly</code> attribute, not <code>disabled</code> and not <code>aria-readonly</code> beside it</td><td>The attribute is what a screen reader announces as “read only”; a second ARIA copy adds nothing and can disagree.</td></tr>
+    <tr><td>The native <code>readonly</code> attribute, not <code>disabled</code> and not <code>aria-readonly</code> beside it</td><td>The native attribute already says it; a second ARIA copy adds nothing and can disagree.</td></tr>
     <tr><td>Keeps the <code>--color-border-input</code> edge and the resting text colour; no opacity</td><td>Its text is content to read, not a control that is off.</td></tr>
     <tr><td>Text stays selectable (<code>user-select: text</code>) with a text cursor</td><td>Copying out of a field that cannot be edited is the reason it is read-only and not disabled.</td></tr>
     <tr><td>Takes focus, with no ring, like every field</td><td>A keyboard reader has to reach the text to select it.</td></tr>

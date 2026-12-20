@@ -121,8 +121,6 @@ describe('SelectLabelRow', () => {
       const frozen = { ...HELD, frozen: true }
       view.rerender(<SelectLabelRow tabId={TAB} pick={frozen} place="page" />)
       expect(label()).toHaveTextContent('Select mode · page paused · Esc to leave')
-      // Display only: no second announcement (the tab's announcer says it once).
-      expect(label()?.closest('[aria-live]')).toBeNull()
       act(() => vi.advanceTimersByTime(3999))
       expect(label()).toHaveTextContent('page paused')
       act(() => vi.advanceTimersByTime(1))

@@ -7,7 +7,6 @@
  */
 import { pointerOnLines } from '../../../../../shared/comments/overlayCore/selectionRules'
 import { commentMarkAt } from './commentHighlights'
-import { spokenTarget } from './hostParts'
 import {
   useHostPointerKeys,
   type HostPointerKeys,
@@ -28,10 +27,7 @@ export interface HostPointerParts extends Pick<
   | 'onToggleMode'
   | 'onWindowEscape'
   | 'onMenu'
-  | 'onSay'
 > {
-  readonly placements: Parameters<typeof spokenTarget>[2]
-  readonly file: Parameters<typeof spokenTarget>[3]
   readonly markOwner: string
   readonly selection: Pick<SelectionComments, 'read' | 'readInView'>
   /** Select mode on or off. */
@@ -43,16 +39,14 @@ export interface HostPointerParts extends Pick<
 }
 
 export function hostPointerOptions(parts: HostPointerParts): HostPointerKeysOptions {
-  const { placements, file, markOwner, selection, setMode, modeButton, openThreads, ...passed } =
+  const { markOwner, selection, setMode, modeButton, openThreads, ...passed } =
     parts
   return {
     ...passed,
     onExit: () => {
       setMode(false)
-      parts.onSay(parts.adapter.words.modeOff)
       modeButton()?.focus()
     },
-    speak: target => spokenTarget(target, parts.adapter, placements, file),
     markAt: (x, y) => commentMarkAt(markOwner, x, y),
     onOpenMark: (threadKey, at) => openThreads([threadKey], at),
     selectionRect: () => selection.read()?.rect ?? null,

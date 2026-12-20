@@ -818,20 +818,17 @@ describe('CommentWindow – threads', () => {
       })
     ])
 
-    it('H1 speaks a refused write from the window\'s own assertive region', async () => {
+    it('H1 shows a refused write inside the window', async () => {
       const user = userEvent.setup()
       setup({
         onSave: vi.fn(async () => ({ ok: false as const, code: ErrorCode.COMMENT_FILE_READ_ONLY }))
       })
-      const region = screen.getByTestId('comment-window-alert')
-      // Mounted before there is anything to say, inside the modal subtree.
-      expect(region).toHaveAttribute('aria-live', 'assertive')
-      expect(region).toBeEmptyDOMElement()
-      expect(screen.getByRole('dialog')).toContainElement(region)
       await titleFocused()
       await user.type(screen.getByTestId('comment-reply-field'), 'Hmm')
       await user.click(screen.getByTestId('comment-reply'))
-      await waitFor(() => expect(region).toHaveTextContent("Couldn't save because index.html can't be changed"))
+      const banner = await screen.findByTestId('comment-save-error')
+      expect(screen.getByRole('dialog')).toContainElement(banner)
+      await waitFor(() => expect(banner).toHaveTextContent("Couldn't save because index.html can't be changed"))
     })
 
     it('M4 an edit takes focus in its field; Esc backs out to the … button, keeping the text', async () => {
@@ -942,10 +939,6 @@ describe('CommentWindow – threads', () => {
       const field = screen.getByTestId('comment-reply-field')
       expect(field).toHaveFocus()
       expect(field).toHaveAccessibleDescription(expect.stringContaining(COPY.emptyError))
-      expect(screen.getByTestId('comment-reply')).toHaveAttribute(
-        'aria-keyshortcuts',
-        'Control+Enter'
-      )
     })
 
     it('M5 Esc backs out of Delete block… first, focus back on it', async () => {

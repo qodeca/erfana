@@ -260,7 +260,7 @@ describe('MarkdownToolbar overflow (#461)', () => {
     resizeTo(1)
     const menu = openMenu()
     const bold = within(menu).getByTestId(`${TEST_IDS.TOOLBAR_BTN_BOLD}-overflow-item`)
-    expect(bold).toHaveAttribute('aria-keyshortcuts')
+    expect(bold.querySelector('.context-menu-shortcut')).not.toBeNull()
     fireEvent.click(bold)
     expect(ref.current?.formatBold).toHaveBeenCalledTimes(1)
   })

@@ -95,19 +95,13 @@ export function drawnText(el: Element | null | undefined): string | undefined {
 }
 
 /**
- * The keyboard picker's last `step` pick, as `"showing tag#id"` (plus
- * `" added"` for a script-built element below its token), `"top"` or
- * `"no-child"`. The step carries only a token (S-L-A); the test reads it back
- * through the controller's own registry to name the element it reached.
+ * Where the keyboard picker last moved the selection, as `"tag#id"`: every
+ * move scrolls its element into view, so the last scroll names it.
+ * `undefined` before any move.
  */
-export function lastStep(h: Pick<Harness, 'sent' | 'controller'>, channel: string): string | undefined {
-  const steps = (h.sent(channel) as Array<{ kind: string; say?: string; token?: string; added?: true }>).filter(p => p.kind === 'step')
-  const step = steps.at(-1)
-  if (step === undefined) return undefined
-  if (step.say !== 'showing') return step.say
-  const element = step.token === undefined ? undefined : h.controller.tokens.elementOf(step.token)
-  if (element === undefined) return `showing unknown token ${step.token}`
-  return `showing ${element.localName}${element.id ? `#${element.id}` : ''}${step.added ? ' added' : ''}`
+export function lastMoved(h: Pick<Harness, 'doubles'>): string | undefined {
+  const element = h.doubles.scrolledIntoView.at(-1)?.element
+  return element === undefined ? undefined : `${element.localName}${element.id ? `#${element.id}` : ''}`
 }
 
 /** Let queued microtasks (MutationObserver deliveries) run. */

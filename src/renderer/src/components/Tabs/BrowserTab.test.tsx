@@ -73,11 +73,10 @@ describe('BrowserTab', () => {
     expect(screen.getByRole('button', { name: 'Close Docs' })).toHaveAttribute('title', 'Close (⌘W)')
   })
 
-  it('shows the host while loading with no title, and says it is loading', () => {
+  it('shows the host while loading with no title', () => {
     renderTab()
     host({ title: '', loading: true })
     expect(screen.getByText('www.example.test')).toBeInTheDocument()
-    expect(screen.getByText(', loading')).toBeInTheDocument()
   })
 
   it('closes on the close button and on a middle click, and opens the tab menu on right click', () => {

@@ -30,7 +30,7 @@ A toggle maximizes the terminal to cover the editor/tabs area, leaving only the 
 - Trigger with `Cmd/Ctrl+Shift+M` or the maximize/restore button in the panel header
 - From a closed terminal, the shortcut opens it and maximizes in one action
 - Opening any file (project tree, terminal file links, dialogs, markdown links) auto-restores the editor
-- Maximizing moves focus to the terminal and announces the change to screen readers; restoring returns focus to the editor
+- Maximizing moves focus to the terminal; restoring returns focus to the editor
 - Independent of the project panel — both your scenarios (project + terminal, terminal-only) fall out of `Cmd/Ctrl+B`
 - Not persisted: every launch and project switch starts collapsed
 

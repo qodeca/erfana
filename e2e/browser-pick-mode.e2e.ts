@@ -177,7 +177,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
-  test('on an empty tab, the certificate page and the load-error page Pick element is disabled, its tooltip says to load a page and a press says it; while a page loads it is not', async ({
+  test('on an empty tab, the certificate page and the load-error page Pick element is disabled, its tooltip says to load a page and a press turns nothing on; while a page loads it is not', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -191,13 +191,12 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
       // Ctrl/Cmd+E on Erfana's window (the tab's own surface holds focus) and the button.
       await testHook(appWithTestProject, 'browserInput', 'windowKey', tabId, 'e', [MOD])
       expect((await flow.state()).active, where).toBe(false)
-      // aria-disabled, not disabled: the press still lands and explains itself – said in the tab's polite region.
+      // aria-disabled, not disabled: the press still lands, and turns nothing on.
       // `force` (Playwright reads aria-disabled as disabled) also skips its wait for a settled box: a strip row (the
       // Linux "No keyring" row) re-lays the panel out and its overlay sits below the window for a frame – seen at
       // y 945 of a 900 px window, "Element is outside of the viewport". Wait for it in view first.
       await expect(flow.pickButton, where).toBeInViewport()
       await flow.pickButton.click({ force: true })
-      await expect(flow.announcer, where).toHaveText(`${STATUS_NOTES.loadAPage.text}.`, { timeout: WAIT_MS })
       await expect(flow.label, where).toHaveCount(0)
       await expect(flow.pickButton, where).toHaveAttribute('aria-pressed', 'false')
       expect((await flow.state()).active, where).toBe(false)
@@ -638,9 +637,8 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     await flow.pickByShortcut('#save-label', 'span#save-label ')
     await flow.waitForFrozen(true)
     await flow.expectLabel(shown('menu'))
-    // Nothing on screen says it; only the hidden polite region speaks "Page paused", once per session (#530 "Announcements").
-    await expect(flow.announcer).toHaveText(/Page paused/)
-    await expect(flow.panel.root.getByText('Page paused')).toHaveCount(1)
+    // Nothing on screen says it (#530).
+    await expect(flow.panel.root.getByText('Page paused')).toHaveCount(0)
     await expect(flow.label).not.toContainText('Page paused')
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })

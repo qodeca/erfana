@@ -495,7 +495,7 @@ describe('TranscriptionDialog', () => {
       expect(bodyElement).toHaveTextContent('audio.mp3')
     })
 
-    it('error state has role="alert" with aria-live', () => {
+    it('error state has role="alert"', () => {
       useTranscriptionStore.setState({
         isDialogOpen: true,
         filePath: '/path/to/audio.mp3',
@@ -507,10 +507,9 @@ describe('TranscriptionDialog', () => {
       render(<TranscriptionDialog />)
       const errorEl = screen.getByTestId(TEST_IDS.TRANSCRIPTION_ERROR)
       expect(errorEl).toHaveAttribute('role', 'alert')
-      expect(errorEl).toHaveAttribute('aria-live', 'assertive')
     })
 
-    it('success state has role="status" with aria-live', () => {
+    it('success state has role="status"', () => {
       useTranscriptionStore.setState({
         isDialogOpen: true,
         filePath: '/path/to/audio.mp3',
@@ -522,21 +521,7 @@ describe('TranscriptionDialog', () => {
 
       render(<TranscriptionDialog />)
       const successEl = screen.getByText('Transcription complete').closest('[role="status"]')
-      expect(successEl).toHaveAttribute('aria-live', 'polite')
-    })
-
-    it('phase text has aria-live for screen reader announcements', () => {
-      useTranscriptionStore.setState({
-        isDialogOpen: true,
-        filePath: '/path/to/audio.mp3',
-        fileName: 'audio.mp3',
-        isTranscribing: true,
-        progress: { percent: 50, phase: 'Processing' }
-      })
-
-      render(<TranscriptionDialog />)
-      const phaseText = screen.getByTestId(TEST_IDS.TRANSCRIPTION_PHASE_TEXT)
-      expect(phaseText).toHaveAttribute('aria-live', 'polite')
+      expect(successEl).not.toBeNull()
     })
 
     it('uses h3 for title (consistent with other dialogs)', () => {

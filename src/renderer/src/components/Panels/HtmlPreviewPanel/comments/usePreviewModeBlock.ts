@@ -34,15 +34,13 @@ export interface PreviewModeBlockOptions {
   readonly mode: boolean
   /** Turn comment mode off. */
   readonly turnOff: () => void
-  /** Say a sentence in the polite live region. */
-  readonly announce: (text: string) => void
 }
 
 /** What the panel does with the block. */
 export interface PreviewModeBlock {
   /** The toggle's "Select mode is unavailable: {reason}." while blocked, else `null`. */
   readonly text: string | null
-  /** `true` (and the sentence said) when the mode may not turn on now. */
+  /** `true` when the mode may not turn on now. */
   readonly refuse: () => boolean
 }
 
@@ -71,7 +69,7 @@ export function usePreviewModeBlock(options: PreviewModeBlockOptions): PreviewMo
   const reason = pageBlockReason(files)
   const text = reason === null ? null : HTML_WORDS.modeUnavailable(reason)
   const textRef = useLatestRef(text)
-  const actions = useLatestRef({ turnOff: options.turnOff, announce: options.announce })
+  const actions = useLatestRef({ turnOff: options.turnOff })
 
   useEffect(() => {
     if (live) void readList()
@@ -80,14 +78,9 @@ export function usePreviewModeBlock(options: PreviewModeBlockOptions): PreviewMo
   useEffect(() => {
     if (!mode || text === null) return
     actions.current.turnOff()
-    actions.current.announce(text)
   }, [mode, text, actions])
 
-  const refuse = useCallback((): boolean => {
-    if (textRef.current === null) return false
-    actions.current.announce(textRef.current)
-    return true
-  }, [textRef, actions])
+  const refuse = useCallback((): boolean => textRef.current !== null, [textRef])
 
   return { text, refuse }
 }

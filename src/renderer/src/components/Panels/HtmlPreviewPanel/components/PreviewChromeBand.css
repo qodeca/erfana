@@ -457,20 +457,6 @@
   color: var(--color-text-primary);
 }
 
-/* ---------- the live region ---------- */
-
-/* Present for the panel's whole life and empty until it has something to say.
-   A live region created at the same moment as its content is not announced. */
-.erf-band__announce {
-  position: absolute;
-  width: 1px; height: 1px;
-  margin: -1px; padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* The whole refusal reason, for a screen reader only. The row draws a short form
    that fits its fixed middle column; this carries the sentence that explains it.
    Co-located rather than shared with `.erf-host__announced` — same idiom, but a

@@ -47,7 +47,6 @@ import {
   AuthorNameSchema
 } from '../../Comments/commentSchemas'
 import { CommentBanner, CommentInput } from '../../Comments/CommentParts'
-import { useLiveText } from '../../Comments/commentLive'
 import '../../Comments/CommentWindow.css'
 import './CommentsSection.css'
 import { TEST_IDS } from '../../../constants/testids'
@@ -80,7 +79,6 @@ export function CommentsSection(): React.JSX.Element {
   const [email, setEmail] = useState(identity?.authorEmail ?? '')
   const [nameError, setNameError] = useState<string | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
-  const [alertText, alert] = useLiveText()
 
   // Follow a change made elsewhere (the comment window's identity step),
   // adjusted while rendering rather than in an effect.
@@ -97,9 +95,7 @@ export function CommentsSection(): React.JSX.Element {
   ): void => {
     if (!identity) return
     void updateCommentIdentity({ ...identity, ...next }).then(ok => {
-      if (ok) return
-      setError(SETTINGS_COPY.saveFailed)
-      alert(SETTINGS_COPY.saveFailed)
+      if (!ok) setError(SETTINGS_COPY.saveFailed)
     })
   }
 
@@ -115,7 +111,6 @@ export function CommentsSection(): React.JSX.Element {
     const error = issueOf(AuthorNameSchema, trimmed)
     setNameError(error)
     if (error === null) save({ authorName: trimmed }, setNameError)
-    else alert(error)
   }
 
   const saveEmail = (): void => {
@@ -124,7 +119,6 @@ export function CommentsSection(): React.JSX.Element {
     const error = issueOf(AuthorEmailSchema, trimmed)
     setEmailError(error)
     if (error === null) save({ authorEmail: trimmed === '' ? undefined : trimmed }, setEmailError)
-    else alert(error)
   }
 
   return (
@@ -211,9 +205,6 @@ export function CommentsSection(): React.JSX.Element {
       <CommentBanner kind="info" after testId={TEST_IDS.COMMENT_SETTINGS_NOTICE}>
         {SETTINGS_COPY.notice}
       </CommentBanner>
-      <p className="erf-comment-sr" aria-live="assertive" data-testid={TEST_IDS.COMMENT_SETTINGS_ALERT}>
-        {alertText}
-      </p>
     </section>
   )
 }

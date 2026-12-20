@@ -32,7 +32,6 @@ import {
 } from 'react'
 import { Check } from 'lucide-react'
 import { TEST_IDS } from '../../constants/testids'
-import { toAriaKeyShortcuts } from './ariaKeyShortcuts'
 import { firstItem, lastItem, stepFrom } from './menuItemSteps'
 
 /** Typed characters within this many ms extend one typeahead search. */
@@ -249,9 +248,6 @@ export function MenuList({
             aria-disabled={item.disabled || undefined}
             aria-labelledby={item.reason ? `${idBase}-${index}-label` : undefined}
             aria-describedby={item.reason ? `${idBase}-${index}-reason` : undefined}
-            // The hint is hidden below, so the shortcut reaches assistive tech as a property of the item rather
-            // than as part of its name – in ARIA key names (`Meta+C`), not the display glyphs (`⌘C`).
-            aria-keyshortcuts={toAriaKeyShortcuts(item.shortcut)}
             onClick={() => activate(index)}
             // One active item whichever device is in use: the pointer moves the roving stop instead of painting a second highlight.
             onMouseMove={() => {

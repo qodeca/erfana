@@ -49,31 +49,6 @@ function formatModelSize(bytes: number): string {
   return `~${Math.round(bytes / 1_000_000)} MB`
 }
 
-// Download progress reaches the screen reader at most every 10 % or every 5 s,
-// so the status region does not flood it (WCAG 4.1.3 Status Messages).
-const ANNOUNCE_STEP_PERCENT = 10
-const ANNOUNCE_INTERVAL_MS = 5000
-
-/** The last progress the status region announced. */
-interface Announced {
-  percent: number
-  at: number
-}
-
-/**
- * Whether new download progress is worth announcing. A percent lower than the
- * last one means a new file started (the binary, then the model), so it counts
- * from zero again.
- */
-function shouldAnnounceProgress(last: Announced | null, percent: number, now: number): boolean {
-  if (!last || percent < last.percent) return true
-  if (percent === last.percent) return false
-  return (
-    Math.floor(percent / ANNOUNCE_STEP_PERCENT) > Math.floor(last.percent / ANNOUNCE_STEP_PERCENT) ||
-    now - last.at >= ANNOUNCE_INTERVAL_MS
-  )
-}
-
 // Whisper model options derived from shared constants
 const WHISPER_MODEL_OPTIONS: { value: WhisperModel; label: string }[] =
   LOCAL_WHISPER.SUPPORTED_MODELS.map((model) => ({
@@ -133,9 +108,6 @@ export function SettingsOverlay() {
   const [modelDownloading, setModelDownloading] = useState(false)
   const [downloadProgress, setDownloadProgress] = useState<{ percent: number; downloadedBytes: number; totalBytes: number } | null>(null)
   const [downloadError, setDownloadError] = useState<string | null>(null)
-  // Text of the always-mounted status region: throttled progress, then the outcome
-  const [downloadAnnouncement, setDownloadAnnouncement] = useState('')
-  const lastAnnounced = useRef<Announced | null>(null)
   // Set by Cancel; also stops a model download the binary step had not started yet
   const cancelRequested = useRef(false)
   // Cancel was pressed and the download has not settled yet ("Cancelling…")
@@ -195,12 +167,6 @@ export function SettingsOverlay() {
     if (!isOpen) return undefined
     const cleanup = whisperGateway.onDownloadProgress((progress) => {
       setDownloadProgress(progress)
-      const percent = Math.round(progress.percent)
-      const now = Date.now()
-      if (shouldAnnounceProgress(lastAnnounced.current, percent, now)) {
-        lastAnnounced.current = { percent, at: now }
-        setDownloadAnnouncement(`Downloading, ${percent}%`)
-      }
     })
     return cleanup
   }, [isOpen])
@@ -243,8 +209,6 @@ export function SettingsOverlay() {
     setDownloadError(null)
     cancelRequested.current = false
     setCancelPending(false)
-    lastAnnounced.current = null
-    setDownloadAnnouncement('Download started')
     let outcome: 'ready' | 'cancelled' | 'failed' = 'failed'
     try {
       // Ensure binary is available before downloading the model
@@ -276,10 +240,6 @@ export function SettingsOverlay() {
       setDownloadError(errorMsg)
       logger.error('Failed to download whisper model', error instanceof Error ? error : undefined)
     } finally {
-      // An error is announced by its own alert; the status region says the rest
-      if (outcome === 'ready') setDownloadAnnouncement('Model ready')
-      else if (outcome === 'cancelled') setDownloadAnnouncement('Download cancelled')
-      else setDownloadAnnouncement('')
       if (downloadControlsRef.current?.contains(document.activeElement)) {
         focusAfterDownload.current = outcome === 'ready' ? 'model' : 'download'
       }
@@ -689,23 +649,6 @@ export function SettingsOverlay() {
                         </>
                       )}
                     </div>
-                  </div>
-                  {/* Mounted before any download starts, so a screen reader hears
-                      their updates (docs/design-system/system/components/feedback, decision three):
-                      progress and outcome as a status, a failure as an alert */}
-                  <div
-                    role="status"
-                    className="settings-sr-only"
-                    data-testid={TEST_IDS.SETTINGS_WHISPER_DOWNLOAD_LIVE}
-                  >
-                    {downloadAnnouncement}
-                  </div>
-                  <div
-                    role="alert"
-                    className="settings-sr-only"
-                    data-testid={TEST_IDS.SETTINGS_WHISPER_DOWNLOAD_ALERT}
-                  >
-                    {downloadError ?? ''}
                   </div>
                   {downloadError && (
                     <div className="settings-row">

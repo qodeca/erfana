@@ -123,10 +123,7 @@ export function PreviewBandRow({
 
   return (
     <div className="erf-band__row">
-      <HostName
-        host={row.host}
-        labelPrefix={row.state === 'allowed' ? 'Allowed host' : 'Blocked host'}
-      />
+      <HostName host={row.host} />
       {middle}
       {right}
     </div>

@@ -8,7 +8,7 @@
  *
  * Each tab keeps its own POM for the details (`PickFlow`,
  * `MarkdownCommentsPage`, `CommentChrome`); this module only names the parts
- * the three share – the toggle, the Select menu, the polite region – plus the
+ * the three share – the toggle and the Select menu – plus the
  * banned-wording scan of #507 "Renaming" and the HTML Preview's outline
  * reader (its outline is drawn in a closed shadow root, so pixels are the only
  * outside view of it).
@@ -60,8 +60,6 @@ export interface SelectModeTab {
   menu(): Locator
   /** Choose the open Select menu's item `name`, as a user clicks it – in the menu layer past its pointer guard (#530 D14). */
   choose(name: string): Promise<void>
-  /** The tab's polite region (what Select mode says). */
-  announcer(): Locator
   /** Turn Select mode on with the toggle and wait until the tab agrees. */
   on(): Promise<void>
 }
@@ -73,7 +71,6 @@ function browserTab(flow: PickFlow): SelectModeTab {
     toggle: () => flow.pickButton,
     menu: () => flow.actions,
     choose: (name) => flow.ui.chooseAction(name),
-    announcer: () => flow.announcer,
     async on() {
       if ((await flow.pickButton.getAttribute('aria-pressed')) !== 'true') await flow.pickButton.click()
       await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true', { timeout: PICK_WAIT_MS })
@@ -89,7 +86,6 @@ function markdownTab(md: MarkdownCommentsPage): SelectModeTab {
     toggle: () => md.modeButton(),
     menu: () => md.selectMenu(),
     choose: (name) => md.selectMenu().getByRole('menuitem', { name, exact: true }).click(),
-    announcer: () => md.announce(),
     async on() {
       await md.modeOn()
       await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: MD_COMMENT_BUDGET_MS })
@@ -104,7 +100,6 @@ function htmlTab(chrome: CommentChrome, app: ElectronApplication, panelId: strin
     toggle: () => chrome.modeButton(),
     menu: () => chrome.menu(),
     choose: (name) => chrome.chooseMenuItem(chrome.menu().getByRole('menuitem', { name, exact: true })),
-    announcer: () => chrome.announce(),
     async on() {
       await chrome.modeOn(app, panelId, target)
       await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: PREVIEW_BUDGET_MS })

@@ -11,18 +11,16 @@
  *   helper line ("Saves into README.md.") and the counter ("41 / 4,000").
  * - The counter is always shown. From the warning line (3,600) it takes the
  *   warning glyph and colour; at the limit (4,000), where typing stops
- *   (`maxLength`), the error glyph and colour. A screen reader hears it once
- *   as it reaches 3,600 and once at the limit, in a polite region that stays
- *   mounted.
+ *   (`maxLength`), the error glyph and colour.
  * - A send error (`errorAlert`) is read out as an alert; a field error (a
  *   blank send) is not – focus moves to the field and its description is read.
  *
  * Controlled only: it knows nothing about drafts or sending.
  */
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react'
 import { renderIcon } from '../../utils/iconRegistry'
 import { TEXT_INPUT_LIMITS } from '../../../../shared/constants'
-import { charactersLeft, counterText, limitReached } from './dialogWords'
+import { counterText } from './dialogWords'
 import '../../styles/form.css'
 import './DialogField.css'
 
@@ -40,23 +38,6 @@ export function counterLevel(count: number, max: number, warnAt: number): Counte
   if (count >= max) return 'limit'
   if (count >= warnAt) return 'near'
   return 'ok'
-}
-
-const RANK: Readonly<Record<CounterLevel, number>> = { ok: 0, near: 1, limit: 2 }
-
-/**
- * What the polite region says: the words of the last level reached going up,
- * nothing after a step down. State from the previous render, no effect.
- */
-function useCounterSpoken(level: CounterLevel, count: number, max: number): string {
-  const [last, setLast] = useState<CounterLevel>(level)
-  const [said, setSaid] = useState('')
-  if (level !== last) {
-    setLast(level)
-    const up = RANK[level] > RANK[last]
-    setSaid(!up ? '' : level === 'limit' ? limitReached(max) : charactersLeft(max - count))
-  }
-  return said
 }
 
 /** Props for {@link DialogField}. */
@@ -124,7 +105,6 @@ export function DialogField({
 }: DialogFieldProps): JSX.Element {
   const count = value.length
   const level = counterLevel(count, maxLength, warnAt)
-  const spoken = useCounterSpoken(level, count, maxLength)
   const errorId = `${id}-error`
   const helperId = `${id}-helper`
   const counterId = `${id}-counter`
@@ -175,10 +155,6 @@ export function DialogField({
           {counterText(count, maxLength)}
         </span>
       </div>
-      {/* Always mounted, so each crossing is one change the screen reader hears. */}
-      <p className="erf-field__live" aria-live="polite">
-        {spoken}
-      </p>
       {children}
     </div>
   )

@@ -18,7 +18,6 @@
 import {
   CONTROL_PICKS_PER_SECOND,
   PICKS_PER_SECOND,
-  STEPS_PER_SECOND,
   PICK_BOX_MAX_PX,
   PICK_TAG_MAX_CHARS,
   PICK_TAG_PATTERN,
@@ -36,13 +35,10 @@ import type { PageSel, PageWords } from './words'
 
 /**
  * What a pick asks for. `parent` = Alt+↑ out of a frame's `<body>`; `exit` =
- * Esc; `step` = the keyboard picker moved, for the window's live region;
- * `context` = the reader's right-click, or Shift+F10 or Menu key, outside comment
- * mode that the page did not cancel (OD-01, K-1).
+ * Esc; `context` = the reader's right-click, or Shift+F10 or Menu key, outside
+ * comment mode that the page did not cancel (OD-01, K-1).
  */
-export type PickKind = 'menu' | 'open' | 'icon' | 'parent' | 'exit' | 'step' | 'context'
-/** What a `step` reached: an element (with its label), the top of the page, or no child. */
-export type StepSay = 'showing' | 'top' | 'no-child' | 'last' | 'first'
+export type PickKind = 'menu' | 'open' | 'icon' | 'parent' | 'exit' | 'context'
 /** How the user picked. */
 export type PickVia = 'pointer' | 'keyboard'
 
@@ -101,10 +97,6 @@ export interface PickPayload extends PickTarget {
   readonly screen?: Point
   /** A keyboard pick: the element's top-left + 4 px, frame CSS pixels. */
   readonly point?: Point
-  /** A `step`: what the picker reached; an element is named by `token` only (S-L-A). */
-  readonly say?: StepSay
-  /** A `showing` step: the element reached lies below the tokened one. */
-  readonly added?: true
   /** The selected words a menu, open or context pick is about (024-FR-004); main checks them against the file. */
   readonly sel?: PageSel
   /** The selection was longer than 200 code points. */
@@ -138,23 +130,6 @@ export function stackPart(members: readonly { readonly key: string }[] | undefin
   return { stack: members.slice(1, PIN_STACK_KEYS_MAX + 1).map(member => member.key) }
 }
 
-/** The element a `showing` step names: its own token, or its nearest tokened ancestor's and `added`. */
-export interface StepElement {
-  readonly token: string
-  readonly added?: true
-}
-
-/**
- * What a `showing` step sends about `element`: a token main looks up, never
- * text from the page – main says the tag and line it recorded for the token
- * (security review S-L-A). `undefined` when no ancestor carries a token.
- */
-export function stepElementOf(registry: TokenRegistry, element: Element): StepElement | undefined {
-  const tokened = registry.nearestTokened(element)
-  if (tokened === undefined) return undefined
-  return tokened.element === element ? { token: tokened.token } : { token: tokened.token, added: true }
-}
-
 /** At most {@link PICKS_PER_SECOND} picks in any one-second window. */
 export class PickLimiter {
   private readonly accepted: number[] = []
@@ -180,59 +155,6 @@ export class PickLimiter {
     }
     this.droppedCount += 1
     return false
-  }
-}
-
-/**
- * Keyboard-picker steps (§10.2, §10.8; test E-022). The page holds no
- * screen-reader text – Find in page would count it – so each step goes to
- * main, which has the comment window's live region say it. At most
- * {@link STEPS_PER_SECOND} leave a frame; the newest one held back is sent
- * once the window has room, so the place the picker stopped at is always said.
- */
-export class StepSender {
-  private readonly limiter: PickLimiter
-  private held: PickPayload | null = null
-  private timer: ReturnType<typeof setTimeout> | null = null
-
-  constructor(
-    now: () => number,
-    private readonly send: (payload: PickPayload) => void
-  ) {
-    this.limiter = new PickLimiter(now, STEPS_PER_SECOND)
-  }
-
-  /** Say that the picker reached `say` (for `showing`, the element `element` names), seen from `view`. */
-  say(say: StepSay, element: StepElement | undefined, view: PickView): void {
-    if (say !== 'showing') {
-      this.offer({ kind: 'step', via: 'keyboard', say, view })
-      return
-    }
-    // An element main cannot look up is not worth a message.
-    if (element === undefined) return
-    this.offer({ kind: 'step', via: 'keyboard', say, ...element, view })
-  }
-
-  /** Drop a held step (teardown). */
-  dispose(): void {
-    if (this.timer !== null) clearTimeout(this.timer)
-    this.timer = null
-    this.held = null
-  }
-
-  private offer(payload: PickPayload): void {
-    if (this.limiter.tryTake()) {
-      this.held = null
-      this.send(payload)
-      return
-    }
-    this.held = payload
-    this.timer ??= setTimeout(() => {
-      this.timer = null
-      const held = this.held
-      this.held = null
-      if (held !== null) this.offer(held)
-    }, 1_000 / STEPS_PER_SECOND)
   }
 }
 

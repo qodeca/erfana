@@ -55,7 +55,7 @@
 <p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
 <p class="ds-lede" id="decision">
   Every small label, one rule: <strong>the text is the information</strong> – a number, a letter, a word, a key
-  name – and colour only repeats it. Whatever a badge says on screen is also said in words to a screen reader,
+  name – and colour only repeats it. Whatever a badge says on screen is also said in words,
   in the name of the thing it is attached to. Nothing here is colour alone, and nothing here hides in a
   <code>title</code>.
 </p>
@@ -239,7 +239,7 @@ and its modifiers are read, wrapped and spaced as one thing. How a shortcut is w
     <div class="surface-primary" inert aria-hidden="true">
       <span class="tip"><span>Find</span><kbd class="erf-kbd">⌘F</kbd></span>
     </div>
-    <figcaption><strong>In a tooltip</strong> – the same key style, a line under the name. A tooltip that shows on hover <em>and</em> on keyboard focus is a visible caption; a <code>title</code> attribute is not, and the control also carries <code>aria-keyshortcuts</code>.</figcaption>
+    <figcaption><strong>In a tooltip</strong> – the same key style, a line under the name. A tooltip that shows on hover <em>and</em> on keyboard focus is a visible caption; a <code>title</code> attribute is not.</figcaption>
   </figure>
 </div>
 
@@ -288,19 +288,18 @@ and its modifiers are read, wrapped and spaced as one thing. How a shortcut is w
 adds nothing to focus. The Permission band's chip is held to this by <code>PreviewChromeBand.test.tsx</code>. No test
 covers the badge, git or key styles yet.</p>
 
-<h2 id="names">What a screen reader hears</h2>
+<h2 id="names">The names</h2>
 <table>
-  <thead><tr><th>Label</th><th>Visible</th><th>Heard</th><th>How</th></tr></thead>
+  <thead><tr><th>Label</th><th>Visible</th><th>Name</th><th>How</th></tr></thead>
   <tbody>
     <tr><td>Badge</td><td><code>99+</code></td><td>“Project, 128 changed files”</td><td>The count goes into the item's name; the badge is <code>aria-hidden</code>.</td></tr>
     <tr><td>Git, file</td><td><code>M</code></td><td>“plan.md, modified”</td><td>The word goes into the row's name or description; the tile is <code>aria-hidden</code>.</td></tr>
     <tr><td>Git, folder</td><td><code>M</code> outlined</td><td>“docs, contains modified files”</td><td>As for a file.</td></tr>
-    <tr><td>Git, a change</td><td>The letter swaps</td><td>“plan.md is now staged”, once</td><td>One polite status region for the tree, not one per row (#95).</td></tr>
     <tr><td>Counter</td><td><code>3</code></td><td>“Comments, 3”</td><td>Plain text beside its label, read as one name.</td></tr>
     <tr><td>Attention counter</td><td><code>▲ 2</code></td><td>“Blocked hosts, 2 failed”</td><td>The words go in the parent's name; the counter is <code>aria-hidden</code> and the triangle has empty alternative text.</td></tr>
     <tr><td>Dot, unseen</td><td>A square</td><td>“Comments, new since you last looked”</td><td>The item's name; the dot is <code>aria-hidden</code>.</td></tr>
-    <tr><td>Chip, outline or accent</td><td><code>Changed</code>, <code>New</code></td><td>“plan.md, changed”</td><td>The word is visible text; the tone adds nothing a listener needs.</td></tr>
-    <tr><td>Key</td><td><code>⌘F</code></td><td>“Command F” where the caption is read; the control says it via <code>aria-keyshortcuts="Meta+F"</code></td><td>Visible text and the attribute, never <code>title</code> alone.</td></tr>
+    <tr><td>Chip, outline or accent</td><td><code>Changed</code>, <code>New</code></td><td>“plan.md, changed”</td><td>The word is visible text; the tone only repeats it.</td></tr>
+    <tr><td>Key</td><td><code>⌘F</code></td><td>Visible caption</td><td>Visible text, never <code>title</code> alone.</td></tr>
   </tbody>
 </table>
 
@@ -311,8 +310,8 @@ covers the badge, git or key styles yet.</p>
 &lt;!-- Git, file row --&gt;
 &lt;div role="treeitem" aria-label="plan.md, modified"&gt;plan.md &lt;span class="erf-git" data-git="modified" aria-hidden="true"&gt;M&lt;/span&gt;&lt;/div&gt;
 
-&lt;!-- A shortcut shown, and declared: one box, the text formatShortcut('F', { mod: true }) returns --&gt;
-&lt;button aria-label="Find" aria-keyshortcuts="Meta+F"&gt;…&lt;/button&gt;
+&lt;!-- A shortcut shown: one box, the text formatShortcut('F', { mod: true }) returns --&gt;
+&lt;button aria-label="Find"&gt;…&lt;/button&gt;
 &lt;kbd class="erf-kbd"&gt;⌘F&lt;/kbd&gt;</pre>
 
 <h2 id="consolidation">The consolidation set</h2>

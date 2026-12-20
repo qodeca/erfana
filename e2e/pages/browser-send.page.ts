@@ -289,11 +289,6 @@ export class BrowserSendUi {
     return this.pick.dialog.getByRole('button', { name: 'Send', exact: true })
   }
 
-  /** The tab's hidden polite region: after a send it says "Sent {action} to {terminal}." and nothing visible shows (plan D24). */
-  get announcer(): Locator {
-    return this.pick.announcer
-  }
-
   /**
    * Record every toast that appears from now on (type and text), so a test can
    * count toasts that have already gone.

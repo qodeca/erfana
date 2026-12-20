@@ -884,7 +884,7 @@ describe('EditorContextMenu Component', () => {
       renderWithProvider(<EditorContextMenu {...defaultProps} />)
 
       for (const name of ['Cut', 'Copy', 'Paste', 'Delete']) {
-        expect(screen.getByRole('menuitem', { name })).toHaveAttribute('aria-keyshortcuts')
+        expect(screen.getByRole('menuitem', { name }).querySelector('.context-menu-shortcut')).not.toBeNull()
       }
     })
   })

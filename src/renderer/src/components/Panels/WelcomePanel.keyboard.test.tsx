@@ -282,21 +282,16 @@ describe('WelcomePanel recent projects – keyboard ([24])', () => {
       expect(screen.getAllByRole('listitem')).toHaveLength(PROJECTS.length)
     })
 
-    it('keeps the name stable while opening and announces it through a status region', async () => {
+    it('keeps the name stable while opening and draws the visible progress', async () => {
       mockHandleOpenProjectByPath.mockImplementation(() => new Promise(() => {}))
       const user = await renderLoaded()
-      const status = screen.getByRole('status')
-      expect(status).toHaveTextContent('')
       await tabIntoList(user)
 
       await user.keyboard('{Enter}')
 
-      await waitFor(() => expect(status).toHaveTextContent('Opening alpha…'))
-      // The focused button's name does not change under the screen reader.
+      await waitFor(() => expect(screen.getByText('Opening...')).toBeInTheDocument())
       expect(openButton('/path/alpha')).toHaveAccessibleName('alpha')
       expect(openButton('/path/alpha').closest('li')).toHaveAttribute('aria-busy', 'true')
-      // The visual "Opening..." is still drawn.
-      expect(screen.getByText('Opening...')).toBeInTheDocument()
     })
   })
 

@@ -49,8 +49,6 @@ export const WINDOW_COPY = {
   stepGroup: (at: number, of: number): string => `Comment ${at} of ${of}`,
   previous: 'Previous comment',
   next: 'Next comment',
-  stepAnnounce: (at: number, of: number, noun: string, line: number): string =>
-    `Comment ${at} of ${of}, on ${noun}, line ${line}.`,
   resolveAndNext: 'Resolve and next',
   /** #530: the thread dialog's comments – a named scroll region. */
   threadList: 'Comments',
@@ -61,7 +59,6 @@ export const WINDOW_COPY = {
   newSince: 'New since you opened',
   removed: (file: string): string => `Someone removed this comment from ${file}. Your reply is still here.`,
   copyText: 'Copy text',
-  textCopied: 'Text copied.',
   blockChangedReply: (_file: string): string =>
     'This conversation changed. You see the new version above. Your reply is still here, so send it again.',
   // ---- C-19 refusals ----
@@ -88,11 +85,6 @@ export const WINDOW_COPY = {
   // ---- 024-FR-015 unsaved edits main knows of and this window does not ----
   unsavedElsewhere: (file: string): string => `${file} has unsaved changes in another window – save it there, then try again.`,
   shortenFirst: 'Shorten the comment to save it.',
-  // ---- C-10 the picker's Tab at either end of a level, one template in both previews (D-04) ----
-  pickerLast: (kind: string): string => `Last ${kind} at this level – Up for the parent.`,
-  pickerFirst: (kind: string): string => `First ${kind} at this level.`,
-  // ---- K-26 a step key with nothing to step to ----
-  noStepTarget: 'No comments to go to.',
   moved: (noun: string): string => `This ${noun} changed after you selected it. Select it again. Your text is safe.`,
   // ---- OD-05 Rebuild from data ----
   rebuildAction: 'Repair comment',

@@ -71,7 +71,7 @@ describe('MarkdownPreview – right-click menu outside Select mode (#463, #530 A
       'Copy',
       'Select all'
     ])
-    expect(screen.getByRole('menuitem', { name: 'Select all' })).toHaveAttribute('aria-keyshortcuts')
+    expect(screen.getByRole('menuitem', { name: 'Select all' }).querySelector('.context-menu-shortcut')).not.toBeNull()
   })
 
   it('opens without a selection, Copy disabled', () => {
@@ -82,7 +82,7 @@ describe('MarkdownPreview – right-click menu outside Select mode (#463, #530 A
 
     const copy = screen.getByRole('menuitem', { name: 'Copy' })
     expect(copy).toHaveAttribute('aria-disabled', 'true')
-    expect(copy).toHaveAttribute('aria-keyshortcuts')
+    expect(copy.querySelector('.context-menu-shortcut')).not.toBeNull()
   })
 
   it('copies the words selected in the preview when it opened', async () => {

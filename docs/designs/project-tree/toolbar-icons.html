@@ -459,7 +459,7 @@ in the Segmented cell, checked and not.</p>
   <tr><td>Import</td><td><code>aria-label</code> “Import a file”; while busy “Importing file…”, <code>aria-busy="true"</code> and <code>aria-disabled="true"</code> instead of <code>disabled</code>, so focus is not dropped to the page mid-import (Buttons card)</td><td>Unchanged: a tab stop, <kbd>Enter</kbd> / <kbd>Space</kbd></td></tr>
   <tr><td>Filter trigger (A, B)</td><td>A <code>&lt;button&gt;</code> named “File filter”, <code>aria-expanded</code>, <code>aria-controls</code> the panel – today a <code>&lt;span&gt;</code> with <code>title</code> only</td><td>Becomes a tab stop; <kbd>Enter</kbd> / <kbd>Space</kbd> open and close</td></tr>
   <tr><td>Filter choice (A, B)</td><td><code>role="radiogroup"</code> named “Show”, two <code>role="radio"</code> with <code>aria-checked</code> – today two buttons with no state</td><td>The Segmented control card's contract: one tab stop, <kbd>←</kbd> <kbd>→</kbd> move and check</td></tr>
-  <tr><td>Header words (A)</td><td>Plain text “Markdown only”, read with the header; not a live region</td><td>Not focusable</td></tr>
+  <tr><td>Header words (A)</td><td>Plain text “Markdown only”, read with the header</td><td>Not focusable</td></tr>
 </tbody>
 </table>
 <p class="ds-muted">The issue asks for a test that pins each icon. lucide-react renders <code>class="lucide lucide-&lt;name&gt;"</code>

@@ -51,8 +51,7 @@ export function SignInBox(props: SignInBoxProps): JSX.Element {
   const passwordRef = useRef<HTMLInputElement>(null)
   const noKeyring = signIn.remember === 'noKeyring'
   const rejected = signInRejectedText(signIn.rejected)
-  // A refused sign-in is a field error (Form card, decided): both fields point at the line;
-  // the strip's announcer says it when the row arrives, so the line is no live region.
+  // A refused sign-in is a field error (Form card, decided): both fields point at the line.
   const fieldError = rejected === null ? {} : { 'aria-invalid': true, 'aria-describedby': `${base}-rejected` }
 
   useEffect(() => {
@@ -72,13 +71,11 @@ export function SignInBox(props: SignInBoxProps): JSX.Element {
     <form className="erf-site-prompt__signin" onSubmit={submit} aria-busy={busy || undefined}>
       {signIn.insecure && (
         <p className="erf-site-prompt__banner erf-site-prompt__banner--warning">
-          <span className="erf-brw-hidden">Warning: </span>
           This connection isn&apos;t encrypted – others on the network could read your password.
         </p>
       )}
       {rejected !== null && (
         <p id={`${base}-rejected`} className="erf-site-prompt__banner erf-site-prompt__banner--error">
-          <span className="erf-brw-hidden">Error: </span>
           {rejected}
         </p>
       )}

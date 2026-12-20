@@ -8,7 +8,7 @@
  * @see Issue #75 - Media import with transcription
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import path from 'path'
 import os from 'os'
 
@@ -26,6 +26,8 @@ const mockSafeStorage = {
   isAsyncEncryptionAvailable: vi.fn(async () => true),
   getSelectedStorageBackend: vi.fn(() => 'gnome_libsecret'),
   encryptStringAsync: vi.fn(async (str: string) => Buffer.from(`encrypted:${str}`)),
+  // Electron 44 still has the sync pair (both, or neither on 46)
+  encryptString: vi.fn((str: string) => Buffer.from(`sync:${str}`)),
   decryptString: vi.fn((buf: Buffer) => {
     const text = buf.toString()
     if (!text.startsWith('sync:')) throw new Error('Decryption failed')
@@ -256,6 +258,42 @@ describe('ApiKeyService', () => {
         path.join(MOCK_HOME, '.erfana', 'openai-api-key.enc'),
         Buffer.from('encrypted:sk-from-sync')
       )
+    })
+
+    describe('on Electron 46 (no sync safeStorage methods)', () => {
+      const { encryptString: syncEncrypt, decryptString: syncDecrypt } = mockSafeStorage
+      beforeEach(() => {
+        const storage = mockSafeStorage as { encryptString?: unknown; decryptString?: unknown }
+        delete storage.encryptString
+        delete storage.decryptString
+      })
+      afterEach(() => {
+        Object.assign(mockSafeStorage, { encryptString: syncEncrypt, decryptString: syncDecrypt })
+      })
+
+      it('never reaches for the sync decrypt, and a file only it could read is not returned', async () => {
+        mockReadFile.mockResolvedValue(Buffer.from('v10-not-async-readable'))
+
+        const { createApiKeyService } = await import('./ApiKeyService')
+        const service = createApiKeyService()
+
+        expect(await service.getKey('openai')).toBeNull()
+        expect(syncDecrypt).not.toHaveBeenCalled()
+        expect(mockWriteFile).not.toHaveBeenCalled()
+      })
+
+      it('migration: still rewrites a legacy plaintext file encrypted', async () => {
+        mockReadFile.mockResolvedValue(Buffer.from('sk-legacy-plain'))
+
+        const { createApiKeyService } = await import('./ApiKeyService')
+        const service = createApiKeyService()
+
+        expect(await service.getKey('openai')).toBe('sk-legacy-plain')
+        expect(mockWriteFile).toHaveBeenCalledWith(
+          path.join(MOCK_HOME, '.erfana', 'openai-api-key.enc'),
+          Buffer.from('encrypted:sk-legacy-plain')
+        )
+      })
     })
 
     it('re-encrypts when the OS asks for it', async () => {

@@ -133,16 +133,6 @@ describe('PreviewChromeBand', () => {
     expect(find.getAttribute('data-tip')).not.toMatch(/[⌘⌥⇧⌃]|Cmd/)
   })
 
-  it('mounts the live region EMPTY', () => {
-    // A live region created at the same moment as its content is not announced.
-    // Its existing early is the mechanism, not decoration.
-    const { container } = renderBand()
-    const region = container.querySelector('.erf-band__announce')
-    expect(region).not.toBeNull()
-    expect(region).toHaveAttribute('role', 'status')
-    expect(region?.textContent).toBe('')
-  })
-
   it('counts four blocked hosts and pops nothing up', () => {
     // The case that broke the old design: four hosts produced three stacked
     // toasts and a fourth host that could not be approved at all.
@@ -397,19 +387,14 @@ describe('PreviewChromeBand', () => {
     expect(screen.queryByText('Allowed in this project')).not.toBeInTheDocument()
   })
 
-  it('announces the approval and asks main to write it', async () => {
+  it('asks main to write the approval', async () => {
     const user = userEvent.setup()
-    const { container, onApprove } = renderBand({ blockedHosts: [host('a.example.com')] })
+    const { onApprove } = renderBand({ blockedHosts: [host('a.example.com')] })
     await user.click(screen.getByTestId('preview-band-chip'))
     await user.click(screen.getByRole('button', { name: 'Allow https://a.example.com' }))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
     expect(onApprove).toHaveBeenCalledWith('https://a.example.com')
-    await waitFor(() =>
-      expect(container.querySelector('.erf-band__announce')?.textContent).toMatch(
-        /is now allowed in this project/
-      )
-    )
   })
 
   /**
@@ -446,7 +431,7 @@ describe('PreviewChromeBand', () => {
     clearSpy.mockRestore()
   })
 
-  it('gives up waiting after its deadline: says the grant is saved, and the row is back', async () => {
+  it('gives up waiting after its deadline: shows the grant is saved, and the row is back', async () => {
     const user = userEvent.setup()
     let resolveLate: (result: PreviewApproveResult) => void = () => undefined
     const onApprove = vi.fn(
@@ -455,7 +440,7 @@ describe('PreviewChromeBand', () => {
           resolveLate = resolve
         })
     )
-    const { container } = render(
+    render(
       <PreviewChromeBand
         blockedHosts={[host('a.example.com')]}
         allowedHosts={[]}
@@ -468,18 +453,15 @@ describe('PreviewChromeBand', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
     expect(onApprove).toHaveBeenCalledTimes(1)
 
-    await waitFor(() =>
-      expect(container.querySelector('.erf-band__announce')?.textContent).toMatch(/did not confirm/)
-    )
-    expect(screen.getByText('Saved — reload to apply')).toBeInTheDocument()
+    expect(await screen.findByText('Saved — reload to apply')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Allow https://a.example.com' })).toBeInTheDocument()
 
-    // The late answer must not overwrite what the reader was already told.
+    // The late answer must not overwrite what the reader was already shown.
     await act(async () => {
       resolveLate(ok)
       await Promise.resolve()
     })
-    expect(container.querySelector('.erf-band__announce')?.textContent).toMatch(/did not confirm/)
+    expect(screen.getByText('Saved — reload to apply')).toBeInTheDocument()
   })
 
   /**

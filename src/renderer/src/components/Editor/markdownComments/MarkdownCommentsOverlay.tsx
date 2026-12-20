@@ -9,8 +9,7 @@
  * In Select mode the target menu is the Select menu, `PreviewContextMenu`
  * (#509 D17, #530): "Open thread" on commented words, "Add comment", a
  * separator, then Explain, Ask, Change, Prompt and Visualize; no header – the
- * target is the menu's accessible name – and no Copy. Its prompts announce
- * their send in the tab's polite region (D33). A Select-mode click off every
+ * target is the menu's accessible name – and no Copy. A Select-mode click off every
  * block keeps the bare menu with its one greyed-out item (`targetlessMenu`).
  * Outside Select mode a right-click shows only the basic menu, Copy and Select
  * all (#530 A6).
@@ -69,11 +68,6 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
   return (
     <CommentWordsContext.Provider value={MARKDOWN_WORDS}>
       <span hidden ref={bindPane} />
-      {/* #530 "Announcements": the tab's one polite region – mode, picker, step keys, sends, notes and errors.
-          Always mounted, so a sentence said as the preview shows is still heard. */}
-      <p className="erf-comment-sr" role="status" aria-live="polite" data-testid={TEST_IDS.COMMENT_ANNOUNCE}>
-        {host.polite}
-      </p>
       {host.shown && (
         <CommentOverlayLayer
           adapter={adapter}
@@ -127,7 +121,6 @@ export function MarkdownCommentsOverlay(props: MarkdownCommentsOverlayProps): Re
             // The context box names the block ("Paragraph"); its place line carries the line.
             targetName={menu.label.replace(/, line \d+$/, '')}
             selection={menu.selectedText}
-            onAnnounce={host.say}
             onClose={host.closeMenu}
           />
         ))}

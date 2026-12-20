@@ -51,7 +51,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const picks = (): Array<Record<string, unknown>> => (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+const picks = (): Array<Record<string, unknown>> => h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 function selectWords(id = 'ship'): void {
   const node = byId(id).firstChild as Text

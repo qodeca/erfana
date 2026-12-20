@@ -35,7 +35,7 @@ import type { WidthPresetId } from '../../../../../shared/browser/widthPresets'
 import type { ZoomStep } from '../../../../../shared/browser/zoomSteps'
 import { SELECT_MODE_NAME, disabledReason, toggleTooltip } from '../../../../../shared/selectMode/selectModeCopy'
 import { ToolbarOverflow, type ToolbarEntry } from '../../ToolbarOverflow/ToolbarOverflow'
-import { tooltipOnly, tooltipProps } from '../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../Tooltip/tooltipProps'
 import { formatShortcut } from '../../../utils/shortcutLabel'
 import { browserShortcut } from './browserShortcuts'
 import { BROWSER_TEST_IDS } from './browserTestIds'
@@ -134,9 +134,7 @@ export const PickRow = forwardRef<HTMLDivElement, PickRowProps>(function PickRow
           aria-label={SELECT_MODE_NAME}
           aria-pressed={pick.on}
           aria-disabled={live ? undefined : true}
-          aria-keyshortcuts={toggle.aria}
-          // Live, the name and the shortcut say the tooltip's words (QG-8 UX-06); disabled, the reason is read.
-          {...(live ? tooltipOnly(toggleTip) : tooltipProps(toggleTip))}
+          {...tooltipProps(toggleTip)}
           onClick={props.onToggle}
         >
           <SquareMousePointer {...ICON} />

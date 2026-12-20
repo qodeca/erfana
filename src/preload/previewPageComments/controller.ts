@@ -27,7 +27,7 @@ import { focusedElement, pageTree, pickableExcept, pickerStart, type PickablePre
 import { MarkResolver, type MarkPlacement } from './marks'
 import { elementOfHit, hitAt, linkedHover, NO_HOVER, routeOverlayEvent, type OverlayHit } from './overlayHits'
 import { HelloRepeater, RevealFlash } from './revealFlash'
-import { describeTarget, elementPoint, labelPart, PickBudgets, promptFactsPart, screenOf, stackPart, StepSender, stepElementOf, viewOf, wordsPart, type PickKind, type PickPayload } from './picks'
+import { describeTarget, elementPoint, labelPart, PickBudgets, promptFactsPart, screenOf, stackPart, viewOf, wordsPart, type PickKind, type PickPayload } from './picks'
 import { OutsideMode } from './outsideMode'
 import { SelectMenuFrame } from './selectMenuFrame'
 import { PageChoiceState } from './pageChoice'
@@ -55,8 +55,6 @@ export class CommentController {
   private readonly host: OverlayHost
   private readonly anchors: AnchorReporter
   private readonly picks: PickBudgets
-  /** Where the keyboard picker is, for the comment window's live region – never text in the page (§10.2). */
-  private readonly steps: StepSender
   private readonly scheduler: RenderScheduler
   private readonly watch: PageWatch
   private readonly cursor: CursorSheet
@@ -102,7 +100,6 @@ export class CommentController {
     this.host = new OverlayHost({ doc, now, onUnavailable: () => this.overlayLost() })
     this.anchors = new AnchorReporter({ send: deps.send, now })
     this.picks = new PickBudgets(now, payload => deps.send(COMMENT_PICK_CHANNEL, payload))
-    this.steps = new StepSender(now, payload => deps.send(COMMENT_PICK_CHANNEL, payload))
     this.scheduler = new RenderScheduler(deps.win, () => this.render())
     this.watch = new PageWatch(deps, target => this.host.isHost(target), () => this.scheduler.soon())
     this.cursor = new CursorSheet(doc)
@@ -287,7 +284,6 @@ export class CommentController {
     this.watch.set(false)
     this.scheduler.cancel()
     this.anchors.dispose()
-    this.steps.dispose()
     this.restorer.cancel()
     this.sections.cancel()
     this.cursor.set(false)
@@ -332,10 +328,9 @@ export class CommentController {
     this.select(element, true)
     element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     this.renderNow()
-    this.steps.say('showing', stepElementOf(this.tokens, element), viewOf(this.deps.win))
   }
 
-  /** Select `element` by key: its outline and "…" bubble, scrolled into view and said. Held words let go. */
+  /** Select `element` by key: its outline and "…" bubble, scrolled into view. Held words let go. */
   private choose(element: Element): void {
     this.held.drop()
     this.choice.chooseElement(element)
@@ -344,15 +339,15 @@ export class CommentController {
 
   /**
    * An arrow or Tab (owner decision 2026-12-17): with nothing selected it selects what is outlined; else the selection – outline
-   * and bubble – moves one element from where it is, wherever the pointer's outline went. At an end nothing changes and the
-   * sentence is said; out of a frame's <body> main hands the selection to the parent's <iframe>.
+   * and bubble – moves one element from where it is, wherever the pointer's outline went. At an end nothing changes; out of
+   * a frame's <body> main hands the selection to the parent's <iframe>.
    */
   private moveSelection(outlined: Element, step: PickerMoveStep): void {
     const from = this.choice.anchor
     if (from === null) return this.choose(outlined)
     const move = movePicker(this.tree, from, step)
     if ('target' in move) return this.choose(move.target)
-    if (move.end !== 'top' || this.deps.isTop) return this.steps.say(move.end, undefined, viewOf(this.deps.win))
+    if (move.end !== 'top' || this.deps.isTop) return
     // Only once main was asked: a pick over its budget moves nothing, so the selection stays here.
     if (this.sendPick({ kind: 'parent', via: 'keyboard', view: viewOf(this.deps.win) })) this.choice.reset()
   }

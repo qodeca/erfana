@@ -207,20 +207,6 @@
    Accessibility
    ================================== */
 
-/* Screen reader text for dirty indicator */
-.editor-tab-dirty-indicator::after {
-  content: 'Unsaved changes';
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* Focus state for entire tab (keyboard navigation) */
 .editor-tab:focus-visible {
   outline: var(--border-width-thick) solid var(--color-border-focus);

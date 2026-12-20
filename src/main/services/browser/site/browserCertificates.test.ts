@@ -51,7 +51,10 @@ let tab: {
 let certs: TabCertificates
 let ids: number
 
+/** Microtasks, then one macrotask (the callback's `setImmediate`, row 46-9), then microtasks again. */
 const flush = async (): Promise<void> => {
+  for (let i = 0; i < 5; i += 1) await Promise.resolve()
+  await new Promise<void>((resolve) => setImmediate(resolve))
   for (let i = 0; i < 5; i += 1) await Promise.resolve()
 }
 
@@ -243,6 +246,39 @@ describe('TabCertificates', () => {
     throwing.certificateError({ preventDefault: vi.fn() }, URL_A, 'net::ERR_CERT_DATE_INVALID', CERT_1, () => undefined, true)
     await flush()
     expect(throwing.state().warning?.code).toBe(-201)
+  })
+})
+
+describe('46-9: the certificate-error callback waits for a later task', () => {
+  it.each([
+    ['an untrusted main frame', CERT_1, true],
+    ['an untrusted subresource', CERT_1, false]
+  ])('%s: never answered synchronously or in a microtask, answered once after one macrotask', async (_name, cert, isMainFrame) => {
+    const results: boolean[] = []
+    certs.certificateError({ preventDefault: vi.fn() }, URL_A, 'net::ERR_CERT_AUTHORITY_INVALID', cert, (t) => results.push(t), isMainFrame)
+    expect(results).toEqual([])
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    expect(results).toEqual([])
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(results).toEqual([false])
+  })
+
+  it('an excepted certificate and a store that failed to open are answered after a macrotask too', async () => {
+    await store.add('selfsigned.test', FINGERPRINTS[CERT_1.data]!)
+    const trusted: boolean[] = []
+    certs.certificateError({ preventDefault: vi.fn() }, URL_A, 'net::ERR_CERT_AUTHORITY_INVALID', CERT_1, (t) => trusted.push(t), false)
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    expect(trusted).toEqual([])
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(trusted).toEqual([true])
+
+    const failing = new TabCertificates({ tab, store: Promise.reject(new Error('io')), clock, newId: () => 'z', displayHost: (u) => u })
+    const refused: boolean[] = []
+    failing.certificateError({ preventDefault: vi.fn() }, URL_A, 'net::ERR_CERT_AUTHORITY_INVALID', CERT_1, (t) => refused.push(t), false)
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    expect(refused).toEqual([])
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(refused).toEqual([false])
   })
 })
 

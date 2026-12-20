@@ -368,7 +368,7 @@ Since v0.22.0 (#87, #88, #89) the tree is **one Tab stop** (roving `tabindex`), 
 | Cmd+C / X / V (macOS), Ctrl+C / X / V (elsewhere) | Copy, cut, paste – only while the tree has focus, only with the platform's own modifier and no Shift or Alt (`treeClipboardScope.ts`). They act on the focused row (a file too, #463), else the clicked folder; paste on a file lands in its folder |
 | Delete (all platforms), Cmd+Backspace (macOS) | Delete the focused item after the menu's own confirmation (`isTreeDeleteKey`, `deleteCommandFor`, #463). Not on the project root row, not on auto-repeat |
 
-Other keys with Ctrl, Alt or Cmd held are left to app shortcuts. Placeholder lines ("Loading…") are stepped over. Each row states `aria-level`, `aria-posinset` and `aria-setsize`, because a virtualised tree does not have every row in the DOM for a screen reader to count. When the focused row disappears (deleted, renamed, filtered out), focus moves to the row with the same path, else its nearest ancestor, else the first row (`useTreeFocusRecovery.ts`); after New File, Rename or Delete from the menu, focus returns to the tree.
+Other keys with Ctrl, Alt or Cmd held are left to app shortcuts. Placeholder lines ("Loading…") are stepped over. Each row states `aria-level`, `aria-posinset` and `aria-setsize`, because a virtualised tree does not have every row in the DOM to count. When the focused row disappears (deleted, renamed, filtered out), focus moves to the row with the same path, else its nearest ancestor, else the first row (`useTreeFocusRecovery.ts`); after New File, Rename or Delete from the menu, focus returns to the tree.
 
 **Right-Click**: Context menu
 

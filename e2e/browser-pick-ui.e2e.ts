@@ -23,6 +23,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 import { BrowserPickUi } from './pages/browser-pick-ui.page'
 import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
 const WAIT_MS = 15_000
@@ -88,7 +89,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     // Reached by the keyboard, it says why it waits (aria-disabled, its reason in the tooltip), and a press does nothing.
     const lastCapture = panel.rowButton('Open last capture')
     await expect(lastCapture).toHaveAttribute('aria-disabled', 'true')
-    await expect(lastCapture).toHaveAccessibleDescription(/Nothing sent from this browser tab yet$/)
+    await expect(lastCapture).toHaveAttribute('data-tip', /Nothing sent from this browser tab yet$/)
     await lastCapture.focus()
     await expect(windowWithTestProject.getByRole('tooltip')).toContainText('Nothing sent from this browser tab yet')
     // aria-disabled, not disabled: the press lands (force skips Playwright's enabled check) and opens nothing.
@@ -117,7 +118,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     // slice 4's words (T1 a bare shell, T2 no terminal); no dialog opens and the menu stays (#530 slice 6).
     await pick.confirm('#save-label', 'span#save-label ')
     await pick.chooseAction('Explain')
-    await expect(windowWithTestProject.getByRole('alert').filter({ hasText: 'Prompt not sent' })).toContainText(
+    await expect(windowWithTestProject.getByTestId(`${TEST_IDS.TOAST}-error`).filter({ hasText: 'Prompt not sent' })).toContainText(
       /Terminal shows a shell with nothing running|No terminal is open/,
       { timeout: WAIT_MS }
     )

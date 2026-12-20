@@ -36,7 +36,7 @@ group, export buttons disabled with a reason, and the comment tools.
   checked, shortcuts in the shortcut column.
 - **Disabled with a reason** – in the editor-only view the exports are dim, reachable, and carry “Switch to preview
   or split mode” as the item's second line (the row keeps it in the tooltip).
-- **Pinned content** – the comment tools, the modified dot and the live region never move.
+- **Pinned content** – the comment tools and the modified dot never move.
 - **Mermaid, narrow** – directions and fullscreen move into a … inside the “Layout direction” group; the current
   direction is checked and disabled.
 

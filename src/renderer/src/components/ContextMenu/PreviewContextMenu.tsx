@@ -47,11 +47,6 @@ interface PreviewContextMenuProps {
   leadingItems?: ContextMenuItem[]
   /** The menu's accessible name: what the menu is about (the kind noun, or "Selection"); there is no header (#530). */
   ariaLabel?: string
-  /**
-   * Says a sentence in the tab's polite region: after a send, "Sent {action}
-   * to {terminal}" (plan D33). Nothing is said without it.
-   */
-  onAnnounce?: (text: string) => void
   /** The rendered block the menu is about: the prompt dialog's context box shows a clone of it (#530). */
   targetElement?: HTMLElement | null
   /** What the block is ("Paragraph", "Heading"): the context box's name. */
@@ -66,9 +61,6 @@ interface PreviewContextMenuProps {
 
 /** When a send finished, for the scroll-to-bottom wait (issue #52); kept out of the component body (react-hooks/purity). */
 const sentAt = (): number => Date.now()
-
-/** Without a polite region, a send's announcement goes nowhere. */
-const SAY_NOTHING = (): void => {}
 
 
 /**
@@ -107,7 +99,6 @@ export function PreviewContextMenu({
   onClose,
   leadingItems = [],
   ariaLabel,
-  onAnnounce = SAY_NOTHING,
   targetElement = null,
   targetName,
   selection
@@ -184,8 +175,7 @@ export function PreviewContextMenu({
     }
     const { outcome, answer } = await sendTextPromptFromDialog({
       promptId: config.id,
-      variables: await variablesFor(userInput, diagramType),
-      announce: onAnnounce
+      variables: await variablesFor(userInput, diagramType)
     })
     afterSend(outcome)
     return answer
@@ -235,7 +225,7 @@ export function PreviewContextMenu({
     }
     // #530 slice 4: the most recently focused terminal; main guards, pastes and presses Enter, no panel
     // switch before it; a bare shell or no terminal is an error toast (T1, T2), and nothing is written.
-    const { outcome } = await sendTextPrompt({ promptId: config.id, variables: await variablesFor(), announce: onAnnounce })
+    const { outcome } = await sendTextPrompt({ promptId: config.id, variables: await variablesFor() })
     afterSend(outcome)
     onClose()
   }

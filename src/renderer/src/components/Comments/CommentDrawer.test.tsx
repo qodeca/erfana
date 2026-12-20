@@ -693,20 +693,18 @@ describe('CommentDrawer', () => {
   describe('round 3: description, focus return, Esc, ids, tokens', () => {
     // Changed expectation under C-10 (was "M8 a row describes what Enter does, the excerpt, …" with the action
     // first and the excerpt in the description): the excerpt is the row's name, the description starts with its target.
-    it('C-10 a row is named by its first message and described by its target, replies, who and when, tags and action', () => {
+    it('C-10 a row is named by its first message and described by its visible replies, who and when, and tags', () => {
       setup()
       const main = within(rows()[0]).getByTestId('comment-drawer-row-main')
-      expect(main).not.toHaveAttribute('aria-keyshortcuts')
       expect(main).toHaveAccessibleName('Message 1')
       const description = main.getAttribute('aria-describedby')?.split(' ') ?? []
       const text = description.map(id => document.getElementById(id)?.textContent ?? '')
-      expect(text[0]).toBe('on Section · line 11') // K-17 (was "on button.cta")
       expect(text).toContain('1 reply')
-      // Changed expectation under R-10 (approvals.md, 2026-10-29): the action was COPY.showInPreview.
-      expect(text.at(-1)).toBe(COPY.openThread)
+      // Every part of the description is on screen: no hidden text.
+      for (const id of description) expect(document.getElementById(id)).not.toHaveClass('erf-comment-sr')
       // A row with no replies points at no reply count.
       const second = within(rows()[1]).getByTestId('comment-drawer-row-main')
-      expect(second.getAttribute('aria-describedby')?.split(' ')).toHaveLength(4)
+      expect(second.getAttribute('aria-describedby')?.split(' ')).toHaveLength(2)
     })
 
     it('C-10 a damaged row has no message, so its label names it', async () => {

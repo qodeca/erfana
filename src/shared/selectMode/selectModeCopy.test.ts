@@ -5,14 +5,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  ANNOUNCE_OFF,
-  ANNOUNCE_ON,
   KEY_MOVE_END_TEXT,
   SELECT_MODE_NAME,
   disabledReason,
   selectLabelShortenings,
   selectModeLabel,
-  sentAnnouncement,
   toggleTooltip,
   type SelectModeDisabledKind
 } from './selectModeCopy'
@@ -30,10 +27,8 @@ describe('selectModeCopy', () => {
     expect(selectLabelShortenings({ place: 'page', target: { name: 'div', classes: ['\u200b'] } })[0]).toBe('Select mode · div · Esc to leave')
   })
 
-  it('names the mode and words the on/off announcements exactly as #507 and #530 (D4: a click selects) do', () => {
+  it('names the mode exactly as #507 does', () => {
     expect(SELECT_MODE_NAME).toBe('Select mode')
-    expect(ANNOUNCE_ON).toBe('Select mode on. Click an element to select it, then its … button or Enter for actions. Esc to leave.')
-    expect(ANNOUNCE_OFF).toBe('Select mode off.')
   })
 
   it('words the ends of an Up/Down walk the same in every tab, and the browser\'s Left/Right ends (plan D30, #530)', () => {
@@ -88,11 +83,6 @@ describe('selectModeCopy', () => {
     expect(toggleTooltip('Ctrl+E', '')).toBe('Select mode (Ctrl+E)')
   })
 
-  it('sentAnnouncement says what was sent and where', () => {
-    expect(sentAnnouncement('Ask', 'Terminal')).toBe('Sent Ask to Terminal')
-    expect(sentAnnouncement('Explain', 'zsh – erfana')).toBe('Sent Explain to zsh – erfana')
-  })
-
   it('disabledReason gives every kind a non-empty sentence that names the mode', () => {
     const kinds: readonly SelectModeDisabledKind[] = ['emptyTab', 'notLoaded']
     for (const kind of kinds) {
@@ -104,8 +94,6 @@ describe('selectModeCopy', () => {
 
   it('uses none of the retired pick or comment-mode words', () => {
     const words = [
-      ANNOUNCE_ON,
-      ANNOUNCE_OFF,
       ...(['page', 'menu', 'out', 'note'] as const).map(p => selectModeLabel(p, 'Paragraph, line 2', { note: { text: 'a note', short: 'note' } }) ?? ''),
       toggleTooltip('⌘E', '⌥⌘M'),
       disabledReason('emptyTab'),

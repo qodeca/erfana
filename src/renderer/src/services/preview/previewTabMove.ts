@@ -23,8 +23,7 @@
  * Cancel; the dialog context resolves `cancel` when its provider unmounts. A
  * coordinator without a prompt refuses every move that needs one (RX11).
  *
- * The announcement (§3.8) is written to the tab store just before the commit
- * and cleared on every other ending. Toasts carry file names; logs never a path,
+ * Toasts carry file names; logs never a path,
  * so a log line names a tab by `stablePathDigest(panelId)` (QG-7 S3).
  *
  * @module previewTabMove
@@ -60,7 +59,7 @@ export type PreviewMoveRequest =
   | {
       /** Tab T, the one that moves. */
       panelId: string
-      /** Who started it; decides what the panel announces (UX §6). */
+      /** Who started it: Erfana's chrome or the page (UX §6). */
       origin: PreviewMoveOrigin
       action: 'open'
       /** Project-space path of the page, as main reported it. */
@@ -116,7 +115,7 @@ export type PreviewMoveOutcome =
 /** The tab-store slice the coordinator reads and writes. */
 export type PreviewTabMoveStore = Pick<
   PreviewTabStoreState,
-  'getTab' | 'setHistory' | 'setAnnouncement' | 'setLastMove'
+  'getTab' | 'setHistory' | 'setLastMove'
 >
 
 /** Everything the coordinator touches, injected so every branch is testable. */
@@ -159,8 +158,6 @@ export interface PreviewTabMove {
 const TAB_STORE: PreviewTabMoveStore = {
   getTab: (panelId) => usePreviewTabStore.getState().getTab(panelId),
   setHistory: (panelId, history) => usePreviewTabStore.getState().setHistory(panelId, history),
-  setAnnouncement: (panelId, announcement) =>
-    usePreviewTabStore.getState().setAnnouncement(panelId, announcement),
   setLastMove: (panelId, lastMove) => usePreviewTabStore.getState().setLastMove(panelId, lastMove)
 }
 
@@ -264,7 +261,6 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
     names: { target: string; current: string },
     prompted: boolean
   ): PreviewMoveOutcome => {
-    tabs.setAnnouncement(move.panelId, null)
     // Main dropped a Back or Forward entry whose page is gone (part 3 §3.5).
     if (result.history) tabs.setHistory(move.panelId, result.history)
     deps.logger.info('Preview move refused', {
@@ -320,7 +316,6 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
         deps.logger.warn('Preview move refused: unsaved edits and no prompt to ask with', {
           panelId: stablePathDigest(panelId)
         })
-        tabs.setAnnouncement(panelId, null)
         return { status: 'refused', phase: 'check', reason: 'no-prompt' }
       }
       const conflict = dirty.some((id) => deps.hasConflict(id))
@@ -339,7 +334,6 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
       // Save is never offered in the conflict variant; an answer of `save`
       // there would overwrite the newer file, so it is read as Cancel.
       if (answer === 'cancel' || (answer === 'save' && conflict)) {
-        tabs.setAnnouncement(panelId, null)
         return { status: 'cancelled' }
       }
       if (answer === 'save') {
@@ -353,7 +347,6 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
               title: `Could not save ${targetName}`,
               message: `This tab stayed on ${current}. Your changes are still in the other tab.`
             })
-            tabs.setAnnouncement(panelId, null)
             return { status: 'save-failed' }
           }
         }
@@ -361,14 +354,7 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
       // `discard`: remembered by closing the tab after the commit, not before.
     }
 
-    // 4. Commit. The announcement goes in first, so the `pageChanged` that
-    // may race the commit's answer finds it (part 3 §3.8).
-    tabs.setAnnouncement(panelId, {
-      origin: move.origin,
-      closedCount: closing.length,
-      target,
-      focusMoved: prompted
-    })
+    // 4. Commit.
     const committed = await navigate(requestFor(move, 'commit', checked.generation, target))
     if (!committed.ok) {
       return refuse(move, 'commit', committed, { target: targetName, current }, prompted)
@@ -408,7 +394,6 @@ export function createPreviewTabMove(deps: PreviewTabMoveDeps): PreviewTabMove {
           action: move.action,
           error: error instanceof Error ? error.name : typeof error
         })
-        tabs.setAnnouncement(panelId, null)
         return { status: 'failed' }
       } finally {
         // Only a move closes the held tabs; every other ending resumes their autosave.

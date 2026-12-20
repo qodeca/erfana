@@ -27,7 +27,10 @@
  *     The legacy key only matches where `encryptString` is deterministic
  *     (macOS); on Windows it cannot match, so older locks verify as 'invalid'
  *     there and are re-acquired once.
- *   - The decrypted secret is cached in-process.
+ *   - Only the async `safeStorage` methods are used (the sync ones are gone
+ *     in Electron 46), so the key is loaded once per run by
+ *     `loadLockHmacKey()` and cached in-process. The legacy key is the one
+ *     exception that still uses the sync `encryptString` where it exists.
  *   - The secret file is published with a hard link of a fully written temp
  *     file (create-if-absent), so a second instance never sees a partial file
  *     and an existing secret is never overwritten.
@@ -41,19 +44,24 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { safeStorage } from 'electron'
 import type { LockInfo } from '../../shared/ipc/project-lock-schema'
 import { logger } from '../services/LoggingService'
+import { decryptStringCompat, syncSafeStorage } from './legacySafeStorage'
 
 /** Label whose ciphertext was the HMAC key before the random secret (legacy). */
 const LEGACY_KEY_LABEL = 'erfana-lock-hmac-v1'
 const SECRET_BYTES = 32
 const SECRET_FILE_NAME = 'lock-hmac-secret.enc'
 
-let cachedKey: Buffer | null = null
-let cachedLegacyKey: Buffer | null | undefined
-let keyDerivationAttempted = false
+/** The key load of this run; `null` until {@link loadLockHmacKey} first runs. */
+let keyLoad: Promise<Buffer | null> | null = null
+/** The loaded key: `undefined` while not loaded yet, `null` for "no key this run". */
+let loadedKey: Buffer | null | undefined
+let legacyKeyLoad: Promise<Buffer | null> | null = null
 let noKeyLoggedOnce = false
+let earlyUseLoggedOnce = false
 
 function secretDir(): string {
   return join(homedir(), '.erfana')
@@ -63,10 +71,15 @@ function secretPath(): string {
   return join(secretDir(), SECRET_FILE_NAME)
 }
 
-/** Decrypt the stored secret, or null when absent / unreadable. */
-function readStoredSecret(): Buffer | null {
+/**
+ * Decrypt the stored secret, or null when absent / unreadable. Files written
+ * by the sync `encryptString` of older builds decrypt too. `shouldReEncrypt`
+ * is ignored: the file is never rewritten (see the header), and the old
+ * ciphertext keeps decrypting.
+ */
+async function readStoredSecret(): Promise<Buffer | null> {
   try {
-    const hex = safeStorage.decryptString(readFileSync(secretPath()))
+    const hex = await decryptStringCompat(safeStorage, readFileSync(secretPath()))
     const secret = Buffer.from(hex, 'hex')
     return secret.length === SECRET_BYTES ? secret : null
   } catch {
@@ -77,22 +90,18 @@ function readStoredSecret(): Buffer | null {
 const EXISTING_READ_ATTEMPTS = 5
 const EXISTING_READ_WAIT_MS = 20
 
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
-
 /**
  * Load the stored secret, creating it on first use. Returns null (no key for
  * this run) when a secret file exists but cannot be read; an existing secret is
  * never overwritten.
  */
-function loadOrCreateSecret(): Buffer | null {
-  const existing = readStoredSecret()
+async function loadOrCreateSecret(): Promise<Buffer | null> {
+  const existing = await readStoredSecret()
   if (existing) return existing
 
   const secret = randomBytes(SECRET_BYTES)
   mkdirSync(secretDir(), { recursive: true, mode: 0o700 })
-  const encrypted = safeStorage.encryptString(secret.toString('hex'))
+  const encrypted = await safeStorage.encryptStringAsync(secret.toString('hex'))
   const tempPath = join(secretDir(), `.${randomUUID()}.tmp`)
   try {
     writeFileSync(tempPath, encrypted, { mode: 0o600, flag: 'wx' })
@@ -104,9 +113,9 @@ function loadOrCreateSecret(): Buffer | null {
     if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
     // Another instance won the race: use its secret.
     for (let attempt = 0; attempt < EXISTING_READ_ATTEMPTS; attempt++) {
-      const winner = readStoredSecret()
+      const winner = await readStoredSecret()
       if (winner) return winner
-      sleepSync(EXISTING_READ_WAIT_MS)
+      await delay(EXISTING_READ_WAIT_MS)
     }
     return null
   } finally {
@@ -118,31 +127,27 @@ function loadOrCreateSecret(): Buffer | null {
   }
 }
 
-function getKey(): Buffer | null {
-  if (cachedKey) return cachedKey
-  if (keyDerivationAttempted) return null
-  keyDerivationAttempted = true
+function warnNoKeyOnce(message: string): void {
+  if (noKeyLoggedOnce) return
+  noKeyLoggedOnce = true
+  logger.warn(message)
+}
 
+/** Derive this run's key; never rejects (any failure is "no key"). */
+async function deriveKey(): Promise<Buffer | null> {
   try {
-    if (!safeStorage.isEncryptionAvailable()) {
-      if (!noKeyLoggedOnce) {
-        logger.warn('lockHmac: safeStorage encryption not available; HMAC disabled')
-        noKeyLoggedOnce = true
-      }
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+      warnNoKeyOnce('lockHmac: safeStorage encryption not available; HMAC disabled')
       return null
     }
     if (
       process.platform === 'linux' &&
       safeStorage.getSelectedStorageBackend() === 'basic_text'
     ) {
-      if (!noKeyLoggedOnce) {
-        logger.warn('lockHmac: safeStorage uses basic_text backend; HMAC disabled')
-        noKeyLoggedOnce = true
-      }
+      warnNoKeyOnce('lockHmac: safeStorage uses basic_text backend; HMAC disabled')
       return null
     }
-    cachedKey = loadOrCreateSecret()
-    return cachedKey
+    return await loadOrCreateSecret()
   } catch (err) {
     logger.warn('lockHmac: failed to derive key', {
       error: err instanceof Error ? err.message : String(err)
@@ -151,15 +156,62 @@ function getKey(): Buffer | null {
   }
 }
 
-/** Key used by older builds; only ever used to verify existing locks. */
-function getLegacyKey(): Buffer | null {
-  if (cachedLegacyKey !== undefined) return cachedLegacyKey
-  try {
-    cachedLegacyKey = safeStorage.encryptString(LEGACY_KEY_LABEL)
-  } catch {
-    cachedLegacyKey = null
+/**
+ * Load this run's signing key (once; later calls share the first load).
+ * `safeStorage` is async-only from Electron 46, so the key cannot be derived
+ * on demand inside a sync call. `signLock` / `verifyLock` await this
+ * themselves; the sync purpose functions only read its result, so a caller of
+ * those awaits this first (`PurposeSigner.ready`). Call after `app` is ready.
+ *
+ * @returns whether a key exists for this run; never rejects
+ */
+export async function loadLockHmacKey(): Promise<boolean> {
+  keyLoad ??= deriveKey().then((key) => {
+    loadedKey = key
+    return key
+  })
+  return (await keyLoad) !== null
+}
+
+async function getKey(): Promise<Buffer | null> {
+  await loadLockHmacKey()
+  return loadedKey ?? null
+}
+
+/**
+ * The key for the sync purpose functions. Before {@link loadLockHmacKey} has
+ * finished there is none yet: that is a caller bug, logged once and answered
+ * as "no key" (the load is started so later calls get it).
+ */
+function getLoadedKey(): Buffer | null {
+  if (loadedKey !== undefined) return loadedKey
+  if (!earlyUseLoggedOnce) {
+    earlyUseLoggedOnce = true
+    logger.warn('lockHmac: purpose key used before loadLockHmacKey() finished; treated as no key')
   }
-  return cachedLegacyKey
+  void loadLockHmacKey()
+  return null
+}
+
+/**
+ * Key used by older builds; only ever used to verify existing locks. It was
+ * the ciphertext of a fixed label, which only matches where encryption is
+ * deterministic (macOS). Where the sync `encryptString` exists (Electron 45
+ * and older) it is used exactly as before; on Electron 46 the async encrypt is
+ * the only way left – if its output differs, an old lock verifies as
+ * 'invalid' and is re-acquired once, as on Windows today.
+ */
+function getLegacyKey(): Promise<Buffer | null> {
+  legacyKeyLoad ??= (async () => {
+    try {
+      const sync = syncSafeStorage()
+      if (sync !== null) return sync.encryptString(LEGACY_KEY_LABEL)
+      return await safeStorage.encryptStringAsync(LEGACY_KEY_LABEL)
+    } catch {
+      return null
+    }
+  })()
+  return legacyKeyLoad
 }
 
 function hmacHex(key: Buffer, body: string): string {
@@ -193,9 +245,10 @@ function canonicalize(lock: Omit<LockInfo, 'hmac'>): string {
 /**
  * Sign a lock body and return the HMAC-SHA-256 hex digest, or undefined
  * if safeStorage is unavailable. Caller attaches the result as `lock.hmac`.
+ * Never rejects.
  */
-export function signLock(lock: Omit<LockInfo, 'hmac'>): string | undefined {
-  const key = getKey()
+export async function signLock(lock: Omit<LockInfo, 'hmac'>): Promise<string | undefined> {
+  const key = await getKey()
   if (!key) return undefined
   return createHmac('sha256', key).update(canonicalize(lock)).digest('hex')
 }
@@ -207,14 +260,14 @@ export function signLock(lock: Omit<LockInfo, 'hmac'>): string | undefined {
  *   - 'invalid' : `hmac` present but does not match (forged or corrupted)
  *   - 'no-key'  : safeStorage unavailable; treat as 'missing' for legacy compat
  */
-export function verifyLock(lock: LockInfo): 'valid' | 'missing' | 'invalid' | 'no-key' {
+export async function verifyLock(lock: LockInfo): Promise<'valid' | 'missing' | 'invalid' | 'no-key'> {
   if (!lock.hmac) return 'missing'
-  const key = getKey()
+  const key = await getKey()
   if (!key) return 'no-key'
   const body = canonicalize(lock)
   if (digestsMatch(hmacHex(key, body), lock.hmac)) return 'valid'
   // Lock written by an older build: signed with the legacy key.
-  const legacyKey = getLegacyKey()
+  const legacyKey = await getLegacyKey()
   if (legacyKey && digestsMatch(hmacHex(legacyKey, body), lock.hmac)) {
     return 'valid'
   }
@@ -236,10 +289,11 @@ function purposeKey(key: Buffer, purpose: string): Buffer {
 /**
  * Whether a signing key exists for this run. False where `safeStorage` is
  * unavailable or is Linux's `basic_text` backend (spec 025, ADR 0009
- * decision 7): callers keep trust decisions in memory only there.
+ * decision 7): callers keep trust decisions in memory only there. Await
+ * {@link loadLockHmacKey} first; before it finishes this is false.
  */
 export function hasHmacKey(): boolean {
-  return getKey() !== null
+  return getLoadedKey() !== null
 }
 
 /**
@@ -249,7 +303,7 @@ export function hasHmacKey(): boolean {
  * @param purpose a fixed, code-defined name – never user input
  */
 export function signForPurpose(purpose: string, body: string): string | undefined {
-  const key = getKey()
+  const key = getLoadedKey()
   if (!key) return undefined
   return hmacHex(purposeKey(key, purpose), body)
 }
@@ -265,7 +319,7 @@ export function verifyForPurpose(
   digest: string | undefined
 ): 'valid' | 'missing' | 'invalid' | 'no-key' {
   if (!digest) return 'missing'
-  const key = getKey()
+  const key = getLoadedKey()
   if (!key) return 'no-key'
   return digestsMatch(hmacHex(purposeKey(key, purpose), body), digest) ? 'valid' : 'invalid'
 }
@@ -274,8 +328,9 @@ export function verifyForPurpose(
  * Reset cached state — exported for tests only. Production never calls this.
  */
 export function _resetForTesting(): void {
-  cachedKey = null
-  cachedLegacyKey = undefined
-  keyDerivationAttempted = false
+  keyLoad = null
+  loadedKey = undefined
+  legacyKeyLoad = null
   noKeyLoggedOnce = false
+  earlyUseLoggedOnce = false
 }

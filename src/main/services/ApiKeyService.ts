@@ -23,6 +23,7 @@ import { join } from 'path'
 import { logger } from './LoggingService'
 import { atomicWriteBytes } from '../utils/atomicWrite'
 import { ApiKeyEncryptionUnavailableError } from './apiKeyErrors'
+import { syncSafeStorage } from '../utils/legacySafeStorage'
 
 /** Directory for storing encrypted keys */
 const KEYS_DIR = join(homedir(), '.erfana')
@@ -127,8 +128,10 @@ class ApiKeyService implements IApiKeyService {
           }
           return result
         } catch (decryptError) {
-          // Written by the older sync API? Windows/Linux interop is unverified, so
-          // try the sync decrypt before treating the file as something else.
+          // Written by the older sync API? Windows/Linux interop is unverified on
+          // Electron 44, so try the sync decrypt there before treating the file as
+          // something else. Electron 46 has no sync decrypt (and documents that
+          // `decryptStringAsync` reads what `encryptString` wrote): skipped.
           const syncValue = this.tryDecryptSync(data)
           if (syncValue !== null) {
             await atomicWriteBytes(filePath, await safeStorage.encryptStringAsync(syncValue))
@@ -213,9 +216,12 @@ class ApiKeyService implements IApiKeyService {
     }
   }
 
+  /** The sync decrypt of `data`, or null when it fails or this Electron no longer has it. */
   private tryDecryptSync(data: Buffer): string | null {
+    const sync = syncSafeStorage()
+    if (sync === null) return null
     try {
-      return safeStorage.decryptString(data)
+      return sync.decryptString(data)
     } catch {
       return null
     }

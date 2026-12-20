@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNativeViewGeometry, type NativeViewGeometry } from '../../services/nativeViews/nativeViewGeometry'
 import type { PreviewRect } from '../../stores/usePreviewViewportStore'
 import { AppTooltip, AppTooltipBubble, APP_TOOLTIP_TEST_ID } from './AppTooltip'
-import { tooltipOnly, tooltipProps } from './tooltipProps'
+import { tooltipProps } from './tooltipProps'
 import { APP_TOOLTIP_HOVER_DELAY_MS, useAppTooltip } from './useAppTooltip'
 import { TOOLTIP_GAP_PX } from './tooltipPlacement'
 
@@ -87,9 +87,8 @@ describe('useAppTooltip (#530 slice 2; ported from ToolbarTooltip)', () => {
     portalRoot.remove()
   })
 
-  it('shows on keyboard focus at once, as one floating bubble in #portal-root; describes the control either way', () => {
+  it('shows on keyboard focus at once, as one floating bubble in #portal-root', () => {
     render(<Harness />)
-    expect(button('Reload')).toHaveAccessibleDescription('Reload (⌘R)')
     focus(button('Reload'))
     const bubble = tip()
     expect(bubble).toHaveTextContent('Reload ⌘R')
@@ -296,7 +295,6 @@ describe('useAppTooltip (#530 slice 2; ported from ToolbarTooltip)', () => {
     expect(bubble).toHaveTextContent(/^Find in page ⌘F$/)
     expect(bubble.querySelector('kbd')).toHaveTextContent(/^⌘F$/)
     expect(button('Find in page')).toHaveAccessibleName('Find in page')
-    expect(button('Find in page')).toHaveAccessibleDescription('Find in page (⌘F)')
   })
 
   it('draws alternative shortcuts as one <kbd> chip each, joined by "or" (Reload on Windows and Linux)', () => {
@@ -324,7 +322,7 @@ describe('useAppTooltip (#530 slice 2; ported from ToolbarTooltip)', () => {
       return (
         <>
           <div ref={row}>
-            <button type="button" aria-label="Restart terminal" {...tooltipOnly('Restart terminal')} />
+            <button type="button" aria-label="Restart terminal" {...tooltipProps('Restart terminal')} />
           </div>
           <AppTooltip scope={row} />
         </>
@@ -333,6 +331,5 @@ describe('useAppTooltip (#530 slice 2; ported from ToolbarTooltip)', () => {
     render(<Row />)
     focus(button('Restart terminal'))
     expect(screen.getByTestId(APP_TOOLTIP_TEST_ID)).toHaveTextContent('Restart terminal')
-    expect(button('Restart terminal')).not.toHaveAccessibleDescription()
   })
 })

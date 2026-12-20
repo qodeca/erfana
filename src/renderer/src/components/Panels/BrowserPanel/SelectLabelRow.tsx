@@ -5,8 +5,7 @@
  * #browser-on, #browser-note, #browser-away, #browser-menu; plan slice 9
  * step 2). One label, top centre over the page area, in the UI font, only
  * while Select mode is on – never on the element, never two at once, none
- * while a dialog is open. Display only: no control, no live region (the tab's
- * one polite region is `PickAnnouncer`).
+ * while a dialog is open. Display only: no control.
  *
  * The page is a native view that paints over Erfana's DOM, so the label is
  * drawn as a row directly above the page area: the permanent fallback of the
@@ -27,8 +26,7 @@
  * re-renders the row alone; the note's timer lives here too, and so does
  * "Page paused" (QG-9 D-c): shown as a note for 4 s when the page freezes
  * under a held capture, once per Select session, gone at once when the page
- * runs again. The label is display only, so the tab's announcer still says it
- * once – the label adds no second announcement.
+ * runs again.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { browserTabGateway } from '../../../services/browserTabGateway'
@@ -61,7 +59,7 @@ function usePausedNote(on: boolean, frozen: boolean): boolean {
   /** Shown already in this Select session. */
   const [shownThisSession, setShownThisSession] = useState(false)
   const [showing, setShowing] = useState(false)
-  // Adjusted during render, as the announcer does: a session starts when the mode turns on; a freeze shows it once.
+  // Adjusted during render: a session starts when the mode turns on; a freeze shows it once.
   if (seen.on !== on || seen.frozen !== frozen) {
     setSeen({ on, frozen })
     const newSession = on && !seen.on

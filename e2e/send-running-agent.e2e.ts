@@ -126,7 +126,6 @@ test.describe('#530 HTML preview Explain reaches a running agent: paste and Ente
       await expect(tab.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
       await tab.choose('Explain')
 
-      await expect(tab.announcer()).toHaveText(/^Sent Explain to /, { timeout: PREVIEW_BUDGET_MS })
       await expectPasteAndEnter(agent, /p#team-copy/)
       expect(await send.toastsBesidesProfileOffer()).toEqual([])
     })

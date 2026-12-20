@@ -13,9 +13,9 @@
  * order differ, the case J-017 is about.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COMMENT_HELLO_CHANNEL, COMMENT_PICK_CHANNEL, HELLO_REPEAT_MAX, HELLO_REPEAT_MIN_MS, TOKEN_ATTRIBUTE } from './constants'
+import { COMMENT_HELLO_CHANNEL, HELLO_REPEAT_MAX, HELLO_REPEAT_MIN_MS, TOKEN_ATTRIBUTE } from './constants'
 import { EMPTY_FRAME_MAP, iframeOfKey, iframeSuffix, isShielded, mapChildFrames, shieldsOf } from './frames'
-import { byId, createHarness, drawnText, lastStep, microtasks, mount, token, userMouse, type Harness } from './__test-helpers__/harness'
+import { byId, createHarness, drawnText, lastMoved, microtasks, mount, token, userMouse, type Harness } from './__test-helpers__/harness'
 import { installBrowserDoubles } from './__test-helpers__/browserDoubles'
 
 const LENGTH = Object.getOwnPropertyDescriptor(window, 'length') as PropertyDescriptor
@@ -291,8 +291,8 @@ describe('frames in the controller (J-017)', () => {
     exposeFrames([byId('mine') as HTMLIFrameElement, byId('theirs') as HTMLIFrameElement])
     h.state({ mode: true, childFrames })
     h.state({ mode: true, childFrames, focusFrame: 'k-mine' })
-    // The step names the <iframe> by token; main says its tag and line (S-L-A). The mode tab still names it.
-    expect(lastStep(h, COMMENT_PICK_CHANNEL)).toBe('showing iframe#mine')
+    // The selection moves to the <iframe>; the mode tab names it.
+    expect(lastMoved(h)).toBe('iframe#mine')
     // A key main no longer knows moves nothing.
     h.state({ mode: true, childFrames, focusFrame: 'k-gone' })
     h.controller.renderNow()

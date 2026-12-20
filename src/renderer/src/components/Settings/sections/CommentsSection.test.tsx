@@ -88,19 +88,13 @@ describe('CommentsSection – R-014', () => {
     await user.tab()
     expect(name()).toHaveAccessibleDescription(expect.stringContaining(IDENTITY_COPY.nameControl))
     expect(updateCommentIdentity).not.toHaveBeenCalled()
-    // L12: said out loud too – focus has already left the field.
-    await waitFor(() =>
-      expect(screen.getByTestId('settings-comment-alert')).toHaveTextContent(
-        IDENTITY_COPY.nameControl
-      )
-    )
     await user.type(name(), 'x')
     expect(name()).not.toHaveAccessibleDescription(
       expect.stringContaining(IDENTITY_COPY.nameControl)
     )
   })
 
-  it('L12 says so under the field and out loud when the settings write fails', async () => {
+  it('L12 says so under the field when the settings write fails', async () => {
     updateCommentIdentity.mockResolvedValueOnce(false)
     const user = userEvent.setup()
     render(<CommentsSection />)
@@ -109,11 +103,6 @@ describe('CommentsSection – R-014', () => {
     await user.tab()
     await waitFor(() =>
       expect(name()).toHaveAccessibleDescription(expect.stringContaining(SETTINGS_COPY.saveFailed))
-    )
-    await waitFor(() =>
-      expect(screen.getByTestId('settings-comment-alert')).toHaveTextContent(
-        SETTINGS_COPY.saveFailed
-      )
     )
     expect(name()).toHaveValue('Grace')
   })

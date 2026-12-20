@@ -420,18 +420,6 @@ describe('DocumentImportDialog', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it('phase text has aria-live="polite"', () => {
-      useDocumentImportStore.setState({
-        ...openFileState,
-        isImporting: true,
-        progress: { percent: 50, phase: 'Processing' }
-      })
-
-      render(<DocumentImportDialog />)
-      const phaseText = screen.getByTestId(TEST_IDS.DOCUMENT_IMPORT_PHASE_TEXT)
-      expect(phaseText).toHaveAttribute('aria-live', 'polite')
-    })
-
     it('progress bar has role="progressbar"', () => {
       useDocumentImportStore.setState({
         ...openFileState,
@@ -460,7 +448,7 @@ describe('DocumentImportDialog', () => {
       expect(screen.getByText('LibreOffice not found')).toBeInTheDocument()
     })
 
-    it('error container has role="alert" with aria-live="assertive"', () => {
+    it('error container has role="alert"', () => {
       useDocumentImportStore.setState({
         ...openFileState,
         error: 'Import failed',
@@ -471,7 +459,7 @@ describe('DocumentImportDialog', () => {
       const errorContainer = screen
         .getByText('Import failed')
         .closest('[role="alert"]')
-      expect(errorContainer).toHaveAttribute('aria-live', 'assertive')
+      expect(errorContainer).not.toBeNull()
     })
 
     it('Retry button triggers startImport', () => {
@@ -558,7 +546,7 @@ describe('DocumentImportDialog', () => {
       expect(screen.getByTestId(TEST_IDS.DOCUMENT_IMPORT_BTN_DONE)).toHaveTextContent('Done')
     })
 
-    it('success container has role="status" with aria-live="polite"', () => {
+    it('success container has role="status"', () => {
       useDocumentImportStore.setState({
         ...openFileState,
         result: { success: true, outputPath: '/out.md' },
@@ -568,7 +556,7 @@ describe('DocumentImportDialog', () => {
 
       render(<DocumentImportDialog />)
       const successEl = screen.getByText('Import complete').closest('[role="status"]')
-      expect(successEl).toHaveAttribute('aria-live', 'polite')
+      expect(successEl).not.toBeNull()
     })
 
     it('Done button calls closeDialog', () => {

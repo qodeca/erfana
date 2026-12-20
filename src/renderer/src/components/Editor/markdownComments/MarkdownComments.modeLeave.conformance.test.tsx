@@ -105,7 +105,6 @@ async function createDriver(): Promise<PanelKeyDriver> {
     },
     keysInPreview: () => scroller()?.contains(document.activeElement) === true,
     windowOpen: () => screen.queryByTestId(TEST_IDS.COMMENT_WINDOW) !== null,
-    said: () => screen.getByTestId(TEST_IDS.COMMENT_ANNOUNCE).textContent ?? '',
     findOpen: () => useSearchStore.getState().isOpen,
     focused() {
       const active = document.activeElement

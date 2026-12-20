@@ -50,7 +50,7 @@ afterEach(() => {
 })
 
 const picks = (): Array<Record<string, unknown>> =>
-  (h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>).filter(p => p.kind !== 'step')
+  h.sent(COMMENT_PICK_CHANNEL) as Array<Record<string, unknown>>
 
 /** The page has had its say: the pick goes out, if it goes, after the dispatch. */
 const afterDispatch = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0))

@@ -226,8 +226,6 @@ describe('bandReducer', () => {
       errorCode: ErrorCode.PREVIEW_APPROVE_TIMED_OUT
     })
     expect(s.mode.kind).toBe('idle')
-    expect(s.announcement).toMatch(/Saved https:\/\/a\.example\.com/)
-    expect(s.announcement).not.toMatch(/still blocked/)
     expect(s.failure?.text).toBe('Saved — reload to apply')
   })
 
@@ -259,17 +257,6 @@ describe('bandReducer', () => {
     expect(done.mode.kind).toBe('idle')
   })
 
-  it('announces each irreversible step, and clears the announcement on cancel', () => {
-    let s = bandReducer(INITIAL_BAND_STATE, { type: 'toggle', byKeyboard: false })
-    expect(s.announcement).toBe('')
-
-    s = bandReducer(s, { type: 'allowClicked', host: 'https://a.example.com' })
-    expect(s.announcement).toMatch(/cannot be undone/)
-
-    s = bandReducer(s, { type: 'cancelConfirm' })
-    expect(s.announcement).toBe('')
-  })
-
   it('clears a stale failure only for the host being asked about again', () => {
     let s = bandReducer(INITIAL_BAND_STATE, { type: 'toggle', byKeyboard: false })
     s = bandReducer(s, {
@@ -299,10 +286,8 @@ describe('bandReducer', () => {
       expanded: true,
       mode: { kind: 'idle' },
       failure: null,
-      announcement: expect.any(String),
       openedByKeyboard: false
     })
-    expect(s.announcement).toMatch(/is now allowed in this project/)
   })
 })
 

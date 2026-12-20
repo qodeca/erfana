@@ -74,7 +74,6 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
           type="button"
           className="erf-brw-tool"
           aria-label="Back"
-          aria-keyshortcuts={back.aria}
           {...tooltipProps(canGoBack ? `Back (${back.label})` : 'Back – no earlier page')}
           aria-disabled={canGoBack ? undefined : true}
           onClick={canGoBack ? props.onBack : undefined}
@@ -85,7 +84,6 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
           type="button"
           className="erf-brw-tool"
           aria-label="Forward"
-          aria-keyshortcuts={forward.aria}
           {...tooltipProps(canGoForward ? `Forward (${forward.label})` : 'Forward – no later page')}
           aria-disabled={canGoForward ? undefined : true}
           onClick={canGoForward ? props.onForward : undefined}
@@ -101,7 +99,6 @@ export const NavigationRow = forwardRef<HTMLDivElement, NavigationRowProps>(
             type="button"
             className="erf-brw-tool"
             aria-label="Reload"
-            aria-keyshortcuts={reload.aria}
             {...tooltipProps(`Reload (${reload.label})`)}
             onClick={props.onReload}
           >

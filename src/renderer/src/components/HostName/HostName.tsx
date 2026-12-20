@@ -43,14 +43,9 @@ export interface HostNameProps {
    * parse is still rendered rather than dropped.
    */
   readonly host: string
-  /**
-   * Prefix for the accessible name, e.g. `"Blocked host"`. The origin itself is
-   * always included; this only says what kind of origin it is.
-   */
-  readonly labelPrefix?: string
 }
 
-/** The drawable parts of one origin, plus the string that announces all of it. */
+/** The drawable parts of one origin. */
 interface OriginParts {
   /** `"http://"`, or null when the scheme is the default `https:` and stays undrawn. */
   readonly scheme: string | null
@@ -58,13 +53,11 @@ interface OriginParts {
   readonly host: string
   /** `"3000"`, or null when the origin carries the scheme's own port and stays undrawn. */
   readonly port: string | null
-  /** The FULL origin — scheme and port included even when neither is drawn. */
-  readonly label: string
 }
 
 /**
 /**
- * Split an origin into what is drawn and what is announced, without ever decoding
+ * Split an origin into the parts that are drawn, without ever decoding
  * punycode.
  *
  * `punycode.toUnicode` is deliberately NOT called, and that is the whole IDN
@@ -107,11 +100,7 @@ function parseOrigin(origin: string): OriginParts | null {
   return {
     scheme: url.protocol === 'https:' ? null : `${url.protocol}//`,
     host,
-    port,
-    // Rebuilt from the parsed parts rather than echoed, so the announced origin
-    // is the normalised one the drawn row agrees with — same trailing dot gone,
-    // same A-label, no path or trailing slash the row never showed.
-    label: `${url.protocol}//${host}${port === null ? '' : `:${port}`}`
+    port
   }
 }
 
@@ -128,46 +117,17 @@ function parseOrigin(origin: string): OriginParts | null {
  * beside it stays attached unless the line genuinely cannot fit — which is what
  * stops `localhost` and `:3000` being read as two separate things on two separate
  * lines.
- *
- * The `<wbr>` elements are layout hints only and must not reach the accessible
- * name, which is why `aria-label` carries the whole origin as one string.
  */
-export function HostName({ host, labelPrefix }: HostNameProps): React.JSX.Element {
+export function HostName({ host }: HostNameProps): React.JSX.Element {
   const parts = parseOrigin(host)
   // A value that will not parse is shown exactly as it arrived. Rendering the raw
   // string is safe — it is escaped by React — and inventing a "cleaned" version
   // would be the one thing worse than showing the truth.
-  const label = parts ? parts.label : host
   const labels = parts ? parts.host.split('.') : null
 
   return (
     <span className="erf-host" dir="ltr">
-      {/*
-       * THE FULL ORIGIN, ANNOUNCED — as real text, not as `aria-label`.
-       *
-       * The rule is unchanged and load-bearing: scheme and port must reach a
-       * screen-reader user even when they are not drawn, or the two audiences are
-       * deciding different questions. What changed is the mechanism. This carried
-       * `aria-label` on a bare `<span>`, which maps to role `generic`, and ARIA
-       * 1.2 PROHIBITS a name there — axe flags `aria-prohibited-attr` and browse
-       * mode announces the child text instead. So the property the visual design
-       * depends on was not actually being delivered: `http://` and `:8443` could
-       * simply not be spoken.
-       *
-       * `role="img"` would fix the prohibition and cost something worse — every
-       * host in a permission list announced as an image. A hidden text node has no
-       * role at all: the drawn parts are hidden from the tree, this one is read,
-       * and the accessible name is a real string rather than an attribute the spec
-       * says to ignore.
-       */}
-      <span className="erf-host__announced">
-        {labelPrefix ? `${labelPrefix} ${label}` : label}
-      </span>
-      {/*
-       * Everything below is DECORATION for the eye. It is the same string,
-       * segmented for wrapping, so announcing it too would read the origin twice.
-       */}
-      <span className="erf-host__drawn" aria-hidden="true">
+      <span className="erf-host__drawn">
       {parts?.scheme && <span className="erf-host__scheme">{parts.scheme}</span>}
       {labels === null
         ? host

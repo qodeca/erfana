@@ -3,7 +3,7 @@
 /**
  * HTML preview – same-tab navigation helpers (#124, part 3, WI-25).
  *
- * The tab's chrome (Back, the link-mode toggle, the panel-root announcement)
+ * The tab's chrome (Back, the link-mode toggle)
  * is ordinary DOM, reached by test id inside ONE panel: dockview keeps every
  * preview panel mounted, so an unscoped `preview-band-back` would match one
  * per open tab. The panel is found by its placeholder's label, which follows
@@ -56,11 +56,6 @@ export function backButton(preview: HtmlPreviewPage, basename: string): Locator 
 /** The link-mode toggle ("Open links in this tab"), inside the panel that shows `basename`. */
 export function linkModeToggle(preview: HtmlPreviewPage, basename: string): Locator {
   return preview.panel(basename).getByTestId('preview-band-link-mode')
-}
-
-/** The panel-root polite region that says what a move did. */
-export function moveAnnouncement(preview: HtmlPreviewPage, basename: string): Locator {
-  return preview.panel(basename).getByTestId('preview-move-announcement')
 }
 
 /** Every preview tab in the window. */

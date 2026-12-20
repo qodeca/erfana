@@ -104,7 +104,6 @@ describe('useBrowserPick', () => {
     expect(renders).toBe(before)
     expect(result.current.tab).toBe(tab)
     expect(result.current.tab).not.toHaveProperty('label')
-    expect(result.current.tab).not.toHaveProperty('keyLabel')
   })
 
   it('refuses the toggle without a live page with the load-a-page note', () => {
@@ -480,7 +479,7 @@ describe('useBrowserPick', () => {
     })
   })
 
-  it('plan D24: after a send nothing visible appears – no toast, no notice – the polite region gets the sentence, and focus goes to the page', async () => {
+  it('plan D24: after a send nothing visible appears – no toast, no notice – and focus goes to the page', async () => {
     send.sendCapture.mockResolvedValue({ kind: 'sent', contextPath: '.erfana/browser/captures/c.md' })
     const { result, focusPage } = setup()
     capture()
@@ -491,17 +490,10 @@ describe('useBrowserPick', () => {
     expect(send.sendCapture.mock.calls[0][1]).toMatchObject({ tabId: TAB, captureId: CAPTURE, terminalId: 'terminal-1', action: 'explain', instruction: '' })
     expect(send.sendCapture.mock.calls[0][1]).not.toHaveProperty('sendAnyway')
     expect(result.current).toMatchObject({ busy: null, surface: 'none', lastCapture: '.erfana/browser/captures/c.md' })
-    expect(result.current.sent).toEqual({ text: 'Sent Explain to Terminal', seq: 1 })
     expect(result.current).not.toHaveProperty('notice')
     expect(toasts.showInfoToast).not.toHaveBeenCalled()
     expect(toasts.showErrorToast).not.toHaveBeenCalled()
     expect(focusPage).toHaveBeenCalled()
-
-    // The same sentence again is a new announcement.
-    capture()
-    act(() => result.current.choose('explain'))
-    await flush()
-    expect(result.current.sent).toEqual({ text: 'Sent Explain to Terminal', seq: 2 })
   })
 
   it('M28: the profile toast shows once, on the first Select-mode turn-on in a project – never after a send', async () => {
@@ -687,7 +679,6 @@ describe('useBrowserPick', () => {
     })
     expect(answer).toBeNull()
     expect(result.current).toMatchObject({ surface: 'none', busy: null, lastCapture: '.erfana/browser/captures/c.md' })
-    expect(result.current.sent).toBeNull()
     expect(focusPage).toHaveBeenCalled()
     expect(sendToast.showSendProblem).toHaveBeenCalledExactlyOnceWith({
       type: 'warning',
@@ -807,9 +798,8 @@ describe('useBrowserPick', () => {
     expect(await result.current.saveComment('Make it bold', sel)).toEqual({ ok: true, threadKey: null })
     expect(gateway.addComment).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, text: 'Make it bold', sel })
 
-    act(() => result.current.commentSaved('site/page.html'))
+    act(() => result.current.commentSaved())
     expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'sent' })
-    expect(result.current.sent?.text).toBe('Comment saved to site/page.html.')
     expect(result.current.surface).toBe('none')
     expect(focusPage).toHaveBeenCalled()
   })

@@ -9,11 +9,6 @@ import { useToastLayer } from './useToastLayer'
 import { useLatestRef } from '../../hooks/useLatestRef'
 import './Toast.css'
 
-/** Compose the announced text for a toast (title + message). */
-function toastAnnouncement(toast: Toast): string {
-  return toast.message ? `${toast.title}: ${toast.message}` : toast.title
-}
-
 export function ToastNotification() {
   const { toasts, removeToast } = useToast()
 
@@ -45,84 +40,27 @@ export function ToastNotification() {
     if (focusInside && !(containerRef.current?.contains(document.activeElement) ?? false)) setFocusInside(false)
   }, [toasts, focusInside])
 
-  // Decoupled live-region pattern (UX-003 / AC#4): TWO always-mounted,
-  // visually-hidden live regions exist in the DOM with zero toasts so assistive
-  // tech can observe later text injections (a region mounted together with its
-  // text is unreliable — MDN). The visual container/items carry NO live role,
-  // which avoids nested live regions (adding a toast would otherwise re-read the
-  // whole stack) and the polite/assertive race.
-  //
-  // - `role="status"` (implicit aria-live="polite") for info/success/warning.
-  // - `role="alert"` (implicit aria-live="assertive") for errors — do NOT add a
-  //   redundant aria-live, role="alert" already implies assertive.
-  //
-  // The newest toast's text is written into the matching hidden region so the
-  // screen reader announces it once. The visual toasts stay normal focusable
-  // elements (NOT aria-hidden) so the Close button remains reachable by AT.
-  // Latched on ARRIVAL, keyed by id — not derived from the stack on every
-  // render. Deriving it meant that dismissing the newest toast re-evaluated
-  // both strings to the PREVIOUS toast's text and wrote it into an
-  // `aria-atomic` region, which assistive tech announces as a new status. With
-  // three toasts, dismissing them one by one read the stack backwards.
-  const announcedIds = useRef(new Set<string>())
-  const [announced, setAnnounced] = useState({ polite: '', alert: '' })
-
-  useEffect(() => {
-    const newest = toasts.length > 0 ? toasts[toasts.length - 1] : null
-    if (newest === null || announcedIds.current.has(newest.id)) {
-      return
-    }
-    // Pruned to the live ids so the set cannot grow for the session's lifetime;
-    // ids are unique, so a dismissed toast can never return to be re-announced.
-    announcedIds.current = new Set(toasts.map(toast => toast.id))
-    const text = toastAnnouncement(newest)
-    setAnnounced(
-      newest.type === 'error' ? { polite: '', alert: text } : { polite: text, alert: '' }
-    )
-  }, [toasts])
-
-  const politeText = announced.polite
-  const alertText = announced.alert
-
   return (
-    <>
-      <div
-        className="toast-sr-only"
-        role="status"
-        aria-atomic="true"
-        data-testid={TEST_IDS.TOAST_LIVE_POLITE}
-      >
-        {politeText}
-      </div>
-      <div
-        className="toast-sr-only"
-        role="alert"
-        aria-atomic="true"
-        data-testid={TEST_IDS.TOAST_LIVE_ALERT}
-      >
-        {alertText}
-      </div>
-      <div
-        ref={containerRef}
-        // Drawn in the menu layer: this stack stays in place as the keyboard and screen-reader copy, invisible.
-        className={
-          route === 'layer' ? 'toast-container toast-container--layered' : 'toast-container'
-        }
-        data-testid={TEST_IDS.TOAST_CONTAINER}
-        data-route={route}
-        onFocus={() => setFocusInside(true)}
-        onBlur={event => {
-          if (!(
-            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
-          ))
-            setFocusInside(false)
-        }}
-      >
-        {toasts.map(toast => (
-          <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
-        ))}
-      </div>
-    </>
+    <div
+      ref={containerRef}
+      // Drawn in the menu layer: this stack stays in place as the keyboard copy, invisible.
+      className={
+        route === 'layer' ? 'toast-container toast-container--layered' : 'toast-container'
+      }
+      data-testid={TEST_IDS.TOAST_CONTAINER}
+      data-route={route}
+      onFocus={() => setFocusInside(true)}
+      onBlur={event => {
+        if (!(
+          event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+        ))
+          setFocusInside(false)
+      }}
+    >
+      {toasts.map(toast => (
+        <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
+      ))}
+    </div>
   )
 }
 
@@ -192,10 +130,8 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])
 
-  // No live role on the visual item: announcements are owned by the two hidden
-  // live regions (see ToastNotification). An ACTIONABLE toast (e.g. approve a
-  // blocked host) becomes a labelled `group` so assistive tech can navigate to it
-  // and reach its action button, which otherwise sits unnamed at the DOM's end.
+  // An ACTIONABLE toast (e.g. approve a blocked host) is a labelled `group`, so
+  // its action button is named by the toast it belongs to.
   return (
     <div
       ref={rootRef}

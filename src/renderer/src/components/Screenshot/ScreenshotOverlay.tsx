@@ -16,9 +16,6 @@
  *    required by WCAG 2.2 SC 2.1.1 (Keyboard) + SC 2.5.7 (Dragging
  *    Movements).
  *
- * A throttled `role="status" aria-live="polite"` region announces the live
- * rectangle dimensions to screen readers during both modes (#164 F[19]).
- *
  * The component reads `displayId` from the URL hash so the main-process
  * capturer knows which display to crop from. The hash format is
  * `#overlay/screenshot?displayId=<id>` and is populated by main when loading
@@ -27,7 +24,7 @@
  * @see Issue #164 - Windows Phase 3 screenshot parity
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './ScreenshotOverlay.css'
 
 type Rect = { x: number; y: number; width: number; height: number }
@@ -38,7 +35,6 @@ const KEYBOARD_INIT_WIDTH = 240
 const KEYBOARD_INIT_HEIGHT = 160
 const KEYBOARD_STEP_PX = 10
 const KEYBOARD_FAST_STEP_PX = 50
-const SR_ANNOUNCEMENT_THROTTLE_MS = 250
 
 function parseDisplayIdFromHash(hash: string): number | null {
   const queryStart = hash.indexOf('?')
@@ -68,28 +64,15 @@ function clampRect(rect: Rect, viewportWidth: number, viewportHeight: number): R
 
 export function ScreenshotOverlay(): JSX.Element {
   const displayId = useMemo(() => parseDisplayIdFromHash(window.location.hash), [])
-  const keyboardHelpId = useId()
   const [mode, setMode] = useState<Mode>('idle')
   const [start, setStart] = useState<{ x: number; y: number } | null>(null)
   const [current, setCurrent] = useState<{ x: number; y: number } | null>(null)
   const [keyboardRect, setKeyboardRect] = useState<Rect | null>(null)
-  const [announcement, setAnnouncement] = useState('')
   const submittedRef = useRef(false)
   const keyboardRectRef = useRef<HTMLDivElement | null>(null)
-  const lastAnnouncementAtRef = useRef(0)
 
   const pointerRect = start && current ? normaliseRect(start, current) : null
   const displayRect = mode === 'keyboard' && keyboardRect ? keyboardRect : pointerRect
-
-  // Throttled live-region update — every motion event would spam screen
-  // readers; ~4 updates per second is enough to follow size changes (#164 F[19]).
-  useEffect(() => {
-    if (!displayRect) return
-    const now = performance.now()
-    if (now - lastAnnouncementAtRef.current < SR_ANNOUNCEMENT_THROTTLE_MS) return
-    lastAnnouncementAtRef.current = now
-    setAnnouncement(`Selected area, ${displayRect.width} by ${displayRect.height} pixels`)
-  }, [displayRect])
 
   const submit = (rect: Rect): void => {
     if (
@@ -241,27 +224,8 @@ export function ScreenshotOverlay(): JSX.Element {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
     >
-      {/* SR-only live region. `aria-atomic` ensures the full message is read
-        * each time, not just diffs. Throttled by the useEffect above. */}
-      <div
-        className="screenshot-overlay-sr-only"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {announcement}
-      </div>
-
       <div className="screenshot-overlay-hint">
         Drag to select an area · Tab for keyboard · Esc to cancel
-      </div>
-
-      {/* SR-discoverable keyboard help (#164 round-2 F#18). Rendered BEFORE
-        * the user presses Tab so screen-reader browse mode can find the
-        * shortcut list without having to enter the rectangle first. */}
-      <div id={keyboardHelpId} className="screenshot-overlay-sr-only">
-        Press Tab to enter keyboard selection mode. Arrow keys move; Shift+arrows resize;
-        Alt+arrows for 50-pixel steps; Space or Enter captures; Escape cancels.
       </div>
 
       {displayRect && (
@@ -285,7 +249,6 @@ export function ScreenshotOverlay(): JSX.Element {
           ref={keyboardRectRef}
           role="group"
           aria-label={`Selection ${keyboardRect.width} by ${keyboardRect.height} pixels at ${keyboardRect.x},${keyboardRect.y}`}
-          aria-describedby={keyboardHelpId}
           tabIndex={0}
           className="screenshot-overlay-keyboard-handle"
           style={{

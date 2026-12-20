@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Comments – screen-reader announcements and inner steps of the comment
- * window, shared by every preview (docs/designs/comments/html-preview-comments.md
- * §10.9; docs/design-system Feedback card, "telling a screen reader"; spec 024
- * architecture note 001 § 8 C22: `commentLive` is split, the HTML picker
- * announcement stays in `HtmlPreviewPanel/comments/commentLive.ts`).
+ * Comments – inner steps of the comment window, shared by every preview
+ * (docs/designs/comments/html-preview-comments.md §10.9; spec 024
+ * architecture note 001 § 8 C22).
  *
- * - {@link useLiveText}: the text for an ALWAYS-MOUNTED live region. Each
- *   announcement first empties the region, then sets the text a frame later,
- *   so saying the same sentence twice is still a change the browser reports.
  * - {@link CommentStepsContext} / {@link useInnerStep}: an open inner step of
  *   the comment window (an edit, a delete confirmation, the inline identity
  *   editor) registers how to back out of it. Esc or an outside click then
@@ -18,56 +13,21 @@
  *
  * @module Comments/commentLive
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { useLatestRef } from '../../hooks/useLatestRef'
 import { showGlobalToast } from '../Toast/toastService'
 import type { CommentDirtyGuard } from '../../hooks/useCommentDirtyGuard'
 import { COMMENT_TOAST_COPY } from './commentCopy'
 
-/**
- * Text for an always-mounted live region, set clear-then-text.
- *
- * @returns `[text, say]` – render `text` inside the region; `say(next)` announces.
- *
- * @example
- * ```tsx
- * const [alertText, alert] = useLiveText()
- * <p className="erf-comment-sr" aria-live="assertive">{alertText}</p>
- * alert("Couldn't save: index.html is read-only.")
- * ```
- */
-export function useLiveText(): readonly [string, (text: string) => void] {
-  const [text, setText] = useState('')
-  const frame = useRef<number | null>(null)
-  const say = useCallback((next: string) => {
-    if (frame.current !== null) cancelAnimationFrame(frame.current)
-    setText('')
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null
-      setText(next)
-    })
-  }, [])
-  useEffect(
-    () => () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current)
-    },
-    []
-  )
-  return [text, say] as const
-}
-
 /** How the comment window's dismiss reaches the open inner steps. */
 export interface CommentSteps {
   /** Register a step's back-out; returns the unregister function. */
   readonly register: (cancel: () => void) => () => void
-  /** Announce a failure in the window's assertive region. */
-  readonly alert: (text: string) => void
 }
 
-/** Outside a comment window there are no steps and nothing to announce to. */
+/** Outside a comment window there are no steps. */
 export const CommentStepsContext = createContext<CommentSteps>({
-  register: () => () => {},
-  alert: () => {}
+  register: () => () => {}
 })
 
 /**
@@ -84,15 +44,6 @@ export function useInnerStep(active: boolean, cancel: () => void): void {
     if (!active) return undefined
     return register(() => latest.current())
   }, [active, register, latest])
-}
-
-/**
- * The window's failure announcer.
- *
- * @returns `alert(text)`.
- */
-export function useCommentAlert(): (text: string) => void {
-  return useContext(CommentStepsContext).alert
 }
 
 /**

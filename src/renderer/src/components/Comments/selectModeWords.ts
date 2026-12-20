@@ -13,8 +13,6 @@
  * @module components/Comments/selectModeWords
  */
 import {
-  ANNOUNCE_OFF,
-  ANNOUNCE_ON,
   SELECT_MODE_NAME,
   selectLabelShortenings,
   toggleTooltip,
@@ -71,10 +69,7 @@ export function selectModeTab(target: SelectTarget | null, place: SelectModePlac
 
 /** The previews' Select-mode sentences (the Markdown Preview's click target in `drawerNone`). */
 export const MARKDOWN_SELECT_WORDS = {
-  /** The same words in all three tabs when the mode turns on and off. */
-  modeOn: ANNOUNCE_ON,
-  modeOff: ANNOUNCE_OFF,
-  /** C-19.1: the toggle's tooltip and the polite sentence while the mode cannot turn on. */
+  /** C-19.1: the toggle's tooltip while the mode cannot turn on. */
   modeUnavailable: (reason: string): string => `${SELECT_MODE_NAME} is unavailable: ${reason.replace(/\.$/, '')}.`,
   /** P-F21: the empty drawer's button. */
   turnOnMode: `Turn on ${SELECT_MODE_NAME}`,
@@ -83,11 +78,5 @@ export const MARKDOWN_SELECT_WORDS = {
   /** D6: the toggle's tooltip – the name and both chords, on or off (`aria-pressed` says which). */
   modeTooltip: (_on: boolean): string => toggleTooltip(selectModeShortcutLabel(), commentModeShortcutLabel()),
   /** M33: after a click on commented words, the Select menu's first item. */
-  openThread: 'Open thread',
-  /** C-10: added to the first keyboard steps (D17: Enter opens the menu). */
-  stepHint: ' Enter or Shift+F10 for actions.',
-  /** C-10, QG-8 UX-03: the keyboard entry, in one sentence – the shared "on" words, then where focus landed. */
-  onAt: (target: string): string => `${ANNOUNCE_ON} ${target}`,
-  /** C-16: turning the mode on with words selected only turns it on; the menu is the one way to act on them (#530). */
-  onSelected: `${SELECT_MODE_NAME} on. Text is selected – click it, or press Enter, for actions.`
+  openThread: 'Open thread'
 } as const

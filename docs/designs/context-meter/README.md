@@ -21,7 +21,7 @@ The status bar (#216) is the only part with a UI; the registry (#41) and the fre
 | [Tooltip](../../design-system/system/components/tooltip/index.html) | proposed | Nothing may live only in a tooltip; the shipped `title=` is recorded as drift |
 | [Motion](../../design-system/system/foundations/motion.html#reduce) | proposed | The fill transition, stopped under reduced motion |
 | [Typography](../../design-system/system/foundations/type.html#roles) | proposed | Text sizes and weights; the Status line role |
-| [Status bar](../../design-system/system/components/status-bar/index.html) | proposed | The shared panel status-bar shape, collapse order and live-region rule |
+| [Status bar](../../design-system/system/components/status-bar/index.html) | proposed | The shared panel status-bar shape and collapse order |
 
 Where the shipped bar differs from these cards is listed under "Known drift" at the top of [`216-claude-status-bar.md`](216-claude-status-bar.md).
 
