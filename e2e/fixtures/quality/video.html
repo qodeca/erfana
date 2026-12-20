@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quality fixture – video</title>
+<script src="quality-log.js"></script>
+<script src="generated-video.js"></script>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; background: #111; color: #eee; }
+  video { display: block; width: 640px; height: 360px; background: #000; }
+</style>
+</head>
+<body>
+<h1>Video</h1>
+<p>Memory scenario S2 (plan § 3.7): one looping, decoded video. <code>&lt;html data-video-state&gt;</code> says when it plays.</p>
+<video id="video" data-generated></video>
+</body>
+</html>

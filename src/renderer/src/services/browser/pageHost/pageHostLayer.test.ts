@@ -110,6 +110,26 @@ describe('pageHostLayer (engine plan A3)', () => {
     expect(document.querySelectorAll('webview')).toHaveLength(0)
   })
 
+  it('reports where the shown pages are, for the pointer guard (engine plan A7)', async () => {
+    for (const panel of ['browser-panel-1', 'browser-panel-2']) {
+      const mounted = layer.mount(panel, TICKET)
+      attach(panel)
+      await mounted
+    }
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    layer.adopt('browser-panel-2', 'browser-tab-2')
+    expect(layer.shownRects()).toEqual([])
+    layer.place('browser-tab-1', { x: 10, y: 20, width: 300, height: 200 }, true)
+    layer.place('browser-tab-2', { x: 400, y: 20, width: 300, height: 200 }, false)
+    expect(layer.shownRects()).toEqual([{ x: 10, y: 20, width: 300, height: 200 }])
+    // Hidden, or shown with no area: not a page anything lies over.
+    layer.place('browser-tab-1', { x: 10, y: 20, width: 0, height: 200 }, true)
+    layer.place('browser-tab-2', { x: 400, y: 20, width: 300, height: 200 }, true)
+    expect(layer.shownRects()).toEqual([{ x: 400, y: 20, width: 300, height: 200 }])
+    layer.remove('browser-panel-2')
+    expect(layer.shownRects()).toEqual([])
+  })
+
   it('lets clicks through every page while something is dragged', async () => {
     void layer.mount('browser-panel-1', TICKET)
     const host = document.getElementById('erf-page-host')

@@ -23,6 +23,10 @@
  *   a band above the page, which moves down for it.
  *
  * A press on the layer copy comes back as `findAction` and runs here.
+ *
+ * A page that is DOM (`pageInDom`: the browser on the `<webview>` engine, engine
+ * plan A7) needs no layer: the DOM bar is laid `over` the page, where it paints
+ * above it, and the layer is never asked.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { create } from 'zustand'
@@ -52,6 +56,8 @@ export interface UseFindLayerOptions {
   readonly onPress: (control: FindControl) => void
   /** The bar is open over a native page (default `true`); `false` asks the layer for nothing. */
   readonly enabled?: boolean
+  /** The page is DOM (the `<webview>` engine): the DOM bar goes `over` it and the layer is never asked. */
+  readonly pageInDom?: boolean
 }
 
 /** The window has one find layer: the bar that holds it (a `useId`), or `null`. */
@@ -73,7 +79,9 @@ interface Corner {
  * @param options - {@link UseFindLayerOptions}
  * @returns Where the bar is drawn now
  */
-export function useFindLayer({ barRef, state, pageLive, onPress, enabled = true }: UseFindLayerOptions): FindPlace {
+export function useFindLayer({ barRef, state, pageLive, onPress, enabled: open = true, pageInDom = false }: UseFindLayerOptions): FindPlace {
+  // Over a DOM page the layer has nothing to draw: every layer path below stays off.
+  const enabled = open && !pageInDom
   const layerOn = useMenuLayerStatus(s => s.menu)
   const me = useId()
   // Free counts as held: the effect below claims it, so the bar never starts in a band it then leaves.
@@ -100,7 +108,7 @@ export function useFindLayer({ barRef, state, pageLive, onPress, enabled = true 
     return () => useFindLayerHolder.setState(s => (s.holder === me ? { holder: null } : s))
   }, [wanted, held, me])
 
-  const place: FindPlace = layerOn && held && !failed ? 'over' : 'band'
+  const place: FindPlace = pageInDom || (layerOn && held && !failed) ? 'over' : 'band'
   const layered = enabled && place === 'over' && pageLive
 
   // Where the DOM bar is, measured before paint and whenever a native view or the window moves.

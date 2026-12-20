@@ -1,0 +1,83 @@
+{
+  "schema": "erfana.quality-result",
+  "schemaVersion": 1,
+  "row": "K9",
+  "scenario": null,
+  "identity": {
+    "config": "C0",
+    "tabEngine": "view",
+    "surfaceEmbedPresent": null,
+    "engine": {
+      "kind": "stock",
+      "tag": null,
+      "sha256": null,
+      "reason": "the own engine is not installed (run with ERFANA_ENGINE=own)"
+    },
+    "versions": {
+      "electron": "44.9.3",
+      "chrome": "152.0.7977.167",
+      "node": "24.22.0",
+      "v8": "15.2.124.43-electron.0"
+    },
+    "os": {
+      "key": "mac",
+      "platform": "darwin",
+      "arch": "arm64",
+      "release": "27.2.0",
+      "version": "27.2"
+    },
+    "app": {
+      "version": "0.24.1",
+      "commit": "53147e6d68dd76eb3f039b8de1a0d75e6ddeebe0"
+    },
+    "outlineCdpPresent": null,
+    "screenLocked": false,
+    "frontApp": "Electron",
+    "capturedAt": "2026-12-20T19:36:23.789Z"
+  },
+  "machine": {
+    "platform": "darwin-arm64",
+    "osRelease": "27.2.0",
+    "cpu": "Apple M5 Pro",
+    "cores": 18,
+    "memoryGb": 64,
+    "loadAvg1m": 1.8
+  },
+  "startedAt": "2026-12-20T19:36:23.484Z",
+  "finishedAt": "2026-12-20T19:36:24.994Z",
+  "data": {
+    "focus": {
+      "method": "os-click",
+      "point": {
+        "x": 830,
+        "y": 463
+      },
+      "hostPointerdowns": 0
+    },
+    "typedText": "qwerty",
+    "typed": {
+      "keysSeenInMain": true,
+      "pageInputEvents": 0,
+      "pageKeydowns": 0,
+      "guestBeforeInput": 0
+    },
+    "click": {
+      "sent": true,
+      "refusal": null
+    },
+    "clicked": {
+      "keysSeenInMain": true,
+      "pageInputEvents": 0,
+      "pageKeydowns": 0,
+      "guestBeforeInput": 0
+    },
+    "pageFieldValueAtEnd": ""
+  },
+  "verdict": {
+    "status": "pass",
+    "notes": [
+      "dialog open, page had focus: 0 input events in the page (bar: 0)",
+      "dialog open, after a real click on the page (sent): 0 input events (bar: 0)"
+    ]
+  }
+}
