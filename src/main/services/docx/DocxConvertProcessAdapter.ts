@@ -35,6 +35,8 @@ export class DocxConvertProcessAdapter {
       resolve: (value: Buffer) => void
       reject: (reason: Error) => void
       timer: ReturnType<typeof setTimeout>
+      /** The child the request went to: only it can answer it, and only its exit fails it. */
+      child: UtilityProcess
     }
   >()
   private readonly modulePath: string
@@ -61,7 +63,7 @@ export class DocxConvertProcessAdapter {
         this.killChild()
       }, DOCX_EXPORT.CONVERSION_TIMEOUT_MS)
 
-      this.pending.set(id, { resolve, reject, timer })
+      this.pending.set(id, { resolve, reject, timer, child })
       child.postMessage({ type: 'convert', id, html })
     })
   }
@@ -81,17 +83,18 @@ export class DocxConvertProcessAdapter {
   }
 
   private createChild(): void {
-    this.child = utilityProcess.fork(this.modulePath, [], { serviceName: 'docx-convert' })
+    const child = utilityProcess.fork(this.modulePath, [], { serviceName: 'docx-convert' })
+    this.child = child
     logger.debug('[DocxConvertProcessAdapter] utility process created')
 
-    this.child.on(
+    child.on(
       'message',
       (msg: { type?: string; id?: number; bytes?: Uint8Array; error?: string }) => {
         if (!msg || (msg.type !== 'result' && msg.type !== 'error') || typeof msg.id !== 'number') {
           return
         }
         const entry = this.pending.get(msg.id)
-        if (!entry) return
+        if (!entry || entry.child !== child) return
         clearTimeout(entry.timer)
         this.pending.delete(msg.id)
         if (msg.type === 'result' && msg.bytes) {
@@ -102,21 +105,25 @@ export class DocxConvertProcessAdapter {
       }
     )
 
-    this.child.on('exit', (code: number) => {
+    child.on('exit', (code: number) => {
       logger.debug(`[DocxConvertProcessAdapter] utility process exited with code ${code}`)
-      this.child = null
+      // A child killed on timeout exits after a new one may have been forked:
+      // its exit must not drop the new child or fail the new child's requests.
+      if (this.child === child) this.child = null
       if (code !== 0) {
-        this.rejectAllPending(new Error(`DOCX convert process exited with code ${code}`))
+        this.rejectPendingOf(child, new Error(`DOCX convert process exited with code ${code}`))
       }
     })
   }
 
-  private rejectAllPending(error: Error): void {
-    for (const [, entry] of this.pending) {
+  /** Fail the requests still waiting on `child`. */
+  private rejectPendingOf(child: UtilityProcess, error: Error): void {
+    for (const [id, entry] of this.pending) {
+      if (entry.child !== child) continue
       clearTimeout(entry.timer)
+      this.pending.delete(id)
       entry.reject(error)
     }
-    this.pending.clear()
   }
 
   private killChild(): void {

@@ -119,6 +119,55 @@ describe('DocxConvertProcessAdapter', () => {
     await p2
   })
 
+  describe('a killed child that exits after a new one was forked', () => {
+    it('does not fail the new request or orphan the new child', async () => {
+      vi.useFakeTimers()
+      const timedOut = adapter.convert('<p>a</p>')
+      const first = lastChild()
+      vi.advanceTimersByTime(DOCX_EXPORT.CONVERSION_TIMEOUT_MS + 1)
+      await expect(timedOut).rejects.toThrow('timed out')
+
+      const retry = adapter.convert('<p>b</p>')
+      const second = lastChild()
+      expect(second).not.toBe(first)
+      const settled = vi.fn()
+      retry.then(settled, settled)
+
+      // The killed child's exit arrives late, non-zero
+      first.emit('exit', 15)
+      await Promise.resolve()
+      expect(settled).not.toHaveBeenCalled()
+
+      // The second child still answers its request
+      const sent = second.postMessage.mock.calls[0][0] as { id: number }
+      second.emit('message', { type: 'result', id: sent.id, bytes: new Uint8Array([7]) })
+      expect(Array.from(await retry)).toEqual([7])
+
+      // ...and is still the one dispose() kills
+      await adapter.dispose()
+      expect(second.kill).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores a late answer from the killed child', async () => {
+      vi.useFakeTimers()
+      void adapter.convert('<p>a</p>').catch(() => undefined)
+      const first = lastChild()
+      vi.advanceTimersByTime(DOCX_EXPORT.CONVERSION_TIMEOUT_MS + 1)
+      const retry = adapter.convert('<p>b</p>')
+      const second = lastChild()
+      const sent = second.postMessage.mock.calls[0][0] as { id: number }
+      first.emit('message', { type: 'result', id: sent.id, bytes: new Uint8Array([1]) })
+      second.emit('message', { type: 'result', id: sent.id, bytes: new Uint8Array([2]) })
+      expect(Array.from(await retry)).toEqual([2])
+    })
+
+    it('still fails the requests of a child that crashes', async () => {
+      const pending = adapter.convert('<p>a</p>')
+      lastChild().emit('exit', 1)
+      await expect(pending).rejects.toThrow('exited with code 1')
+    })
+  })
+
   // Electron 46: utilityProcess kill() sends SIGTERM only and no longer follows with SIGKILL.
   describe('kill escalation (a child that ignores kill)', () => {
     const PID = 424242

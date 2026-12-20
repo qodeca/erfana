@@ -17079,7 +17079,7 @@
       "quote": "The conversion runs in a **killable Electron `utilityProcess` child**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:84",
+      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:86",
       "match": "utilityProcess.fork(this.modulePath, [], { serviceName: 'docx-convert' })"
     },
     {
