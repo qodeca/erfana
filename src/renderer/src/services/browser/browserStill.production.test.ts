@@ -22,6 +22,7 @@ import { browserStill, STILL_RETURN_TIMEOUT_MS } from './browserStill'
 import { useBrowserStillStore } from '../../stores/useBrowserStillStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { browserState } from '../../components/Panels/BrowserPanel/__test__/browserState'
+import { setBrowserPagesInDomForTests } from './pageHost/pagesInDom'
 
 const TAB = 'browser-tab-1'
 const PANEL = 'browser-panel-1'
@@ -42,6 +43,7 @@ describe('browserStill (production wiring)', () => {
     })
   })
   afterEach(() => {
+    setBrowserPagesInDomForTests(null)
     vi.useRealTimers()
     vi.unstubAllGlobals()
     bounds.listeners.clear()
@@ -53,6 +55,14 @@ describe('browserStill (production wiring)', () => {
     await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
     attach({ erfanaPage: 'crashed' })
     await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
+    expect(gateway.still).not.toHaveBeenCalled()
+  })
+
+  it('on the <webview> engine a live page takes no picture: Erfana\'s surfaces draw over it', async () => {
+    attach()
+    // The one engine check every still bypass reads (pageHost/pagesInDom.ts).
+    setBrowserPagesInDomForTests(true)
+    await expect(browserStill.hold(TAB, 'suggestions')).resolves.toBe(false)
     expect(gateway.still).not.toHaveBeenCalled()
   })
 

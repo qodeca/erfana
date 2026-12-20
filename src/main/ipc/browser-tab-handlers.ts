@@ -43,6 +43,7 @@ import {
   type CreateResponse,
   type PrepareWebviewResponse,
   PrepareWebviewRequestSchema,
+  ClaimFocusRequestSchema,
   type NavigateResponse
 } from '../../shared/ipc/browser-tab-schema'
 import type { OpenExternalResponse } from '../../shared/ipc/browser-tab-chrome-schema'
@@ -57,6 +58,7 @@ type TabServiceSurface = Pick<
   BrowserTabService,
   | 'create'
   | 'prepareWebview'
+  | 'claimFocus'
   | 'close'
   | 'tabOf'
   | 'answerStrip'
@@ -102,6 +104,7 @@ export const SYSTEM_BROWSER_CHANNEL: BrowserTabChannel = 'browser-tab:openExtern
 export const BROWSER_TAB_HANDLED_CHANNELS = [
   C.create,
   C.prepareWebview,
+  C.claimFocus,
   C.close,
   C.navigate,
   C.openLocalFile,
@@ -162,6 +165,12 @@ export function registerBrowserTabHandlers(deps: BrowserTabHandlerDeps): () => v
       logger.error('Browser tab request failed', redactedLogError(error), { channel: C.prepareWebview })
       return { error: 'The browser tab could not open' }
     }
+  })
+
+  // Sender-gated and main-kind only (`accept`): the sender's own window claims its key guard (engine plan A4, L10).
+  registerHandle(C.claimFocus, (event, arg: unknown): void => {
+    const accepted = accept(C.claimFocus, event, ClaimFocusRequestSchema, arg)
+    if (accepted !== null) guarded(C.claimFocus, undefined, () => service.claimFocus(accepted.window))
   })
 
   // `true` when the window holds the tab: `tabClosed` follows once it is gone (or never, on Stay).

@@ -38,10 +38,10 @@
  * covers the page while a request's own capture is in flight, that request
  * stops waiting and shares the covering picture.
  *
- * On the `<webview>` engine (engine plan A7) every page is DOM under Erfana's surfaces, so
- * {@link BrowserStill.hold} and {@link BrowserStill.showPick} answer `false` at once and take nothing.
- *
- * Only a live page needs this: an Erfana page is DOM already, so
+ * Only a native page view needs this. A `<webview>` page is in the window's own document (engine plan
+ * A3/A4/A7): {@link BrowserStill.hold} and {@link BrowserStill.showPick} answer `false` there at once and
+ * take nothing, so a surface opens over the live page and a click on the page reaches it, not a picture.
+ * The one engine check is `browserPagesInDom` (`pageHost/pagesInDom.ts`). An Erfana page is DOM already too, so
  * {@link BrowserStill.hold} answers `false` and the caller opens its surface
  * at once. A failed capture also answers `false` – the surface still opens,
  * over Erfana's background as before (the native-view guard hides the page
@@ -81,8 +81,9 @@ export interface BrowserStillDeps {
   /** Times the capture request for its log lines; the real clock when absent. */
   readonly clock?: Clock
   /**
-   * The window's pages are DOM (the `<webview>` engine, engine plan A7): every surface paints above the
-   * live page, so no picture is ever taken or shown. Absent means never.
+   * The window's pages are DOM (the `<webview>` engine, engine plan A3/A4/A7): every surface paints above the
+   * live page, so no picture is ever taken or shown, and none can take the clicks meant for the page.
+   * Absent: native view.
    */
   readonly pagesInDom?: () => boolean
 }
