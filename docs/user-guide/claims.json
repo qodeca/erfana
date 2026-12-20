@@ -18012,7 +18012,7 @@
       "quote": "A comment whose section is hidden right now is tagged **Hidden right now**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:350",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:345",
       "match": "notVisible: 'Hidden right now',"
     },
     {
@@ -18022,7 +18022,7 @@
       "quote": "one whose section is gone is tagged **Not found**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:351",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:346",
       "match": "notFound: 'Not found',"
     },
     {
@@ -18082,7 +18082,7 @@
       "quote": "The **Show comment icons** button hides or shows the icons for this tab only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:386",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:381",
       "match": "pins: 'Show comment icons',"
     },
     {
@@ -29076,7 +29076,7 @@
       "quote": "Select mode and its Select menu (comment items and the four HTML preview prompts, sent with Enter), pins, the Comments drawer, threads in the centred comment dialog |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:340",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:335",
       "match": "/** §10.10 \"Drawer\" strings. */",
       "test": "e2e/html-preview-comments.e2e.ts",
       "note": "#530"
@@ -29748,7 +29748,7 @@
       "quote": "Comments > Comments in HTML preview, Your name, Your email (optional)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:331",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:326",
       "match": "emailLabel: 'Your email (optional)',"
     },
     {
@@ -30452,7 +30452,7 @@
       "quote": "Turn HTML Preview Select mode on, or open its Select menu; leave it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:77",
+      "source": "src/shared/selectMode/selectModeCopy.ts:71",
       "match": "const LEAVE_HINT = 'Esc to leave'"
     },
     {
@@ -32306,7 +32306,7 @@
       "quote": "enter your name in **Before your first comment**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:296",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:291",
       "match": "title: 'Before your first comment'",
       "note": "Named the first-use dialog."
     },
@@ -32317,7 +32317,7 @@
       "quote": "and select **Continue**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:306",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:301",
       "match": "continue: 'Continue'",
       "note": "Added the dialog's confirm button."
     },
@@ -35683,7 +35683,7 @@
       "quote": "in [Settings > Comments](settings.md#comments)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:322",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:317",
       "match": "title: 'Comments',"
     },
     {
@@ -35743,7 +35743,7 @@
       "quote": "the **Comments** drawer lists every comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:342",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:337",
       "match": "title: 'Comments',"
     },
     {
@@ -35753,7 +35753,7 @@
       "quote": "change it, or turn comments off, in [Settings > Comments]",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:323",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:318",
       "match": "flagLabel: 'Comments in HTML preview'"
     },
     {
@@ -39673,7 +39673,7 @@
       "quote": "Lets you comment on sections and selected text in previewed pages.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:325",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:320",
       "match": "flagHint: 'Lets you comment on sections and selected text in previewed pages.',",
       "note": "C-04 / 024-FR-022 reworded the HTML switch hint; the page showed the v0.23.1 text."
     },
@@ -39695,7 +39695,7 @@
       "quote": "| **Your name** | Empty |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:328",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:323",
       "match": "nameLabel: 'Your name',"
     },
     {
@@ -39705,7 +39705,7 @@
       "quote": "changing it affects new comments only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:330",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:325",
       "match": "Changing it affects new comments only."
     },
     {
@@ -39726,7 +39726,7 @@
       "quote": "| **Your email (optional)** | Empty | Also saved into the file. Leave it empty to keep it out. |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:332",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:327",
       "match": "emailHint: 'Also saved into the file. Leave empty to keep it out.',"
     },
     {
@@ -39756,7 +39756,7 @@
       "quote": "in its source and in git history once pushed",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:334",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:329",
       "match": "they stay in its history.",
       "note": "Spec 024 C-04: the Settings notice says \"its source\" for both previews, not \"the page source\"."
     },
@@ -43551,7 +43551,7 @@
       "quote": "Turns [comments in HTML preview](html-preview.md#comments) on or off",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:323",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:318",
       "match": "flagLabel: 'Comments in HTML preview',",
       "note": "Link text said 'HTML Preview comments' (title case); now follows the in-app label in sentence case."
     },
@@ -48825,7 +48825,7 @@
       "quote": "(since #507 \"Select mode – available once the page has loaded\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:86",
+      "source": "src/shared/selectMode/selectModeCopy.ts:80",
       "match": "notLoaded: 'Select mode – available once the page has loaded'"
     },
     {
@@ -48835,7 +48835,7 @@
       "quote": "\"Comment icons are hidden\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:388",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:383",
       "match": "Comment icons are hidden"
     },
     {
@@ -50119,7 +50119,7 @@
       "quote": "(its name says how many are open, for example \"Comments, 3 open, 1 needs attention\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:415",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:410",
       "match": "return `Comments, ${open} open, ${attention} ${attention === 1 ? 'needs' : 'need'} attention`"
     },
     {
@@ -50149,7 +50149,7 @@
       "quote": "A script in a page you preview can read them too.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:300",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:295",
       "match": "Scripts on HTML pages can read them too."
     },
     {
@@ -50169,7 +50169,7 @@
       "quote": "Changing your name affects new comments only.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:330",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:325",
       "match": "'Saved into the file next to each comment you write. Changing it affects new comments only.',"
     },
     {
@@ -54877,7 +54877,7 @@
       "quote": "Check **Comments in HTML preview** or **Comments in Markdown preview**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:326",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:321",
       "match": "markdownFlagLabel: 'Comments in Markdown preview',"
     },
     {
@@ -55566,7 +55566,7 @@
       "quote": "a violet label at the top of the page reads **Select mode · Esc to leave**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:77",
+      "source": "src/shared/selectMode/selectModeCopy.ts:71",
       "match": "const LEAVE_HINT = 'Esc to leave'",
       "note": "#530: the status bar is gone; the violet label shows the words"
     },
@@ -55972,7 +55972,7 @@
       "quote": "**Esc closes the menu** while the menu is open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:76",
+      "source": "src/shared/selectMode/selectModeCopy.ts:70",
       "match": "const MENU_TEXT = 'Esc closes the menu'"
     },
     {

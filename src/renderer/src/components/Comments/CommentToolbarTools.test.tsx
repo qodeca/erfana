@@ -287,9 +287,9 @@ describe('CommentToolbarTools', () => {
       expect(listButton()).not.toHaveAttribute('aria-description')
     })
 
-    it('a blocked count is described by why it cannot be read', () => {
+    it('the tooltip of a blocked count says why it cannot be read', () => {
       setup({ unavailable: 'encoding' })
-      expect(listButton()).toHaveAccessibleDescription(unavailableTooltip('encoding'))
+      expect(listButton()).toHaveAttribute('data-tip', unavailableTooltip('encoding'))
     })
   })
 })
