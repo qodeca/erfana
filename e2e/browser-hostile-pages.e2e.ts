@@ -397,9 +397,11 @@ test.describe('built-in browser hostile pages: sessions', () => {
       const run = <T>(code: string): Promise<T> => exec<T>(probe.webContents, code, capMs as number, 'default-session probe')
       const probe = new BrowserWindow({ show: false, webPreferences: { session: session.defaultSession, sandbox: true, contextIsolation: true } })
       // The test CA is trusted only in browser sessions: accept it for this window alone.
+      // Answered in a later task: Electron 46 crashes on a subresource decision answered at once
+      // (docs/engine/electron-46-breaking-changes.md row 46-9).
       probe.webContents.on('certificate-error', (event, _url, _error, _certificate, callback) => {
         event.preventDefault()
-        callback(true)
+        setImmediate(() => callback(true))
       })
       try {
         await probe.loadURL(probeUrl as string)

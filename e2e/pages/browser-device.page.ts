@@ -5,10 +5,13 @@
  * preset and waiting until it applied, the device hook's state, and the
  * comparisons the device specs share. Condition-based waits only.
  */
+import { execFileSync } from 'node:child_process'
 import * as fs from 'node:fs'
+import { createRequire } from 'node:module'
 import * as path from 'node:path'
 import { expect, type ElectronApplication } from '@playwright/test'
 import type { DeviceModeSnapshot } from '../../src/main/services/browser/page/pageDeviceModeTypes'
+import { chromiumBrands } from '../../src/main/services/browser/site/browserUserAgent'
 import type { BrowserTabPage } from './browser-tab.page'
 import { testHook, type BrowserPagePage, type DeviceProbeReading } from './browser-page.page'
 
@@ -160,11 +163,43 @@ export async function expectGoldenTouch(page: BrowserPagePage, preset: DevicePre
   await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(want)
 }
 
-/** `reading` equals the golden one, `navigator.platform` (recorded as `$host`) aside, which must be `hostPlatform`. */
+let chromeMajorRead: number | null = null
+
+/**
+ * The major version of the Chromium the app runs on: the `electron` package's binary, the one `electron.launch`
+ * starts, asked in Node mode. Read once per worker.
+ */
+function runningChromeMajor(): number {
+  if (chromeMajorRead === null) {
+    const binary = createRequire(__filename)('electron') as string
+    const version = execFileSync(binary, ['-p', 'process.versions.chrome'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' })
+    chromeMajorRead = Number(/^\d+/.exec(version.trim())?.[0] ?? NaN)
+    if (!Number.isInteger(chromeMajorRead)) throw new Error(`Could not read the Chromium version of ${binary}: ${version}`)
+  }
+  return chromeMajorRead
+}
+
+/**
+ * The golden's client-hint brands are those of the Chromium it was recorded on: the GREASE brand and its version
+ * change with every major. Check they are Chromium's own list for that major, then expect the running Chromium's
+ * list instead – so the golden stays valid across Electron upgrades (Electron 46: Chromium 152 → 160).
+ */
+function withRunningBrands(where: string, golden: Omit<DeviceProbeReading, 'platform'>): Omit<DeviceProbeReading, 'platform'> {
+  if (golden.userAgentData === null) return golden
+  const recorded = Number(golden.userAgentData.brands.find((b) => b.brand === 'Chromium')?.version)
+  expect(golden.userAgentData.brands, `${where}: the golden's brands are Chromium ${recorded}'s own`).toEqual(chromiumBrands(recorded, String(recorded), false))
+  const major = runningChromeMajor()
+  return { ...golden, userAgentData: { ...golden.userAgentData, brands: chromiumBrands(major, String(major), false) } }
+}
+
+/**
+ * `reading` equals the golden one, `navigator.platform` (recorded as `$host`) aside, which must be `hostPlatform`,
+ * and the client-hint brands, which are the running Chromium's ({@link withRunningBrands}).
+ */
 export function expectGoldenReading(where: string, reading: DeviceProbeReading, golden: DeviceProbeReading, hostPlatform: string): void {
   const { platform, ...rest } = reading
   const { platform: goldenPlatform, ...goldenRest } = golden
   expect(goldenPlatform, `${where}: the golden records the host platform`).toBe('$host')
   expect(platform, `${where}: navigator.platform stays the host's`).toBe(hostPlatform)
-  expect(rest, where).toEqual(goldenRest)
+  expect(rest, where).toEqual(withRunningBrands(where, goldenRest))
 }
