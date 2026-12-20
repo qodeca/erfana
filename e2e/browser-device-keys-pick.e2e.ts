@@ -26,7 +26,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabPage, PAGE_AREA } from './pages/browser-tab.page'
 import { requestsSince, testHook, type BrowserPagePage, type DeviceProbeReading } from './pages/browser-page.page'
 import { applyPreset, presetUserAgent, desktopIdentity, expectDesktopReading, expectGoldenReading, expectGoldenTouch, readGolden } from './pages/browser-device.page'
-import { AgentTerminal, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
+import { AgentTerminal, contextFiles, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { confirmPick, cssToDip, pickAndExplain, rectOf, sendMouse, tapDip } from './pages/browser-device-input.page'
 
 type Modifier = 'shift' | 'control' | 'alt' | 'meta'
@@ -217,10 +217,11 @@ test.describe('#499 keys and Select mode at Phone', () => {
     await expectGoldenTouch(page, 'phone', 'after the frozen pick was cancelled')
   })
 
-  test('at Phone a tap is a touch again once Select mode ends after a send', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+  test('at Phone a tap is a touch again once Select mode ends after a send', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
     test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/device/touch-log.html'))
     const page = await flow.panel.page()
     const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
@@ -239,8 +240,9 @@ test.describe('#499 keys and Select mode at Phone', () => {
     // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
     await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Enter'))
     await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    const before = await contextFiles(testProject.path)
     await flow.chooseAction('Explain')
-    await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
+    await agent.waitForSend(testProject.path, before)
     // Select mode stays on after a send (plan D24); the page resumes. Touch stays off while Select mode is on, so a
     // mouse move still hovers for the next pick (#499); it returns as Select mode ends.
     await flow.waitForFrozen(false)
@@ -404,7 +406,8 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       testProject
     }) => {
       const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-      await new AgentTerminal(windowWithTestProject, flow).start()
+      const agent = new AgentTerminal(windowWithTestProject, flow)
+      await agent.start()
       await flow.load(browserServers.sites.static.url('/device/width-500.html'))
       const page = await flow.panel.page()
       const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
@@ -413,7 +416,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       const layout = (): Promise<{ clientWidth: number; scrollWidth: number; scale: number }> =>
         page.eval('({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, scale: visualViewport.scale })')
       await expect.poll(async () => (await layout()).clientWidth, { timeout: WAIT_MS, message: 'laid out at 500' }).toBe(500)
-      let sent = await pickAndExplain(flow, page, testProject.path, 'h1', /^h1 /)
+      let sent = await pickAndExplain(flow, agent, page, testProject.path, 'h1', /^h1 /)
       expect(sent.facts['Width preset']).toBe('Phone width')
 
       const wide = browserServers.sites.static.url('/device/wide-content.html')
@@ -431,13 +434,14 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
         }, { timeout: WAIT_MS, message: 'zoomed out to fit the content' })
         .toBe(true)
       test.info().annotations.push({ type: 'wide-content layout', description: JSON.stringify(await layout()) })
-      sent = await pickAndExplain(flow, page, testProject.path, '#wide', /^div#wide /)
+      sent = await pickAndExplain(flow, agent, page, testProject.path, '#wide', /^div#wide /)
       expect(sent.facts['Width preset']).toBe('Phone width')
     })
 
     test('at Phone Ctrl/Cmd+Plus zooms the page and a send still records Phone', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
       const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-      await new AgentTerminal(windowWithTestProject, flow).start()
+      const agent = new AgentTerminal(windowWithTestProject, flow)
+      await agent.start()
       await flow.load(browserServers.sites.static.url('/device/touch-log.html'))
       const page = await flow.panel.page()
       const tabs = new BrowserTabPage(appWithTestProject, windowWithTestProject)
@@ -446,7 +450,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
       await expectTouch(appWithTestProject, page, '#target', 'before the zoom key')
       await page.key('=', [MOD])
       await tabs.waitForState(page.tabId, { zoomPercent: 110 })
-      const sent = await pickAndExplain(flow, page, testProject.path, '#target', /#target/)
+      const sent = await pickAndExplain(flow, agent, page, testProject.path, '#target', /#target/)
       expect(sent.facts['Width preset']).toBe('Phone width')
       expect(sent.facts['Device']).toMatch(/^iPhone 12 Pro, portrait, 390 × 844/)
     })
@@ -459,7 +463,8 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
     }) => {
       const app = appWithTestProject
       const flow = await PickFlow.open(app, windowWithTestProject)
-      await new AgentTerminal(windowWithTestProject, flow).start()
+      const agent = new AgentTerminal(windowWithTestProject, flow)
+      await agent.start()
       await flow.trustTestCa(browserServers.tls.caPem)
       const url = browserServers.sites.static.url(`/device/probe.html?run=kp-full-${Date.now()}`, { secure: true })
       await flow.load(url)
@@ -500,7 +505,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
           return page.eval<string | null>('window.__kpPointer ?? null')
         }, { timeout: WAIT_MS, message: 'a click reached the button' })
         .toBe('mouse')
-      const sent = await pickAndExplain(flow, page, testProject.path, 'h1', /^h1 /)
+      const sent = await pickAndExplain(flow, agent, page, testProject.path, 'h1', /^h1 /)
       expect(sent.facts['Width preset']).toBe('Full width')
     })
   })

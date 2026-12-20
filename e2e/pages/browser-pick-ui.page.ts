@@ -68,7 +68,7 @@ export class BrowserPickUi {
 
   /**
    * Assert the tab shows no visible status words `text`: there is one status place, the violet {@link label}, and
-   * the toolbar carries no words (#530 – the status bar is gone). The hidden polite region is not checked here.
+   * the toolbar carries no words (#530 – the status bar is gone).
    */
   async expectNoStatusText(text: string | RegExp): Promise<void> {
     // filter + count, not `not.toContainText`: the label is absent while Select mode is off, and a negated text
@@ -80,11 +80,6 @@ export class BrowserPickUi {
   /** The toolbar: the navigation row and the second row, one `role="toolbar"` and one Tab stop (#508, #530). */
   get toolbar(): Locator {
     return this.panel.root.getByTestId(BROWSER_TEST_IDS.TOOLBAR)
-  }
-
-  /** The tab's hidden polite region: what Select mode says (the only word after a send, plan D24). */
-  get announcer(): Locator {
-    return this.panel.root.getByTestId(BROWSER_TEST_IDS.PICK_ANNOUNCER)
   }
 
   get still(): Locator {

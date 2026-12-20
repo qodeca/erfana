@@ -235,7 +235,8 @@ test.describe('the capture is taken at the pick', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     await flow.load(browserServers.sites.static.url('/changing.html'))
     expect(await flow.eval<number>('window.__fixture.setState(2)')).toBe(2)
     // The capture keeps warnings and errors (025-FR-038): one before the pick, one after.
@@ -252,12 +253,11 @@ test.describe('the capture is taken at the pick', () => {
     await flow.dialogField.fill('make it state two forever')
     expect(after.ran(), 'the frozen page has not run them').toBe(false)
     await flow.dialogSend.click()
-    await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
+    const capture = await agent.waitForSend(testProject.path, before)
     await flow.waitForFrozen(false)
     await expect.poll(() => flow.eval<boolean>("document.getElementById('changing') === null"), { timeout: WAIT_MS }).toBe(true)
     expect(await flow.eval<number>('window.__fixture.state()')).toBe(3)
 
-    const capture = await newCapture(testProject.path, before)
     expect(capture.text).toContain('data-state="2"')
     expect(capture.text).toContain('State 2')
     expect(capture.text).not.toContain('State 3')
@@ -393,7 +393,8 @@ test.describe('the capture is taken at the pick', () => {
     testProject
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    await new AgentTerminal(windowWithTestProject, flow).start()
+    const agent = new AgentTerminal(windowWithTestProject, flow)
+    await agent.start()
     const url = browserServers.sites.static.url('/changing.html')
     await flow.load(url)
     for (const finish of ['Send', 'Cancel'] as const) {
@@ -417,8 +418,7 @@ test.describe('the capture is taken at the pick', () => {
       const before = await contextFiles(testProject.path)
       if (finish === 'Send') {
         await flow.dialogSend.click()
-        await expect(flow.announcer).toHaveText('Sent Change to Terminal.', { timeout: WAIT_MS })
-        const capture = await newCapture(testProject.path, before)
+        const capture = await agent.waitForSend(testProject.path, before)
         expect(capture.text).toContain('div#changing')
       } else {
         await flow.dialogCancel.click()
@@ -431,7 +431,7 @@ test.describe('the capture is taken at the pick', () => {
     }
   })
 
-  test('the page navigates under the open menu: the menu closes, "The page changed – select the element again" is said, nothing is sent and no capture file is written', async ({
+  test('the page navigates under the open menu: the menu closes, main ends the capture as a page change, nothing is sent and no capture file is written', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -441,6 +441,8 @@ test.describe('the capture is taken at the pick', () => {
     await flow.load(browserServers.sites.static.url('/changing.html'))
     await flow.pickButton.click()
     await flow.pickByClick('#changing', 'div#changing ')
+    const driver = await flow.driver()
+    await driver.recordEvents()
     const next = browserServers.sites.static.url('/plain.html')
     // Frozen under the menu (ADR 0008, amended 2026-12-13), the page runs no script of its own: the navigation comes
     // from outside the page: main loads the next document into the tab's view.
@@ -451,8 +453,8 @@ test.describe('the capture is taken at the pick', () => {
       return void webContents.fromId(id)!.loadURL(url).catch(() => undefined)
     }, [webContentsId, next] as const)
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
-    // The new page ends Select mode, so the violet label goes with it (#530); the note is said in the polite region.
-    await expect(flow.announcer).toContainText('The page changed – select the element again', { timeout: WAIT_MS })
+    // The new page ends Select mode, so the violet label goes with it (#530); main ends the capture as a page change.
+    await driver.waitForEvent((e) => e.kind === 'ended' && e.reason === 'pageChanged')
     await expect(flow.label).toHaveCount(0)
     expect((await flow.state()).capture).toBeNull()
     expect(await captureFiles(testProject.path)).toEqual([])

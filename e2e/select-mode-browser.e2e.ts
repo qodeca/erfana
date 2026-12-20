@@ -6,8 +6,8 @@
  * the page never sees a pointer, the keys still reach every element.
  *
  * - Down with nothing outlined outlines the page's focused element; the next
- *   Up walks from it to its parent. The tab's polite region says each element
- *   the keys move to (D30) – a pointer hover is never said.
+ *   Up walks from it to its parent. The violet label names each element the
+ *   keys move to.
  * - With nothing focused in the page, Down outlines the first element in view
  *   (D29: 16 DIP in from the top-left, the centre when that is the body).
  * - Enter opens the Select menu for the outlined element (one confirm route,
@@ -76,13 +76,13 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     // decision 2026-12-17: with nothing selected the first arrow selects the focused element – its "…" bubble shows.
     await flow.key('Down')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
-    await expect(tab.announcer()).toContainText('button#save-button', { timeout: PICK_WAIT_MS })
+    await flow.expectLabel(/button#save-button/)
     await flow.ui.waitForBubble((await flow.highlightBox())!)
     await expect(tab.menu()).toHaveCount(0)
 
     await flow.key('Up')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^div#outer /)
-    await expect(tab.announcer()).toContainText('div#outer', { timeout: PICK_WAIT_MS })
+    await flow.expectLabel(/div#outer/)
 
     // Down is always the first child: the button, then its label; the label has nothing inside, and a Down says so.
     await flow.key('Down')
@@ -90,7 +90,7 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     await flow.key('Down')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^span#save-label /)
     await flow.key('Down')
-    await expect(tab.announcer()).toHaveText(/Nothing inside to select/, { timeout: PICK_WAIT_MS })
+    await flow.expectLabel(selectLabel({ note: 'noChild' }))
     expect(await flow.highlightLabel()).toMatch(/^span#save-label /)
     await flow.key('Up')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
@@ -107,13 +107,12 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     expect(await flow.eval<number>('window.__e2eMoves')).toBe(0)
   })
 
-  test('with nothing focused in the page, Down outlines the first element in view and the live region says it', async ({
+  test('with nothing focused in the page, Down outlines the first element in view and the violet label names it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    const tab = selectModeTab.browser(flow)
     await keyboardOnly(flow, browserServers.sites.static.url('/elements.html'), null)
 
     await flow.key('Down')
@@ -124,7 +123,7 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     // A real element of the page, never the document or the body itself.
     expect(label).not.toMatch(/^(html|body)\b/)
     const name = label.replace(/ \d+ × \d+$/, '')
-    await expect(tab.announcer()).toContainText(name, { timeout: PICK_WAIT_MS })
+    await expect.poll(() => flow.labelText(), { timeout: PICK_WAIT_MS }).toContain(name)
   })
 
   test('Enter with nothing outlined outlines and selects the start target, and Enter again opens the Select menu for it (seedThenConfirm)', async ({
@@ -183,7 +182,6 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
     browserServers
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
-    const tab = selectModeTab.browser(flow)
     await flow.load(browserServers.sites.static.url('/page-b.html'), { pointer: false })
     await keyboardOnly(flow, browserServers.sites.static.url('/events.html'), '#link')
 
@@ -191,14 +189,13 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^a#link /)
     await flow.key('Right')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^img#image /)
-    await expect(tab.announcer()).toContainText('img#image', { timeout: PICK_WAIT_MS })
+    await flow.expectLabel(/img#image/)
     await flow.key('Left')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^a#link /)
     await flow.key('Left')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^label /)
-    // The row's first child: a further Left says so instead of moving, in the label and the polite region.
+    // The row's first child: a further Left says so in the label instead of moving.
     await flow.key('Left')
-    await expect(tab.announcer()).toHaveText('First element at this level.', { timeout: PICK_WAIT_MS })
     await flow.expectLabel(selectLabel({ note: 'firstSibling' }))
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^label /)
     expect((await flow.state()).capture, 'arrows confirm nothing').toBeNull()
@@ -420,10 +417,12 @@ test.describe('built-in browser Add comment on a project page (#530 slice 13)', 
     await window.getByRole('textbox', { name: 'Your comment' }).fill(NOTE)
     await window.getByTestId(TEST_IDS.COMMENT_SAVE).click()
     await expect(window).toHaveCount(0, { timeout: PICK_WAIT_MS })
-    await expect(flow.announcer).toContainText(`Comment saved to ${COMMENT_REL}.`, { timeout: PICK_WAIT_MS })
+    // Saved: the comment is in the file and the capture is let go, as after a send.
+    const file = path.join(testProject.path, COMMENT_REL)
+    await expect.poll(() => fs.readFileSync(file, 'utf-8'), { timeout: PICK_WAIT_MS }).toContain(NOTE)
+    await expect.poll(async () => (await flow.state()).capture, { timeout: PICK_WAIT_MS }).toBeNull()
 
-    const text = fs.readFileSync(path.join(testProject.path, COMMENT_REL), 'utf-8')
-    expect(text).toContain(NOTE)
+    const text = fs.readFileSync(file, 'utf-8')
     // Right before the element: the block's own `target:` line quotes the tag too, so the element is the last one.
     expect(text.indexOf(NOTE)).toBeLessThan(text.lastIndexOf('<button id="save"'))
 

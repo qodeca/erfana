@@ -17,7 +17,7 @@ import sharp from 'sharp'
 import { expect, type ElectronApplication } from '@playwright/test'
 import { testHook, type BrowserPagePage } from './browser-page.page'
 import { deviceState } from './browser-device.page'
-import { contextFiles, newCapture, PICK_WAIT_MS, type PickFlow } from './browser-pick-flow.page'
+import { contextFiles, PICK_WAIT_MS, type AgentTerminal, type PickFlow } from './browser-pick-flow.page'
 import { parseContextFile } from '../fixtures/browser/contextFile.parse'
 
 const execFileAsync = promisify(execFile)
@@ -218,11 +218,18 @@ export interface SentCapture {
 /**
  * In pick mode (turned on when it is off), move over `selector` – its CSS px mapped through the fit, the zoom
  * and the pinch – until the highlight label matches `label`, confirm with Enter and send Explain to the
- * app's terminal (an {@link AgentTerminal} must run there). Waits until pick mode ended.
+ * app's terminal, where `agent` runs. Waits until the prompt reached it.
  */
-export async function pickAndExplain(flow: PickFlow, page: BrowserPagePage, projectRoot: string, selector: string, label: RegExp): Promise<SentCapture> {
+export async function pickAndExplain(
+  flow: PickFlow,
+  agent: AgentTerminal,
+  page: BrowserPagePage,
+  projectRoot: string,
+  selector: string,
+  label: RegExp
+): Promise<SentCapture> {
   await confirmPick(flow, page, selector, label)
-  return explainFromPanel(flow, projectRoot)
+  return explainFromPanel(flow, agent, projectRoot)
 }
 
 /** In pick mode (turned on when it is off), move over `selector` until the highlight label matches `label`, select it with Enter, open the Select menu with Enter again, and wait for the menu. */
@@ -244,12 +251,14 @@ export async function confirmPick(flow: PickFlow, page: BrowserPagePage, selecto
   await expect(flow.actions).toBeVisible({ timeout: PICK_WAIT_MS })
 }
 
-/** Send Explain from the open Select menu; the new context file once it is written and the menu has gone (Select mode stays on, plan D24). */
-export async function explainFromPanel(flow: PickFlow, projectRoot: string): Promise<SentCapture> {
+/**
+ * Send Explain from the open Select menu; the new context file once the prompt naming it reached `agent` and the menu
+ * has gone (Select mode stays on, plan D24).
+ */
+export async function explainFromPanel(flow: PickFlow, agent: AgentTerminal, projectRoot: string): Promise<SentCapture> {
   const before = await contextFiles(projectRoot)
   await flow.chooseAction('Explain')
-  await expect(flow.announcer).toHaveText('Sent Explain to Terminal.', { timeout: PICK_WAIT_MS })
-  const capture = await newCapture(projectRoot, before)
+  const capture = await agent.waitForSend(projectRoot, before)
   await expect(flow.actions).toHaveCount(0)
   await flow.waitForActive(true)
   return { text: capture.text, facts: parseContextFile(capture.text).facts, screenshot: capture.screenshot }

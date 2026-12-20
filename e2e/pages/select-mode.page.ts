@@ -73,7 +73,10 @@ function browserTab(flow: PickFlow): SelectModeTab {
     toggle: () => flow.pickButton,
     menu: () => flow.actions,
     choose: (name) => flow.ui.chooseAction(name),
-    announcer: () => flow.announcer,
+    // The browser tab has no polite region any more: a send is proven in the terminal (`AgentTerminal.waitForSend`).
+    announcer: () => {
+      throw new Error('The browser tab has no polite region: read the violet label or the terminal instead')
+    },
     async on() {
       if ((await flow.pickButton.getAttribute('aria-pressed')) !== 'true') await flow.pickButton.click()
       await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true', { timeout: PICK_WAIT_MS })
