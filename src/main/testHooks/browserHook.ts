@@ -86,6 +86,8 @@ export interface BrowserTestHook extends BrowserProbeHook {
   cookies(tabId: string, url: string): Promise<Array<{ name: string; value: string }>>
   browserSessionContents(): BrowserSessionContents[]
   windowCount(): number
+  /** Arm one remount of a `<webview>` tab's guest for its own window (engine plan S4, L11); `false` for a native view. No app path arms one yet. */
+  armRemount(tabId: string): boolean
   setDevServerOrigin(origin: string | null): void
   /** Open the 025-AC-068 hook view; resolves its `webContents` id once the renderer entry loaded. */
   openIpcProbeView(): Promise<number>
@@ -211,6 +213,10 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
           devToolsFrontEnd: browserSessionRegistry.isDevToolsFrontEnd(wc)
         })),
     windowCount: () => BrowserWindow.getAllWindows().length,
+    armRemount: (tabId) => {
+      const host = BrowserWindow.fromId(tab(tabId).windowId)
+      return host === null ? false : requireRuntime(getRuntime).tabs.armRemount(host, tabId)
+    },
     setDevServerOrigin: (origin) => {
       requireRuntime(getRuntime).appAddresses.devServerOrigin = origin
     },
