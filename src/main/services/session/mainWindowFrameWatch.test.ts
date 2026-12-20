@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 
 vi.mock('../LoggingService', () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
@@ -18,7 +18,7 @@ import {
 interface FakeFrame extends WatchedFrame {
   detached: boolean
   destroyed: boolean
-  executeJavaScript: ReturnType<typeof vi.fn>
+  executeJavaScript: Mock<(code: string) => Promise<unknown>>
 }
 
 function fakeFrame(origin: string, result: Promise<unknown> = new Promise(() => {})): FakeFrame {
@@ -27,7 +27,7 @@ function fakeFrame(origin: string, result: Promise<unknown> = new Promise(() => 
     detached: false,
     destroyed: false,
     isDestroyed: () => frame.destroyed,
-    executeJavaScript: vi.fn(() => result)
+    executeJavaScript: vi.fn((_code: string) => result)
   }
   return frame
 }
