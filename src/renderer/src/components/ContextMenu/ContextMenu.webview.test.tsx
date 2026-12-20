@@ -19,6 +19,7 @@ vi.mock('../../services/browser/pageHost/pageHostLayer', () => ({
 const RECT = { left: 100, top: 100, width: 200, height: 120, right: 300, bottom: 220, x: 100, y: 100 }
 
 function pageElement(): HTMLElement {
+  // eslint-disable-next-line no-restricted-syntax -- a test stand-in for the A3 page host's <webview> (jsdom loads nothing)
   const page = document.createElement('webview')
   page.tabIndex = -1
   document.body.appendChild(page)
