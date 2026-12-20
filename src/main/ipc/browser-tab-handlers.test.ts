@@ -33,6 +33,7 @@ const tab = {
 const service = {
   create: vi.fn(async () => ({ tabId: TAB })),
   prepareWebview: vi.fn(async () => ({ ticket: '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4' })),
+  claimFocus: vi.fn(),
   close: vi.fn(),
   tabOf: vi.fn((windowId: number, tabId: string) => (windowId === 3 && tabId === TAB ? tab : null)),
   answerStrip: vi.fn(() => 'accepted'),
@@ -75,6 +76,20 @@ describe('registerBrowserTabHandlers', () => {
   it('creates a tab in the sender\'s window', async () => {
     expect(await invoke('browser-tab:create', { panelId: 'p' })).toEqual({ tabId: TAB })
     expect(service.create).toHaveBeenCalledWith(host, 'p', undefined)
+  })
+
+  it('engine plan A4: claimFocus claims the sender\'s own window, sender-gated and strict', async () => {
+    await invoke('browser-tab:claimFocus', {})
+    expect(service.claimFocus).toHaveBeenCalledWith(host)
+    trusted = false
+    await invoke('browser-tab:claimFocus', {})
+    trusted = true
+    await invoke('browser-tab:claimFocus', { windowId: 9 })
+    expect(service.claimFocus).toHaveBeenCalledOnce()
+    service.claimFocus.mockImplementationOnce(() => {
+      throw new Error('boom')
+    })
+    expect(await invoke('browser-tab:claimFocus', {})).toBeUndefined()
   })
 
   it('engine plan A3: passes a ticket to create, and prepares a <webview> tab in the sender\'s window', async () => {

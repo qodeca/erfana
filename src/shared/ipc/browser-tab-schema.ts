@@ -82,6 +82,8 @@ const tabOnly = z.object({ tabId: BrowserTabIdSchema }).strict()
 export const CreateRequestSchema = z.object({ panelId: PanelIdSchema, ticket: z.uuid().optional() }).strict()
 /** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the panel's page host element. */
 export const PrepareWebviewRequestSchema = z.object({ panelId: PanelIdSchema }).strict()
+/** Focus moved from a page to Erfana's own control: the window's `<webview>` pages get no keys until a release (engine plan A4, L10). */
+export const ClaimFocusRequestSchema = z.object({}).strict()
 export const PrepareWebviewResponseSchema = z.union([z.object({ ticket: z.uuid() }).strict(), z.object({ error: text }).strict()])
 export const CreateResponseSchema = z.union([
   z.object({ tabId: BrowserTabIdSchema }).strict(),

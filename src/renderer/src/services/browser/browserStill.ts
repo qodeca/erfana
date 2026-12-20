@@ -38,7 +38,9 @@
  * covers the page while a request's own capture is in flight, that request
  * stops waiting and shares the covering picture.
  *
- * Only a live page needs this: an Erfana page is DOM already, so
+ * Only a native page view needs this. A `<webview>` page is in the window's own document (engine plan
+ * A3/A4): {@link BrowserStill.hold} answers `false` there, so a surface opens over the live page and a
+ * click on the page reaches it, not a picture. An Erfana page is DOM already too, so
  * {@link BrowserStill.hold} answers `false` and the caller opens its surface
  * at once. A failed capture also answers `false` – the surface still opens,
  * over Erfana's background as before (the native-view guard hides the page
@@ -76,6 +78,11 @@ export interface BrowserStillDeps {
   readonly whenShown: (tabId: string, done: () => void) => () => void
   /** Times the capture request for its log lines; the real clock when absent. */
   readonly clock?: Clock
+  /**
+   * The page is a `<webview>` in the window's own document (engine plan A3/A4): Erfana's surfaces draw over it,
+   * so a surface needs no picture, and a picture would take the clicks meant for the page. Absent: native view.
+   */
+  readonly pageInDocument?: () => boolean
 }
 
 /** The still path of every browser tab in this window. */
@@ -218,6 +225,7 @@ export function createBrowserStill(deps: BrowserStillDeps): BrowserStill {
 
   return {
     hold: async (tabId, holder) => {
+      if (deps.pageInDocument?.() === true) return false
       const panel = deps.panelOf(tabId)
       if (panel === null || !panel.live) return false
       const hold = entry(tabId)
@@ -340,5 +348,6 @@ export const browserStill: BrowserStill = createBrowserStill({
     else store.set(tabId, { image, source })
   },
   setCover: (panelId, covered) => useBrowserTabStore.getState().setStillCover(panelId, covered),
-  whenShown
+  whenShown,
+  pageInDocument: () => browserTabGateway.engine() === 'webview'
 })

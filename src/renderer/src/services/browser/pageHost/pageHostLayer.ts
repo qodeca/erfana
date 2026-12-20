@@ -15,8 +15,15 @@
  * element with the ticket in its `src` and waits for `did-attach`, then `browser-tab:create` with the
  * ticket makes the tab around the attached guest; {@link PageHostLayer.adopt} then keys the clip by
  * its tab id.
+ *
+ * Keys (engine plan A4, L10): when focus moves from a page to one of Erfana's own controls – a click, a
+ * key or a script (the find row, the address bar, the palette, a dialog) – the layer claims the window's
+ * key guard in main (`browser-tab:claimFocus`, `src/main/services/browser/input/keyGuard.ts`), so the
+ * window's pages get no keys until the user clicks or tabs into one, or Erfana focuses one.
  */
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
+import { browserTabGateway } from '../../browserTabGateway'
+import { logger } from '../../../utils/logger'
 import './pageHostLayer.css'
 
 /** The `src` prefix main's attach guard accepts; the ticket follows it. */
@@ -35,6 +42,11 @@ export interface PageHostLayer {
   place(tabId: string, rect: BrowserRect, shown: boolean): void
   /** Remove `panelId`'s element (its guest goes with it). */
   remove(panelId: string): void
+  /**
+   * Give tab `tabId`'s shown element the window's focus (engine plan A4): main's `focusPage` focuses the guest
+   * only, and the window's own focus would stay on Erfana's control. `false` for an unknown or hidden tab.
+   */
+  focus(tabId: string): boolean
   /** How many elements the layer holds (tests and diagnostics). */
   size(): number
 }
@@ -44,8 +56,18 @@ interface Entry {
   tabId: string | null
 }
 
-/** `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. */
-export function createPageHostLayer(docOf: () => Document = () => document, timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window): PageHostLayer {
+/** A page element: focus on it is a page's, not Erfana's. */
+const isPage = (target: EventTarget | null): boolean => target instanceof Element && target.tagName === 'WEBVIEW'
+
+/**
+ * `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. `claimFocus` is called
+ * when focus moves from a page to anything else in the document.
+ */
+export function createPageHostLayer(
+  docOf: () => Document = () => document,
+  timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window,
+  claimFocus: () => void = () => undefined
+): PageHostLayer {
   let root: HTMLElement | null = null
   const byPanel = new Map<string, Entry>()
   const panelOfTab = new Map<string, string>()
@@ -61,6 +83,19 @@ export function createPageHostLayer(docOf: () => Document = () => document, time
     doc.addEventListener('dragstart', dragging(true), true)
     doc.addEventListener('dragend', dragging(false), true)
     doc.addEventListener('drop', dragging(false), true)
+    // Main's guard starts claimed; it needs a new claim only once a page had focus.
+    let pageHadFocus = false
+    doc.addEventListener(
+      'focusin',
+      (event) => {
+        if (isPage(event.target)) pageHadFocus = true
+        else if (pageHadFocus) {
+          pageHadFocus = false
+          claimFocus()
+        }
+      },
+      true
+    )
     return root
   }
 
@@ -123,9 +158,21 @@ export function createPageHostLayer(docOf: () => Document = () => document, time
 
     remove,
 
+    focus: (tabId) => {
+      const panelId = panelOfTab.get(tabId)
+      const entry = panelId === undefined ? undefined : byPanel.get(panelId)
+      if (entry === undefined || entry.clip.dataset.shown !== 'true') return false
+      const page = entry.clip.querySelector('webview')
+      if (!(page instanceof HTMLElement)) return false
+      page.focus()
+      return true
+    },
+
     size: () => byPanel.size
   }
 }
 
 /** The window's page host. */
-export const pageHostLayer: PageHostLayer = createPageHostLayer()
+export const pageHostLayer: PageHostLayer = createPageHostLayer(undefined, undefined, () => {
+  browserTabGateway.claimFocus().catch((error: unknown) => logger.warn('Browser key guard claim failed', { error: String(error) }))
+})

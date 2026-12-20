@@ -88,6 +88,8 @@ export interface BrowserTestHook extends BrowserProbeHook {
   windowCount(): number
   /** Arm one remount of a `<webview>` tab's guest for its own window (engine plan S4, L11); `false` for a native view. No app path arms one yet. */
   armRemount(tabId: string): boolean
+  /** Whether the key guard of tab `tabId`'s window drops its `<webview>` pages' keys now (engine plan A4, L10); `null` without one. */
+  keyGuardClaimed(tabId: string): boolean | null
   setDevServerOrigin(origin: string | null): void
   /** Open the 025-AC-068 hook view; resolves its `webContents` id once the renderer entry loaded. */
   openIpcProbeView(): Promise<number>
@@ -213,6 +215,7 @@ export function createBrowserTestHook(getRuntime: () => BrowserRuntime | null): 
           devToolsFrontEnd: browserSessionRegistry.isDevToolsFrontEnd(wc)
         })),
     windowCount: () => BrowserWindow.getAllWindows().length,
+    keyGuardClaimed: (tabId) => requireRuntime(getRuntime).tabs.keyGuardClaimed(tab(tabId).windowId),
     armRemount: (tabId) => {
       const host = BrowserWindow.fromId(tab(tabId).windowId)
       return host === null ? false : requireRuntime(getRuntime).tabs.armRemount(host, tabId)
