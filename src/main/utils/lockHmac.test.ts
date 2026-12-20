@@ -96,13 +96,13 @@ describe('lockHmac', () => {
   })
 
   it('verifyLock returns invalid when a signed field is tampered', async () => {
-    const hmac = await signLock(baseLock)!
+    const hmac = (await signLock(baseLock))!
     const tampered: LockInfo = { ...baseLock, pid: 99999, hmac }
     expect(await verifyLock(tampered)).toBe('invalid')
   })
 
   it('verifyLock returns invalid when path is tampered', async () => {
-    const hmac = await signLock(baseLock)!
+    const hmac = (await signLock(baseLock))!
     const tampered: LockInfo = { ...baseLock, path: '/other/project', hmac }
     expect(await verifyLock(tampered)).toBe('invalid')
   })
@@ -151,7 +151,7 @@ describe('lockHmac', () => {
       const [tempPath] = [...files.keys()]
       files.set(tempPath.replace(/[^/\\]*\.tmp$/, 'lock-hmac-secret.enc'), otherFile)
     }
-    const hmac = await signLock(baseLock)!
+    const hmac = (await signLock(baseLock))!
 
     const [published] = [...files.entries()]
     expect(published[1]).toBe(otherFile)
@@ -291,7 +291,7 @@ describe('lockHmac', () => {
 
   it('signs and verifies focus_request changes correctly', async () => {
     const withFocus: LockInfo = { ...baseLock, focus_request: true, requester_pid: 7777 }
-    const hmac = await signLock(withFocus)!
+    const hmac = (await signLock(withFocus))!
     expect(await verifyLock({ ...withFocus, hmac })).toBe('valid')
     // Tampering focus_request invalidates
     expect(await verifyLock({ ...withFocus, focus_request: false, hmac })).toBe('invalid')
