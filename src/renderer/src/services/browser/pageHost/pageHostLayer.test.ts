@@ -90,3 +90,55 @@ describe('pageHostLayer (engine plan A3)', () => {
     expect(host?.dataset.dragging).toBe('false')
   })
 })
+
+describe('pageHostLayer focus claim (engine plan A4)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('claims once each time focus moves from a page to one of Erfana\'s controls, never before a page had focus', async () => {
+    const claimFocus = vi.fn()
+    const layer = createPageHostLayer(undefined, undefined, claimFocus)
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    const field = document.body.appendChild(document.createElement('input'))
+    const other = document.body.appendChild(document.createElement('button'))
+    const page = pageOf('browser-panel-1')!
+    page.tabIndex = 0
+    field.focus()
+    expect(claimFocus).not.toHaveBeenCalled()
+    page.focus()
+    expect(claimFocus).not.toHaveBeenCalled()
+    field.focus()
+    expect(claimFocus).toHaveBeenCalledOnce()
+    other.focus()
+    expect(claimFocus).toHaveBeenCalledOnce()
+    page.focus()
+    other.focus()
+    expect(claimFocus).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('pageHostLayer focus (engine plan A4)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('focuses a shown tab\'s element only', async () => {
+    const layer = createPageHostLayer()
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    expect(layer.focus('browser-tab-1')).toBe(false)
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    const page = pageOf('browser-panel-1')!
+    page.tabIndex = 0
+    layer.place('browser-tab-1', { x: 0, y: 0, width: 10, height: 10 }, false)
+    expect(layer.focus('browser-tab-1')).toBe(false)
+    expect(document.activeElement).not.toBe(page)
+    layer.place('browser-tab-1', { x: 0, y: 0, width: 10, height: 10 }, true)
+    expect(layer.focus('browser-tab-1')).toBe(true)
+    expect(document.activeElement).toBe(page)
+  })
+})

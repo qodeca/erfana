@@ -226,6 +226,8 @@ Remount arming: the renderer calls a sender-gated `browserTab:armRemount(tabId)`
 - **Modal key drop:** while any Erfana modal is open, main drops guest keys, because `inert` does not reach the guest on 160 or 162 (MEASURED). ADR 0011 decision 10 relied on `inert`; amend it.
 - Unknown: that `before-input-event` fires on the guest for Surface Embed input routing on 160. It did on 155 (F3). Re-measure (G-16).
 
+**As built (A4).** Measured on the own engine with real `xdotool` keys (Linux): keys typed into a focused page arrive on the guest's `before-input-event`; keys typed after Erfana focuses its own control by script arrive on the window's and reach the page 0 times (fix 2 holds). The guard is `WindowKeyGuard` (`src/main/services/browser/input/keyGuard.ts`), one per window: it starts claimed, and its guest listener is prepended, so it runs before the tab's key router. The claim IPC is `browser-tab:claimFocus` with an empty strict payload, sender-gated, for the sender's own window – not per tab. The window sends it when focus moves from a page element to any of its own elements (`pageHostLayer.ts`, a `focusin` listener), so a dialog taking focus is a claim too: the modal key drop is this same claim (K9). It is released by a real mouse press in the page, by Erfana focusing the page (`TabPageFocus`'s focus report), or by the page taking focus right after a plain Tab or Shift+Tab in the window. On this engine main's `focusPage` focuses the guest only, so the panel also focuses the `<webview>` element (`pageHostLayer.focus`). The still pictures are off on this engine (`browserStill` `pageInDocument`): a still canvas over the page took its clicks. Tests: `e2e/browser-webview-keys.e2e.ts` (G-16 with K9, G-17, and L10 by keys sent straight into the page, which only the guard stops) and `keyGuard.test.ts`.
+
 ### 4.7 CDP use
 
 - Guests are ordinary `webContents`; `webContents.debugger` attaches as today. Only main sends CDP; the host cannot (`openDevTools`, `inspectElement` shadowed).
@@ -315,7 +317,7 @@ D-42 (routine default):
 | S14 | Chromium 162+ patch: `validate_renderer_messages` + `ContentIdFilter` (+ optional closed shadow root); Chromium browser test – with the 48 rebase (PLAN U9) (changed 2026-12-20: D-01) | `patches/` entry, G-29 | 48 rebase |
 | S15 | Spec and docs changes (§ 7): 025-NFR-001, NFR-002, FR-041, AC rows; `docs/security.md`; `electron-security-log.md`; ADR 0014 / 0011 / 0007 amendments | Doc PR | Q-4, D-43 |
 | S16 | Release security audit on the new engine (025-NFR-001 audit), report linked from the release | Audit report | S13 |
-| S17 | Optional hardening: Trusted Types in the main window (`require-trusted-types-for 'script'` with one policy for the two `dangerouslySetInnerHTML` sites and Mermaid) – assess first | Assessment, then code | – |
+| S17 | Optional hardening: Trusted Types in the main window (`require-trusted-types-for 'script'` with one policy for the two `dangerouslySetInnerHTML` sites and Mermaid) – assess first (assessed 2026-12-20: not now; a main-side sub-frame watch instead – [assessment](../../security/trusted-types-assessment.md)) | Assessment, then code | – |
 
 Order: S1, S2 (can land on stock 44) → S3 → S4, S5, S6, S7 in parallel → S9, S10, S11 → S12 → S13 → S16; S14 with the 48 rebase. S8 can start now: its fixtures run on today's engine. S15 runs alongside S3 so the spec is right before the code review. (changed 2026-12-20: S0 removed, S14 moved to the 48 rebase)
 

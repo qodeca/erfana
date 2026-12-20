@@ -17,6 +17,7 @@
  * (`electronDist`) and check it; until then a package built with ERFANA_ENGINE=own
  * carries an own record on stock Electron. See docs/engine/identity.md.
  */
+import type { App } from 'electron'
 import { logger } from '../LoggingService'
 
 export type EngineKind = 'own' | 'stock'
@@ -62,10 +63,27 @@ export function resolveEngineIdentity(build: EngineBuild, runningElectron: strin
   return { engine: 'own', build, runningElectron: running, reason: build.reason }
 }
 
-/** The one `ENGINE:` line for logs (and later the About box – plan A13). */
+/** The one `ENGINE:` line for logs; the About box shows `aboutEngineText` (plan A13). */
 export function engineLine(id: EngineIdentity): string {
   if (id.engine === 'own') return `ENGINE: own ${id.build.tag} (Electron ${id.runningElectron}, sha256 ${id.build.sha256})`
   return `ENGINE: stock (Electron ${id.runningElectron}; ${id.reason})`
+}
+
+/** `v46.0.0-beta.6-erfana.0` → `46.0.0-beta.6-erfana.0`; the `-erfana.N` suffix is what marks our build. */
+const OWN_TAG_RE = /^v?(\d.*-erfana\.\d+)$/
+
+/**
+ * The engine line people see in the About box (plan A13, E6). The own engine shows
+ * its version with the visible `-erfana.N` suffix; `process.versions.electron` stays
+ * the upstream text and is shown next to it. Stock shows the stock Electron version.
+ * No hash and no reason: those are for the log line, not for a reader.
+ */
+export function aboutEngineText(id: EngineIdentity): string {
+  if (id.engine === 'own') {
+    const version = OWN_TAG_RE.exec(id.build.tag ?? '')?.[1] ?? id.build.tag
+    return `Engine: Erfana's own Electron build ${version} (Electron ${id.runningElectron})`
+  }
+  return `Engine: stock Electron ${id.runningElectron}`
 }
 
 let cached: EngineIdentity | null = null
@@ -76,7 +94,14 @@ export function engineIdentity(): EngineIdentity {
   return cached
 }
 
-/** Write the `ENGINE:` line to the log; called once at startup. */
-export function logEngineIdentity(): void {
-  logger.info(engineLine(engineIdentity()))
+/**
+ * Called once at startup: writes the `ENGINE:` line to the log and the engine text
+ * into the native About panel (opened by the macOS app menu's `role: 'about'`).
+ * Only `credits` is set, so name, version and copyright keep their Info.plist
+ * values; Electron shows `credits` on macOS and Windows, and Linux ignores it.
+ */
+export function announceEngineIdentity(about: Pick<App, 'setAboutPanelOptions'>): void {
+  const id = engineIdentity()
+  logger.info(engineLine(id))
+  about.setAboutPanelOptions({ credits: aboutEngineText(id) })
 }
