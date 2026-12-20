@@ -120,7 +120,7 @@ describe('pickAppSetup', () => {
     })
     const features = { attachTab: vi.fn(() => 'page'), detachTab: vi.fn() }
     const wrapped = setup.withPicks(features)
-    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', viewFrame: { placement: () => null, widthPreset: 'full', watchPlacement: () => () => undefined } } as unknown as BrowserTab
+    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', surface: { placement: () => null, widthPreset: 'full', watchPlacement: () => () => undefined } } as unknown as BrowserTab
     expect(wrapped.attachTab(tab, 'events', 'hang')).toBe('page')
     expect(features.attachTab).toHaveBeenCalledWith(tab, 'events', 'hang')
     expect(input.attachPick).toHaveBeenCalledTimes(1)
@@ -207,7 +207,7 @@ describe('pickAppSetup', () => {
 
     function labelTab(placement: { clip: { x: number; y: number; width: number; height: number } } | null) {
       const watchPlacement = vi.fn(() => () => undefined)
-      const tab = { id: 'browser-tab-9', windowId: 5, contents: { once: vi.fn() }, viewFrame: { placement: () => placement, watchPlacement } } as unknown as BrowserTab
+      const tab = { id: 'browser-tab-9', windowId: 5, contents: { once: vi.fn() }, surface: { placement: () => placement, watchPlacement } } as unknown as BrowserTab
       return { tab, watchPlacement }
     }
 

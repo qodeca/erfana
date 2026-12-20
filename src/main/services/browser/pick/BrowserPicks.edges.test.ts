@@ -85,7 +85,7 @@ describe('BrowserPicks edges', () => {
       windowId: 1,
       documentAddress: { current: () => 'http://127.0.0.1:4100/tok/page.html' },
       deviceMode: deviceMode(contents),
-      viewFrame: { placement, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+      surface: { placement, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
     } as unknown as BrowserTab
     const host = { id: 1, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -173,7 +173,7 @@ describe('BrowserPicks edges', () => {
         projectRoot: root,
         windowId: 7,
         deviceMode: deviceMode(contents),
-        viewFrame: { placement: () => placed, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+        surface: { placement: () => placed, widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
       } as unknown as BrowserTab
       let destroyed = false
       const host = { id: 7, isDestroyed: () => destroyed, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost

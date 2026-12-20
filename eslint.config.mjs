@@ -376,6 +376,14 @@ const WINDOW_VIEW_STACK_EXEMPT = [
   'src/main/testHooks/**/*.ts'
 ]
 
+/** The main-process import paths every `src/main` block restates (flat config replaces the rule). */
+const MAIN_IMPORT_PATHS = [
+  { name: 'electron', importNames: ['ipcMain'], allowTypeImports: true, message: ELECTRON_IPCMAIN_MESSAGE },
+  { name: 'electron/main', importNames: ['ipcMain'], allowTypeImports: true, message: ELECTRON_IPCMAIN_MESSAGE }
+]
+const BROWSER_SURFACE_MESSAGE =
+  'Browser tab code reaches its page through BrowserSurface (src/main/services/browser/surface/), never a WebContentsView or TabViewFrame directly (engine plan A2).'
+
 export default [
   // Ignore build outputs and vendored folders. `playwright-report/`,
   // `test-results/`, and `coverage/` are test-run artifacts containing
@@ -695,21 +703,43 @@ export default [
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'electron',
-              importNames: ['ipcMain'],
-              allowTypeImports: true,
-              message: ELECTRON_IPCMAIN_MESSAGE
-            },
-            {
-              name: 'electron/main',
-              importNames: ['ipcMain'],
-              allowTypeImports: true,
-              message: ELECTRON_IPCMAIN_MESSAGE
-            }
-          ],
+          paths: MAIN_IMPORT_PATHS,
           patterns: MAIN_LAYER_PATTERNS
+        }
+      ]
+    }
+  },
+  // The browser surface seam (engine plan A2, docs/engine/plan/03-app-migration.md
+  // § 3.5): browser tab code reaches its page only through `BrowserSurface`
+  // (src/main/services/browser/surface/), never a `WebContentsView` or a
+  // `TabViewFrame` directly. Flat config replaces the rule, so this block restates
+  // the main-process paths and layer patterns and adds the seam's two. Exempt:
+  // the surface itself, the frame, the page-view factory (browserAppSetup), the
+  // page-opened popup windows (their own window, not a tab's page – plan A8), the
+  // test hooks that make probe views, and tests.
+  {
+    files: ['src/main/services/browser/**/*.ts', 'src/main/testHooks/browser*.ts'],
+    ignores: [
+      'src/main/services/browser/surface/**',
+      'src/main/services/browser/page/TabViewFrame.ts',
+      'src/main/services/browser/browserAppSetup.ts',
+      'src/main/services/browser/popups/**',
+      'src/main/testHooks/browserHook.ts',
+      'src/main/testHooks/browserProbeHook.ts',
+      'src/main/**/*.test.ts',
+      'src/main/**/__test-helpers__/**'
+    ],
+    rules: {
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...MAIN_IMPORT_PATHS,
+            { name: 'electron', importNames: ['WebContentsView'], message: BROWSER_SURFACE_MESSAGE },
+            { name: 'electron/main', importNames: ['WebContentsView'], message: BROWSER_SURFACE_MESSAGE }
+          ],
+          patterns: [...MAIN_LAYER_PATTERNS, { group: ['**/TabViewFrame'], message: BROWSER_SURFACE_MESSAGE }]
         }
       ]
     }

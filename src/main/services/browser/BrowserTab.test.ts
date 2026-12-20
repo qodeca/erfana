@@ -11,6 +11,7 @@ vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), w
 
 import { TabStateEventSchema } from '../../../shared/ipc/browser-tab-schema'
 import { BrowserTab, type BrowserTabDeps } from './BrowserTab'
+import { nativeViewSurface } from './surface/NativeViewSurface'
 import { RELOAD_START_TIMEOUT_MS, type PresetReloadOutcome } from './page/PageDeviceMode'
 import { PENDING_FOCUS_LIMIT_MS } from './page/TabPageFocus'
 import type { AppAddresses } from './browserNavigationPolicy'
@@ -37,7 +38,7 @@ function make(overrides: Partial<BrowserTabDeps> = {}): BrowserTab {
     id: 'browser-tab-1',
     panelId: 'panel-1',
     host: host.host,
-    view: view.view,
+    surface: nativeViewSurface(host.host, view.view),
     projectRoot: '/p',
     caseSensitive: true,
     appAddresses: () => APP,

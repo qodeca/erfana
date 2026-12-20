@@ -79,7 +79,7 @@ describe('BrowserPicks', () => {
       caseSensitive: true,
       windowId: 1,
       documentAddress: { current: () => DOCUMENT_URL },
-      deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
+      deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, surface: { placement: () => ({ view: { x: 10, y: 20 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined }
     } as unknown as BrowserTab
     const host = { isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -179,7 +179,7 @@ describe('BrowserPicks', () => {
           captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined,
           deviceScreenshot: async () => (order.push('shot'), new Uint8Array([1]))
         },
-        viewFrame: {
+        surface: {
           placement: () => null,
           isAttached: () => attached,
           watchPlacement: (l: () => void) => (watchers.add(l), () => watchers.delete(l)),
@@ -271,7 +271,7 @@ describe('BrowserPicks', () => {
         contents,
         projectRoot: root,
         windowId: 7,
-        deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: {
+        deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, surface: {
           placement: () => placed,
           widthPreset: 'full',
           placedScale: 1,
@@ -333,7 +333,7 @@ describe('BrowserPicks', () => {
         contents,
         projectRoot: root,
         windowId: 7,
-        deviceMode: { applied: 'tablet', drawnScale: 0.5, viewPerCssPx: () => 0.5 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => placed, widthPreset: 'tablet', placedScale: 0.5, watchPlacement: () => () => undefined }
+        deviceMode: { applied: 'tablet', drawnScale: 0.5, viewPerCssPx: () => 0.5 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, surface: { placement: () => placed, widthPreset: 'tablet', placedScale: 0.5, watchPlacement: () => () => undefined }
       } as unknown as BrowserTab
       const host = { id: 7, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
       const draws: unknown[] = []
@@ -357,7 +357,7 @@ describe('BrowserPicks', () => {
     it('opens no band over a closed window, and logs a band that fails to draw before the engine takes over', async () => {
       const page = samplePage({ crossSite: false })
       const contents = new FakePickContents()
-      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined } } as unknown as BrowserTab
+      const tab = { id: 'tab-c', contents, projectRoot: root, windowId: 7, deviceMode: { applied: 'full', drawnScale: 1, viewPerCssPx: () => 1 * contents.getZoomFactor(), setFrozen: () => undefined, setTouchSuspended: async () => undefined, captureDevice: async () => ({ device: { kind: 'desktop' }, pageDevicePixelRatio: null }), pickEnded: () => undefined }, surface: { placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 } }), widthPreset: 'full', placedScale: 1, watchPlacement: () => () => undefined } } as unknown as BrowserTab
       const gone = { id: 7, isDestroyed: () => true, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost
       const openBand = vi.fn(() => ({ draw: () => undefined, hide: () => undefined, destroy: () => undefined }))
       const closed = new BrowserPicks({ clock: createManualClock(), encodePng, sessionOf: () => page.cdp, openBand })

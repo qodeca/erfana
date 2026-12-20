@@ -64,7 +64,7 @@ function liveLayers(menu: Box | null, find: Box | null) {
 }
 
 function labelTab(id = 'browser-tab-1') {
-  return { id, windowId: 5, contents: { once: vi.fn() }, viewFrame: { placement: () => ({ clip: { x: 0, y: 0, width: 600, height: 400 } }), watchPlacement: () => () => undefined } } as unknown as BrowserTab
+  return { id, windowId: 5, contents: { once: vi.fn() }, surface: { placement: () => ({ clip: { x: 0, y: 0, width: 600, height: 400 } }), watchPlacement: () => () => undefined } } as unknown as BrowserTab
 }
 
 /** The `covered` read the label surface was shown with. */
@@ -149,7 +149,7 @@ describe('pickAppSetup – layer covers over the window', () => {
     const setup = install()
     fromId.mockReturnValue({ isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 900, height: 700 }) })
     const contents = Object.assign(new EventEmitter(), { isDestroyed: () => false })
-    const tab = { id: 'browser-tab-2', windowId: 3, contents, projectRoot: '/p', viewFrame: { placement: () => null, watchPlacement: () => () => undefined } } as unknown as BrowserTab
+    const tab = { id: 'browser-tab-2', windowId: 3, contents, projectRoot: '/p', surface: { placement: () => null, watchPlacement: () => () => undefined } } as unknown as BrowserTab
     expect(setup.withPicks({ attachTab: () => 'page', detachTab: () => undefined }).attachTab(tab, null, null)).toBe('page')
     expect(setup.picks.forTab(tab)).toBeNull()
   })

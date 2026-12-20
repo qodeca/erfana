@@ -38,13 +38,13 @@
  * The tab-kind CDP session (`cdp/BrowserCdpSession.ts`) attaches before the
  * first load through {@link BrowserTabCdpHook}; the tab never touches the debugger.
  */
-import type { BrowserWindow, Session, WebContents, WebContentsView } from 'electron'
+import type { BrowserWindow, Session, WebContents } from 'electron'
 import type { NavigationSource, TabStateEvent } from '../../../shared/ipc/browser-tab-schema'
 import { BROWSER_URL_MAX_CHARS } from '../../../shared/ipc/browser-tab-schema'
 import { originParts, withoutUserInfo, type RegistrableDomainResolver } from '../../../shared/browser/originFormat'
 import { logger } from '../LoggingService'
 import type { RectLike } from '../preview/previewBoundsClamp'
-import { TabViewFrame, type ClipView } from './page/TabViewFrame'
+import type { BrowserSurface, SurfaceFactory } from './surface/BrowserSurface'
 import { focusPlaceOf, TabPageFocus } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
@@ -74,7 +74,8 @@ export interface BrowserTabDeps {
   /** The renderer panel that asked for the tab; `null` for a tab the page opened. */
   readonly panelId: string | null
   readonly host: TabHost
-  readonly view: WebContentsView
+  /** Builds the page's surface – the one way the tab reaches its page view (`surface/BrowserSurface.ts`, engine plan A2). */
+  readonly surface: SurfaceFactory
   /** The project's canonical root and case rule, for project teardown. */
   readonly projectRoot: string
   readonly caseSensitive: boolean
@@ -94,8 +95,6 @@ export interface BrowserTabDeps {
   readonly onPageMoved?: () => void
   /** Served local folders; without them no local file loads. */
   readonly local?: TabLocalFiles
-  /** The page view's page area parent (ADR 0011 decision 6; it does not clip on macOS, #497); without it the view goes straight into the window. */
-  readonly createClip?: () => ClipView
   /**
    * Told before each load the user starts, with a way to repeat it and what hears of its prompt
    * (`dialogs/leavePage.ts`); returns what disarms that arm while it is still the armed one.
@@ -130,8 +129,8 @@ export class BrowserTab {
   private title = ''
   /** The main frame's document address, in-page navigations aside: Add comment's key (#530 QG-7 S4). */
   readonly documentAddress: TabDocumentAddress
-  /** The page view in its window: shown, hidden, placed for the page mode (`page/TabViewFrame.ts`). */
-  readonly viewFrame: TabViewFrame
+  /** The page in its window: shown, hidden, placed for the page mode (`surface/BrowserSurface.ts`). */
+  readonly surface: BrowserSurface
   /** The width preset and device mode, the one owner of the page's size, scale and identity (#499, `page/PageDeviceMode.ts`). */
   readonly deviceMode: PageDeviceMode
   /** An empty tab's first document at Phone or Tablet: `about:blank` first (#499 probe P1). */
@@ -152,15 +151,7 @@ export class BrowserTab {
     this.windowId = deps.host.id
     this.projectRoot = deps.projectRoot
     this.caseSensitive = deps.caseSensitive
-    this.contents = deps.view.webContents
-    this.focusDrops = new FocusDropLog(this.id)
-    this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
-    this.documentAddress = trackDocumentAddress(this.contents)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.viewFrame.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
-    this.viewFrame = new TabViewFrame({
-      host: deps.host,
-      view: deps.view,
-      clip: deps.createClip?.() ?? null,
+    this.surface = deps.surface({
       onShown: (shown) => {
         this.cdp?.setVisible(shown)
         this.pageFocus.shownChanged(shown)
@@ -172,9 +163,14 @@ export class BrowserTab {
         this.changed()
       }
     })
+    this.contents = this.surface.contents
+    this.focusDrops = new FocusDropLog(this.id)
+    this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
+    this.documentAddress = trackDocumentAddress(this.contents)
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.surface.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
     this.deviceMode = new PageDeviceMode({
       contents: this.contents,
-      frame: this.viewFrame,
+      frame: this.surface,
       clock: mainClock,
       reloadForPreset: (outcome) => this.reloadForPreset(outcome),
       hasDocument: () => this.committedUrl !== null,
@@ -304,7 +300,7 @@ export class BrowserTab {
 
   /**
    * Place or hide the page (the renderer's `bounds` push) inside the page
-   * area `clip`, for the tab's width preset (`page/TabViewFrame.ts`). A push
+   * area `clip`, for the tab's width preset (`surface/BrowserSurface.ts`). A push
    * older than the last applied one is dropped. Hidden – or a rectangle that
    * clamps to nothing – detaches the view: the page keeps running, unseen
    * (025-FR-007).
@@ -314,7 +310,7 @@ export class BrowserTab {
    */
   applyBounds(bounds: RectLike, seq: number, visible: boolean, clip: RectLike = bounds): boolean | null {
     if (this.closed) return null
-    return this.viewFrame.push({ bounds, clip }, seq, visible)
+    return this.surface.push({ bounds, clip }, seq, visible)
   }
 
   /** Move keyboard focus into the page, now or – while it is out of its window – once it is shown again. */
@@ -345,7 +341,7 @@ export class BrowserTab {
 
   /** Whether the view is in its window now. */
   isAttached(): boolean {
-    return this.viewFrame.isAttached()
+    return this.surface.isAttached()
   }
 
   /** Show the certificate warning page or the warning sign, or neither (`site/browserCertificates.ts`). */
@@ -478,7 +474,7 @@ export class BrowserTab {
   }
 
   private detach(): void {
-    this.viewFrame.detach()
+    this.surface.detach()
   }
 
   private changed(): void {
