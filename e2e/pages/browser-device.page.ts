@@ -169,7 +169,7 @@ let chromeMajorRead: number | null = null
  * The major version of the Chromium the app runs on: the `electron` package's binary, the one `electron.launch`
  * starts, asked in Node mode. Read once per worker.
  */
-function runningChromeMajor(): number {
+export function runningChromeMajor(): number {
   if (chromeMajorRead === null) {
     const binary = createRequire(__filename)('electron') as string
     const version = execFileSync(binary, ['-p', 'process.versions.chrome'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' })
