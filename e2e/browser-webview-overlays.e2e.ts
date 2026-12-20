@@ -12,8 +12,8 @@
  * - A real click into the page closes an open DOM menu.
  * - A splitter drag beside the page keeps the page shown and live: it follows the drag, never a picture.
  *
- * Real OS input through `xdotool` on the worker's own X display (Linux only), as in
- * `browser-webview-keys.e2e.ts`. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not
+ * Real OS input: `xdotool` on the worker's own X display on Linux, user32 `SendInput` on Windows
+ * (`e2e/utils/windowsRealInput.ts`, with the exclusive OS-focus lock), as in `browser-webview-keys.e2e.ts`. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not
  * skip). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
@@ -22,18 +22,21 @@ import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
+import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
 const GUARD_MS = 500
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
+// Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
+test.use({ needsOsFocus: process.platform === 'win32' })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
 
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
 async function needWebviewEngine(window: Page): Promise<void> {
-  test.skip(process.platform !== 'linux', 'real OS input through xdotool: Linux only')
+  test.skip(process.platform !== 'linux' && process.platform !== 'win32', 'real OS input: xdotool on Linux, SendInput on Windows')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
   if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
   test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
@@ -43,6 +46,21 @@ let appDisplay = ''
 
 const xdotool = (...args: string[]): void => {
   execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: appDisplay }, timeout: 30_000 })
+}
+
+/** Windows' input helper, one per worker, started on first use. */
+let windowsInput: Promise<WindowsRealInput> | null = null
+const onWindows = (): Promise<WindowsRealInput> => (windowsInput ??= WindowsRealInput.start())
+test.afterAll(async () => {
+  if (windowsInput !== null) (await windowsInput).stop()
+  windowsInput = null
+})
+
+/** Real OS input: xdotool on Linux, SendInput on Windows. Key names as xdotool spells them. */
+const real = {
+  key: async (name: string): Promise<void> => (process.platform === 'win32' ? (await onWindows()).key(name) : xdotool('key', name)),
+  click: async (x: number, y: number, button: '1' | '3'): Promise<void> =>
+    process.platform === 'win32' ? (await onWindows()).click(x, y, { right: button === '3' }) : xdotool('mousemove', String(x), String(y), 'click', button)
 }
 
 /** Main's bounded run of `code` in the tab's page. */
@@ -69,8 +87,20 @@ const rectOf = (target: Locator): Promise<Rect> => target.evaluate((e) => e.getB
 
 /** Open a tab on a page with one text field; returns the tab id. */
 async function openPage(app: ElectronApplication, window: Page, browserTabs: { navigate(id: string, url: string): Promise<unknown>; waitForState(id: string, s: object): Promise<unknown> }, url: string): Promise<string> {
-  appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
-  expect(appDisplay).toMatch(/^:\d+/)
+  if (process.platform === 'linux') {
+    appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
+    expect(appDisplay).toMatch(/^:\d+/)
+  }
+  if (process.platform === 'win32') {
+    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
+    // (measured in the VM: x 1320, 1400 wide). Put it on the primary display's work area first.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows()[0]!
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+  }
   expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
   await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(1)
   const tabId = (await pageClip(window).getAttribute('data-tab-id')) ?? ''
@@ -82,16 +112,23 @@ async function openPage(app: ElectronApplication, window: Page, browserTabs: { n
   return tabId
 }
 
-/** The screen point of window CSS point (`x`, `y`). */
+/** The screen point of window CSS point (`x`, `y`); physical pixels on Windows (`screen.dipToScreenPoint`). */
 async function screenAt(app: ElectronApplication, x: number, y: number): Promise<[number, number]> {
-  const origin = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
-  return [Math.round(origin.x + x), Math.round(origin.y + y)]
+  return app.evaluate(({ BrowserWindow, screen }, p) => {
+    const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
+    const dip = { x: Math.round(origin.x + p.x), y: Math.round(origin.y + p.y) }
+    // A point off every display would be clamped to a screen edge and click something else.
+    const on = screen.getAllDisplays().some(({ bounds: b }) => dip.x >= b.x && dip.x < b.x + b.width && dip.y >= b.y && dip.y < b.y + b.height)
+    if (!on) throw new Error(`click point ${JSON.stringify(dip)} is off every display`)
+    const point = process.platform === 'win32' ? screen.dipToScreenPoint(dip) : dip
+    return [Math.round(point.x), Math.round(point.y)] as [number, number]
+  }, { x, y })
 }
 
 /** A real click with `button` (1 left, 3 right) at window CSS point (`x`, `y`). */
 async function clickAt(app: ElectronApplication, x: number, y: number, button: '1' | '3' = '1'): Promise<void> {
   const [sx, sy] = await screenAt(app, x, y)
-  xdotool('mousemove', String(sx), String(sy), 'click', button)
+  await real.click(sx, sy, button)
 }
 
 /** A real click in the page's field: the page takes focus (the first click may only activate the window). */
@@ -157,7 +194,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
 
     // The find bar: Ctrl+F pressed in the page opens it over the page's top-right corner.
     await focusPage(app, window)
-    xdotool('key', 'ctrl+f')
+    await real.key('ctrl+f')
     // The bar itself (on this engine it is drawn in the portal, not inside its zero-height row).
     const find = window.getByRole('search', { name: 'Find in page' })
     await expect(find).toBeVisible({ timeout: WAIT_MS })
@@ -170,7 +207,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
     expect(findStack.onSurface).toBe(findStack.points)
     expect(await stillCount(window)).toBe(0)
     await expect(pageClip(window)).toHaveAttribute('data-shown', 'true')
-    xdotool('key', 'Escape')
+    await real.key('Escape')
     await expect(find).toBeHidden({ timeout: WAIT_MS })
 
     // The suggestions: the typed host lists the history rows under the address bar, down over the page.
@@ -220,7 +257,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
     // is aimed the moment the menu is in the DOM; on a slow run it can land after 500 ms, so the try repeats.
     let pressAfterMs = -1
     await expect(async () => {
-      xdotool('key', 'Escape')
+      await real.key('Escape')
       await expect(window.getByRole('menu', { name: 'Page actions' })).toHaveCount(0, { timeout: 2_000 })
       await arm()
       const menu = await openPageMenu(app, window, at.x, at.y)
