@@ -19,6 +19,20 @@ fi
 
 status=0
 npm ci --no-audit --no-fund || status=$?
+# ERFANA_ENGINE=own (passed through by scripts/e2e-linux.sh): npm ci's postinstall put our engine build in
+# node_modules/electron/dist. Print what is installed and stop unless it is the version the lock pins, so a
+# run never reports results for the wrong engine. The --version line runs the binary itself (under xvfb, as
+# Electron may open a display); the check reads process.versions.electron, which needs no display.
+if [ "$status" -eq 0 ] && [ "${ERFANA_ENGINE:-}" = own ]; then
+  want="$(node -p "require('./electron-engine.lock.json').platforms['linux-x64'].tag.replace(/^v/, '').replace(/-erfana\\.[0-9]+\$/, '')")" || status=$?
+  echo "electron --version: $(timeout 60 xvfb-run -a node_modules/electron/dist/electron --version 2>&1 | tail -1)"
+  got="$(ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron -p 'process.versions.electron' 2>&1)"
+  echo "ENGINE: own, process.versions.electron=$got, lock wants $want ($(cat node_modules/electron/dist/.erfana-engine.json 2>/dev/null | tr -d '\n '))"
+  if [ "$got" != "$want" ]; then
+    echo "The installed Electron is $got, not $want from electron-engine.lock.json; stopping before the tests." >&2
+    status=4
+  fi
+fi
 # Same limit as the CI builds: V8's default in this container (about 2 GB) is too small.
 if [ "$status" -eq 0 ]; then NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build --mode e2e || status=$?; fi
 if [ "$status" -eq 0 ]; then
