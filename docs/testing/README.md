@@ -250,6 +250,7 @@ For MCP visual testing:
 
 - [E2E Testing Guide](./e2e-testing.md) - Playwright E2E testing documentation
 - [Test Scenarios](./test-scenarios.md) - Visual/MCP test scenarios
+- [Engine switch A0 results](./engine-switch/probes/README.md) - Early `<webview>` measurements on the own Electron build, per OS
 - [Development Tasks](../development-tasks.md) - Common development patterns
 - [Architecture](../architecture.md) - Application structure
 - [UI Components](../ui-components.md) - UI system details

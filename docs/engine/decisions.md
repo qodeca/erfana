@@ -176,7 +176,7 @@ Evidence
 - Shadow list must be deny-by-default over all 72 `<webview>` names; 34 main call sites (count not reproduced; 4–40 depending on the list) must go through `asMain`.
 - Attach-once (L11) conflicts with dockview: browser tabs use `renderer:'always'` and dockview hides inactive tabs with `display:none` on an ancestor; whole-group moves detach the content element (MEASURED dockview code). Whether ancestor `display:none` causes re-attach is unmeasured.
 - Main window is already sandboxed by default (Electron default), so `sandbox:true` is hardening, not a fix. `default-src 'self'` already covers `object-src`; only `frame-src 'none'` is a real CSP change.
-- Upstream `inert` and focus hand-back are still broken in 160 and 162; fix 2 plus a main-side key guard are needed (tested only with scripted keys on macOS).
+- Upstream `inert` and focus hand-back are still broken in 160 and 162; fix 2 plus a main-side key guard are needed (tested only with scripted keys on macOS). (changed 2026-12-20: A0 measured fix 2 with real keys on all three OS – 20/20; see [A0 design notes](a0-design-notes.md).)
 
 Recommended change
 - Rebuild the gate and attack suite in the Erfana repo (not `.local`), deny-by-default shadows, allow-list event stripping (incl. fix 6 event and `will-frame-navigate`), `webpreferences` allow-list, null-frame check, no sub-frames.
@@ -324,7 +324,7 @@ Secondary calls (routine defaults assumed unless you object): no beta Electron i
 12. PR #54314: draft, CONFLICTING, 0 reviews, no requested reviewers, last updated 2026-09-24; CI 15 fail / 21 pass; head never built; test artifacts are from commit 63a2ffc756 and expire 2026-12-23 20:38 UTC.
 13. kSurfaceEmbed default-on since M156 (Electron 45+); kGuestViewMPArch off; Electron <webview> does not use GuestContents; once MPArch GuestView ships, Electron is the last production caller of AttachInnerWebContents.
 14. Gate evidence (29 of 31 attacks stopped) is Chromium 155, unpatched, macOS only; code and results are gone. webViewEvents has 34 keys on erfana/46-x-y plus will-frame-navigate and -ipc-message-host forwarders.
-15. Chromium 160: renderer-reachable CHECKs in AttachConnector and SetSurfaceEmbed; 162 adds opt-in validation and a token filter. inert and focus hand-back still broken in 160 and 162.
+15. Chromium 160: renderer-reachable CHECKs in AttachConnector and SetSurfaceEmbed; 162 adds opt-in validation and a token filter. inert and focus hand-back still broken in 160 and 162. (changed 2026-12-20: A0 measured fix 2 with real keys on all three OS – 20/20; see [A0 design notes](a0-design-notes.md).)
 16. Main window is sandboxed by Electron default; default-src 'self' already covers object-src; only frame-src 'none' is new. webpreferences attribute is not allow-listed; null embedderFrame skips the frame check.
 17. Browser tabs use dockview renderer:'always' (display:none on an ancestor when hidden; whole-group moves detach the element; overlay positions in requestAnimationFrame, one frame late). Ancestor display:none re-attach is unmeasured.
 18. CDP allow-list lacks Overlay.setPersistentOutline / clearPersistentOutlines / setPersistentOutlinesHidden.
