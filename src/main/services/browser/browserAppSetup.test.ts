@@ -11,10 +11,10 @@ vi.mock('electron', () => ({
   protocol: { registerSchemesAsPrivileged },
   session: { fromPath },
   safeStorage: {
-    isEncryptionAvailable: () => false,
+    isAsyncEncryptionAvailable: async () => false,
     getSelectedStorageBackend: () => 'basic_text',
-    encryptString: vi.fn(),
-    decryptString: vi.fn()
+    encryptStringAsync: vi.fn(),
+    decryptStringAsync: vi.fn()
   },
   shell: { openExternal: vi.fn() },
   // S-17's page-clipboard marks read the clipboard's text (async in Electron 44).

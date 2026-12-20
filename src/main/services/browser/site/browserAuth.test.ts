@@ -136,10 +136,10 @@ describe('TabAuth', () => {
     auth.mainNavigation(BASIC)
     await login(BASIC)
     answer('signIn', { username: 'staging', password: 'right', remember: true })
-    expect(store.get(KEY)).toBeUndefined()
+    expect(await store.get(KEY)).toBeUndefined()
     auth.requestCompleted(BASIC, 200)
     await flush()
-    expect(store.get(KEY)).toEqual({ username: 'staging', password: 'right' })
+    expect(await store.get(KEY)).toEqual({ username: 'staging', password: 'right' })
   })
 
   it('025-AC-022 a wrong password with Remember ticked saves nothing, and the box returns with an error line', async () => {
@@ -152,7 +152,7 @@ describe('TabAuth', () => {
     expect(retry.calls).toEqual([[undefined, undefined]])
     auth.requestCompleted(BASIC, 401)
     await flush()
-    expect(store.get(KEY)).toBeUndefined()
+    expect(await store.get(KEY)).toBeUndefined()
   })
 
   it('025-AC-022 a 401 or a failed request after Remember saves nothing', async () => {
@@ -302,5 +302,27 @@ describe('TabAuth', () => {
     await flush()
     expect(shownRow().requester).toBeUndefined()
     answer('signIn')
+  })
+
+  it('cancels, without a box, when the tab closes while the saved sign-in is being decrypted', async () => {
+    await store.set(KEY, SAVED)
+    let release = (): void => undefined
+    const slow = testCrypto()
+    const decrypt = slow.decryptStringAsync
+    slow.decryptStringAsync = (data: Buffer) => new Promise<void>((resolve) => (release = resolve)).then(() => decrypt(data))
+    const held = await BrowserCredentialStore.open(root, { homeDir: home, signer: testSigner('k'), crypto: slow, backend: 'keychain' })
+    const closing = new TabAuth({
+      tab: { contents: { getURL: () => topUrl }, hasPendingUserNavigation: () => false },
+      strip,
+      store: Promise.resolve(held),
+      display: { text: (o) => o, parts: () => null }
+    })
+    const calls: unknown[] = []
+    closing.login({ preventDefault: vi.fn() }, { url: BASIC, firstAuthAttempt: true }, CHALLENGE, (...a) => calls.push(a))
+    await flush()
+    closing.detach()
+    release()
+    await vi.waitFor(() => expect(calls).toEqual([[]]))
+    expect(events.some((e) => e.op === 'add')).toBe(false)
   })
 })

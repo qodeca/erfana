@@ -36,6 +36,13 @@ import {
 
 /** Signs and verifies with a purpose-bound key; `lockHmac`'s functions in production. */
 export interface PurposeSigner {
+  /**
+   * Resolves once the key is loaded, so `hasKey`, `sign` and `verify` give
+   * their real answers (`lockHmac` loads it with the async `safeStorage`).
+   * Required, so no caller can forget it: before it resolves, `hasKey` is
+   * false and an unsigned marker would be trusted. Never rejects.
+   */
+  ready(): Promise<unknown>
   hasKey(): boolean
   sign(purpose: string, body: string): string | undefined
   verify(purpose: string, body: string, digest: string | undefined): 'valid' | 'missing' | 'invalid' | 'no-key'
@@ -116,6 +123,8 @@ export async function verifyProfileMarker(
   homeDir: string,
   signer: PurposeSigner
 ): Promise<MarkerVerdict> {
+  // Before the key is loaded `hasKey()` is false and the signature check below would be skipped
+  await signer.ready()
   const inProject = parseMarker(await readFileNoFollow(canonical, MARKER_SEGMENTS, MARKER_MAX_BYTES))
   if (inProject === null) return { trusted: false, reason: 'missing-marker' }
   const atHome = parseMarker(await readHomeCopy(homeMarkerPath(homeDir, canonical)))

@@ -40,7 +40,7 @@ import { registerBrowserTabHandlers } from '../../ipc/browser-tab-handlers'
 import { RENDERER_FILE_URL } from '../../ipc/senderValidation'
 import { registerAppSchemes } from '../appSchemes'
 import { registerWebContentsBaseline } from '../../utils/webContentsBaseline'
-import { hasHmacKey, signForPurpose, verifyForPurpose } from '../../utils/lockHmac'
+import { hasHmacKey, loadLockHmacKey, signForPurpose, verifyForPurpose } from '../../utils/lockHmac'
 import { menuLayerOf } from '../menuLayer/menuLayerWindows'
 import { mainClock } from '../../utils/mainClock'
 import { redactedLogError } from '../../utils/redactUserInput'
@@ -93,11 +93,7 @@ import { PageClipboardMarks, watchPageClipboard } from './site/pageClipboardMark
 export const BROWSER_DISK_CACHE_BYTES = 512 * 1024 * 1024
 
 /** `lockHmac`'s purpose-bound functions as a {@link PurposeSigner}. */
-export const lockHmacSigner: PurposeSigner = {
-  hasKey: hasHmacKey,
-  sign: signForPurpose,
-  verify: verifyForPurpose
-}
+export const lockHmacSigner: PurposeSigner = { ready: loadLockHmacKey, hasKey: hasHmacKey, sign: signForPurpose, verify: verifyForPurpose }
 
 /**
  * Must run at module scope of `index.ts`, before `app.whenReady()`.
