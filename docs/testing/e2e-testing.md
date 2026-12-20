@@ -84,7 +84,7 @@ On Linux, Apple Silicon macOS and Windows, `npm run test:e2e` runs the suite whe
 - With no `--project`, the run adds `--project=electron --project=timing --project=perf` – the same list `scripts/e2e-linux.sh`, `scripts/e2e-macos-vm.sh` and `scripts/e2e-windows-vm.ps1` add, which `scripts/e2e.test.mjs` checks.
 - `npm run test:e2e:headed` is an alias of `npm run test:e2e -- --show`. `npm run test:e2e:no-build` still runs Playwright on the screen without a build.
 - The Windows VM is switched on in one place: `WINDOWS_VM_READY` in `scripts/e2e.mjs` (true since 2026-12-19; false sends Windows back to the screen with one line).
-- Environment variables reach the Docker or VM run only when the runner script forwards them: `CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH` and `ERFANA_BENCH_LABEL`, and on the Windows VM also `ERFANA_E2E_TRANSCRIPTION` (but not `OPENAI_API_KEY`, so the `transcription` project still needs `-- --show`). Anything else, such as `ERFANA_MENU_LAYER`, needs `-- --show`.
+- Environment variables reach the Docker or VM run only when the runner script forwards them: `CI`, `ERFANA_E2E_MENU_LAYER`, `ERFANA_E2E_BENCH` and `ERFANA_BENCH_LABEL`, and on the Windows VM also `ERFANA_E2E_TRANSCRIPTION`, `ERFANA_ENGINE` and the quality-run variables `ERFANA_QUALITY_INPUT`, `ERFANA_QUALITY_CONFIG` and `ERFANA_QUALITY_OUT` (set the last under `test-results\` – only `test-results` and `playwright-report` come back from the VM) (but not `OPENAI_API_KEY`, so the `transcription` project still needs `-- --show`). Anything else, such as `ERFANA_MENU_LAYER`, needs `-- --show`.
 - CI does not use this script: the workflows call `bash scripts/e2e-linux.sh` or `npx playwright test` directly.
 
 ```bash
@@ -260,6 +260,8 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 ### Windows in a virtual machine (Hyper-V)
 
 `npm run test:e2e:windows-vm` runs the same suite in a Hyper-V VM on a Windows host, so the run does not depend on the host desktop's focus, lock state or screen size; `-- --show` runs it natively on the host instead. It is what `npm run test:e2e` runs on Windows; a full `electron` run takes about an hour ([Resources](./e2e-windows-vm.md#risks)). Setup (one admin step for the owner, then an unattended VM build), how a run works, the risks and troubleshooting: [e2e-windows-vm.md](./e2e-windows-vm.md).
+
+**Erfana's own engine in the VM:** `ERFANA_ENGINE=own npm run test:e2e -- <files>` passes the flag into the VM, where `npm ci` installs the `win32-x64` build that `electron-engine.lock.json` pins and Playwright runs with it. The flag (and, for `own`, the engine lock's hash) is part of the VM's install hash, so switching between stock and own reinstalls once. Before the tests, the guest checks that `process.versions.electron` is the version the lock pins and stops with exit code 4 when it is not, so a run never reports results for the wrong engine.
 
 ---
 
