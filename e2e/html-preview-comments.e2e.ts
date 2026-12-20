@@ -97,6 +97,7 @@ import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import { commentedPage } from '../src/main/services/preview/comments/__test-helpers__/commentedPages'
+import { ANNOUNCE_ON } from '../src/shared/selectMode/selectModeCopy'
 import { PIN_BOX_PX, PIN_EDGE_INSET_PX } from '../src/preload/previewPageComments/constants'
 import { fullWidthCommentPage } from './fixtures/html-preview-comments-pages'
 import {
@@ -915,6 +916,11 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'true', { timeout: PREVIEW_BUDGET_MS })
     await expect.poll(async () => (await commentPanelState(app, panelId))?.commentableFrames ?? 0, { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(0)
     await waitForOverlay(preview, app, STATIC_TARGET)
+    // C-10: a keyboard entry says the mode and the picker's start in one sentence. Wait for it: main says
+    // picker steps newest-wins, so a Tab sent before the start is said drops the start, and that Tab's
+    // sentence gets the "Select mode on." prefix instead (the E-016 flake, run 50612935032).
+    const literal = ANNOUNCE_ON.replace(/[.*+?^$()[\]{}|\\]/g, '\\$&')
+    await expect(chrome.announce()).toHaveText(new RegExp(`^${literal} \\S`), { timeout: PREVIEW_BUDGET_MS })
 
     // The picker starts under the pointer (else at the viewport's centre), and a
     // keyboard user's pointer is still somewhere: park it on a known element, so
