@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mockLogger = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 vi.mock('../../LoggingService', () => ({ logger: mockLogger }))
 
-import { WindowKeyGuard, type GuardedGuest, type GuardedWindow } from './keyGuard'
+import { WindowKeyGuard, WindowKeyGuards, type GuardedGuest, type GuardedWindow } from './keyGuard'
 
 const key = (type: string, k: string, mods: { control?: boolean; alt?: boolean; meta?: boolean } = {}) => ({ type, key: k, ...mods })
 
@@ -97,5 +97,26 @@ describe('WindowKeyGuard (engine plan A4, L10)', () => {
     new WindowKeyGuard(new EventEmitter() as unknown as GuardedWindow).watch(guest as unknown as GuardedGuest)
     expect(guest.listeners('before-input-event')).toHaveLength(2)
     expect(guest.listeners('before-input-event')[1]).toBe(router)
+  })
+})
+
+describe('WindowKeyGuards (engine plan A4)', () => {
+  it('makes one guard per window at its first page, none for a closed window, and drops it on dispose', () => {
+    const guards = new WindowKeyGuards()
+    const window = Object.assign(new EventEmitter(), { isDestroyed: () => false })
+    const gone = Object.assign(new EventEmitter(), { isDestroyed: () => true })
+    const guest = () => Object.assign(new EventEmitter(), { id: 4 }) as unknown as GuardedGuest
+    expect(guards.watch(2, gone as unknown as GuardedWindow & { isDestroyed(): boolean }, guest())).toBeNull()
+    expect(guards.isClaimed(2)).toBeNull()
+    expect(guards.watch(1, window as unknown as GuardedWindow & { isDestroyed(): boolean }, guest())).toBeTypeOf('function')
+    expect(guards.watch(1, window as unknown as GuardedWindow & { isDestroyed(): boolean }, guest())).toBeTypeOf('function')
+    expect(window.listenerCount('before-input-event')).toBe(1)
+    guards.release(1, 'app focus')
+    expect(guards.isClaimed(1)).toBe(false)
+    guards.claim(1)
+    expect(guards.isClaimed(1)).toBe(true)
+    guards.dispose(1)
+    expect(guards.isClaimed(1)).toBeNull()
+    expect(window.listenerCount('before-input-event')).toBe(0)
   })
 })

@@ -170,7 +170,7 @@ export class BrowserTab {
     this.focusDrops = new FocusDropLog(this.id)
     this.localLoad = new TabLocalLoad(deps.local, this.contents.id)
     this.documentAddress = trackDocumentAddress(this.contents)
-    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.surface.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: this.focusReporter(), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
+    this.pageFocus = new TabPageFocus({ contents: this.contents, host: deps.host, isShown: () => this.surface.isAttached(), clock: mainClock, onDrop: (level, reason, context) => this.focusDrops.report(level, reason, context), onFocus: focusSourceReporter(this.id, deps.onFocusPage), focusPlace: () => focusPlaceOf(deps.host, this.contents) })
     this.deviceMode = new PageDeviceMode({
       contents: this.contents,
       frame: this.surface,
@@ -314,14 +314,6 @@ export class BrowserTab {
   applyBounds(bounds: RectLike, seq: number, visible: boolean, clip: RectLike = bounds): boolean | null {
     if (this.closed) return null
     return this.surface.push({ bounds, clip }, seq, visible)
-  }
-
-  private focusReporter(): (source: Parameters<ReturnType<typeof focusSourceReporter>>[0]) => void {
-    const report = focusSourceReporter(this.id)
-    return (source) => {
-      this.deps.onFocusPage?.()
-      report(source)
-    }
   }
 
   /** Move keyboard focus into the page, now or – while it is out of its window – once it is shown again. */

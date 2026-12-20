@@ -119,3 +119,37 @@ export class WindowKeyGuard {
     this.window.removeListener('before-input-event', this.onWindowKey)
   }
 }
+
+/** The key guards of every window, made at a window's first `<webview>` page (engine plan A4). */
+export class WindowKeyGuards {
+  private readonly guards = new Map<number, WindowKeyGuard>()
+
+  /** Put `guest` under window `windowId`'s guard; returns its undo, or `null` when `window` is gone. */
+  watch(windowId: number, window: GuardedWindow & { isDestroyed(): boolean }, guest: GuardedGuest): (() => void) | null {
+    let guard = this.guards.get(windowId)
+    if (guard === undefined) {
+      if (window.isDestroyed()) return null
+      guard = new WindowKeyGuard(window)
+      this.guards.set(windowId, guard)
+    }
+    return guard.watch(guest)
+  }
+
+  claim(windowId: number): void {
+    this.guards.get(windowId)?.claim()
+  }
+
+  release(windowId: number, why: KeyGuardRelease): void {
+    this.guards.get(windowId)?.release(why)
+  }
+
+  /** Whether `windowId`'s pages get no keys now; `null` without a guard. */
+  isClaimed(windowId: number): boolean | null {
+    return this.guards.get(windowId)?.isClaimed() ?? null
+  }
+
+  dispose(windowId: number): void {
+    this.guards.get(windowId)?.dispose()
+    this.guards.delete(windowId)
+  }
+}
