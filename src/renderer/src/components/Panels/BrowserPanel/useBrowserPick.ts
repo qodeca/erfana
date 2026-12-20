@@ -26,8 +26,7 @@
  *   dialog's own error under the field, and the dialog stays with the words
  *   kept (#530 #dialog-send-error); from the menu (Explain) it is a toast
  *   (T1, T2) and the menu stays for a retry (025-FR-046). Success shows
- *   nothing – the tab's polite region says "Sent {action} to {terminal}"
- *   (plan D24) – and focus goes back to the page. A prompt pasted with its
+ *   nothing (plan D24) and focus goes back to the page. A prompt pasted with its
  *   Enter held back closes like a send, then warns "Prompt pasted, not sent"
  *   (#530 QG L3).
  * - **A page change** with the menu open closes it with "The page changed –
@@ -38,8 +37,7 @@
  *   project HTML file (`summary.comment`). It opens the shared comment window
  *   over the page like the prompt dialog (`pickSurface('dialog')` first); its
  *   save names only the tab and the capture (`addComment`) – main finds the
- *   file – and a saved comment releases the capture like a send and says
- *   "Comment saved to {file}." in the tab's polite region.
+ *   file – and a saved comment releases the capture like a send.
  * - **The draft** is a prompt draft (`usePromptDraftStore`, {@link
  *   browserDraftKey}): per tab, element and action, kept through Esc and
  *   Cancel until it is sent or the tab closes (#530 Routine choice "Drafts").
@@ -50,10 +48,8 @@ import type { DockviewApi } from 'dockview'
 import type { ClosePickReason } from '../../../../../shared/ipc/browser-tab-pick-schema'
 import type { CommentPickSel } from '../../../../../shared/ipc/preview-comment-page-schema'
 import type { CommentSaveResult } from '../../../../../shared/ipc/comment-common-schema'
-import { savedAnnouncement } from '../../Comments/commentCopy'
 import { ErrorCode } from '../../../../../shared/errors'
 import { useShallow } from 'zustand/react/shallow'
-import { sentAnnouncement } from '../../../../../shared/selectMode/selectModeCopy'
 import { IDLE_PICK, useBrowserPickStore, type BrowserPickTab, type PickSummary, type PickTabView } from '../../../stores/useBrowserPickStore'
 import { promptDraftKey } from '../../../stores/usePromptDraftStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
@@ -68,7 +64,7 @@ import type { DialogSendAnswer } from '../../../services/prompts/guardedPromptSe
 import { repeatedOnPage, takesFocus, useClosingPress } from './useClosingPress'
 import { logger } from '../../../utils/logger'
 import { useLatestRef } from '../../../hooks/useLatestRef'
-import { ACTION_NAMES, sendCapture, type SendAction } from './browserSend'
+import { sendCapture, type SendAction } from './browserSend'
 import { NOTE_TEXT } from './pickRow.logic'
 import type { BrowserTarget } from './useBrowserTarget'
 
@@ -143,12 +139,6 @@ export interface UseBrowserPickOptions {
   readonly pageArea?: RefObject<HTMLElement>
 }
 
-/** "Sent {action} to {terminal}" for the tab's polite region, numbered so the same sentence twice is said twice. */
-export interface SentAnnouncement {
-  readonly text: string
-  readonly seq: number
-}
-
 /** What the panel draws and wires. */
 export interface BrowserPick {
   /** The browser tab, or `null` before main made it. */
@@ -164,7 +154,6 @@ export interface BrowserPick {
   /** The action whose send is running; the menu greys out meanwhile, and the user's closes wait. */
   readonly busy: SendAction | null
   readonly lastCapture: string | null
-  readonly sent: SentAnnouncement | null
   readonly togglePick: () => void
   readonly close: (reason: ClosePickReason) => void
   /** A Select menu item: Explain sends at once, the others open the dialog (plan D8). */
@@ -176,13 +165,13 @@ export interface BrowserPick {
   readonly openComment: () => void
   /** The comment window's save: main writes it into the file the tab shows. */
   readonly saveComment: (text: string, sel?: CommentPickSel) => Promise<CommentSaveResult>
-  /** The comment was written into `file`: the capture goes, the tab says so, the page gets focus. */
-  readonly commentSaved: (file: string) => void
+  /** The comment was written: the capture goes and the page gets focus. */
+  readonly commentSaved: () => void
   /** "Open in file": the comment window closes (the text stays a draft) and the file opens at `line`. */
   readonly openCommentSource: (filePath: string, line: number) => void
 }
 
-/** `tab` without its hover label and key outlines: neither changes anything the panel draws. */
+/** `tab` without its hover label: it changes nothing the panel draws. */
 function panelView(tab: BrowserPickTab): PickTabView {
   return {
     on: tab.on,
@@ -213,7 +202,6 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
   const [dialog, setDialog] = useState<{ captureId: string; action: PickDialog } | null>(null)
   const [busy, setBusy] = useState<SendAction | null>(null)
   const [lastCapture, setLastCapture] = useState<string | null>(null)
-  const [sent, setSent] = useState<SentAnnouncement | null>(null)
   // One send at a time, also between two presses in one render.
   const sending = useRef(false)
 
@@ -415,7 +403,6 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
         showSendProblem(sendProblem('pastedEnterFailed', name))
         return null
       }
-      setSent(prev => ({ text: sentAnnouncement(ACTION_NAMES[action], name), seq: (prev?.seq ?? 0) + 1 }))
       focusPage()
       return null
     },
@@ -442,11 +429,10 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
 
   /** A comment landed: main releases the capture as after a send; the window closes with it. */
   const commentSaved = useCallback(
-    (file: string) => {
+    () => {
       if (tabId === null || captureId === null) return
       browserTabGateway.closePick({ tabId, captureId, reason: 'sent' }).catch(warn('Browser closePick failed'))
       drop(captureId)
-      setSent(prev => ({ text: savedAnnouncement(file), seq: (prev?.seq ?? 0) + 1 }))
       focusPage()
     },
     [tabId, captureId, drop, focusPage]
@@ -479,7 +465,6 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
       dialogAction,
       busy,
       lastCapture,
-      sent,
       togglePick,
       close,
       choose,
@@ -491,6 +476,6 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
       commentSaved,
       openCommentSource
     }),
-    [tabId, tab, surface, dialogAction, busy, lastCapture, sent, togglePick, close, choose, sendWith, openCapture, commentOpen, openComment, saveComment, commentSaved, openCommentSource]
+    [tabId, tab, surface, dialogAction, busy, lastCapture, togglePick, close, choose, sendWith, openCapture, commentOpen, openComment, saveComment, commentSaved, openCommentSource]
   )
 }

@@ -4,15 +4,12 @@
  * Tests for {@link HostName}.
  *
  * The component draws an ORIGIN, and every assertion here is about one of the
- * three properties that makes that safe rather than merely shorter:
+ * two properties that makes that safe rather than merely shorter:
  *
  *   1. The de-emphasised parts are DRAWN when they are not the default — a
  *      granted `http://` or a granted `:8443` must be visible, because that is
  *      what the reader is being asked to approve.
- *   2. The accessible name carries the WHOLE origin regardless, so the screen
- *      reader and the eye are deciding the same question, and the `<wbr>` layout
- *      hints never leak into it.
- *   3. The punycode A-label is never decoded. `xn--80ak6aa92e.com` decoded is
+ *   2. The punycode A-label is never decoded. `xn--80ak6aa92e.com` decoded is
  *      `аpple.com` with a Cyrillic а — pixel-identical to `apple.com` and a
  *      different domain. A test guards it because the "fix" that breaks it looks
  *      like a readability improvement.
@@ -28,19 +25,13 @@ import { HostName } from './HostName'
 
 afterEach(cleanup)
 
-/** The single `.erf-host` element, which is where every assertion looks. */
 /** What the eye sees: the decorated, wrapping copy. */
 function drawn(el: HTMLElement): string {
   return el.querySelector('.erf-host__drawn')?.textContent ?? ''
 }
 
-/** What a screen reader reads: the full origin, as real text. */
-function announced(el: HTMLElement): string {
-  return el.querySelector('.erf-host__announced')?.textContent ?? ''
-}
-
-function renderHost(host: string, labelPrefix?: string): HTMLElement {
-  const { container } = render(<HostName host={host} labelPrefix={labelPrefix} />)
+function renderHost(host: string): HTMLElement {
+  const { container } = render(<HostName host={host} />)
   const el = container.querySelector<HTMLElement>('.erf-host')
   if (el === null) throw new Error('HostName rendered no .erf-host element')
   return el
@@ -105,7 +96,6 @@ describe('HostName', () => {
       // The decoded form, spelled out so the assertion cannot pass by accident:
       // а here is U+0430 CYRILLIC SMALL LETTER A, not U+0061.
       expect(el.textContent).not.toContain('аpple.com')
-      expect(announced(el)).toBe('https://xn--80ak6aa92e.com')
     })
 
     it('punycodes a U-label on the way in, which is the same defence', () => {
@@ -117,55 +107,18 @@ describe('HostName', () => {
     })
   })
 
-  describe('accessible name', () => {
-    it('announces the full origin, including the parts that are not drawn', () => {
-      const el = renderHost('https://cdn.jsdelivr.net')
-
-      expect(drawn(el)).toBe('cdn.jsdelivr.net')
-      expect(announced(el)).toBe('https://cdn.jsdelivr.net')
-    })
-
-    it('announces scheme and port together, normalised', () => {
-      expect(announced(renderHost('http://localhost:3000'))).toBe(
-        'http://localhost:3000'
-      )
-      cleanup()
-      // The announced origin agrees with the drawn one: same trailing dot kept,
-      // no trailing slash the row never showed. A screen-reader user must be able
-      // to tell the two grants apart exactly as a sighted one can.
-      expect(announced(renderHost('https://evil.com./'))).toBe(
-        'https://evil.com.'
-      )
-    })
-
-    it('prefixes the origin with labelPrefix when one is given', () => {
-      const el = renderHost('https://example.com:8443', 'Blocked host')
-
-      expect(announced(el)).toBe('Blocked host https://example.com:8443')
-    })
-
+  describe('title', () => {
     it('never uses title, which is unreachable by keyboard and by touch', () => {
-      const el = renderHost('https://cdn.jsdelivr.net', 'Allowed host')
+      const el = renderHost('https://cdn.jsdelivr.net')
 
       expect(el.hasAttribute('title')).toBe(false)
       expect(el.querySelector('[title]')).toBeNull()
-    })
-
-    it('keeps the <wbr> layout hints out of the accessible name', () => {
-      const el = renderHost('https://a.b.c.example')
-
-      expect(el.querySelectorAll('wbr')).toHaveLength(3)
-      // One string, no break hints and no whitespace where the hints sit.
-      expect(announced(el)).toBe('https://a.b.c.example')
     })
   })
 
   describe('break hints', () => {
     it('emits one <wbr> per dot of the host and none after the last label', () => {
       const el = renderHost('https://assets.tracking.example.co.uk')
-      // The hints live in the DRAWN copy. The announced copy is one flat string
-      // on purpose — a break hint is a layout instruction, and a screen reader
-      // has no business hearing the origin chopped into pieces.
       const d = el.querySelector('.erf-host__drawn')
 
       // Four dots in `assets.tracking.example.co.uk`, so four hints.
@@ -206,7 +159,6 @@ describe('HostName', () => {
       const el = renderHost('not an origin at all')
 
       expect(drawn(el)).toBe('not an origin at all')
-      expect(announced(el)).toBe('not an origin at all')
       expect(el.querySelector('.erf-host__scheme')).toBeNull()
       expect(el.querySelector('.erf-host__port')).toBeNull()
     })
@@ -220,7 +172,6 @@ describe('HostName', () => {
       expect(drawn(el)).toBe('example.com:8443')
       expect(el.querySelector('.erf-host__scheme')).toBeNull()
       expect(el.querySelector('.erf-host__port')).toBeNull()
-      expect(announced(el)).toBe('example.com:8443')
     })
 
     it('does not escape into markup', () => {

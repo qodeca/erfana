@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import type { OriginPartsPayload, StripRow } from '../../../../../shared/ipc/browser-tab-schema'
 import {
   answerLabel,
-  arrivalAnnouncement,
   dismissDescription,
   dismissIsIcon,
   escapeAnswer,
@@ -86,24 +85,16 @@ describe('stripRows.logic', () => {
     expect(rememberedText(row('download', { remembered: 'saved' }))).toBeNull()
   })
 
-  it('counts the queue and announces arrivals with the one F6 sentence', () => {
+  it('counts the queue', () => {
     expect(queueCount('permission', 0)).toBeNull()
     expect(queueCount('permission', undefined)).toBeNull()
     expect(queueCount('permission', 2)).toEqual({ text: '+2 waiting', name: '2 more requests waiting' })
     expect(queueCount('popupBlocked', 1)).toEqual({ text: '+1 waiting', name: '1 more pop-ups blocked' })
-    expect(arrivalAnnouncement(row('leavePage', { text: 'Leave this page? Changes may not be saved.' }))).toBe(
-      'Leave this page? Changes may not be saved. Press F6 to answer in the prompt above the page.'
-    )
   })
 
-  it('writes the sign-in rejection and adds it to the arrival sentence', () => {
+  it('writes the sign-in rejection', () => {
     expect(signInRejectedText(null)).toBeNull()
     expect(signInRejectedText(undefined)).toBeNull()
     expect(signInRejectedText('saved')).toBe("The saved username and password weren't accepted. Enter them again.")
-    const signIn = { username: '', savedPassword: false, insecure: false, rejected: null, remember: 'available' as const }
-    expect(arrivalAnnouncement(row('signIn', { text: 'Sign in to a.test', signIn }))).toBe('Sign in to a.test. Press F6 to answer in the prompt above the page.')
-    expect(arrivalAnnouncement(row('signIn', { text: 'Sign in to a.test', signIn: { ...signIn, rejected: 'saved' } }))).toBe(
-      "Sign in to a.test. The saved username and password weren't accepted. Enter them again. Press F6 to answer in the prompt above the page."
-    )
   })
 })

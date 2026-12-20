@@ -58,7 +58,7 @@ describe('AddressBar', () => {
     expect(document.querySelector('.erf-brw-address__display')).toHaveTextContent(
       'http://app.example.test:8080/a'
     )
-    expect(field).toHaveAccessibleDescription(/this page isn't encrypted/)
+    expect(document.querySelector('.erf-brw-address__badge')).toHaveAttribute('title', expect.stringMatching(/this page isn't encrypted/))
     expect(screen.getByText('Not secure')).toBeInTheDocument()
   })
 

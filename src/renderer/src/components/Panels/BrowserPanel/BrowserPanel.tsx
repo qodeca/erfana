@@ -50,7 +50,6 @@ import { ClearDataDialog } from './ClearDataDialog'
 import { openInSystemBrowser } from './browserDataActions'
 import { ForgetDataDialog } from './ForgetDataDialog'
 import { PickRow, type PickRowActions } from './PickRow'
-import { PickAnnouncer } from './PickAnnouncer'
 import { PickSurface } from './PickSurface'
 import { blurIntoMenuLayer } from '../../../services/menuLayer/layerMenuOpen'
 import { SelectLabelRow } from './SelectLabelRow'
@@ -106,7 +105,6 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const localAddresses = useBrowserTabStore(s => s.localAddresses)
   const rows = useBrowserChromeStore(s => (tabId === null ? NO_ROWS : (s.rows.get(tabId) ?? NO_ROWS)))
   const findResult = useBrowserChromeStore(s => (tabId === null ? undefined : s.find.get(tabId)))
-  const heldRequests = useBrowserChromeStore(s => (tabId === null ? 0 : (s.held.get(tabId) ?? 0)))
   const [findOpen, setFindOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
   const [forgetOpen, setForgetOpen] = useState(false)
@@ -384,7 +382,6 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         />
       </div>
       <AppTooltipBubble tooltip={tooltip} />
-      <PickAnnouncer tabId={tabId} sent={pick.sent} heldRequests={heldRequests} />
       {findOpen && live && tabId !== null && (
         <FindRow tabId={tabId} result={findResult} onClose={closeFind} onScreen={isVisible} pageLive={isVisible && !occluded && still === null} />
       )}

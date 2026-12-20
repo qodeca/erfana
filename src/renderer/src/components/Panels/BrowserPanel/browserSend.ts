@@ -37,14 +37,6 @@ import type { z } from 'zod'
 /** The four web actions (025-FR-030). */
 export type SendAction = 'explain' | 'ask' | 'change' | 'prompt'
 
-/** The action's name as the send notice says it ("Sent Explain to …", deck *Send notice*). */
-export const ACTION_NAMES: Readonly<Record<SendAction, string>> = Object.freeze({
-  explain: 'Explain',
-  ask: 'Ask',
-  change: 'Change',
-  prompt: 'Prompt'
-})
-
 export type CaptureGuard = z.infer<typeof CaptureGuardSchema>
 
 /** One send. */

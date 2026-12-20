@@ -14,9 +14,6 @@
  *   the point the Select menu opens at (plan D12).
  * - **`refined`** replaces the summary (main adding the element's text and
  *   source once read); a summary for another element stamps the change.
- * - **`highlight`** with `byKey` (Up, Down, the keyboard start target) is
- *   counted in `keySeq`, so the tab's polite region says the outlined
- *   element; a pointer hover stays silent (plan D30).
  * - **`ended`** ends the capture. `pageChanged` – the page navigated while
  *   the menu or the dialog was open, and main kept the capture – keeps it,
  *   marked `afterNavigation` with main's `reload` or `elsewhere`: after a
@@ -66,18 +63,14 @@ export interface BrowserPickTab {
   readonly capturing: boolean
   readonly capture: HeldCapture | null
   readonly frozen: boolean
-  /** The label a key last outlined (Up, Down, the keyboard start); spoken, never a pointer hover's (plan D30). */
-  readonly keyLabel: string | null
-  /** Bumped with every key outline, so the same label said twice is said again. */
-  readonly keySeq: number
 }
 
 /**
- * A tab's pick state without the hover label and the key outlines: what the
- * panel subscribes to, so a hover crossing the page does not re-render it (the
- * pick row reads the label alone, the announcer the key outlines).
+ * A tab's pick state without the hover label: what the panel subscribes to,
+ * so a hover crossing the page does not re-render it (the pick row reads the
+ * label alone).
  */
-export type PickTabView = Omit<BrowserPickTab, 'label' | 'keyLabel' | 'keySeq'>
+export type PickTabView = Omit<BrowserPickTab, 'label'>
 
 export const IDLE_PICK: BrowserPickTab = Object.freeze({
   on: false,
@@ -86,9 +79,7 @@ export const IDLE_PICK: BrowserPickTab = Object.freeze({
   noteSeq: 0,
   capturing: false,
   capture: null,
-  frozen: false,
-  keyLabel: null,
-  keySeq: 0
+  frozen: false
 })
 
 /** Store contract. */
@@ -143,7 +134,7 @@ function reduce(tab: BrowserPickTab, event: PickEvent, now: number): BrowserPick
     case 'mode':
       return event.on ? { ...tab, on: true } : { ...tab, on: false, label: null, capturing: false }
     case 'highlight':
-      return event.byKey === true ? { ...tab, label: event.label, keyLabel: event.label, keySeq: tab.keySeq + 1 } : { ...tab, label: event.label }
+      return { ...tab, label: event.label }
     case 'note':
       return { ...tab, note: event.note, noteSeq: tab.noteSeq + 1 }
     case 'capturing':
