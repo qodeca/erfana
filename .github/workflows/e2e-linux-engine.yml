@@ -1,0 +1,273 @@
+name: E2E (Linux, Own Engine)
+
+# ADVISORY – not a required check, not in branch protection (engine plan T4,
+# docs/engine/PLAN.md; plan/06 § T6). Runs the same Playwright `electron`
+# project as e2e-linux.yml, in the same Docker image, but on our own Electron
+# build: ERFANA_ENGINE=own makes npm ci's postinstall
+# (scripts/install-engine.mjs) install the linux-x64 build that
+# electron-engine.lock.json pins, instead of stock Electron. Set-up C1 of the
+# plan (erfana-engine). The app is not migrated to Electron 46 yet, so red
+# shards are expected at first: the lane is here to show the failure list,
+# and to be promoted to required after 10 green runs in a row on develop.
+#
+# Before any test, e2e/docker/run-suite.sh prints `electron --version` and the
+# installed build, and stops the shard when process.versions.electron is not
+# the version the lock pins (so a run never reports results for the wrong
+# engine).
+#
+# Not here yet (docs/ci.md § Linux e2e on our own engine): C2 (our build with
+# the old native-view engine) needs the internal engine switch, and C3 (stock
+# Electron 46) needs a stock-46 entry in the lock; both join this file as
+# nightly jobs when they exist.
+#
+# Triggers: pull requests to develop (no merge_group, no push: advisory runs
+# never sit in the merge queue), nightly on develop, and by hand.
+on:
+  pull_request:
+    branches:
+      - develop
+  schedule:
+    # 03:41 UTC: after e2e-nightly.yml (02:17), off the hour.
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR cancels the older run; scheduled and manual
+# runs each get their own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Same rule as e2e-linux.yml: a pull request that changes only docs/** or
+  # *.md files (outside src/ and e2e/) skips the shards. Any doubt runs them.
+  changes:
+    name: E2E (Linux, Own Engine, detect changes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Decide whether the change needs the e2e suite
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          decide() {
+            echo "run=$1" >> "$GITHUB_OUTPUT"
+            echo "E2E suite needed: $1 – $2" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          if [ "$EVENT_NAME" != pull_request ]; then
+            decide true "$EVENT_NAME always runs the suite"
+          fi
+          if ! base="$(git rev-parse --verify --quiet 'HEAD^1')"; then
+            echo "::warning::The PR merge commit has no first parent in this checkout"
+            decide true "the PR's base commit is missing, so the change is unknown"
+          fi
+
+          count=0
+          while IFS= read -r -d '' path; do
+            count=$((count + 1))
+            case "$path" in
+              src/* | e2e/*) decide true "$path is under src/ or e2e/" ;;
+              docs/* | *.md) ;;
+              *) decide true "$path is outside docs/** and *.md" ;;
+            esac
+          done < <(git diff --no-renames --name-only -z "$base" HEAD)
+
+          if [ "$count" -eq 0 ]; then
+            decide true "no changed files found, so nothing proves the change is docs-only"
+          fi
+          decide false "all $count changed files are under docs/** or are *.md"
+
+  # The same image and cache key as e2e-linux.yml, so the two workflows share
+  # one cached image (the engine is installed later, by npm ci in the shard).
+  image:
+    name: E2E (Linux, Own Engine, build image)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Compute the image cache key
+        id: key
+        env:
+          INPUTS_HASH: ${{ hashFiles('e2e/docker/**', 'scripts/e2e-linux.sh') }}
+        run: |
+          set -euo pipefail
+          week="$(date -u +%G-W%V)"
+          echo "key=e2e-linux-image-${RUNNER_OS}-${RUNNER_ARCH}-${week}-${INPUTS_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Look up the cached image
+        id: lookup
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Build the image and write it to an archive
+        if: steps.lookup.outputs.cache-hit != 'true'
+        env:
+          ERFANA_E2E_LINUX_BUILD_ONLY: '1'
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+        run: bash scripts/e2e-linux.sh
+      - name: Save the image to the cache
+        if: steps.lookup.outputs.cache-hit != 'true'
+        # actions/cache/save v5.0.5
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ steps.key.outputs.key }}
+
+  e2e-linux-engine-shard:
+    name: E2E (Linux, Own Engine, shard ${{ matrix.shard }}/6)
+    needs: [changes, image]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    timeout-minutes: 30
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Restore the shared image
+        id: image
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ needs.image.outputs.key }}
+      - name: Warn that this shard builds its own image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: echo "::warning::The shared e2e image was not in the cache; this shard builds it itself"
+      - name: Run shard ${{ matrix.shard }}/6 of the Electron suite on our engine in Docker under xvfb
+        # Retries are 0, as in e2e-linux.yml. The `electron --version` and
+        # ENGINE lines are printed at the start of this step.
+        env:
+          CI: '1'
+          ERFANA_ENGINE: own
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}/6
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+        run: bash scripts/e2e-linux.sh --project=electron
+      - name: Upload report and test results
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-engine-report-shard-${{ matrix.shard }}
+          path: |
+            .local/e2e-linux/
+            !.local/e2e-linux/blob-report/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+      - name: Upload blob report
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-engine-blob-shard-${{ matrix.shard }}
+          path: .local/e2e-linux/blob-report/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # One HTML report for the whole run, and the list of failed tests in the run
+  # summary (the first failure list for the migration to Electron 46).
+  merge-reports:
+    name: E2E (Linux, Own Engine, merge reports)
+    needs: e2e-linux-engine-shard
+    if: always() && needs.e2e-linux-engine-shard.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-with-retry
+      - name: Download the shards' blob reports
+        # actions/download-artifact v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: e2e-linux-engine-blob-shard-*
+          merge-multiple: true
+          path: .local/e2e-linux-blob/
+      - name: Merge into one HTML report and a JSON report
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: .local/e2e-linux-merged/playwright-report
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .local/e2e-linux-merged/results.json
+        run: npx playwright merge-reports --reporter=html,json .local/e2e-linux-blob/
+      - name: List the failed tests in the run summary
+        run: |
+          # The single quotes hold JavaScript, whose ${} is not a shell expansion.
+          # shellcheck disable=SC2016
+          node -e '
+            const r = require("./.local/e2e-linux-merged/results.json");
+            const bad = [];
+            const walk = (s, path) => {
+              for (const c of s.suites || []) walk(c, [...path, c.title]);
+              for (const sp of s.specs || []) for (const t of sp.tests || [])
+                if (!["expected", "skipped"].includes(t.status)) bad.push(`${sp.file}:${sp.line} › ${[...path, sp.title].filter(Boolean).join(" › ")} (${t.status})`);
+            };
+            walk(r, []);
+            const st = r.stats || {};
+            const lines = [`### Own engine: ${st.expected ?? "?"} passed, ${st.unexpected ?? "?"} failed, ${st.flaky ?? "?"} flaky, ${st.skipped ?? "?"} skipped`, "", ...bad.map((b) => `- ${b}`)];
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+            console.log(lines.join("\n"));
+          '
+      - name: Upload the merged reports
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-engine-report
+          path: .local/e2e-linux-merged/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The lane's one result line. Advisory: nothing requires it.
+  e2e-linux-engine:
+    name: E2E (Linux, Own Engine)
+    needs: [changes, image, e2e-linux-engine-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Every e2e shard passed, or the change is docs-only
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SUITE_NEEDED: ${{ needs.changes.outputs.run }}
+          IMAGE_RESULT: ${{ needs.image.result }}
+          SHARDS_RESULT: ${{ needs.e2e-linux-engine-shard.result }}
+        run: |
+          echo "Change detection: $CHANGES_RESULT (suite needed: ${SUITE_NEEDED:-unknown}); image: $IMAGE_RESULT; e2e shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" = "success" ]; then
+            exit 0
+          fi
+          if [ "$SHARDS_RESULT" = "skipped" ] && [ "$CHANGES_RESULT" = "success" ] && [ "$SUITE_NEEDED" = "false" ]; then
+            echo "Docs-only change: the e2e suite was not needed."
+            exit 0
+          fi
+          echo "::error::One or more e2e shards did not pass on our own engine ($SHARDS_RESULT; change detection $CHANGES_RESULT; image $IMAGE_RESULT)"
+          exit 1
