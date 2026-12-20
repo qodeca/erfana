@@ -61,7 +61,21 @@ export async function openFixtureTab(app: ElectronApplication, window: Page, ser
   })
   const pid = app.process().pid
   if (pid === undefined) throw new Error('Erfana has no process id')
+  if (process.platform === 'win32') await bringToFront(pid)
   return { ui, panel, page, pageArea: panel.root.getByTestId(BROWSER_TEST_IDS.PAGE_PLACEHOLDER), guestId: hook.webContentsId, hostId, pid }
+}
+
+/**
+ * Windows: make Erfana the foreground window before real input. Electron's `isFocused()` there only says the window
+ * is active in its own app, not that it is in front of the desktop: in the Hyper-V VM the run's Windows Terminal
+ * stayed in front while `isFocused()` was true, and the helper's guard refused every key (measured). The helper's
+ * `activate` takes the front; the session check proves it.
+ */
+export async function bringToFront(pid: number): Promise<void> {
+  await expect(async () => {
+    await osInput().activate(pid)
+    expect((await osInput().session()).frontPid, 'Erfana owns the foreground window').toBe(pid)
+  }).toPass({ timeout: INPUT_EFFECT_MS * 3 })
 }
 
 /** One `before-input-event` main saw. */
