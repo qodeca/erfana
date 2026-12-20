@@ -503,7 +503,6 @@ Prefix `browser-tab:` (the older `browser:` domain above is "Open in default bro
 |---------|---------|
 | `browser-tab:create` | Create the main-side tab for a browser panel (`{ panelId, ticket? }`; `ticket` names the panel's attached `<webview>` guest, engine plan A3); answers `{ tabId }` or `{ error }` (`browser-tab-handlers.ts`) |
 | `browser-tab:prepareWebview` | Step 1 of a `<webview>` tab (engine plan A3, own engine only): opens the profile and answers `{ ticket }` for the page host element's `src`, or `{ error }` (`browser-tab-handlers.ts`) |
-| `browser-tab:armRemount` | `{ tabId }` (engine plan S4, own engine only): arms one remount of the tab's `<webview>` guest for the sender's window – its next attach is let through once, within 5 s; any other second attach closes the guest. Answers `true` when armed, `false` for another window's tab, a native view or a refused sender (`browser-tab-handlers.ts`) |
 | `browser-tab:close` | Close a tab; `byUser: false` when the editor tab is already gone, so no leave-page prompt (S-31) |
 | `browser-tab:navigate` | Load `{ input, source }` from the address bar, history or a user-clicked link; main re-runs the address classifier and answers `{ ok }` or `{ refused }` with the 025-FR-005 rule (`scheme`, `network-path`, `app-entry`, `local-file`) |
 | `browser-tab:openLocalFile` | **Open in browser tab** for a project file (025-FR-010), served from its folder's loopback server (ADR 0012) |

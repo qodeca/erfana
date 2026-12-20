@@ -83,8 +83,6 @@ export const CreateRequestSchema = z.object({ panelId: PanelIdSchema, ticket: z.
 /** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the panel's page host element. */
 export const PrepareWebviewRequestSchema = z.object({ panelId: PanelIdSchema }).strict()
 export const PrepareWebviewResponseSchema = z.union([z.object({ ticket: z.uuid() }).strict(), z.object({ error: text }).strict()])
-/** Arm one remount of the tab's `<webview>` guest (engine plan S4, L11): the window's next re-attach of it is let through once. */
-export const ArmRemountRequestSchema = tabOnly
 export const CreateResponseSchema = z.union([
   z.object({ tabId: BrowserTabIdSchema }).strict(),
   z.object({ error: text }).strict()

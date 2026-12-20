@@ -47,7 +47,6 @@ exports[`preload surface > window.api.browserTab exposes the expected members 1`
 [
   "addComment",
   "answerStrip",
-  "armRemount",
   "certificate",
   "clearData",
   "close",

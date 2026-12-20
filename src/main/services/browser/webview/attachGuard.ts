@@ -45,7 +45,7 @@ export interface GuardedContents {
   getType(): string
   on(event: 'will-attach-webview', listener: (event: { preventDefault(): void }, webPreferences: Record<string, unknown>, params: Record<string, unknown>) => void): unknown
   on(event: 'did-attach-webview', listener: (event: unknown, guest: HeldGuest) => void): unknown
-  on(event: 'did-start-navigation', listener: (details: { isMainFrame?: boolean; isSameDocument?: boolean }) => void): unknown
+  on(event: 'did-navigate', listener: () => void): unknown
   on(event: 'render-process-gone', listener: () => void): unknown
   once(event: 'destroyed', listener: () => void): unknown
 }
@@ -139,7 +139,15 @@ export interface StrippableGuest {
 type AnyListener = (...args: never[]) => unknown
 type ListenerSnapshot = ReadonlyMap<string | symbol, ReadonlySet<AnyListener>>
 
-/** Every listener `guest` has now, per event: taken when the guest is created, before Electron's `<webview>` code adds its forwarders. */
+/**
+ * Every listener `guest` has now, per event: taken when the guest is created, before Electron's `<webview>`
+ * code adds its forwarders. It keeps what was added before it: Electron's own `_init` listeners
+ * (`-will-add-new-contents`, `-add-new-contents`, `-run-dialog` – the engine runs `_init` before it emits
+ * `web-contents-created`) and the app's `web-contents-created` handlers installed before this guard
+ * (`registerWebContentsBaseline`'s `will-navigate`, `watchPageClipboard`'s focus and blur). A handler
+ * installed after the guard would lose its listeners at the strip: install new ones before
+ * `installWebviewHost`. `browser-webview-shield.e2e.ts` checks the kept listeners on a real guest.
+ */
 export function snapshotListeners(guest: StrippableGuest): ListenerSnapshot {
   return new Map(guest.eventNames().map((name) => [name, new Set(guest.rawListeners(name))]))
 }
@@ -248,8 +256,19 @@ export function onDidAttach<P>(deps: AttachGuardDeps<P>, host: GuardedContents, 
   if (deps.tickets.attached(host.id, guest) !== null) {
     const before = snapshots.get(guest)
     snapshots.delete(guest)
-    // No snapshot means no creation turn was seen: strip every listener outside the allow-list.
-    const stripped = stripForwarders(guest as unknown as StrippableGuest, before ?? new Map())
+    if (before === undefined) {
+      // No creation turn was seen, so nothing tells Electron's own listeners from the forwarders: stripping
+      // all of them would break the guest's dialogs and new windows, keeping them would leak. Close it.
+      logger.error('Closed a <webview> guest whose creation the guard did not see', undefined, { hostId: host.id })
+      deps.defer(() => {
+        if (!guest.isDestroyed()) guest.close()
+      })
+      return false
+    }
+    // Electron's own `did-attach` listener runs before this one (it emits `did-attach-webview`) and has
+    // already called `loadURL(src)`, so the forwarders of that first load (did-start-navigation and the
+    // like) fired before the strip. `src` is `about:blank#erfana-ticket=…` today; the page loads later.
+    const stripped = stripForwarders(guest as unknown as StrippableGuest, before)
     logger.info('Stripped the <webview> event forwarders', { hostId: host.id, events: stripped.length })
     return true
   }
@@ -276,9 +295,10 @@ export function installWebviewAttachGuard<P>(app: { on(event: 'web-contents-crea
       const closed = deps.tickets.closeHost(id)
       if (closed > 0) logger.info('Closed the <webview> guests of a window', { hostId: id, why, closed })
     }
-    contents.on('did-start-navigation', (details) => {
-      if (details.isMainFrame === true && details.isSameDocument !== true) closeGuests('navigation')()
-    })
+    // `did-navigate` is a committed main-frame, cross-document navigation (a reload too). Not
+    // `did-start-navigation`: it fires before `will-navigate`, so a navigation the window's own guard
+    // cancels (a dropped file, a hostile `location.href =`) would still close every browser tab.
+    contents.on('did-navigate', closeGuests('navigation'))
     contents.on('render-process-gone', closeGuests('renderer gone'))
     contents.once('destroyed', closeGuests('destroyed'))
   })

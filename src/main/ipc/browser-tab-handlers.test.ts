@@ -33,7 +33,6 @@ const tab = {
 const service = {
   create: vi.fn(async () => ({ tabId: TAB })),
   prepareWebview: vi.fn(async () => ({ ticket: '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4' })),
-  armRemount: vi.fn(() => true),
   close: vi.fn(),
   tabOf: vi.fn((windowId: number, tabId: string) => (windowId === 3 && tabId === TAB ? tab : null)),
   answerStrip: vi.fn(() => 'accepted'),
@@ -91,20 +90,6 @@ describe('registerBrowserTabHandlers', () => {
     trusted = true
     service.prepareWebview.mockRejectedValueOnce(new Error('boom'))
     expect(await invoke('browser-tab:prepareWebview', { panelId: 'p' })).toEqual({ error: 'The browser tab could not open' })
-  })
-
-  it('engine plan S4: armRemount is sender-gated, strict, and answers false when the service throws', async () => {
-    expect(await invoke('browser-tab:armRemount', { tabId: TAB })).toBe(true)
-    expect(service.armRemount).toHaveBeenCalledWith(host, TAB)
-    trusted = false
-    expect(await invoke('browser-tab:armRemount', { tabId: TAB })).toBe(false)
-    trusted = true
-    expect(await invoke('browser-tab:armRemount', { tabId: TAB, guestId: 2 })).toBe(false)
-    expect(service.armRemount).toHaveBeenCalledOnce()
-    service.armRemount.mockImplementationOnce(() => {
-      throw new Error('boom')
-    })
-    expect(await invoke('browser-tab:armRemount', { tabId: TAB })).toBe(false)
   })
 
   it('refuses an untrusted sender, a bad payload and a sender with no window, without calling the service', async () => {

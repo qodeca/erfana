@@ -16,7 +16,6 @@ const C = BROWSER_TAB_CHANNELS
 export const browserTabBridge: BrowserTabBridge = {
   create: (panelId, ticket) => ipcRenderer.invoke(C.create, ticket === undefined ? { panelId } : { panelId, ticket }),
   prepareWebview: (panelId) => ipcRenderer.invoke(C.prepareWebview, { panelId }),
-  armRemount: (tabId) => ipcRenderer.invoke(C.armRemount, { tabId }),
   engine: () => (process.argv.includes(BROWSER_ENGINE_WEBVIEW_ARG) ? 'webview' : 'view'),
   close: (tabId, byUser) => ipcRenderer.invoke(C.close, byUser === undefined ? { tabId } : { tabId, byUser }),
   onTabClosed: (callback) => subscribe(BROWSER_TAB_EVENTS.tabClosed, callback),

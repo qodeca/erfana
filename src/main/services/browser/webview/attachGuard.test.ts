@@ -134,7 +134,9 @@ describe('the A3 <webview> attach guard', () => {
     expect(onGuestCreated(deps, makeGuest().guest)).toBe(false)
   })
 
-  it('G-05: the shield makes Electron\'s host check refuse every guest call, and cannot be undone', () => {
+  // Documentation, not proof: this rebuilds Electron's check locally to show what the shield relies on. The proof is
+  // browser-webview-shield.e2e.ts on the real engine; scripts/check-guest-view-choke.mjs checks the engine source.
+  it('G-05 (documentation): the shield makes a copy of Electron\'s host check refuse every guest call, and cannot be undone', () => {
     const host7 = { id: 7 }
     const guest = { hostWebContents: host7 } as { hostWebContents: unknown }
     // Electron 46 `getGuestForFrame`: every host call, property read and write passes this test first.
@@ -220,7 +222,7 @@ describe('the A3 <webview> attach guard', () => {
     expect(deps.tickets.closeHost(7)).toBe(0)
   })
 
-  it('G-19: a host main-frame navigation, a renderer crash or its end closes its guests; in-page moves and sub-frames do not', () => {
+  it('G-19: a committed host navigation, a renderer crash or its end closes its guests; a started (maybe cancelled) navigation does not', () => {
     let created: ((e: unknown, c: GuardedContents) => void) | undefined
     const app = { on: vi.fn((_e: 'web-contents-created', l: (e: unknown, c: GuardedContents) => void) => { created = l }) }
     installWebviewAttachGuard(app, deps)
@@ -235,10 +237,11 @@ describe('the A3 <webview> attach guard', () => {
       return made
     }
     const a = open()
-    hostEvents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: true })
+    // A navigation the window's guard cancels starts and never commits: the guests stay.
+    hostEvents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
     hostEvents.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false })
     expect(a.raw.close).not.toHaveBeenCalled()
-    hostEvents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+    hostEvents.emit('did-navigate')
     expect(a.raw.close).toHaveBeenCalledOnce()
     const b = open()
     hostEvents.emit('render-process-gone')
@@ -247,6 +250,21 @@ describe('the A3 <webview> attach guard', () => {
     hostEvents.emit('destroyed')
     expect(c.raw.close).toHaveBeenCalledOnce()
     expect(mockLogger.info).toHaveBeenCalledWith('Closed the <webview> guests of a window', { hostId: 7, why: 'destroyed', closed: 1 })
+  })
+
+  it('a guest whose creation the guard did not see is closed at attach, not stripped blind', () => {
+    const t = deps.tickets.issue({ hostId: 7, windowId: 1, panelId: 'p', session, profile: 'p' })
+    onWillAttach(deps, host, { preventDefault: vi.fn() }, {}, { ...UNSET_ATTRIBUTES, src: `${WEBVIEW_SRC_PREFIX}${t}` })
+    const { guest, raw } = makeGuest()
+    deps.tickets.created(guest, holdGuest(guest))
+    const own = (): void => undefined
+    raw.on('-run-dialog', own)
+    expect(onDidAttach(deps, host, guest)).toBe(false)
+    expect(raw.listeners('-run-dialog')).toContain(own)
+    expect(raw.close).not.toHaveBeenCalled()
+    deferred.forEach((run) => run())
+    expect(raw.close).toHaveBeenCalledOnce()
+    expect(mockLogger.error).toHaveBeenCalledWith('Closed a <webview> guest whose creation the guard did not see', undefined, { hostId: 7 })
   })
 
   it('the hold refuses navigation (logged) until released', () => {
@@ -266,7 +284,7 @@ describe('the A3 <webview> attach guard', () => {
     installWebviewAttachGuard(app, deps)
     const contents = { id: 9, getType: () => 'window', on: vi.fn(), once: vi.fn() }
     created?.({}, contents as unknown as GuardedContents)
-    expect(contents.on.mock.calls.map((c) => c[0])).toEqual(['will-attach-webview', 'did-attach-webview', 'did-start-navigation', 'render-process-gone'])
+    expect(contents.on.mock.calls.map((c) => c[0])).toEqual(['will-attach-webview', 'did-attach-webview', 'did-navigate', 'render-process-gone'])
     expect(contents.once.mock.calls[0]?.[0]).toBe('destroyed')
     const { raw } = makeGuest()
     created?.({}, Object.assign(raw, { getType: () => 'webview' }) as unknown as GuardedContents)

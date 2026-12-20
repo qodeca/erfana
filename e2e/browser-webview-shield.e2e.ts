@@ -288,4 +288,34 @@ test.describe('S4 guest shield: the window cannot drive a page', () => {
     expect(seen['did-stop-loading'] ?? 0).toBeGreaterThan(0)
     expect((await pageFacts(app)).inPage).toMatchObject({ pwned: null })
   })
+
+  test('G-09: the strip keeps Electron\'s own guest listeners and the app\'s; a page confirm() still gets its answer', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await needWebviewEngine(window)
+    await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    const counts = await app.evaluate(({ webContents }) => {
+      const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview') as unknown as NodeJS.EventEmitter | undefined
+      const names = ['-will-add-new-contents', '-add-new-contents', '-run-dialog', '-cancel-dialogs', 'will-navigate', 'focus', 'blur']
+      return wc === undefined ? null : Object.fromEntries(names.map((n) => [n, wc.listenerCount(n)]))
+    })
+    // Electron's `_init` adds one each; `will-navigate` is the app's baseline guard, focus and blur the app's own (clipboard marks and more).
+    expect(counts).toMatchObject({ '-will-add-new-contents': 1, '-add-new-contents': 1, '-run-dialog': 1, '-cancel-dialogs': 1, 'will-navigate': 1 })
+    expect(counts?.focus).toBeGreaterThan(0)
+    expect(counts?.blur).toBeGreaterThan(0)
+    // `-run-dialog` shows a page's confirm() and answers it; with the listener stripped the page would hang.
+    // The message box is answered here ("OK"), so no real one opens.
+    await installBoundedExec(app)
+    const answer = await app.evaluate(async ({ webContents, dialog }, capMs) => {
+      const g = globalThis as unknown as BoundedExecGlobal & { __s4Boxes: string[] }
+      g.__s4Boxes = []
+      ;(dialog as unknown as { showMessageBox: (...args: unknown[]) => Promise<unknown> }).showMessageBox = async (...args: unknown[]) => {
+        const options = args.find((a) => typeof a === 'object' && a !== null && 'message' in a) as { message: string }
+        g.__s4Boxes.push(options.message)
+        return { response: 0, checkboxChecked: false }
+      }
+      const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
+      const result = wc === undefined ? 'no page' : await g.__erfanaE2eExec(wc, 'String(confirm("S4 dialog"))', capMs, 'page confirm')
+      return { result, boxes: g.__s4Boxes }
+    }, EXEC_ACTION_CAP_MS)
+    expect(answer).toEqual({ result: 'true', boxes: ['S4 dialog'] })
+  })
 })

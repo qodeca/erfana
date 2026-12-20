@@ -17,7 +17,10 @@
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
+import path from 'node:path'
 import { test, expect } from './fixtures/browserHarness'
+import { appLogsDir } from './fixtures/isolation'
+import { LogTail } from './fixtures/logTail'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
@@ -109,8 +112,8 @@ test.describe('S4 attach once and guest lifetime', () => {
     expect(afterTheft.attaches[a.guestId]).toBe(2)
     expect(afterTheft.alive).toEqual([b.guestId])
 
-    // Control: the window arms a remount of tab B first – that re-attach is let through, once.
-    expect(await window.evaluate((id) => (window as unknown as { api: { browserTab: { armRemount(id: string): Promise<boolean> } } }).api.browserTab.armRemount(id), b.tabId)).toBe(true)
+    // Control: main arms a remount of tab B first (a test hook: no app path arms one yet) – that re-attach is let through, once.
+    expect(await app.evaluate((_e, id) => (globalThis as unknown as { __erfanaTestHooks: { browser: { armRemount(id: string): boolean } } }).__erfanaTestHooks.browser.armRemount(id), b.tabId)).toBe(true)
     await rogueEmbed(window, b.tabId)
     await expect.poll(async () => (await guestState(app)).attaches[b.guestId], { timeout: WAIT_MS }).toBe(2)
     expect((await guestState(app)).alive).toEqual([b.guestId])
@@ -119,15 +122,19 @@ test.describe('S4 attach once and guest lifetime', () => {
     await expect.poll(async () => (await guestState(app)).destroyed, { timeout: WAIT_MS }).toEqual([a.guestId, b.guestId])
   })
 
-  test('G-19: three window reloads leave no guest of the old document alive', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+  test('G-19: three window reloads leave no guest of the old document alive', async ({ appWithTestProject: app, windowWithTestProject: window, homeDir }) => {
     await needWebviewEngine(window)
     await watchGuests(app)
+    const log = new LogTail(path.join(appLogsDir(homeDir), 'main.log'))
     for (let n = 0; n < 3; n += 1) {
       const { guestId } = await openTab(app, window)
+      await log.mark()
       await app.evaluate(({ BrowserWindow }) => {
         for (const w of BrowserWindow.getAllWindows()) if (!w.webContents.getURL().startsWith('devtools:')) w.webContents.reload()
       })
       await expect.poll(async () => (await guestState(app)).destroyed.includes(guestId), { timeout: WAIT_MS, message: `reload ${n}` }).toBe(true)
+      // The guard's own close (L9), not only the engine's: the engine also destroys a reloaded window's guests.
+      await log.waitFor(/Closed the <webview> guests of a window.*navigation/, { timeout: WAIT_MS, message: `L9 close on reload ${n}` })
       // The new document: its test hook answers once it is up (a call into the old one fails while it goes).
       const hookReady = (): Promise<string> =>
         window.evaluate(() => typeof (window as unknown as { __erfanaTest?: { dock?: unknown } }).__erfanaTest?.dock).catch(() => 'reloading')
@@ -142,15 +149,34 @@ test.describe('S4 attach once and guest lifetime', () => {
     }
   })
 
-  test('G-19: a dead window renderer leaves no guest alive', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+  test('G-19: a dead window renderer leaves no guest alive', async ({ appWithTestProject: app, windowWithTestProject: window, homeDir }) => {
     await needWebviewEngine(window)
     await watchGuests(app)
     const { guestId } = await openTab(app, window)
+    const log = new LogTail(path.join(appLogsDir(homeDir), 'main.log'))
+    await log.mark()
     await app.evaluate(({ BrowserWindow }) => {
       for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('index.html') || w.webContents.getURL().startsWith('http')) w.webContents.forcefullyCrashRenderer()
     })
     await expect.poll(async () => (await guestState(app)).destroyed.includes(guestId), { timeout: WAIT_MS }).toBe(true)
     expect((await guestState(app)).alive).toEqual([])
+    await log.waitFor(/Closed the <webview> guests of a window.*renderer gone/, { timeout: WAIT_MS, message: 'L9 close on a dead renderer' })
+  })
+
+  test('G-19: a window navigation the window\'s guard cancels keeps every page alive', async ({ appWithTestProject: app, windowWithTestProject: window, homeDir }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const a = await openTab(app, window)
+    const b = await openTab(app, window)
+    const log = new LogTail(path.join(appLogsDir(homeDir), 'main.log'))
+    await log.mark()
+    // A hostile `location.href =` in the window: the baseline guard cancels it at `will-navigate`.
+    await window.evaluate(() => { location.href = 'https://example.invalid/s4' })
+    await log.waitFor(/Blocked webContents navigation/, { timeout: WAIT_MS })
+    // The window is still the app: a dock call answers, and no page was closed.
+    expect(await dock(window, { kind: 'groups' })).toBeGreaterThan(0)
+    expect((await guestState(app)).alive.sort()).toEqual([a.guestId, b.guestId].sort())
+    expect(await log.appended()).not.toMatch(/Closed the <webview> guests of a window/)
   })
 
   test('G-02, G-04: no ticket, a forged, a spent or a pre-reload ticket: each attach is refused and no guest is created', async ({ appWithTestProject: app, windowWithTestProject: window }) => {

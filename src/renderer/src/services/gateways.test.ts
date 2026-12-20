@@ -228,7 +228,6 @@ const BROWSER_METHODS: Record<keyof BrowserBridge, true> = { openFile: true }
 const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   create: true,
   prepareWebview: true,
-  armRemount: true,
   engine: true,
   close: true,
   navigate: true,
