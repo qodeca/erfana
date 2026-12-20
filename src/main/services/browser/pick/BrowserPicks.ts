@@ -352,10 +352,12 @@ export const STILL_COVER_WAIT_MS = 1_000
  * the window, and the view is held out until it ends – or until the menu closes (`menuClosed`), so the page comes
  * back with the menu even while the screenshot is still out. `null` – keep the view-size image – when the view
  * stays in for {@link STILL_COVER_WAIT_MS}, outside device mode, when the menu closed first, or when the capture fails.
+ * On the `<webview>` engine at once (engine plan A5, T5.2): an element cannot be taken out of the window, and the
+ * screenshot draws it at the device size, cropped, while it runs (measured on Linux).
  */
 function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap | null, clock: Clock): (menuClosed: AbortSignal) => Promise<Bitmap | null> {
   return async (menuClosed) => {
-    if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted) return null
+    if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted || tab.surface.engine === 'webview') return null
     if (!(await viewOutOfWindow(tab, clock)) || menuClosed.aborted) return null
     const release = tab.surface.holdOut()
     menuClosed.addEventListener('abort', release, { once: true })

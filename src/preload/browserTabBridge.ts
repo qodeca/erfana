@@ -37,6 +37,7 @@ export const browserTabBridge: BrowserTabBridge = {
   onStrip: (callback) => subscribe(BROWSER_TAB_EVENTS.strip, callback),
   onNotice: (callback) => subscribe(BROWSER_TAB_EVENTS.notice, callback),
   onBoundsApplied: (callback) => subscribe(BROWSER_TAB_EVENTS.boundsApplied, callback),
+  onFit: (callback) => subscribe(BROWSER_TAB_EVENTS.fit, callback),
   focusOrigin: (tabId, from) => ipcRenderer.invoke(C.focusOrigin, { tabId, from }),
   toolbarFocus: (tabId, focused) => ipcRenderer.send(C.toolbarFocus, { tabId, focused }),
   onFocus: (callback) => subscribe(BROWSER_TAB_EVENTS.focus, callback),

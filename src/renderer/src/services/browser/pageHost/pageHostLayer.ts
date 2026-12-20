@@ -20,6 +20,10 @@
  * key or a script (the find row, the address bar, the palette, a dialog) – the layer claims the window's
  * key guard in main (`browser-tab:claimFocus`, `src/main/services/browser/input/keyGuard.ts`), so the
  * window's pages get no keys until the user clicks or tabs into one, or Erfana focuses one.
+ *
+ * Device mode (engine plan A5, 025-FR-012): at Phone and Tablet, and in the width-only fit, main places the
+ * page smaller than the page area, centred, as it places a native view; it sends where the element goes in its
+ * clip (`browser-tab:fit`) and {@link PageHostLayer.fit} puts it there. `null` fills the clip again.
  */
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
 import { browserTabGateway } from '../../browserTabGateway'
@@ -40,6 +44,8 @@ export interface PageHostLayer {
   adopt(panelId: string, tabId: string): void
   /** Place tab `tabId`'s clip at `rect` (CSS px in the window) and show or hide it; an unknown tab is ignored. */
   place(tabId: string, rect: BrowserRect, shown: boolean): void
+  /** Put tab `tabId`'s element at `page` inside its clip (CSS px), or fill the clip (`null`); kept for a tab not yet adopted. */
+  fit(tabId: string, page: BrowserRect | null): void
   /** Remove `panelId`'s element (its guest goes with it). */
   remove(panelId: string): void
   /**
@@ -65,16 +71,45 @@ const isPage = (target: EventTarget | null): boolean => target instanceof Elemen
 
 /**
  * `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. `claimFocus` is called
- * when focus moves from a page to anything else in the document.
+ * when focus moves from a page to anything else in the document. `listenFit` is called once, when the layer is
+ * first made, with what applies main's `fit` events.
  */
 export function createPageHostLayer(
   docOf: () => Document = () => document,
   timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window,
-  claimFocus: () => void = () => undefined
+  claimFocus: () => void = () => undefined,
+  listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined
 ): PageHostLayer {
   let root: HTMLElement | null = null
+  let listening = false
   const byPanel = new Map<string, Entry>()
   const panelOfTab = new Map<string, string>()
+  /** Each tab's element rectangle from main's last `fit`; absent: fill the clip. */
+  const fits = new Map<string, BrowserRect>()
+
+  const applyFit = (entry: Entry): void => {
+    const page = entry.clip.querySelector<HTMLElement>('webview')
+    const rect = entry.tabId === null ? undefined : fits.get(entry.tabId)
+    if (page === null) return
+    if (rect === undefined) {
+      delete page.dataset.fit
+      for (const side of ['left', 'top', 'width', 'height'] as const) page.style.removeProperty(side)
+      return
+    }
+    page.dataset.fit = 'true'
+    page.style.left = `${rect.x}px`
+    page.style.top = `${rect.y}px`
+    page.style.width = `${rect.width}px`
+    page.style.height = `${rect.height}px`
+  }
+
+  const fit = (tabId: string, page: BrowserRect | null): void => {
+    if (page === null) fits.delete(tabId)
+    else fits.set(tabId, { ...page })
+    const panelId = panelOfTab.get(tabId)
+    const entry = panelId === undefined ? undefined : byPanel.get(panelId)
+    if (entry !== undefined) applyFit(entry)
+  }
 
   const layer = (): HTMLElement => {
     if (root !== null && root.isConnected) return root
@@ -83,6 +118,10 @@ export function createPageHostLayer(
     root.className = 'erf-page-host'
     root.id = 'erf-page-host'
     doc.body.appendChild(root)
+    if (!listening) {
+      listening = true
+      listenFit(fit)
+    }
     const dragging = (on: boolean) => () => root?.setAttribute('data-dragging', String(on))
     doc.addEventListener('dragstart', dragging(true), true)
     doc.addEventListener('dragend', dragging(false), true)
@@ -107,7 +146,10 @@ export function createPageHostLayer(
     const entry = byPanel.get(panelId)
     if (entry === undefined) return
     byPanel.delete(panelId)
-    if (entry.tabId !== null) panelOfTab.delete(entry.tabId)
+    if (entry.tabId !== null) {
+      panelOfTab.delete(entry.tabId)
+      fits.delete(entry.tabId)
+    }
     entry.clip.remove()
   }
 
@@ -146,7 +188,10 @@ export function createPageHostLayer(
       entry.tabId = tabId
       entry.clip.dataset.tabId = tabId
       panelOfTab.set(tabId, panelId)
+      applyFit(entry)
     },
+
+    fit,
 
     place: (tabId, rect, shown) => {
       const panelId = panelOfTab.get(tabId)
@@ -180,6 +225,13 @@ export function createPageHostLayer(
 }
 
 /** The window's page host. */
-export const pageHostLayer: PageHostLayer = createPageHostLayer(undefined, undefined, () => {
-  browserTabGateway.claimFocus().catch((error: unknown) => logger.warn('Browser key guard claim failed', { error: String(error) }))
-})
+export const pageHostLayer: PageHostLayer = createPageHostLayer(
+  undefined,
+  undefined,
+  () => {
+    browserTabGateway.claimFocus().catch((error: unknown) => logger.warn('Browser key guard claim failed', { error: String(error) }))
+  },
+  (apply) => {
+    browserTabGateway.onFit((event) => apply(event.tabId, event.page))
+  }
+)

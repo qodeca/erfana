@@ -11,14 +11,24 @@
  * know where the page is and whether it shows, so everything that reads {@link placement} (picks,
  * captures, the menu layer) works for both surfaces alike.
  *
- * A3 limits: only the `'full'` page mode (device and width modes are A4); {@link holdOut} marks the
- * page out for main's readers but the element stays drawn – the device capture that uses it runs only
- * in device mode.
+ * Page modes (plan A5, 025-FR-012): device mode and the width-only fit place the page exactly as the native
+ * view is placed – the same {@link placePageView}, so the fit scale main sends the page and the size it is
+ * drawn at agree – and main tells the renderer where the element goes inside its clip (`browser-tab:fit`,
+ * {@link pageInClip}); `null` fills the clip (`'full'`). The renderer applies it to the element when it
+ * arrives: the clip itself still moves in the renderer's own frame, the element's offset in it one round
+ * trip later. {@link holdOut} marks the page out for main's readers only – the element stays drawn, so the
+ * device-size capture, which needs the page out of the window, does not run on this engine
+ * (`BrowserPicks`).
  */
 import type { WebContents } from 'electron'
-import { logger } from '../../LoggingService'
-import { placePageView, type PageMode, type PagePlacement, type PagePush } from '../page/widthPresetLayout'
+import type { DeviceProfileId } from '../../../../shared/browser/deviceProfiles'
+import type { BrowserRect } from '../../../../shared/ipc/browser-tab-base-schema'
+import { placePageView, sameFit, samePageMode, type PageMode, type PagePlacement, type PagePush, type PlacementFit } from '../page/widthPresetLayout'
 import type { BrowserSurface, SurfaceEvents, SurfaceFactory } from '../surface/BrowserSurface'
+import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
+import { PageFitEventSchema } from '../../../../shared/ipc/browser-tab-schema'
+import type { TabHost } from '../BrowserTab'
+import { sendTabEvent } from '../tabEventSend'
 
 /** What the surface needs of the main window. */
 export interface WebviewHost {
@@ -29,17 +39,36 @@ export interface WebviewHost {
 
 export class WebviewSurface implements BrowserSurface {
   readonly engine = 'webview' as const
-  readonly placedScale = 1
-  readonly currentFit = null
-  readonly placedDevice = null
   private lastSeq = -1
   private last: (PagePush & { readonly visible: boolean }) | null = null
   private placed: PagePlacement | null = null
   private holds = 0
-  private warnedMode = false
+  private mode: PageMode = 'full'
+  private fit: PlacementFit | null = null
+  /** The element's rectangle last sent (JSON), so each change goes out once. */
+  private sentPage = 'null'
   private readonly listeners = new Set<() => void>()
 
-  constructor(private readonly host: WebviewHost, readonly contents: WebContents, private readonly events: SurfaceEvents) {}
+  constructor(
+    private readonly host: WebviewHost,
+    readonly contents: WebContents,
+    private readonly events: SurfaceEvents,
+    /** Where the page element goes in its clip (`browser-tab:fit`); `null` fills the clip. */
+    private readonly sendPage: (page: BrowserRect | null) => void = () => undefined
+  ) {}
+
+  /** The scale the page is placed for: below 1 while fitted, 1 otherwise (kept while hidden, as the native frame does). */
+  get placedScale(): number {
+    return this.fit?.scale ?? 1
+  }
+
+  get currentFit(): PlacementFit | null {
+    return this.fit
+  }
+
+  get placedDevice(): DeviceProfileId | null {
+    return this.placed !== null && this.mode !== 'full' && 'device' in this.mode ? this.mode.device.id : null
+  }
 
   push(push: PagePush, seq: number, visible: boolean): boolean | null {
     if (seq <= this.lastSeq) return null
@@ -74,9 +103,9 @@ export class WebviewSurface implements BrowserSurface {
   }
 
   setMode(mode: PageMode): void {
-    if (mode === 'full' || this.warnedMode) return
-    this.warnedMode = true
-    logger.warn('The <webview> page host draws the full page width only (device and width modes come with A4)')
+    if (samePageMode(mode, this.mode)) return
+    this.mode = mode
+    if (this.last !== null) this.apply()
   }
 
   detach(): void {
@@ -89,17 +118,30 @@ export class WebviewSurface implements BrowserSurface {
   private apply(): boolean | null {
     const last = this.last
     if (last === null || this.host.isDestroyed()) return null
-    const placed = last.visible && this.holds === 0 ? placePageView(last, 'full', this.host.getContentBounds(), this.host.webContents.getZoomFactor()) : null
+    const zoom = this.host.webContents.getZoomFactor()
+    const placed = last.visible && this.holds === 0 ? placePageView(last, this.mode, this.host.getContentBounds(), zoom) : null
     if (placed === null) {
       this.detach()
       return false
     }
     const before = this.placed
     this.placed = placed
+    this.placeElement(this.mode === 'full' ? null : pageInClip(placed, last.bounds, zoom))
+    if (!sameFit(this.fit, placed.fit)) {
+      this.fit = placed.fit
+      this.events.onPlacement(placed.fit)
+    }
     if (before === null) this.events.onShown(true)
     else if (before.view.y !== placed.view.y) this.events.onPageMoved()
     this.changed()
     return true
+  }
+
+  private placeElement(page: BrowserRect | null): void {
+    const json = JSON.stringify(page)
+    if (json === this.sentPage) return
+    this.sentPage = json
+    this.sendPage(page)
   }
 
   private changed(): void {
@@ -107,7 +149,18 @@ export class WebviewSurface implements BrowserSurface {
   }
 }
 
-/** The factory `BrowserTab` takes for a `<webview>` guest in `host`. */
-export function webviewSurface(host: WebviewHost, guest: WebContents): SurfaceFactory {
-  return (events) => new WebviewSurface(host, guest, events)
+/**
+ * Where the placed page view goes inside the renderer's clip, in the window's CSS px: the clip is the
+ * pushed `bounds` (`pageHostLayer.place`), the view is in DIP, and Erfana's zoom turns one into the other.
+ */
+export function pageInClip(placed: PagePlacement, bounds: BrowserRect, hostZoom: number): BrowserRect {
+  const zoom = Number.isFinite(hostZoom) && hostZoom > 0 ? hostZoom : 1
+  const { view } = placed
+  return { x: view.x / zoom - bounds.x, y: view.y / zoom - bounds.y, width: view.width / zoom, height: view.height / zoom }
+}
+
+/** The factory `BrowserTab` takes for tab `tabId`'s `<webview>` guest in `host`; the element's place goes to `host` only. */
+export function webviewSurface(host: TabHost, guest: WebContents, tabId: string): SurfaceFactory {
+  const sendPage = (page: BrowserRect | null): void => sendTabEvent(host, BROWSER_TAB_EVENTS.fit, PageFitEventSchema, { tabId, page })
+  return (events) => new WebviewSurface(host, guest, events, sendPage)
 }

@@ -245,6 +245,7 @@ const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   onStrip: true,
   onNotice: true,
   onBoundsApplied: true,
+  onFit: true,
   focusOrigin: true,
   toolbarFocus: true,
   onFocus: true,
