@@ -192,6 +192,24 @@ function withRunningBrands(where: string, golden: Omit<DeviceProbeReading, 'plat
   return { ...golden, userAgentData: { ...golden.userAgentData, brands: chromiumBrands(major, String(major), false) } }
 }
 
+/** A brand list as the `sec-ch-ua` header writes it: `"Brand";v="N"` joined by `, `. */
+function secChUa(brands: readonly { brand: string; version: string }[]): string {
+  return brands.map((b) => `"${b.brand}";v="${b.version}"`).join(', ')
+}
+
+/**
+ * The golden's request headers with `sec-ch-ua` swapped for the running Chromium's brands, after checking that the
+ * recorded header is the recording Chromium's own (as {@link withRunningBrands} does for `navigator.userAgentData`).
+ */
+export function headersWithRunningBrands(where: string, headers: Record<string, string>): Record<string, string> {
+  const recordedHeader = headers['sec-ch-ua']
+  if (recordedHeader === undefined) return headers
+  const recorded = Number(/"Chromium";v="(\d+)"/.exec(recordedHeader)?.[1])
+  expect(recordedHeader, `${where}: the golden's sec-ch-ua is Chromium ${recorded}'s own`).toBe(secChUa(chromiumBrands(recorded, String(recorded), false)))
+  const major = runningChromeMajor()
+  return { ...headers, 'sec-ch-ua': secChUa(chromiumBrands(major, String(major), false)) }
+}
+
 /**
  * `reading` equals the golden one, `navigator.platform` (recorded as `$host`) aside, which must be `hostPlatform`,
  * and the client-hint brands, which are the running Chromium's ({@link withRunningBrands}).

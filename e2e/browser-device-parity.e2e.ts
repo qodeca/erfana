@@ -22,6 +22,7 @@ import {
   deviceState,
   expectDesktopReading,
   expectGoldenReading,
+  headersWithRunningBrands,
   readGolden,
   runningChromeMajor,
   type DesktopIdentity,
@@ -151,12 +152,12 @@ test.describe('#499 device parity', () => {
       expectGoldenReading('frame, after load', frame.load, want.load, host.platform)
       expect(probe.kinds!.worker, 'dedicated worker').toMatchObject(golden.worker)
 
-      // Every request kind of the reload carries exactly the golden's identity headers.
+      // Every request kind of the reload carries exactly the golden's identity headers, client-hint brands the running Chromium's.
       const requests = requestsSince(browserServers.requests, since)
       for (const [kind, matches] of Object.entries(DEVICE_PROBE_REQUEST_KINDS)) {
         const request = requests.find((r) => matches(r.path))
         expect(request, `a ${kind} request after the preset`).toBeTruthy()
-        expect(request!.headers, `${kind} headers`).toEqual(golden.headers[kind])
+        expect(request!.headers, `${kind} headers`).toEqual(headersWithRunningBrands(`${kind} headers`, golden.headers[kind]))
       }
     })
   }
