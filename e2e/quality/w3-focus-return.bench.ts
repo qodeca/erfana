@@ -33,7 +33,14 @@ interface CycleResult {
   cycle: number
   frontAway: number | null
   frontBack: number | null
+  /** Program names: away and back (the pid alone does not say which window took the foreground). */
+  frontAppAway: string | null
+  frontAppBack: string | null
   pageActive: string | null
+  /** The guest document has the focus (`document.hasFocus()`): its active element alone stays set while the page is in the background. */
+  pageHasFocus: boolean | null
+  /** The target's value after the key, for a failed cycle. */
+  valueAfter: string
   hostFocused: boolean
   keyReachedTarget: boolean
   pageInputEvents: number
@@ -57,15 +64,25 @@ async function hostScreenPoint(app: ElectronApplication, target: Locator): Promi
   }, box)
 }
 
-async function frontPid(): Promise<number | null> {
-  return (await osInput().session()).frontPid
+interface Front {
+  pid: number | null
+  app: string | null
 }
 
-/** Wait until the foreground process is (or is not) `pid`; the last value seen. */
-async function waitFront(pid: number, wantIt: boolean): Promise<number | null> {
-  let seen: number | null = null
+async function front(): Promise<Front> {
+  const { frontPid, frontApp } = await osInput().session()
+  return { pid: frontPid, app: frontApp }
+}
+
+/**
+ * Wait until the foreground process is (or is not) `pid`; the last one seen. Away, the task switcher
+ * (Explorer) holds the foreground for a moment while Alt+Tab runs: that is not yet "away".
+ */
+async function waitFront(pid: number, wantIt: boolean): Promise<Front> {
+  let seen: Front = { pid: null, app: null }
+  const arrived = (f: Front): boolean => (wantIt ? f.pid === pid : f.pid !== null && f.pid !== pid && f.app?.toLowerCase() !== 'explorer')
   await expect
-    .poll(async () => ((seen = await frontPid()) === pid) === wantIt, { timeout: INPUT_EFFECT_MS })
+    .poll(async () => arrived((seen = await front())), { timeout: INPUT_EFFECT_MS })
     .toBe(true)
     .catch(() => undefined)
   return seen
@@ -96,12 +113,14 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
   }
 
   /** After a return: is the focus back, and where does one real key land? */
-  const check = async (where: Place, cycle: number, frontAway: number | null, frontBack: number | null, note?: string): Promise<CycleResult> => {
+  const check = async (where: Place, cycle: number, away: Front, back: Front, note?: string): Promise<CycleResult> => {
     const address = tabA.ui.visiblePanel().addressBar
     let active: string | null = null
+    let pageHasFocus: boolean | null = null
     let hostFocused = false
     if (where === 'page') {
       active = await expect.poll(() => pageActive(tabA.page), { timeout: INPUT_EFFECT_MS }).toBe('#text-field').then(() => '#text-field', async () => pageActive(tabA.page))
+      pageHasFocus = await expect.poll(() => tabA.page.eval<boolean>('document.hasFocus()'), { timeout: INPUT_EFFECT_MS }).toBe(true).then(() => true, () => false)
     } else {
       hostFocused = await expect(address).toBeFocused({ timeout: INPUT_EFFECT_MS }).then(() => true, () => false)
     }
@@ -114,25 +133,45 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
     if (keySent && where === 'page') {
       keyReachedTarget = await expect.poll(() => tabA.page.eval<string>("window.__quality.value('text-field')"), { timeout: INPUT_EFFECT_MS }).toBe(fieldBefore + 'x').then(() => true, () => false)
     } else if (keySent) {
-      keyReachedTarget = await expect(address).toHaveValue(addressBefore + 'x', { timeout: INPUT_EFFECT_MS }).then(() => true, () => false)
+      // A click in the address bar selects its text, and focus returning keeps the selection: the key then replaces it.
+      keyReachedTarget = await expect
+        .poll(() => address.inputValue(), { timeout: INPUT_EFFECT_MS })
+        .toMatch(new RegExp(`^(${addressBefore.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?x$`))
+        .then(() => true, () => false)
     }
+    const valueAfter = where === 'page' ? await tabA.page.eval<string>("window.__quality.value('text-field')") : await address.inputValue()
     const pageInputEvents = (await takePageEvents(tabA.page)).filter((e) => e.type === 'input').length
     const hostKeydowns = (await takeHostKeydowns(window)).length
-    const focusBack = where === 'page' ? active === '#text-field' : hostFocused
-    const pass = frontBack === pid && focusBack && keyReachedTarget && (where === 'page' ? hostKeydowns === 0 : pageInputEvents === 0)
+    const focusBack = where === 'page' ? active === '#text-field' && pageHasFocus === true : hostFocused
+    const pass = back.pid === pid && focusBack && keyReachedTarget && (where === 'page' ? hostKeydowns === 0 : pageInputEvents === 0)
     // Undo the typed letter, so the address bar keeps the page's address for the next cycle.
     if (where === 'host') await address.fill(addressBefore)
-    return { cycle, frontAway, frontBack, pageActive: active, hostFocused, keyReachedTarget, pageInputEvents, hostKeydowns, pass, ...(note !== undefined ? { note } : {}) }
+    return {
+      cycle,
+      frontAway: away.pid,
+      frontBack: back.pid,
+      frontAppAway: away.app,
+      frontAppBack: back.app,
+      pageActive: active,
+      pageHasFocus,
+      valueAfter,
+      hostFocused,
+      keyReachedTarget,
+      pageInputEvents,
+      hostKeydowns,
+      pass,
+      ...(note !== undefined ? { note } : {})
+    }
   }
 
-  const runCase = async (name: string, away: () => Promise<number | null>, back: () => Promise<{ front: number | null; note?: string }>): Promise<Record<Place, CycleResult[]>> => {
+  const runCase = async (name: string, away: () => Promise<Front>, back: () => Promise<{ front: Front; note?: string }>): Promise<Record<Place, CycleResult[]>> => {
     const out: Record<Place, CycleResult[]> = { page: [], host: [] }
     for (const where of ['page', 'host'] as const) {
       for (let cycle = 1; cycle <= CYCLES; cycle++) {
         await place(where)
-        const frontAway = await away()
-        const { front, note } = await back()
-        out[where].push(await check(where, cycle, frontAway, front, note))
+        const awayFront = await away()
+        const { front: backFront, note } = await back()
+        out[where].push(await check(where, cycle, awayFront, backFront, note))
       }
       console.log(`[W3] ${name} ${where}: ${out[where].filter((c) => c.pass).length}/${CYCLES}`)
     }
@@ -154,14 +193,14 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
     async () => {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.isVisible())?.minimize())
       await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isMinimized())), { timeout: INPUT_EFFECT_MS }).toBe(true)
-      return frontPid()
+      return front()
     },
     async () => {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.isMinimized())?.restore())
-      const front = await waitFront(pid, true)
-      if (front === pid) return { front }
+      const restored = await waitFront(pid, true)
+      if (restored.pid === pid) return { front: restored }
       await bringToFront(pid)
-      return { front: await frontPid(), note: `restore left process ${front} in front; activated` }
+      return { front: await front(), note: `restore left ${restored.app} ${restored.pid} in front; activated` }
     }
   )
 
@@ -201,9 +240,9 @@ test('W3 – focus returns after Alt+Tab, minimise, a second window and a second
     async () => {
       await clickEditorTab(1)
       await expect.poll(() => tabB.page.eval<boolean>('document.visibilityState === "visible"'), { timeout: INPUT_EFFECT_MS }).toBe(true)
-      return frontPid()
+      return front()
     },
-    async () => (await showA(), { front: await frontPid() })
+    async () => (await showA(), { front: await front() })
   )
 
   const cases = { 'alt-tab': altTabCase, minimise: minimiseCase, 'two-windows': twoWindowsCase, 'two-webviews': twoWebviewsCase }
