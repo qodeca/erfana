@@ -26,6 +26,7 @@ import { AgentTerminal, IS_MAC, near, PickFlow, PICK_WAIT_MS as WAIT_MS, selectL
 import { escapeRe, type Box } from './pages/browser-pick.page'
 import { browserSelectLabel } from '../src/shared/selectMode/selectModeCopy'
 import { ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 // The status bar's Select label in each place (#508, browserSelectLabel).
 const MENU_BANNER = browserSelectLabel('menu')
@@ -398,7 +399,7 @@ test.describe('025-AC-030 the Select menu', () => {
     await flow.pickByClick('#save-label', 'span#save-label ')
     await expect(flow.action('Explain')).toBeFocused()
     await flow.pressInMenu('Enter')
-    await expect(windowWithTestProject.getByRole('alert').filter({ hasText: 'Prompt not sent' })).toContainText(
+    await expect(windowWithTestProject.getByTestId(`${TEST_IDS.TOAST}-error`).filter({ hasText: 'Prompt not sent' })).toContainText(
       /Terminal shows a shell with nothing running|No terminal is open/,
       { timeout: WAIT_MS }
     )

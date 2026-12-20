@@ -23,6 +23,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 import { BrowserPickUi } from './pages/browser-pick-ui.page'
 import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
 const WAIT_MS = 15_000
@@ -117,7 +118,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     // slice 4's words (T1 a bare shell, T2 no terminal); no dialog opens and the menu stays (#530 slice 6).
     await pick.confirm('#save-label', 'span#save-label ')
     await pick.chooseAction('Explain')
-    await expect(windowWithTestProject.getByRole('alert').filter({ hasText: 'Prompt not sent' })).toContainText(
+    await expect(windowWithTestProject.getByTestId(`${TEST_IDS.TOAST}-error`).filter({ hasText: 'Prompt not sent' })).toContainText(
       /Terminal shows a shell with nothing running|No terminal is open/,
       { timeout: WAIT_MS }
     )
