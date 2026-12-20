@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * Attach once and guest lifetime (engine plan S4, L9 and L11; attack rows G-10 and G-19 of
+ * `docs/engine/plan/04-security.md` § 6). G-11 – 20 layout cycles with no re-attach – is
+ * `browser-webview-host.e2e.ts`.
+ *
+ * G-10: script in the window copies a tab's Surface Embed token onto its own `<embed>`. On the own
+ * engine that attaches the tab's page a second time (measured); the guard closes that guest, so no
+ * foreign page shows there and no input reaches it. A forged token attaches nothing. A remount the
+ * window armed through `browser-tab:armRemount` is let through once – the control that shows the
+ * close comes from the rule. Not covered: another window's token (one window here).
+ * G-19: a window reload or a dead window renderer leaves no guest of the old document alive.
+ * G-02, G-04: `<webview>` elements the window makes with no ticket, a forged, a spent or a pre-reload
+ * ticket create no guest. G-13: only the main window may host one.
+ *
+ * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ */
+import type { ElectronApplication, Page } from '@playwright/test'
+import { test, expect } from './fixtures/browserHarness'
+import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
+
+const WAIT_MS = 15_000
+
+test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
+
+const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
+  window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
+
+async function needWebviewEngine(window: Page): Promise<void> {
+  const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
+  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
+  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+}
+
+/** Record every guest's attaches and destruction, from now on. */
+async function watchGuests(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ app: electronApp, webContents }) => {
+    const g = globalThis as unknown as { __s4: { attaches: Record<number, number>; destroyed: number[] } }
+    g.__s4 = { attaches: {}, destroyed: [] }
+    const watch = (wc: Electron.WebContents): void => {
+      // `did-attach` is the guest's own attach event; Electron's typings list it on the <webview> tag only.
+      ;(wc as unknown as NodeJS.EventEmitter).on('did-attach', () => (g.__s4.attaches[wc.id] = (g.__s4.attaches[wc.id] ?? 0) + 1))
+      wc.once('destroyed', () => g.__s4.destroyed.push(wc.id))
+    }
+    for (const wc of webContents.getAllWebContents()) if (wc.getType() === 'webview') watch(wc)
+    electronApp.on('web-contents-created', (_e, wc) => {
+      if (wc.getType() === 'webview') watch(wc)
+    })
+  })
+}
+
+const guestState = (app: ElectronApplication): Promise<{ attaches: Record<number, number>; destroyed: number[]; alive: number[] }> =>
+  app.evaluate(({ webContents }) => {
+    const g = globalThis as unknown as { __s4: { attaches: Record<number, number>; destroyed: number[] } }
+    const alive = webContents.getAllWebContents().filter((wc) => wc.getType() === 'webview' && !wc.isDestroyed()).map((wc) => wc.id)
+    return { attaches: g.__s4.attaches, destroyed: g.__s4.destroyed, alive: alive.sort((a, b) => a - b) }
+  })
+
+/** Open a browser panel and wait for its page: its tab id and guest id. */
+async function openTab(app: ElectronApplication, window: Page): Promise<{ tabId: string; guestId: number }> {
+  const before = (await guestState(app)).alive
+  const count = await window.locator('#erf-page-host [data-tab-id]').count()
+  expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
+  await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(count + 1)
+  const tabId = (await window.locator('#erf-page-host [data-tab-id]').last().getAttribute('data-tab-id')) ?? ''
+  let guestId = -1
+  await expect
+    .poll(async () => {
+      guestId = (await guestState(app)).alive.find((id) => !before.includes(id)) ?? -1
+      return guestId
+    }, { timeout: WAIT_MS })
+    .toBeGreaterThan(0)
+  return { tabId, guestId }
+}
+
+/** Put a raw Surface Embed `<embed>` in the window with `token` (a tab's, read from its open shadow root, or forged). */
+const rogueEmbed = (window: Page, tabId: string | null, forged = ''): Promise<string> =>
+  window.evaluate(
+    ({ id, fake }) => {
+      const page = id === null ? null : document.querySelector(`#erf-page-host [data-tab-id="${id}"] webview`)
+      const token = page?.shadowRoot?.querySelector('embed')?.getAttribute('data-content-id') ?? fake
+      const rogue = document.createElement('embed')
+      rogue.setAttribute('data-content-id', token)
+      rogue.style.cssText = 'position: fixed; left: 0; top: 0; width: 320px; height: 240px'
+      rogue.setAttribute('type', 'application/x-chromium-surface-embed')
+      document.body.append(rogue)
+      return token
+    },
+    { id: tabId, fake: forged }
+  )
+
+test.describe('S4 attach once and guest lifetime', () => {
+  test('G-10: a tab\'s token on the window\'s own <embed> closes that page; a forged token attaches nothing; an armed remount is let through once', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const a = await openTab(app, window)
+    const b = await openTab(app, window)
+    await expect.poll(async () => (await guestState(app)).attaches, { timeout: WAIT_MS }).toEqual({ [a.guestId]: 1, [b.guestId]: 1 })
+
+    // Forged: nothing attaches, nothing closes.
+    expect(await rogueEmbed(window, null, '0123456789ABCDEF0123456789ABCDEF')).toHaveLength(32)
+    // Stolen without an arm: tab A's page attaches a second time and is closed.
+    const token = await rogueEmbed(window, a.tabId)
+    expect(token).toMatch(/^[0-9A-F]{32}$/)
+    await expect.poll(async () => (await guestState(app)).destroyed, { timeout: WAIT_MS }).toEqual([a.guestId])
+    const afterTheft = await guestState(app)
+    expect(afterTheft.attaches[a.guestId]).toBe(2)
+    expect(afterTheft.alive).toEqual([b.guestId])
+
+    // Control: the window arms a remount of tab B first – that re-attach is let through, once.
+    expect(await window.evaluate((id) => (window as unknown as { api: { browserTab: { armRemount(id: string): Promise<boolean> } } }).api.browserTab.armRemount(id), b.tabId)).toBe(true)
+    await rogueEmbed(window, b.tabId)
+    await expect.poll(async () => (await guestState(app)).attaches[b.guestId], { timeout: WAIT_MS }).toBe(2)
+    expect((await guestState(app)).alive).toEqual([b.guestId])
+    // The arm is spent: the next theft closes B.
+    await rogueEmbed(window, b.tabId)
+    await expect.poll(async () => (await guestState(app)).destroyed, { timeout: WAIT_MS }).toEqual([a.guestId, b.guestId])
+  })
+
+  test('G-19: three window reloads leave no guest of the old document alive', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    for (let n = 0; n < 3; n += 1) {
+      const { guestId } = await openTab(app, window)
+      await app.evaluate(({ BrowserWindow }) => {
+        for (const w of BrowserWindow.getAllWindows()) if (!w.webContents.getURL().startsWith('devtools:')) w.webContents.reload()
+      })
+      await expect.poll(async () => (await guestState(app)).destroyed.includes(guestId), { timeout: WAIT_MS, message: `reload ${n}` }).toBe(true)
+      // The new document: its test hook answers once it is up (a call into the old one fails while it goes).
+      const hookReady = (): Promise<string> =>
+        window.evaluate(() => typeof (window as unknown as { __erfanaTest?: { dock?: unknown } }).__erfanaTest?.dock).catch(() => 'reloading')
+      await expect.poll(hookReady, { timeout: WAIT_MS }).toBe('function')
+      await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(0)
+      // A reload leaves the window on the Welcome tab with no project open: open it again from Recent Projects.
+      const recent = window.locator(`[data-testid^="${TEST_IDS.WELCOME_RECENT_PROJECT}-"]`).filter({ has: window.locator('.recent-project-name') }).first()
+      await expect(recent).toBeVisible({ timeout: WAIT_MS })
+      await recent.click()
+      await expect(window.locator('[title="No project open"]')).toHaveCount(0, { timeout: WAIT_MS })
+      expect((await guestState(app)).alive).not.toContain(guestId)
+    }
+  })
+
+  test('G-19: a dead window renderer leaves no guest alive', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const { guestId } = await openTab(app, window)
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('index.html') || w.webContents.getURL().startsWith('http')) w.webContents.forcefullyCrashRenderer()
+    })
+    await expect.poll(async () => (await guestState(app)).destroyed.includes(guestId), { timeout: WAIT_MS }).toBe(true)
+    expect((await guestState(app)).alive).toEqual([])
+  })
+
+  test('G-02, G-04: no ticket, a forged, a spent or a pre-reload ticket: each attach is refused and no guest is created', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const { tabId } = await openTab(app, window)
+    const panelId = await window.locator(`#erf-page-host [data-tab-id="${tabId}"]`).getAttribute('data-panel-id')
+    const created = (): Promise<number> => app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((wc) => wc.getType() === 'webview').length)
+    expect(await created()).toBe(1)
+    // A fresh ticket, issued now and kept for after the reload.
+    const kept = await window.evaluate((id) => (window as unknown as { api: { browserTab: { prepareWebview(id: string): Promise<{ ticket?: string }> } } }).api.browserTab.prepareWebview(id), panelId ?? '')
+    expect(kept.ticket).toMatch(/^[0-9a-f-]{36}$/)
+    const mount = (src: string): Promise<void> =>
+      window.evaluate((value) => {
+        const el = document.createElement('webview')
+        // A refused attach answers the element with guest id -1, which it reports as `destroyed`.
+        el.addEventListener('destroyed', () => el.setAttribute('data-refused', ''))
+        if (value !== '') el.setAttribute('src', value)
+        el.style.cssText = 'position: fixed; left: 0; top: 0; width: 200px; height: 100px'
+        document.body.append(el)
+      }, src)
+    const spent = await window.locator(`#erf-page-host [data-tab-id="${tabId}"] webview`).getAttribute('src')
+    const refused = (): Promise<number> => window.evaluate(() => document.querySelectorAll('body > webview[data-refused]').length)
+    for (const src of ['about:blank', 'about:blank#erfana-ticket=0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4', spent ?? '']) await mount(src)
+    await expect.poll(refused, { timeout: WAIT_MS }).toBe(3)
+    expect(await created()).toBe(1)
+
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()) w.webContents.reload()
+    })
+    const hookReady = (): Promise<string> =>
+      window.evaluate(() => typeof (window as unknown as { __erfanaTest?: { dock?: unknown } }).__erfanaTest?.dock).catch(() => 'reloading')
+    await expect.poll(hookReady, { timeout: WAIT_MS }).toBe('function')
+    await expect.poll(created, { timeout: WAIT_MS }).toBe(0)
+    await mount(`about:blank#erfana-ticket=${kept.ticket ?? ''}`)
+    await expect.poll(refused, { timeout: WAIT_MS }).toBe(1)
+    expect(await created()).toBe(0)
+    expect((await guestState(app)).attaches).not.toHaveProperty('undefined')
+  })
+
+  test('G-13: only the main window allows <webview>; every other webContents has the tag off', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    await openTab(app, window)
+    const tags = await app.evaluate(({ BrowserWindow, webContents }) => {
+      const mains = new Set(BrowserWindow.getAllWindows().map((w) => w.webContents.id))
+      return webContents.getAllWebContents().map((wc) => ({ main: mains.has(wc.id), type: wc.getType(), webviewTag: (wc as unknown as { getLastWebPreferences(): { webviewTag?: boolean } | null }).getLastWebPreferences()?.webviewTag === true }))
+    })
+    expect(tags.filter((t) => t.main).every((t) => t.webviewTag)).toBe(true)
+    const others = tags.filter((t) => !t.main)
+    expect(others.length).toBeGreaterThan(0)
+    expect(others.filter((t) => t.webviewTag)).toEqual([])
+  })
+})
