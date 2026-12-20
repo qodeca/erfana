@@ -65,6 +65,7 @@ import { isBenignShutdownTimerError } from './utils/isBenignShutdownTimerError'
 import { installDefaultSessionPermissions } from './services/session/defaultSessionPermissions'
 import { loadTestHooks } from './testHooks/loadTestHooks'
 import { registerAppWebContents } from './ipc/appWebContents'
+import { installMainWindowFrameWatch } from './services/session/mainWindowFrameWatch'
 import { installMainWindowHardening, MAIN_WINDOW_SECURITY_PREFERENCES } from './services/session/mainWindowHardening'
 import { installMenuLayer } from './services/menuLayer/menuLayerWindows'
 import {
@@ -195,11 +196,10 @@ function buildAdditionalArguments(): string[] {
 }
 
 function createWindow(): BrowserWindow {
-  // Pre-load title shown in the OS title bar / taskbar until the renderer takes
-  // over via document.title (see ProjectManagementContext). Version is always
-  // shown for easy build identification.
+  // Pre-load title shown in the OS title bar / taskbar until the renderer takes over via document.title
+  // (see ProjectManagementContext). Version is always shown for easy build identification.
   const windowTitle = `ERFANA v${app.getVersion()}`
-
+  const webviewTag = webviewTagEnabled()
   const mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
@@ -214,16 +214,16 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       ...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14); <webview> only on Erfana's own engine (A2/S3, G-15)
-      webviewTag: webviewTagEnabled(),
+      webviewTag,
       webgl: true,
       additionalArguments: buildAdditionalArguments()
     }
   })
 
   registerAppWebContents(mainWindow.webContents, 'main') // IPC gates trust it by identity and kind (025-NFR-001)
+  installMainWindowFrameWatch(mainWindow.webContents, { webviewTag }) // log every sub-frame of the main window (#614)
   installMenuLayer(mainWindow) // menus and toasts over a live page, attached hidden now (#530 D14)
-  // Log renderer hangs for this window (log-only — see rendererCrashHandlers).
-  registerWindowResponsiveness(mainWindow)
+  registerWindowResponsiveness(mainWindow) // log renderer hangs for this window (log-only – see rendererCrashHandlers)
 
   // Log entry-module failures: renderer console errors and preload errors are
   // the only trace of a boot failure that happens before any renderer-side

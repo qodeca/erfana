@@ -59,17 +59,35 @@ describe('CDP sendCommand guard (025-NFR-001, S23)', () => {
   })
 
   // #499 plan § 2: a page's DevTools front end and page script run only from the test hooks, compiled out of
-  // production builds. PdfService runs a readiness check in its own hidden window, never a browser tab's page.
+  // production builds. The named exceptions below never run script in a browser tab's page; everything else stays
+  // banned, and a new exception needs the owner's approval.
+  const EXECUTE_JAVASCRIPT_EXCEPTIONS: Readonly<Record<string, string>> = {
+    // A readiness check in PdfService's own hidden window.
+    'services/PdfService.ts': 'readiness check in its own hidden window',
+    // #614, owner-approved 2026-12-20 for this one call: one fixed script (REMOVE_SUBFRAME_SCRIPT) in a new
+    // sub-frame of Erfana's MAIN window, which removes that frame before its own scripts run. Never a page.
+    'services/session/mainWindowFrameWatch.ts': '#614 removes a sub-frame of the main window'
+  }
   it('no main-process source outside testHooks/ reaches DevTools\' front end or runs page script by executeJavaScript', () => {
     const testHooks = path.join(MAIN_DIR, 'testHooks') + path.sep
     const offenders = sources(MAIN_DIR)
       .filter(f => !f.startsWith(testHooks))
       .filter(f => {
         const text = readFileSync(f, 'utf8')
-        return text.includes('devToolsWebContents') || (/\.executeJavaScript\s*\(/.test(text) && rel(f) !== 'services/PdfService.ts')
+        return text.includes('devToolsWebContents') || (/\.executeJavaScript\s*\(/.test(text) && !(rel(f) in EXECUTE_JAVASCRIPT_EXCEPTIONS))
       })
       .map(rel)
     expect(offenders).toEqual([])
+  })
+
+  it('each executeJavaScript exception is a real source that still calls it exactly once, with the fixed script where named', () => {
+    for (const file of Object.keys(EXECUTE_JAVASCRIPT_EXCEPTIONS)) {
+      const text = readFileSync(path.join(MAIN_DIR, file), 'utf8')
+      expect(text.match(/\.executeJavaScript\s*\(/g) ?? [], file).toHaveLength(1)
+    }
+    // The main-window frame watch runs only its one exported constant, never a built string.
+    const watch = readFileSync(path.join(MAIN_DIR, 'services/session/mainWindowFrameWatch.ts'), 'utf8')
+    expect(watch).toMatch(/\.executeJavaScript\(REMOVE_SUBFRAME_SCRIPT\)/)
   })
 
   // #499 SEC-4: the test hooks reach production code only through the one gated entry, `index.ts`'s
