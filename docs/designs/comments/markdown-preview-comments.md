@@ -6,6 +6,7 @@
 > Builds on: [HTML Preview comments](html-preview-comments.md) (shipped in v0.23.1) and its public format [format-v1.md](../../html-comments/format-v1.md). That design's decision 14 left Markdown out of v1; this document is the follow-up.
 > Selected text: comments on selected words in **both** previews are designed in [selection-comments.md](selection-comments.md), which owns `anchor.sel`, the word finder and the selection menu; where this document and that one differ, that one wins.
 > Screens (proposed, plain HTML and CSS, no script): [`docs/designs/comments/markdown-comments/`](markdown-comments/index.html).
+> **Screen-reader support removed (2026-12-20, owner decision).** The mode and save announcements and live regions this proposal describes are dropped; read those passages below as history, not as the design to build. Roles, names, state attributes, keyboard and focus still hold.
 
 ## 1. Summary
 

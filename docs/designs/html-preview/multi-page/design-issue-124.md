@@ -5,6 +5,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Design – issue #124: multi-page HTML preview
 
+> **Screen-reader support removed (2026-12-20, owner decision).** This is a dated record. Its live regions, announcements and spoken text (`usePreviewMoveAnnouncer`, the `preview-move-announcement` region) and `aria-keyshortcuts` were removed from Erfana; read every such passage below as history, not as current behaviour. Roles, names, state attributes, keyboard and focus still hold.
+
 **Status**: approved, **shipped in [#124](https://github.com/qodeca/erfana/issues/124) (v0.20.0, 2026-09-16)** – the text below still reads as the pre-merge design record, revised after QG-4a/4b rounds 1 to 3 (§12). Architect verification §11: APPROVED. Every product question is settled; answer 9 decided the `srcdoc` rule (§10). Phase 5: reconciled with what groups G1 to G5 built (§3; deviations in [design-issue-124-impl.md](design-issue-124-impl.md)) and with WI-8's reproduction verdict (part 1 §1.8; the revised C2 fix in §1.4); P1-AC2 is met for C1–C3 (G5). The G6/G7 reconcile added G6, G7 and the first two fixes after G7 – the frame fix and the symlink first-open fix (part 3 §3.4); the fixes for WI-25's four red e2e tests followed – the PDF name, a moved tab's still picture, Back after `pushState`, Find (part 3 §3.4, §3.5). Phase 10 reconciled the QG-6, QG-7 and QG-8 fix rounds (B0–B5; TQ1–TQ3, U1, U2, J1–J3) with the code: [impl doc](design-issue-124-impl.md), QG-6 to QG-8
 **Issue**: #124 · **Tier**: 2 · **Branch**: `feature/124-multi-page-html-preview` (base `develop`) · **Spec**: none
 

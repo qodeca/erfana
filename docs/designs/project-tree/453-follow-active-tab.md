@@ -24,7 +24,7 @@ The card draws every state of both options – resting, hover, selected folder, 
 
 Visual details the card proposes:
 
-- The line is drawn when the row carries `aria-current="true"`, so a screen reader hears what is drawn.
+- The line is drawn when the row carries `aria-current="true"`, so the drawn mark and the row's state cannot disagree.
 - No animation: folders open instantly, the scroll is instant and only happens when the row is not fully visible (then it is centred), and the line never flashes.
 - At most one row carries the line; when the active tab cannot be revealed (filtered out, outside the project) no row carries it.
 

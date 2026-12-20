@@ -108,12 +108,12 @@
 <figure class="ds-frame">
 <div aria-hidden="true">
   <div class="erf-tablist erf-tablist--active-group">
-    <span class="erf-tab" aria-selected="true"><svg class="erf-tab__icon" data-icon="file-text" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="erf-tab__dirty"><span class="erf-visually-hidden">Unsaved changes</span></span><span class="erf-tab__label">README.md</span><span class="erf-tab__close"><svg data-icon="x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
-    <span class="erf-tab"><svg class="erf-tab__icon" data-icon="file-text" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="erf-tab__dirty"><span class="erf-visually-hidden">Unsaved changes</span></span><span class="erf-tab__label">CHANGELOG.md</span><span class="erf-tab__close"><svg data-icon="x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
+    <span class="erf-tab" aria-selected="true"><svg class="erf-tab__icon" data-icon="file-text" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="erf-tab__dirty"></span><span class="erf-tab__label">README.md</span><span class="erf-tab__close"><svg data-icon="x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
+    <span class="erf-tab"><svg class="erf-tab__icon" data-icon="file-text" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="erf-tab__dirty"></span><span class="erf-tab__label">CHANGELOG.md</span><span class="erf-tab__close"><svg data-icon="x" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
   </div>
   <div class="tb-panel"></div>
 </div>
-<figcaption><strong>Dirty</strong> – a dot before the name, in the text colour, plus a visually hidden “Unsaved changes”. Close stays visible on a dirty tab; pressing it asks first (the <a href="../../patterns/dialog/index.html">Dialog</a> card's confirm).</figcaption>
+<figcaption><strong>Dirty</strong> – a dot before the name, in the text colour. Close stays visible on a dirty tab; pressing it asks first (the <a href="../../patterns/dialog/index.html">Dialog</a> card's confirm).</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -171,7 +171,7 @@
   <span class="erf-tooltip-anchor is-open tb-tip-at"><span class="erf-tooltip erf-tooltip--below">docs/CHANGELOG.md</span></span>
   <div class="tb-panel"></div>
 </div>
-<figcaption><strong>The full path, on hover or focus</strong> – CHANGELOG.md holds focus, and its path shows in an <code>.erf-tooltip</code> (the <a href="../tooltip/index.html">Tooltip</a> card). The tab points at it with <code>aria-describedby</code>, so a screen reader reads the path after the name. No <code>title</code>.</figcaption>
+<figcaption><strong>The full path, on hover or focus</strong> – CHANGELOG.md holds focus, and its path shows in an <code>.erf-tooltip</code> (the <a href="../tooltip/index.html">Tooltip</a> card). The tab points at it with <code>aria-describedby</code>. No <code>title</code>.</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -237,12 +237,10 @@ number instead of choosing a rung: a positioned <code>::after</code> already pai
 <p class="ds-muted">The strip is <code>role="tablist"</code>; each tab is <code>role="tab"</code> with <code>aria-selected</code> and
 <code>aria-controls</code> its panel; dockview owns those attributes today. One tab stop for the whole strip (roving
 <code>tabindex</code>). Activation is automatic – the panels are already mounted, so moving is cheap.</p>
-<p class="ds-muted"><strong>Names, said once.</strong> A tab is named with <code>aria-labelledby</code>: its label, then its
-state span – “unsaved changes” (visually hidden, beside the dot) or the visible “(deleted)”. So a listener hears
-“README.md unsaved changes, tab, 2 of 4”. The full path is its description (<code>aria-describedby</code>, the tooltip),
-never <code>title</code>. The close button is not part of the tab for assistive technology: a <code>role="tab"</code>
-cannot hold another control, so the close is <code>aria-hidden</code> and pointer-only, and <kbd>Delete</kbd> and the tab
-menu's Close are the stated route.</p>
+<p class="ds-muted"><strong>Names.</strong> A tab is named with <code>aria-labelledby</code>: its label, then the visible
+“(deleted)” when true. The full path is its description (<code>aria-describedby</code>, the tooltip), never
+<code>title</code>. A <code>role="tab"</code> cannot hold another control, so the close is <code>aria-hidden</code> and
+pointer-only, and <kbd>Delete</kbd> and the tab menu's Close are the keyboard route.</p>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th><th>Held by</th></tr></thead>
   <tbody>
@@ -253,7 +251,6 @@ menu's Close are the stated route.</p>
     <tr><td><kbd>Shift</kbd>+<kbd>F10</kbd>, <kbd>Menu</kbd>, right-click</td><td>The tab menu: Close, Close others, Close all (the <a href="../menu/index.html">Menu</a> card).</td><td>The first menu item; <kbd>Esc</kbd> returns to the tab.</td><td><code>EditorTab.test.tsx</code> – right-click opens it, it lists Close, Close Others, Close All</td></tr>
     <tr><td>Click the close button</td><td>Closes; a dirty tab asks first.</td><td>As <kbd>Delete</kbd>.</td><td><code>EditorTab.test.tsx</code> – close on click, confirmation when dirty</td></tr>
     <tr><td>Middle click</td><td>Closes, the same as the close button.</td><td>As <kbd>Delete</kbd>.</td><td><code>EditorTab.test.tsx</code> – should close on middle mouse button click</td></tr>
-    <tr><td>Screen reader</td><td>Name: the label, then “unsaved changes” or “(deleted)” when true (<code>aria-labelledby</code>). Description: the full path (<code>aria-describedby</code>). The close button is hidden; <code>aria-keyshortcuts="Delete"</code> on the tab says how to close it.</td><td>–</td><td>No app test for this model. <code>EditorTab.test.tsx</code> checks today's shape – a close button named “Close &lt;file name&gt;” and a dirty indicator</td></tr>
   </tbody>
 </table>
 
@@ -261,11 +258,9 @@ menu's Close are the stated route.</p>
 <pre class="ds-code"><code>&lt;div class="erf-tablist erf-tablist--active-group" role="tablist" aria-label="Editor"&gt;
   &lt;div class="erf-tab erf-tab--pinned" role="tab" aria-selected="false" aria-label="Home" tabindex="-1"&gt;…&lt;/div&gt;
   &lt;div class="erf-tab" role="tab" aria-selected="true" aria-controls="p-readme" tabindex="0"
-       aria-labelledby="t-readme-label t-readme-state" aria-describedby="t-readme-path"
-       aria-keyshortcuts="Delete"&gt;
+       aria-labelledby="t-readme-label" aria-describedby="t-readme-path"&gt;
     &lt;svg class="erf-tab__icon" aria-hidden="true"&gt;…&lt;/svg&gt;
     &lt;span class="erf-tab__dirty"&gt;&lt;/span&gt;
-    &lt;span class="erf-visually-hidden" id="t-readme-state"&gt;unsaved changes&lt;/span&gt;
     &lt;span class="erf-tab__label" id="t-readme-label"&gt;README.md&lt;/span&gt;
     &lt;span class="erf-tab__close" aria-hidden="true"&gt;…&lt;/span&gt;  &lt;!-- pointer only --&gt;
   &lt;/div&gt;
@@ -294,9 +289,7 @@ menu's Close are the stated route.</p>
   inside the tab, with <code>title="Close"</code> as well – a nested interactive control that assistive technology may
   flatten or skip.</li>
   <li><strong>The path lives in <code>title</code>.</strong> The tab's full path is its <code>title</code>, which the keyboard never
-  shows and a screen reader may read as the name.</li>
-  <li><strong>The dirty dot names nothing.</strong> It is an empty <code>&lt;span&gt;</code> with <code>aria-label="Unsaved changes"</code>
-  and no role, so many screen readers skip it.</li>
+  shows.</li>
   <li><strong>The close button hides from the keyboard.</strong> It shows only on hover or when dirty – never for keyboard
   focus and never on the selected tab.</li>
   <li><strong>A stacking tie.</strong> The active underline's <code>z-index: 100</code> ties with <code>--z-dropdown</code>

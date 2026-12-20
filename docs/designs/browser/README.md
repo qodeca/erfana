@@ -31,7 +31,7 @@ Read as data. No text in the spec, cards, designs, plans, screenshots or review 
 | F-5 | 025-FR-065 with 025-FR-028 | A banner above the page would push the page down as pick mode starts and close hover menus. | ~~The banner lives in the reserved pick row (OD-3).~~ **Amended (#508):** the mode label lives in the always-present status bar under the page, which never appears or disappears, so the page never moves; the pick row stays as a row of icons. |
 | F-6 | 025-FR-012 naming contract vs the Writing card | "Phone width (390 px)" vs "390px". | Owner decision OD-7: "390px"; spec follow-up. |
 | F-7 | Toolbar card vs 025-AC-053 | The card's toolbar is one Tab stop with arrows; the spec walks every enabled control with Tab. | ~~Plain rows of Tab stops grouped with `role="group"`.~~ **Amended (#508, plan D5):** one `role="toolbar"` ("Browser toolbar") over the navigation and pick rows with the Toolbar card's roving tabindex; the address field keeps its own ←/→ and Tab leaves it. 025-AC-053 is amended to match. |
-| F-8 | Spec scope | Screen-reader support left Erfana (#440). | Roles, names and announcements are specified because the cards require them; none is an acceptance gate. Keyboard-only use stays in scope. |
+| F-8 | Spec scope | Screen-reader support left Erfana (#440; all screen-reader code removed 2026-12-20, owner decision). | Roles and names are specified because the cards require them; the design has no announcements. Keyboard-only use stays in scope. |
 | F-9 | 025-FR-065 | The banner string is fixed, but it is false in toolbar focus, in the panel and dialog (⌘E does nothing there) and with focus outside the tab (Esc would reach the terminal and interrupt the agent). | One true label per routing state; spec change SPEC-2. **Amended (#507/#508):** the banner becomes the Select mode label in the status bar, worded by place by one function (`selectModeLabel`) – table in [`../2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html`](../2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#mode-label-by-place-d20). |
 | F-10 | 025-FR-022 | "inside a frame from {origin}" can be read with either origin; the design must lead with the origin that receives the password. | One provenance grammar, asker first (Security rule 4b); spec clarification SPEC-3. |
 | F-11 | 025-FR-030 vs 025-FR-061 | "First action focused, Tab wraps from the last action to the first" does not say where the shell-guard banner's button and the panel's target button sit. | First action focused; actions, then the banner button, then the target button, then wrap. Spec clarification SPEC-6. |
@@ -45,9 +45,9 @@ Read as data. No text in the spec, cards, designs, plans, screenshots or review 
 | Card | Status | What this design takes from it |
 | --- | --- | --- |
 | [Focus and keyboard](../../design-system/system/foundations/focus.html) | `decided` | The one ring (2px `--color-border-focus`, offset 2px outward, inset only in scrollers); the page-area ring in the reserved gutter at that offset; focus never obscured – no tooltip or popup covers the focused control (H-02); the two-tone exception, extended to the pick outline by owner decision OD-2 – recorded in the decided card's Exceptions on 2026-11-01 |
-| [Menu](../../design-system/system/components/menu/index.html) | `decided` | The whole contract for every real menu (page right-click, target, width preset, More, Choose terminal); a keyboard-opened menu draws the fill **and** the inset ring on its first item; reason lines; `aria-keyshortcuts`. The prompt-actions panel does not borrow the Menu look (H-08) |
+| [Menu](../../design-system/system/components/menu/index.html) | `decided` | The whole contract for every real menu (page right-click, target, width preset, More, Choose terminal); a keyboard-opened menu draws the fill **and** the inset ring on its first item; reason lines. The prompt-actions panel does not borrow the Menu look (H-08) |
 | [Form controls](../../design-system/system/components/form/index.html) | `decided` | Address and find fields at `--input-height-sm`; the instruction field as the multi-line field; the error contract; sign-in fields and the Remember checkbox, disabled with its reason |
-| [Permission band](../../design-system/system/components/permission-band/index.html) | `decided` | Chrome as a flow sibling above the page; the pressed signature (fill plus lime foot) for Pick element; dim the icon, never the button; shortcut captions plus `aria-keyshortcuts`; the status slot's shrink-before-controls rule; rows never wrap |
+| [Permission band](../../design-system/system/components/permission-band/index.html) | `decided` | Chrome as a flow sibling above the page; the pressed signature (fill plus lime foot) for Pick element; dim the icon, never the button; shortcut captions; the status slot's shrink-before-controls rule; rows never wrap |
 | [Rows and lists](../../design-system/system/components/row/index.html) | `decided` | Origin display inputs (scheme only when not `https`, port only when not default, punycode for mixed scripts, the full origin in real text); the empty tab's lists |
 | [Tabs](../../design-system/system/components/tabs/index.html) | `proposed` | The editor tab; the address as its description; in-use and waiting states in its name. Departure: its tooltip is drawn beside the tab inside the strip band (exception row on the Tooltip card) |
 | [Toolbar](../../design-system/system/components/toolbar/index.html) | `proposed` | Groups, spacer, More, the status slot; `--toolbar-tool-height` (28px, proposed). Departures recorded on the card: browser rows copy the preview bar's height and fill; tools sit `--space-2` apart so an outward ring never lands on a neighbour (M-37) |
@@ -226,7 +226,7 @@ Page text: each crumb is page-written text inside Erfana's panel (SEC-18), so a 
 
 ### Feedback
 
-- **Success**: *Send notice* in the status slot for 5 s; both actions stay at every width – text buttons at full width, icon buttons with full names below 800px, while the width preset folds into More (Page width) and the target keeps at least 8 characters of its name (below 380px down to "…"); the timer pauses under the pointer or focus; the outline flashes 1 s on the live page; focus stays on the page; the announcement names the fallback route (*Announce – sent*).
+- **Success**: *Send notice* in the status slot for 5 s; both actions stay at every width – text buttons at full width, icon buttons with full names below 800px, while the width preset folds into More (Page width) and the target keeps at least 8 characters of its name (below 380px down to "…"); the timer pauses under the pointer or focus; the outline flashes 1 s on the live page; focus stays on the page.
 - **Afterwards**: Show terminal and Open last capture stay in the target menu, Open last capture also in More and in the command palette (*Commands*).
 - Open capture opens the context file in an editor tab.
 
@@ -265,7 +265,7 @@ Page text: each crumb is page-written text inside Erfana's panel (SEC-18), so a 
 | Panel | Focus moves to the terminal or editor | Panel closes, capture discarded | Out |
 | Panel | F6 | Panel closes like a toolbar click, nothing sent; focus to Pick element (025-FR-049) | Toolbar |
 | Panel | Shift+F6 | Panel closes the same way, nothing sent; focus to the last control in the strip when a prompt shows there, else the last control of the navigation row – More, which is always shown (025-FR-049) | Toolbar |
-| Dialog | F6 or Shift+F6 | Nothing moves (025-FR-050 keeps keys in the dialog); no separate note, no timer and no announcement – the status slot keeps showing "Esc or Cancel closes the dialog" (OD-17) | Dialog |
+| Dialog | F6 or Shift+F6 | Nothing moves (025-FR-050 keeps keys in the dialog); no separate note and no timer – the status slot keeps showing "Esc or Cancel closes the dialog" (OD-17) | Dialog |
 | Dialog | Esc, or a click on **Cancel** | Dialog closes; freeze lifts; pick stays | Pick |
 | Dialog | ← Actions | Back to the panel, same capture, freeze kept | Menu |
 | Dialog | Focus moves elsewhere | Dialog kept with text; frozen if it was; returns with focus | Out, then Dialog |
@@ -356,7 +356,7 @@ As round 0, strings from the deck. Suggestion rows show the address only, never 
 | Part | States |
 | --- | --- |
 | Pick element (toggle) | Off; on (a click on it while on stops picking); icon-only below 520px (name and `aria-pressed` unchanged); `aria-disabled` **only on an empty tab or an Erfana page** (*Pick – blocked reason*), never while a page loads (M-17); Ctrl/Cmd+E while blocked does nothing and shows the reason in the status slot for 4 s. Tooltips *Pick tooltip – off*, *Pick tooltip – on*, drawn inside the pick row's band and shown on keyboard focus (R2-H5) |
-| Status slot | One line, `white-space: nowrap`, `--text-base`, plain text with no live role (announcements go to the tab's hidden polite region, M-45). Contents by priority below |
+| Status slot | One line, `white-space: nowrap`, `--text-base`, plain text with no live role. Contents by priority below |
 | Width preset | Menu button; its label is icon-only below 700px, and at any width while pick mode is on or the send notice shows (R7-M2). Out of room it folds into More – the first pick-row control to do so: below 520px while picking, below 700px in the Out state, while the send notice shows below 800px, and while a timed note shows below 700px – and its choice then lives in More as *Page width* (§ Tiers, R5-M6); leaves the row at narrow while the panel or dialog is open |
 | Target chooser | *Target button – …*; terminal name truncates (minimum 8 characters; below 380px down to "…", full name kept in the accessible name and the target menu – § Tiers), process never; leaves the row at narrow while the panel or dialog is open, because the panel footer and the dialog's target line each carry the same menu button, so the target can still be changed before a send (TR-20, Security rules 11 and 12; OD-18) |
 
@@ -404,7 +404,7 @@ Erfana-drawn on both: over the live page on a click-through native surface outsi
 | Banner (optional, top) | *Pre-warn – shell* / *Pre-warn – no terminal* (warning) on open; *Guard – shell* / *Guard – no terminal* (error) after a guard hit; *Note – target chosen* after a choice |
 | Actions | Four buttons **in one row**, in reading order Explain, Ask…, Change…, Prompt…, in the Buttons card's secondary look with a visible edge, wrapping to a 2 × 2 grid (same order, row by row) below 320px of panel width; the screens match this exactly (R2-M1). Not menu rows (H-08). Explain focused on open. Busy: *Busy – sending*, ring kept |
 | Footer | *Target button – panel* (menu button); key hint *Panel – key hint* |
-| Keyboard | Tab and Shift+Tab: actions, then the banner's button, then the target button, then × (*Panel – close*), then wrap (SPEC-6). ↑ ↓ refine (`aria-keyshortcuts="ArrowUp ArrowDown"` on the panel). Enter or Space act only on a **fresh keydown** that began after the panel opened; auto-repeat is ignored (SPEC-7). Esc closes |
+| Keyboard | Tab and Shift+Tab: actions, then the banner's button, then the target button, then × (*Panel – close*), then wrap (SPEC-6). ↑ ↓ refine. Enter or Space act only on a **fresh keydown** that began after the panel opened; auto-repeat is ignored (SPEC-7). Esc closes |
 | Placement | Nearest edge with room, never covering the outline or the label, inside the tab; sheet at the foot of the page area under 400px of room |
 
 ### Instruction dialog
@@ -426,7 +426,7 @@ Erfana-drawn on both: over the live page on a click-through native surface outsi
 | Pop-up blocked | *Pop-up – row text*; Allow once, Always allow for this site, close | Never |
 | Downloads prompt | Origin line, *Downloads – several files*; Block, Allow | Never |
 | Sign-in box | *Sign-in – title* or *Sign-in – title, frame*; Username, Password, Remember; warning *Sign-in – http warning*; errors *Sign-in – rejected (typed)* / *(saved)*. With a saved sign-in, loopback and private `http` addresses skip the box (TR-26) | Only after a navigation the reviewer started from the toolbar |
-| Page dialog | Header *Page dialog – header* / *– header, frame*; quote box labelled *Page dialog – quote label*, plain text, clamped to 6 lines; when it overflows it is a Tab stop (`tabindex="0"`, inset ring) after the header and before the buttons, and the `alertdialog` is described by it (M-02, AX-16). `prompt()` field *Page dialog – field label* with *Page dialog – field note*. A fixed look: quote box with a left rule, no key icon, never the sign-in layout | **Only when its tab is the active tab and keyboard focus is already in that page** (H-06). Otherwise it waits in the strip, is announced (*Announce – page dialog waiting*) and marks the editor tab (*Tab – waiting*); focus never moves across panels or windows |
+| Page dialog | Header *Page dialog – header* / *– header, frame*; quote box labelled *Page dialog – quote label*, plain text, clamped to 6 lines; when it overflows it is a Tab stop (`tabindex="0"`, inset ring) after the header and before the buttons, and the `alertdialog` is described by it (M-02, AX-16). `prompt()` field *Page dialog – field label* with *Page dialog – field note*. A fixed look: quote box with a left rule, no key icon, never the sign-in layout | **Only when its tab is the active tab and keyboard focus is already in that page** (H-06). Otherwise it waits in the strip and marks the editor tab (*Tab – waiting*); focus never moves across panels or windows |
 | Leave-page | Origin line, *Leave-page – title*, *Leave-page – body*; Stay, Leave | Yes, on Stay – it answers the reviewer's own close, reload or navigation |
 | Hung page | *Hung – row*, *Hung – explanation*; Wait, Reload | No |
 | Keyring notices | *Keyring – notice*, *Keyring – reset*; Dismiss | No |
@@ -445,7 +445,7 @@ All rows: the **input guard** (OD-6) – about 500 ms after a row appears **or i
 
 ### Page right-click menu, Clear and Forget
 
-Right-click menu as round 0 with: a keyboard-opened menu draws the first item's fill and inset ring (VS-7); a link menu carries a header line with the link's formatted host (OD-12); **Pick this element** shows no shortcut hint and no `aria-keyshortcuts` – it highlights the focused element, which ⌘E does not do (M-35). **From a pointer right-click, Pick this element picks the right-clicked element at once and opens the panel** (owner decision OD-21; DevTools' right-click **Inspect**; the still image is the page at the moment of the right-click) – drawn on menus-and-data.html. From the keyboard, Shift+F10 on the page's focused element then Pick this element gives a full keyboard pick (↑ ↓, Enter), drawn on picking.html; the user guide names it. Clear and Forget as round 0, strings from the deck.
+Right-click menu as round 0 with: a keyboard-opened menu draws the first item's fill and inset ring (VS-7); a link menu carries a header line with the link's formatted host (OD-12); **Pick this element** shows no shortcut hint – it highlights the focused element, which ⌘E does not do (M-35). **From a pointer right-click, Pick this element picks the right-clicked element at once and opens the panel** (owner decision OD-21; DevTools' right-click **Inspect**; the still image is the page at the moment of the right-click) – drawn on menus-and-data.html. From the keyboard, Shift+F10 on the page's focused element then Pick this element gives a full keyboard pick (↑ ↓, Enter), drawn on picking.html; the user guide names it. Clear and Forget as round 0, strings from the deck.
 
 ### Where focus lands when a surface goes (H-10)
 
@@ -453,12 +453,12 @@ Focus never falls to the document.
 
 | Surface goes | Focus had been in it, or on what it replaced | Focus lands on |
 | --- | --- | --- |
-| A strip row is answered, withdrawn, recovers or collapses | In the row | **The next strip row as a group** (`tabindex="-1"`, its name announced) – never a control that grants (Allow, Allow once, Always allow, Sign in, Confirm). Focus may land on that row's non-granting control instead (Block, Dismiss, Stay, Wait). Arriving by restoration **re-arms that row's input guard** (OD-6). With no next row: the page (live) or the Erfana page's heading (R2-H4) |
+| A strip row is answered, withdrawn, recovers or collapses | In the row | **The next strip row as a group** (`tabindex="-1"`) – never a control that grants (Allow, Allow once, Always allow, Sign in, Confirm). Focus may land on that row's non-granting control instead (Block, Dismiss, Stay, Wait). Arriving by restoration **re-arms that row's input guard** (OD-6). With no next row: the page (live) or the Erfana page's heading (R2-H4) |
 | A page dialog or sign-in box is answered | In the row | The page, if it took focus from the page; else back where it was |
 | The send notice is displaced (pick mode starts, the page navigates, another notice takes the slot) | On its action | Pick element. The 5 s timer cannot end with focus on the notice – it pauses (AX-R2-7) |
 | A zoom chip disappears (reset to 100%) or the pop-up chip goes | On the chip | The address bar input |
 | Back or Forward disables itself | On it | The other one |
-| A focused tool folds into More (the panel narrows) | On the tool | More. No announcement; any input guard is unchanged (R4-M4) |
+| A focused tool folds into More (the panel narrows) | On the tool | More. Any input guard is unchanged (R4-M4) |
 | An Erfana page replaces the live view | In the page | Reload if the reviewer started the load; else the new page's heading |
 | The live view replaces an Erfana page (Reload worked) | On Reload | The page |
 | The panel closes (Esc, ×, outside click, send, navigation) | In the panel | The page |
@@ -510,7 +510,7 @@ Focus never falls to the document.
 
 ## Copy deck
 
-The **single source** for every visible string, accessible name, description and announcement the browser adds (M-15). Other sections name deck rows in *italics* and never retype a string. Code builds shortcut labels with `formatShortcut` and limits from their constants. **spec-fixed (ID)** strings are used exactly unless an open SPEC item, drawn as recommended, changes them; breaks are listed in [Copy findings](#copy-findings).
+The **single source** for every visible string, accessible name and description the browser adds (M-15). Other sections name deck rows in *italics* and never retype a string. Code builds shortcut labels with `formatShortcut` and limits from their constants. **spec-fixed (ID)** strings are used exactly unless an open SPEC item, drawn as recommended, changes them; breaks are listed in [Copy findings](#copy-findings).
 
 How to read: `{braces}` are variables; "Name" is the accessible name when it differs from the visible string; "Desc." is the accessible description; "–" none. Platform pairs macOS first. The deck types straight quotes for search; screens and code render them curly. Clause separators ( · ) in one-line chrome are listed for reading; the screens draw them with CSS.
 
@@ -525,7 +525,7 @@ How to read: `{braces}` are variables; "Name" is the accessible name when it dif
 7. Erfana hosts the agent: "the agent", "your agent". Never "Erfana's AI", "the assistant", "Claude", "AI".
 8. One word per idea (glossary). A word in the "Not" column is a bug.
 9. Numerals for counts and sizes; units with a space except % and px.
-10. Full stop on sentences in bodies, banners, toasts and announcements – **spec-fixed sentences included: they take the full stop on screen, and tests match the text without it** (owner decision OD-9). No full stop on titles, buttons, menu items, labels, chips, tooltips or one-line status clauses (the pick banner, the send notice, "Pop-up blocked"). One spec-fixed sentence is a status-slot clause and still takes its full stop: *Note – page changed* (OD-9).
+10. Full stop on sentences in bodies, banners and toasts – **spec-fixed sentences included: they take the full stop on screen, and tests match the text without it** (owner decision OD-9). No full stop on titles, buttons, menu items, labels, chips, tooltips or one-line status clauses (the pick banner, the send notice, "Pop-up blocked"). One spec-fixed sentence is a status-slot clause and still takes its full stop: *Note – page changed* (OD-9).
 
 ### Glossary
 
@@ -551,7 +551,7 @@ How to read: `{braces}` are variables; "Name" is the accessible name when it dif
 | pop-up | A window or tab a page tries to open | popup (spec prose only) | "Pop-up blocked" |
 | full screen | A page filling the page area | fullscreen | "{host} is now full screen." |
 | clear / forget | Clear removes kinds of data; Forget deletes `.erfana/browser/` and the project's Chromium profile under Erfana's data folder | reset, wipe | "Clear browsing data…" |
-| prompt above the page | How announcements name a strip row (CT-16) | the bar above the page | "Press F6 to answer in the prompt above the page." |
+| prompt above the page | How Erfana's text names a strip row (CT-16) | the bar above the page | "Press F6 to answer in the prompt above the page." |
 
 ### Variables
 
@@ -604,11 +604,11 @@ How to read: `{braces}` are variables; "Name" is the accessible name when it dif
 | Back | – (icon) | Name "Back" | Tooltip "Back ({shortcut [ / Alt+←})"; disabled tooltip "Back – no earlier page" |
 | Forward | – (icon) | Name "Forward" | Tooltip "Forward ({shortcut ] / Alt+→})"; disabled "Forward – no later page" |
 | Reload | – (icon) | Name "Reload" | Tooltip "Reload (⌘R)" / "Reload (Ctrl+R or F5)" |
-| Stop | – (icon) | Name "Stop loading" | Tooltip "Stop loading". **No key**: no hint, no `aria-keyshortcuts` – Esc is never Stop loading's key (R5-M5) |
+| Stop | – (icon) | Name "Stop loading" | Tooltip "Stop loading". **No key**: no hint – Esc is never Stop loading's key (R5-M5) |
 | Busy – opening | Opening… | Open in system browser's name and tooltip while waiting | – |
 | DevTools | – (icon) | Name "DevTools" / "Show DevTools" | Tooltip "DevTools (F12)" / "Show DevTools (F12)" |
 | More | – (icon) | Name "More" | Tooltip "More actions" |
-| More menu items | Back · Forward · Reload / Stop loading (folded tools, in toolbar order; disabled with descriptions "No earlier page", "No later page") · **Page width** group with three radio items, Full width · Phone width (390px) · Tablet width (768px) – `role="group"` labelled by its "Page width" heading, items `menuitemradio`; Phone and Tablet carry the reason lines "iPhone 12 Pro – mobile, touch, reloads the page" and "iPad Mini – mobile, touch, reloads the page" (#499); shown only while the width preset is off the row (R5-M6, R6-M3) · Open in system browser · DevTools · Zoom: {n}% – reset · Open last capture · Clear browsing data… · Forget this project's browser data… | – | Zoom item only once the zoom chip has folded and only when not 100%, hint ⌘0 / Ctrl+0. Folded tools appear only while folded. Every item with a key carries `aria-keyshortcuts` and its hint (R4-M4); Stop loading has no key and shows none (R5-M5) |
+| More menu items | Back · Forward · Reload / Stop loading (folded tools, in toolbar order; disabled with descriptions "No earlier page", "No later page") · **Page width** group with three radio items, Full width · Phone width (390px) · Tablet width (768px) – `role="group"` labelled by its "Page width" heading, items `menuitemradio`; Phone and Tablet carry the reason lines "iPhone 12 Pro – mobile, touch, reloads the page" and "iPad Mini – mobile, touch, reloads the page" (#499); shown only while the width preset is off the row (R5-M6, R6-M3) · Open in system browser · DevTools · Zoom: {n}% – reset · Open last capture · Clear browsing data… · Forget this project's browser data… | – | Zoom item only once the zoom chip has folded and only when not 100%, hint ⌘0 / Ctrl+0. Folded tools appear only while folded. Every item with a key carries its hint (R4-M4); Stop loading has no key and shows none (R5-M5) |
 
 ### Address bar
 
@@ -727,7 +727,7 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Note – nothing outlined | Move the mouse over the page to pick an element | 4 s (M-24) |
 | Note – top of the page | Top of the page | 2 s, in the panel header or status slot (IX-6) |
 | Note – back at the start | Back at the element you started from | 2 s |
-| Note – frame removed | That frame is gone. Pick another element. | Announcement; the outline simply goes |
+| Note – frame removed | That frame is gone. Pick another element. | The outline simply goes |
 | Note – page moved | The page moved – click again | 2 s, status slot; shown when the click guard dropped a page click in pick mode (025-FR-047, 025-FR-048; mouse scope, Y10). No full stop: a one-line status clause (voice rule 10) |
 | Note – element gone | That element is gone – pick again | 2 s, in the panel header after the stepper (like *Note – top of the page*); after a click pick, when the page has removed the picked element and the reviewer refines; the arrows show their end look (025-FR-027; Y6) |
 | Note – right-click off | Right-click is off while picking – click Pick element to stop | 2 s, status slot, replaces the later clauses; a right-click on the page in pick mode (025-FR-048; Z4) |
@@ -752,7 +752,6 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Prompt | Prompt | Name "Prompt"; Desc. "Write your own prompt about this element" | spec-fixed (025-FR-030); no ellipsis (#530 replaces SPEC-6) |
 | Busy – sending | Sending… | – | The pressed control |
 | Panel – key hint | ↑ ↓ parent and child · Tab next action · Esc closes the panel | – | Narrow: "↑ ↓ parent and child · Esc closes the panel". The click routes (path, arrows, ×, outside) are visible controls and need no hint line |
-| Announce – refined | Picked {tag}, {size spoken}. | – | Polite, on each refinement |
 
 ### Instruction dialog
 
@@ -778,7 +777,6 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Send notice | Sent {action} to {terminal name} | – | spec-fixed (025-FR-060) |
 | Show terminal | Show terminal (icon below 800px) | "Show terminal" | spec-fixed |
 | Open capture | Open capture (icon below 800px) | "Open capture"; Desc. "Opens the context file in an editor tab" | spec-fixed |
-| Announce – sent | Sent {action} to {terminal name}. Show terminal and Open last capture are also in the target menu. | – | Polite (H-12) |
 | Note – page changed | The page changed – pick the element again. | – | spec-fixed (025-FR-053); takes its full stop even in the status slot (OD-9), over voice rule 10's one-line-clause exception |
 
 ### Guard, pre-warn and failure messages
@@ -853,7 +851,6 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Page dialog – field label | Answer to the page | – |
 | Page dialog – field note | Never type a password here – this answer goes to the page. | – |
 | Checkbox | Don't let this page show more dialogs | spec-fixed, from the third dialog |
-| Announce – page dialog waiting | {host} says something. Press F6 to answer in the prompt above the page. | H-06; same F6 sentence as *Announce – prompt arrives* (AX-R2-8) |
 | Leave-page – title / body | Leave this page? · Changes may not be saved. | spec-fixed (025-FR-058), body with its full stop on screen (OD-9); origin line "{host}" above (CT-9) |
 | Leave-page buttons | Stay · Leave | spec-fixed |
 
@@ -955,34 +952,6 @@ Shown in the first strip row as a field error, linked to the field; typed text s
 | Toast – path is a link | Couldn't open a browser tab · {path} is a link to somewhere outside the project, so Erfana won't keep browser data there. Remove the link, then try again. |
 | Toast – gitignore failed | Couldn't open a browser tab · Erfana couldn't create .erfana/browser/.gitignore – {reason}. It keeps browser data out of git, so the tab stays closed. |
 
-### Announcements
-
-Fed into one always-mounted, visually hidden polite region per browser tab (M-45); the visible status slot has no live role. Assertive only where marked.
-
-| Moment | Said |
-| --- | --- |
-| Pick mode on | Picking. Esc to stop. |
-| Pick mode off | Picking stopped. |
-| Panel opens | The panel's name, then its first action (native focus) |
-| Refinement | *Announce – refined*; at an end, *Note – top of the page* / *Note – back at the start* with a full stop |
-| Page paused | Page paused. (once) |
-| Send starts (the wait for Enter can take seconds while the agent works, #449) | Sending {action} to {terminal}… (once) |
-| Sent | *Announce – sent* |
-| Guard hit | The guard text – assertive |
-| Capture or write failed | The toast title and message – assertive |
-| Page changed | The page changed – pick the element again. |
-| Element gone (↑ ↓ in the panel) | That element is gone – pick again. |
-| Load a page (Pick element or Ctrl/Cmd+E on an empty tab or Erfana page) | Load a page to pick an element. |
-| Site prompt arrives | *Announce – prompt arrives* |
-| Sign-in arrives without focus | *Announce – prompt arrives*, with "{host} asks you to sign in" as the request |
-| Page dialog waits | *Announce – page dialog waiting* |
-| Find count | {n} of {total}. / No matches. – on change |
-| Page width changed (its own region, as the width button can leave the row) | Page width: {preset label}. – for a rotation of the same device, which applies in place: Page width: {preset label}. Turned without reloading. (#499 addition) |
-| Full screen, pointer lock | The deck strings |
-| Load error | {title}. |
-| Download finished, data cleared | The toast text |
-| Announce – prompt arrives | {request}. Press F6 to answer in the prompt above the page. – the one F6 sentence, used for every strip-row arrival (AX-R2-8) |
-
 ### Decided variants
 
 Every open decision was answered on 2026-11-01 (§ Decisions), so the deck carries one variant per row. The certificate page follows OD-5 and SPEC-4 as the owner answered them: Proceed anyway is shown at once on every host, with its caution text beside it.
@@ -1015,7 +984,7 @@ Every open decision was answered on 2026-11-01 (§ Decisions), so the deck carri
 
 ## Accessibility
 
-Screen-reader support is out of Erfana's scope (#440); roles, names and announcements are what the cards require, not gates. Keyboard-only use is in scope; picking without a mouse is out of scope, but the Shift+F10 → Pick this element route exists and is drawn (M-35). **Mouse-only use is in scope for picking an element and sending a prompt** (owner scope, 2026-11-01): every step – start and stop pick mode, pick, hover-only pick, refine, choose an action, write and send, change the target, close without sending, answer a guard banner, use the send notice's actions – has a pointer path; only typing the instruction needs keys. Key-only paths outside that workflow (pointer lock, full-screen exit, find, zoom, Enter in the address bar) stay as they are (OD-19).
+Screen-reader support is out of Erfana's scope (#440; its code was removed on 2026-12-20, owner decision); roles and names are what the cards require, not gates. Keyboard-only use is in scope; picking without a mouse is out of scope, but the Shift+F10 → Pick this element route exists and is drawn (M-35). **Mouse-only use is in scope for picking an element and sending a prompt** (owner scope, 2026-11-01): every step – start and stop pick mode, pick, hover-only pick, refine, choose an action, write and send, change the target, close without sending, answer a guard banner, use the send notice's actions – has a pointer path; only typing the instruction needs keys. Key-only paths outside that workflow (pointer lock, full-screen exit, find, zoom, Enter in the address bar) stay as they are (OD-19).
 
 ### Focus order
 
@@ -1037,15 +1006,15 @@ Names and descriptions are deck rows; this table gives structure only.
 | Control | Role and properties | Deck row |
 | --- | --- | --- |
 | Navigation row | `group`, described while Back or Forward is disabled | *Nav group*, *Nav group description* |
-| Back, Forward, Reload / Stop | `button`; `aria-keyshortcuts` on Back, Forward and Reload, none on Stop (R5-M5) | *Back*, *Forward*, *Reload*, *Stop* |
+| Back, Forward, Reload / Stop | `button` | *Back*, *Forward*, *Reload*, *Stop* |
 | Address bar | `combobox` with `listbox` | *Field*, *Suggestions* |
 | Chips | `button` (zoom, pop-up); static text (in use) | *Chip – …* |
 | Pick row | `group` | *Group* |
-| Pick element | `button`, `aria-pressed`, `aria-keyshortcuts` Meta+E / Control+E | *Pick element* |
+| Pick element | `button`, `aria-pressed` | *Pick element* |
 | Status slot | plain text, no live role | *Pick banner – …* |
 | Width preset, target | `button`, `aria-haspopup="menu"`, `aria-expanded` | *Menu button*, *Target button – …* |
 | Find field | `searchbox`; count in the hidden region | *Find – …* |
-| Prompt-actions panel | `dialog`, `aria-modal="false"`, `aria-keyshortcuts="ArrowUp ArrowDown"`; **other zones stay live and are not `inert`** – a toolbar click or Ctrl/Cmd+L closes the panel (025-FR-049, R2-H1) | *Panel* |
+| Prompt-actions panel | `dialog`, `aria-modal="false"`; **other zones stay live and are not `inert`** – a toolbar click or Ctrl/Cmd+L closes the panel (025-FR-049, R2-H1) | *Panel* |
 | Stepper | `button`, `tabindex="-1"`, `aria-disabled` at an end | *Stepper – …* |
 | Element path | `nav` named "Element path" around an `ol`; crumbs are `button`, `tabindex="-1"`; the picked crumb has `aria-current="true"` | *Path – …* |
 | Panel close | `button`, last Tab stop in the panel | *Panel – close* |
@@ -1400,7 +1369,7 @@ Where the shipped build differs from this note. Each row is a difference to sett
 | Commit 18 | Pop-up blocked chip | The chip brings the row back while the row is kept | The chip shows only while the row is in the strip; once dismissed, main forgets the blocked open, so there is nothing for the chip to bring back | Main keeps no dismissed row to return to |
 | Commit 18 | Keyring notices | – | The weak-protection and keyring-reset notices are `keyring` strip rows with **Dismiss** only; "remembered for this session" wording on a permission row is the build's own | The note has no row copy for them |
 | Commit 18 | Page dialogs | `pageDialog` rows | Rendered generically (Confirm / Close / Decline); main emits none yet | Main-side emitter pending |
-| Commit 18 | Sign-in rejection line | – | No live region: both fields carry `aria-invalid` and point at the line, and the strip's polite announcer says it when the row arrives (Form card, decided) | `role="alert"` on a line that appears with its text is unreliable (Feedback card) |
+| Commit 18 | Sign-in rejection line | – | No live region: both fields carry `aria-invalid` and point at the line (Form card, decided) | `role="alert"` on a line that appears with its text is unreliable (Feedback card) |
 | Commit 19 | Send notice, target menu | **Open capture** opens the context file in preview | Opens the context file in an editor tab in its default mode | The editor panel is at its line-count baseline; a preview-mode option was not added |
 | Commit 19 | Target chooser (025-FR-061) | A list of the project's terminals, the current one marked (`menuitemradio`) | One entry – Erfana's one terminal panel, named "Terminal" – as a plain menu item | Erfana has one terminal panel (owner item 26); the shared menu's radio items (`checked`) wait for a second entry |
 | Commit 19 | Agent deny-rule offer (S-21) | Offered once per project | Offered once per project per app session (kept in memory) | No persisted flag yet |
@@ -1415,6 +1384,6 @@ Where the shipped build differs from this note. Each row is a difference to sett
 | Commit 20 | Strip rows | Rows fold by tier when the strip runs out of room | Still not built – every row shows in the fixed kind order | Neither this note nor the deck defines the tiers' order and break widths |
 | Fold steps | Badge, icon-only (step 6) | *Badge tooltip* on hover, and on the field's keyboard focus while icon-only | The tooltip is the native `title` on the whole badge segment, on hover only; the description stays the field's accessible description | Erfana's own tooltip for the badge is not built |
 | Fold steps | Rows below 700px | The rows' inline padding steps down (non-folding tier change, R5-M1) | Not built – the rows keep `--space-6` | The note gives no step-down value |
-| AAA review fixes | Toolbar tooltips (025-AC-065, H-02, R2-H5) | Navigation-row tooltips open above their trigger; pick-row tooltips sit in the pick row's band, up to two lines; the trigger's `aria-describedby` points at the tooltip | One bubble for both rows, always inside the pick row's band – after the send notice or the banner's first clause, before a focused pick-row control – on one line, cut with an ellipsis; a second line follows behind a CSS-drawn "·". The full text is the control's `aria-description`. It does not show with less than 80px of room. A navigation-row bubble is not next to its trigger, so the pointer cannot travel onto it (Tooltip card, hoverable) | The panel clips everything above the navigation row and the native page paints over everything below the pick row; the band is one line high. A shared bubble cannot be every trigger's `aria-describedby` target |
+| AAA review fixes | Toolbar tooltips (025-AC-065, H-02, R2-H5) | Navigation-row tooltips open above their trigger; pick-row tooltips sit in the pick row's band, up to two lines; the trigger's `aria-describedby` points at the tooltip | One bubble for both rows, always inside the pick row's band – after the send notice or the banner's first clause, before a focused pick-row control – on one line, cut with an ellipsis; a second line follows behind a CSS-drawn "·". It does not show with less than 80px of room. A navigation-row bubble is not next to its trigger, so the pointer cannot travel onto it (Tooltip card, hoverable) | The panel clips everything above the navigation row and the native page paints over everything below the pick row; the band is one line high. A shared bubble cannot be every trigger's `aria-describedby` target |
 | AAA review fixes | More, *Page width* group | Three `menuitemradio` items in a `role="group"` labelled by a "Page width" heading | `menuitemradio` items with `aria-checked`, the current one also ticked; no group or heading | The shared menu has no groups |
 | AAA review fixes | Pick row while the panel or dialog is open | The width preset and the target leave the row at narrow | The width preset leaves at every width; the target folds to its arrow and process below 800px and leaves below 660px, so the panel's or dialog's first clause and its *Still image* / *Page paused* chip never clip | The note gives no break widths; 660px fits the panel clause, its chip, Pick element and the folded target |

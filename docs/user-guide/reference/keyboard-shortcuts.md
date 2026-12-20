@@ -98,7 +98,7 @@ These keys work the same in the [HTML preview](html-preview.md#comments) and in 
 | Next or previous open comment, with focus anywhere in the panel | <kbd>⌥F9</kbd>; <kbd>⌥⇧F9</kbd> | <kbd>Alt+F9</kbd>; <kbd>Alt+Shift+F9</kbd> |
 | Save a comment or send a reply | <kbd>⌘Enter</kbd> | <kbd>Ctrl+Enter</kbd> |
 
-Every arrow moves the selection – its outline and its **…** button – and pointing with the mouse moves only the outline. <kbd>↓</kbd> always selects the first part inside; at an end nothing changes and a screen reader hears why, such as **Nothing inside to select**. In the built-in browser <kbd>Tab</kbd> leaves the page instead of moving to the next part.
+Every arrow moves the selection – its outline and its **…** button – and pointing with the mouse moves only the outline. <kbd>↓</kbd> always selects the first part inside; at an end nothing changes; in the built-in browser the violet label says why for a few seconds, such as **Nothing inside to select**. In the built-in browser <kbd>Tab</kbd> leaves the page instead of moving to the next part.
 
 A comment, a reply and a thread open in a dialog in the middle of the window. It keeps focus until you close it with <kbd>Esc</kbd>, **Cancel** or by saving.
 

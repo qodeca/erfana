@@ -153,7 +153,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `root-error-btn-copy` | Copy error details button (needs the clipboard bridge) | static |
 | `root-error-btn-logs` | Open logs folder button (needs the logging bridge) | static |
 | `root-error-btn-restart` | Restart Erfana button (needs the system bridge) | static |
-| `root-error-status` | Live region (`role="status"`) carrying every transient message | static |
+| `root-error-status` | Visible status line (`role="status"`) carrying every transient message | static |
 
 ---
 
@@ -379,10 +379,8 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `image-viewer-btn-export-png` | Export the image as PNG (#73) | static |
 | `image-viewer-btn-export-pdf` | Export the image as PDF (#73) | static |
 | `image-viewer-btn-copy` | Copy the image to the clipboard (#73) | static |
-| `image-viewer-export-status` | Polite export live region (`role="status"`), visually hidden; carries busy and success sentences (#73) | dynamic |
-| `image-viewer-export-alert` | Assertive export live region (`role="alert"`), visually hidden; carries failures, which the `aria-modal` full-screen overlay would otherwise hide from a screen reader (#73) | dynamic |
 
-> **Ancestor scoping is mandatory in this section.** The panel toolbar and the full-screen overlay toolbar both render the zoom, full-screen, export and copy ids, and the two export live regions are rendered into whichever surface is on top. A bare `getByTestId` therefore resolves to two nodes for the buttons; scope by `image-viewer-panel` or `image-viewer-fullscreen` first, as `e2e/pages/image-viewer.page.ts` does.
+> **Ancestor scoping is mandatory in this section.** The panel toolbar and the full-screen overlay toolbar both render the zoom, full-screen, export and copy ids. A bare `getByTestId` therefore resolves to two nodes for the buttons; scope by `image-viewer-panel` or `image-viewer-fullscreen` first, as `e2e/pages/image-viewer.page.ts` does.
 
 ---
 
@@ -466,8 +464,6 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `toast-message` | Toast message | static |
 | `toast-btn-dismiss` | Dismiss button | static |
 | `toast-btn-action` | Action button (present only on a toast carrying an action; such a toast never auto-dismisses) | static |
-| `toast-live-polite` | Persistent visually-hidden polite live region (info/success/warning) | static |
-| `toast-live-alert` | Persistent visually-hidden alert live region (errors) | static |
 | `toast-count` | Repeat count ("×3") on a toast that merged identical repeats | static |
 
 ---
@@ -582,13 +578,12 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `preview-band-comments` | Comments list button (opens the drawer) in the preview toolbar | static |
 | `preview-band-comment-icons` | Show comment icons toggle in the preview toolbar | static |
 
-**Element menu and live regions**
+**Element menu**
 
 | Testid | Element | Type |
 |--------|---------|------|
 | `comment-context-menu` | The element menu (right-click in comment mode) | static |
 | `comment-menu-add` | Element menu: Add comment | static |
-| `comment-announce` | The tab's polite live region | static |
 
 **Comment window**
 
@@ -597,7 +592,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-window` | The comment window (data-view: identity / new / threads) | static |
 | `comment-window-title` | Window title (takes focus in the threads view) | static |
 | `comment-window-close` | Close (x) in the window head | static |
-| `comment-window-alert` | The window's own assertive live region | static |
 | `comment-window-read-error` | Couldn't read comments – the list failed | static |
 | `comment-window-retry` | Try again after a failed list read | static |
 | `comment-close` | Close in the window foot | static |
@@ -724,7 +718,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-copy-text` | Copy text | static |
 | `comment-retarget` | Comment on the whole {parent} | static |
 | `comment-words-dropped` | Saved on the whole target – the words were not kept | static |
-| `comment-window-polite` | The window's polite live region (a step's announcement) | static |
 | `comment-rebuild` | Rebuild from data… | static |
 | `comment-rebuild-confirm` | The rebuild confirmation | static |
 | `comment-rebuild-run` | Rebuild comment | static |

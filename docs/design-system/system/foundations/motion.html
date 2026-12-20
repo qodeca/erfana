@@ -69,7 +69,7 @@
 <p class="ds-lede" id="decision">
   Motion explains a change; it never decorates one. Durations come from the four <code>--transition-*</code> tokens,
   anything that loops or travels stops under <code>prefers-reduced-motion: reduce</code>, and a busy state is
-  announced in words, not only drawn. Transitions are already disciplined: of the
+  shown in words, not only drawn. Transitions are already disciplined: of the
   <span data-claim="transition-stylesheets" title="renderer stylesheets that declare a transition">33</span> renderer stylesheets that declare one,
   <span data-claim="transition-literal-stylesheets" title="renderer stylesheets that write a transition duration as a literal instead of a --transition-* token">1</span> writes its duration as a literal. Animations are the problem.
 </p>
@@ -147,13 +147,12 @@ progress (up) over time (right).</p>
 
 <h3 id="busy">A busy indicator is words first</h3>
 <div class="ds-note">
-  <strong>The rule.</strong> The glyph is <code>aria-hidden="true"</code> – a spinning ring means nothing to a screen
-  reader. The words go in a polite live region (<code>role="status"</code>) that is <em>already in the page</em> before
-  the text changes, or the change is not announced. The region being replaced carries <code>aria-busy="true"</code>
-  while it loads and <code>false</code> when it is done, and the status ends with the outcome ("Project loaded", or the
-  error), not with silence. Announce the start and the end, never each tick.
+  <strong>The rule.</strong> The glyph is <code>aria-hidden="true"</code> and visible words sit beside it. The region
+  being replaced carries <code>aria-busy="true"</code> while it loads and <code>false</code> when it is done, and the
+  status ends with the outcome ("Project loaded", or the error), not with silence. Show the start and the end, never
+  each tick.
 <pre><code>&lt;div class="project-tree" aria-busy="true"&gt;…&lt;/div&gt;
-&lt;p role="status"&gt;&lt;span class="erf-spinner" aria-hidden="true"&gt;&lt;/span&gt; Loading project…&lt;/p&gt;</code></pre>
+&lt;p&gt;&lt;span class="erf-spinner" aria-hidden="true"&gt;&lt;/span&gt; Loading project…&lt;/p&gt;</code></pre>
 </div>
 
 <h2 id="reduce">When motion must stop</h2>

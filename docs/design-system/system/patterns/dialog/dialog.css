@@ -68,7 +68,7 @@
 }
 
 /* The element aria-labelledby points at. Every dialog has one: an unnamed
-   dialog is announced as "dialog" and nothing else. */
+   dialog has no name at all. */
 .erf-dialog__title {
   margin: 0;
   font-size: var(--text-xl);

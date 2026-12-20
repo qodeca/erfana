@@ -143,7 +143,7 @@
       "quote": "left sidebar 170–600px, center editor 400px minimum",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:106",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:105",
       "match": "maximumSize: 600"
     },
     {
@@ -235,7 +235,7 @@
       "quote": "# HTML Preview comments (v0.23.0): PreviewCommentService",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:93",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:91",
       "match": "export class PreviewCommentService",
       "note": "Said \"37 modules\"; a file count no single line pins, so it was dropped (37 non-test files today)."
     },
@@ -858,7 +858,7 @@
       "quote": "(`{ paths }`, absolute, project space, at most 500)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:85",
+      "source": "src/shared/ipc/preview-comment-schema.ts:82",
       "match": "COMMENT_UNSAVED_SOURCES_MAX = 500"
     },
     {
@@ -1343,7 +1343,7 @@
       "quote": "`hasBridgeMethod('system', 'relaunchApp')` (`services/bridgePresence.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:202",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:195",
       "match": "hasBridgeMethod('system', 'relaunchApp')",
       "note": "Described the probe as typeof window.api?.system?.relaunchApp; it now goes through hasBridgeMethod"
     },
@@ -1354,7 +1354,7 @@
       "quote": "if the relaunch has not happened in 3 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:119",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:117",
       "match": "RESTART_STALLED_MS = 3000"
     },
     {
@@ -1364,7 +1364,7 @@
       "quote": "(raced against a 1.5 s timeout)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:127",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:125",
       "match": "CLOSE_PROJECT_TIMEOUT_MS = 1500"
     },
     {
@@ -3264,7 +3264,7 @@
       "quote": "- **Settings UI**: Gear icon → Logging section → dropdown. Applied immediately.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:479",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:439",
       "match": "<h2 className=\"settings-section-title\">Logging</h2>"
     },
     {
@@ -3635,7 +3635,7 @@
       "quote": "a guard in `npm run design -- --check` fails if an adopted path is missing",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:1211",
+      "source": "scripts/design-sync.mjs:1206",
       "match": "is adopted (COMPONENT_CSS) but missing from the erf- override"
     },
     {
@@ -3806,7 +3806,7 @@
       "quote": "**Left**: Project icon (Cmd/Ctrl+B) toggles project tree",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b'"
     },
     {
@@ -3816,7 +3816,7 @@
       "quote": "**Right**: Terminal icon (Cmd/Ctrl+J) toggles terminal panel",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "if (modKey && e.key === 'j'"
     },
     {
@@ -3906,7 +3906,7 @@
       "quote": "Lightweight toast notifications in bottom-left corner.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/Toast.css:22",
+      "source": "src/renderer/src/components/Toast/Toast.css:6",
       "match": "left: var(--space-8);"
     },
     {
@@ -3976,7 +3976,7 @@
       "quote": "Escape on a focused toast closes it and returns focus to where it was",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:184",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:122",
       "match": "if (event.key !== 'Escape' || event.repeat) return"
     },
     {
@@ -4296,10 +4296,9 @@
       "audience": "developer",
       "doc": "docs/ui-components.md",
       "quote": "- Shortcut hints are exposed as `aria-keyshortcuts` (`⌘C` → `Meta+C`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:254",
-      "match": "aria-keyshortcuts={toAriaKeyShortcuts(item.shortcut)}"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): aria-keyshortcuts no longer rendered on menu items."
     },
     {
       "id": "docs-ui-components/52",
@@ -4308,7 +4307,7 @@
       "quote": "| `Cmd/Ctrl+Shift+M` | Maximize terminal over the editor |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M') && !e.altKey) {"
     },
     {
@@ -4318,7 +4317,7 @@
       "quote": "**Implementation**: `AppDockLayout.tsx` bubble-phase `window` keydown listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:381",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:377",
       "match": "window.addEventListener('keydown', handleKeyDown)"
     },
     {
@@ -4338,7 +4337,7 @@
       "quote": "- Right: `TerminalPanel` (added only when a project is open)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:209",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:208",
       "match": "// Add terminal panel if project is loaded and panel doesn't exist"
     },
     {
@@ -4388,7 +4387,7 @@
       "quote": "splitviewApiRef.current.getPanel('left-sidebar').api.setVisible(false)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:103",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:102",
       "match": "id: 'left-sidebar',"
     },
     {
@@ -4488,7 +4487,7 @@
       "quote": "**Background image** – `src/renderer/src/assets/home-background.jpg`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:288",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:284",
       "match": "<div className=\"panel-content home-bg\" tabIndex={0}>"
     },
     {
@@ -4498,7 +4497,7 @@
       "quote": "heading (`Welcome to ERFANA v{__APP_VERSION__}`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:291",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:287",
       "match": "<h2>Welcome to ERFANA v{__APP_VERSION__}</h2>"
     },
     {
@@ -4698,7 +4697,7 @@
       "quote": "| Heading | `Erfana stopped unexpectedly.` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:55",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:53",
       "match": "const HEADING = 'Erfana stopped unexpectedly.'"
     },
     {
@@ -4708,7 +4707,7 @@
       "quote": "| Message, Restart available | `Files you saved are not affected. Restarting opens Erfana on the welcome screen.` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:64",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:62",
       "match": "'Files you saved are not affected. Restarting opens Erfana on the welcome screen.'"
     },
     {
@@ -4718,7 +4717,7 @@
       "quote": "| Message, Restart bridge missing | `Files you saved are not affected. Quit Erfana and open it again.` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:72",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:70",
       "match": "const MESSAGE_MANUAL_QUIT = 'Files you saved are not affected. Quit Erfana and open it again.'"
     },
     {
@@ -4728,7 +4727,7 @@
       "quote": "| Buttons | `Restart Erfana` · `Copy error details` · `Open logs folder` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:75",
       "match": "const LABEL_RESTART = 'Restart Erfana'"
     },
     {
@@ -4738,7 +4737,7 @@
       "quote": "| Details toggle | `Show error details` / `Hide error details` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:74",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:72",
       "match": "const DETAILS_SHOW = 'Show error details'"
     },
     {
@@ -4758,7 +4757,7 @@
       "quote": "| Status – copy | `Error details copied to clipboard.`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:86",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:84",
       "match": "const STATUS_COPIED = 'Error details copied to clipboard.'"
     },
     {
@@ -4768,7 +4767,7 @@
       "quote": "`Restart didn't start – quit and reopen Erfana manually.` (after 3 s)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:89",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:87",
       "match": "const STATUS_RESTART_STALLED = \"Restart didn't start – quit and reopen Erfana manually.\""
     },
     {
@@ -4778,7 +4777,7 @@
       "quote": "| Status – logs | `Opened the logs folder.` / `Could not open the logs folder.` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:91",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:89",
       "match": "const STATUS_LOGS_OPENED = 'Opened the logs folder.'"
     },
     {
@@ -4798,7 +4797,7 @@
       "quote": "against a `CLOSE_PROJECT_TIMEOUT_MS` (1500 ms) timer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:127",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:125",
       "match": "export const CLOSE_PROJECT_TIMEOUT_MS = 1500"
     },
     {
@@ -4808,7 +4807,7 @@
       "quote": "inside the 3 s `RESTART_STALLED_MS` window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:119",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:117",
       "match": "const RESTART_STALLED_MS = 3000"
     },
     {
@@ -4848,7 +4847,7 @@
       "quote": "**Export controls** (#73): Export as PNG, Export as PDF and Copy image",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:168",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:167",
       "match": "tooltip: 'Export as PDF',"
     },
     {
@@ -4868,7 +4867,7 @@
       "quote": "- `ImageViewerPanel.module.css` - The panel's styles, as a CSS module",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:61",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:60",
       "match": "import styles from './ImageViewerPanel.module.css'",
       "note": "Said \"The one remaining CSS module in the app\" – an absence claim no line proves; reworded to what the import shows."
     },
@@ -4889,7 +4888,7 @@
       "quote": "- **Open links in this tab** – a toggle (`aria-pressed`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:93",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
       "match": "'Open links in this tab – off: links open a new tab'"
     },
     {
@@ -5022,7 +5021,7 @@
       "quote": "2. Map the component in the `splitviewComponents` registry in `AppDockLayout.tsx`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:386",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:382",
       "match": "const splitviewComponents = {",
       "note": "Said \"Map ID\"; the mapping is the splitviewComponents registry."
     },
@@ -5043,7 +5042,7 @@
       "quote": "| `tokens.css`, `fonts/`, `index.html`, `deviations.html` | **Generated** by `scripts/design-sync.mjs`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:1246",
+      "source": "scripts/design-sync.mjs:1241",
       "match": "files.push({ rel: 'docs/design-system/deviations.html'"
     },
     {
@@ -5063,7 +5062,7 @@
       "quote": "**The guard** is `scripts/lib/design-static.mjs`, run by `npm run design -- --check` and by",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:1296",
+      "source": "scripts/design-sync.mjs:1291",
       "match": "problems.push(...staticProblems(ROOT))"
     },
     {
@@ -5093,7 +5092,7 @@
       "quote": "| `<div data-generated=\"host-elide\"></div>` | A region only Node can compute",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:939",
+      "source": "scripts/design-sync.mjs:934",
       "match": "'host-elide': () => HOST_ORIGINS.map(hostRow).join(''),"
     },
     {
@@ -5143,7 +5142,7 @@
       "quote": "Every adopted source path must also sit in the `erf-` override of `.stylelintrc.json`; a guard checks it.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:1206",
+      "source": "scripts/design-sync.mjs:1201",
       "match": "export function stylelintCoverageProblems() {"
     },
     {
@@ -5213,7 +5212,7 @@
       "quote": "`Toast.css:91` among them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/Toast.css:91",
+      "source": "src/renderer/src/components/Toast/Toast.css:75",
       "match": "color: var(--color-warning-icon);"
     },
     {
@@ -5287,7 +5286,7 @@
       "quote": "instead of reading `COMMENT_MAX_CHARS` (`commentCopy.ts:278`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:278",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:252",
       "match": "return `Comments can be up to 4,000 characters."
     },
     {
@@ -5396,7 +5395,7 @@
       "quote": "only some dialogs' own tests check it (`CameraDialog.test.tsx:823`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.test.tsx:823",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.test.tsx:757",
       "match": "it('should have aria-labelledby attribute'"
     },
     {
@@ -5436,11 +5435,12 @@
       "id": "docs-design-system-README/41",
       "audience": "developer",
       "doc": "docs/design-system/README.md",
-      "quote": "`ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:518`)",
-      "status": "verified",
+      "quote": "`ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:499`)",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:518",
-      "match": "user-select: text;"
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:499",
+      "match": "user-select: text;",
+      "note": "Fourth rule moved from :518 to :499 after the screen-reader removal; quote line number updated."
     },
     {
       "id": "docs-design-system-README/42",
@@ -5539,7 +5539,7 @@
       "quote": "`PreviewChromeBand.tsx:420`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:436",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:423",
       "match": "Only the first hosts are listed — this page asked for more."
     },
     {
@@ -5588,7 +5588,7 @@
       "quote": "`PreviewBandConfirm.tsx:169`–`170`, `permissionBand.logic.ts:354`–`372`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:354",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:343",
       "match": "return 'Not saved — list full'"
     },
     {
@@ -6146,7 +6146,7 @@
       "quote": "optional per-camera \"Mirror preview\" toggle",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:514",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:412",
       "match": "Mirror preview (saved photo is never mirrored)"
     },
     {
@@ -6165,7 +6165,7 @@
       "quote": "(Cmd/Ctrl+Shift+M or header button",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -6246,7 +6246,7 @@
       "quote": "persistent `Updated hh:mm:ss` stamp",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:366",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:363",
       "match": "`Updated ${clock}`"
     },
     {
@@ -6459,7 +6459,7 @@
       "quote": "a per-tab \"Open links in this tab\" mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:91",
       "match": "? 'Open links in this tab – on: links replace this page'"
     },
     {
@@ -7262,11 +7262,9 @@
       "audience": "developer",
       "doc": "docs/designs/comments/README.md",
       "quote": "Banners inside the window (`.erf-banner`) with the spoken severity word – which the shipped `CommentBanner` still lacks",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentParts.tsx:78",
-      "match": "renderIcon('alert-triangle', { size: 16, 'aria-hidden': true })",
-      "note": "The banner renders only its icon, hidden from assistive tech, before the text – no spoken severity word."
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the spoken severity word is no longer a design goal; the clause was dropped."
     },
     {
       "id": "designs-comments-README/02",
@@ -7487,7 +7485,7 @@
       "quote": "| Right-click outside comment mode | The page's own | Erfana's `PreviewContextMenu` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:99",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:91",
       "match": "export function PreviewContextMenu({"
     },
     {
@@ -7507,7 +7505,7 @@
       "quote": "| Settings: name, e-mail, notice | `CommentsSection.tsx` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:64",
+      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:63",
       "match": "export function CommentsSection(): React.JSX.Element"
     },
     {
@@ -7539,7 +7537,7 @@
       "quote": "the three toolbar toggles are one `CommentToolbarTools.tsx`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:192",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:175",
       "match": "export function CommentToolbarTools({",
       "note": "CommentModeToggle/CommentListToggle/ShowPinsToggle .tsx do not exist; the tools ship as one CommentToolbarTools component."
     },
@@ -7550,7 +7548,7 @@
       "quote": "the \"Add comment\" menu is a `ContextMenu` inside `PreviewCommentsLayer.tsx` (no `CommentContextMenu.tsx`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:181",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/PreviewCommentsLayer.tsx:165",
       "match": "<ContextMenu",
       "note": "CommentContextMenu.tsx does not exist; the menu is rendered by PreviewCommentsLayer."
     },
@@ -7652,7 +7650,7 @@
       "quote": "10 per second per view in main",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentPickHandler.ts:70",
+      "source": "src/main/services/preview/comments/commentPickHandler.ts:66",
       "match": "export const MAIN_PICKS_PER_SECOND = 10"
     },
     {
@@ -7983,7 +7981,7 @@
       "quote": "the em dash the app ships in “Not saved – list full” is its open defect",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:354",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:343",
       "match": "return 'Not saved — list full'"
     },
     {
@@ -7991,10 +7989,9 @@
       "audience": "developer",
       "doc": "docs/designs/html-approval/README.md",
       "quote": "One polite `role=\"status\"` live region for “Approving…”, “… is now allowed” and “Could not save …”",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:120",
-      "match": "is now allowed in this project."
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the band has no live region."
     },
     {
       "id": "designs-html-approval-README/03",
@@ -8013,7 +8010,7 @@
       "quote": "| A truncated host list (“Only the first hosts are listed …”)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:436",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:423",
       "match": "Only the first hosts are listed"
     },
     {
@@ -8486,7 +8483,7 @@
       "quote": "| Buttons | `Restart Erfana` · `Copy error details` · `Open logs folder` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:75",
       "match": "const LABEL_RESTART = 'Restart Erfana'"
     },
     {
@@ -8496,7 +8493,7 @@
       "quote": "| Message – Restart available | `Files you saved are not affected. Restarting opens Erfana on the welcome screen.` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:64",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:62",
       "match": "'Files you saved are not affected. Restarting opens Erfana on the welcome screen.'"
     },
     {
@@ -8506,7 +8503,7 @@
       "quote": "| Status – copy | `Error details copied to clipboard.`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:86",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:84",
       "match": "const STATUS_COPIED = 'Error details copied to clipboard.'"
     },
     {
@@ -8596,7 +8593,7 @@
       "quote": "The placeholder's `img` role pre-paint (`HtmlPreviewPanel.tsx:454-463`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:464",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:456",
       "match": "role={isViewHidden ? 'img'"
     },
     {
@@ -8846,7 +8843,7 @@
       "quote": "**The coordinator** – `createPreviewTabMove(deps)` in `src/renderer/src/services/preview/previewTabMove.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/services/preview/previewTabMove.ts:210",
+      "source": "src/renderer/src/services/preview/previewTabMove.ts:207",
       "match": "export function createPreviewTabMove(deps: PreviewTabMoveDeps)"
     },
     {
@@ -10858,7 +10855,7 @@
       "quote": "Per-tab **Open links in this tab** mode of the HTML preview",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:91",
       "match": "'Open links in this tab – on: links replace this page'"
     },
     {
@@ -11119,7 +11116,7 @@
       "quote": "**Symptom:** Cmd/Ctrl+B doesn't toggle sidebar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -11189,7 +11186,7 @@
       "quote": "the crash screen's **Open logs folder** button",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:79",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
       "match": "const LABEL_LOGS = 'Open logs folder'"
     },
     {
@@ -11279,7 +11276,7 @@
       "quote": "**Erfana version:** shown on the Welcome screen",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:291",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:287",
       "match": "Welcome to ERFANA v{__APP_VERSION__}"
     },
     {
@@ -11289,7 +11286,7 @@
       "quote": "press **Copy error details** on it and paste the report",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:78",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:76",
       "match": "const LABEL_COPY = 'Copy error details'"
     },
     {
@@ -13195,7 +13192,7 @@
       "quote": "2. Register in `splitviewComponents` in `AppDockLayout.tsx`:",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:386",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:382",
       "match": "const splitviewComponents = {"
     },
     {
@@ -13365,7 +13362,7 @@
       "quote": "it calls `panel.api.setVisible(...)` on the `left-sidebar` / `terminal-panel` splitview panels",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:174",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:173",
       "match": "splitviewApiRef.current.getPanel('left-sidebar')"
     },
     {
@@ -13698,7 +13695,7 @@
       "quote": "Complete selector catalog (419 testids)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:785",
+      "source": "src/renderer/src/constants/testids.ts:760",
       "match": "...COMMENT_TEST_IDS",
       "note": "Said 274: that counts testids.ts alone; TEST_IDS also spreads the 77 COMMENT_TEST_IDS, 351 in all."
     },
@@ -14079,7 +14076,7 @@
       "quote": "import { TEST_IDS, getDynamicTestId, getPathHash } from '../src/renderer/src/constants/testids'",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:861",
+      "source": "src/renderer/src/constants/testids.ts:836",
       "match": "export function getDynamicTestId(prefix: TestId, path: string): string {"
     },
     {
@@ -14089,7 +14086,7 @@
       "quote": "Filter out dynamic testids (end with 8-char hex hash)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:834",
+      "source": "src/renderer/src/constants/testids.ts:809",
       "match": "return hash.toString(16).padStart(8, '0')"
     },
     {
@@ -14205,7 +14202,7 @@
       "quote": "const toast = window.locator('[data-testid=\"toast-container\"]')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:575",
+      "source": "src/renderer/src/constants/testids.ts:558",
       "match": "TOAST_CONTAINER: 'toast-container',"
     },
     {
@@ -14215,7 +14212,7 @@
       "quote": "`ToastNotification` suffixes each toast's testid with its type",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:203",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:139",
       "match": "data-testid={`${TEST_IDS.TOAST}-${toast.type}`}"
     },
     {
@@ -14443,7 +14440,7 @@
       "quote": "`getPathHash()` hashes the path string exactly as given (no normalisation)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:828",
+      "source": "src/renderer/src/constants/testids.ts:803",
       "match": "hash = (hash << 5) + hash + path.charCodeAt(i)",
       "note": "Claimed testid hashes normalise paths; getPathHash hashes the raw string."
     },
@@ -14513,7 +14510,7 @@
       "quote": "Stats appear in the `DocumentStatsBar` footer of the editor panel",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:704",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:703",
       "match": "<DocumentStatsBar stats={documentStats} selectedText={selectedText} />",
       "note": "Said the stats appear in the editor header; they are a footer bar."
     },
@@ -14617,7 +14614,7 @@
       "quote": "const matchCount = window.locator('[data-testid=\"search-bar-count\"]')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:568",
+      "source": "src/renderer/src/constants/testids.ts:551",
       "match": "SEARCH_BAR_COUNT: 'search-bar-count',"
     },
     {
@@ -14700,7 +14697,7 @@
       "quote": "**419 testids** across 38 sections",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:785",
+      "source": "src/renderer/src/constants/testids.ts:760",
       "match": "...COMMENT_TEST_IDS",
       "note": "Said 350; comment-drawer-unread was missing from the catalog."
     },
@@ -14711,7 +14708,7 @@
       "quote": "## Comments, HTML and Markdown Preview (145 testids)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/commentTestids.ts:193",
+      "source": "src/renderer/src/constants/commentTestids.ts:187",
       "match": "COMMENT_DRAWER_UNREAD: 'comment-drawer-unread',",
       "note": "Said 76; the section lacked comment-drawer-unread."
     },
@@ -14722,7 +14719,7 @@
       "quote": "| `comment-drawer-unread` | Note that main left files out of the list",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/commentTestids.ts:193",
+      "source": "src/renderer/src/constants/commentTestids.ts:187",
       "match": "COMMENT_DRAWER_UNREAD: 'comment-drawer-unread',",
       "note": "Row was missing."
     },
@@ -14773,7 +14770,7 @@
       "quote": "Complete testid catalog (419 testids)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:785",
+      "source": "src/renderer/src/constants/testids.ts:760",
       "match": "...COMMENT_TEST_IDS",
       "note": "Said 274."
     },
@@ -15211,7 +15208,7 @@
       "quote": "- **Keyboard**: `Cmd/Ctrl+J` - Toggle terminal panel",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "e.key === 'j'"
     },
     {
@@ -15221,7 +15218,7 @@
       "quote": "- Trigger with `Cmd/Ctrl+Shift+M` or the maximize/restore button in the panel header",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "(e.key === 'm' || e.key === 'M')"
     },
     {
@@ -15231,7 +15228,7 @@
       "quote": "hide the project panel with `Cmd/Ctrl+B` for a full-screen terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "e.key === 'b'"
     },
     {
@@ -15452,7 +15449,7 @@
       "quote": "A **Mirror preview (saved photo is never mirrored)** checkbox under the preview",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:514",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:412",
       "match": "Mirror preview (saved photo is never mirrored)"
     },
     {
@@ -16723,7 +16720,7 @@
       "quote": "Cmd/Ctrl+B: toggle the Project panel (`AppDockLayout.tsx`, a `window` keydown listener)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:357",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:353",
       "match": "// Cmd/Ctrl + B - Toggle Project",
       "note": "Claimed Monaco's bold binding always loses; the code does not establish that, so the doc now states both bindings."
     },
@@ -17283,11 +17280,12 @@
       "id": "docs-editor-markdown-preview/16",
       "audience": "developer",
       "doc": "docs/editor/markdown-preview.md",
-      "quote": "`aria-live` zoom indicator (in the chat bubble's header) for screen readers",
-      "status": "verified",
+      "quote": "zoom indicator in the chat bubble's header",
+      "status": "fixed",
       "evidence": "source",
       "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:471",
-      "match": "className=\"chat-zoom-indicator\" aria-live=\"polite\""
+      "match": "className=\"chat-zoom-indicator\"",
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the indicator is visible text only, no aria-live."
     },
     {
       "id": "docs-editor-markdown-preview/17",
@@ -17741,7 +17739,7 @@
       "quote": "The **Open links in this tab** toggle at the left of the preview's toolbar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:91",
       "match": "'Open links in this tab – on: links replace this page'"
     },
     {
@@ -17771,8 +17769,8 @@
       "quote": "Cmd+[ and Cmd+] on macOS, Alt+Left Arrow and Alt+Right Arrow on Windows and Linux",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:97",
-      "match": "ariaKeyShortcuts: 'Alt+ArrowLeft'"
+      "source": "src/shared/previewNavKeys.ts:92",
+      "match": "label: 'Alt+Left Arrow'"
     },
     {
       "id": "docs-html-preview-README/07",
@@ -17931,7 +17929,7 @@
       "quote": "the other comment buttons (**Comments** and **Show comment icons**, when comments are on",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:426",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:418",
       "match": "{comments.enabled && <CommentToolbarTools {...comments.toolbar} part=\"list\" />}",
       "note": "#530 moved Select mode first"
     },
@@ -18014,7 +18012,7 @@
       "quote": "A comment whose section is hidden right now is tagged **Hidden right now**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:378",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:350",
       "match": "notVisible: 'Hidden right now',"
     },
     {
@@ -18024,7 +18022,7 @@
       "quote": "one whose section is gone is tagged **Not found**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:379",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:351",
       "match": "notFound: 'Not found',"
     },
     {
@@ -18034,7 +18032,7 @@
       "quote": "Erfana asks you to save those first (\"Save your edits first\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:234",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:211",
       "match": "unsavedTitle: 'Save your edits first',"
     },
     {
@@ -18074,7 +18072,7 @@
       "quote": "**Right-click** opens a small menu with **Add comment**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:236",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:213",
       "match": "addComment: 'Add comment',"
     },
     {
@@ -18084,7 +18082,7 @@
       "quote": "The **Show comment icons** button hides or shows the icons for this tab only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:414",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:386",
       "match": "pins: 'Show comment icons',"
     },
     {
@@ -19616,7 +19614,7 @@
       "quote": "each wrapped by `FreshnessNotice` so a click event is never passed on as an argument",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/FreshnessNotice.tsx:59",
+      "source": "src/renderer/src/components/FileConflictNotification/FreshnessNotice.tsx:68",
       "match": "onClick={() => onClick()}",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -20131,7 +20129,7 @@
       "quote": "was deleted, renamed or moved on disk.\" with Restore file and Close tab",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:103",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:101",
       "match": "was deleted, renamed or moved on disk.",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -20174,7 +20172,7 @@
       "quote": "// 1. Open the main-process log (Settings → Logging → Logs folder → Open)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:512",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:472",
       "match": "<label className=\"settings-label\">Logs folder</label>",
       "note": "Path was \"Help → Open logs folder\"; the app menu has no Help menu."
     },
@@ -20843,10 +20841,9 @@
       "audience": "developer",
       "doc": "docs/known-issues.md",
       "quote": "`src/renderer/index.html` still has no `lang` attribute",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/index.html:4",
-      "match": "<html>"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the #92 row (no lang attribute, wrong reader voice) was only about screen readers and was removed."
     },
     {
       "id": "docs-known-issues/02",
@@ -20937,7 +20934,7 @@
       "quote": "\"Local (macOS / Windows x64 only – ARM64 not supported)\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:559",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
       "match": "'Local (macOS / Windows x64 only – ARM64 not supported)'"
     },
     {
@@ -21137,7 +21134,7 @@
       "quote": "switch the tab's **Open links in this tab** toggle on",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:93",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
       "match": "'Open links in this tab – off: links open a new tab'"
     },
     {
@@ -21501,7 +21498,7 @@
       "quote": "`MarkdownPreview.tsx` has since shrunk to 1,184",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/max-lines-baseline.json:26",
+      "source": "scripts/max-lines-baseline.json:25",
       "match": "\"src/renderer/src/components/Editor/MarkdownPreview.tsx\": 1184,",
       "note": "#530 lowered the ratchet again"
     },
@@ -22707,7 +22704,7 @@
       "quote": "The renderer mirror at `SettingsOverlay.tsx:114-126` is policed by a comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:121",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:96",
       "match": "Mirrors `classifyPlatform()` in src/main/services/whisper-assets.ts"
     },
     {
@@ -23202,7 +23199,7 @@
       "quote": "`isLocalWhisperSupported = darwin || (win32 && x64)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:124",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:99",
       "match": "const isLocalWhisperSupported ="
     },
     {
@@ -23930,7 +23927,7 @@
       "quote": "Settings → Logging shows the **Logs folder** path with an **Open** button.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:512",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:472",
       "match": "<label className=\"settings-label\">Logs folder</label>",
       "note": "said an \"Open logs folder\" button; the row is labelled Logs folder and the button reads Open"
     },
@@ -24158,7 +24155,7 @@
       "quote": "| `e2e/html-preview-comments.e2e.ts:644` (E-004",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/html-preview-comments.e2e.ts:722",
+      "source": "e2e/html-preview-comments.e2e.ts:730",
       "match": "test('E-004 the whole cycle on a CRLF + BOM file",
       "note": "said :631"
     },
@@ -24321,7 +24318,7 @@
       "quote": "### `e2e/html-preview-same-tab.history.e2e.ts:254` – Save prompt not shown",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-same-tab.history.e2e.ts:253",
+      "source": "e2e/html-preview-same-tab.history.e2e.ts:251",
       "match": "test('should save the edits, then move, when the reader picks Save'"
     },
     {
@@ -24331,7 +24328,7 @@
       "quote": "(`overviewWithDirtyPricing`) now makes the edit last",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-same-tab.history.e2e.ts:188",
+      "source": "e2e/html-preview-same-tab.history.e2e.ts:187",
       "match": "async function overviewWithDirtyPricing(h: Nav)"
     },
     {
@@ -24898,7 +24895,7 @@
       "quote": "They match the **physical** key (`KeyboardEvent.code`), not the typed character",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:149",
+      "source": "src/shared/previewNavKeys.ts:143",
       "match": "if (input.code === row.code && onlyModifierDown(input, row.modifier)) return row.action"
     },
     {
@@ -24908,7 +24905,7 @@
       "quote": "so on macOS the key right of P is Back on every keyboard layout, and no other modifier may be down",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:77",
+      "source": "src/shared/previewNavKeys.ts:75",
       "match": "code: 'BracketLeft',",
       "note": "The key-right-of-P rule is macOS only; on Windows and Linux Back is Alt+Left Arrow (ArrowLeft)."
     },
@@ -24916,11 +24913,12 @@
       "id": "keyboard-shortcuts/23",
       "audience": "user",
       "doc": "docs/keyboard-shortcuts.md",
-      "quote": "Back's tooltip names both keys, and its `aria-keyshortcuts` carries the Back key",
-      "status": "verified",
+      "quote": "Back's tooltip names both keys",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:133",
-      "match": "aria-keyshortcuts={previewNavKeyFor('back', platform).ariaKeyShortcuts}"
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:75",
+      "match": "const back = previewNavKeyFor('back', platform).label",
+      "note": "Screen-reader support removed (owner decision 2026-12-20): aria-keyshortcuts dropped; the tooltip still names the key."
     },
     {
       "id": "keyboard-shortcuts/24",
@@ -25010,7 +25008,7 @@
       "quote": "Full-screen exit is handled by Escape.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:189",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:187",
       "match": "onEscape: fullScreen.close,",
       "note": "Re-pointed: the old source line only mapped Escape to the generic fullscreen action; this line shows Escape closes full screen."
     },
@@ -25031,7 +25029,7 @@
       "quote": "`CameraDialog` keeps shutter-on-Enter only when focus is outside a button, select or input",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:320",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:253",
       "match": "event.target.closest('button, select, input') !== null"
     },
     {
@@ -25071,7 +25069,7 @@
       "quote": "focus moves to the first item on open, roving tabindex",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:248",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:247",
       "match": "tabIndex={index === current ? 0 : -1}"
     },
     {
@@ -25081,7 +25079,7 @@
       "quote": "and Escape or Tab close it and return focus to the opener (#90)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:205",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:204",
       "match": "case 'Tab':"
     },
     {
@@ -25205,7 +25203,7 @@
       "quote": "Toggle sidebar (`AppDockLayout.tsx`, bubble-phase `window` keydown listener)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -25255,7 +25253,7 @@
       "quote": "the panel root handles the Back and Forward keys while focus is in the panel's own chrome",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewNavigation.ts:267",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewNavigation.ts:249",
       "match": "matchPreviewNavKey(navKeyFromDomEvent(event), platform)"
     },
     {
@@ -25265,7 +25263,7 @@
       "quote": "so an inactive tab's placeholder – dockview keeps it mounted – is never in the tab order",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:468",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:460",
       "match": "tabIndex={pageEntry.enabled ? 0 : -1}"
     },
     {
@@ -25295,7 +25293,7 @@
       "quote": "and no other modifier may be down",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:156",
+      "source": "src/shared/previewNavKeys.ts:150",
       "match": "if (input.shift || input.control) return false"
     },
     {
@@ -25315,7 +25313,7 @@
       "quote": "Back's tooltip names both keys",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:77",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:76",
       "match": "const forward = `Forward: ${previewNavKeyFor('forward', platform).label}`"
     },
     {
@@ -25356,7 +25354,7 @@
       "quote": "Home / End, Enter / Space, typeahead",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:191",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:190",
       "match": "case 'Home':"
     },
     {
@@ -25428,7 +25426,7 @@
       "quote": "Native focus determines what Enter activates, so a focused Cancel button cancels.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:317",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:250",
       "match": "Cancel button — was swallowed into a capture.",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "Real-app test: in the New file dialog with a name typed, focusing Cancel and pressing Enter closes the dialog and creates no file."
@@ -25523,7 +25521,7 @@
       "quote": "Fail on stale baked values or a design guard (no JS, links, deviations, anatomy, 13px floor)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/design-sync.mjs:1311",
+      "source": "scripts/design-sync.mjs:1306",
       "match": "static, links, deviations, ownership and anatomy guards pass"
     },
     {
@@ -26593,7 +26591,7 @@
       "quote": "repainting when the file changes on disk",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:147",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:145",
       "match": "const watch = useFileChangeSubscription(filePath, {"
     },
     {
@@ -26603,7 +26601,7 @@
       "quote": "remembers the previously focused element when it opens",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:357",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:317",
       "match": "previousActiveElement.current = document.activeElement as HTMLElement"
     },
     {
@@ -26613,7 +26611,7 @@
       "quote": "unless a section was asked for, which then focuses its own heading",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:364",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:324",
       "match": "if (!isOpen || focusSection) return undefined",
       "note": "Added: the close button is not focused when a section is requested."
     },
@@ -26624,7 +26622,7 @@
       "quote": "focuses the close button after the overlay renders",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:367",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:327",
       "match": "closeButtonRef.current?.focus()"
     },
     {
@@ -26634,7 +26632,7 @@
       "quote": "closes Settings on Escape only while it is the topmost overlay",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:381",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:341",
       "match": "onEscape: closeSettings",
       "note": "Escape is handled by the shared overlay stack, not a Settings-owned listener, and only while Settings is topmost."
     },
@@ -26655,7 +26653,7 @@
       "quote": "It restores the earlier focus when it closes",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:387",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:347",
       "match": "previousActiveElement.current.focus()"
     },
     {
@@ -26718,7 +26716,7 @@
       "quote": "Settings shows the reason under the key field",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:598",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:558",
       "match": "backend === 'openai' && apiKeyError &&"
     },
     {
@@ -26789,7 +26787,7 @@
       "quote": "Download progress is shown in Settings.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:196",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:168",
       "match": "whisperGateway.onDownloadProgress((progress) => {"
     },
     {
@@ -26799,7 +26797,7 @@
       "quote": "**Local (macOS / Windows x64 only – ARM64 not supported)**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:559",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
       "match": "'Local (macOS / Windows x64 only – ARM64 not supported)'",
       "note": "Replaced vague 'ARM64-specific copy' with the exact option label."
     },
@@ -26819,7 +26817,7 @@
       "quote": "stopped with the **Cancel** button in Settings",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:686",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:646",
       "match": "{cancelPending ? 'Cancelling…' : 'Cancel'}",
       "note": "Replaced the false timeout claim with the real way to stop a download."
     },
@@ -27276,7 +27274,7 @@
       "quote": "`src/renderer/src/components/Settings/SettingsOverlay.tsx`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:94",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:69",
       "match": "export function SettingsOverlay"
     },
     {
@@ -27286,7 +27284,7 @@
       "quote": "`useSettingsStore` (open/close), `useGlobalSettingsStore` (values)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:95",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:70",
       "match": "const { isOpen, closeSettings, focusSection } = useSettingsStore()"
     },
     {
@@ -28120,7 +28118,7 @@
       "quote": "Welcome screen: version, \"Open a project folder to start editing\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:292",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:288",
       "match": "<p>Open a project folder to start editing</p>"
     },
     {
@@ -28130,7 +28128,7 @@
       "quote": "Open / Change project | all | R/components/Panels/WelcomePanel.tsx",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:306",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:302",
       "match": "{projectPath ? 'Change project' : 'Open project'}"
     },
     {
@@ -28150,7 +28148,7 @@
       "quote": "keyboard: one Tab stop, arrows, Home/End, Enter or Space",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:387",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:377",
       "match": "tabIndex={isTabStop ? 0 : -1}",
       "test": "e2e/dialog-focus-and-recents-keyboard.e2e.ts",
       "note": "Page text was right; the cited line (a class name) did not prove the keyboard claim. Re-pointed to the roving tabindex that makes one Tab stop; arrows and Home/End are handled in nextRecentIndex (WelcomePanel.tsx:58-64)."
@@ -28263,7 +28261,7 @@
       "quote": "Crash screen: Restart Erfana, Open logs folder, error details, copy",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:75",
       "match": "const LABEL_RESTART = 'Restart Erfana'"
     },
     {
@@ -28845,7 +28843,7 @@
       "quote": "Info: dimensions, size, format, last updated",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:204",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:186",
       "match": "title=\"Last updated from disk\""
     },
     {
@@ -28855,7 +28853,7 @@
       "quote": "| IMG-03 | Zoom, fit, full screen",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:316",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:294",
       "match": "title=\"Full screen\""
     },
     {
@@ -28865,7 +28863,7 @@
       "quote": "Export as PNG, as PDF, copy to clipboard",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:168",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:167",
       "match": "tooltip: 'Export as PDF',",
       "test": "e2e/image-export.e2e.ts"
     },
@@ -28939,7 +28937,7 @@
       "quote": "Toolbar: Back, Open links in this tab, Find, permission chip, Open in default browser, Export to PDF",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:147",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:145",
       "match": "aria-label=\"Open links in this tab\""
     },
     {
@@ -29078,7 +29076,7 @@
       "quote": "Select mode and its Select menu (comment items and the four HTML preview prompts, sent with Enter), pins, the Comments drawer, threads in the centred comment dialog |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:368",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:340",
       "match": "/** §10.10 \"Drawer\" strings. */",
       "test": "e2e/html-preview-comments.e2e.ts",
       "note": "#530"
@@ -29140,7 +29138,7 @@
       "quote": "Camera photo: camera picker, Mirror preview (per camera), JPEG path pasted",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:514",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:412",
       "match": "Mirror preview (saved photo is never mirrored)",
       "test": "e2e/camera-mirror.e2e.ts"
     },
@@ -29518,7 +29516,7 @@
       "quote": "Backends: OpenAI API (audio leaves the machine) or local whisper.cpp (offline)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:557",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:517",
       "match": "? 'Local (whisper.cpp)'"
     },
     {
@@ -29528,7 +29526,7 @@
       "quote": "| local: M, W x64 |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:126",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:101",
       "match": "(whisperPlatform === 'win32' && whisperArch === 'x64')"
     },
     {
@@ -29619,7 +29617,7 @@
       "quote": "| SET-05 | Logging > Logs folder, Open |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:512",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:472",
       "match": "<label className=\"settings-label\">Logs folder</label>",
       "test": "e2e/settings-logs.e2e.ts"
     },
@@ -29640,7 +29638,7 @@
       "quote": "| SET-07 | Transcription > OpenAI API key, Remove key | password field |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:587",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:547",
       "match": "type=\"password\""
     },
     {
@@ -29660,7 +29658,7 @@
       "quote": "| SET-09 | Transcription > Model status, Download model |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:677",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:637",
       "match": "{modelDownloading ? 'Downloading...' : 'Download model'}"
     },
     {
@@ -29700,7 +29698,7 @@
       "quote": "| SET-12 | Settings overlay: gear icon, Esc closes, no shortcut |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:90",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:65",
       "match": "Escape closes Settings while it is the topmost overlay (#229)"
     },
     {
@@ -29740,7 +29738,7 @@
       "quote": "| SET-15 | Transcription > Cancel a model download",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:686",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:646",
       "match": "{cancelPending ? 'Cancelling…' : 'Cancel'}"
     },
     {
@@ -29750,7 +29748,7 @@
       "quote": "Comments > Comments in HTML preview, Your name, Your email (optional)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:359",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:331",
       "match": "emailLabel: 'Your email (optional)',"
     },
     {
@@ -29781,7 +29779,7 @@
       "quote": "| KEY-01 | <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | Show or hide the Project sidebar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29791,7 +29789,7 @@
       "quote": "| KEY-02 | <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> | Show or hide the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29801,7 +29799,7 @@
       "quote": "| KEY-03 | <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> | Maximize the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M') && !e.altKey) {",
       "test": "e2e/terminal-expand.e2e.ts"
     },
@@ -29946,8 +29944,8 @@
       "quote": "| KEY-16 | <kbd>⌘[</kbd> <kbd>⌘]</kbd> / <kbd>Alt+←</kbd> <kbd>Alt+→</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:96",
-      "match": "label: 'Alt+Left Arrow',"
+      "source": "src/shared/previewNavKeys.ts:92",
+      "match": "label: 'Alt+Left Arrow'"
     },
     {
       "id": "user-guide-feature-inventory/180",
@@ -30050,7 +30048,7 @@
       "quote": "| Open and use any right-click menu | menus |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:206",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:205",
       "match": "// A menu is modal to the keyboard while open: Tab closes it rather",
       "test": "e2e/context-menu-keyboard.e2e.ts"
     },
@@ -30061,7 +30059,7 @@
       "quote": "| KEY-27 | <kbd>Esc</kbd> on a focused toast | Close the message |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:184",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:122",
       "match": "if (event.key !== 'Escape' || event.repeat) return"
     },
     {
@@ -30360,7 +30358,7 @@
       "quote": "Links in place or new tab",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:93",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
       "match": "off: links open a new tab"
     },
     {
@@ -30497,7 +30495,7 @@
       "quote": "On Home, select **Open project**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:306",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:302",
       "match": "'Change project' : 'Open project'"
     },
     {
@@ -30709,7 +30707,7 @@
       "quote": "(<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey) {",
       "note": "Added the Terminal toggle shortcut; modKey is metaKey on macOS and ctrlKey elsewhere (AppDockLayout.tsx:355). Checker repointed source from the activity-bar metadata to the actual key handler."
     },
@@ -30872,7 +30870,7 @@
       "quote": "Open a project, open **Terminal**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:366",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (!projectPath) return // Terminal requires a project",
       "note": "Added by checker: the terminal needs an open project first."
     },
@@ -31055,7 +31053,7 @@
       "quote": "select a Markdown file in the project tree",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:699",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:698",
       "match": "Select a markdown file from the project panel to start editing"
     },
     {
@@ -31371,7 +31369,7 @@
       "quote": "4. Select **Import**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:344",
+      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:343",
       "match": "Import",
       "note": "'Start import' is not a label; the dialog button is 'Import'."
     },
@@ -31382,7 +31380,7 @@
       "quote": "select **Done** to open the Markdown file",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:386",
+      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:385",
       "match": "    Done",
       "note": "Page said to open the result yourself; the Done button opens it. Checker: re-pointed from a code comment (line 379) to the Done label line."
     },
@@ -31572,7 +31570,7 @@
       "quote": "1. Select **Open project** on Home.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:306",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:302",
       "match": "projectPath ? 'Change project' : 'Open project'"
     },
     {
@@ -31644,7 +31642,7 @@
       "quote": "Select a recent project on Home to reopen it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:223",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:219",
       "match": "await handleOpenProjectByPath(projectPath)"
     },
     {
@@ -31654,7 +31652,7 @@
       "quote": "or remove it from the list.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:427",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:417",
       "match": "title=\"Remove from recent projects\""
     },
     {
@@ -32189,7 +32187,7 @@
       "quote": "Use the preview toolbar: **Back**,",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:131",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:130",
       "match": "aria-label=\"Back\"",
       "note": "Toolbar controls were paraphrased without exact bold labels."
     },
@@ -32298,7 +32296,7 @@
       "quote": "choose **Add comment** in the **Select menu**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:236",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:213",
       "match": "addComment: 'Add comment'"
     },
     {
@@ -32308,7 +32306,7 @@
       "quote": "enter your name in **Before your first comment**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:324",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:296",
       "match": "title: 'Before your first comment'",
       "note": "Named the first-use dialog."
     },
@@ -32319,7 +32317,7 @@
       "quote": "and select **Continue**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:334",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:306",
       "match": "continue: 'Continue'",
       "note": "Added the dialog's confirm button."
     },
@@ -32330,7 +32328,7 @@
       "quote": "Type the comment and select **Save**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:215",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:192",
       "match": "save: 'Save'"
     },
     {
@@ -32351,7 +32349,7 @@
       "quote": "a comment icon marks the section",
       "status": "verified",
       "evidence": "app",
-      "source": "src/preload/previewPageComments/constants.ts:115",
+      "source": "src/preload/previewPageComments/constants.ts:113",
       "match": "The speech-bubble pin's outline",
       "test": "e2e/html-preview-comments.e2e.ts"
     },
@@ -32405,7 +32403,7 @@
       "quote": "Select **Select mode** in the toolbar, or press",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:241",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:218",
       "match": "aria-label={modeTool.name}",
       "note": "Checker: the Select mode button is rendered by the toolbar tools component."
     },
@@ -32661,7 +32659,7 @@
       "quote": "If several cameras are available, choose one in the dialog.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:333",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:266",
       "match": "devices.length > 1 && permissionState === 'granted'"
     },
     {
@@ -32671,7 +32669,7 @@
       "quote": "**Mirror preview (saved photo is never mirrored)**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:514",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:412",
       "match": "Mirror preview (saved photo is never mirrored)",
       "note": "Bold label was truncated to 'Mirror preview'; the checkbox label carries the full text."
     },
@@ -32778,7 +32776,7 @@
       "quote": "Screenshot of the Capture photo camera dialog showing a test pattern preview.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:396",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:315",
       "match": "Capture photo",
       "note": "Alt text now names the dialog by its title."
     },
@@ -32789,7 +32787,7 @@
       "quote": "then select **Capture** in the dialog to take a JPEG photo",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:552",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.tsx:450",
       "match": "Capture",
       "note": "Added the dialog's Capture button, which was missing from the step."
     },
@@ -32862,7 +32860,7 @@
       "quote": "The **Local (whisper.cpp)** backend runs on your computer once its model is downloaded",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:619",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:579",
       "match": "First-time setup downloads a small (~8 MB) verified whisper.cpp",
       "note": "Label was \"Local\"; UI shows \"Local (whisper.cpp)\". Reworded \"works offline\" to the download-first fact."
     },
@@ -32873,7 +32871,7 @@
       "quote": "In **Settings**, under **Transcription**, choose a **Backend**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:532",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:492",
       "match": "Backend",
       "note": "Page said \"In Settings, choose OpenAI or Local\" as step 3 after the dialog opens; the backend is a Settings > Transcription > Backend list and must be set before starting. Moved to Before you start."
     },
@@ -32884,7 +32882,7 @@
       "quote": "under **Transcription**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:528",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:488",
       "match": "<h2 className=\"settings-section-title\">Transcription</h2>"
     },
     {
@@ -32894,7 +32892,7 @@
       "quote": "**OpenAI** – enter your key in **OpenAI API key**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:570",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:530",
       "match": "OpenAI API key"
     },
     {
@@ -32904,7 +32902,7 @@
       "quote": "**Local (whisper.cpp)** – pick a **Whisper model**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:557",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:517",
       "match": "'Local (whisper.cpp)'",
       "note": "Label was \"Local\"."
     },
@@ -32915,7 +32913,7 @@
       "quote": "pick a **Whisper model**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:615",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:575",
       "match": "Whisper model"
     },
     {
@@ -32925,7 +32923,7 @@
       "quote": "then select **Download model**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:677",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:637",
       "match": "'Download model'",
       "note": "Page said only \"download a model\"; named the exact button."
     },
@@ -33010,7 +33008,7 @@
       "quote": "Select **Start transcription**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:402",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:399",
       "match": "Start transcription",
       "note": "Page said \"Start transcription\" without the bold button label."
     },
@@ -33021,7 +33019,7 @@
       "quote": "When the dialog shows **Transcription complete**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:380",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:377",
       "match": "Transcription complete",
       "note": "Added the success message; page did not say how the transcript opens."
     },
@@ -33032,7 +33030,7 @@
       "quote": "select **Done**. Erfana opens the Markdown transcript",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:442",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:439",
       "match": "TEST_IDS.TRANSCRIPTION_BTN_DONE",
       "note": "Page said \"open the resulting Markdown file\"; selecting Done opens it automatically. Ledger repair: match \"Done\" was under 6 chars; repointed to the Done button (label on line 444; handleDone auto-opens the transcript, line 201)."
     },
@@ -33054,7 +33052,7 @@
       "quote": "Local transcription runs on macOS and Windows x64 only",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:560",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:520",
       "match": "Local (macOS / Windows x64 only)",
       "note": "Note only mentioned Windows ARM64; local backend is macOS and Windows x64 only. Ledger repair: previous source was the Linux/other-platform reason string; repointed to the Settings label."
     },
@@ -33076,7 +33074,7 @@
       "quote": "If transcription fails, select **Retry**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:430",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:427",
       "match": "TEST_IDS.TRANSCRIPTION_BTN_RETRY",
       "note": "Page said \"Progress can be retried\"; the error state offers a Retry button. Ledger repair: match \"Retry\" was under 6 chars; repointed to the Retry button (label on line 432, shown in the error state)."
     },
@@ -33087,7 +33085,7 @@
       "quote": "or **Dismiss** to close the dialog",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:425",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:422",
       "match": "Dismiss"
     },
     {
@@ -33108,7 +33106,7 @@
       "quote": "The progress line shows which chunk is running",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:311",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:310",
       "match": "chunk {progress.currentChunk} of {progress.totalChunks}"
     },
     {
@@ -33118,7 +33116,7 @@
       "quote": "To stop a model download, select **Cancel** in Settings",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:686",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:646",
       "match": "'Cancelling…' : 'Cancel'"
     },
     {
@@ -33168,7 +33166,7 @@
       "quote": "**OpenAI** – enter your key",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:554",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:514",
       "match": "<option value=\"openai\">OpenAI</option>"
     },
     {
@@ -33385,7 +33383,7 @@
       "quote": "Use **Zoom in**, **Zoom out**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:265",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:244",
       "match": "aria-label=\"Zoom in\"",
       "note": "Generic 'zoom controls' replaced with the exact button labels."
     },
@@ -33396,7 +33394,7 @@
       "quote": "**Zoom out**, **Fit to view**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:243",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:223",
       "match": "aria-label=\"Zoom out\"",
       "note": "Exact label added."
     },
@@ -33407,7 +33405,7 @@
       "quote": "**Fit to view**, or **Full screen**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:274",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:253",
       "match": "title=\"Fit to view (F)\"",
       "note": "'fit' replaced with the exact tooltip label."
     },
@@ -33418,7 +33416,7 @@
       "quote": "or **Full screen** to inspect it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:316",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:294",
       "match": "title=\"Full screen\"",
       "note": "'full-screen controls' replaced with the exact tooltip label."
     },
@@ -33452,7 +33450,7 @@
       "quote": "**Export as PDF** to save a copy",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:168",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:167",
       "match": "tooltip: 'Export as PDF'",
       "note": "Exact label added."
     },
@@ -33463,7 +33461,7 @@
       "quote": "or **Copy to clipboard** to copy it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:176",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:174",
       "match": "tooltip: 'Copy to clipboard'",
       "note": "Exact label added."
     },
@@ -33485,7 +33483,7 @@
       "quote": "a banner says \"*file name* was deleted, renamed or moved on disk.\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:103",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:101",
       "match": "was deleted, renamed or moved on disk.",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -33496,7 +33494,7 @@
       "quote": "To close the tab instead, select **Close tab**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:198",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:196",
       "match": "actions: tab === 'editor' ? ['restore', 'close'] : ['close'],",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -33667,7 +33665,7 @@
       "quote": "A crash recovery screen is covered in [troubleshooting]",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:75",
       "match": "LABEL_RESTART = 'Restart Erfana'",
       "test": "e2e/root-error-boundary.e2e.ts"
     },
@@ -34869,7 +34867,7 @@
       "quote": "select **Export as PNG**, **Export as PDF** or **Copy to clipboard** in its toolbar",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:168",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:167",
       "match": "tooltip: 'Export as PDF'",
       "note": "Named the image PDF export label."
     },
@@ -34880,7 +34878,7 @@
       "quote": "select **Export as PNG**, **Export as PDF** or **Copy to clipboard** in its toolbar",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:176",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:174",
       "match": "tooltip: 'Copy to clipboard'",
       "note": "Named the image clipboard label."
     },
@@ -35337,7 +35335,7 @@
       "quote": "**Back** returns to the previous page",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:131",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:130",
       "match": "aria-label=\"Back\""
     },
     {
@@ -35347,7 +35345,7 @@
       "quote": "**Open links in this tab** changes link behavior",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:147",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:145",
       "match": "aria-label=\"Open links in this tab\""
     },
     {
@@ -35387,7 +35385,7 @@
       "quote": "Back and Forward are <kbd>⌘[</kbd> and <kbd>⌘]</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:79",
+      "source": "src/shared/previewNavKeys.ts:77",
       "match": "label: 'Cmd+['"
     },
     {
@@ -35397,7 +35395,7 @@
       "quote": "<kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:96",
+      "source": "src/shared/previewNavKeys.ts:92",
       "match": "label: 'Alt+Left Arrow'"
     },
     {
@@ -35613,7 +35611,7 @@
       "quote": "A comment icon marks each commented section",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:115",
+      "source": "src/preload/previewPageComments/constants.ts:113",
       "match": "The speech-bubble pin's outline"
     },
     {
@@ -35654,7 +35652,7 @@
       "quote": "the **Select menu** opens with **Add comment**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:236",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:213",
       "match": "addComment: 'Add comment',"
     },
     {
@@ -35685,7 +35683,7 @@
       "quote": "in [Settings > Comments](settings.md#comments)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:350",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:322",
       "match": "title: 'Comments',"
     },
     {
@@ -35745,7 +35743,7 @@
       "quote": "the **Comments** drawer lists every comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:370",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:342",
       "match": "title: 'Comments',"
     },
     {
@@ -35755,7 +35753,7 @@
       "quote": "change it, or turn comments off, in [Settings > Comments]",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:351",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:323",
       "match": "flagLabel: 'Comments in HTML preview'"
     },
     {
@@ -35776,7 +35774,7 @@
       "quote": "The toolbar shows dimensions, file size, format and last-updated information",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:204",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:186",
       "match": "title=\"Last updated from disk\""
     },
     {
@@ -35816,7 +35814,7 @@
       "quote": "drag to pan, or double-select to toggle fit and 100%",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:370",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:324",
       "match": "onDoubleClick={transform.handleDoubleClick}"
     },
     {
@@ -35866,7 +35864,7 @@
       "quote": "<kbd>Esc</kbd> exits full screen",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:189",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:187",
       "match": "onEscape: fullScreen.close,",
       "test": "src/renderer/src/components/Panels/ImageViewerPanel/hooks/useImageViewerTransform.test.ts",
       "note": "Escape is routed to the full-screen overlay's close handler; the toolbar button also reads 'Exit full screen (Escape)' (ImageViewerToolbar.tsx:306)"
@@ -35900,7 +35898,7 @@
       "quote": "or copy it with **Copy to clipboard**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:176",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:174",
       "match": "tooltip: 'Copy to clipboard',",
       "note": "Added the exact button label"
     },
@@ -35931,7 +35929,7 @@
       "quote": "a banner with **Close tab**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:93",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:91",
       "match": "close: 'Close tab'",
       "note": "Reworded by #478: the deleted notice offers Close tab, not Reload (S15, F14)"
     },
@@ -35975,7 +35973,7 @@
       "quote": "a notice says \"Auto-refresh stopped\" and **Reload** starts again",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:112",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:110",
       "match": "Auto-refresh stopped for ${file}.",
       "note": "Added by #478 S21."
     },
@@ -36030,7 +36028,7 @@
       "quote": "Use toolbar zoom and fit controls",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:274",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:253",
       "match": "title=\"Fit to view (F)\""
     },
     {
@@ -36040,7 +36038,7 @@
       "quote": "**How to reach them:** Focus the image tab.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:176",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:174",
       "match": "return Boolean(panelRef.current?.contains(active) || overlayRef.current?.contains(active))",
       "note": "Key handler returns early unless focus is inside the panel or its full-screen overlay"
     },
@@ -36051,7 +36049,7 @@
       "quote": "offers zoom, fit, full screen and export",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:316",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:294",
       "match": "title=\"Full screen\""
     },
     {
@@ -36061,7 +36059,7 @@
       "quote": "The toolbar shows dimensions, file size, format and last-updated information",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:183",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx:165",
       "match": "title=\"Dimensions\"",
       "note": "Dimensions (183), File size (192), Format (198), Last updated (204) metadata items"
     },
@@ -36392,7 +36390,7 @@
       "quote": "with progress and a **Retry** button",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:430",
+      "source": "src/renderer/src/components/Transcription/TranscriptionDialog.tsx:427",
       "match": "TEST_IDS.TRANSCRIPTION_BTN_RETRY",
       "note": "Named the actual button instead of \"retry controls\"."
     },
@@ -36425,7 +36423,7 @@
       "quote": "The backend is **OpenAI** or **Local (whisper.cpp)**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:554",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:514",
       "match": "<option value=\"openai\">OpenAI</option>",
       "note": "Option label is \"OpenAI\", not \"OpenAI API\"."
     },
@@ -36436,7 +36434,7 @@
       "quote": "**Local (whisper.cpp)**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:557",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:517",
       "match": "'Local (whisper.cpp)'"
     },
     {
@@ -36466,7 +36464,7 @@
       "quote": "Local is available only on macOS and Windows x64.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:126",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:101",
       "match": "(whisperPlatform === 'win32' && whisperArch === 'x64')",
       "note": "Was \"unavailable on Windows ARM64\"; Local is also unavailable on Linux."
     },
@@ -36642,7 +36640,7 @@
       "quote": "| Show or hide Project sidebar | <kbd>⌘B</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -36652,7 +36650,7 @@
       "quote": "| Show or hide terminal | <kbd>⌘J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "if (modKey && e.key === 'j' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -36662,7 +36660,7 @@
       "quote": "| Maximize terminal | <kbd>⇧⌘M</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "if (modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -36672,7 +36670,7 @@
       "quote": "The terminal shortcuts do nothing until a project is open.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:366",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:362",
       "match": "if (!projectPath) return // Terminal requires a project",
       "note": "Added: Cmd/Ctrl+J and Cmd/Ctrl+Shift+M return early without an open project; the page did not say so."
     },
@@ -36759,7 +36757,7 @@
       "quote": "| Move through recent projects on the Welcome tab; open one |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:207",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:203",
       "match": "const next = nextRecentIndex(event.key, fromIndex >= 0 ? fromIndex : rovingIndex, recentProjects.length)"
     },
     {
@@ -36779,7 +36777,7 @@
       "quote": "| Close a message (toast) that has focus | <kbd>Esc</kbd> | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:184",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:122",
       "match": "if (event.key !== 'Escape' || event.repeat) return"
     },
     {
@@ -36789,7 +36787,7 @@
       "quote": "Closing a message puts focus back where it was.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:163",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:101",
       "match": "back?.isConnected) back.focus()"
     },
     {
@@ -36810,7 +36808,7 @@
       "quote": "<kbd>Esc</kbd> closes it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:381",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:341",
       "match": "onEscape: closeSettings"
     },
     {
@@ -37129,8 +37127,8 @@
       "quote": "| Back; Forward | <kbd>⌘[</kbd>; <kbd>⌘]</kbd> | <kbd>Alt+←</kbd>; <kbd>Alt+→</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:96",
-      "match": "label: 'Alt+Left Arrow',"
+      "source": "src/shared/previewNavKeys.ts:92",
+      "match": "label: 'Alt+Left Arrow'"
     },
     {
       "id": "user-guide-reference-keyboard-shortcuts/49",
@@ -37189,7 +37187,7 @@
       "quote": "| Image pan; leave full screen | Arrow keys; <kbd>Esc</kbd> | Same |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:189",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:187",
       "match": "onEscape: fullScreen.close",
       "note": "Ledger fix: the logic line names the action \"fullscreen\" (toggle); the wiring shows Escape closes full screen, matching the page."
     },
@@ -37301,7 +37299,7 @@
       "quote": "| Move to the previous or next item; first or last item |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:192",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:191",
       "match": "next = firstItem(items)"
     },
     {
@@ -37321,7 +37319,7 @@
       "quote": "| Jump to an item by name | Type its first letters | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:213",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:212",
       "match": "next = findByTypeahead(event.key)"
     },
     {
@@ -37331,7 +37329,7 @@
       "quote": "| Close the menu | <kbd>Esc</kbd> or <kbd>Tab</kbd> | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:205",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:204",
       "match": "case 'Tab':"
     },
     {
@@ -37391,7 +37389,7 @@
       "quote": "<kbd>End</kbd>; <kbd>Enter</kbd> or <kbd>Space</kbd> | Same |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:386",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:376",
       "match": "className=\"recent-project-open\"",
       "note": "Each recent project row opens through a native <button>, which activates on Enter and Space."
     },
@@ -37463,8 +37461,8 @@
       "quote": "| Back; Forward | <kbd>⌘[</kbd>; <kbd>⌘]</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:79",
-      "match": "label: 'Cmd+[',"
+      "source": "src/shared/previewNavKeys.ts:77",
+      "match": "label: 'Cmd+['"
     },
     {
       "id": "user-guide-reference-keyboard-shortcuts/82",
@@ -37689,7 +37687,7 @@
       "quote": "The prompt templates are in Select mode",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:256",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:246",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "note": "#530 A6: the preview's prompt items are in the Select menu"
     },
@@ -38239,7 +38237,7 @@
       "quote": "then use the arrow keys and <kbd>Enter</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:185",
+      "source": "src/renderer/src/components/ContextMenu/MenuList.tsx:184",
       "match": "case 'ArrowDown':",
       "test": "e2e/context-menu-keyboard.e2e.ts"
     },
@@ -38734,10 +38732,9 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/project-tree.md",
       "quote": "screen readers announce that row as selected",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/ProjectTreeNode.tsx:285",
-      "match": "aria-selected={isSelected}"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the sentence about what screen readers hear in the project tree was removed."
     },
     {
       "id": "user-guide-reference-project-tree/40",
@@ -38754,10 +38751,9 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/project-tree.md",
       "quote": "Screen readers hear each row's own name, level and position, such as \"3 of 7\"",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/ProjectTreeNode.tsx:277",
-      "match": "aria-posinset={posInSet}"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the sentence about what screen readers hear in the project tree was removed."
     },
     {
       "id": "user-guide-reference-project-tree/42",
@@ -38925,20 +38921,18 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/project-tree.md",
       "quote": "each row's own name, level and position",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/ProjectTreeNode.tsx:276",
-      "match": "aria-level={level + 1}"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the sentence about what screen readers hear in the project tree was removed."
     },
     {
       "id": "user-guide-reference-project-tree/59",
       "audience": "user",
       "doc": "docs/user-guide/reference/project-tree.md",
       "quote": "such as \"3 of 7\"",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/ProjectTreeNode.tsx:278",
-      "match": "aria-setsize={setSize}"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the sentence about what screen readers hear in the project tree was removed."
     },
     {
       "id": "user-guide-reference-project-tree/60",
@@ -38988,7 +38982,7 @@
       "quote": "right-click selected text in the editor and select **Explain**",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:256",
+      "source": "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx:246",
       "match": "getPromptsForArea('markdown-preview', 'context-menu')",
       "test": "e2e/context-menu-explain.e2e.ts",
       "note": "#530: the preview right-click menu holds no prompts"
@@ -39137,7 +39131,7 @@
       "quote": "select **Done** after a document import or transcription.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:386",
+      "source": "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx:385",
       "match": "              Done",
       "note": "Added the document import dialog, whose Done button also triggers the prompt (transcription: TranscriptionDialog.tsx:444)"
     },
@@ -39293,7 +39287,7 @@
       "quote": "<kbd>Esc</kbd> closes the overlay",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:381",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:341",
       "match": "onEscape: closeSettings"
     },
     {
@@ -39435,7 +39429,7 @@
       "quote": "or **Local (whisper.cpp)**, which runs offline",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:557",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:517",
       "match": "'Local (whisper.cpp)'"
     },
     {
@@ -39445,7 +39439,7 @@
       "quote": "Local works only on macOS and Windows x64; elsewhere it is greyed out.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:555",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:515",
       "match": "<option value=\"local\" disabled={!isLocalWhisperSupported}>",
       "note": "Said Local is unavailable on Windows ARM64 only; it is also unavailable on Linux (isLocalWhisperSupported is darwin or win32 x64)."
     },
@@ -39456,7 +39450,7 @@
       "quote": "| **OpenAI API key** | Empty |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:570",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:530",
       "match": "OpenAI API key"
     },
     {
@@ -39466,7 +39460,7 @@
       "quote": "**Remove key** deletes the stored key",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:583",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:543",
       "match": "Remove key"
     },
     {
@@ -39496,7 +39490,7 @@
       "quote": "choose Tiny, Base, Small, Medium or Large; each option shows its download size",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:81",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:56",
       "match": "(${formatModelSize(LOCAL_WHISPER.MODEL_SIZES[model])})",
       "note": "Added that each option label carries the download size; the model list itself was right."
     },
@@ -39507,7 +39501,7 @@
       "quote": "| **Model status** / **Download model** | Model not downloaded until installed |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:660",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:620",
       "match": ": 'Model not downloaded'}"
     },
     {
@@ -39679,7 +39673,7 @@
       "quote": "Lets you comment on sections and selected text in previewed pages.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:353",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:325",
       "match": "flagHint: 'Lets you comment on sections and selected text in previewed pages.',",
       "note": "C-04 / 024-FR-022 reworded the HTML switch hint; the page showed the v0.23.1 text."
     },
@@ -39690,7 +39684,7 @@
       "quote": "With both switches off, this field and the next keep their values but cannot be edited.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:191",
+      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:185",
       "match": "disabled={!identityUsable}",
       "note": "Spec 024: the name and email take input while either preview's switch is on; the row moved from the HTML switch to Your name."
     },
@@ -39701,7 +39695,7 @@
       "quote": "| **Your name** | Empty |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:356",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:328",
       "match": "nameLabel: 'Your name',"
     },
     {
@@ -39711,7 +39705,7 @@
       "quote": "changing it affects new comments only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:358",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:330",
       "match": "Changing it affects new comments only."
     },
     {
@@ -39732,7 +39726,7 @@
       "quote": "| **Your email (optional)** | Empty | Also saved into the file. Leave it empty to keep it out. |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:360",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:332",
       "match": "emailHint: 'Also saved into the file. Leave empty to keep it out.',"
     },
     {
@@ -39742,7 +39736,7 @@
       "quote": "Each field is saved when you leave it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:187",
+      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:181",
       "match": "onBlur={saveName}"
     },
     {
@@ -39762,7 +39756,7 @@
       "quote": "in its source and in git history once pushed",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:362",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:334",
       "match": "they stay in its history.",
       "note": "Spec 024 C-04: the Settings notice says \"its source\" for both previews, not \"the page source\"."
     },
@@ -40284,7 +40278,7 @@
       "quote": "<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "modKey && e.key === 'j' && !e.shiftKey && !e.altKey"
     },
     {
@@ -40354,7 +40348,7 @@
       "quote": "<kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> maximizes it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:372",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:368",
       "match": "modKey && e.shiftKey && (e.key === 'm' || e.key === 'M')"
     },
     {
@@ -40750,7 +40744,7 @@
       "quote": "maximizes it, opening the terminal if closed",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:375",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:371",
       "match": "useActivityBarStore.getState().toggleTerminalExpanded()",
       "test": "e2e/terminal-expand.e2e.ts",
       "note": "The shortcut toggles: pressing it again restores the layout."
@@ -40762,7 +40756,7 @@
       "quote": "the welcome view shows the app version",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:291",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:287",
       "match": "Welcome to ERFANA v{__APP_VERSION__}"
     },
     {
@@ -40772,7 +40766,7 @@
       "quote": "shows the app version, **Open project**, and up to five recent projects",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:306",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:302",
       "match": "{projectPath ? 'Change project' : 'Open project'}"
     },
     {
@@ -40792,7 +40786,7 @@
       "quote": "You can reopen a recent project or remove it from the list.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:427",
+      "source": "src/renderer/src/components/Panels/WelcomePanel.tsx:417",
       "match": "title=\"Remove from recent projects\""
     },
     {
@@ -41031,7 +41025,7 @@
       "quote": "editor and image tabs show **(deleted)**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:213",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:211",
       "match": "formatTabTitle(getBasename(filePath) || 'Image', false, watch.isFileDeleted)"
     },
     {
@@ -41092,7 +41086,7 @@
       "quote": "Open a Markdown file, the project tree, or a Claude Code terminal session respectively",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:704",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:703",
       "match": "<DocumentStatsBar stats={documentStats} selectedText={selectedText} />"
     },
     {
@@ -41112,7 +41106,7 @@
       "quote": "or a Claude Code terminal session respectively",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:935",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:922",
       "match": "{terminalId && <ClaudeStatusBar terminalId={terminalId} />}"
     },
     {
@@ -41132,7 +41126,7 @@
       "quote": "The **Erfana stopped unexpectedly.** screen replaces a window that failed to draw",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:55",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:53",
       "match": "const HEADING = 'Erfana stopped unexpectedly.'",
       "note": "Said the screen \"contains a renderer failure\"; named the screen by its heading and plain behaviour."
     },
@@ -41143,7 +41137,7 @@
       "quote": "offers **Restart Erfana**, **Open logs folder**, and **Copy error details**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:75",
       "match": "LABEL_RESTART = 'Restart Erfana'"
     },
     {
@@ -41153,7 +41147,7 @@
       "quote": "offers **Restart Erfana**, **Open logs folder**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:79",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:77",
       "match": "LABEL_LOGS = 'Open logs folder'"
     },
     {
@@ -41163,7 +41157,7 @@
       "quote": "**Open logs folder**, and **Copy error details**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:78",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:76",
       "match": "LABEL_COPY = 'Copy error details'"
     },
     {
@@ -41173,7 +41167,7 @@
       "quote": "Restart returns to the welcome screen and does not reopen the last project automatically",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:64",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:62",
       "match": "Restarting opens Erfana on the welcome screen."
     },
     {
@@ -41183,7 +41177,7 @@
       "quote": "If Restart has no effect after about three seconds, quit and reopen the app.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:119",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:117",
       "match": "RESTART_STALLED_MS = 3000"
     },
     {
@@ -41193,7 +41187,7 @@
       "quote": "the screen may show instructions without buttons",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:95",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:93",
       "match": "instructions replace the dead buttons"
     },
     {
@@ -41264,7 +41258,7 @@
       "quote": "from **Settings > Logging > Open** for a bug report",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:479",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:439",
       "match": "settings-section-title\">Logging</h2>"
     },
     {
@@ -41304,7 +41298,7 @@
       "quote": "Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "modKey && e.key === 'j'"
     },
     {
@@ -41614,7 +41608,7 @@
       "quote": "Press <kbd>Esc</kbd> on a focused message to close it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:184",
+      "source": "src/renderer/src/components/Toast/ToastNotification.tsx:122",
       "match": "event.key !== 'Escape'"
     },
     {
@@ -41645,7 +41639,7 @@
       "quote": "Saved project files remain on disk; an unsaved editor buffer can be lost",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:64",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:62",
       "match": "Files you saved are not affected.",
       "test": "e2e/root-error-boundary.e2e.ts",
       "note": "Unsaved-buffer loss is inferred: Restart relaunches the app and nothing restores unsaved editor content."
@@ -41699,7 +41693,7 @@
       "quote": "from **Settings > Logging > Open** for a bug report",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:522",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:482",
       "match": "      Open"
     },
     {
@@ -41729,7 +41723,7 @@
       "quote": "Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:367",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:363",
       "match": "handleActivityBarClick('terminal', 'right')"
     },
     {
@@ -41860,7 +41854,7 @@
       "quote": "<kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:364",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:360",
       "match": "modKey && e.key === 'j'"
     },
     {
@@ -41870,7 +41864,7 @@
       "quote": "On Windows, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:355",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:351",
       "match": "const modKey = isMac ? e.metaKey : e.ctrlKey"
     },
     {
@@ -41880,7 +41874,7 @@
       "quote": "HTML preview Back and Forward use <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:96",
+      "source": "src/shared/previewNavKeys.ts:92",
       "match": "label: 'Alt+Left Arrow'"
     },
     {
@@ -41950,7 +41944,7 @@
       "quote": "select **Open** beside **Logs folder** in Settings",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:512",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:472",
       "match": "<label className=\"settings-label\">Logs folder</label>"
     },
     {
@@ -42024,7 +42018,7 @@
       "quote": "**Local (whisper.cpp)** runs offline on Windows x64.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:557",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:517",
       "match": "? 'Local (whisper.cpp)'"
     },
     {
@@ -42034,7 +42028,7 @@
       "quote": "**Local (macOS / Windows x64 only – ARM64 not supported)**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:559",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
       "match": "'Local (macOS / Windows x64 only – ARM64 not supported)'",
       "note": "Now names the disabled option's exact label on ARM64"
     },
@@ -42045,7 +42039,7 @@
       "quote": "**Settings > Transcription > Backend**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:532",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:492",
       "match": "Backend"
     },
     {
@@ -42156,7 +42150,7 @@
       "quote": "select **Open** beside **Logs folder**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:479",
       "match": "data-testid={TEST_IDS.SETTINGS_BTN_OPEN_LOGS}",
       "note": "Button labelled Open (line 541) beside the Logs folder label"
     },
@@ -42177,7 +42171,7 @@
       "quote": "On Windows ARM64 the option is greyed out",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:555",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:515",
       "match": "disabled={!isLocalWhisperSupported}"
     },
     {
@@ -42187,7 +42181,7 @@
       "quote": "OpenAI remains an option",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:554",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:514",
       "match": "<option value=\"openai\">OpenAI</option>"
     },
     {
@@ -42238,7 +42232,7 @@
       "quote": "Outside the editor, `Cmd/Ctrl+B` toggles the sidebar.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:358",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:354",
       "match": "if (modKey && e.key === 'b' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -42248,7 +42242,7 @@
       "quote": "so the key never bubbles up to the `window` listener",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:381",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:377",
       "match": "window.addEventListener('keydown', handleKeyDown)",
       "note": "The sidebar toggle is a bubble-phase window listener; Monaco stops propagation of matched keybindings on the editor node (monaco-editor standaloneServices.js:262-266), so the event never reaches it."
     },
@@ -42282,7 +42276,7 @@
       "quote": "select the blocked count in the toolbar, such as **1 blocked · 0 allowed**",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:386",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:375",
       "match": "blocked · ${counts.allowed} allowed",
       "test": "e2e/guide-tasks/html-preview.guide.ts",
       "note": "Missing step: the Allow button sits in a host list that stays collapsed until the toolbar's blocked/allowed count is selected (aria-expanded toggle, PreviewChromeBand.tsx:342). The guide run could not find Allow without it."
@@ -42318,7 +42312,7 @@
       "quote": "A terminal opens when the project loads.",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:74",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:73",
       "match": "useAutoOpenTerminal()",
       "test": "e2e/guide-tasks/run-an-agent.guide.ts",
       "note": "Added: the step omitted that the terminal auto-opens on project load, which is why selecting Terminal first closed it."
@@ -42833,7 +42827,7 @@
       "quote": "A GIF with more than one frame exports its first frame only.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:207",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageViewerStatus.logic.ts:204",
       "match": "`first frame of ${frameCount}`",
       "note": "Added for #73: multi-frame GIF exports the first frame (describeSelection, ImageExportService.ts:406)."
     },
@@ -42866,7 +42860,7 @@
       "quote": "the success message names it, for example \"first frame of 12\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageExportToast.logic.ts:164",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/imageExportToast.logic.ts:125",
       "match": "'first frame of 12'",
       "note": "Added for #73: the export toast carries a selection qualifier (buildSelectionQualifier)."
     },
@@ -43079,7 +43073,7 @@
       "quote": "**Settings > Git status > Enable polling fallback** turns off the five-second check",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:436",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:396",
       "match": "Enable polling fallback"
     },
     {
@@ -43144,7 +43138,7 @@
       "quote": "With **Open links in this tab** off, the default, a plain link opens the target page in a new tab.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/usePreviewTabStore.ts:123",
+      "source": "src/renderer/src/stores/usePreviewTabStore.ts:96",
       "match": "export const DEFAULT_PREVIEW_LINK_MODE: PreviewLinkMode = 'new-tab'",
       "note": "Gap #122: the toggle's default and behaviour were not stated."
     },
@@ -43155,7 +43149,7 @@
       "quote": "With it on, a link replaces this page.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:92",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:91",
       "match": "on: links replace this page",
       "note": "Gap #122: on-state behaviour added."
     },
@@ -43265,7 +43259,7 @@
       "quote": "for example **IPv6 cannot be allowed** or **Not a valid host name**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:313",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:302",
       "match": "short: 'IPv6 cannot be allowed',",
       "note": "Gap #108: the row's reason text added."
     },
@@ -43403,7 +43397,7 @@
       "quote": "A right-click does nothing there.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:370",
+      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:341",
       "match": "in Select mode a right-click does nothing at all",
       "note": "#530 D4"
     },
@@ -43546,7 +43540,7 @@
       "quote": "There it reads **Local (macOS / Windows x64 only)**, or **Local (macOS / Windows x64 only – ARM64 not supported)** on Windows ARM64.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:559",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
       "match": "'Local (macOS / Windows x64 only – ARM64 not supported)'",
       "note": "Added the exact disabled-option labels (cross-page note from windows-differences.md); line 579 holds the non-ARM64 variant."
     },
@@ -43557,7 +43551,7 @@
       "quote": "Turns [comments in HTML preview](html-preview.md#comments) on or off",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:351",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:323",
       "match": "flagLabel: 'Comments in HTML preview',",
       "note": "Link text said 'HTML Preview comments' (title case); now follows the in-app label in sentence case."
     },
@@ -43925,7 +43919,7 @@
       "quote": "| `markdown-toolbar` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:746",
+      "source": "src/renderer/src/constants/testids.ts:721",
       "match": "'markdown-toolbar'"
     },
     {
@@ -43935,7 +43929,7 @@
       "quote": "| `reload-indicator` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:772",
+      "source": "src/renderer/src/constants/testids.ts:747",
       "match": "'reload-indicator'"
     },
     {
@@ -44173,10 +44167,9 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-selectors.md",
       "quote": "| `image-viewer-export-alert` |",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:468",
-      "match": "'image-viewer-export-alert'"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the image-viewer-export-alert region and its test id were removed."
     },
     {
       "id": "docs-testing-e2e-selectors/t46",
@@ -44185,7 +44178,7 @@
       "quote": "| `chat-bubble` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:475",
+      "source": "src/renderer/src/constants/testids.ts:458",
       "match": "'chat-bubble'"
     },
     {
@@ -44195,7 +44188,7 @@
       "quote": "| `chat-character-count` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:506",
+      "source": "src/renderer/src/constants/testids.ts:489",
       "match": "'chat-character-count'"
     },
     {
@@ -44205,7 +44198,7 @@
       "quote": "| `mermaid-toolbar` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:513",
+      "source": "src/renderer/src/constants/testids.ts:496",
       "match": "'mermaid-toolbar'"
     },
     {
@@ -44215,7 +44208,7 @@
       "quote": "| `mermaid-btn-expand` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:517",
+      "source": "src/renderer/src/constants/testids.ts:500",
       "match": "'mermaid-btn-expand'"
     },
     {
@@ -44225,7 +44218,7 @@
       "quote": "| `tab-bar` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:526",
+      "source": "src/renderer/src/constants/testids.ts:509",
       "match": "'tab-bar'"
     },
     {
@@ -44235,7 +44228,7 @@
       "quote": "| `tab-active-{hash}` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:536",
+      "source": "src/renderer/src/constants/testids.ts:519",
       "match": "'tab-active'"
     },
     {
@@ -44245,7 +44238,7 @@
       "quote": "| `image-tab-item-{hash}` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:543",
+      "source": "src/renderer/src/constants/testids.ts:526",
       "match": "'image-tab-item'"
     },
     {
@@ -44255,7 +44248,7 @@
       "quote": "| `image-tab-close-{hash}` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:547",
+      "source": "src/renderer/src/constants/testids.ts:530",
       "match": "'image-tab-close'"
     },
     {
@@ -44265,7 +44258,7 @@
       "quote": "| `search-bar` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:554",
+      "source": "src/renderer/src/constants/testids.ts:537",
       "match": "'search-bar'"
     },
     {
@@ -44275,7 +44268,7 @@
       "quote": "| `search-bar-count` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:568",
+      "source": "src/renderer/src/constants/testids.ts:551",
       "match": "'search-bar-count'"
     },
     {
@@ -44285,7 +44278,7 @@
       "quote": "| `toast-container` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:575",
+      "source": "src/renderer/src/constants/testids.ts:558",
       "match": "'toast-container'"
     },
     {
@@ -44295,7 +44288,7 @@
       "quote": "| `toast-count` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:581",
+      "source": "src/renderer/src/constants/testids.ts:564",
       "match": "'toast-count'"
     },
     {
@@ -44305,7 +44298,7 @@
       "quote": "| `settings-overlay` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:596",
+      "source": "src/renderer/src/constants/testids.ts:575",
       "match": "'settings-overlay'"
     },
     {
@@ -44324,7 +44317,7 @@
       "quote": "| `doc-import-dialog` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:683",
+      "source": "src/renderer/src/constants/testids.ts:658",
       "match": "'doc-import-dialog'"
     },
     {
@@ -44334,7 +44327,7 @@
       "quote": "| `doc-import-phase-text` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:705",
+      "source": "src/renderer/src/constants/testids.ts:680",
       "match": "'doc-import-phase-text'"
     },
     {
@@ -44344,7 +44337,7 @@
       "quote": "| `transcription-dialog` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:658",
+      "source": "src/renderer/src/constants/testids.ts:633",
       "match": "'transcription-dialog'"
     },
     {
@@ -44354,7 +44347,7 @@
       "quote": "| `transcription-btn-done` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:676",
+      "source": "src/renderer/src/constants/testids.ts:651",
       "match": "'transcription-btn-done'"
     },
     {
@@ -44364,7 +44357,7 @@
       "quote": "| `welcome-btn-open` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:712",
+      "source": "src/renderer/src/constants/testids.ts:687",
       "match": "'welcome-btn-open'"
     },
     {
@@ -44374,7 +44367,7 @@
       "quote": "| `welcome-recent-project-btn-open-{hash}` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:722",
+      "source": "src/renderer/src/constants/testids.ts:697",
       "match": "'welcome-recent-project-btn-open'"
     },
     {
@@ -44384,7 +44377,7 @@
       "quote": "| `document-stats-bar` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:729",
+      "source": "src/renderer/src/constants/testids.ts:704",
       "match": "'document-stats-bar'"
     },
     {
@@ -44394,7 +44387,7 @@
       "quote": "| `stats-selection` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:739",
+      "source": "src/renderer/src/constants/testids.ts:714",
       "match": "'stats-selection'"
     },
     {
@@ -45268,7 +45261,7 @@
       "quote": "`hasBridgeMethod('system', 'relaunchApp')` (`services/bridgePresence.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:202",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:195",
       "match": "const canRestart = hasBridgeMethod('system', 'relaunchApp')"
     },
     {
@@ -45278,7 +45271,7 @@
       "quote": "if the relaunch has not happened in 3 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:119",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:117",
       "match": "const RESTART_STALLED_MS = 3000"
     },
     {
@@ -45288,7 +45281,7 @@
       "quote": "(raced against a 1.5 s timeout)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:127",
+      "source": "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx:125",
       "match": "export const CLOSE_PROJECT_TIMEOUT_MS = 1500"
     },
     {
@@ -46068,11 +46061,12 @@
       "id": "docs-testing-e2e-testing/t18",
       "audience": "developer",
       "doc": "docs/testing/e2e-testing.md",
-      "quote": "ctExportBusy()` and `expectExportAnnouncement()` |",
-      "status": "verified",
+      "quote": "plus `clickExport()` and `expectExportBusy()` |",
+      "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/image-viewer.page.ts:452",
-      "match": "async expectExportAnnouncement(text: string, timeout = this."
+      "source": "e2e/pages/image-viewer.page.ts:422",
+      "match": "async expectExportBusy(",
+      "note": "Screen-reader support removed (owner decision 2026-12-20): expectExportAnnouncement() and the export live regions were removed."
     },
     {
       "id": "docs-testing-e2e-testing/t19",
@@ -46321,7 +46315,7 @@
       "quote": "`queued` tab shows the watch-limit notice",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:217",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:215",
       "match": "kind: 'queued',",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46693,7 +46687,7 @@
       "quote": "`app_launch` → `wait_for_selector(.app-dock-layout)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:393",
+      "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:389",
       "match": "<div className=\"app-dock-layout\">"
     },
     {
@@ -47446,7 +47440,7 @@
       "quote": "keyboard navigation (Escape to close)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:90",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:65",
       "match": "Escape closes Settings while it is the topmost overlay"
     },
     {
@@ -47456,7 +47450,7 @@
       "quote": "logs folder path display with native file manager open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:221",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:187",
       "match": "Open logs folder in the system file manager"
     },
     {
@@ -47676,7 +47670,7 @@
       "quote": "Windows ARM64 unsupported (OpenAI API only)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:559",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:519",
       "match": "ARM64 not supported"
     },
     {
@@ -47887,7 +47881,7 @@
       "quote": "if auto-refresh is unavailable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:112",
+      "source": "src/renderer/src/components/FileConflictNotification/freshnessNoticeCopy.ts:110",
       "match": "Auto-refresh stopped for",
       "note": "Re-anchored by #478 (S12-S16 legacy watch API)"
     },
@@ -47998,7 +47992,7 @@
       "quote": "threads with reply, edit, resolve and delete",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:218",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:195",
       "match": "resolve: 'Resolve',"
     },
     {
@@ -48078,7 +48072,7 @@
       "quote": "or switch the backend to **OpenAI**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:554",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:514",
       "match": "<option value=\"openai\">OpenAI</option>",
       "note": "Added for #398: the OpenAI backend does not run the local engine, so it is the workaround."
     },
@@ -48586,7 +48580,7 @@
       "quote": "*Changed by #507: \"Select mode\", icon `square-mouse-pointer`*",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:98",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:83",
       "match": "icon: 'square-mouse-pointer',"
     },
     {
@@ -48596,7 +48590,7 @@
       "quote": "| Comments list | Disclosure, `aria-expanded` + `aria-controls` | `messages-square` + count",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:291",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:252",
       "match": "renderIcon('messages-square'"
     },
     {
@@ -48648,7 +48642,7 @@
       "quote": "system monospace 11 px; ≤ 40 characters",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:143",
+      "source": "src/preload/previewPageComments/constants.ts:141",
       "match": "LABEL_MAX_CHARS = 40"
     },
     {
@@ -48679,7 +48673,7 @@
       "quote": "One item \"Add comment\" (`message-square-plus`), menu label \"Element\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:237",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:214",
       "match": "menuLabel: 'Section'"
     },
     {
@@ -48718,7 +48712,7 @@
       "quote": "sharp corners (viewBox path `M2 2H22V17H7L2 22Z`), body 20×15",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:118",
+      "source": "src/preload/previewPageComments/constants.ts:116",
       "match": "width: 20, height: 15",
       "note": "Said body 20×16; the path's body runs 2–22 across and 2–17 down (20×15)."
     },
@@ -48841,7 +48835,7 @@
       "quote": "\"Comment icons are hidden\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:416",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:388",
       "match": "Comment icons are hidden"
     },
     {
@@ -48851,7 +48845,7 @@
       "quote": "\"the page is too big\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:85",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:62",
       "match": "'the page is too big'",
       "note": "Listed reasons (file is a link, inline frame, unresolved git conflict) the unavailable-reason enum does not have, and missed page-too-large, document-replaced and disabled."
     },
@@ -48893,7 +48887,7 @@
       "quote": "per view: 64 hellos and 128 anchor reports a second",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentPickHandler.ts:87",
+      "source": "src/main/services/preview/comments/commentPickHandler.ts:81",
       "match": "ANCHORS_PER_VIEW_PER_SECOND = 128"
     },
     {
@@ -49103,7 +49097,7 @@
       "quote": "the name and e-mail fields are disabled whenever the HTML switch is off",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:75",
+      "source": "src/renderer/src/components/Settings/sections/CommentsSection.tsx:74",
       "match": "settings.htmlPreview?.comments?.enabled !== false"
     },
     {
@@ -49192,20 +49186,18 @@
       "audience": "developer",
       "doc": "docs/designs/comments/comments-v2.md",
       "quote": "The picker says only 'Showing p, line 42.' (commentCopy.ts:463-466)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:461",
-      "match": "`Showing a section, line ${line}.`"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the comment picker speaker and its spoken copy were removed."
     },
     {
       "id": "designs-comments-comments-v2/t20",
       "audience": "developer",
       "doc": "docs/designs/comments/comments-v2.md",
       "quote": "CommentPickerElement is `{tag,line,added}` (preview-comment-schema.ts:409-411)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:381",
-      "match": "added: z.literal(true).optional()"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the picker element shape existed for the speaker, which was removed."
     },
     {
       "id": "designs-comments-comments-v2/t21",
@@ -49223,10 +49215,9 @@
       "audience": "developer",
       "doc": "docs/designs/comments/comments-v2.md",
       "quote": "Drawer rows are named by the selector ('button dot c t a')",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentRows.ts:136",
-      "match": "words.label(thread)"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the C-10 spoken target model passage was removed."
     },
     {
       "id": "designs-comments-comments-v2/t23",
@@ -49246,7 +49237,7 @@
       "quote": "after a coordinate hit test (controller.ts:229-231, verified)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:251",
+      "source": "src/preload/previewPageComments/controller.ts:248",
       "match": "event.detail > 0"
     },
     {
@@ -49287,7 +49278,7 @@
       "quote": "TARGET_MOVED maps to 'close' (commentCopy.ts:150)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:143",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:120",
       "match": "[ErrorCode.COMMENT_TARGET_MOVED]: 'close'"
     },
     {
@@ -49327,7 +49318,7 @@
       "quote": "publishChanged fires only when counts change (PreviewCommentService.ts:481-488)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:491",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:480",
       "match": "if (text === this.lastChanged && !force) return"
     },
     {
@@ -49460,7 +49451,7 @@
       "quote": "Three near-identical bubble glyphs sit side by side (CommentToolbarTools.tsx:104-156)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:291",
+      "source": "src/renderer/src/components/Comments/CommentToolbarTools.tsx:252",
       "match": "renderIcon('messages-square'"
     },
     {
@@ -49778,7 +49769,7 @@
       "quote": "its tooltip names the page it goes back to",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:80",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.tsx:79",
       "match": "return `${name ? `Back to ${name}` : 'Back'} (${back})\\n${forward}`"
     },
     {
@@ -49788,7 +49779,7 @@
       "quote": "They match the physical key, whatever character it types on your keyboard layout.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/previewNavKeys.ts:77",
+      "source": "src/shared/previewNavKeys.ts:75",
       "match": "code: 'BracketLeft',"
     },
     {
@@ -49818,7 +49809,7 @@
       "quote": "the tab says so and offers a button back to the page before it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/usePreviewTabStore.ts:87",
+      "source": "src/renderer/src/stores/usePreviewTabStore.ts:62",
       "match": "could not be shown…\") and offers to go back to `from`."
     },
     {
@@ -49898,7 +49889,7 @@
       "quote": "An **IPv6 literal** cannot be allowed at all",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:313",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:302",
       "match": "short: 'IPv6 cannot be allowed',"
     },
     {
@@ -49908,7 +49899,7 @@
       "quote": "A name that is **not a valid host name** – an underscore, an empty part – cannot have a permission written for it either.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:328",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/permissionBand.logic.ts:317",
       "match": "short: 'Not a valid host name',"
     },
     {
@@ -50128,7 +50119,7 @@
       "quote": "(its name says how many are open, for example \"Comments, 3 open, 1 needs attention\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:443",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:415",
       "match": "return `Comments, ${open} open, ${attention} ${attention === 1 ? 'needs' : 'need'} attention`"
     },
     {
@@ -50158,7 +50149,7 @@
       "quote": "A script in a page you preview can read them too.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:328",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:300",
       "match": "Scripts on HTML pages can read them too."
     },
     {
@@ -50178,7 +50169,7 @@
       "quote": "Changing your name affects new comments only.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:358",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:330",
       "match": "'Saved into the file next to each comment you write. Changing it affects new comments only.',"
     },
     {
@@ -50218,7 +50209,7 @@
       "quote": "| The page keeps removing Erfana's overlay | Comments are unavailable for that page |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:83",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:60",
       "match": "'overlay-removed': \"the page keeps removing Erfana's comment tools\","
     },
     {
@@ -50228,7 +50219,7 @@
       "quote": "| The file is not UTF-8 | Comments are unavailable: existing ones are not listed and no new ones can be added |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentParseCore.ts:312",
+      "source": "src/main/services/preview/comments/commentParseCore.ts:311",
       "match": "if (!decoded.ok) return { kind: 'unavailable', reason: 'encoding' }",
       "note": "Said existing comments are shown read-only. A non-UTF-8 file is instrumented as unavailable ('encoding'), parse returns no blocks, and the toolbar treats 'encoding' as unreadable (list and pins disabled), so nothing is listed."
     },
@@ -51965,7 +51956,7 @@
       "quote": "Per frame: picks 5 a second, hellos 5, anchor reports 8.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentPickHandler.ts:83",
+      "source": "src/main/services/preview/comments/commentPickHandler.ts:77",
       "match": "export const ANCHORS_PER_FRAME_PER_SECOND = 8"
     },
     {
@@ -51975,7 +51966,7 @@
       "quote": "**64 hellos and 128 anchor reports a second**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/commentPickHandler.ts:87",
+      "source": "src/main/services/preview/comments/commentPickHandler.ts:81",
       "match": "export const ANCHORS_PER_VIEW_PER_SECOND = 128"
     },
     {
@@ -52095,7 +52086,7 @@
       "quote": "The list is capped at 500 paths and is per window.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-comment-schema.ts:85",
+      "source": "src/shared/ipc/preview-comment-schema.ts:82",
       "match": "export const COMMENT_UNSAVED_SOURCES_MAX = 500"
     },
     {
@@ -52105,7 +52096,7 @@
       "quote": "Re-attach is capped at 3 a second.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:98",
+      "source": "src/preload/previewPageComments/constants.ts:96",
       "match": "export const OVERLAY_REPAIRS_PER_SECOND = 3"
     },
     {
@@ -52558,7 +52549,7 @@
       "quote": "lists `.controlButton[aria-disabled='true']` (and its `:hover`) alongside `.spinner`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:573",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:554",
       "match": ".controlButton[aria-disabled='true']:hover {"
     },
     {
@@ -52684,9 +52675,9 @@
       "quote": "`PreviewChromeBand.css` 509",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.css:509",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.css:495",
       "match": "}",
-      "note": "Added a 2026-10-29 re-measure: was 485 in the table, now 509 (last line)"
+      "note": "Added a 2026-10-29 re-measure: was 485 in the table, now 509 (last line); 495 (last line) after the 2026-12-20 screen-reader removal, a historical figure the quote keeps."
     },
     {
       "id": "docs-technical-debt/s26",
@@ -52695,9 +52686,9 @@
       "quote": "`HtmlPreviewPanel.tsx` 477 (491 after #507)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:488",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:485",
       "match": "}",
-      "note": "Re-measured: 477 on 2026-10-29, 491 (last line) after #507; 488 (last line) after #530 QG-6 M2, a historical figure the quote keeps."
+      "note": "Re-measured: 477 on 2026-10-29, 491 (last line) after #507; 488 (last line) after #530 QG-6 M2, a historical figure the quote keeps; 485 (last line) after the 2026-12-20 screen-reader removal."
     },
     {
       "id": "docs-technical-debt/s27",
@@ -52727,7 +52718,7 @@
       "quote": "plus inline `error.name` reads in `previewTabMove.ts` (renderer)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/services/preview/previewTabMove.ts:222",
+      "source": "src/renderer/src/services/preview/previewTabMove.ts:219",
       "match": "error: error instanceof Error ? error.name : typeof error",
       "note": "Said previewTabMove.ts has its own helper function; it reads error.name inline"
     },
@@ -52778,7 +52769,7 @@
       "quote": "puts its controls in a `role=\"toolbar\"` with one tab stop each and no arrow-key navigation",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:350",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx:337",
       "match": "role=\"toolbar\" aria-label=\"Preview\""
     },
     {
@@ -52796,10 +52787,9 @@
       "audience": "developer",
       "doc": "docs/technical-debt.md",
       "quote": "focuses its action button in the same commit its `role=\"alert\"` region mounts",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewBanner.tsx:151",
-      "match": "else if (autoFocusAction) actionRef.current?.focus()"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the PreviewBanner U7 bullet (alert region and focus timing) was removed."
     },
     {
       "id": "docs-technical-debt/s37",
@@ -53643,7 +53633,7 @@
       "quote": "Each is repaired, at most 3 times a second",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/constants.ts:98",
+      "source": "src/preload/previewPageComments/constants.ts:96",
       "match": "export const OVERLAY_REPAIRS_PER_SECOND = 3"
     },
     {
@@ -53961,7 +53951,7 @@
       "quote": "Toast Notification (6, really 8)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:571",
+      "source": "src/renderer/src/constants/testids.ts:554",
       "match": "// Toast Notification (6)",
       "note": "Banner says 6; 8 TOAST constants, test asserts 8."
     },
@@ -53972,7 +53962,7 @@
       "quote": "Settings Overlay (27, really 33)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/constants/testids.ts:592",
+      "source": "src/renderer/src/constants/testids.ts:571",
       "match": "// Settings Overlay (27)",
       "note": "Banner says 27; 33 SETTINGS_ constants, test asserts 33."
     },
@@ -54725,7 +54715,7 @@
       "quote": "`SettingsOverlay.tsx:114-126` mirrors this logic by comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:121",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.tsx:96",
       "match": "// Mirrors `classifyPlatform()` in src/main/services/whisper-assets.ts."
     },
     {
@@ -54887,7 +54877,7 @@
       "quote": "Check **Comments in HTML preview** or **Comments in Markdown preview**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:354",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:326",
       "match": "markdownFlagLabel: 'Comments in Markdown preview',"
     },
     {
@@ -54930,7 +54920,7 @@
       "quote": "select them in **Comment on specific words**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:381",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:369",
       "match": "narrow: 'Comment on specific words',"
     },
     {
@@ -54940,7 +54930,7 @@
       "quote": "Select **Open**, **Resolved** or **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:416",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:404",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -54950,7 +54940,7 @@
       "quote": "choose **File order**, **Changed first** or **Latest activity**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:423",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:411",
       "match": "sortOrder: { file: 'File order', changed: 'Changed first', latest: 'Latest activity' }"
     },
     {
@@ -54960,7 +54950,7 @@
       "quote": "clear **Show comment icons and underlines**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:421",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:409",
       "match": "showIcons: 'Show comment icons and underlines',"
     },
     {
@@ -54990,7 +54980,7 @@
       "quote": "**Resolve and next** resolves the comment and moves on",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:54",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:52",
       "match": "resolveAndNext: 'Resolve and next',"
     },
     {
@@ -55000,7 +54990,7 @@
       "quote": "**Reply and resolve** sends your reply",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:57",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:55",
       "match": "replyAndResolve: 'Reply and resolve',"
     },
     {
@@ -55010,7 +55000,7 @@
       "quote": "2. Select **Repair comment**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:98",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:90",
       "match": "rebuildAction: 'Repair comment',",
       "note": "#530: no ellipsis"
     },
@@ -55021,7 +55011,7 @@
       "quote": "**What you see now** and **Saved copy**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:101",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:93",
       "match": "dataSays: 'Saved copy',"
     },
     {
@@ -55031,7 +55021,7 @@
       "quote": "Select **Repair comment**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:102",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:94",
       "match": "rebuild: 'Repair comment',"
     },
     {
@@ -55041,7 +55031,7 @@
       "quote": "choose **Mark resolved** or **Keep open** instead",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:104",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:96",
       "match": "keepOpen: 'Keep open'"
     },
     {
@@ -55051,7 +55041,7 @@
       "quote": "the button is **Go to editor** in Markdown",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:352",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:342",
       "match": "goToEditor: 'Go to editor',"
     },
     {
@@ -55071,7 +55061,7 @@
       "quote": "choose **Copy text**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/CommentMessage.tsx:341",
+      "source": "src/renderer/src/components/Comments/CommentMessage.tsx:329",
       "match": "label: WINDOW_COPY.copyText"
     },
     {
@@ -55081,7 +55071,7 @@
       "quote": "select **Save changes**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:223",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:200",
       "match": "saveChanges: 'Save changes'"
     },
     {
@@ -55091,7 +55081,7 @@
       "quote": "select **Reopen**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:220",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:197",
       "match": "reopen: 'Reopen'"
     },
     {
@@ -55101,7 +55091,7 @@
       "quote": "the button is **Delete conversation**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopy.ts:239",
+      "source": "src/renderer/src/components/Comments/commentCopy.ts:216",
       "match": "deleteThread: 'Delete conversation'"
     },
     {
@@ -55162,7 +55152,7 @@
       "quote": "has unsaved changes in another window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:89",
+      "source": "src/renderer/src/components/Comments/commentWindowCopy.ts:86",
       "match": "has unsaved changes in another window"
     },
     {
@@ -55213,7 +55203,7 @@
       "quote": "A part between a tool's START and END markers can't take a comment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:111",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:108",
       "match": "export const GENERATED_REGION_TEXT = 'A tool creates this part, so a comment here could be lost. Comment on the text before or after it.'"
     },
     {
@@ -55223,7 +55213,7 @@
       "quote": "lists every comment as **Open**, **Resolved** or **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:416",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:404",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -55273,7 +55263,7 @@
       "quote": "filtered by **Open**, **Resolved** and **Problems**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:416",
+      "source": "src/renderer/src/components/Comments/commentCopyWords.ts:404",
       "match": "filterCantEdit: 'Problems',"
     },
     {
@@ -55514,7 +55504,7 @@
       "quote": "the **Address and search** field",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:209",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx:201",
       "match": "aria-label=\"Address and search\""
     },
     {
@@ -55534,7 +55524,7 @@
       "quote": "**Reload** becomes **Stop loading** while a page loads",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/NavigationRow.tsx:96",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/NavigationRow.tsx:94",
       "match": "aria-label=\"Stop loading\""
     },
     {
@@ -55544,7 +55534,7 @@
       "quote": "**DevTools**, **Open in system browser**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/PickRow.tsx:204",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/PickRow.tsx:202",
       "match": "label: 'Open in system browser',",
       "note": "#530: the More menu is gone; the actions are row-2 buttons"
     },
@@ -55566,8 +55556,8 @@
       "quote": "**Select mode** (the pointer-in-a-square icon) in the toolbar, or <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:46",
-      "match": "return { label: formatShortcut('E', { mod: true }), aria: `${mod}+E` }"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:43",
+      "match": "return { label: formatShortcut('E', { mod: true }) }"
     },
     {
       "id": "user-guide-reference-built-in-browser/16",
@@ -55608,9 +55598,9 @@
       "quote": "**Explain** sends at once. **Ask**, **Change** and **Prompt** open a dialog",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/browserSend.ts:42",
-      "match": "explain: 'Explain',",
-      "note": "#530: no ellipsis; one modal dialog"
+      "source": "src/renderer/src/prompts/templates/browser-explain.md:4",
+      "match": "name: Explain",
+      "note": "#530: no ellipsis; one modal dialog; re-anchored to the template name after ACTION_NAMES (send-notice wording) was removed 2026-12-20."
     },
     {
       "id": "user-guide-reference-built-in-browser/20",
@@ -55628,10 +55618,9 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
       "quote": "a screen reader hears **Sent** and the action and terminal names",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:250",
-      "match": "return `Sent ${action} to ${terminal}`"
+      "note": "Screen-reader support removed (owner decision 2026-12-20): the send notice for screen readers (sentAnnouncement) is no longer used; the page now says the prompt shows in the terminal."
     },
     {
       "id": "user-guide-reference-built-in-browser/22",
@@ -55702,7 +55691,7 @@
       "quote": "**Username**, **Password** and **Remember for this project**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/SignInBox.tsx:87",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/SignInBox.tsx:84",
       "match": "<span>Username</span>"
     },
     {
@@ -55722,7 +55711,7 @@
       "quote": "reads **No keyring – cannot store passwords safely**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/SignInBox.tsx:126",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/SignInBox.tsx:123",
       "match": "'No keyring – cannot store passwords safely'"
     },
     {
@@ -55842,8 +55831,8 @@
       "quote": "| Back | <kbd>⌘[</kbd> | <kbd>Alt+←</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:36",
-      "match": "return mac ? { label: '⌘[', aria: 'Meta+[' } : { label: 'Alt+←', aria: 'Alt+ArrowLeft' }"
+      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:33",
+      "match": "return mac ? { label: '⌘[' } : { label: 'Alt+←' }"
     },
     {
       "id": "user-guide-reference-built-in-browser/43",
@@ -55852,7 +55841,7 @@
       "quote": "| Reload | <kbd>⌘R</kbd> | <kbd>Ctrl+R</kbd> or <kbd>F5</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:40",
+      "source": "src/renderer/src/components/Panels/BrowserPanel/browserShortcuts.ts:37",
       "match": "'Ctrl+R or F5'"
     },
     {
@@ -56034,12 +56023,12 @@
       "id": "user-guide-reference-built-in-browser/530-d8-01",
       "audience": "user",
       "doc": "docs/user-guide/reference/built-in-browser.md",
-      "quote": "At an end nothing changes and a screen reader hears why, such as **Nothing inside to select**",
-      "status": "verified",
+      "quote": "At an end nothing changes and the violet label says why for a few seconds, such as **Nothing inside to select**",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/selectMode/selectModeCopy.ts:235",
-      "match": "noChild: 'Nothing inside to select'",
-      "note": "#530 D8"
+      "source": "src/shared/browser/routingState.ts:58",
+      "match": "noChild: { text: KEY_MOVE_END_TEXT.noChild, ms: 4000 }",
+      "note": "#530 D8. Screen-reader support removed (owner decision 2026-12-20): the end note now shows in the Select-mode label for 4 s instead of being spoken."
     },
     {
       "id": "user-guide-reference-built-in-browser/530-d8-02",
@@ -56070,7 +56059,7 @@
       "quote": "and scrolls it into view",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:333",
+      "source": "src/preload/previewPageComments/controller.ts:329",
       "match": "element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })",
       "note": "#530 D8"
     },

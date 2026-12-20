@@ -53,8 +53,7 @@ lint rule against literal spacing still holds everywhere else. Only positions go
 `--space-*` token, or – inside a fake third-party page – a named class in the page's exempt stylesheet block.
 `npm run design -- --check` refuses a `--ds-margin*`, `--ds-padding*` or `--ds-gap*` declaration.
 
-A screen is a set of pictures, so its fake controls are not tab stops (`tabindex="-1"`) and its fake live
-regions carry no `aria-live`; the guard refuses a focusable element inside `aria-hidden="true"` that is not
+A screen is a set of pictures, so its fake controls are not tab stops (`tabindex="-1"`); the guard refuses a focusable element inside `aria-hidden="true"` that is not
 also `inert`.
 
 | Folder | Functionality |

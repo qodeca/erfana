@@ -10,6 +10,7 @@
 > - The track is drawn `4px` high and the top rule `1px solid`, both typed literals; the spec now names the tokens (`--space-2`, `--border-width`) that the [Feedback – meter](../../design-system/system/components/feedback/index.html#meter) and [Status bar](../../design-system/system/components/status-bar/index.html#open-defects) cards ask for. Open code drift.
 > - The exact-token tooltip ships as a native `title=` attribute on the whole row (`ClaudeStatusBar.tsx:118`), which the keyboard never shows. The [Tooltip card](../../design-system/system/components/tooltip/index.html#rules) forbids information that lives only in a tooltip; the visible percentage and the meter's `aria-valuetext` carry the counts, so this is a convenience gap, not a loss. The [Status bar card](../../design-system/system/components/status-bar/index.html#consolidation) proposes that `title` goes.
 > - The bar has no live region yet (§10 designed one; the [Status bar card](../../design-system/system/components/status-bar/index.html#keyboard) keeps one empty `aria-live="polite"` region for band changes).
+> **Screen-reader support removed (2026-12-20, owner decision).** The polite live region and the `aria-live` hysteresis this design proposed are dropped and will not be built; read those passages below as history. The bar's `role`, `aria-label` and keyboard behaviour still hold.
 
 ## 1. Summary
 

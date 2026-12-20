@@ -102,7 +102,7 @@ Escape does not close the viewer (`diagramViewer.logic.ts` maps it to no action)
 - ARIA labels on all controls
 - `role="dialog"` with `aria-modal`
 - Focus moves to the close button on open and returns to the previously focused element on close (no focus trap)
-- `aria-live` zoom indicator (in the chat bubble's header) for screen readers
+- zoom indicator in the chat bubble's header
 
 **Architecture:**
 - Pure logic extraction: `diagramViewer.logic.ts` (testable)

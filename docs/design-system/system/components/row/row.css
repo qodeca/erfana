@@ -61,7 +61,7 @@
 /* The disclosure slot. A folder draws an inline chevron SVG (lucide
    chevron-right / chevron-down, stroke="currentColor"), never a ▸ ▾ text glyph:
    a glyph's size and baseline follow the font, so the slot jumped between
-   fonts, and a screen reader read "black right-pointing small triangle". A
+   fonts. A
    file keeps the slot empty so names line up. */
 .erf-row__glyph {
   display: flex;
