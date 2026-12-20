@@ -67,6 +67,8 @@ export interface BrowserTabBridge {
   create(panelId: string, ticket?: string): Promise<CreateResponse>
   /** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the page host element. */
   prepareWebview(panelId: string): Promise<PrepareWebviewResponse>
+  /** Focus moved from a page to Erfana's own control (engine plan A4): the window's `<webview>` pages get no keys until a release. */
+  claimFocus(): Promise<void>
   /** The window's browser engine, fixed for its life: `'webview'` hosts pages in body-level `<webview>` elements (engine plan A3). */
   engine(): 'view' | 'webview'
   /**

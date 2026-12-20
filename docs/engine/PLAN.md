@@ -70,7 +70,25 @@ Tags: **MEASURED** = checked in a named file or by a command. **SOURCED** = publ
 
 Format per task: what · **needs** (dependencies) · **runs on** (agent and machine) · **done when** (measurable check). Old IDs in brackets map to `plan/01`–`07`. Tasks inside a stream run in the order listed unless "parallel" is said.
 
-Agent roles: **build agent** (one Claude Code session per build machine), **coordinator** (Mac, merges results, owns the lock file), **app agents** (Erfana repo, any machine, several in parallel, each on a `feature/<name>` branch), **review agent** (one final review per change – the owner's "avoid review spirals" rule).
+Agent roles: **build agent** (one Claude Code session per build machine), **coordinator** (Mac, merges results, owns the lock file), **app agents** (Erfana repo, on the machine the step's **Runs on** names – see "Who does what" below – several in parallel, each on a `feature/<name>` branch), **review agent** (one final review per change – the owner's "avoid review spirals" rule).
+
+### Who does what – by machine (owner 2026-12-20)
+
+Owner, 2026-12-20: "tests for linux should be written by erfana-linux and tests for windows should be written and tested by erfana-windows … revise the entire plan so those agents are taking care of the work which supposed to be done by them because their environment better suites those tasks."
+
+A step goes to the machine whose environment proves it. The **Runs on** column below names that machine.
+
+| Machine | Owns |
+|---|---|
+| **Linux host** (`erfana-linux`, x64) | Every step proven by own-engine e2e on Linux: the `<webview>` page host and everything built on it (A3–A10, S4–S6), Linux CI lanes (T3, T4, T9), Linux builds and Testing builds (E2, E4, U5, U6). It writes and runs all Linux tests. It may run several app agents in parallel, each in its own worktree. |
+| **Windows host** (`erfana-windows`, x64) | Every Windows test and every Windows-only change: Windows parts of A1, A4, A7, A9, A10, S6, M4, M5; the Hyper-V lane (T6); IME, DPI and timing on the physical box (M2, M6, M8, M9, M11); the soak (M12); WSL2 rebuild-and-compare (E12); Windows builds. It writes and runs all Windows tests. |
+| **Mac** (coordinator + Mac agents) | Coordination: PRs, merge queue, lock file, owner questions. macOS tests in the Tart VM on our engine (`ERFANA_ENGINE=own npm run test:e2e`); macOS builds; platform-free work proven by unit tests (scripts, schema, packaging P1–P9, docs S10/A14, design cards A11, identity S3/T2). |
+
+Rules for the coordinator:
+- A cross-OS feature is built where its engine path runs (Linux for `<webview>`); each other OS host then writes and runs that feature's tests on its own OS.
+- The Mac does not write or run Linux or Windows tests, and does not emulate another OS (no `linux-x64` under Rosetta, no own-engine Linux runs in Docker on the Mac).
+- Docker on the Mac (Colima) is used only for quick stock-engine checks of Mac-made changes.
+- A machine that is idle gets the next step it owns; work is not moved to the Mac because the Mac is free.
 
 ### Stream E – Engine build (erfana-engine, three OS)
 
@@ -99,19 +117,19 @@ Design detail: `plan/03`. Work lands on `develop` (Q-1, owner 2026-12-19 15:02: 
 | ID | Task | Needs | Runs on | Done when |
 |---|---|---|---|---|
 | A0 | **Early measurements** (was Phase 0 / kill probes; now design input only): attach count when a tab is hidden or its dockview group moves (P-1); which `webContents` gets the keys (K0); shadow root present before attach (O-3); `alert`/`confirm` really seen; fix 2 on Chromium 160 | The existing `v46.0.0-beta.5-erfana.1` builds (all 3 OS, MEASURED fact 6) – **no wait for E0** | App agent; Mac + Windows + Linux, < 1 night each | Numbers in `docs/testing/engine-switch/probes/`; any result that changes the design is written into A3/A4 before they start |
-| A1 | Electron 46 app changes [03-P0]: async `safeStorage` in `lockHmac.ts` and `ApiKeyService.ts:216-218`, `utilityProcess.kill()` escalation, node-pty for Node 26 / ABI 154, 45/46 breaking-change checklist | E2b, P2 (for the e2e check on C2) | App agent | Unit + e2e green on erfana-engine 46 (C2) |
+| A1 | Electron 46 app changes [03-P0]: async `safeStorage` in `lockHmac.ts` and `ApiKeyService.ts:216-218`, `utilityProcess.kill()` escalation, node-pty for Node 26 / ABI 154, 45/46 breaking-change checklist | E2b, P2 (for the e2e check on C2) | **Linux host** (Linux e2e on C1) + **Windows host** (`safeStorage`, node-pty, Windows e2e) + **Mac** (macOS e2e in the Tart VM) | Unit + e2e green on erfana-engine 46 (C2) |
 | A2 | `BrowserSurface` seam, native back end only; ESLint rule; engine selector reading the `ENGINE` constant (S3) [03-P1] | – | App agent | Merged; full e2e unchanged (AC-1, no behaviour change) |
-| A3 | Page host (body-level or in-panel, chosen by A0), overlay portals, drag click-through [03-P3] | A0, A2, S4 | App agent | `03` AC for P3 green on Linux CI with C1 |
-| A4 | KeyGuard, `claimFocus`, focus hand-back, mouse router; main-side key guard **and** fix 2 [03-P4] | A3; fix 2 result (A0/E13) | App agent | G-16, G-17, K9 green |
-| A5 | Device mode; touch emulation off in phone/tablet presets until fix 5 is measured [03-P5] | A3, E4 | App agent | `03` P5 checks green |
-| A6 | Select outline client: feature-detect, CDP allow-list (S5) [03-P6]; the screen-reader path is dropped (owner 2026-12-20) | A3; fix 4 tests (E4) | App agent | G-24 green; outline drawn by Chromium on C1 |
-| A7 | Menus, find bar, suggestions as DOM over the page; still pictures bypassed; 500 ms pointer guard [03-P7] | A3 | App agent | G-28 green; menus match the layer menus elsewhere (one UI convention) |
-| A8 | Page-opened tabs and pop-ups: run G-20/G-21 on both engines first, change the design only if the risk is confirmed [03-P8] | S4 | App agent | G-20, G-21 green |
-| A9 | Behaviour checks: dialogs, zoom, fullscreen (fix 6), downloads, permissions, drag types [03-P9] | A3 | App agent | G-18, G-27 recorded; each check has a test |
-| A10 | Close the four spike defects with tests: touch leak, misplaced right-click menu, tab drag blocked, `alert`/`confirm` returning at once (RG-10) | A3–A9 | App agent | Four tests green on C1 |
-| A11 | Per-OS default table behind the internal engine switch – **no user setting** (Q-5, owner 2026-12-19 15:11: "No settings"); design-system `proposed` cards for the page-region label and the host-drawn bubble; one-UI-convention check [03-P12] | A2 | App agent + `erfana:design` | `npm run design -- --check` green; cards exist |
-| A12 | **New:** start-up check that refuses to open a profile written by a newer Chromium and offers a copy (R-L4). More important now: the first release moves profiles from Chromium 152 to 160 | A1 | App agent | Test: a 160 profile opened by a 152-based Erfana build is refused with a copy offer, no data loss |
-| A13 | `ENGINE:` line in About box and logs; first-run and release-note text explaining the new engine (v1 § 10 items 9, 17) | S3 | App agent + `erfana:ux-writer` | Line present in About and log; text reviewed |
+| A3 | Page host (body-level or in-panel, chosen by A0), overlay portals, drag click-through [03-P3] | A0, A2, S4 | **Linux host** | `03` AC for P3 green on Linux CI with C1 |
+| A4 | KeyGuard, `claimFocus`, focus hand-back, mouse router; main-side key guard **and** fix 2 [03-P4] | A3; fix 2 result (A0/E13) | **Linux host** (code, Linux tests) + **Windows host** (Windows key and focus tests) + **Mac** (macOS tests) | G-16, G-17, K9 green |
+| A5 | Device mode; touch emulation off in phone/tablet presets until fix 5 is measured [03-P5] | A3, E4 | **Linux host** | `03` P5 checks green |
+| A6 | Select outline client: feature-detect, CDP allow-list (S5) [03-P6]; the screen-reader path is dropped (owner 2026-12-20) | A3; fix 4 tests (E4) | **Linux host** | G-24 green; outline drawn by Chromium on C1 |
+| A7 | Menus, find bar, suggestions as DOM over the page; still pictures bypassed; 500 ms pointer guard [03-P7] | A3 | **Linux host** (code, Linux tests) + **Windows host** and **Mac** (their OS tests) | G-28 green; menus match the layer menus elsewhere (one UI convention) |
+| A8 | Page-opened tabs and pop-ups: run G-20/G-21 on both engines first, change the design only if the risk is confirmed [03-P8] | S4 | **Linux host** | G-20, G-21 green |
+| A9 | Behaviour checks: dialogs, zoom, fullscreen (fix 6), downloads, permissions, drag types [03-P9] | A3 | **Linux host** (code, Linux tests) + **Windows host** and **Mac** (their OS tests) | G-18, G-27 recorded; each check has a test |
+| A10 | Close the four spike defects with tests: touch leak, misplaced right-click menu, tab drag blocked, `alert`/`confirm` returning at once (RG-10) | A3–A9 | **Linux host** + **Windows host** and **Mac** (their OS tests) | Four tests green on C1 |
+| A11 | Per-OS default table behind the internal engine switch – **no user setting** (Q-5, owner 2026-12-19 15:11: "No settings"); design-system `proposed` cards for the page-region label and the host-drawn bubble; one-UI-convention check [03-P12] | A2 | **Mac** + `erfana:design` | `npm run design -- --check` green; cards exist |
+| A12 | **Dropped** (owner 2026-12-20: "Do we really need any protection? noone is using browser in erfana right now"). Was: start-up check that refuses to open a profile written by a newer Chromium and offers a copy (R-L4). More important now: the first release moves profiles from Chromium 152 to 160 | A1 | App agent | Test: a 160 profile opened by a 152-based Erfana build is refused with a copy offer, no data loss |
+| A13 | `ENGINE:` line in About box and logs; first-run and release-note text explaining the new engine (v1 § 10 items 9, 17) | S3 | **Mac** + `erfana:ux-writer` | Line present in About and log; text reviewed |
 | A14 | Docs per landing: CLAUDE.md (version, Node, required checks, Menu layer invariant), `docs/ci.md`, `docs/testing/e2e-testing.md`, `docs/windows/implementation-plan.md`, AGENTS.md, CHANGELOG; **one ADR 0014 revision** recording all owner decisions of 2026-12-19 [03-P11, X-ADR] | each landing | Docs agent | `npm run lint` and design check green; ADR lists D-01…D-37 outcomes |
 | A15 | **Electron pin flip**: `electron` exact 46.0.x in `package.json` + lock `own` for all OS; from here every build of the branch is the new engine | E9, P1, P2, T4 | Coordinator | Required checks green on the flipped branch with `ENGINE: own` in every run |
 
@@ -122,16 +140,16 @@ Design detail: `plan/04` (test register G-01…G-32 in § 6; identity in § 4.10
 | ID | Task | Needs | Runs on | Done when |
 |---|---|---|---|---|
 | S1 | Threat model into `docs/security.md`, incl. T26 (Surface Embed has no consumer in Chrome – watch and fuzz) [04-S1] | – | Security agent | Doc merged; the row with its controls |
-| S2 | Main-window hardening: CSP `frame-src 'none'` and explicit `object-src 'self'`, refusals, sanitizer guard [04-S2]. Works on stock 44 too, so it can land first | – | App agent | G-12, G-14 green |
-| S3 | **Engine identity, one design** [04-S10, § 4.10]: build-time `ENGINE` constant inside `app.asar`; hash checks at install, test and package time; fail-closed shadow-root self-test before the first attach – on stock it forces the native view | P1 | App agent | G-30 green; G-15 green with every setting/env/switch combination |
-| S4 | Attach gate, tickets, guest shield, event strip, lifetime, sender-gated `browser-tab:armRemount` [03-P2 code; 04-S3–S7 reviewed by the security agent] | A2, S3 | App agent + security review agent | G-01…G-11, G-13, G-19 green (unit on stock; e2e on C1) |
-| S5 | CDP allow-list for the three outline commands, `-32601` detection [04-S9] | S4 | App agent | G-24 green |
-| S6 | Attack suite G-01…G-32 in the repo [04-S12]; the e2e forms of G-01, G-06, G-09, G-10 run on **every** Electron bump on Linux, fast path included | S4 | App agent | All rows implemented; Linux CI lane runs them per PR |
-| S7 | Supply-chain checks in `release.yml` `prepare`: lock hash, source-tag provenance, pinned fuse wire [04-S11] | P1, P4 | App agent | A tampered zip hash and an unpinned version each fail `prepare` in a dry run |
+| S2 | Main-window hardening: CSP `frame-src 'none'` and explicit `object-src 'self'`, refusals, sanitizer guard [04-S2]. Works on stock 44 too, so it can land first | – | **Windows host** (done) | G-12, G-14 green |
+| S3 | **Engine identity, one design** [04-S10, § 4.10]: build-time `ENGINE` constant inside `app.asar`; hash checks at install, test and package time; fail-closed shadow-root self-test before the first attach – on stock it forces the native view | P1 | **Mac** | G-30 green; G-15 green with every setting/env/switch combination |
+| S4 | Attach gate, tickets, guest shield, event strip, lifetime, sender-gated `browser-tab:armRemount` [03-P2 code; 04-S3–S7 reviewed by the security agent] | A2, S3 | **Linux host** + security review agent | G-01…G-11, G-13, G-19 green (unit on stock; e2e on C1) |
+| S5 | CDP allow-list for the three outline commands, `-32601` detection [04-S9] | S4 | **Linux host** | G-24 green |
+| S6 | Attack suite G-01…G-32 in the repo [04-S12]; the e2e forms of G-01, G-06, G-09, G-10 run on **every** Electron bump on Linux, fast path included | S4 | **Linux host** (Linux rows and CI wiring) + **Windows host** (Windows rows in the Hyper-V VM) | All rows implemented; Linux CI lane runs them per PR |
+| S7 | Supply-chain checks in `release.yml` `prepare`: lock hash, source-tag provenance, pinned fuse wire [04-S11] | P1, P4 | **Mac** | A tampered zip hash and an unpinned version each fail `prepare` in a dry run |
 | S8 | First three-OS security run on the release candidate [04-S13]: Linux X11 in CI; macOS on Tart VM + physical; Windows on Hyper-V VM + physical; Wayland recorded only | E9, S6, T5, T6 | All three machines, est. 2–4 h each | Results per OS in `docs/testing/engine-switch/<tag>/security/`; every blocking row green |
 | S9 | Release security audit [04-S16] | S8 | `erfana:security-auditor` | 0 high or critical findings open |
-| S10 | Spec 025 and `docs/security.md` updated with the gate code, not at release [04-S15] | S4 | Docs agent | Spec and doc merged in the same PR series as S4 |
-| S11 | Trusted Types assessment; code only if worth it [04-S17] | S2 | Security agent | Written assessment; code merged or reason recorded |
+| S10 | Spec 025 and `docs/security.md` updated with the gate code, not at release [04-S15] | S4 | **Mac** (docs agent) | Spec and doc merged in the same PR series as S4 |
+| S11 | Trusted Types assessment; code only if worth it [04-S17] | S2 | **Mac** (assessment, done) + **Windows host** (frame removal) | Written assessment; code merged or reason recorded |
 
 ### Stream M – Measurements (IME, keys and focus, Windows, smoothness, memory)
 
@@ -141,16 +159,16 @@ Design detail: `plan/05` (owns every pass bar). Baselines change: "today" is **C
 
 | ID | Task | Needs | Runs on | Done when |
 |---|---|---|---|---|
-| M1 | Fixture pages and result schema with an identity block [05-Q1] | – | Agent | Schema validated by a unit test |
+| M1 | Fixture pages and result schema with an identity block [05-Q1] | – | **Mac** | Schema validated by a unit test |
 | M2 | Full-rate screen capture per OS; where it does not work, the 240 fps phone method is used automatically [05-Q2] | – | Mac, Windows; needs a ≥ 60 Hz display (the Mac monitor ran at 30 Hz – MEASURED) | Capture validity ≥ 95 % per OS, or phone method recorded for that OS |
-| M3 | Frame analyzer [05-Q3] | M2 | Agent | Analyzer reproduces a known recording's count |
-| M4 | Focus, key and pointer injection scripts (screen-reader capture and accessibility-tree dumps dropped – owner 2026-12-20) [05-Q4] | – | Agent; Mac, Windows | Scripts produce K0, K8–K9, W1–W3 results unattended |
-| M5 | Memory and CPU harness; record C1 vs C0 with 10 tabs; over +10 % becomes a fix task, not a stop [05-Q5] | – | Agent | Numbers recorded per OS |
+| M3 | Frame analyzer [05-Q3] | M2 | **Mac** | Analyzer reproduces a known recording's count |
+| M4 | Focus, key and pointer injection scripts (screen-reader capture and accessibility-tree dumps dropped – owner 2026-12-20) [05-Q4] | – | **Mac** (macOS scripts) + **Windows host** (Windows scripts) | Scripts produce K0, K8–K9, W1–W3 results unattended |
+| M5 | Memory and CPU harness; record C1 vs C0 with 10 tabs; over +10 % becomes a fix task, not a stop [05-Q5] | – | **Mac** (macOS) + **Windows host** (Windows) + **Linux host** (Linux) | Numbers recorded per OS |
 | M6 | Baseline on C0 and C2, scripted, plus one short confirmation by you [05-Q6, Q7] | M1–M5, E2 | Physical Mac and Windows, est. 2–4 h machine per OS | Baseline files in the evidence tree |
 | M7 | **Removed** (owner 2026-12-20: screen-reader support dropped) | – | – | – |
 | M8 | Scripted rehearsal in Erfana on C1; triage – Erfana bugs go to stream A, Chromium/Electron bugs to E13 [05-Q9, Q11] | A3, A4 | Mac, Windows | Every failing row has an owner task |
 | M9 | Your confirmation session on C1: K1/K2/K5 for Japanese, Chinese (Simplified), Korean [05-Q10] | M8 | Physical Mac and Windows | Signed per-OS table |
-| M10 | Scriptable rows into CI and into build gate G3 [05-Q12] | M4 | Agent | Rows run per PR (Linux) and per own build |
+| M10 | Scriptable rows into CI and into build gate G3 [05-Q12] | M4 | **Linux host** (CI rows) + **Windows host** (build gate G3 on Windows) | Rows run per PR (Linux) and per own build |
 | M11 | Release pass on the candidate + per-OS result table + re-run triggers [05-Q13–Q15] | E9, M9 | Physical Mac and Windows | Table complete; evidence from this candidate's series |
 | M12 | **Windows soak** (replaces "7 days of owner use on Windows"): agent-driven daily-use script on the physical Windows box | E9 | Windows physical, est. 4–8 h | Soak log with 0 crashes and 0 open stop-row failures |
 
@@ -163,16 +181,16 @@ Design detail: `plan/06` § 4.4–4.5. Runners: **R-L** = GitHub `ubuntu-latest`
 | ID | Task | Needs | Runs on | Done when |
 |---|---|---|---|---|
 | T1 | Playwright smoke on our 46 build [06-T2] – part of the early measurements | beta.5 build | R-L2, R-M | Smoke green, or the Playwright problem filed as an E13/T task |
-| T2 | Identity fixture; every run prints `ENGINE: …` and fails when the set-up differs [06-T4] | S3 | Agent | A wrong-engine run fails in a test |
-| T3 | Engine tags, `electron-webview` / `electron-view` projects, visual baselines per engine; migrate ~15 specs [06-T5] | A2 | Agent | Both projects run; tagged specs counted |
+| T2 | Identity fixture; every run prints `ENGINE: …` and fails when the set-up differs [06-T4] | S3 | **Mac** | A wrong-engine run fails in a test |
+| T3 | Engine tags, `electron-webview` / `electron-view` projects, visual baselines per engine; migrate ~15 specs [06-T5] | A2 | **Linux host** | Both projects run; tagged specs counted |
 | T4 | R-L lane on our Linux x64 build: C1 every PR (sharded), C2 smoke nightly, **C3 (stock 46) nightly** – the cheap safety net, § 5 [06-T6] | P1, P2, E2b (before the candidate) or E9 Linux pre-release | GitHub runner; est. 30–40 min unsharded per engine (MEASURED for today's suite), ~10–15 min with 6 shards | 10 green runs in a row on `develop`, then promoted to required |
 | T5 | R-M Tart lane, nightly, both engines; copy step for the fetched zip [06-T7] | E2b/E9 macOS zip, P2 | Mac, est. 1–2 h per night | 10 green nights in a row |
 | T6 | R-W Hyper-V lane: PR #583 merged 2026-12-20, then nightly [06-T8] | E2b/E9 Windows zip, P2 | Windows, est. 2–3 h per night | 10 green nights in a row |
 | T7 | Probe G3 automated on Linux; W1 on Windows [06-T11] | E2 | R-L2, Windows | Runs on every own build |
 | T8 | Timing harness on physical screens [06-T12] | M2, M3 | Mac, Windows | P1–P4 measured on C0, C2, C1 |
-| T9 | Engine-switch e2e: profile round trip C1→C2→C1 (and C1→C3→C1 on the nightly lane) with cookies, local storage, IndexedDB, permissions, zoom, saved site settings, tab restore [06-T13] | S3, A2 | R-L | Round trip loses nothing in the listed data |
+| T9 | Engine-switch e2e: profile round trip C1→C2→C1 (and C1→C3→C1 on the nightly lane) with cookies, local storage, IndexedDB, permissions, zoom, saved site settings, tab restore [06-T13] | S3, A2 | **Linux host** | Round trip loses nothing in the listed data |
 | T10 | Packaged smoke on clean macOS and Windows installs [06-T15] | P6, P7 | Mac (fresh VM), Windows (fresh VM) | Signed app starts, terminal works, tab loads a page, identity correct |
-| T11 | Evidence checker over the release checklist (§ 6) [06-T18] | – | Agent | Checker lists every row with a link or "missing" |
+| T11 | Evidence checker over the release checklist (§ 6) [06-T18] | – | **Mac** | Checker lists every row with a link or "missing" |
 
 Lane rule: a new lane starts advisory and becomes required after 10 green runs in a row; branch protection lives on GitHub, so the flip is your action (or an agent with your approval).
 
@@ -182,15 +200,15 @@ Design detail: `plan/07` § 4.
 
 | ID | Task | Needs | Runs on | Done when |
 |---|---|---|---|---|
-| P1 | Per-OS lock file `electron-engine.lock.json`, validator, pin-update script; unit test that `46.0.1-erfana.1` is not read as a beta (C-L6); unit test that a Windows-only change leaves macOS entries byte-identical [07 P-7] | – | App agent | Tests green |
-| P2 | `scripts/install-engine.mjs`: download by tag from `qodeca/erfana-engine` (never "latest"), SHA-256 check against the lock, unpack into `node_modules/electron/dist`; wired into `postinstall` and `setup-node-with-retry`; `stock` entry falls back to the normal Electron download [07 P-8] | P1, E5 (new repo name) | App agent | Fresh `npm ci` gets our engine on all 3 OS; a wrong hash fails the install |
-| P3 | electron-builder integration: `electronDist`, remove `default_app.asar`, exact version pin [07 P-10] | P2 | App agent | Built package contains no `default_app.asar`; version equals the lock |
-| P4 | `release.yml`: `prepare` job skeleton (S7 then adds its checks to it), build, e2e, release-notes block with engine version and source-tag link [07 P-11, 06-T14] | P3 | App agent | Dry run passes (the broken-lock refusal is S7's check) |
-| P5 | Notices in Erfana: "modified Electron" entry in `THIRD-PARTY-LICENSES.md`; the Chromium notices file from E7 included in the package [07 P-12 technical] | E7 | App agent | Package contains the file; entry present |
+| P1 | Per-OS lock file `electron-engine.lock.json`, validator, pin-update script; unit test that `46.0.1-erfana.1` is not read as a beta (C-L6); unit test that a Windows-only change leaves macOS entries byte-identical [07 P-7] | – | **Mac** | Tests green |
+| P2 | `scripts/install-engine.mjs`: download by tag from `qodeca/erfana-engine` (never "latest"), SHA-256 check against the lock, unpack into `node_modules/electron/dist`; wired into `postinstall` and `setup-node-with-retry`; `stock` entry falls back to the normal Electron download [07 P-8] | P1, E5 (new repo name) | **Mac** + each host checks its own OS install | Fresh `npm ci` gets our engine on all 3 OS; a wrong hash fails the install |
+| P3 | electron-builder integration: `electronDist`, remove `default_app.asar`, exact version pin [07 P-10] | P2 | **Mac** | Built package contains no `default_app.asar`; version equals the lock |
+| P4 | `release.yml`: `prepare` job skeleton (S7 then adds its checks to it), build, e2e, release-notes block with engine version and source-tag link [07 P-11, 06-T14] | P3 | **Mac** | Dry run passes (the broken-lock refusal is S7's check) |
+| P5 | Notices in Erfana: "modified Electron" entry in `THIRD-PARTY-LICENSES.md`; the Chromium notices file from E7 included in the package [07 P-12 technical] | E7 | **Mac** | Package contains the file; entry present |
 | P6 | First own-engine `release.yml` dry run: signed and notarized `.dmg`, signed `.exe`, fuse and integrity checks [07 P-13] | P4, E9 | GitHub release workflow, est. 1–2 h (notarization queue not measured) | Artifacts produced and verified; nothing published |
-| P7 | OS-support check: minimum macOS and Windows versions of Electron 46 vs Erfana's stated support – the first release may raise them; repeat per hop [07 P-23] | – | Agent | Result in release notes and README |
+| P7 | OS-support check: minimum macOS and Windows versions of Electron 46 vs Erfana's stated support – the first release may raise them; repeat per hop [07 P-23] | – | **Mac** | Result in release notes and README |
 | P8 | **Removed** (Q-2, owner 2026-12-19 15:02: "User group is extremely small for now, I will inform them. The auto update is something I plan later") | – | – | – |
-| P9 | Build docs; monthly clean-up of old pre-releases on `erfana-engine` [07 P-19, P-21] | E9 | Agent | Docs merged; clean-up job dry-run listed |
+| P9 | Build docs; monthly clean-up of old pre-releases on `erfana-engine` [07 P-19, P-21] | E9 | **Mac** | Docs merged; clean-up job dry-run listed |
 
 Removed by D-12: lawyer brief and answers (P-16, P-17), CRA note (P-18), Chromium source archive (P-5, P-22), codec-free fallback (P-15).
 
@@ -319,8 +337,8 @@ From `06` § 4.11 and U-X4, cut to the new decisions. T11 checks it.
 | Machine | Jobs | Disk and limits |
 |---|---|---|
 | Mac (Apple Silicon; this host) | Your daily machine; coordinator; macOS builds (E0, E9, U4); Tart lane (T5); physical IME and timing (M, T8); dogfood | Room for new build roots after the beta.5 root was deleted on 2026-12-20 (MEASURED, `df`); a build root takes 125–180 GB (MEASURED, fact 20). Old beta.5 root was 172 GB (Q-7). Builds keep the Mac awake (`caffeinate`) – G1 took 410 min when it slept (MEASURED) |
-| Windows x64 (Intel Xeon) | Windows builds; Hyper-V lane (T6); WSL2 rebuild-and-compare (E12); physical IME/DPI (M); Windows soak (M12) | Inspected and used for the 46 build (E1/E2 done 2026-12-19) |
-| Linux x64 (Intel Core i7) | Linux builds; tier-1 weekly Testing build (U5); R-L2 Docker e2e | Inspected and used for the 46 build (E1/E2 done 2026-12-19); two roots + a Testing build output need ~300–360 GB (INFERRED) |
+| Windows x64 (Intel Xeon) | **All Windows tests and Windows-only changes** (§ 3 "Who does what"); Windows builds; Hyper-V lane (T6); WSL2 rebuild-and-compare (E12); physical IME/DPI (M); Windows soak (M12) | Inspected and used for the 46 build (E1/E2 done 2026-12-19) |
+| Linux x64 (Intel Core i7) | Linux builds; tier-1 weekly Testing build (U5); R-L2 Docker e2e; **all own-engine Linux app work and tests** (A3–A10, S4–S6, T3, T9 – see § 3 "Who does what") | Inspected and used for the 46 build (E1/E2 done 2026-12-19); two roots + a Testing build output need ~300–360 GB (INFERRED) |
 | GitHub runners | R-L per PR; tier-0 canary and watcher (U2, U3) | Free hosted minutes; scheduled workflows on a quiet repo are disabled after 60 days – U3's digest watches for it |
 
 Night rule: release and candidate builds first; VM lanes run only on nights with no build queued; nothing heavy on the Mac during your confirmation sessions.

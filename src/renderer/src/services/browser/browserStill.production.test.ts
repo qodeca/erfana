@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const gateway = vi.hoisted(() => ({ still: vi.fn() }))
+const gateway = vi.hoisted(() => ({ still: vi.fn(), engine: vi.fn(() => 'view') }))
 const bounds = vi.hoisted(() => ({
   listeners: new Set<(tabId: string, visible: boolean, seq?: number) => void>(),
   onVisibilityApplied: vi.fn(),
@@ -53,6 +53,13 @@ describe('browserStill (production wiring)', () => {
     await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
     attach({ erfanaPage: 'crashed' })
     await expect(browserStill.hold(TAB, 'width')).resolves.toBe(false)
+    expect(gateway.still).not.toHaveBeenCalled()
+  })
+
+  it('on the <webview> engine a live page takes no picture: Erfana\'s surfaces draw over it', async () => {
+    attach()
+    gateway.engine.mockReturnValueOnce('webview')
+    await expect(browserStill.hold(TAB, 'suggestions')).resolves.toBe(false)
     expect(gateway.still).not.toHaveBeenCalled()
   })
 

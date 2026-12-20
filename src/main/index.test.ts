@@ -133,6 +133,8 @@ describe('Main Process - Window Creation', () => {
       getVersion: vi.fn(() => '0.3.7'),
       getName: vi.fn(() => 'ERFANA'),
       setName: vi.fn(),
+      // Engine plan A13: the engine line goes into the native About panel at startup.
+      setAboutPanelOptions: vi.fn(),
       // #60: the E2E crash flag is gated on an unpackaged build; tests that
       // exercise the packaged path flip this before importing ./index.
       isPackaged: false,
@@ -1168,6 +1170,22 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
+  describe('Main-window hardening (engine plan S2, G-12/G-14)', () => {
+    it('writes the security preferences out and installs the app-wide hardening hook', async () => {
+      await import('./index')
+      await flushStartup()
+      const windowConfig = mockBrowserWindow.mock.calls[0][0]
+      expect(windowConfig.webPreferences).toMatchObject({
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        nodeIntegrationInSubFrames: false
+      })
+      const appEvents = (mockApp.on as Mock).mock.calls.map((c) => c[0])
+      expect(appEvents).toContain('web-contents-created')
+    })
+  })
+
   describe('E2E Crash Flag (#60)', () => {
     it('should pass the crash flag to the renderer when ERFANA_E2E_FORCE_CRASH=1', async () => {
       mockIs.dev = false
@@ -1281,6 +1299,13 @@ describe('Main Process - Window Creation', () => {
       // Verify Menu.setApplicationMenu was called with the menu
       expect(Menu.setApplicationMenu).toHaveBeenCalledTimes(1)
       expect(Menu.setApplicationMenu).toHaveBeenCalledWith({})
+    })
+
+    it('puts the engine line into the About panel on startup (engine plan A13)', async () => {
+      mockIs.dev = false
+      await import('./index')
+      await vi.waitFor(() => expect(mockApp.setAboutPanelOptions).toHaveBeenCalledTimes(1))
+      expect(mockApp.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron /) })
     })
   })
 

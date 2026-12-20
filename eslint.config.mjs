@@ -161,6 +161,22 @@ const FILE_COMMENTS_SELECTORS = [
   "Property[key.name='fileComments']"
 ].map((selector) => ({ selector, message: FILE_COMMENTS_MESSAGE }))
 
+// No element that loads another document, in any renderer file (engine plan S2, G-12,
+// docs/engine/plan/04-security.md § 4.2). The main window must have exactly one frame:
+// the <webview> gate cannot tell which frame asked for a guest. The same elements load
+// an SVG AS A DOCUMENT, which executes script – the route the image-export harness
+// must never take (#73). Both the DOM call and the JSX form are caught; there is no
+// browser page host in the renderer today, so nothing is exempt. Every renderer block,
+// the pattern owners' included, carries these. Proven by eslintNoSubframeGuard.test.ts.
+const SUBFRAME_TAGS = 'object|embed|iframe|frame|frameset|webview|portal|fencedframe|applet'
+const SUBFRAME_MESSAGE =
+  'No frame-like element (object, embed, iframe, frame, webview, portal…) in the app window: the window must have exactly one frame (engine plan S2, G-12), and these load an SVG as a document, which runs script (#73). Use <img>.'
+const RENDERER_NO_SUBFRAME_SELECTORS = [
+  `CallExpression[callee.property.name=/^createElement(NS)?$/][arguments.0.value=/^(${SUBFRAME_TAGS})$/i]`,
+  `CallExpression[callee.property.name='createElementNS'][arguments.1.value=/^(${SUBFRAME_TAGS})$/i]`,
+  `JSXOpeningElement[name.name=/^(${SUBFRAME_TAGS})$/]`
+].map((selector) => ({ selector, message: SUBFRAME_MESSAGE }))
+
 // Selectors every renderer file obeys; the gateway selectors are added on top for non-test code.
 const RENDERER_RESTRICTED_SYNTAX = [
   {
@@ -209,12 +225,7 @@ const RENDERER_RESTRICTED_SYNTAX = [
     message:
       'Preview visibility is owned by services/preview/OverlayGuardService. Do not call previewGateway.setVisibility (or api.preview.setVisibility) or reference the preview:setVisibility channel elsewhere (issue #74, design §1.8).'
   },
-  {
-    selector:
-      "CallExpression[callee.property.name='createElement'][arguments.0.value=/^(object|embed|iframe|frame)$/i]",
-    message:
-      'object / embed / iframe load an SVG AS A DOCUMENT, which executes script. Use <img> (see the image-export harness boundary, #73).'
-  }
+  ...RENDERER_NO_SUBFRAME_SELECTORS
 ]
 
 const PRELOAD_LAYER_PATTERNS = [layerPattern('renderer', 'src/preload')]
@@ -890,9 +901,11 @@ export default [
   //    have exactly ONE permitted caller, `services/preview/OverlayGuardService.ts`
   //    (exempt), so the "single hide/show owner" invariant is enforced by the
   //    linter, not by convention. See issue #74 design §1.8.
-  // 4. Creating an `object` / `embed` / `iframe` element. Those load an SVG AS
+  // 4. Creating an `object` / `embed` / `iframe` (or other frame-like) element,
+  //    by DOM call or JSX (RENDERER_NO_SUBFRAME_SELECTORS). Those load an SVG AS
   //    A DOCUMENT, which executes script — the one route the image-export
-  //    harness (#73) must never acquire. The selector lives HERE rather than in
+  //    harness (#73) must never acquire — and would give the main window a
+  //    second frame (engine plan S2). The selector lives HERE rather than in
   //    the harness-scoped block below because this block owns
   //    `no-restricted-syntax`, and a second declaration of the rule would
   //    silently disable these selectors for whichever files it matched. No
@@ -967,7 +980,7 @@ export default [
   {
     files: RENDERER_PATTERN_OWNERS,
     rules: {
-      'no-restricted-syntax': ['error', ...RENDERER_GATEWAY_SELECTORS, ...FILE_COMMENTS_SELECTORS]
+      'no-restricted-syntax': ['error', ...RENDERER_GATEWAY_SELECTORS, ...FILE_COMMENTS_SELECTORS, ...RENDERER_NO_SUBFRAME_SELECTORS]
     }
   },
   // HTML Preview comments render page and file text, so raw HTML is banned there

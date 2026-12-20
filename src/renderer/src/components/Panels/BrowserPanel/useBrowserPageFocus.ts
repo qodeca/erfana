@@ -28,6 +28,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserViewBounds } from '../../../services/browser/browserViewBounds'
+import { pageHostLayer } from '../../../services/browser/pageHost/pageHostLayer'
 import { getOverlayGuard } from '../../../services/preview/OverlayGuardService'
 import { logger } from '../../../utils/logger'
 
@@ -63,6 +64,8 @@ async function focusFromToolbar(tabId: string, atRequest: Element | null): Promi
     await browserTabGateway.focusOrigin(tabId, 'toolbar')
     if (focusMovedOn(atRequest)) return false
     await browserTabGateway.focusPage(tabId)
+    // The <webview> engine: the page element must hold the window's focus too, or keys stay with the toolbar.
+    if (browserTabGateway.engine() === 'webview') pageHostLayer.focus(tabId)
     return true
   } catch (error) {
     logger.warn('Browser tab page could not take focus', {

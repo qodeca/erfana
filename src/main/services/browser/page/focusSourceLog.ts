@@ -66,8 +66,14 @@ export class FocusSourceLog {
   }
 }
 
-/** A new log for the tab `tabId`, as the callback a focus module is given: it reports the source alone. */
-export function focusSourceReporter(tabId: string): (source: FocusSource) => void {
+/**
+ * A new log for the tab `tabId`, as the callback a focus module is given: it reports the source alone.
+ * `before` runs first on each report (the window's key guard lets go, engine plan A4).
+ */
+export function focusSourceReporter(tabId: string, before?: () => void): (source: FocusSource) => void {
   const log = new FocusSourceLog(tabId)
-  return (source) => log.report(source)
+  return (source) => {
+    before?.()
+    log.report(source)
+  }
 }
