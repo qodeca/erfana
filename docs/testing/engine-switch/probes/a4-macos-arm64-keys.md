@@ -2,13 +2,13 @@
 
 > The A4 key rows (G-16, G-17, K9, L10) and the T4.2 re-probe of K0, run inside Erfana on its own engine with real OS keys. Cross-OS summary: [README.md](README.md).
 
-Build: Erfana's own engine `v46.0.0-beta.6-erfana.0` darwin-arm64 (Electron `46.0.0-beta.6`, as pinned by `electron-engine.lock.json`), installed by `ERFANA_ENGINE=own npm ci` in the Tart e2e VM (macOS 26.6.2, 1920 × 1200 at scale 1). App: branch `test/a4-keys-macos` (A4, PR #626, plus the VM engine fix, PR #623), `ERFANA_BROWSER_ENGINE=webview`.
+Build: Erfana's own engine `v46.0.0-beta.6-erfana.0` darwin-arm64 (Electron `46.0.0-beta.6`, as pinned by `electron-engine.lock.json`), installed by `ERFANA_ENGINE=own npm ci` in the Tart e2e VM (macOS 26.6.2, 1920 × 1200 at scale 1). App: branch `test/a4-keys-macos` (A4, PR #626; the VM engine fix, PR #623; the Windows real-key path, PR #629), `ERFANA_BROWSER_ENGINE=webview`. The 20-run results below are from the merged spec (80 of 80 tests passed in 15.6 min); the mutations ran on the macOS-only version before the merge, whose assertions are the same.
 
 Run: `caffeinate -dimsu env ERFANA_ENGINE=own npm run test:e2e -- --project=electron --repeat-each=20 e2e/browser-webview-keys.e2e.ts`.
 
 ## Real keys in the VM
 
-- **`CGEvent` works.** The Cirrus Labs image grants the Tart guest agent Accessibility and PostEvent; `CGPreflightPostEventAccess()` is `true` for a process started by `tart exec`. The tests post HID-level key and mouse events through `e2e/utils/macos-real-input.swift`.
+- **`CGEvent` works.** The Cirrus Labs image grants the Tart guest agent Accessibility and PostEvent; `CGPreflightPostEventAccess()` is `true` for a process started by `tart exec`. The tests post HID-level key and mouse events through `e2e/utils/macos-real-input.swift` (`e2e/utils/macosRealInput.ts`), each key held 20 ms.
 - **`osascript` does not.** System Events `keystroke` from `tart exec` failed with `execution error: System Events got an error: AppleEvent timed out. (-1712)`: the guest agent has no Automation grant for System Events, the consent prompt cannot be answered headless, and the attempt left a denied row in the guest's TCC database.
 - **A real click focuses the page.** Unlike the A0 System Events clicks ([real input](macos-arm64-real-input.md)), a `CGEvent` click on the page's field focuses it (G-16's control step passed in every run).
 
