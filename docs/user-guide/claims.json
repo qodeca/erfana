@@ -10518,7 +10518,7 @@
       "quote": "`DocxConvertProcessAdapter` → `docx-convert.process.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:20",
+      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:29",
       "match": "class DocxConvertProcessAdapter"
     },
     {
@@ -17079,7 +17079,7 @@
       "quote": "The conversion runs in a **killable Electron `utilityProcess` child**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:75",
+      "source": "src/main/services/docx/DocxConvertProcessAdapter.ts:84",
       "match": "utilityProcess.fork(this.modulePath, [], { serviceName: 'docx-convert' })"
     },
     {

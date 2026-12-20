@@ -6,13 +6,22 @@ import { DOCX_EXPORT } from '../../../shared/constants'
 import { logger } from '../LoggingService'
 
 /**
+ * How long a killed child gets to exit before it is force-killed. Electron 45
+ * and older follow `kill()` with SIGKILL after 2 s themselves; from Electron 46
+ * `kill()` sends only SIGTERM (POSIX), which a child stuck in native code may
+ * never act on. Longer than Electron's own 2 s, so on older lines theirs wins.
+ */
+export const DOCX_CHILD_KILL_GRACE_MS = 3_000
+
+/**
  * Runs DOCX conversion in a killable Electron `utilityProcess`.
  *
  * Mirrors `GitStatusWorkerAdapter`: the child is created lazily, one request is
  * tracked by id, and a hard timeout `kill()`s a hung child (the whole point —
  * the previous in-thread `Promise.race` timeout could not interrupt the
- * library's synchronous image decoding). The child is recreated lazily on the
- * next call after a kill or crash.
+ * library's synchronous image decoding). A killed child that has not exited
+ * after {@link DOCX_CHILD_KILL_GRACE_MS} is sent SIGKILL by pid. The child is
+ * recreated lazily on the next call after a kill or crash.
  *
  * @see src/main/services/docx/docx-convert.process.ts (the child entry)
  * @see GitStatusWorkerAdapter (the lifecycle template)
@@ -111,15 +120,30 @@ export class DocxConvertProcessAdapter {
   }
 
   private killChild(): void {
-    if (this.child) {
-      const child = this.child
-      this.child = null
-      try {
-        child.kill()
-      } catch {
-        // Already gone.
-      }
+    const child = this.child
+    if (!child) return
+    this.child = null
+    // Read before kill(): `pid` is undefined once the child has exited.
+    const pid = child.pid
+    try {
+      child.kill()
+    } catch {
+      return // Already gone.
     }
+    if (pid === undefined) return
+    const escalation = setTimeout(() => forceKill(pid), DOCX_CHILD_KILL_GRACE_MS)
+    escalation.unref?.()
+    child.once('exit', () => clearTimeout(escalation))
+  }
+}
+
+/** SIGKILL a child that ignored `kill()`; nothing when it exited in between. */
+function forceKill(pid: number): void {
+  try {
+    process.kill(pid, 'SIGKILL')
+    logger.warn('[DocxConvertProcessAdapter] utility process did not exit after kill(); sent SIGKILL')
+  } catch {
+    // ESRCH: it exited after all.
   }
 }
 
