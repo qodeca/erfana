@@ -48,6 +48,8 @@ import { settingsService } from './services/SettingsService'
 import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
+import { engineIdentity, logEngineIdentity } from './services/engine/engineIdentity'
+import { selectEngine, webviewTagFor } from './services/browser/surface/engineSelector'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
 import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
@@ -211,8 +213,8 @@ function createWindow(): BrowserWindow {
     backgroundColor: '#161312',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      // sandbox: true is the default since Electron 20 (2022)
-      // Renderer process is sandboxed for security, preload scripts work correctly
+      // sandbox: true is the default since Electron 20 (2022); <webview> only on Erfana's own engine (plan A2/S3, G-15)
+      webviewTag: webviewTagFor(selectEngine({ identity: engineIdentity(), platform: process.platform, isPackaged: app.isPackaged, env: process.env })),
       contextIsolation: true,
       nodeIntegration: false,
       webgl: true,
@@ -411,8 +413,8 @@ function showStartupProblems(win: BrowserWindow, problems: string[], detailsSave
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(async () => {
   await loadTestHooks() // e2e builds only, before any timer on mainClock (spec 025 § 12)
-  // Set application name (shows in macOS menu bar)
-  app.setName('ERFANA')
+  app.setName('ERFANA') // shows in the macOS menu bar
+  logEngineIdentity() // the ENGINE: line (engine plan S3)
 
   // Windows: record which conpty.node node-pty loaded (patched build vs prebuild, #305)
   logNodePtyBinding()
@@ -424,16 +426,14 @@ app.whenReady().then(async () => {
   // Deny every page permission except the camera preview (Electron grants all by default)
   installDefaultSessionPermissions(session.defaultSession)
 
-  // Set application menu with Edit roles for native clipboard support
-  // Required for Cmd+C/V to work in textarea and input elements
+  // Application menu with Edit roles: native clipboard, so Cmd+C/V work in textarea and input elements
   Menu.setApplicationMenu(createApplicationMenu())
 
   // Set app user model id for windows. Must equal the installer's appId so the running window
   // groups with its pinned shortcut (and any future toast notifications resolve the app name/icon).
   electronApp.setAppUserModelId(APP_ID)
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
+  // F12 toggles DevTools in development; ignore CommandOrControl + R in production.
   // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)

@@ -33,3 +33,12 @@ declare const __ERFANA_OUTLINE_FILL__: string
  * `src/main/services/browser/pick/pickOutlineColours.ts`.
  */
 declare const __ERFANA_BUBBLE_INK__: string
+
+/**
+ * The engine identity record (engine plan S3): `{ engine: 'own' | 'stock', tag,
+ * sha256, electronVersion, reason }`, computed at build time by
+ * `scripts/lib/engine-build.mjs` and inlined by `define` in electron.vite.config.ts
+ * (a stock record in the vitest main projects). Read it only in
+ * `src/main/services/engine/engineIdentity.ts`.
+ */
+declare const __ERFANA_ENGINE_BUILD__: unknown
