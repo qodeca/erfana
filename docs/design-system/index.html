@@ -35,14 +35,14 @@
 <main>
 <h1>Erfana design system</h1>
 <p class="ds-lede">
-  37 cards, generated from the folder itself. Every page reads a synced copy of the app's
+  39 cards, generated from the folder itself. Every page reads a synced copy of the app's
   <code>design-tokens.css</code> and the real bundled Cascadia Mono, and every number a card quotes is
   baked in from the source by <code>npm run design</code> – no page runs JavaScript.
 </p>
 
 <ul class="ix-summary" aria-label="Cards by status">
   <li><span class="ds-status" data-status="decided">decided</span> 7</li>
-  <li><span class="ds-status" data-status="proposed">proposed</span> 30</li>
+  <li><span class="ds-status" data-status="proposed">proposed</span> 32</li>
   <li><span class="ds-status" data-status="superseded">superseded</span> 0</li>
 </ul>
 
@@ -140,7 +140,7 @@
     </a>
 </div>
 
-<h2 id="components">Components <span class="ix-count">17</span></h2>
+<h2 id="components">Components <span class="ix-count">19</span></h2>
 <div class="ix-grid">
     <a class="ix-card" href="system/components/badge/index.html">
       <span class="ix-card__name">Badges, chips and keys</span>
@@ -162,6 +162,11 @@
       <span class="ix-card__sub">One input, one multi-line field, one select, one checkbox – and an error tied to its field</span>
       <span class="ix-card__meta"><span class="ds-status" data-status="decided">decided</span> reviewed 2026-10-28</span>
     </a>
+    <a class="ix-card" href="system/components/host-drawn-bubble/index.html">
+      <span class="ix-card__name">Host-drawn bubble</span>
+      <span class="ix-card__sub">The Select “…” bubble drawn by Erfana&#x27;s window over the page on the new engine – the same bubble, a different painter</span>
+      <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
+    </a>
     <a class="ix-card" href="system/components/icon/index.html">
       <span class="ix-card__name">Icons</span>
       <span class="ix-card__sub">Through the registry, by size name, at one stroke weight – and the rule for when an icon has a name</span>
@@ -175,6 +180,11 @@
     <a class="ix-card" href="system/components/origin-field/index.html">
       <span class="ix-card__name">Origin field</span>
       <span class="ix-card__sub">A one-line field that says where you are – badge, host emphasis, what is cut first and what never is</span>
+      <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
+    </a>
+    <a class="ix-card" href="system/components/page-region-label/index.html">
+      <span class="ix-card__name">Page-region label</span>
+      <span class="ix-card__sub">The violet Select mode label over the browser page – one place, top centre, the same on both engines</span>
       <span class="ix-card__meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</span>
     </a>
     <a class="ix-card" href="system/components/permission-band/index.html">
@@ -307,7 +317,9 @@
   <tr><td>Describe a checkbox</td><td><a href="system/components/form/index.html">Form controls</a></td></tr>
   <tr><td>Describe what the agent does</td><td><a href="system/foundations/writing.html">Writing</a></td></tr>
   <tr><td>Draw a focus ring</td><td><a href="system/foundations/focus.html">Focus and keyboard</a></td></tr>
+  <tr><td>Draw a label over the page on the new engine</td><td><a href="system/components/page-region-label/index.html">Page-region label</a></td></tr>
   <tr><td>Draw the Erfana wordmark</td><td><a href="system/foundations/brand.html">Brand</a></td></tr>
+  <tr><td>Draw the Select bubble over a page on the new engine</td><td><a href="system/components/host-drawn-bubble/index.html">Host-drawn bubble</a></td></tr>
   <tr><td>Filter a list by state</td><td><a href="system/components/segmented/index.html">Segmented control</a></td></tr>
   <tr><td>Find a registry glyph</td><td><a href="system/components/icon/index.html">Icons</a></td></tr>
   <tr><td>Focus a button on a coloured fill</td><td><a href="system/foundations/focus.html">Focus and keyboard</a></td></tr>
@@ -318,6 +330,7 @@
   <tr><td>Keep a mark from looking like a link or a selection</td><td><a href="system/foundations/highlights.html">Text highlights</a></td></tr>
   <tr><td>Keep every panel action reachable when the panel is narrow</td><td><a href="system/patterns/toolbar-overflow/index.html">Toolbar overflow</a></td></tr>
   <tr><td>Keep focus visible under a sticky header</td><td><a href="system/foundations/focus.html">Focus and keyboard</a></td></tr>
+  <tr><td>Keep the bubble when the engine cannot draw it</td><td><a href="system/components/host-drawn-bubble/index.html">Host-drawn bubble</a></td></tr>
   <tr><td>Label a destructive action</td><td><a href="system/components/button/index.html">Buttons</a></td></tr>
   <tr><td>Label a picked element</td><td><a href="system/patterns/picker/index.html">Element picker</a></td></tr>
   <tr><td>Let the user resize two panes</td><td><a href="system/components/splitter/index.html">Splitter</a></td></tr>
@@ -368,6 +381,7 @@
   <tr><td>Show that Select mode is on</td><td><a href="system/patterns/picker/index.html">Element picker</a></td></tr>
   <tr><td>Show that something is loading</td><td><a href="system/foundations/motion.html">Motion</a>, <a href="system/patterns/states/index.html">Empty, loading and error states</a></td></tr>
   <tr><td>Show the current address</td><td><a href="system/components/origin-field/index.html">Origin field</a></td></tr>
+  <tr><td>Show where Select mode is over a browser page</td><td><a href="system/components/page-region-label/index.html">Page-region label</a></td></tr>
   <tr><td>Show which tab is active</td><td><a href="system/components/tabs/index.html">Tabs</a></td></tr>
   <tr><td>Show which tree row is the open file</td><td><a href="system/components/tree-active-file/index.html">Active file in the tree</a></td></tr>
   <tr><td>Size a clickable target</td><td><a href="system/foundations/surfaces.html">Surfaces and elevation</a></td></tr>

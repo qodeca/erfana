@@ -52,6 +52,14 @@ function setup(over: Partial<BrowserStillDeps> = {}) {
 }
 
 describe('browserStill', () => {
+  it('a <webview> page (in the window\'s document) takes no picture: hold answers false at once and nothing covers the page', async () => {
+    const { still, deps, log } = setup({ pageInDocument: () => true })
+    expect(await still.hold(TAB, 'suggestions')).toBe(false)
+    expect(deps.capture).not.toHaveBeenCalled()
+    expect(still.holds(TAB, 'suggestions')).toBe(false)
+    expect(log).toEqual([])
+  })
+
   it('forget drops every holder and the picture at once, and throws away a capture still in flight', async () => {
     // The in-flight capture belongs to a second page holder, not one under the pick: a pick's picture that covers
     // the page while a capture is in flight now answers that request (see the reverse-order tests below).

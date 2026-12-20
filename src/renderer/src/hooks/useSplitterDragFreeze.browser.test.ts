@@ -77,7 +77,7 @@ beforeEach(() => {
     configurable: true,
     value: {
       preview: { setVisibility: vi.fn(), onVisibilityApplied: () => () => {} },
-      browserTab: { setBounds, still, onBoundsApplied: () => () => undefined }
+      browserTab: { setBounds, still, engine: () => 'view', onBoundsApplied: () => () => undefined }
     }
   })
   sash = document.createElement('div')
