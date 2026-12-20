@@ -13,6 +13,11 @@
  * G-19: a window reload or a dead window renderer leaves no guest of the old document alive.
  * G-02, G-04: `<webview>` elements the window makes with no ticket, a forged, a spent or a pre-reload
  * ticket create no guest. G-13: only the main window may host one.
+ * G-01 (the e2e form, engine plan S6 – it runs on every Electron bump with G-06, G-09 and G-10): on the real
+ * binary a guest's preferences read back as the browser literal, with the tag, preload and Node off, in a
+ * project session, and the ticket never reaches its history; an element that asks for a preload, a
+ * partition, `webpreferences` or `allowpopups` with a live ticket is refused by name and creates no guest.
+ * The same test reads G-25's process half: the guest never shares an OS process with a window.
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */
@@ -23,6 +28,7 @@ import { appLogsDir } from './fixtures/isolation'
 import { LogTail } from './fixtures/logTail'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
+import { browserWebPreferencesFor } from '../src/main/services/browser/browserWebPreferences'
 
 const WAIT_MS = 15_000
 
@@ -215,6 +221,72 @@ test.describe('S4 attach once and guest lifetime', () => {
     await expect.poll(refused, { timeout: WAIT_MS }).toBe(1)
     expect(await created()).toBe(0)
     expect((await guestState(app)).attaches).not.toHaveProperty('undefined')
+  })
+
+  test('G-01: a guest reads back the browser literal in a project session with no ticket in its history; hostile attributes with a live ticket are refused by name', async ({ appWithTestProject: app, windowWithTestProject: window, homeDir }) => {
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const { tabId, guestId } = await openTab(app, window)
+    const seen = await app.evaluate(({ webContents, session, BrowserWindow }, id) => {
+      const wc = webContents.fromId(id)
+      if (wc === undefined) return null
+      const hostPids = BrowserWindow.getAllWindows().map((w) => w.webContents.getOSProcessId())
+      const prefs = (wc as unknown as { getLastWebPreferences(): Record<string, unknown> }).getLastWebPreferences()
+      const plain: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(prefs)) if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) plain[k] = v
+      return {
+        prefs: plain,
+        defaultSession: wc.session === session.defaultSession,
+        sharesHostProcess: hostPids.includes(wc.getOSProcessId()),
+        history: wc.navigationHistory.getAllEntries().map((e) => e.url)
+      }
+    }, guestId)
+    expect(seen).not.toBeNull()
+    const expected: Record<string, unknown> = { ...browserWebPreferencesFor(process.platform), plugins: false }
+    const reported = Object.keys(expected).filter((k) => seen!.prefs[k] !== undefined)
+    expect(reported.length, 'keys read back').toBeGreaterThan(0)
+    expect(Object.fromEntries(reported.map((k) => [k, seen!.prefs[k]]))).toEqual(Object.fromEntries(reported.map((k) => [k, expected[k]])))
+    expect(seen!.prefs['webviewTag']).toBe(false)
+    expect(seen!.prefs['nodeIntegration']).toBe(false)
+    expect(seen!.prefs['sandbox']).toBe(true)
+    expect(seen!.prefs['contextIsolation']).toBe(true)
+    expect(seen!.prefs['preload'] ?? null).toBeNull()
+    expect(seen!.prefs['partition']).toBeUndefined()
+    expect(seen!.defaultSession, 'the guest runs in a project browser session, not Erfana\'s').toBe(false)
+    // G-25, its process half: the window and the page never share an OS process.
+    expect(seen!.sharesHostProcess, 'the guest runs in a renderer process of its own').toBe(false)
+    expect(seen!.history.filter((url) => url.includes('erfana-ticket')), 'the ticket never loads').toEqual([])
+
+    // Hostile elements, each with a live ticket: refused by name before the ticket is spent, no guest created.
+    const panelId = (await window.locator(`#erf-page-host [data-tab-id="${tabId}"]`).getAttribute('data-panel-id')) ?? ''
+    const log = new LogTail(path.join(appLogsDir(homeDir), 'main.log'))
+    await log.mark()
+    const hostile: Array<[string, string]> = [
+      ['preload', 'file:///tmp/evil.js'],
+      ['partition', 'persist:other'],
+      ['webpreferences', 'webviewTag=yes, nodeIntegration=yes'],
+      ['allowpopups', '']
+    ]
+    const refused = await window.evaluate(
+      async ({ id, attrs }) => {
+        const api = (window as unknown as { api: { browserTab: { prepareWebview(id: string): Promise<{ ticket?: string }> } } }).api.browserTab
+        const { ticket } = await api.prepareWebview(id)
+        for (const [name, value] of attrs) {
+          const el = document.createElement('webview')
+          el.addEventListener('destroyed', () => el.setAttribute('data-g01-refused', ''))
+          el.setAttribute(name, value)
+          el.setAttribute('src', `about:blank#erfana-ticket=${ticket ?? ''}`)
+          el.style.cssText = 'position: fixed; left: 0; top: 0; width: 200px; height: 100px'
+          document.body.append(el)
+        }
+        return ticket ?? ''
+      },
+      { id: panelId, attrs: hostile }
+    )
+    expect(refused).toMatch(/^[0-9a-f-]{36}$/)
+    await expect.poll(() => window.evaluate(() => document.querySelectorAll('body > webview[data-g01-refused]').length), { timeout: WAIT_MS }).toBe(hostile.length)
+    for (const [name] of hostile) await log.waitFor(new RegExp(`Refused a <webview> attach.*attribute ${name} set`), { timeout: WAIT_MS, message: `refused ${name} by name` })
+    expect((await guestState(app)).alive).toEqual([guestId])
   })
 
   test('G-13: only the main window allows <webview>; every other webContents has the tag off', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
