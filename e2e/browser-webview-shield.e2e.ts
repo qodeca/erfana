@@ -248,9 +248,14 @@ test.describe('S4 guest shield: the window cannot drive a page', () => {
       const g = globalThis as unknown as { __s4Main: Record<string, number> }
       g.__s4Main = {}
       const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
-      for (const name of ['console-message', 'context-menu', 'page-title-updated', 'did-frame-navigate'] as const) {
-        wc?.on(name as 'console-message', () => (g.__s4Main[name] = (g.__s4Main[name] ?? 0) + 1))
+      for (const name of ['context-menu', 'page-title-updated', 'did-frame-navigate'] as const) {
+        wc?.on(name as 'context-menu', () => (g.__s4Main[name] = (g.__s4Main[name] ?? 0) + 1))
       }
+      // The page's own messages only: Chromium may log a few of its own (3 more on macOS).
+      wc?.on('console-message', (event: { message?: string }, _level?: unknown, legacy?: unknown) => {
+        const text = typeof event.message === 'string' ? event.message : String(legacy)
+        if (text.startsWith('S4LEAK ')) g.__s4Main['console-message'] = (g.__s4Main['console-message'] ?? 0) + 1
+      })
     })
     const url = browserServers.sites.static.url('/blank.html')
     await browserTabs.navigate(tabId, url)
