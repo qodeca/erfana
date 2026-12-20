@@ -317,6 +317,8 @@ describe('BrowserSite certificates and sign-in (025-FR-021, 025-FR-022)', () => 
     const results: boolean[] = []
     contents.emit('certificate-error', { preventDefault: vi.fn() }, PAGE, 'net::ERR_CERT_AUTHORITY_INVALID', { data: 'x' }, (t: boolean) => results.push(t), true)
     await flush()
+    // Answered in a later macrotask (electron-46-breaking-changes.md row 46-9).
+    await new Promise<void>((resolve) => setImmediate(resolve))
     expect(results).toEqual([false])
     expect(link.answerCertificate('row1', false)).toBe('accepted')
     link.detach()

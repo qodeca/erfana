@@ -120,6 +120,18 @@ function hostOf(url: string): string | null {
   }
 }
 
+/**
+ * Answer a `certificate-error` callback in a later macrotask, never synchronously and never in a
+ * microtask: Electron 46 (Chromium 160) crashes the browser process when a **subresource**
+ * certificate decision is answered before the event's task ends (measured on stock
+ * 46.0.0-beta.6 and on erfana-engine, Windows: sync and `Promise.then` answers exit 139,
+ * `setImmediate` and `setTimeout(0)` do not; Electron 44 accepts all of them).
+ * [electron-46-breaking-changes.md](../../../../../docs/engine/electron-46-breaking-changes.md) row 46-9.
+ */
+export function answerCertificate(callback: (isTrusted: boolean) => void, trusted: boolean): void {
+  setImmediate(() => callback(trusted))
+}
+
 export class TabCertificates {
   private warning: ShownWarning | null = null
   private subresourceFailed = false
@@ -152,7 +164,7 @@ export class TabCertificates {
       (store) => {
         this.resolvedStore = store
         const trusted = this.open && host !== null && fingerprint !== null && store.isExcepted(host, fingerprint)
-        callback(trusted)
+        answerCertificate(callback, trusted)
         if (!this.open || host === null) return
         if (trusted) {
           if (isMainFrame) this.proceededHosts.add(host)
@@ -162,7 +174,7 @@ export class TabCertificates {
         if (isMainFrame) this.showWarning(url, host, fingerprint, certificateErrorCode(error))
         else this.markSubresourceFailed()
       },
-      () => callback(false)
+      () => answerCertificate(callback, false)
     )
   }
 
