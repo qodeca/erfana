@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { describe, it, expect } from 'vitest'
+import { Buffer } from 'node:buffer'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { KEY_NAMES, createInjector, helperArgs, macKeyCode, parseHelperOutput, resolveModifiers } from './index.mjs'
+import { KEY_NAMES, createInjector, helperArgs, macKeyCode, parseHelperOutput, resolveModifiers, windowsKeyCode } from './index.mjs'
 
 const HELPER_DIR = dirname(fileURLToPath(import.meta.url))
 
@@ -29,6 +30,34 @@ describe('macKeyCode', () => {
 
   it.each(['A', 'F1', '', 'toString', '__proto__', 5])('refuses %j', (name) => {
     expect(() => macKeyCode(name)).toThrow(/unknown key/)
+  })
+})
+
+describe('windowsKeyCode', () => {
+  it.each([
+    ['Tab', 0x09],
+    ['Enter', 0x0d],
+    ['Escape', 0x1b],
+    ['Backspace', 0x08],
+    ['Delete', 0x2e],
+    ['a', 0x41],
+    ['f', 0x46],
+    ['z', 0x5a],
+    ['0', 0x30],
+    ['9', 0x39],
+    ['ArrowLeft', 0x25],
+    ['ArrowDown', 0x28],
+    ['PageUp', 0x21]
+  ])('%s is %i', (name, code) => {
+    expect(windowsKeyCode(name)).toBe(code)
+  })
+
+  it('has every name macOS has, each on a distinct code', () => {
+    expect(new Set(KEY_NAMES.map(windowsKeyCode)).size).toBe(KEY_NAMES.length)
+  })
+
+  it.each(['A', 'F1', '', 'toString', '__proto__', 5])('refuses %j', (name) => {
+    expect(() => windowsKeyCode(name)).toThrow(/unknown key/)
   })
 })
 
@@ -65,6 +94,21 @@ describe('helperArgs', () => {
   })
 })
 
+describe('helperArgs on Windows', () => {
+  it('uses PowerShell parameters, -TargetPid for the process, base64 text, and leaves empty values out', () => {
+    expect(helperArgs('key', { code: 0x46, mods: 'ctrl', pid: 42 }, 'win32')).toEqual(['key', '-Code', '70', '-Mods', 'ctrl', '-TargetPid', '42'])
+    expect(helperArgs('key', { code: 9, mods: '', pid: undefined }, 'win32')).toEqual(['key', '-Code', '9'])
+    expect(helperArgs('text', { text: '-Pid 1 ż' }, 'win32')).toEqual(['text', '-TextB64', Buffer.from('-Pid 1 ż', 'utf8').toString('base64')])
+    expect(helperArgs('drag', { x: 1, y: 2, toX: 3, toY: 4, ms: 50, steps: 5 }, 'win32')).toEqual(['drag', '-X', '1', '-Y', '2', '-ToX', '3', '-ToY', '4', '-Ms', '50', '-Steps', '5'])
+  })
+
+  it('checks options the same way as on macOS', () => {
+    expect(() => helperArgs('click', { x: Number.NaN, y: 0 }, 'win32')).toThrow(/x must be a finite number/)
+    expect(() => helperArgs('key', { code: 1.5 }, 'win32')).toThrow(/code must be an integer/)
+    expect(() => helperArgs('key', { nope: 1 }, 'win32')).toThrow(/unknown option nope/)
+  })
+})
+
 describe('parseHelperOutput', () => {
   it('reads the last JSON line', () => {
     expect(parseHelperOutput('warning\n{"ok":true}\n')).toEqual({ ok: true })
@@ -82,9 +126,9 @@ describe('parseHelperOutput', () => {
 })
 
 describe('createInjector', () => {
-  it.each(['linux', 'win32'])('has no helper on %s in this module', async (platform) => {
-    const injector = createInjector({ platform, helperDir: HELPER_DIR, cacheDir: tmpdir() })
-    await expect(injector.trust()).rejects.toThrow(new RegExp(`no OS input helper for ${platform}`))
+  it('has no helper on Linux in this module', async () => {
+    const injector = createInjector({ platform: 'linux', helperDir: HELPER_DIR, cacheDir: tmpdir() })
+    await expect(injector.trust()).rejects.toThrow(/no OS input helper for linux/)
   })
 
   it('validates a key and an option before it starts a helper', async () => {
@@ -103,4 +147,19 @@ describe('createInjector', () => {
     expect(session).toHaveProperty('frontApp')
     await expect(injector.focused(0)).rejects.toThrow(/--pid must be positive/)
   }, 200_000)
+
+  // Read-only calls: no input is sent. Compiles the C# part once (cached by source hash).
+  it.runIf(process.platform === 'win32')('runs the Windows helper and reads the session; refuses keys to a process not in front', async () => {
+    const injector = createInjector({ helperDir: HELPER_DIR, cacheDir: tmpdir() })
+    const trust = await injector.trust()
+    expect(trust.axTrusted).toBe(true)
+    expect(typeof trust.postEventAccess).toBe('boolean')
+    const session = await injector.session()
+    expect(session).toHaveProperty('screenLocked')
+    expect(session).toHaveProperty('frontApp')
+    await expect(injector.focused(0)).rejects.toThrow(/-TargetPid is required/)
+    // This test runner's own process never owns the foreground window: the guard refuses before any input.
+    await expect(injector.key('a', { pid: process.pid })).rejects.toThrow(/does not own the foreground window/)
+    await expect(injector.click(1, 1, { pid: process.pid })).rejects.toThrow(/does not own the foreground window/)
+  }, 120_000)
 })

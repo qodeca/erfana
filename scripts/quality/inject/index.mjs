@@ -5,10 +5,10 @@
  * quality runs (engine PLAN M4, task Q4 of `docs/engine/plan/05-quality-a11y-ime.md`).
  *
  * macOS: `macos-input.swift` (CGEvent, Accessibility API), compiled once with
- * `swiftc` into `<cacheDir>/macos-input-<hash>`. Windows: not here yet – it is
- * written and tested on the Windows host, against the helper contract below
- * (owner decision 2026-12-20: work goes to the machine whose environment fits
- * it). Linux rows are record-only (plan § 0 Q-X2) and have no helper.
+ * `swiftc` into `<cacheDir>/macos-input-<hash>`. Windows: `windows-input.ps1`
+ * (SendInput, UI Automation), run by Windows PowerShell; its C# part is
+ * compiled once into `%LOCALAPPDATA%\erfana-quality\`. Linux rows are
+ * record-only (plan § 0 Q-X2) and have no helper.
  *
  * Helper contract (one command per process, argv `<command> --<option> <value>…`,
  * one JSON object on stdout, exit 1 with `{"error": "…"}` on failure):
@@ -17,6 +17,11 @@
  *
  * Unlike Playwright's `sendInputEvent`, this input goes through the OS, so it
  * takes the path a person's keyboard takes.
+ *
+ * Windows has no per-process key posting: all input goes to the foreground
+ * window, so with `pid` the Windows helper refuses keys unless that process owns
+ * the foreground window, and pointer input unless it also owns the top-level
+ * window at every point. Windows points are physical screen pixels.
  *
  * Safety: pass `pid` wherever you can. Keys then go to that process only
  * (`CGEventPostToPid`), never to the app someone has in front. Pointer input
@@ -29,6 +34,7 @@
  * Kept free of `import.meta`: Playwright loads this file through its CommonJS
  * transform, so the helper's folder is passed in (`helperDir`).
  */
+import { Buffer } from 'node:buffer'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
@@ -37,6 +43,7 @@ import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 const SWIFT_FILE = 'macos-input.swift'
+const WINDOWS_FILE = 'windows-input.ps1'
 /** A helper call that takes longer is stuck (a drag is bounded separately by its own `ms`). */
 const CALL_TIMEOUT_MS = 15_000
 const COMPILE_TIMEOUT_MS = 180_000
@@ -62,6 +69,26 @@ const MAC_KEYS = {
   0: 29, 1: 18, 2: 19, 3: 20, 4: 21, 5: 23, 6: 22, 7: 26, 8: 28, 9: 25
 }
 
+/** Windows virtual key codes (`VK_*`, WinUser.h) for the same names. */
+const WINDOWS_KEYS = {
+  Tab: 0x09,
+  Enter: 0x0d,
+  Escape: 0x1b,
+  Space: 0x20,
+  Backspace: 0x08,
+  Delete: 0x2e,
+  ArrowLeft: 0x25,
+  ArrowRight: 0x27,
+  ArrowUp: 0x26,
+  ArrowDown: 0x28,
+  Home: 0x24,
+  End: 0x23,
+  PageUp: 0x21,
+  PageDown: 0x22,
+  ...Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz'].map((c) => [c, c.toUpperCase().charCodeAt(0)])),
+  ...Object.fromEntries([...'0123456789'].map((c) => [c, c.charCodeAt(0)]))
+}
+
 /** The key names every OS helper must support (the Windows helper maps the same names to `VK_*`). */
 export const KEY_NAMES = Object.freeze(Object.keys(MAC_KEYS))
 export const MODIFIER_NAMES = Object.freeze(['shift', 'ctrl', 'alt', 'meta', 'primary'])
@@ -77,6 +104,19 @@ export function macKeyCode(name) {
     throw new Error(`unknown key ${JSON.stringify(name)} (known: ${KEY_NAMES.join(', ')})`)
   }
   return MAC_KEYS[name]
+}
+
+/**
+ * The Windows virtual key code of `name`.
+ *
+ * @param {string} name a {@link KEY_NAMES} entry
+ * @returns {number}
+ */
+export function windowsKeyCode(name) {
+  if (typeof name !== 'string' || !Object.hasOwn(WINDOWS_KEYS, name)) {
+    throw new Error(`unknown key ${JSON.stringify(name)} (known: ${KEY_NAMES.join(', ')})`)
+  }
+  return WINDOWS_KEYS[name]
 }
 
 /**
@@ -97,6 +137,8 @@ export function resolveModifiers(mods, platform) {
 }
 
 const OPTION_NAMES = { pid: 'pid', code: 'code', mods: 'mods', text: 'text', x: 'x', y: 'y', toX: 'to-x', toY: 'to-y', ms: 'ms', steps: 'steps' }
+/** The Windows helper's PowerShell parameters: `-TargetPid`, as `$PID` is read-only; text goes base64-encoded. */
+const WINDOWS_OPTION_NAMES = { pid: 'TargetPid', code: 'Code', mods: 'Mods', text: 'TextB64', x: 'X', y: 'Y', toX: 'ToX', toY: 'ToY', ms: 'Ms', steps: 'Steps' }
 const INTEGER_OPTIONS = new Set(['pid', 'code', 'ms', 'steps'])
 
 function checkOption(key, value) {
@@ -111,18 +153,28 @@ function checkOption(key, value) {
 
 /**
  * The helper's argument list for one call. No shell is involved: the list
- * goes to `execFile` as is. Undefined options are left out.
+ * goes to `execFile` as is. Undefined options are left out. macOS takes
+ * `--name value`; Windows takes PowerShell parameters (`-TargetPid value`), with
+ * text base64-encoded so a value starting with `-` is never read as a name, and
+ * an empty value left out.
  *
  * @param {string} command
  * @param {Record<string, string | number | undefined>} options
+ * @param {NodeJS.Platform} [platform]
  * @returns {string[]}
  */
-export function helperArgs(command, options = {}) {
+export function helperArgs(command, options = {}, platform = 'darwin') {
   const args = [command]
   for (const [key, value] of Object.entries(options)) {
     if (value === undefined) continue
     if (!Object.hasOwn(OPTION_NAMES, key)) throw new Error(`unknown option ${key}`)
-    args.push(`--${OPTION_NAMES[key]}`, checkOption(key, value))
+    const checked = checkOption(key, value)
+    if (platform === 'win32') {
+      if (checked === '') continue
+      args.push(`-${WINDOWS_OPTION_NAMES[key]}`, key === 'text' ? Buffer.from(checked, 'utf8').toString('base64') : checked)
+    } else {
+      args.push(`--${OPTION_NAMES[key]}`, checked)
+    }
   }
   return args
 }
@@ -182,14 +234,28 @@ async function callMacHelper(helperDir, cacheDir, args, timeout) {
   }
 }
 
+async function callWindowsHelper(helperDir, args, timeout) {
+  const script = join(helperDir, WINDOWS_FILE)
+  try {
+    const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], { timeout, windowsHide: true })
+    return parseHelperOutput(stdout)
+  } catch (error) {
+    if (error && typeof error === 'object' && 'stdout' in error && String(error.stdout).trim() !== '') {
+      return parseHelperOutput(String(error.stdout))
+    }
+    throw error
+  }
+}
+
 /**
  * @param {{ platform?: NodeJS.Platform, helperDir: string, cacheDir: string }} options
  */
 export function createInjector({ platform = process.platform, helperDir, cacheDir }) {
   const call = async (command, options, timeout = CALL_TIMEOUT_MS) => {
-    const args = helperArgs(command, options)
-    if (platform !== 'darwin') throw new Error(`no OS input helper for ${platform} in this module yet (macOS only)`)
-    return callMacHelper(helperDir, cacheDir, args, timeout)
+    const args = helperArgs(command, options, platform)
+    if (platform === 'darwin') return callMacHelper(helperDir, cacheDir, args, timeout)
+    if (platform === 'win32') return callWindowsHelper(helperDir, args, timeout)
+    throw new Error(`no OS input helper for ${platform} in this module (macOS and Windows only)`)
   }
   return {
     platform,
@@ -200,14 +266,15 @@ export function createInjector({ platform = process.platform, helperDir, cacheDi
     activate: (pid) => call('activate', { pid }),
     key: async (name, { mods = [], pid } = {}) => {
       const resolved = resolveModifiers(mods, platform)
-      return call('key', { code: macKeyCode(name), mods: resolved.length > 0 ? resolved.join(',') : undefined, pid })
+      const code = platform === 'win32' ? windowsKeyCode(name) : macKeyCode(name)
+      return call('key', { code, mods: resolved.length > 0 ? resolved.join(',') : undefined, pid })
     },
     text: (text, { pid } = {}) => call('text', { text, pid }),
     move: (x, y, { pid } = {}) => call('move', { x, y, pid }),
     click: (x, y, { pid } = {}) => call('click', { x, y, pid }),
     drag: (from, to, { ms, steps, pid }) =>
       call('drag', { x: from.x, y: from.y, toX: to.x, toY: to.y, ms, steps, pid }, CALL_TIMEOUT_MS + ms),
-    /** The OS's focused element of process `pid` (Accessibility API on macOS). */
+    /** The OS's focused element of process `pid` (Accessibility API on macOS, UI Automation on Windows). */
     focused: (pid) => call('focused', { pid })
   }
 }
