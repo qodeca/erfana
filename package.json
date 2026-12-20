@@ -57,7 +57,7 @@
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "build:e2e": "electron-vite build --mode e2e",
-    "postinstall": "patch-package && install-electron && electron-builder install-app-deps",
+    "postinstall": "patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps",
     "prebuild": "node scripts/prebuild.mjs",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
