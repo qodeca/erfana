@@ -13,6 +13,7 @@ vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), w
 
 import { TabStateEventSchema } from '../../../shared/ipc/browser-tab-schema'
 import { BrowserTab, type TabLocalFiles } from './BrowserTab'
+import { nativeViewSurface } from './surface/NativeViewSurface'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { fakeHost, fakeView, type FakeContents } from './__test-helpers__/fakeBrowserView'
 
@@ -30,11 +31,12 @@ let tab: BrowserTab
 function make(withLocal = true): BrowserTab {
   const view = fakeView()
   contents = view.contents
+  const host = fakeHost().host
   return new BrowserTab({
     id: 'browser-tab-1',
     panelId: 'panel-1',
-    host: fakeHost().host,
-    view: view.view,
+    host,
+    surface: nativeViewSurface(host, view.view),
     projectRoot: '/p',
     caseSensitive: true,
     appAddresses: () => APP,

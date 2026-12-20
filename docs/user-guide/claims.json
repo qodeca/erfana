@@ -958,7 +958,7 @@
       "quote": "`quit:requested` | Event: main asks the renderer to confirm a quit (`{ reason: 'close' }`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:246",
+      "source": "src/main/index.ts:248",
       "match": "send('quit:requested', { reason: 'close' })"
     },
     {
@@ -2903,7 +2903,7 @@
       "quote": "**Installation**: Called early in `src/main/index.ts`, before the services start",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:76",
+      "source": "src/main/index.ts:78",
       "match": "installSafeConsole()"
     },
     {
@@ -3094,7 +3094,7 @@
       "quote": "Tags: `[crash] startup-settings-init`, `[crash] startup-logging-init`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:454",
+      "source": "src/main/index.ts:453",
       "match": "writeCrashFallbackLine('[crash] startup-settings-init', error)"
     },
     {
@@ -8536,7 +8536,7 @@
       "quote": "`ERFANA_E2E_FORCE_CRASH=1` in the launching environment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:185",
+      "source": "src/main/index.ts:187",
       "match": "process.env.ERFANA_E2E_FORCE_CRASH === '1'"
     },
     {
@@ -8759,7 +8759,7 @@
       "quote": "the `!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'` check in `src/main/index.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:185",
+      "source": "src/main/index.ts:187",
       "match": "!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'",
       "note": "Cited src/main/index.ts:161; the check is at :187. Named the check instead."
     },
@@ -8835,7 +8835,7 @@
       "quote": "The app ships one window (`createWindow` in `src/main/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:195",
+      "source": "src/main/index.ts:197",
       "match": "function createWindow(): BrowserWindow",
       "note": "Cited src/main/index.ts:172, which is now a command-line switch. Named createWindow instead."
     },
@@ -8959,7 +8959,7 @@
       "quote": "none of the graph-engine files named on this page exist in `src/` on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:249",
+      "source": "electron.vite.config.ts:251",
       "match": "index: resolve('src/main/index.ts')",
       "note": "Page had no status banner and read as a shipped plan; checked with test -e that GraphDatabaseService.ts, schema.sql, IndexingService.ts, SearchService.ts, graph-handlers.ts are absent"
     },
@@ -8990,7 +8990,7 @@
       "quote": "none of the graph-engine files named on this page exist in `src/` on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:249",
+      "source": "electron.vite.config.ts:251",
       "match": "index: resolve('src/main/index.ts')",
       "note": "Page had no status banner; RelatedSidebar.tsx, GlobalSearch.tsx, GraphEngineService.ts, MCPServerService.ts are absent"
     },
@@ -9001,7 +9001,7 @@
       "quote": "none of the graph-engine files named on this page exist in `src/` on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:249",
+      "source": "electron.vite.config.ts:251",
       "match": "index: resolve('src/main/index.ts')",
       "note": "Page had no status banner; embedder.worker.ts, EmbeddingService.ts are absent"
     },
@@ -9012,7 +9012,7 @@
       "quote": "none of the graph-engine files named on this page exist in `src/` on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:249",
+      "source": "electron.vite.config.ts:251",
       "match": "index: resolve('src/main/index.ts')",
       "note": "Page had no status banner; EntityService.ts, GraphService.ts, GraphPanel.tsx are absent"
     },
@@ -9103,7 +9103,7 @@
       "quote": "`src/main/bootstrap/confineModulePaths.cjs` narrows module search paths",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:137",
+      "source": "electron.vite.config.ts:138",
       "match": "readFileSync(resolve('src/main/bootstrap/confineModulePaths.cjs')"
     },
     {
@@ -9143,7 +9143,7 @@
       "quote": "Moved to `generateBundle`, documented as a text-order check",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:157",
+      "source": "electron.vite.config.ts:158",
       "match": "generateBundle(_options, bundle): void {"
     },
     {
@@ -9419,7 +9419,7 @@
       "quote": "plus its own bundle entry (`electron.vite.config.ts:176`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:250",
+      "source": "electron.vite.config.ts:252",
       "match": "'git-status.worker': resolve('src/main/services/workers/git-status.worker.ts'),"
     },
     {
@@ -9429,7 +9429,7 @@
       "quote": "Add `services/preview/comments/commentParseWorker.ts` and its adapter",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:252",
+      "source": "electron.vite.config.ts:254",
       "match": "'comment-parse.worker': resolve('src/main/services/workers/comment-parse.worker.ts'),",
       "note": "Proposal from the spike; shipped since"
     },
@@ -9503,7 +9503,7 @@
       "quote": "**File:** `src/main/index.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:412",
+      "source": "src/main/index.ts:414",
       "match": "app.whenReady()"
     },
     {
@@ -9998,7 +9998,7 @@
       "quote": "`!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:185",
+      "source": "src/main/index.ts:187",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1') {"
     },
     {
@@ -10008,7 +10008,7 @@
       "quote": "preload: join(__dirname, '../preload/index.js'),",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:213",
+      "source": "src/main/index.ts:215",
       "match": "preload: join(__dirname, '../preload/index.js'),"
     },
     {
@@ -10018,7 +10018,7 @@
       "quote": "contextIsolation: true,    // NEVER disable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:216",
+      "source": "src/main/index.ts:218",
       "match": "contextIsolation: true,"
     },
     {
@@ -10028,7 +10028,7 @@
       "quote": "nodeIntegration: false,    // NEVER enable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:217",
+      "source": "src/main/index.ts:219",
       "match": "nodeIntegration: false,"
     },
     {
@@ -11229,7 +11229,7 @@
       "quote": "Open DevTools in app with F12 (development builds only)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:439",
+      "source": "src/main/index.ts:438",
       "match": "optimizer.watchWindowShortcuts(window)"
     },
     {
@@ -11249,7 +11249,7 @@
       "quote": "A message box titled \"Erfana started with problems\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:396",
+      "source": "src/main/index.ts:398",
       "match": "title: 'Erfana started with problems',"
     },
     {
@@ -11259,7 +11259,7 @@
       "quote": "the lines tagged `[crash] startup-settings-init` and `[crash] startup-logging-init`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:454",
+      "source": "src/main/index.ts:453",
       "match": "writeCrashFallbackLine('[crash] startup-settings-init', error)"
     },
     {
@@ -11672,7 +11672,7 @@
       "quote": "`main-perf` takes exactly those files, with `fileParallelism: false` (one worker) and `sequence.groupOrder: 1`",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.projects.ts:82",
+      "source": "vitest.main.projects.ts:87",
       "match": "sequence: { groupOrder: 1 },"
     },
     {
@@ -11722,7 +11722,7 @@
       "quote": "`electron.vite.config.ts` registers an `assertSelfContainedPreloads()` plugin on the preload config",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:269",
+      "source": "electron.vite.config.ts:271",
       "match": "plugins: [assertSelfContainedPreloads()],"
     },
     {
@@ -11936,7 +11936,7 @@
       "quote": "Main process, five entries: `index`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:252",
+      "source": "electron.vite.config.ts:254",
       "match": "'comment-parse.worker': resolve(",
       "note": "listed three main entries; comment-parse and preview-link-scan workers were missing"
     },
@@ -11947,7 +11947,7 @@
       "quote": "`preview-link-scan.worker` (~9 kB)",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:254",
+      "source": "electron.vite.config.ts:256",
       "match": "'preview-link-scan.worker': resolve(",
       "note": "entry was missing"
     },
@@ -11958,7 +11958,7 @@
       "quote": "Preload, four entries: ~38 kB `out/preload/index.js`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:290",
+      "source": "electron.vite.config.ts:292",
       "match": "previewPage: resolve('src/preload/previewPage.ts')",
       "note": "sizes re-measured; previewPage now ~80 kB"
     },
@@ -11969,7 +11969,7 @@
       "quote": "`imageExport.html` is the hidden rasterize harness for image export",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:317",
+      "source": "electron.vite.config.ts:319",
       "match": "imageExport: resolve('src/renderer/imageExport.html')"
     },
     {
@@ -12110,7 +12110,7 @@
       "quote": "the `erfana:main-module-paths-confined` build check (in `generateBundle`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:151",
+      "source": "electron.vite.config.ts:152",
       "match": "name: 'erfana:main-module-paths-confined',"
     },
     {
@@ -12251,7 +12251,7 @@
       "quote": "// Do not set externalizeDeps: false here.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:262",
+      "source": "electron.vite.config.ts:264",
       "match": "// Do not set externalizeDeps: false here."
     },
     {
@@ -12518,7 +12518,7 @@
       "quote": "previewPage: resolve('src/preload/previewPage.ts')",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:290",
+      "source": "electron.vite.config.ts:292",
       "match": "previewPage: resolve('src/preload/previewPage.ts')"
     },
     {
@@ -12528,7 +12528,7 @@
       "quote": "    externalizeDeps: false,  // Bundle all dependencies for sandbox compatibility",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:277",
+      "source": "electron.vite.config.ts:279",
       "match": "externalizeDeps: false,"
     },
     {
@@ -12559,7 +12559,7 @@
       "quote": "`out/preload/previewPage.js`: ~80 kB bundled",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:290",
+      "source": "electron.vite.config.ts:292",
       "match": "previewPage: resolve('src/preload/previewPage.ts')",
       "note": "previewPage bundle was missing from the size list; sizes re-measured"
     },
@@ -12792,7 +12792,7 @@
       "quote": "All four entries must be present.",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:286",
+      "source": "electron.vite.config.ts:288",
       "match": "imageExport: resolve('src/preload/imageExport.ts'),",
       "note": "said two preload entries"
     },
@@ -13095,7 +13095,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:666",
+      "source": "eslint.config.mjs:717",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -13557,7 +13557,7 @@
       "quote": "Runner: Vitest projects (`main`, `main-perf`, `preload`, `renderer`)",
       "status": "verified",
       "evidence": "source",
-      "source": "vitest.main.projects.ts:76",
+      "source": "vitest.main.projects.ts:81",
       "match": "name: 'main-perf',"
     },
     {
@@ -13741,7 +13741,7 @@
       "quote": "Makes the main process append `--erfana-force-crash` to `webPreferences.additionalArguments`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:185",
+      "source": "src/main/index.ts:187",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1') {"
     },
     {
@@ -14276,7 +14276,7 @@
       "quote": "window.close() → main process 'close' event → 'quit:requested' IPC",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:246",
+      "source": "src/main/index.ts:248",
       "match": "mainWindow.webContents.send('quit:requested', { reason: 'close' })"
     },
     {
@@ -14927,7 +14927,7 @@
       "quote": "installed only for an unpackaged app launched with `ERFANA_E2E_TEST_HOOKS=1`,",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:189",
+      "source": "src/main/index.ts:191",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_TEST_HOOKS === '1') {"
     },
     {
@@ -16054,7 +16054,7 @@
       "quote": "app.commandLine.appendSwitch('enable-webgl2-compute-context')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:169",
+      "source": "src/main/index.ts:171",
       "match": "app.commandLine.appendSwitch('enable-webgl2-compute-context')"
     },
     {
@@ -16064,7 +16064,7 @@
       "quote": "app.commandLine.appendSwitch('ignore-gpu-blocklist')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:170",
+      "source": "src/main/index.ts:172",
       "match": "app.commandLine.appendSwitch('ignore-gpu-blocklist')"
     },
     {
@@ -16074,7 +16074,7 @@
       "quote": "// TODO: Test if still needed with Electron 39+ (Chromium 142)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:167",
+      "source": "src/main/index.ts:169",
       "match": "// TODO: Test if still needed with Electron 39+ (Chromium 142)"
     },
     {
@@ -21687,7 +21687,7 @@
       "quote": "introduced exactly that map, `{ index, imageExport }`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:317",
+      "source": "electron.vite.config.ts:319",
       "match": "imageExport: resolve('src/renderer/imageExport.html')"
     },
     {
@@ -25162,7 +25162,7 @@
       "quote": "`optimizer.watchWindowShortcuts` from `@electron-toolkit/utils`, attached to every window in `src/main/index.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:439",
+      "source": "src/main/index.ts:438",
       "match": "optimizer.watchWindowShortcuts(window)",
       "note": "The call sits inside app.on('browser-window-created') (line 450), so every window gets it. Observed while checking: the same helper, called without options, also swallows Cmd/Ctrl+Minus and Cmd/Ctrl+Shift+Equal on the app window in every build (its zoom option defaults to false); not stated on this page."
     },
@@ -25366,7 +25366,7 @@
       "quote": "In a packaged build the same helper binds no `F12` and blocks `Cmd/Ctrl+R`",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/index.ts:436",
+      "source": "src/main/index.ts:435",
       "match": "ignore CommandOrControl + R in production",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "Behaviour lives in @electron-toolkit/utils (not in src). Real-app test: unpackaged, F12 toggles DevTools (helper attached); then the test flips the loaded helper's is.dev (= !app.isPackaged) to false and sends native key input – F12 is not prevented and DevTools stays closed, Cmd/Ctrl+R is prevented and the page does not reload. The packaged branch is reached by that flip, not by a packaged build."
@@ -26394,7 +26394,7 @@
       "quote": "Erfana enables context isolation, disables node integration in the sandboxed renderer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:217",
+      "source": "src/main/index.ts:219",
       "match": "nodeIntegration: false,",
       "note": "contextIsolation: true at src/main/index.ts:219; sandbox is Electron's default (comment line 217)."
     },
@@ -26533,7 +26533,7 @@
       "quote": "disables node integration in the sandboxed renderer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:214",
+      "source": "src/main/index.ts:216",
       "match": "sandbox: true is the default since Electron 20"
     },
     {
@@ -33601,7 +33601,7 @@
       "quote": "3. Close the window.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:246",
+      "source": "src/main/index.ts:248",
       "match": "mainWindow.webContents.send('quit:requested', { reason: 'close' })",
       "note": "Step said 'Close the window, or quit from the app menu' then promised a confirmation; only the window close handler sends quit:requested, so the step now names closing the window only."
     },
@@ -35089,7 +35089,7 @@
       "quote": "If the settings file cannot be read at start-up, Erfana opens with default settings, says so",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:456",
+      "source": "src/main/index.ts:455",
       "match": "Your saved settings could not be loaded, so default settings are in use."
     },
     {
@@ -40233,7 +40233,7 @@
       "quote": "The global file is read when Erfana starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:452",
+      "source": "src/main/index.ts:451",
       "match": "await globalSettingsService.initialize()"
     },
     {
@@ -46623,7 +46623,7 @@
       "quote": "// externalizeDeps defaults to true for main process (electron-vite convention).",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:259",
+      "source": "electron.vite.config.ts:261",
       "match": "// externalizeDeps defaults to true for main process (electron-vite convention)."
     },
     {
@@ -50482,7 +50482,7 @@
       "quote": "// sandbox: true is the default since Electron 20 (2022)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:214",
+      "source": "src/main/index.ts:216",
       "match": "// sandbox: true is the default since Electron 20 (2022)"
     },
     {
@@ -50492,7 +50492,7 @@
       "quote": "  webgl: true",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:218",
+      "source": "src/main/index.ts:220",
       "match": "webgl: true"
     },
     {
@@ -50624,7 +50624,7 @@
       "quote": "without the e2e test-hooks flag (`ERFANA_E2E_TEST_HOOKS=1`), which has the same `!app.isPackaged` gate",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:189",
+      "source": "src/main/index.ts:191",
       "match": "process.env.ERFANA_E2E_TEST_HOOKS === '1'",
       "note": "Said buildAdditionalArguments otherwise returns []; it also appends TEST_HOOKS_ARG under ERFANA_E2E_TEST_HOOKS=1 behind the same unpackaged gate."
     },
@@ -50765,7 +50765,7 @@
       "quote": "(main process, the git-status, comment-parse and preview-link-scan workers, and the DOCX utility process)",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:246",
+      "source": "electron.vite.config.ts:248",
       "match": "intro: confineModulePathsIntro",
       "note": "Listed three bundles; the intro is set on the main build output, whose inputs are five entries (index, git-status, comment-parse and preview-link-scan workers, docx-convert process, electron.vite.config.ts:175-182), and all five built files carry the marker. The source comment in confineModulePaths.cjs:31-35 still says three."
     },
@@ -50776,7 +50776,7 @@
       "quote": "Scope: this covers code in the five bundles that carry the intro;",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:254",
+      "source": "electron.vite.config.ts:256",
       "match": "'preview-link-scan.worker': resolve('src/main/services/preview/previewLinkScanWorker.ts'),",
       "note": "Was 'three bundles'; five main-process entries get the intro."
     },
@@ -50787,7 +50787,7 @@
       "quote": "for code in the five bundles that carry the intro",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:252",
+      "source": "electron.vite.config.ts:254",
       "match": "'comment-parse.worker': resolve('src/main/services/workers/comment-parse.worker.ts'),",
       "note": "Was 'three bundles'; five main-process entries get the intro."
     },
@@ -50818,7 +50818,7 @@
       "quote": "A build check fails if the confinement text does not come before a bundle's first dependency `require`.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:167",
+      "source": "electron.vite.config.ts:168",
       "match": "dependency require (src/main/bootstrap/confineModulePaths.cjs). Relaxing this check is not a fix."
     },
     {
@@ -50999,7 +50999,7 @@
       "quote": "`assertSingleDompurify` in `electron.vite.config.ts` fails the renderer build",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:190",
+      "source": "electron.vite.config.ts:191",
       "match": "function assertSingleDompurify(): Plugin {"
     },
     {
@@ -51009,7 +51009,7 @@
       "quote": "or one older than 3.4.17",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:179",
+      "source": "electron.vite.config.ts:180",
       "match": "const MIN_DOMPURIFY = [3, 4, 17]"
     },
     {
@@ -51029,7 +51029,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:601",
+      "source": "eslint.config.mjs:652",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51039,7 +51039,7 @@
       "quote": "(type-only imports are exempt, being erased by the compiler)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:656",
+      "source": "eslint.config.mjs:707",
       "match": "allowTypeImports: true,"
     },
     {
@@ -51302,7 +51302,7 @@
       "quote": "**Status**: ✅ DOUBLE-GATED – inert in any packaged build",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:185",
+      "source": "src/main/index.ts:187",
       "match": "!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'"
     },
     {
@@ -51364,7 +51364,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:692",
+      "source": "eslint.config.mjs:743",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -51683,7 +51683,7 @@
       "quote": "the renderer build fails on an older or second copy",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:192",
+      "source": "electron.vite.config.ts:193",
       "match": "name: 'erfana:single-dompurify'"
     },
     {
@@ -52075,7 +52075,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:896",
+      "source": "eslint.config.mjs:980",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -52858,7 +52858,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:548",
+      "source": "eslint.config.mjs:599",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
@@ -52891,7 +52891,7 @@
       "quote": "which already carries the `ipcMain` rule and the layer patterns",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:712",
+      "source": "eslint.config.mjs:750",
       "match": "patterns: MAIN_LAYER_PATTERNS",
       "note": "Said adding the block meant restructuring the config; the src/main block already holds the ipcMain rule and layer patterns, so the pattern can be added there"
     },
@@ -54005,7 +54005,7 @@
       "quote": "returns early when `isRendererGone(mainWindow)` is true",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:243",
+      "source": "src/main/index.ts:245",
       "match": "if (isRendererGone(mainWindow)) return",
       "note": "Fix line described a webContents.isDestroyed() guard; the close handler now uses isRendererGone (destroyed or crashed, #60)."
     },
@@ -54016,7 +54016,7 @@
       "quote": "before it calls `webContents.send('quit:requested', …)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:246",
+      "source": "src/main/index.ts:248",
       "match": "mainWindow.webContents.send('quit:requested', { reason: 'close' })"
     },
     {

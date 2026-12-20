@@ -31,6 +31,7 @@ vi.mock('../../preview/comments/htmlCommentParseClient', () => ({ sharedHtmlComm
 import { createManualClock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import type { BrowserTab } from '../BrowserTab'
+import type { BrowserSurface } from '../surface/BrowserSurface'
 import { BrowserProjectTeardown } from '../browserProjectTeardown'
 import { bandOpener, decodePng, encodePng, forcedHighlight, installBrowserPicks, registerPickSession, selectLabelsForTests } from './pickAppSetup'
 import { FakePickCdp } from './__test-helpers__/fakePickCdp'
@@ -120,7 +121,7 @@ describe('pickAppSetup', () => {
     })
     const features = { attachTab: vi.fn(() => 'page'), detachTab: vi.fn() }
     const wrapped = setup.withPicks(features)
-    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', viewFrame: { placement: () => null, widthPreset: 'full', watchPlacement: () => () => undefined } } as unknown as BrowserTab
+    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', surface: { placement: () => null, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface> } as unknown as BrowserTab
     expect(wrapped.attachTab(tab, 'events', 'hang')).toBe('page')
     expect(features.attachTab).toHaveBeenCalledWith(tab, 'events', 'hang')
     expect(input.attachPick).toHaveBeenCalledTimes(1)
@@ -207,7 +208,7 @@ describe('pickAppSetup', () => {
 
     function labelTab(placement: { clip: { x: number; y: number; width: number; height: number } } | null) {
       const watchPlacement = vi.fn(() => () => undefined)
-      const tab = { id: 'browser-tab-9', windowId: 5, contents: { once: vi.fn() }, viewFrame: { placement: () => placement, watchPlacement } } as unknown as BrowserTab
+      const tab = { id: 'browser-tab-9', windowId: 5, contents: { once: vi.fn() }, surface: { placement: () => placement, watchPlacement } } as unknown as BrowserTab
       return { tab, watchPlacement }
     }
 

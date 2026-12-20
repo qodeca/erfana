@@ -143,17 +143,17 @@ export class BrowserPicks {
       cdp,
       routing,
       viewOrigin: () => {
-        const placed = tab.viewFrame.placement()
+        const placed = tab.surface.placement()
         if (placed === null || host.isDestroyed()) return null
         const content = host.getContentBounds()
         return { x: content.x + placed.view.x, y: content.y + placed.view.y }
       },
-      viewSize: () => tab.viewFrame.placement()?.view ?? null,
-      watchPlacement: (listener) => tab.viewFrame.watchPlacement(listener),
+      viewSize: () => tab.surface.placement()?.view ?? null,
+      watchPlacement: (listener) => tab.surface.watchPlacement(listener),
       viewPerCssPx: () => tab.deviceMode.viewPerCssPx(),
       deviceFrozen: (frozen) => tab.deviceMode.setFrozen(frozen),
       suspendTouch: (suspended) => tab.deviceMode.setTouchSuspended(suspended),
-      captureDevice: () => tab.deviceMode.captureDevice(tab.viewFrame.placement()?.view.width ?? 0),
+      captureDevice: () => tab.deviceMode.captureDevice(tab.surface.placement()?.view.width ?? 0),
       pickEnded: () => tab.deviceMode.pickEnded(),
       deviceImage: this.deps.decodePng === undefined ? undefined : deviceSizeImage(tab, this.deps.decodePng, this.deps.clock),
       // Without facts to decide it (025-FR-013): the applied preset.
@@ -184,7 +184,7 @@ export class BrowserPicks {
     return new OutlineBand({
       open: (events) => (host.isDestroyed() ? null : openBand(host.id, events)),
       placement: () => bandPlacement(tab, host, viewport()),
-      watchPlacement: (listener) => tab.viewFrame.watchPlacement(listener),
+      watchPlacement: (listener) => tab.surface.watchPlacement(listener),
       onError: (error) => logger.warn('Browser pick: the live outline could not be drawn; the engine draws it', { error: String(error) }),
       onDrawn: (box, state) => this.bandDrawn?.(tab.id, box, state),
       covered: () => coversOnScreen(this.deps.covers, host),
@@ -357,7 +357,7 @@ function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap
   return async (menuClosed) => {
     if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted) return null
     if (!(await viewOutOfWindow(tab, clock)) || menuClosed.aborted) return null
-    const release = tab.viewFrame.holdOut()
+    const release = tab.surface.holdOut()
     menuClosed.addEventListener('abort', release, { once: true })
     try {
       const png = await tab.deviceMode.deviceScreenshot()
@@ -371,15 +371,15 @@ function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap
 
 /** Whether `tab`'s page view is out of its window, waiting up to {@link STILL_COVER_WAIT_MS} for it to go. */
 function viewOutOfWindow(tab: BrowserTab, clock: Clock): Promise<boolean> {
-  if (!tab.viewFrame.isAttached()) return Promise.resolve(true)
+  if (!tab.surface.isAttached()) return Promise.resolve(true)
   return new Promise((resolve) => {
     const finish = (out: boolean): void => {
       off()
       clock.clearTimeout(timer)
       resolve(out)
     }
-    const off = tab.viewFrame.watchPlacement(() => {
-      if (!tab.viewFrame.isAttached()) finish(true)
+    const off = tab.surface.watchPlacement(() => {
+      if (!tab.surface.isAttached()) finish(true)
     })
     const timer = clock.setTimeout(() => finish(false), STILL_COVER_WAIT_MS)
   })
@@ -390,7 +390,7 @@ function viewOutOfWindow(tab: BrowserTab, clock: Clock): Promise<boolean> {
  * (#497) and the pinch, the offset is the pinch pan (`pageGeometry.ts`); null while hidden or closed.
  */
 function bandPlacement(tab: BrowserTab, host: TabHost, viewport: PageViewport): BandPlacement | null {
-  const placed = tab.viewFrame.placement()
+  const placed = tab.surface.placement()
   if (placed === null || host.isDestroyed() || tab.contents.isDestroyed()) return null
   const content = host.getContentBounds()
   const onScreen = (r: { x: number; y: number; width: number; height: number }) => ({ x: content.x + r.x, y: content.y + r.y, width: r.width, height: r.height })

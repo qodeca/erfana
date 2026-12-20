@@ -45,7 +45,7 @@
  *   serves the file's folder (`local/LocalFileServers.ts`) and loads it in
  *   the tab; a closing tab releases the folders it held.
  */
-import type { Session, WebContents, WebContentsView } from 'electron'
+import type { Session, WebContents } from 'electron'
 import {
   type ContextActionRequestSchema,
   type CreateResponse,
@@ -74,7 +74,7 @@ import type { TabInputSetup } from './input/tabInputFactory'
 import type { BrowserPages } from './page/BrowserPages'
 import type { BrowserTabPage, PageHangSource } from './page/BrowserTabPage'
 import { decorateTabState } from './page/tabPageState'
-import type { ClipView } from './page/TabViewFrame'
+import { nativeViewSurface, type ClipView, type NativePageView } from './surface/NativeViewSurface'
 import type { TabPageExtrasSetup } from './dialogs/TabPageExtras'
 import type { ContextActionResult } from './contextMenu/TabContextMenu'
 import type { z } from 'zod'
@@ -101,7 +101,7 @@ export interface BrowserTabServiceDeps {
   /** Per-session setup that must precede the first page (the app-address filter). */
   readonly prepareSession: (session: Session) => void
   /** Build the page view in `session` through `browserSessionRegistry.createView`; `adopt` is a page-opened `webContents` to show. */
-  readonly createView: (session: Session, adopt?: WebContents) => WebContentsView
+  readonly createView: (session: Session, adopt?: WebContents) => NativePageView
   /** `browserSessionRegistry.expectDevTools`. */
   readonly expectDevTools: (session: Session) => () => void
   readonly appAddresses: () => AppAddresses
@@ -354,7 +354,7 @@ export class BrowserTabService {
       id: this.nextId(),
       panelId,
       host,
-      view,
+      surface: nativeViewSurface(host, view, this.deps.createClip),
       projectRoot: profile.projectRoot,
       caseSensitive,
       appAddresses: this.deps.appAddresses,
@@ -365,7 +365,6 @@ export class BrowserTabService {
       onDestroyed: (gone) => this.forget(gone),
       onPageMoved: () => entry.input?.recordRowShift(),
       local: this.deps.local,
-      createClip: this.deps.createClip,
       armLeave: (repeat, outcome) => entry.extras?.arm(repeat, outcome)
     })
     this.tabs.set(tab.id, tab)

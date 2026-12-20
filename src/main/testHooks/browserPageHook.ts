@@ -61,7 +61,7 @@ export function createBrowserPageTestHook(getRuntime: () => BrowserRuntime | nul
   return {
     state: (tabId) => requireRuntime(getRuntime).tabs.stateOf(tab(tabId)),
     zoomFactor: (tabId) => tab(tabId).contents.getZoomFactor(),
-    placement: (tabId) => tab(tabId).viewFrame.placement(),
+    placement: (tabId) => tab(tabId).surface.placement(),
     crash: (tabId) => tab(tabId).contents.forcefullyCrashRenderer(),
     history: (tabId) => {
       const found = tab(tabId)

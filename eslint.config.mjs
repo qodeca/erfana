@@ -376,6 +376,57 @@ const WINDOW_VIEW_STACK_EXEMPT = [
   'src/main/testHooks/**/*.ts'
 ]
 
+/** The main-process import paths every `src/main` block restates (flat config replaces the rule). */
+const MAIN_IMPORT_PATHS = [
+  { name: 'electron', importNames: ['ipcMain'], allowTypeImports: true, message: ELECTRON_IPCMAIN_MESSAGE },
+  { name: 'electron/main', importNames: ['ipcMain'], allowTypeImports: true, message: ELECTRON_IPCMAIN_MESSAGE }
+]
+const BROWSER_SURFACE_MESSAGE =
+  'Browser tab code reaches its page through BrowserSurface (src/main/services/browser/surface/), never a WebContentsView or TabViewFrame directly (engine plan A2).'
+/** Browser code under the seam (engine plan A2). */
+const BROWSER_SEAM_FILES = ['src/main/services/browser/**/*.ts', 'src/main/testHooks/browser*.ts']
+/**
+ * Exempt from the seam: the surface itself, the frame, the page-view factory, the
+ * page-opened popup window's view (its own window, not a tab's page – plan A8), the
+ * test hooks that make probe views, and tests.
+ */
+const BROWSER_SEAM_EXEMPT = [
+  'src/main/services/browser/surface/**',
+  'src/main/services/browser/page/TabViewFrame.ts',
+  'src/main/services/browser/browserAppSetup.ts',
+  'src/main/services/browser/popups/popupWindowElectron.ts',
+  'src/main/testHooks/browserHook.ts',
+  'src/main/testHooks/browserProbeHook.ts',
+  'src/main/**/*.test.ts',
+  'src/main/**/__test-helpers__/**'
+]
+/** The one module that wires a tab to its native surface. */
+const BROWSER_SEAM_WIRING = 'src/main/services/browser/BrowserTabService.ts'
+const BROWSER_NATIVE_SURFACE_PATTERN = {
+  group: ['**/surface/NativeViewSurface', '**/surface/NativeViewSurface.*'],
+  message: `${BROWSER_SURFACE_MESSAGE} Only BrowserTabService wires the native surface.`
+}
+const browserSeamImports = (...extraPatterns) => [
+  'error',
+  {
+    paths: [
+      ...MAIN_IMPORT_PATHS,
+      { name: 'electron', importNames: ['WebContentsView'], message: BROWSER_SURFACE_MESSAGE },
+      { name: 'electron/main', importNames: ['WebContentsView'], message: BROWSER_SURFACE_MESSAGE }
+    ],
+    patterns: [
+      ...MAIN_LAYER_PATTERNS,
+      { group: ['**/TabViewFrame', '**/TabViewFrame.*'], message: BROWSER_SURFACE_MESSAGE },
+      ...extraPatterns
+    ]
+  }
+]
+/** `electron.WebContentsView`, `require('electron').WebContentsView` and `const { WebContentsView } = electron`. */
+const BROWSER_SEAM_SELECTORS = [
+  { selector: "MemberExpression[property.name='WebContentsView']", message: BROWSER_SURFACE_MESSAGE },
+  { selector: "VariableDeclarator > ObjectPattern > Property[key.name='WebContentsView']", message: BROWSER_SURFACE_MESSAGE }
+]
+
 export default [
   // Ignore build outputs and vendored folders. `playwright-report/`,
   // `test-results/`, and `coverage/` are test-run artifacts containing
@@ -695,23 +746,32 @@ export default [
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'electron',
-              importNames: ['ipcMain'],
-              allowTypeImports: true,
-              message: ELECTRON_IPCMAIN_MESSAGE
-            },
-            {
-              name: 'electron/main',
-              importNames: ['ipcMain'],
-              allowTypeImports: true,
-              message: ELECTRON_IPCMAIN_MESSAGE
-            }
-          ],
+          paths: MAIN_IMPORT_PATHS,
           patterns: MAIN_LAYER_PATTERNS
         }
       ]
+    }
+  },
+  // The browser surface seam (engine plan A2, docs/engine/plan/03-app-migration.md
+  // § 3.5): browser tab code reaches its page only through `BrowserSurface`
+  // (src/main/services/browser/surface/), never a `WebContentsView`, a
+  // `TabViewFrame`, or the native surface's view types directly. Flat config
+  // replaces the rule, so these blocks restate the main-process paths and layer
+  // patterns and add the seam's own. Exempt: see BROWSER_SEAM_EXEMPT. Only the tab
+  // service (which wires a tab to its surface) may import surface/NativeViewSurface.
+  {
+    files: BROWSER_SEAM_FILES,
+    ignores: [...BROWSER_SEAM_EXEMPT, BROWSER_SEAM_WIRING],
+    rules: {
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': browserSeamImports(BROWSER_NATIVE_SURFACE_PATTERN)
+    }
+  },
+  {
+    files: [BROWSER_SEAM_WIRING],
+    rules: {
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': browserSeamImports()
     }
   },
   // The files the block above ignores still obey the layer rules: only the
@@ -762,6 +822,30 @@ export default [
     files: WINDOW_VIEW_STACK_EXEMPT,
     rules: {
       'no-restricted-syntax': ['error', ...MAIN_RESTRICTED_SYNTAX]
+    }
+  },
+  // The seam (engine plan A2) also by syntax, so a namespace import
+  // (`electron.WebContentsView`) or a destructure cannot get round the import rule.
+  // Restates the main-process lists for the same reason as the blocks above; the
+  // window-view-stack exempt files keep their exemption.
+  {
+    files: BROWSER_SEAM_FILES,
+    ignores: [...BROWSER_SEAM_EXEMPT, ...WINDOW_VIEW_STACK_EXEMPT],
+    rules: {
+      'no-restricted-syntax': ['error', ...MAIN_RESTRICTED_SYNTAX, ...WINDOW_VIEW_STACK_SELECTORS, ...BROWSER_SEAM_SELECTORS]
+    }
+  },
+  {
+    // Seam files that are also in WINDOW_VIEW_STACK_EXEMPT (their own windows, and the test hooks).
+    files: [
+      'src/main/services/browser/popups/BrowserPopupWindow.ts',
+      'src/main/services/browser/pick/pickBandWindow.ts',
+      'src/main/services/browser/pick/pickLabelWindow.ts',
+      'src/main/testHooks/browser*.ts'
+    ],
+    ignores: BROWSER_SEAM_EXEMPT,
+    rules: {
+      'no-restricted-syntax': ['error', ...MAIN_RESTRICTED_SYNTAX, ...BROWSER_SEAM_SELECTORS]
     }
   },
   // The same native-realpath rule for the main-process tests: on Windows the plain

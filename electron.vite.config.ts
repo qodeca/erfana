@@ -7,6 +7,7 @@ import type { Plugin, Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
 import { monacoOwnDompurify, monacoOwnDompurifyEsbuild } from './electron.vite.monaco-dompurify'
 import { mainDesignTokenDefines } from './electron.vite.design-tokens'
+import { engineBuildOf } from './scripts/lib/engine-build.mjs'
 
 // App version is read from package.json at build time and inlined into the
 // renderer as `__APP_VERSION__` (no runtime IPC). Used by the window title.
@@ -238,7 +239,8 @@ export default defineConfig(({ mode }) => ({
   main: {
     plugins: [assertModulePathsConfinedFirst()],
     // The screenshot outline's accent (025-FR-034) and the live pick outline's ink and paper, resolved from design-tokens.css here.
-    define: { ...testHooksDefine(mode), ...mainDesignTokenDefines() },
+    // The engine identity record (engine plan S3, scripts/lib/engine-build.mjs): inside app.asar, fails the build on a mismatch.
+    define: { ...testHooksDefine(mode), ...mainDesignTokenDefines(), __ERFANA_ENGINE_BUILD__: JSON.stringify(engineBuildOf(resolve('.'))) },
     build: {
       rollupOptions: {
         output: {

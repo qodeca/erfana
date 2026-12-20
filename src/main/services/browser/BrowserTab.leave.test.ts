@@ -11,6 +11,7 @@ vi.mock('electron', () => ({}))
 vi.mock('../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { BrowserTab } from './BrowserTab'
+import { nativeViewSurface } from './surface/NativeViewSurface'
 import type { AppAddresses } from './browserNavigationPolicy'
 import { fakeHost, fakeView } from './__test-helpers__/fakeBrowserView'
 
@@ -30,11 +31,12 @@ function make() {
     setPendingLoad: vi.fn(),
     endPendingLoad: vi.fn()
   }
+  const host = fakeHost().host
   const tab = new BrowserTab({
     id: 'browser-tab-1',
     panelId: 'panel-1',
-    host: fakeHost().host,
-    view: view.view,
+    host,
+    surface: nativeViewSurface(host, view.view),
     projectRoot: '/p',
     caseSensitive: true,
     appAddresses: () => APP,

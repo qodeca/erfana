@@ -181,13 +181,13 @@ function selectLabels(): SelectLabels<BrowserTab> {
       return host === null || host.isDestroyed() ? null : openLabelWindow(host, { clock: mainClock, closed })
     },
     pageArea: (tab) => {
-      const placed = tab.viewFrame.placement()
+      const placed = tab.surface.placement()
       const host = BrowserWindow.fromId(tab.windowId)
       if (placed === null || host === null || host.isDestroyed()) return null
       const content = host.getContentBounds()
       return { x: content.x + placed.clip.x, y: content.y + placed.clip.y, width: placed.clip.width, height: placed.clip.height }
     },
-    watch: (tab, moved) => tab.viewFrame.watchPlacement(moved),
+    watch: (tab, moved) => tab.surface.watchPlacement(moved),
     covered: (tab) => screenCovers(tab.windowId),
     watchCovered: (tab, moved) => windowCovers.watch(tab.windowId, moved)
   })
