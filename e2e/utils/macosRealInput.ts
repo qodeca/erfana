@@ -69,6 +69,11 @@ export class MacosRealInput {
     this.run('click', String(x), String(y))
   }
 
+  /** A right click at global point (`x`, `y`). */
+  rightClick(x: number, y: number): void {
+    this.run('rightclick', String(x), String(y))
+  }
+
   /** Move the pointer to global point (`x`, `y`) without a click. */
   move(x: number, y: number): void {
     this.run('move', String(x), String(y))

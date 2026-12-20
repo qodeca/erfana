@@ -9,6 +9,7 @@
 //   macos-real-input type <text> <delayMs>   – US-layout key presses for each character
 //   macos-real-input key <combo>             – one press, e.g. cmd+a, return, escape, cmd+f
 //   macos-real-input click <x> <y>           – left click at a global point (points)
+//   macos-real-input rightclick <x> <y>      – right click at a global point (points)
 //   macos-real-input move <x> <y>            – move the pointer to a global point (points)
 import CoreGraphics
 import Foundation
@@ -63,7 +64,7 @@ func keyFor(_ ch: Character) -> (CGKeyCode, CGEventFlags) {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click <x> <y> | move <x> <y>") }
+guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click <x> <y> | rightclick <x> <y> | move <x> <y>") }
 if !CGPreflightPostEventAccess() { fail("this process may not post input events (PostEvent permission)") }
 
 switch args[1] {
@@ -89,11 +90,13 @@ case "key":
   } else {
     fail("unknown key \(last)")
   }
-case "click":
-  guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else { fail("usage: click <x> <y>") }
+case "click", "rightclick":
+  guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else { fail("usage: \(args[1]) <x> <y>") }
   let point = CGPoint(x: x, y: y)
-  for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-    guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else {
+  let right = args[1] == "rightclick"
+  let types: [CGEventType] = right ? [.mouseMoved, .rightMouseDown, .rightMouseUp] : [.mouseMoved, .leftMouseDown, .leftMouseUp]
+  for type in types {
+    guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: right ? .right : .left) else {
       fail("could not create a mouse event")
     }
     event.post(tap: .cghidEventTap)
