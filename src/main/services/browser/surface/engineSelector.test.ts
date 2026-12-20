@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { describe, it, expect } from 'vitest'
-import { ENGINE_DEFAULT, WEBVIEW_BACKEND_READY, selectEngine, webviewTagFor } from './engineSelector'
+import { ENGINE_DEFAULT, WEBVIEW_BACKEND_READY, engineDefaultFor, selectEngine, webviewTagFor } from './engineSelector'
 
 const PLATFORMS = ['darwin', 'win32', 'linux', 'freebsd']
 const ENVS = [{}, { ERFANA_BROWSER_ENGINE: 'webview' }, { ERFANA_BROWSER_ENGINE: 'view' }, { ERFANA_BROWSER_ENGINE: 'WEBVIEW' }, { ERFANA_BROWSER_ENGINE: '1' }]
@@ -49,8 +49,38 @@ describe('selectEngine', () => {
     }
     expect(selectEngine({ identity: { engine: 'own' }, platform: 'freebsd', isPackaged: true, env: {}, webviewReady: true })).toEqual({ engine: 'view', reason: 'no default for freebsd' })
   })
+  it('reads no inherited key as an OS default', () => {
+    for (const platform of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      expect(engineDefaultFor(platform)).toBeUndefined()
+      expect(selectEngine({ identity: { engine: 'own' }, platform, isPackaged: true, env: {}, webviewReady: true })).toEqual({ engine: 'view', reason: `no default for ${platform}` })
+    }
+  })
   it('turns webviewTag on only for the <webview> engine', () => {
     expect(webviewTagFor({ engine: 'webview', reason: '' })).toBe(true)
     expect(webviewTagFor({ engine: 'view', reason: '' })).toBe(false)
+  })
+})
+
+// Engine plan A11: the per-OS default table is the internal switch – there is no user setting (Q-5).
+describe('ENGINE_DEFAULT (per-OS default table)', () => {
+  it('covers exactly macOS, Windows and Linux', () => {
+    expect(Object.keys(ENGINE_DEFAULT).sort()).toEqual(['darwin', 'linux', 'win32'])
+  })
+  // O-5 (plan/03 § 11): filled from the K/W rows; none is measured yet (PLAN M11), so every OS keeps the native view.
+  // Flip an OS here only with its rows, and say which rows in the commit.
+  it('keeps the native view on every OS until its K/W rows are measured', () => {
+    expect(ENGINE_DEFAULT).toEqual({ darwin: 'view', win32: 'view', linux: 'view' })
+    for (const platform of ['darwin', 'win32', 'linux']) expect(engineDefaultFor(platform)).toBe('view')
+  })
+  it('cannot be changed at run time', () => {
+    expect(Object.isFrozen(ENGINE_DEFAULT)).toBe(true)
+    expect(() => { (ENGINE_DEFAULT as Record<string, string>).linux = 'webview' }).toThrow(TypeError)
+    expect(engineDefaultFor('linux')).toBe('view')
+  })
+  it('is what an own build with the back end ready picks, whatever the table says per OS', () => {
+    for (const platform of ['darwin', 'win32', 'linux'] as const) {
+      expect(selectEngine({ identity: { engine: 'own' }, platform, isPackaged: true, env: {}, webviewReady: true }))
+        .toEqual({ engine: ENGINE_DEFAULT[platform], reason: `default for ${platform}` })
+    }
   })
 })

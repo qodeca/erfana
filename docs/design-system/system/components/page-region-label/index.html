@@ -1,0 +1,129 @@
+<!-- @card group="Components" name="Page-region label" subtitle="The violet Select mode label over the browser page – one place, top centre, the same on both engines" status="proposed" reviewed="never" answers="Show where Select mode is over a browser page; Draw a label over the page on the new engine" -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page-region label – Erfana design system</title>
+<link rel="stylesheet" href="../../../tokens.css">
+<link rel="stylesheet" href="../../../ds.css">
+<style>
+  /* Card-private drawing only. A stage is a browser tab's page region; the page is someone else's (.ds-foreign-page);
+     .pl-label is the label as SelectLabelRow.css draws it (.erf-brw-select-label). */
+  .pl-stage { /* mockup: app scale */ position: relative; block-size: calc(var(--space-24) * 6); overflow: hidden;
+              background: var(--color-bg-primary); }
+  .pl-stage--narrow { inline-size: calc(var(--space-24) * 9); }
+  .pl-stage > .ds-foreign-page { block-size: 100%; box-sizing: border-box; }
+  .pl-label { /* mockup: app scale */ position: absolute; inset-block-start: 0; inset-inline-start: 50%;
+              transform: translateX(-50%); max-inline-size: calc(100% - var(--space-8)); padding: var(--space-1) var(--space-4);
+              overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+              background-color: var(--color-brand-violet-active); color: var(--color-bg-primary);
+              font-family: var(--font-sans); font-size: var(--text-base); }
+  /* The find bar floats over the page's top-right corner; the label keeps left of it. */
+  .pl-find { /* mockup: app scale */ position: absolute; inset-block-start: 0; inset-inline-end: 0;
+             inline-size: calc(var(--space-24) * 8); block-size: var(--input-height-sm);
+             background: var(--color-bg-secondary); border: var(--border-width) solid var(--color-border-subtle); }
+  .pl-label--left-of-find { inset-inline-start: auto; inset-inline-end: calc(var(--space-24) * 8 + var(--space-4)); transform: none; }
+  /* A dialog's scrim over the window: no label under it. */
+  .pl-scrim { position: absolute; inset: 0; background: var(--color-overlay-dialog); }
+  .pl-outline { position: absolute; inset-block-start: calc(var(--space-24) * 2.5); inset-inline-start: calc(var(--space-24) * 2);
+                inline-size: calc(var(--space-24) * 5); block-size: calc(var(--space-24) * 1.5);
+                background: var(--color-brand-violet-muted);
+                outline: var(--border-width-thick) solid var(--color-brand-violet-active); }
+</style>
+</head>
+<body>
+<nav class="ds-crumbs" aria-label="Breadcrumb"><a href="../../../index.html">Erfana design system</a> <span aria-hidden="true">/</span> <a href="../../../index.html#components">Components</a> <span aria-hidden="true">/</span> <span aria-current="page">Page-region label</span></nav>
+<main>
+<h1>Page-region label</h1>
+<p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
+<p class="ds-lede" id="decision">
+  While Select mode is on in a browser tab, <strong>one violet label sits over the page region, top centre</strong>: it
+  says what is outlined, the note of the moment, and the key that gets out. It is display only – it never takes the
+  mouse or the keyboard – and <strong>it looks and sits the same on both engines</strong>. On today's native view main
+  draws it in a mouse-transparent window over the page; on the new engine (<code>&lt;webview&gt;</code> through Surface
+  Embed) Erfana's own window draws it as DOM over the page region, so the page never gives up a row and never moves
+  (engine plan A11, <code>docs/engine/plan/03-app-migration.md</code> § 4).
+</p>
+
+<div class="ds-note">
+  <strong>What “page-region label” means here.</strong> The engine plan first used the words for the accessible name of
+  the region that holds the page (<code>role="region"</code> with the page title). That was a screen-reader item, and
+  screen-reader support was dropped by the owner on 2026-12-20, so this card does not ask for it. What remains is the
+  one visible label Erfana draws over the page region – the Select mode label – and the move of that label from a
+  helper window to Erfana's own DOM.
+</div>
+
+<h2 id="states">Every state</h2>
+<p class="ds-muted">Static pictures of a browser tab's page region at app scale, one state each. The white paper is the
+browsed page, which Erfana does not style.</p>
+<div class="ds-frames">
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p><p class="ds-foreign-page__body">Plans start at nine a month.</p></div>
+    <div class="pl-outline"></div><span class="pl-label">Select mode · article.card 344 × 193 · Esc to leave</span></div>
+    <figcaption><strong>Over the page</strong> – the outlined element, then the way out. The element under the label can
+      still be outlined and clicked: the label passes the mouse through.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage pl-stage--narrow" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <span class="pl-label">Select · article 344 × 193 · Esc to leave</span></div>
+    <figcaption><strong>A narrow page</strong> – the first form that fits the page region's width; whole items leave,
+      never a cut word.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <span class="pl-label">Select mode · That element is gone – select again · Esc to leave</span></div>
+    <figcaption><strong>A note</strong> – a short-lived note takes the target's place, then the label goes back to the
+      outlined element.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <div class="pl-outline"></div><span class="pl-label">Esc closes the menu</span></div>
+    <figcaption><strong>The Select menu is open</strong> – the label names the key that closes it.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <span class="pl-label">Select mode · click the page to continue</span></div>
+    <figcaption><strong>Focus is outside the page</strong> – the label says how to come back.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <div class="pl-find"></div><span class="pl-label pl-label--left-of-find">Select · Esc to leave</span></div>
+    <figcaption><strong>The find bar is open</strong> – the label moves left of the find bar rather than sit under it.</figcaption></figure>
+  <figure class="ds-frame"><div class="pl-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
+    <div class="pl-scrim"></div></div>
+    <figcaption><strong>A dialog is open</strong> – no label: it would sit unreadable under the scrim.</figcaption></figure>
+</div>
+
+<h2 id="rules">The rules</h2>
+<table>
+  <thead><tr><th>Rule</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>One label per tab, top centre over the page region, never on the outlined element and never two at once</td><td>The user's eyes are on the page; a fixed place is found without looking for it.</td></tr>
+    <tr><td>The previews' label: <code>--color-bg-primary</code> on <code>--color-brand-violet-active</code>, UI font at <code data-token="--text-base">13px</code>, square corners. Text on the fill: <span data-contrast="--color-bg-primary on --color-brand-violet-active" data-min="4.5" data-result="pass">5.54:1 · pass</span></td><td>One label look in the browser, the Markdown preview and the HTML preview (owner's one UI convention).</td></tr>
+    <tr><td>Display only: it passes every press, hover and wheel to the page, and it never takes keyboard focus</td><td>The element under the label must stay pickable, and the label is not a control.</td></tr>
+    <tr><td>On the new engine it is Erfana's DOM over the page region, not a row above it and not a helper window</td><td>Surface Embed draws the page inside Erfana's window, so Erfana's own DOM can sit on top; the page keeps its full height and never moves under a resting pointer.</td></tr>
+    <tr><td>Keeps clear of the find bar; hidden while a dialog is open</td><td>A covered label cannot be read; under a scrim it is noise.</td></tr>
+    <tr><td>In forced colours it keeps a <code>CanvasText</code> border (<code>SelectLabelRow.css</code>)</td><td>The violet fill is removed in a contrast theme.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="keyboard">The keyboard contract</h2>
+<table class="ds-keys"><thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th></tr></thead><tbody>
+  <tr><td><kbd>Tab</kbd>, <kbd>Shift+Tab</kbd></td><td>Never lands on the label – it is not in the Tab order</td><td>Wherever Tab would go without it</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Closes the Select menu first, then clears the selection, then leaves Select mode – the label goes with the mode</td><td>The page</td></tr>
+  <tr><td><kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd></td><td>Turns Select mode on or off; the label appears or goes</td><td>The page</td></tr>
+</tbody></table>
+<p class="ds-muted">Held today by <code>SelectLabelRow.test.tsx</code> (the words, the fit, the notes) and
+<code>surfaces.test.tsx</code> (the label drawn over the page by the menu layer is hidden from assistive tech and
+reports its size). Shipping code: <code>SelectLabelRow.tsx</code> and <code>SelectLabelRow.css</code> (renderer),
+<code>menuLayer/LabelSurface.tsx</code>, <code>pickLabelWindow.ts</code> and <code>selectLabels.ts</code> (the native
+view's helper window, deleted at the engine exit). The words: <code>shared/selectMode/selectModeCopy.ts</code>.</p>
+
+<h2 id="one-ui">One UI convention</h2>
+<p class="ds-muted">Checked on 2026-12-20 for engine plan A11: the label drawn over the page by main and the DOM label
+use the same class (<code>erf-brw-select-label</code>) from the same stylesheet, which the menu layer's page imports
+(<code>menuLayer/main.tsx</code>), so the new engine's DOM label is the label users see today, not a second design.</p>
+
+<section id="exceptions">
+<h2>Exceptions</h2>
+<p class="ds-muted">Not yet built for the new engine: it lands with the page host (engine plan A3) and the Select outline
+work (A6). Until then the native view draws the label in a helper window, and where that cannot be placed (Wayland, or
+the menu layer off) the renderer keeps the label as a row directly above the page, which takes one row from the page
+while Select mode is on (accepted debt, #530 QG M5).</p>
+</section>
+</main>
+</body>
+</html>
