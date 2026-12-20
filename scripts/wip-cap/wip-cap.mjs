@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * WIP cap check (operating model v4, M0, finding G7; decisions 9 and 48).
+ * WIP cap check (operating model v4, M0, finding G7; decisions 9 and 48, with
+ * the cap value raised to 8 by decision 74).
  *
  * At most CAP agent pull requests may be open at once, drafts included. The
  * oldest CAP open agent PRs pass; every newer one fails until an older one
@@ -33,7 +34,7 @@ import { isAgentPr } from './agent-work.mjs'
 
 export { isAgentPr }
 
-export const CAP = 3
+export const CAP = 8
 
 /** Return { agent, rank, open, over } for one PR among the open PRs. */
 export function evaluate(prs, number, cap = CAP) {
@@ -64,7 +65,7 @@ async function main() {
     return
   }
   console.log(`Open agent PRs, oldest first (drafts included): ${r.open.map((n) => '#' + n).join(', ')}`)
-  console.log(`#${number} is number ${r.rank}; the cap is ${CAP} (decisions 9 and 48).`)
+  console.log(`#${number} is number ${r.rank}; the cap is ${CAP} (decisions 9, 48 and 74).`)
   if (r.over) {
     console.log(`::error::WIP cap reached: ${r.open.length} open agent PRs, cap ${CAP}. Keep this PR as a draft or close it until an older agent PR merges or closes, then re-run this check.`)
     process.exitCode = 1

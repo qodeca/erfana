@@ -229,6 +229,9 @@ Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) nee
 
 The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-runs itself under `caffeinate -dimsu` when it is not already under `caffeinate`, and runs Playwright in the VM under `caffeinate -dimsu` too.
 
+
+**Erfana's own engine in the VM:** `ERFANA_ENGINE=own npm run test:e2e -- <files>` passes the flag into the VM, where `npm ci` installs the `darwin-arm64` build that `electron-engine.lock.json` pins and Playwright runs with it. The flag is part of the VM's install hash, so switching between stock and own reinstalls once. Docker on an Apple Silicon Mac cannot run the own engine: the lock has no `linux-arm64` build – the Linux own-engine runs belong on the Linux build host or the CI lane `E2E (Linux, Own Engine)`.
+
 **One-time setup** (Apple Silicon only):
 
 1. Install [Tart](https://github.com/openai/tart) 2.41 or later. The Homebrew tap `cirruslabs/cli` fails on current Homebrew (2026-11-10), so download `tart.tar.gz` from the [releases page](https://github.com/openai/tart/releases), check it against `tart_<version>_checksums.txt`, unpack `tart.app` into `~/Applications` and link `tart.app/Contents/MacOS/tart` into your `PATH`.

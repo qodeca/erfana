@@ -35,13 +35,21 @@ Erfana follows **2025 Electron security best practices** with comprehensive hard
 // src/main/index.ts
 webPreferences: {
   preload: join(__dirname, '../preload/index.js'),
-  // sandbox: true is the default since Electron 20 (2022)
-  // Renderer process is sandboxed for security, preload scripts work correctly
-  contextIsolation: true,
-  nodeIntegration: false,
+  ...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14)
+  webviewTag: …, // Erfana's own engine only
   webgl: true
 }
+
+// src/main/services/session/mainWindowHardening.ts
+export const MAIN_WINDOW_SECURITY_PREFERENCES = Object.freeze({
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+  nodeIntegrationInSubFrames: false
+} as const)
 ```
+
+The values equal Electron's defaults (sandbox on since Electron 20); they are written out so a default change or an edit that drops one shows in review, in the unit test and in the e2e read-back of `getLastWebPreferences()` (`e2e/main-window-hardening.e2e.ts`, G-14).
 
 ### What Is Sandboxing?
 
@@ -310,10 +318,9 @@ From v0.6.0 until v0.22.0 ASAR was off (v0.21.0 was never released). The recorde
 
 ```typescript
 // src/main/index.ts
-webPreferences: {
+// src/main/services/session/mainWindowHardening.ts
   contextIsolation: true,    // NEVER disable
   nodeIntegration: false,    // NEVER enable
-}
 ```
 
 ### What Is Context Isolation?
@@ -358,7 +365,9 @@ Renderer can ONLY access exposed APIs, never raw `ipcRenderer` or Node.js. The m
                script-src 'self';
                style-src 'self' 'unsafe-inline';
                font-src 'self' data:;
-               img-src 'self' https: data:;" />
+               img-src 'self' https: data:;
+               object-src 'self';
+               frame-src 'none';" />
 ```
 
 ### Policy Breakdown:
@@ -370,6 +379,10 @@ Renderer can ONLY access exposed APIs, never raw `ipcRenderer` or Node.js. The m
 | `style-src` | `'self' 'unsafe-inline'` | Inline styles needed for dockview dynamic styling |
 | `font-src` | `'self' data:` | App fonts + data URIs (Monaco editor) |
 | `img-src` | `'self' https: data:` | App images + HTTPS external + data URIs (ImageViewerPanel base64, DOCX export SVG-to-PNG) |
+| `object-src` | `'self'` | Written out, never `'none'`: on Erfana's own engine `'none'` blanks every browser tab (engine plan S2) |
+| `frame-src` | `'none'` | The main window has exactly one frame, which the `<webview>` attach gate relies on (engine plan S2, G-12) |
+
+**Main window, one frame (engine plan S2).** Besides `frame-src 'none'`: the Markdown sanitize schema allows no frame-like or custom element (guard test in `src/shared/markdown/previewPipeline.test.ts`); no renderer file may create `object`, `embed`, `iframe`, `frame`, `frameset`, `webview`, `portal`, `fencedframe` or `applet`, by DOM call or JSX (lint, `RENDERER_NO_SUBFRAME_SELECTORS` in `eslint.config.mjs`); every `webContents` that is not the main window refuses `will-attach-webview`; and the main window refuses a sub-frame `will-frame-navigate` (`src/main/services/session/mainWindowHardening.ts`). Measured on Electron 44: a scripted `src` frame (`data:`, `file:`) is blocked by the CSP and ends empty with an opaque origin, and Electron sends no `will-frame-navigate` for it. **Known gap:** a scripted `srcdoc` frame still loads, with the app's origin – `frame-src` does not cover `about:srcdoc`, and Electron sends no `will-frame-navigate` for it. Only script already running in the app window can make one. Tracked in [#614](https://github.com/qodeca/erfana/issues/614); `e2e/main-window-hardening.e2e.ts` pins the gap as an expected failure.
 
 ### Why `'unsafe-inline'` for Styles?
 
@@ -1067,6 +1080,85 @@ sha256sum --ignore-missing -c SHA256SUMS
 ```
 
 Full verification recipes (macOS `codesign`, Windows `signtool`) are in [`build/release.md` § End-user verification](./build/release.md#end-user-verification).
+
+## Browser tab on Surface Embed – threat model (engine plan S1)
+
+The engine plan ([`engine/PLAN.md`](engine/PLAN.md) stream S, design in [`engine/plan/04-security.md`](engine/plan/04-security.md)) moves the browser tab's page out of a native view and into a `<webview>` in Erfana's main window, on Erfana's own Electron build ("erfana-engine": Electron 46 + Chromium's Surface Embed + Erfana's fixes). That gives Erfana's window a handle on signed-in pages for the first time, so this section lists every threat the move adds, what stops each one, the test that proves it and what is left over. The design text, the gate layers L1–L11 and the test register G-01…G-32 live in the plan (§ 4 and § 6); this section is the record of where each control stands.
+
+**Status words.** *Implemented* – on `develop`. *On branch* – written and tested on an open branch, not merged: **S2** = `feature/s2-main-window-hardening`, **S4** = `feature/s4-guest-shield` (on top of the A3 page host). *Planned* – a plan task names it; no code yet. Until the per-OS default flips to the new engine (`ENGINE_DEFAULT` in `src/main/services/browser/surface/engineSelector.ts` is `view` everywhere, and `WEBVIEW_BACKEND_READY` is `false` on `develop`), no shipped window runs a `<webview>`, so the new rows protect nothing yet and expose nothing yet.
+
+### Assets
+
+| ID | Asset | Why it matters |
+|---|---|---|
+| A1 | Signed-in sessions in the per-project browser profile | Cookies for the user's real accounts (mail, GitHub, cloud consoles) |
+| A2 | Terminal and the running agent | A prompt that reaches a shell runs as commands (owner-accepted SEC-2, [Prompts to the terminal](#prompts-to-the-terminal-530)) |
+| A3 | Project files and Erfana's bridge | Full user-level file access |
+| A4 | Erfana's process as a whole | Unsaved work and every terminal session die with a browser-process crash |
+| A5 | The engine binary | The root of every other control |
+
+### Attackers
+
+| ID | Attacker | Entry point |
+|---|---|---|
+| X1 | Hostile web page in a tab | Guest renderer, its frames, workers, pop-ups, navigations |
+| X2 | Hostile content inside Erfana's window | Untrusted Markdown, Mermaid, HTML-preview text, page titles or text Erfana displays; any XSS in the window |
+| X3 | Compromised window renderer (memory-bug exploit) | Mojo to `SurfaceEmbedHost`, Electron's internal `<webview>` IPC |
+| X4 | Supply chain of the own build | Build machines, release assets, toolchain downloads |
+| X5 | Time | An unpatched Chromium hole while Erfana lags, or upstream attention that fades |
+
+### Trust boundaries
+
+```text
+ Guest page (sandboxed renderer, project session)
+     │  ①  navigation / pop-up / permission requests      → main handlers (today)
+     │  ②  forwarded events (title, console, menus, URLs) → WINDOW   ← new, cut by L7
+     ▼
+ Window = Erfana main window (sandboxed renderer, default session, webviewTag on own build only)
+     │  ③  Electron internal IPC (72 guest methods/properties) → main  ← new, Erfana's IPC gate does not see it
+     │  ④  Mojo SurfaceEmbedHost (attach by token)             → browser process ← new
+     │  ⑤  Erfana IPC (sender-gated, registry.ts)              → main  (today)
+     ▼
+ Main (Node, full trust) – attach guard, tickets, CDP, sessions
+```
+
+Today only ① and ⑤ exist; ②, ③ and ④ are the new surface.
+
+### Threats and controls
+
+| ID | Threat | Asset | Attacker | Path | Control (file) | Test | Residual risk | Status |
+|---|---|---|---|---|---|---|---|---|
+| T1 | Page reaches the window or main (`parent`, `top`, `opener`, `postMessage`, the bridge) | A2, A3 | X1 | ① | Guest preferences are the frozen browser literal, no preload, Surface Embed process isolation (`browserWebPreferences.ts`; written by `writeGuestPreferences` in `src/main/services/browser/webview/attachGuard.ts`) | G-01, G-22 (`browser-hostile-pages`, `-hostile-terminal`, `-tab-isolation`) | Chromium sandbox escape in the guest – same as today | Implemented (native view); on branch S4 for `<webview>` |
+| T2 | Window asks for unsafe guest settings (`preload`, `nodeintegration`, `webpreferences`, `plugins`, `partition`, `allowpopups`, `useragent`, `httpreferrer`, `blinkfeatures`) | A3, A1 | X2, X3 | ③ | Deny by default: any attribute but `src` refuses the attach (`unexpectedParam`), then every preference key is deleted and the literal written by name (`attachGuard.ts`) | G-01 (`attachGuard.test.ts`) | None known | On branch S4 |
+| T3 | Window loads a URL straight through `src` (`file:`, `javascript:`, `data:`) | A3 | X2 | ③ | `src` must be a live ticket; it becomes `about:blank` before the guest loads, and main loads the ticket's URL through the navigation policy (`attachTickets.ts`, `browserNavigationPolicy.ts`) | G-03 (`attachGuard.test.ts`) | None known | On branch S4 |
+| T4 | Unarmed or forged attach (no ticket, reused, other window, expired, pre-reload) | A1 | X2, X3 | ③ | One-use, short-lived tickets bound to the window (L1, `attachTickets.ts`); one registry expectation per attach (L5, `browserSessionRegistry.expectWebview`); unbound guests closed on the next turn | G-02, G-04 (`e2e/browser-webview-lifetime.e2e.ts`) | None known | On branch S4 |
+| T5 | Window drives a signed-in page: `executeJavaScript`, `insertCSS`, `downloadURL`, `capturePage`, `sendInputEvent`, `loadURL`, `print*`, `setUserAgent`, `openDevTools` and the rest of the 72 names | A1 | X2 | ③ | Guest shield (L6, `shieldGuest` in `attachGuard.ts`): an own, non-configurable `hostWebContents` that is always `null` makes Electron's `getGuestForFrame` check refuse every window call, read and write, including names a later Electron adds; main calls the guest directly, with no flag and no gap across an `await`. Differs from the plan's 72-name shadow list (§ 4.4); same effect, fewer moving parts | G-05 – G-08 (`e2e/browser-webview-shield.e2e.ts`) | A future Electron path to a guest that skips `getGuestForFrame` – G-05 fails on a new name until it is classified | On branch S4 |
+| T6 | Page data leaks to the window through forwarded events (console, context-menu selection, titles with markup, sub-frame URLs such as OAuth codes) | A1 | X1 → X2 | ② | Event strip (L7, `stripForwarders`): every forwarder Electron adds between guest creation and `did-attach-webview` on an event outside `FORWARDED_EVENT_ALLOW_LIST` is removed, deny by default; `load-commit` and `did-fail-load` are out because they carry sub-frame URLs | G-09 (`browser-webview-shield.e2e.ts`) | Element-side events Electron fires without a main forwarder – none known on 46 | On branch S4 |
+| T7 | Token theft: the window reads a guest's token from the open shadow root and attaches another tab's page to a rogue `<embed>` | A1 | X2 | ④ | Attach once (L11, `watchAttaches`): a second attach closes the guest on the next turn unless main armed one remount (sender-gated `browser-tab:armRemount`); on Chromium 162+ a `ContentIdFilter` patch | G-10, G-11 (`browser-webview-lifetime.e2e.ts`, `browser-webview-host.e2e.ts`) | Remount arming is per window, so a hacked window can re-show only its own tabs (accepted, plan § 0 S-X8) | On branch S4; filter planned (U9 / 04-S14) |
+| T8 | Hacked window crashes the browser process through the `CHECK`s in `AttachConnector` and `SetSurfaceEmbed` | A4 | X3 | ④ | `validate_renderer_messages` patch on Chromium 162+ | G-29 (Chromium browser test) | Accepted on Chromium 160 (Electron 46): needs a window-renderer exploit first | Planned (U9, with the 48 rebase) |
+| T9 | A sub-frame in the window binds the embed host or creates guests (a null `embedderFrame` skips Electron's frame check) | A1, A3 | X2 | ③, ④ | One frame only: CSP `frame-src 'none'` with `object-src 'self'` written out; sanitizer-schema guard; renderer lint against frame-like elements; `will-attach-webview` refused outside the main window; sub-frame `will-frame-navigate` refused (`src/main/services/session/mainWindowHardening.ts`, `src/renderer/index.html`) | G-12, G-13, G-14 (`e2e/main-window-hardening.e2e.ts`) | **srcdoc gap ([#614](https://github.com/qodeca/erfana/issues/614)):** a scripted `srcdoc` frame still loads with the app's origin – `frame-src` does not cover `about:srcdoc` and Electron sends no `will-frame-navigate`. Needs script already running in the window; pinned as `test.fail()` | On branch S2; #614 open |
+| T10 | Typing meant for Erfana lands in the page (focus hand-back bug; `inert` not honoured under a modal) | A1 (privacy) | X1 (passive) | ① | Chromium fix 2 in the engine + main-side key guard (L10) + modal key drop | G-16, G-17 | Unmeasured whether `before-input-event` fires for Surface Embed guests on 160 (plan O8) | Planned (04-S7) |
+| T11 | Guest fullscreen grants the window user activation | A3 | X1 | ① | Default-session permissions allow video media only (`defaultSessionPermissions.ts`); the main window denies `window.open` (`webContentsBaseline.ts`) | G-18 | Low; activation exists but buys nothing | Implemented (controls); G-18 planned |
+| T12 | Guests outlive a window reload or crash | A1 | X2 | ③ | Lifetime (L9): a main-frame navigation, a dead renderer or a destroyed window closes that window's guests and revokes its tickets (`installWebviewAttachGuard`); Electron fix 3 as the second line | G-19 (`browser-webview-lifetime.e2e.ts`) | None known | On branch S4 |
+| T13 | CSRF through fresh-loaded page-opened tabs (`SameSite=Strict` cookies, `Sec-Fetch-Site: none`) | A1 | X1 | ① | Test first, then a provenance-aware open (plan § 4.9, owner D-24) | G-20 | Same class exists today in "Open link in new tab"; open until measured | Planned (04-S8) |
+| T14 | Local-file origin laundering through fresh loads (025-FR-005) | A3 | X1 | ① | Every navigation carries a source; a local file opens only from the sources in `LOCAL_FILE_SOURCES`, through its served folder (`browserNavigationPolicy.ts`, `BrowserTab.navigate`) | G-21, `browser-local-files.e2e.ts` | The `<webview>` path must carry the same source through its ticket – checked by G-21 on the own build | Implemented (native view); `<webview>` run planned (S8) |
+| T15 | Stock fallback runs with `webviewTag` on (untested plumbing) | A1, A3 | X4 / config | – | Engine identity: `own` only when the build-time record says so **and** the running Electron version matches; anything else is stock, and stock always gets the native view; no setting, variable or switch changes it (`src/main/services/engine/engineIdentity.ts`, `engineSelector.ts`; [`engine/identity.md`](engine/identity.md)) | G-15 (`engineIdentity.test.ts`, `engineSelector.test.ts`) | A stock binary of the same version passes the version match; the package-time check (P3) and the run-time shadow-root self-test are not built | Implemented (build record + selector); self-test and package check planned (S3, P3) |
+| T16 | Wrong or tampered engine binary | A5 | X4 | – | `electron-engine.lock.json` pins tag, asset and SHA-256 per platform; `scripts/install-engine.mjs` refuses a mismatch; `scripts/engine-lock.mjs` never resolves "latest" | G-26, G-30 | No pre-release refusal yet (the lock pins `46.0.0-beta.6`); no `release.yml` `prepare` check; no rebuild-and-compare yet | Implemented (install time); release checks planned (S7, E12) |
+| T17 | Fuses or ASAR integrity broken on the own build | A5 | X4 | – | `scripts/fuses.js` pins and reads back every fuse, unchanged wire ([Electron Fuses](#electron-fuses-2025-critical-security)) | G-26 (`scripts/fuses.test.mjs`; packaging read-back) | NFR-007 cookie check on the own build not yet run | Implemented (stock); own-build run planned (S8) |
+| T18 | Erfana late on a Chromium fix | A1–A5 | X5 | – | 7-day clock per stable tag of the shipped line (2 days if exploited), weekly train, release watcher, nightly stock-46 lane; lock `stock` entry as the escape | AC-S10 ([`build/electron-security-log.md`](build/electron-security-log.md)) | Erfana ships 44.9.3 today, missing GHSA-296p until the first engine release (accepted, PLAN risk 1); no auto-update | Planned (U3, U4, T4) |
+| T19 | Drag from Erfana's window into the page hands over internal drag types (file paths) | A3 | X1 | ② | Strip custom types on drag into the guest | G-27 (record only) | Low | Planned |
+| T20 | Clickjacking of Erfana's DOM menus over or beside the page | A1, A2 | X1 | ① | Keep the 500 ms pointer guard (`POINTER_GUARD_MS`, today in the menu layer) for the DOM surfaces that replace it | G-28 | Low | Implemented (menu layer); DOM form planned |
+| T21 | Hostile page reaches a debug-only `DCHECK` path in Erfana's Chromium patches (fix 5 race seen 2 of 5 runs) | A4 | X1 | ① | Release builds are `is_official_build`; fuzz-style e2e on the outline and touch paths; weekly Testing (DCHECK) build | G-31 | Low on release builds | Planned (U5, S6) |
+| T22 | XSS in the window becomes "control of every signed-in site" | A1 | X2 | ③ | `script-src 'self'`; sanitizer guard (S2); guest shield (T5); Trusted Types assessed | G-12, G-32 | High impact, low likelihood; the srcdoc gap (#614) is part of it | Partly implemented (CSP); on branch S2/S4; Trusted Types planned (S11) |
+| T23 | New CDP outline commands misused (any node, any style, the test-only command) | A1 | X2 via a main bug | – | Pinned parameters in `src/main/services/browser/cdp/cdpAllowList.ts`, `tab` kind only; `getPersistentOutlinesForTest` never allowed | G-24 | Low | Planned (S5) |
+| T24 | Page passes itself off as Erfana UI (origin spoofing) | A1, A2 | X1 | ① | Existing origin strip; the page is clipped to its box | G-22 (`browser-origin-spoofing.e2e.ts`) | None known | Implemented (native view); re-run on `<webview>` in S8 |
+| T26 | **Surface Embed has no consumer in Chrome.** Upstream security triage, fuzzing and backports for `components/surface_embed/` may be weaker than for code Chrome ships, and the component may change without deprecation care | A1, A4, A5 | X5 | ④ | **Watch:** release watcher U3 follows commits and security bugs under Chromium `components/surface_embed/`, with a weekly digest that also proves the watcher is alive. **Fuzz:** G-29 and G-31 run on the weekly tier-1 Testing (DCHECK) build (U5) and on every Electron bump. **Exit:** the lock's `stock` entry gives a release on stock Electron with the native view (rollback level L-2, PLAN § 5) | G-29, G-31; U3 digest | INFERRED: bugs here may be found later than in Chrome-shipped code; the exit runs the old engine untested end to end until the day it is used (accepted, PLAN § 5) | Planned (U3, U5) |
+
+There is no T25 row; screen-reader rows were dropped with screen-reader support (owner, 2026-12-20).
+
+**Out of scope here.** Chromium renderer exploits in the guest (contained by the guest sandbox, as today); the HTML preview (it moves second and reuses this gate then); pop-ups that keep their opener (they stay native windows with `webviewTag: false`).
+
+**Evidence rule.** A G-row counts only when it runs inside Erfana, on the own build from a stable tag, OS sandbox on; runs are recorded under `docs/testing/engine-switch/<tag>/security/` (plan § 6, task S8). The 2026-12-17 probe results do not count.
 
 ## Future enhancements
 

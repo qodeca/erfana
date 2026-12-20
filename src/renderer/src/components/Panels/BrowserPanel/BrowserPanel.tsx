@@ -76,6 +76,14 @@ const NO_ROWS: readonly ShownStripRow[] = []
 const ERFANA_PAGE_FOCUSABLE =
   '.erf-brw-frame__erfana button, .erf-brw-frame__erfana [tabindex="-1"]'
 
+/** Whether a browser tab other than `tabId` has its page focused – focus that went from this tab to another tab's page. */
+function otherPageFocused(tabId: string | null): boolean {
+  for (const entry of useBrowserTabStore.getState().byTab.values()) {
+    if (entry.tabId !== tabId && entry.pageFocused) return true
+  }
+  return false
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -161,7 +169,12 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   // The blur is focus moving into the page, not leaving the tab: the root's blur handler must not close
   // an open Select menu for it (that would drop the held capture).
   const releasingAddressRef = useRef(false)
+  // This tab's page was the last focus owner: it took focus, and no element outside the tab (nor another tab's
+  // page) has taken it since. Main focusing the page just before an Erfana page replaces it (Enter to an address
+  // whose certificate is refused) leaves focus on the body once the view goes: the arrival focus still belongs here.
+  const pageOwnedFocusRef = useRef(false)
   const releaseAddress = useCallback(() => {
+    pageOwnedFocusRef.current = true
     if (document.activeElement !== addressRef.current) return
     releasingAddressRef.current = true
     try {
@@ -174,6 +187,13 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   useEffect(() => {
     if (pageFocused) releaseAddress()
   }, [pageFocused, releaseAddress])
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent): void => {
+      if (!(event.target instanceof Node) || rootRef.current?.contains(event.target) !== true) pageOwnedFocusRef.current = false
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => document.removeEventListener('focusin', onFocusIn)
+  }, [])
 
   const focusAddress = useCallback(() => {
     addressRef.current?.focus()
@@ -268,13 +288,13 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     [tabId]
   )
 
-  const mayTakeFocus = useCallback(
-    () =>
-      pageFocused ||
-      (document.activeElement !== null &&
-        rootRef.current?.contains(document.activeElement) === true),
-    [pageFocused]
-  )
+  // An arriving Erfana page takes focus only from this tab: its page or toolbar has it, or it fell to the body
+  // from this tab's page (never focus another panel holds).
+  const mayTakeFocus = useCallback(() => {
+    const active = document.activeElement
+    if (pageFocused || (active !== null && rootRef.current?.contains(active) === true)) return true
+    return (active === null || active === document.body) && pageOwnedFocusRef.current && !otherPageFocused(tabId)
+  }, [pageFocused, tabId])
 
   const rowActions = useMemo<PickRowActions>(
     () => ({

@@ -147,6 +147,77 @@ describe('BrowserPanel', () => {
     expect(field).not.toHaveFocus()
   })
 
+  describe('an Erfana page arriving after Enter in the address bar (025-AC-021 race)', () => {
+    const certificate = { decisionId: 'd-1', host: 'selfsigned.test', code: -202, shownAt: 0 }
+    const arrive = (): void => {
+      act(() => useBrowserTabStore.getState().applyState(browserState({ erfanaPage: 'certificate', certificate })))
+    }
+    /** Enter sent focus to the page, which let go of the address field, then the page view went: focus is on the body. */
+    async function pageTookFocusFromAddress(): Promise<void> {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      const field = screen.getByRole('combobox', { name: 'Address and search' })
+      act(() => field.focus())
+      act(() => useBrowserTabStore.getState().setPageFocused(TAB, true))
+      act(() => useBrowserTabStore.getState().setPageFocused(TAB, false))
+      expect(document.activeElement).toBe(document.body)
+    }
+
+    it('focuses Back to safety although the page lost focus and focus fell to the body', async () => {
+      await pageTookFocusFromAddress()
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
+    })
+
+    it('focuses Back to safety when only main confirmed the focus request before the page went', async () => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
+      act(() => pageFocusOptions.onFocused?.())
+      expect(document.activeElement).toBe(document.body)
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
+    })
+
+    it('does not take focus another panel took after the page', async () => {
+      await pageTookFocusFromAddress()
+      const other = document.createElement('input')
+      document.body.appendChild(other)
+      try {
+        act(() => other.focus())
+        arrive()
+        expect(other).toHaveFocus()
+        // Focus falling to the body from the other panel is no longer this tab's.
+        act(() => other.blur())
+        act(() => useBrowserTabStore.getState().applyState(browserState({ erfanaPage: 'certificate', certificate: { ...certificate, decisionId: 'd-2' } })))
+        expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+      } finally {
+        other.remove()
+      }
+    })
+
+    it("does not take focus another browser tab's page took", async () => {
+      await pageTookFocusFromAddress()
+      act(() => {
+        useBrowserTabStore.getState().attach('browser-panel-2', 'browser-tab-2')
+        useBrowserTabStore.getState().setPageFocused('browser-tab-2', true)
+      })
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('does not take focus when this tab never held it', async () => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      arrive()
+      expect(screen.getByRole('button', { name: 'Back to safety' })).not.toHaveFocus()
+    })
+  })
+
   it('keeps focus on a toolbar control other than the address field when the page is focused', async () => {
     renderPanel()
     host()
