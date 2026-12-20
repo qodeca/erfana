@@ -466,11 +466,13 @@ export class BrowserTabService {
   }
 
   private closeTab(tab: BrowserTab): void {
-    this.forget(tab)
+    // A `<webview>` tab is forgotten when its guest is destroyed: the window must not take the element out first (S4).
+    if (tab.contents.getType() !== 'webview' || tab.contents.isDestroyed()) this.forget(tab)
     try {
       tab.close()
     } catch (error) {
       logger.error('Closing a browser tab failed', redactedLogError(error))
+      this.forget(tab)
     }
   }
 

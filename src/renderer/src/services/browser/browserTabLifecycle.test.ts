@@ -8,7 +8,7 @@ const gateway = vi.hoisted(() => ({
   engine: vi.fn(() => 'view'),
   prepareWebview: vi.fn()
 }))
-const pageHost = vi.hoisted(() => ({ mount: vi.fn(), adopt: vi.fn(), remove: vi.fn(), place: vi.fn() }))
+const pageHost = vi.hoisted(() => ({ mount: vi.fn(), adopt: vi.fn(), remove: vi.fn(), place: vi.fn(), gone: vi.fn() }))
 vi.mock('./pageHost/pageHostLayer', () => ({ pageHostLayer: pageHost }))
 const views = vi.hoisted(() => ({ register: vi.fn(), unregister: vi.fn() }))
 
@@ -270,6 +270,8 @@ describe('browserTabClosedByMain (commit 18)', () => {
     expect(views.unregister).toHaveBeenCalledWith('browser-tab-1')
     const removePanel = vi.fn()
     browserTabClosedByMain('browser-tab-99', removePanel)
+    // S4: main's report frees a page element waiting for its guest to go, also for a panel already removed.
+    expect(pageHost.gone).toHaveBeenCalledWith('browser-tab-99')
     expect(removePanel).not.toHaveBeenCalled()
   })
 })

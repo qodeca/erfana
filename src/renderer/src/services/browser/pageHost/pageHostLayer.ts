@@ -31,6 +31,12 @@ export const WEBVIEW_SRC_PREFIX = 'about:blank#erfana-ticket='
 /** How long a mounted element may take to attach. */
 export const ATTACH_TIMEOUT_MS = 5_000
 
+/**
+ * How long a removed, attached page waits for main to report its guest gone ({@link PageHostLayer.gone}) before
+ * its element is taken out anyway. Main closes an unclaimed guest within 15 s (`CLAIM_WINDOW_MS`).
+ */
+export const LEAVE_TIMEOUT_MS = 20_000
+
 export type MountResult = { readonly ok: true } | { readonly error: string }
 
 export interface PageHostLayer {
@@ -40,8 +46,13 @@ export interface PageHostLayer {
   adopt(panelId: string, tabId: string): void
   /** Place tab `tabId`'s clip at `rect` (CSS px in the window) and show or hide it; an unknown tab is ignored. */
   place(tabId: string, rect: BrowserRect, shown: boolean): void
-  /** Remove `panelId`'s element (its guest goes with it). */
+  /**
+   * Forget `panelId`'s page and hide it. An attached page's element stays until main reports its guest gone
+   * ({@link gone}); see the S4 note in the code.
+   */
   remove(panelId: string): void
+  /** Main reported tab `tabId` closed, so its guest is gone: its element may leave the document now. */
+  gone(tabId: string): void
   /**
    * Give tab `tabId`'s shown element the window's focus (engine plan A4): main's `focusPage` focuses the guest
    * only, and the window's own focus would stay on Erfana's control. `false` for an unknown or hidden tab.
@@ -56,6 +67,8 @@ export interface PageHostLayer {
 interface Entry {
   readonly clip: HTMLElement
   tabId: string | null
+  /** Its guest attached: taking the element out now would ask main to detach it (see `remove`). */
+  attached: boolean
   /** The last placement, while the page is shown; `null` while hidden or never placed. */
   shownAt: BrowserRect | null
 }
@@ -75,6 +88,8 @@ export function createPageHostLayer(
   let root: HTMLElement | null = null
   const byPanel = new Map<string, Entry>()
   const panelOfTab = new Map<string, string>()
+  /** Removed pages whose guest main has not reported gone yet, by tab: each takes its element out. */
+  const leaving = new Map<string, () => void>()
 
   const layer = (): HTMLElement => {
     if (root !== null && root.isConnected) return root
@@ -103,12 +118,35 @@ export function createPageHostLayer(
     return root
   }
 
+  /**
+   * S4: taking an element out while its guest lives makes Electron's element ask main to detach the guest,
+   * which the guest shield refuses ("Access denied to guestInstanceId" in the window). Electron drops a guest
+   * from its table when the guest is destroyed, before main reports the tab closed, so an element taken out
+   * after that report asks for nothing. Until then it stays, hidden and unnamed.
+   */
   const remove = (panelId: string): void => {
     const entry = byPanel.get(panelId)
     if (entry === undefined) return
     byPanel.delete(panelId)
     if (entry.tabId !== null) panelOfTab.delete(entry.tabId)
-    entry.clip.remove()
+    const clip = entry.clip
+    if (!entry.attached) {
+      clip.remove()
+      return
+    }
+    clip.dataset.shown = 'false'
+    delete clip.dataset.panelId
+    delete clip.dataset.tabId
+    clip.dataset.leaving = 'true'
+    const timers = timersOf()
+    const tabId = entry.tabId
+    const done = (): void => {
+      timers.clearTimeout(timer)
+      if (tabId !== null && leaving.get(tabId) === done) leaving.delete(tabId)
+      clip.remove()
+    }
+    const timer = timers.setTimeout(done, LEAVE_TIMEOUT_MS)
+    if (tabId !== null) leaving.set(tabId, done)
   }
 
   return {
@@ -124,7 +162,7 @@ export function createPageHostLayer(
       page.className = 'erf-page-host__page'
       page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
       clip.appendChild(page)
-      const entry: Entry = { clip, tabId: null, shownAt: null }
+      const entry: Entry = { clip, tabId: null, attached: false, shownAt: null }
       byPanel.set(panelId, entry)
       return new Promise<MountResult>((resolve) => {
         const timer = timers.setTimeout(() => {
@@ -132,6 +170,7 @@ export function createPageHostLayer(
           resolve({ error: 'The page did not attach' })
         }, ATTACH_TIMEOUT_MS)
         page.addEventListener('did-attach', () => {
+          entry.attached = true
           timers.clearTimeout(timer)
           resolve(byPanel.get(panelId) === entry ? { ok: true } : { error: 'The tab closed' })
         }, { once: true })
@@ -162,6 +201,13 @@ export function createPageHostLayer(
     },
 
     remove,
+
+    gone: (tabId) => {
+      leaving.get(tabId)?.()
+      const panelId = panelOfTab.get(tabId)
+      const entry = panelId === undefined ? undefined : byPanel.get(panelId)
+      if (entry !== undefined) entry.attached = false
+    },
 
     focus: (tabId) => {
       const panelId = panelOfTab.get(tabId)
