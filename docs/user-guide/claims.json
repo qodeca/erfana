@@ -1950,7 +1950,7 @@
       "quote": "Platform-native encryption via `safeStorage.encryptStringAsync()`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:96",
+      "source": "src/main/services/ApiKeyService.ts:97",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Doc named safeStorage.encryptString(); the service uses encryptStringAsync()"
     },
@@ -1961,7 +1961,7 @@
       "quote": "`storeKey` throws `ApiKeyEncryptionUnavailableError`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:93",
+      "source": "src/main/services/ApiKeyService.ts:94",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -1971,7 +1971,7 @@
       "quote": "Keys stored as binary files in `~/.erfana/{serviceName}-api-key.enc`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:239",
+      "source": "src/main/services/ApiKeyService.ts:245",
       "match": "return join(KEYS_DIR, `${serviceName}-api-key.enc`)"
     },
     {
@@ -1981,7 +1981,7 @@
       "quote": "Path traversal protection (validates service name format: `[a-z0-9-]+`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:236",
+      "source": "src/main/services/ApiKeyService.ts:242",
       "match": "if (!/^[a-z0-9-]+$/.test(serviceName)) {"
     },
     {
@@ -2001,7 +2001,7 @@
       "quote": "`initializeCache(serviceNames)` – Populate `hasKey()` cache from filesystem",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:204",
+      "source": "src/main/services/ApiKeyService.ts:207",
       "match": "async initializeCache(serviceNames: string[]): Promise<void> {"
     },
     {
@@ -10578,7 +10578,7 @@
       "quote": "`~/.erfana/lock-hmac-secret.enc` (`src/main/utils/lockHmac.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:51",
+      "source": "src/main/utils/lockHmac.ts:56",
       "match": "const SECRET_FILE_NAME = 'lock-hmac-secret.enc'"
     },
     {
@@ -26085,7 +26085,7 @@
       "quote": "| Services | `src/main/services/` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:75",
+      "source": "src/main/services/ApiKeyService.ts:76",
       "match": "class ApiKeyService implements IApiKeyService"
     },
     {
@@ -26665,7 +26665,7 @@
       "quote": "Keys are encrypted with Electron `safeStorage`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:96",
+      "source": "src/main/services/ApiKeyService.ts:97",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Named the keychain backends per platform, which no source line states; reworded to safeStorage."
     },
@@ -26676,7 +26676,7 @@
       "quote": "written as key files in `~/.erfana/`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:28",
+      "source": "src/main/services/ApiKeyService.ts:29",
       "match": "const KEYS_DIR = join(homedir(), '.erfana')",
       "note": "Added where key files are written."
     },
@@ -26697,7 +26697,7 @@
       "quote": "Linux without a keyring, which falls back to `basic_text`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:46",
+      "source": "src/main/services/ApiKeyService.ts:47",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'",
       "note": "Added the basic_text backend that is also refused."
     },
@@ -26708,7 +26708,7 @@
       "quote": "`ApiKeyService.storeKey` throws `ApiKeyEncryptionUnavailableError`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:93",
+      "source": "src/main/services/ApiKeyService.ts:94",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -35069,7 +35069,7 @@
       "quote": "The OpenAI API key is stored separately and always encrypted by the system's secure storage",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:93",
+      "source": "src/main/services/ApiKeyService.ts:94",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -39476,7 +39476,7 @@
       "quote": "if the system cannot encrypt it (for example Linux without a keyring), Erfana says so and does not save it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:46",
+      "source": "src/main/services/ApiKeyService.ts:47",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'"
     },
     {
@@ -50848,7 +50848,7 @@
       "quote": "API keys and the project-lock secret still use `safeStorage` directly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:96",
+      "source": "src/main/services/ApiKeyService.ts:97",
       "match": "await safeStorage.encryptStringAsync(key)"
     },
     {
@@ -52286,7 +52286,7 @@
       "quote": "a random 32-byte secret generated once",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:50",
+      "source": "src/main/utils/lockHmac.ts:55",
       "match": "const SECRET_BYTES = 32"
     },
     {
@@ -52296,7 +52296,7 @@
       "quote": "Every lock body is HMAC-SHA-256 signed with a per-user key",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:166",
+      "source": "src/main/utils/lockHmac.ts:265",
       "match": "createHmac('sha256', key)"
     },
     {
@@ -52306,7 +52306,7 @@
       "quote": "The file is published by hard-linking a fully written temp file",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:101",
+      "source": "src/main/utils/lockHmac.ts:122",
       "match": "linkSync(tempPath, secretPath())"
     },
     {
@@ -52316,7 +52316,7 @@
       "quote": "Earlier builds used the ciphertext of `encryptString('erfana-lock-hmac-v1')` itself as the key.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:49",
+      "source": "src/main/utils/lockHmac.ts:54",
       "match": "const LEGACY_KEY_LABEL = 'erfana-lock-hmac-v1'"
     },
     {
@@ -52326,7 +52326,7 @@
       "quote": "safeStorage unavailable, or Linux's `basic_text` backend",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:136",
+      "source": "src/main/utils/lockHmac.ts:157",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'"
     },
     {

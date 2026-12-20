@@ -32,13 +32,16 @@ const itPosixNonRoot = process.platform === 'win32' || runsAsRoot ? it.skip : it
 const KEY_BACKENDS = ['keychain', 'dpapi', 'gnome_libsecret', 'kwallet', 'kwallet5', 'kwallet6'] as const
 
 /** XOR with a one-byte key and a tag, so a wrong key fails like `safeStorage` does. */
-function fakeCrypto(key: number): KeyringCrypto {
+function fakeCrypto(key: number): KeyringCrypto & { decrypt(buf: Buffer): string } {
+  const decrypt = (buf: Buffer): string => {
+    if (buf[0] !== 0x76 || buf[1] !== key) throw new Error('Error while decrypting the ciphertext provided')
+    return Buffer.from(buf.subarray(2).map((b) => b ^ key)).toString('utf8')
+  }
+  // Async only, like Electron 46's `safeStorage` (the sync methods are removed there)
   return {
-    encryptString: (text) => Buffer.from([0x76, key, ...Buffer.from(text, 'utf8').map((b) => b ^ key)]),
-    decryptString: (buf) => {
-      if (buf[0] !== 0x76 || buf[1] !== key) throw new Error('Error while decrypting the ciphertext provided')
-      return Buffer.from(buf.subarray(2).map((b) => b ^ key)).toString('utf8')
-    }
+    decrypt,
+    encryptStringAsync: async (text) => Buffer.from([0x76, key, ...Buffer.from(text, 'utf8').map((b) => b ^ key)]),
+    decryptStringAsync: async (buf) => ({ result: decrypt(buf) })
   }
 }
 
@@ -66,7 +69,7 @@ describe.each(KEY_BACKENDS)('assessKeyring – %s', (backend) => {
     const crypto = fakeCrypto(1)
     expect(await assessKeyring(project, backend, crypto)).toEqual({ weakProtection: false, keyringReset: false })
     const canary = Buffer.from(await read(CANARY_SEGMENTS), 'base64')
-    expect(crypto.decryptString(canary)).toBe(KEYRING_CANARY_TEXT)
+    expect(crypto.decrypt(canary)).toBe(KEYRING_CANARY_TEXT)
     expect(await notices()).toEqual({ version: 1, backend })
   })
 
@@ -85,7 +88,7 @@ describe.each(KEY_BACKENDS)('assessKeyring – %s', (backend) => {
   })
 
   it('a canary that decrypts to another text counts as a changed key', async () => {
-    await writeFile(join(project, ...CANARY_SEGMENTS), fakeCrypto(1).encryptString('something else').toString('base64'))
+    await writeFile(join(project, ...CANARY_SEGMENTS), (await fakeCrypto(1).encryptStringAsync('something else')).toString('base64'))
     expect((await assessKeyring(project, backend, fakeCrypto(1))).keyringReset).toBe(true)
   })
 
@@ -191,10 +194,8 @@ describe('notices file robustness', () => {
 
   it('a failing encrypt is logged and the browser keeps working', async () => {
     const broken: KeyringCrypto = {
-      encryptString: () => {
-        throw new Error('Encryption is not available')
-      },
-      decryptString: () => ''
+      encryptStringAsync: () => Promise.reject(new Error('Encryption is not available')),
+      decryptStringAsync: async () => ({ result: '' })
     }
     expect(await assessKeyring(project, 'keychain', broken)).toEqual({ weakProtection: false, keyringReset: false })
     expect(warn).toHaveBeenCalledWith('Browser keyring: canary not written', expect.any(Object))

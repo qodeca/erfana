@@ -66,10 +66,14 @@ const NoticesSchema = z
 
 type Notices = z.infer<typeof NoticesSchema>
 
-/** `safeStorage`'s string encryption, injected for tests. */
+/**
+ * `safeStorage`'s async string encryption, injected for tests. The sync
+ * methods are gone in Electron 46; the async decrypt also reads a canary an
+ * older build wrote with the sync `encryptString`.
+ */
 export interface KeyringCrypto {
-  encryptString(text: string): Buffer
-  decryptString(encrypted: Buffer): string
+  encryptStringAsync(text: string): Promise<Buffer>
+  decryptStringAsync(encrypted: Buffer): Promise<{ result: string }>
 }
 
 /** What the project's first tab of this run shows (025-FR-018). */
@@ -145,7 +149,7 @@ async function canaryHolds(canonical: string, crypto: KeyringCrypto): Promise<bo
   }
   if (text === null) return null
   try {
-    return crypto.decryptString(Buffer.from(text.trim(), 'base64')) === KEYRING_CANARY_TEXT
+    return (await crypto.decryptStringAsync(Buffer.from(text.trim(), 'base64'))).result === KEYRING_CANARY_TEXT
   } catch {
     return false
   }
@@ -153,7 +157,7 @@ async function canaryHolds(canonical: string, crypto: KeyringCrypto): Promise<bo
 
 async function writeCanary(canonical: string, crypto: KeyringCrypto): Promise<void> {
   try {
-    await replaceFile(canonical, CANARY_SEGMENTS, crypto.encryptString(KEYRING_CANARY_TEXT).toString('base64'))
+    await replaceFile(canonical, CANARY_SEGMENTS, (await crypto.encryptStringAsync(KEYRING_CANARY_TEXT)).toString('base64'))
   } catch (error) {
     rethrowGuard(error)
     logger.warn('Browser keyring: canary not written', { error: String(error) })

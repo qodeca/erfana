@@ -7,12 +7,21 @@ const randomizedEncrypt = (s: string): Buffer =>
   Buffer.from(`${Math.random().toString(36).slice(2)}|${s}`)
 const randomizedDecrypt = (b: Buffer): string => b.toString().split('|').slice(1).join('|')
 
+// Async-only, like Electron 46's `safeStorage`; tests of the Electron 44/45
+// shape add the sync methods themselves (see `withSyncMethods`).
 const mockSafeStorage = vi.hoisted(() => ({
-  isEncryptionAvailable: vi.fn<() => boolean>(() => true),
-  encryptString: vi.fn<(...args: [string]) => Buffer>(),
-  decryptString: vi.fn<(...args: [Buffer]) => string>(),
+  isAsyncEncryptionAvailable: vi.fn<() => Promise<boolean>>(async () => true),
+  encryptStringAsync: vi.fn<(...args: [string]) => Promise<Buffer>>(),
+  decryptStringAsync: vi.fn<(...args: [Buffer]) => Promise<{ result: string; shouldReEncrypt: boolean }>>(),
   getSelectedStorageBackend: vi.fn<() => string>(() => 'gnome_libsecret')
 }))
+
+type SyncMethods = { encryptString?: (s: string) => Buffer; decryptString?: (b: Buffer) => string }
+
+/** Give the mock the sync methods Electron 44 and 45 still have. */
+function withSyncMethods(methods: Required<SyncMethods>): void {
+  Object.assign(mockSafeStorage, methods)
+}
 
 vi.mock('electron', () => ({
   safeStorage: mockSafeStorage
@@ -48,7 +57,7 @@ vi.mock('../services/LoggingService', () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }))
 
-import { signLock, verifyLock, _resetForTesting } from './lockHmac'
+import { loadLockHmacKey, signLock, verifyLock, _resetForTesting } from './lockHmac'
 import type { LockInfo } from '../../shared/ipc/project-lock-schema'
 
 const baseLock: LockInfo = {
@@ -64,72 +73,75 @@ const baseLock: LockInfo = {
 describe('lockHmac', () => {
   beforeEach(() => {
     _resetForTesting()
-    mockSafeStorage.isEncryptionAvailable.mockReset()
-    mockSafeStorage.encryptString.mockReset()
-    mockSafeStorage.decryptString.mockReset()
+    const sync = mockSafeStorage as SyncMethods
+    delete sync.encryptString
+    delete sync.decryptString
+    mockSafeStorage.isAsyncEncryptionAvailable.mockReset()
+    mockSafeStorage.encryptStringAsync.mockReset()
+    mockSafeStorage.decryptStringAsync.mockReset()
     files.clear()
     beforeLink.fn = null
     mockSafeStorage.getSelectedStorageBackend.mockReturnValue('gnome_libsecret')
-    mockSafeStorage.isEncryptionAvailable.mockReturnValue(true)
-    mockSafeStorage.encryptString.mockImplementation(randomizedEncrypt)
-    mockSafeStorage.decryptString.mockImplementation(randomizedDecrypt)
+    mockSafeStorage.isAsyncEncryptionAvailable.mockResolvedValue(true)
+    mockSafeStorage.encryptStringAsync.mockImplementation(async (s) => randomizedEncrypt(s))
+    mockSafeStorage.decryptStringAsync.mockImplementation(async (b) => ({ result: randomizedDecrypt(b), shouldReEncrypt: false }))
   })
 
-  it('signLock + verifyLock roundtrip → valid', () => {
-    const hmac = signLock(baseLock)
+  it('signLock + verifyLock roundtrip → valid', async () => {
+    const hmac = await signLock(baseLock)
     expect(hmac).toBeDefined()
     expect(hmac).toMatch(/^[0-9a-f]{64}$/)
-    const result = verifyLock({ ...baseLock, hmac: hmac! })
+    const result = await verifyLock({ ...baseLock, hmac: hmac! })
     expect(result).toBe('valid')
   })
 
-  it('verifyLock returns invalid when a signed field is tampered', () => {
-    const hmac = signLock(baseLock)!
+  it('verifyLock returns invalid when a signed field is tampered', async () => {
+    const hmac = await signLock(baseLock)!
     const tampered: LockInfo = { ...baseLock, pid: 99999, hmac }
-    expect(verifyLock(tampered)).toBe('invalid')
+    expect(await verifyLock(tampered)).toBe('invalid')
   })
 
-  it('verifyLock returns invalid when path is tampered', () => {
-    const hmac = signLock(baseLock)!
+  it('verifyLock returns invalid when path is tampered', async () => {
+    const hmac = await signLock(baseLock)!
     const tampered: LockInfo = { ...baseLock, path: '/other/project', hmac }
-    expect(verifyLock(tampered)).toBe('invalid')
+    expect(await verifyLock(tampered)).toBe('invalid')
   })
 
-  it('verifyLock returns missing when hmac is absent (legacy lock)', () => {
+  it('verifyLock returns missing when hmac is absent (legacy lock)', async () => {
     const legacy: LockInfo = { ...baseLock }
     delete (legacy as Partial<LockInfo>).hmac
-    expect(verifyLock(legacy)).toBe('missing')
+    expect(await verifyLock(legacy)).toBe('missing')
   })
 
-  it('signLock returns undefined when safeStorage is unavailable', () => {
-    mockSafeStorage.isEncryptionAvailable.mockReturnValue(false)
-    expect(signLock(baseLock)).toBeUndefined()
+  it('signLock returns undefined when safeStorage is unavailable', async () => {
+    mockSafeStorage.isAsyncEncryptionAvailable.mockResolvedValue(false)
+    expect(await signLock(baseLock)).toBeUndefined()
   })
 
-  it('verifyLock returns no-key when safeStorage is unavailable but hmac is present', () => {
-    mockSafeStorage.isEncryptionAvailable.mockReturnValue(false)
+  it('verifyLock returns no-key when safeStorage is unavailable but hmac is present', async () => {
+    mockSafeStorage.isAsyncEncryptionAvailable.mockResolvedValue(false)
     const fakeHmac = 'a'.repeat(64)
-    expect(verifyLock({ ...baseLock, hmac: fakeHmac })).toBe('no-key')
+    expect(await verifyLock({ ...baseLock, hmac: fakeHmac })).toBe('no-key')
   })
 
-  it('safeStorage availability is checked only once (key derivation is cached)', () => {
-    signLock(baseLock)
-    signLock(baseLock)
-    signLock(baseLock)
-    expect(mockSafeStorage.isEncryptionAvailable).toHaveBeenCalledTimes(1)
-    expect(mockSafeStorage.encryptString).toHaveBeenCalledTimes(1)
+  it('safeStorage availability is checked only once (key derivation is cached)', async () => {
+    await signLock(baseLock)
+    await signLock(baseLock)
+    await signLock(baseLock)
+    expect(mockSafeStorage.isAsyncEncryptionAvailable).toHaveBeenCalledTimes(1)
+    expect(mockSafeStorage.encryptStringAsync).toHaveBeenCalledTimes(1)
   })
 
-  it('signature is stable across calls and restarts with a randomized encrypt mock', () => {
-    const first = signLock(baseLock)
+  it('signature is stable across calls and restarts with a randomized encrypt mock', async () => {
+    const first = await signLock(baseLock)
     // Simulate a restart (or a second instance): fresh in-process cache, same secret file
     _resetForTesting()
-    const second = signLock(baseLock)
+    const second = await signLock(baseLock)
     expect(second).toBe(first)
-    expect(verifyLock({ ...baseLock, hmac: first! })).toBe('valid')
+    expect(await verifyLock({ ...baseLock, hmac: first! })).toBe('valid')
   })
 
-  it('race: a secret published by another instance is used, never overwritten', () => {
+  it('race: a secret published by another instance is used, never overwritten', async () => {
     // The other instance publishes its secret after our first read, before our link
     const otherSecret = 'ab'.repeat(32)
     const otherFile = Buffer.from(`other|${otherSecret}`)
@@ -139,65 +151,57 @@ describe('lockHmac', () => {
       const [tempPath] = [...files.keys()]
       files.set(tempPath.replace(/[^/\\]*\.tmp$/, 'lock-hmac-secret.enc'), otherFile)
     }
-    const hmac = signLock(baseLock)!
+    const hmac = await signLock(baseLock)!
 
     const [published] = [...files.entries()]
     expect(published[1]).toBe(otherFile)
     // Signed with the other instance's secret, so both instances agree
     _resetForTesting()
-    expect(signLock(baseLock)).toBe(hmac)
+    expect(await signLock(baseLock)).toBe(hmac)
     expect(files.size).toBe(1)
   })
 
-  it('never overwrites an existing secret it cannot decrypt (no key for this run)', () => {
-    signLock(baseLock)
+  it('never overwrites an existing secret it cannot decrypt (no key for this run)', async () => {
+    await signLock(baseLock)
     const [[path, original]] = [...files.entries()]
-    mockSafeStorage.decryptString.mockImplementation(() => {
-      throw new Error('cannot decrypt')
-    })
+    mockSafeStorage.decryptStringAsync.mockRejectedValue(new Error('cannot decrypt'))
     _resetForTesting()
 
-    expect(signLock(baseLock)).toBeUndefined()
+    expect(await signLock(baseLock)).toBeUndefined()
     expect(files.get(path)).toBe(original)
     expect(files.size).toBe(1)
   })
 
-  it.skipIf(process.platform !== 'linux')('is disabled on the Linux basic_text backend', () => {
+  it.skipIf(process.platform !== 'linux')('is disabled on the Linux basic_text backend', async () => {
     mockSafeStorage.getSelectedStorageBackend.mockReturnValue('basic_text')
-    expect(signLock(baseLock)).toBeUndefined()
-    expect(verifyLock({ ...baseLock, hmac: 'a'.repeat(64) })).toBe('no-key')
+    expect(await signLock(baseLock)).toBeUndefined()
+    expect(await verifyLock({ ...baseLock, hmac: 'a'.repeat(64) })).toBe('no-key')
   })
 
-  it('rejects a signature of the wrong length without throwing', () => {
-    signLock(baseLock)
-    expect(verifyLock({ ...baseLock, hmac: 'abc' })).toBe('invalid')
+  it('rejects a signature of the wrong length without throwing', async () => {
+    await signLock(baseLock)
+    expect(await verifyLock({ ...baseLock, hmac: 'abc' })).toBe('invalid')
   })
 
-  it('stores the secret encrypted, never as the readable key', () => {
-    signLock(baseLock)
+  it('stores the secret encrypted, never as the readable key', async () => {
+    await signLock(baseLock)
     const [stored] = [...files.values()]
     expect(stored.toString()).toContain('|')
-    expect(mockSafeStorage.encryptString).toHaveBeenCalledTimes(1)
-    expect(mockSafeStorage.encryptString.mock.calls[0][0]).toMatch(/^[0-9a-f]{64}$/)
+    expect(mockSafeStorage.encryptStringAsync).toHaveBeenCalledTimes(1)
+    expect(mockSafeStorage.encryptStringAsync.mock.calls[0][0]).toMatch(/^[0-9a-f]{64}$/)
   })
 
-  it('regenerates the secret when the stored one cannot be decrypted', () => {
-    signLock(baseLock)
-    mockSafeStorage.decryptString.mockImplementationOnce(() => {
-      throw new Error('keychain reset')
-    })
+  it('regenerates the secret when the stored one cannot be decrypted', async () => {
+    await signLock(baseLock)
+    mockSafeStorage.decryptStringAsync.mockRejectedValueOnce(new Error('keychain reset'))
     _resetForTesting()
-    expect(signLock(baseLock)).toMatch(/^[0-9a-f]{64}$/)
+    expect(await signLock(baseLock)).toMatch(/^[0-9a-f]{64}$/)
   })
 
-  it('migration: a lock signed with the legacy ciphertext key still verifies', async () => {
-    // Older builds used encryptString('erfana-lock-hmac-v1') itself as the HMAC key
-    const legacyKey = Buffer.from('legacy-ciphertext')
-    mockSafeStorage.encryptString.mockImplementation((s) =>
-      s === 'erfana-lock-hmac-v1' ? legacyKey : randomizedEncrypt(s)
-    )
+  /** HMAC of `baseLock` under `key`, as an older build signed it. */
+  async function legacySignature(key: Buffer): Promise<string> {
     const { createHmac } = await import('node:crypto')
-    const legacyHmac = createHmac('sha256', legacyKey)
+    return createHmac('sha256', key)
       .update(
         JSON.stringify({
           instanceId: baseLock.instanceId,
@@ -211,26 +215,85 @@ describe('lockHmac', () => {
         })
       )
       .digest('hex')
+  }
 
-    expect(verifyLock({ ...baseLock, hmac: legacyHmac })).toBe('valid')
+  it('migration (Electron 44/45): the legacy key is the sync encryptString ciphertext, as before', async () => {
+    // Older builds used encryptString('erfana-lock-hmac-v1') itself as the HMAC key
+    const legacyKey = Buffer.from('legacy-ciphertext')
+    const encryptString = vi.fn((s: string) => (s === 'erfana-lock-hmac-v1' ? legacyKey : randomizedEncrypt(s)))
+    withSyncMethods({ encryptString, decryptString: randomizedDecrypt })
+    const legacyHmac = await legacySignature(legacyKey)
+
+    expect(await verifyLock({ ...baseLock, hmac: legacyHmac })).toBe('valid')
+    expect(encryptString).toHaveBeenCalledWith('erfana-lock-hmac-v1')
+    expect(mockSafeStorage.encryptStringAsync).not.toHaveBeenCalledWith('erfana-lock-hmac-v1')
     // New signatures no longer use the legacy key
-    expect(signLock(baseLock)).not.toBe(legacyHmac)
-    expect(verifyLock({ ...baseLock, hmac: 'f'.repeat(64) })).toBe('invalid')
+    expect(await signLock(baseLock)).not.toBe(legacyHmac)
+    expect(await verifyLock({ ...baseLock, hmac: 'f'.repeat(64) })).toBe('invalid')
   })
 
-  it('handles safeStorage throws gracefully (returns no-key)', () => {
-    mockSafeStorage.encryptString.mockImplementation(() => { throw new Error('safe-storage failure') })
-    expect(signLock(baseLock)).toBeUndefined()
+  it('migration (Electron 46): without the sync methods the legacy key comes from encryptStringAsync', async () => {
+    // Matches only where the async ciphertext equals the old one (macOS, deterministic) – open question O-7
+    const legacyKey = Buffer.from('legacy-ciphertext')
+    mockSafeStorage.encryptStringAsync.mockImplementation(async (s) =>
+      s === 'erfana-lock-hmac-v1' ? legacyKey : randomizedEncrypt(s)
+    )
+    expect(await verifyLock({ ...baseLock, hmac: await legacySignature(legacyKey) })).toBe('valid')
+  })
+
+  it('migration (Electron 46): a legacy lock whose key cannot be reproduced is invalid, never an error', async () => {
+    const legacyHmac = await legacySignature(Buffer.from('legacy-ciphertext'))
+    expect(await verifyLock({ ...baseLock, hmac: legacyHmac })).toBe('invalid')
+  })
+
+  it('reads a secret file the async decrypt rejects with the sync decrypt where it still exists', async () => {
+    const first = await signLock(baseLock)
+    _resetForTesting()
+    mockSafeStorage.decryptStringAsync.mockRejectedValue(new Error('not readable async'))
+    const decryptString = vi.fn(randomizedDecrypt)
+    withSyncMethods({ encryptString: randomizedEncrypt, decryptString })
+    expect(await signLock(baseLock)).toBe(first)
+    expect(decryptString).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses only the async safeStorage methods to create and read the secret', async () => {
+    const encryptString = vi.fn(randomizedEncrypt)
+    const decryptString = vi.fn(randomizedDecrypt)
+    withSyncMethods({ encryptString, decryptString })
+    const first = await signLock(baseLock)
+    _resetForTesting()
+    expect(await signLock(baseLock)).toBe(first)
+    expect(encryptString).not.toHaveBeenCalled()
+    expect(decryptString).not.toHaveBeenCalled()
+    expect(mockSafeStorage.isAsyncEncryptionAvailable).toHaveBeenCalled()
+  })
+
+  it('loads the key once when many first calls run at the same time', async () => {
+    const results = await Promise.all([loadLockHmacKey(), signLock(baseLock), signLock(baseLock), loadLockHmacKey()])
+    expect(results[0]).toBe(true)
+    expect(results[1]).toBe(results[2])
+    expect(mockSafeStorage.isAsyncEncryptionAvailable).toHaveBeenCalledTimes(1)
+    expect(mockSafeStorage.encryptStringAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('loadLockHmacKey reports no key and never rejects when safeStorage fails', async () => {
+    mockSafeStorage.isAsyncEncryptionAvailable.mockRejectedValue(new Error('dbus'))
+    await expect(loadLockHmacKey()).resolves.toBe(false)
+  })
+
+  it('handles safeStorage throws gracefully (returns no-key)', async () => {
+    mockSafeStorage.encryptStringAsync.mockRejectedValue(new Error('safe-storage failure'))
+    expect(await signLock(baseLock)).toBeUndefined()
     // After a throw, getKey caches the failed state — next call won't retry
-    expect(signLock(baseLock)).toBeUndefined()
-    expect(mockSafeStorage.encryptString).toHaveBeenCalledTimes(1)
+    expect(await signLock(baseLock)).toBeUndefined()
+    expect(mockSafeStorage.encryptStringAsync).toHaveBeenCalledTimes(1)
   })
 
-  it('signs and verifies focus_request changes correctly', () => {
+  it('signs and verifies focus_request changes correctly', async () => {
     const withFocus: LockInfo = { ...baseLock, focus_request: true, requester_pid: 7777 }
-    const hmac = signLock(withFocus)!
-    expect(verifyLock({ ...withFocus, hmac })).toBe('valid')
+    const hmac = await signLock(withFocus)!
+    expect(await verifyLock({ ...withFocus, hmac })).toBe('valid')
     // Tampering focus_request invalidates
-    expect(verifyLock({ ...withFocus, focus_request: false, hmac })).toBe('invalid')
+    expect(await verifyLock({ ...withFocus, focus_request: false, hmac })).toBe('invalid')
   })
 })

@@ -31,13 +31,15 @@ export function testSigner(key: string | null): PurposeSigner {
 
 /** Reversible "encryption" (XOR and a tag) so tests can see the file never holds plain text. */
 export function testCrypto(available = true, key = 0x5a): CredentialCrypto & { broken: boolean } {
+  // Async only, like Electron 46's `safeStorage` (the sync methods are removed there)
   const fake = {
     broken: false,
-    isEncryptionAvailable: () => available,
-    encryptString: (text: string): Buffer => Buffer.concat([Buffer.from('ENC1'), Buffer.from(text, 'utf8').map((b) => b ^ key)]),
-    decryptString: (data: Buffer): string => {
+    isAsyncEncryptionAvailable: async () => available,
+    encryptStringAsync: async (text: string): Promise<Buffer> =>
+      Buffer.concat([Buffer.from('ENC1'), Buffer.from(text, 'utf8').map((b) => b ^ key)]),
+    decryptStringAsync: async (data: Buffer): Promise<{ result: string }> => {
       if (fake.broken || data.subarray(0, 4).toString() !== 'ENC1') throw new Error('cannot decrypt')
-      return Buffer.from(data.subarray(4).map((b) => b ^ key)).toString('utf8')
+      return { result: Buffer.from(data.subarray(4).map((b) => b ^ key)).toString('utf8') }
     }
   }
   return fake

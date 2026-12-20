@@ -44,32 +44,32 @@ describe('BrowserCredentialStore', () => {
     const text = readFileSync(file, 'utf8')
     expect(text).not.toContain(SECRET.password)
     expect(text).not.toContain(SECRET.username)
-    expect((await open()).get(KEY)).toEqual(SECRET)
+    expect(await (await open()).get(KEY)).toEqual(SECRET)
   })
 
   it('025-AC-022 uses a sign-in only for the same scheme, host, port and realm', async () => {
     const store = await open()
     await store.set(KEY, SECRET)
-    expect(store.get({ ...KEY, host: 'STAGING.TEST' })).toEqual(SECRET)
-    expect(store.get({ ...KEY, scheme: 'http' })).toBeUndefined()
-    expect(store.get({ ...KEY, port: 8443 })).toBeUndefined()
-    expect(store.get({ ...KEY, realm: 'Other' })).toBeUndefined()
-    expect(store.get({ ...KEY, host: 'other.test' })).toBeUndefined()
+    expect(await store.get({ ...KEY, host: 'STAGING.TEST' })).toEqual(SECRET)
+    expect(await store.get({ ...KEY, scheme: 'http' })).toBeUndefined()
+    expect(await store.get({ ...KEY, port: 8443 })).toBeUndefined()
+    expect(await store.get({ ...KEY, realm: 'Other' })).toBeUndefined()
+    expect(await store.get({ ...KEY, host: 'other.test' })).toBeUndefined()
   })
 
   it('025-AC-022 offers no saving on Linux basic_text and keeps sign-ins in memory only', async () => {
     const store = await open({ backend: 'basic_text' })
     expect(store.persistence).toBe('session')
     await store.set(KEY, SECRET)
-    expect(store.get(KEY)).toEqual(SECRET)
+    expect(await store.get(KEY)).toEqual(SECRET)
     expect(existsSync(file)).toBe(false)
-    expect((await open({ backend: 'basic_text' })).get(KEY)).toBeUndefined()
+    expect(await (await open({ backend: 'basic_text' })).get(KEY)).toBeUndefined()
   })
 
   it('keeps sign-ins in memory only without encryption or without a signing key', async () => {
     expect((await open({ crypto: testCrypto(false) })).persistence).toBe('session')
     expect((await open({ signer: testSigner(null) })).persistence).toBe('session')
-    const throwing = { ...testCrypto(), isEncryptionAvailable: () => { throw new Error('no dbus') } }
+    const throwing = { ...testCrypto(), isAsyncEncryptionAvailable: () => { throw new Error('no dbus') } }
     expect((await open({ crypto: throwing })).persistence).toBe('session')
   })
 
@@ -85,7 +85,7 @@ describe('BrowserCredentialStore', () => {
     const older = readFileSync(file)
     await store.clear()
     writeFileSync(file, older)
-    expect((await open()).get(KEY)).toBeUndefined()
+    expect(await (await open()).get(KEY)).toBeUndefined()
   })
 
   it('refuses an existing file when the home generation record is missing, and takes none without a key store', async () => {
@@ -102,12 +102,12 @@ describe('BrowserCredentialStore', () => {
     crypto.broken = true
     const store = await open({ crypto })
     expect(store.size()).toBe(1)
-    expect(store.get(KEY)).toBeUndefined()
+    expect(await store.get(KEY)).toBeUndefined()
     expect(store.size()).toBe(0)
   })
 
   it('does not save when encryption fails, or a field is too long', async () => {
-    const failing = { ...testCrypto(), encryptString: () => { throw new Error('locked') } }
+    const failing = { ...testCrypto(), encryptStringAsync: () => Promise.reject(new Error('locked')) }
     const store = await open({ crypto: failing })
     await store.set(KEY, SECRET)
     expect(store.size()).toBe(0)
@@ -119,7 +119,7 @@ describe('BrowserCredentialStore', () => {
     const store = await open()
     await store.set(KEY, SECRET)
     await store.clear()
-    expect(store.get(KEY)).toBeUndefined()
+    expect(await store.get(KEY)).toBeUndefined()
     expect((await open()).size()).toBe(0)
     const session = await open({ backend: 'basic_text' })
     await session.set(KEY, SECRET)
@@ -132,11 +132,83 @@ describe('BrowserCredentialStore', () => {
     expect((await open()).size()).toBe(0)
   })
 
+  describe('async safeStorage (Electron 46 has no sync methods)', () => {
+    /** testCrypto whose encryptions resolve only when the test releases them. */
+    function heldCrypto(): { crypto: ReturnType<typeof testCrypto>; release: (index: number) => Promise<void>; held: () => number } {
+      const crypto = testCrypto()
+      const encrypt = crypto.encryptStringAsync
+      const waiting: Array<() => void> = []
+      crypto.encryptStringAsync = (text: string) =>
+        new Promise<void>((resolve) => waiting.push(resolve)).then(() => encrypt(text))
+      return {
+        crypto,
+        held: () => waiting.length,
+        release: async (index) => {
+          await vi.waitFor(() => expect(waiting[index]).toBeDefined())
+          waiting[index]()
+        }
+      }
+    }
+
+    it('a read right after a save, not awaited, sees it', async () => {
+      const store = await open()
+      const saved = store.set(KEY, SECRET)
+      expect(await store.get(KEY)).toEqual(SECRET)
+      await saved
+    })
+
+    it('saves are encrypted and recorded in call order, so the last one for a key wins', async () => {
+      const { crypto, release } = heldCrypto()
+      const store = await open({ crypto })
+      const first = store.set(KEY, { username: 'old', password: 'old' })
+      const second = store.set(KEY, SECRET)
+      await release(0)
+      await first
+      await release(1)
+      await second
+      expect(await store.get(KEY)).toEqual(SECRET)
+      expect(await (await open()).get(KEY)).toEqual(SECRET)
+    })
+
+    it('025-AC-023 a save still encrypting when the user clears is dropped', async () => {
+      const { crypto, release, held } = heldCrypto()
+      const store = await open({ crypto })
+      const saving = store.set(KEY, SECRET)
+      await vi.waitFor(() => expect(held()).toBe(1))
+      await store.clear()
+      await release(0)
+      await saving
+      expect(await store.get(KEY)).toBeUndefined()
+      expect(store.size()).toBe(0)
+      expect((await open()).size()).toBe(0)
+    })
+
+    it('an entry that fails to decrypt is dropped, but not a newer one saved meanwhile', async () => {
+      const crypto = testCrypto()
+      const store = await open({ crypto })
+      await store.set(KEY, { username: 'old', password: 'old' })
+      let fail: (() => void) | null = null
+      crypto.decryptStringAsync = () => new Promise((_resolve, reject) => (fail = () => reject(new Error('cannot decrypt'))))
+      const reading = store.get(KEY)
+      await vi.waitFor(() => expect(fail).not.toBeNull())
+      await store.set(KEY, SECRET)
+      fail!()
+      expect(await reading).toBeUndefined()
+      expect(store.size()).toBe(1)
+    })
+
+    it('stays in memory only when the async availability check says no', async () => {
+      const store = await open({ crypto: testCrypto(false) })
+      expect(store.persistence).toBe('session')
+    })
+  })
+
   it('keeps at most the newest sign-ins, in both kinds of store', async () => {
     for (const store of [await open({ backend: 'basic_text' }), await open()]) {
       for (let i = 0; i <= MAX_SAVED_CREDENTIALS; i += 1) void store.set({ ...KEY, host: `h${i}.test` }, SECRET)
+      // A read waits for every save made before it (encryption is async), not for the writes to disk
+      expect(await store.get({ ...KEY, host: 'h0.test' })).toBeUndefined()
       expect(store.size()).toBe(MAX_SAVED_CREDENTIALS)
-      expect(store.get({ ...KEY, host: 'h0.test' })).toBeUndefined()
     }
   })
 })

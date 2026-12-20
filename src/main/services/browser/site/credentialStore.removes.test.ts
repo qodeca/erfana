@@ -73,7 +73,7 @@ describe('saved sign-ins flag removing saves', () => {
     const store = await open()
     await store.set(KEY, SECRET)
     crypto.broken = true
-    expect(store.get(KEY)).toBeUndefined()
+    expect(await store.get(KEY)).toBeUndefined()
     await vi.waitFor(() => expect(lastRemoves()).toBe(true))
   })
 

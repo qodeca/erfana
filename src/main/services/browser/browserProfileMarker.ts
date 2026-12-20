@@ -36,6 +36,12 @@ import {
 
 /** Signs and verifies with a purpose-bound key; `lockHmac`'s functions in production. */
 export interface PurposeSigner {
+  /**
+   * Resolves once the key is loaded, so `hasKey`, `sign` and `verify` give
+   * their real answers (`lockHmac` loads it with the async `safeStorage`).
+   * Absent for a signer that needs no loading.
+   */
+  ready?(): Promise<unknown>
   hasKey(): boolean
   sign(purpose: string, body: string): string | undefined
   verify(purpose: string, body: string, digest: string | undefined): 'valid' | 'missing' | 'invalid' | 'no-key'

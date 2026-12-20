@@ -87,8 +87,8 @@ vi.mock('../utils/focusWindow', () => ({
 // all existing tests continue to pass.  Individual tests override verifyLock
 // to return 'invalid' when testing the forged-lock scenario.
 vi.mock('../utils/lockHmac', () => ({
-  signLock: vi.fn(() => 'a'.repeat(64)),
-  verifyLock: vi.fn(() => 'valid'),
+  signLock: vi.fn(async () => 'a'.repeat(64)),
+  verifyLock: vi.fn(async () => 'valid'),
   _resetForTesting: vi.fn()
 }))
 
@@ -1804,7 +1804,7 @@ describe('ProjectLockService', () => {
       mockFileSystem.set(lockPath, JSON.stringify(forged))
 
       // Override verifyLock to return 'invalid' for this test
-      mockedVerifyLock.mockReturnValueOnce('invalid')
+      mockedVerifyLock.mockResolvedValueOnce('invalid')
 
       const result = await service.checkLock(projectPath)
       expect(result.status).toBe('unlocked')
@@ -1827,7 +1827,7 @@ describe('ProjectLockService', () => {
       mockFileSystem.set(lockPath, JSON.stringify(legacyLock))
 
       // verifyLock returns 'missing' for a lock with no hmac
-      mockedVerifyLock.mockReturnValueOnce('missing')
+      mockedVerifyLock.mockResolvedValueOnce('missing')
 
       vi.spyOn(process, 'kill').mockImplementation(() => true as never)
 
@@ -1852,7 +1852,7 @@ describe('ProjectLockService', () => {
       mockFileSystem.set(lockPath, JSON.stringify(lock))
 
       // verifyLock returns 'no-key' when safeStorage is unavailable
-      mockedVerifyLock.mockReturnValueOnce('no-key')
+      mockedVerifyLock.mockResolvedValueOnce('no-key')
 
       vi.spyOn(process, 'kill').mockImplementation(() => true as never)
 

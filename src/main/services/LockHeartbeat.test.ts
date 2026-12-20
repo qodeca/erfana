@@ -30,6 +30,11 @@ vi.mock('../utils/atomicWrite', () => ({
   atomicWriteJSON: vi.fn()
 }))
 
+// The signer loads its key with the async safeStorage; keep these tests off Electron.
+vi.mock('../utils/lockHmac', () => ({
+  signLock: vi.fn(async () => 'a'.repeat(64))
+}))
+
 vi.mock('./LoggingService', () => ({
   logger: {
     debug: vi.fn(),
@@ -42,6 +47,11 @@ vi.mock('./LoggingService', () => ({
 import { atomicWriteJSON } from '../utils/atomicWrite'
 
 const mockedAtomicWriteJSON = vi.mocked(atomicWriteJSON)
+
+/** Let the promise chain an event starts settle (read, sign, write), without moving the clock. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await Promise.resolve()
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -215,9 +225,7 @@ describe('LockHeartbeat', () => {
 
       // Resume must trigger an immediate write
       powerMonitor.emit('resume')
-      await Promise.resolve()
-      await Promise.resolve()
-      await Promise.resolve()
+      await settle()
 
       expect(mockedAtomicWriteJSON).toHaveBeenCalledWith(
         LOCK_PATH,
@@ -239,9 +247,7 @@ describe('LockHeartbeat', () => {
       expect(mockedAtomicWriteJSON).not.toHaveBeenCalled()
 
       powerMonitor.emit('unlock-screen')
-      await Promise.resolve()
-      await Promise.resolve()
-      await Promise.resolve()
+      await settle()
 
       expect(mockedAtomicWriteJSON).toHaveBeenCalledWith(
         LOCK_PATH,
