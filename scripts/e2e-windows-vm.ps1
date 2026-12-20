@@ -106,7 +106,10 @@ try {
 
   $nodeMajor = (Get-Content -Raw (Join-Path $script:RepoRoot '.nvmrc')).Trim()
   # Passed through, as scripts/e2e-linux.sh forwards them into its container.
-  $envNames = @('CI', 'ERFANA_E2E_MENU_LAYER', 'ERFANA_E2E_BENCH', 'ERFANA_BENCH_LABEL', 'ERFANA_E2E_TRANSCRIPTION')
+  # ERFANA_ENGINE=own makes the guest's npm ci install the win32-x64 build electron-engine.lock.json pins.
+  # ERFANA_QUALITY_*: the engine-switch quality runs (e2e/quality/); give ERFANA_QUALITY_OUT under test-results\ to get
+  # the result files back with the reports.
+  $envNames = @('CI', 'ERFANA_ENGINE', 'ERFANA_E2E_MENU_LAYER', 'ERFANA_E2E_BENCH', 'ERFANA_BENCH_LABEL', 'ERFANA_E2E_TRANSCRIPTION', 'ERFANA_QUALITY_INPUT', 'ERFANA_QUALITY_CONFIG', 'ERFANA_QUALITY_OUT')
   $passEnv = @{}
   foreach ($n in $envNames) { $v = [Environment]::GetEnvironmentVariable($n); if ($null -ne $v) { $passEnv[$n] = $v } }
   # JSON carries the arguments, so no quoting layer can split or merge them.
