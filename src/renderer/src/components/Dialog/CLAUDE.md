@@ -45,7 +45,7 @@ Use the `.dialog-btn` classes from `Dialog.css` (`.dialog-btn` is always require
 
 `ariaLabelledBy` is `ariaLabelledBy?: string` in the type – optional to the compiler, required by convention. Wiring it is two steps:
 
-1. **Derive an id.** A dialog mounted through `dialogService` / `DialogManager` is handed a stack `id` in its config, so it builds the ids from that: `` const titleId = `dialog-title-${id}` `` and `` const messageId = `dialog-message-${id}` `` (see `AlertDialog.tsx`, `ConflictDialog.tsx`, `DropModeDialog.tsx`). A dialog with no config id that can be mounted more than once at a time uses `useId()` instead – `CameraDialog.tsx` does exactly that for its status live region: `` const statusRegionId = `camera-dialog-status-${useId()}` ``.
+1. **Derive an id.** A dialog mounted through `dialogService` / `DialogManager` is handed a stack `id` in its config, so it builds the ids from that: `` const titleId = `dialog-title-${id}` `` and `` const messageId = `dialog-message-${id}` `` (see `AlertDialog.tsx`, `ConflictDialog.tsx`, `DropModeDialog.tsx`). A dialog with no config id that can be mounted more than once at a time uses `useId()` instead.
 2. **Put that id on the title element** (`<h3 id={titleId} className="dialog-title">`) and pass the same value as `ariaLabelledBy`. `ariaDescribedBy` gets the body element's id the same way.
 
 ## Existing dialogs (only where the filename misleads)

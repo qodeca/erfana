@@ -252,11 +252,6 @@ export function tooLongText(count: number): string {
   return `Comments can be up to 4,000 characters. This one is ${count.toLocaleString('en-US')}.`
 }
 
-/** "Comment saved to {file}." – the polite announcement after a save (R-013). */
-export function savedAnnouncement(file: string): string {
-  return `Comment saved to ${file}.`
-}
-
 /** Sentences both previews share with one `{kind}` slot (D-04, A-02, A-08, C-16): `noun` "element" / "list item", `clickTarget` "an element" / "a paragraph". */
 export const KIND_COPY = {
   drawerNone: (clickTarget: string): string =>

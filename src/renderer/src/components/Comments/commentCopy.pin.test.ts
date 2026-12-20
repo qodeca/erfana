@@ -61,7 +61,6 @@ const CALLS: Record<string, () => Record<string, string | copy.SaveFailureCopy>>
   unsavedConflictText: () => ({ [FILE]: copy.unsavedConflictText(FILE) }),
   fieldHint: () => ({ [FILE]: copy.fieldHint(FILE) }),
   tooLongText: () => ({ '4001': copy.tooLongText(4001), '12345': copy.tooLongText(12_345) }),
-  savedAnnouncement: () => ({ [FILE]: copy.savedAnnouncement(FILE) }),
   deleteCommentText: () => ({ [FILE]: copy.deleteCommentText(FILE) }),
   deleteThreadText: () => ({ '0': copy.deleteThreadText(0), '1': copy.deleteThreadText(1), '2': copy.deleteThreadText(2) }),
   deleteBlockText: () => ({ [FILE]: copy.deleteBlockText(FILE) }),

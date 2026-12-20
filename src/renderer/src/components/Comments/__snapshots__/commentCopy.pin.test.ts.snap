@@ -248,9 +248,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
   "saveShortcutLabel": {
     "()": "Ctrl+Enter",
   },
-  "savedAnnouncement": {
-    "index.html": "Comment saved to index.html.",
-  },
   "selectModeShortcutLabel": {
     "()": "Ctrl+E",
   },
@@ -528,9 +525,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
   },
   "saveShortcutLabel": {
     "()": "⌘Enter",
-  },
-  "savedAnnouncement": {
-    "index.html": "Comment saved to index.html.",
   },
   "selectModeShortcutLabel": {
     "()": "⌘E",
