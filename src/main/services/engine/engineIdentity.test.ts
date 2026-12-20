@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../LoggingService', () => ({ logger: { info: vi.fn() } }))
 
 import { logger } from '../LoggingService'
-import { engineIdentity, engineLine, logEngineIdentity, parseEngineBuild, resolveEngineIdentity, type EngineBuild } from './engineIdentity'
+import { aboutEngineText, announceEngineIdentity, engineIdentity, engineLine, parseEngineBuild, resolveEngineIdentity, type EngineBuild } from './engineIdentity'
 
 const OWN: EngineBuild = { engine: 'own', tag: 'v46.0.0-beta.6-erfana.0', sha256: 'ab'.repeat(32), electronVersion: '46.0.0-beta.6', reason: 'lock and marker agree' }
 
@@ -40,12 +40,30 @@ describe('the ENGINE line', () => {
   })
 })
 
+describe('the About box engine text', () => {
+  it('shows the own version with its visible -erfana.N suffix and the upstream Electron version', () => {
+    expect(aboutEngineText(resolveEngineIdentity(OWN, '46.0.0-beta.6'))).toBe("Engine: Erfana's own Electron build 46.0.0-beta.6-erfana.0 (Electron 46.0.0-beta.6)")
+  })
+  it('shows the tag unchanged when it lacks the suffix (fail-visible, never a made-up version)', () => {
+    expect(aboutEngineText(resolveEngineIdentity({ ...OWN, tag: 'custom' }, '46.0.0-beta.6'))).toBe("Engine: Erfana's own Electron build custom (Electron 46.0.0-beta.6)")
+  })
+  it('shows the stock text, without the log reason, on stock Electron', () => {
+    expect(aboutEngineText(resolveEngineIdentity(parseEngineBuild({ engine: 'stock', reason: 'no lock' }), '44.9.3'))).toBe('Engine: stock Electron 44.9.3')
+  })
+  it('shows stock when an own record runs on another Electron version', () => {
+    expect(aboutEngineText(resolveEngineIdentity(OWN, '46.0.0-beta.5'))).toBe('Engine: stock Electron 46.0.0-beta.5')
+  })
+})
+
 describe('engineIdentity', () => {
   beforeEach(() => vi.mocked(logger.info).mockClear())
-  it('reads the inlined build record (stock in unit tests) and logs it once per call', () => {
+  it('reads the inlined build record (stock in unit tests) and announces it to the log and the About panel', () => {
     expect(engineIdentity().engine).toBe('stock')
     expect(engineIdentity()).toBe(engineIdentity())
-    logEngineIdentity()
+    const about = { setAboutPanelOptions: vi.fn() }
+    announceEngineIdentity(about)
     expect(logger.info).toHaveBeenCalledWith(expect.stringMatching(/^ENGINE: stock \(Electron .*; unit tests\)$/))
+    expect(about.setAboutPanelOptions).toHaveBeenCalledTimes(1)
+    expect(about.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron \S+$/) })
   })
 })

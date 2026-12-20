@@ -133,6 +133,8 @@ describe('Main Process - Window Creation', () => {
       getVersion: vi.fn(() => '0.3.7'),
       getName: vi.fn(() => 'ERFANA'),
       setName: vi.fn(),
+      // Engine plan A13: the engine line goes into the native About panel at startup.
+      setAboutPanelOptions: vi.fn(),
       // #60: the E2E crash flag is gated on an unpackaged build; tests that
       // exercise the packaged path flip this before importing ./index.
       isPackaged: false,
@@ -1281,6 +1283,13 @@ describe('Main Process - Window Creation', () => {
       // Verify Menu.setApplicationMenu was called with the menu
       expect(Menu.setApplicationMenu).toHaveBeenCalledTimes(1)
       expect(Menu.setApplicationMenu).toHaveBeenCalledWith({})
+    })
+
+    it('puts the engine line into the About panel on startup (engine plan A13)', async () => {
+      mockIs.dev = false
+      await import('./index')
+      await vi.waitFor(() => expect(mockApp.setAboutPanelOptions).toHaveBeenCalledTimes(1))
+      expect(mockApp.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron /) })
     })
   })
 
