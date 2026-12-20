@@ -19,6 +19,7 @@ export function testSigner(key: string | null): PurposeSigner {
   const digest = (purpose: string, body: string): string =>
     createHmac('sha256', key ?? '').update(`${purpose}\0${body}`).digest('hex')
   return {
+    ready: async () => undefined,
     hasKey: () => key !== null,
     sign: (purpose, body) => (key === null ? undefined : digest(purpose, body)),
     verify: (purpose, body, d) => {

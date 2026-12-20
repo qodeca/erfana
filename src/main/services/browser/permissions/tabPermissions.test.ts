@@ -17,7 +17,7 @@ import { BrowserPermissionStore } from './permissionStore'
 import { TabPermissions, type PermissionAsk } from './tabPermissions'
 import { STRIP_INPUT_GUARD_MS, STRIP_QUEUE_GAP_MS, TabStrip } from './tabStrip'
 
-const MEMORY_ONLY: PurposeSigner = { hasKey: () => false, sign: () => undefined, verify: () => 'no-key' }
+const MEMORY_ONLY: PurposeSigner = { ready: async () => undefined, hasKey: () => false, sign: () => undefined, verify: () => 'no-key' }
 const TOP = 'https://garden.test'
 const FRAME = 'https://maps.test'
 

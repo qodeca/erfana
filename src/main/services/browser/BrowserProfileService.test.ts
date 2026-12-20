@@ -26,7 +26,8 @@ import {
   type StorageBackend
 } from './BrowserProfileService'
 import { canonicalProjectPath } from './browserProfileGuards'
-import { homeMarkerPath, type PurposeSigner } from './browserProfileMarker'
+import { recordPendingDelete } from './browserProfileDeletes'
+import { homeMarkerPath, verifyProfileMarker, type PurposeSigner } from './browserProfileMarker'
 import { profileFolderBaseName } from './browserProfileFolders'
 
 const itPosix = process.platform === 'win32' ? it.skip : it
@@ -37,6 +38,7 @@ function fakeSigner(keyed: boolean, secret = 'k1'): PurposeSigner {
   const digest = (purpose: string, body: string): string =>
     createHmac('sha256', `${secret}:${purpose}`).update(body).digest('hex')
   return {
+    ready: async () => undefined,
     hasKey: () => keyed,
     sign: (purpose, body) => (keyed ? digest(purpose, body) : undefined),
     verify: (purpose, body, value) => {
@@ -48,8 +50,8 @@ function fakeSigner(keyed: boolean, secret = 'k1'): PurposeSigner {
 }
 
 /** A signer whose key is loaded asynchronously (`lockHmac` on Electron 46): no key until `ready` resolves. */
-function lateSigner(): PurposeSigner & { ready: ReturnType<typeof vi.fn> } {
-  const keyed = fakeSigner(true)
+function lateSigner(secret = 'k1'): PurposeSigner & { ready: ReturnType<typeof vi.fn> } {
+  const keyed = fakeSigner(true, secret)
   const none = fakeSigner(false)
   let loaded = false
   return {
@@ -350,6 +352,11 @@ describe('a cloned or copied profile is set aside (S3, spec change S-12)', () =>
     expect(again.setAside).toBeNull()
   })
 
+  it('verifyProfileMarker waits for the key itself, so a marker signed by another key is never trusted early', async () => {
+    await seedProfile()
+    expect(await verifyProfileMarker(project, home, lateSigner('another-account'))).toEqual({ trusted: false, reason: 'bad-signature' })
+  })
+
   it('keeps a profile Erfana created for this path on this account', async () => {
     await seedProfile()
     const profile = await openAgain()
@@ -638,10 +645,18 @@ describe('deleteBrowserData', () => {
     expect(await readFile(markerFile(), 'utf8')).toBe(before)
   })
 
-  it('waits for the signer to load its key before running pending deletes', async () => {
+  it('waits for the signer to load its key before running pending deletes, so a signed entry still runs', async () => {
+    // A signed entry stored by an earlier run (same account key as lateSigner's)
+    const target = join(browserDir(), 'profile')
+    await mkdir(target, { recursive: true })
+    await writeFile(join(target, 'Cookies'), 'old cookies')
+    expect(await recordPendingDelete(project, '.erfana/browser/profile', { homeDir: home, platform: 'win32', signer: fakeSigner(true) })).toBe(true)
+
     const signer = lateSigner()
     await makeService({ signer }).runPendingDeletes()
     expect(signer.ready).toHaveBeenCalledTimes(1)
+    // Without the wait the entry would not verify yet and be dropped, its folder kept
+    expect(existsSync(target)).toBe(false)
   })
 
   it('runs no pending deletes when none are stored', async () => {
