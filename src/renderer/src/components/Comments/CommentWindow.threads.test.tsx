@@ -942,10 +942,6 @@ describe('CommentWindow – threads', () => {
       const field = screen.getByTestId('comment-reply-field')
       expect(field).toHaveFocus()
       expect(field).toHaveAccessibleDescription(expect.stringContaining(COPY.emptyError))
-      expect(screen.getByTestId('comment-reply')).toHaveAttribute(
-        'aria-keyshortcuts',
-        'Control+Enter'
-      )
     })
 
     it('M5 Esc backs out of Delete block… first, focus back on it', async () => {

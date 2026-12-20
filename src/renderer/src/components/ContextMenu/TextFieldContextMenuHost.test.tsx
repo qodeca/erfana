@@ -76,7 +76,7 @@ describe('TextFieldContextMenuHost', () => {
 
     const menu = screen.getByRole('menu')
     expect(menu).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveAttribute('aria-keyshortcuts', 'Control+C')
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveTextContent('Ctrl+C')
     expect(screen.getByRole('menuitem', { name: 'Delete' })).not.toHaveAttribute('aria-disabled')
   })
 

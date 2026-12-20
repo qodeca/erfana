@@ -55,7 +55,6 @@ import {
   IDENTITY_COPY,
   fieldHint,
   saveFailureCopy,
-  saveShortcutAria,
   saveShortcutLabel,
   tooLongText,
   unsavedConflictText,
@@ -477,7 +476,6 @@ export function NewCommentView({
                 // The field's own error already says it: that line describes Save, not a second copy.
                 blockedBy={saveBlocked && fieldShowsError ? `${fieldId}-error` : null}
                 title={`${COMMENT_LABEL} (${saveShortcutLabel()})`}
-                keyShortcut={saveShortcutAria()}
                 onClick={() => void save()}
                 testId={TEST_IDS.COMMENT_SAVE}
               >

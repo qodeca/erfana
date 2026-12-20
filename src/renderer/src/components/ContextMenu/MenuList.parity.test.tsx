@@ -34,7 +34,7 @@ function surfaceOf(menu: HTMLElement): unknown {
       text: item.querySelector('.context-menu-label')?.textContent ?? null,
       checked: item.getAttribute('aria-checked'),
       disabled: item.getAttribute('aria-disabled'),
-      shortcut: item.getAttribute('aria-keyshortcuts'),
+      shortcut: item.querySelector('.context-menu-shortcut')?.textContent ?? null,
       reason: item.querySelector('.context-menu-reason')?.textContent ?? null,
       testId: item.getAttribute('data-testid'),
       className: item.className.replace(/\s+/g, ' ').trim(),

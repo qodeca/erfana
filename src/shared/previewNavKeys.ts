@@ -39,8 +39,6 @@ export interface PreviewNavKeyRow {
   readonly modifier: PreviewNavModifier
   /** The shortcut as a tooltip writes it, for example `Cmd+[` or `Alt+Left Arrow`. */
   readonly label: string
-  /** The `aria-keyshortcuts` value, for example `Meta+[` or `Alt+ArrowLeft`. */
-  readonly ariaKeyShortcuts: string
 }
 
 /**
@@ -76,15 +74,13 @@ const MAC_ROWS: PreviewNavKeyPair = Object.freeze([
     action: 'back',
     code: 'BracketLeft',
     modifier: 'meta',
-    label: 'Cmd+[',
-    ariaKeyShortcuts: 'Meta+['
+    label: 'Cmd+['
   },
   {
     action: 'forward',
     code: 'BracketRight',
     modifier: 'meta',
-    label: 'Cmd+]',
-    ariaKeyShortcuts: 'Meta+]'
+    label: 'Cmd+]'
   }
 ] as const)
 
@@ -93,15 +89,13 @@ const WINDOWS_AND_LINUX_ROWS: PreviewNavKeyPair = Object.freeze([
     action: 'back',
     code: 'ArrowLeft',
     modifier: 'alt',
-    label: 'Alt+Left Arrow',
-    ariaKeyShortcuts: 'Alt+ArrowLeft'
+    label: 'Alt+Left Arrow'
   },
   {
     action: 'forward',
     code: 'ArrowRight',
     modifier: 'alt',
-    label: 'Alt+Right Arrow',
-    ariaKeyShortcuts: 'Alt+ArrowRight'
+    label: 'Alt+Right Arrow'
   }
 ] as const)
 
@@ -110,7 +104,7 @@ export function previewNavKeyRows(platform: NodeJS.Platform): PreviewNavKeyPair 
   return platform === 'darwin' ? MAC_ROWS : WINDOWS_AND_LINUX_ROWS
 }
 
-/** The row for one action – what a tooltip and `aria-keyshortcuts` show for it. */
+/** The row for one action – what a tooltip shows for it. */
 export function previewNavKeyFor(
   action: PreviewNavAction,
   platform: NodeJS.Platform

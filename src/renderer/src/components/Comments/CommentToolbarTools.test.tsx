@@ -41,7 +41,6 @@ describe('CommentToolbarTools', () => {
       const { props, rerender } = setup()
       expect(modeButton()).toHaveAccessibleName('Select mode')
       expect(modeButton()).toHaveAttribute('aria-pressed', 'false')
-      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
       await user.click(modeButton())
       expect(props.onToggleMode).toHaveBeenCalledWith(false)
       rerender(<CommentToolbarTools {...props} mode />)
@@ -179,7 +178,6 @@ describe('CommentToolbarTools', () => {
     it('S8c: the HTML host (the band, HTML words) draws the Select-mode toggle with its description', () => {
       setup({ modeTool: selectModeTool() })
       expect(modeButton()).toHaveAccessibleName('Select mode')
-      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
       expect(modeButton()).toHaveAttribute('data-tip', 'Select mode (Ctrl+E or Ctrl+Alt+M)')
       expect(modeButton()).toHaveAccessibleDescription('Shortcut: Ctrl+E or Ctrl+Alt+M.')
       expect(modeButton().querySelector('svg.lucide-square-mouse-pointer')).not.toBeNull()
@@ -222,7 +220,6 @@ describe('CommentToolbarTools', () => {
         </CommentWordsContext.Provider>
       )
       expect(modeButton()).toHaveAccessibleName('Select mode')
-      expect(modeButton()).toHaveAttribute('aria-keyshortcuts', 'Control+E Control+Alt+M')
       expect(modeButton()).toHaveAttribute('data-tip', 'Select mode (Ctrl+E or Ctrl+Alt+M)')
       expect(modeButton()).toHaveAttribute('aria-pressed', 'false')
       expect(modeButton().querySelector('svg.lucide-square-mouse-pointer')).not.toBeNull()
@@ -247,7 +244,7 @@ describe('CommentToolbarTools', () => {
 
     it('M3: a host tool without a description draws no hidden text and no aria-describedby; its own tooltip wins', () => {
       const tooltip = vi.fn((on: boolean) => (on ? 'Pick is on' : 'Pick is off'))
-      const { container } = setup({ mode: true, modeTool: { icon: 'square-mouse-pointer', name: 'Pick', keyShortcuts: 'Control+P', tooltip } })
+      const { container } = setup({ mode: true, modeTool: { icon: 'square-mouse-pointer', name: 'Pick', tooltip } })
       expect(modeButton()).toHaveAccessibleName('Pick')
       expect(modeButton()).not.toHaveAttribute('aria-describedby')
       expect(modeButton()).toHaveAttribute('data-tip', 'Pick is on')
@@ -304,24 +301,22 @@ describe('CommentToolbarTools', () => {
 
     it('a toggle described by its hidden text takes the bubble only, so nothing is read twice', () => {
       setup({ modeTool: selectModeTool() })
-      expect(modeButton()).not.toHaveAttribute('aria-description')
       expect(modeButton()).toHaveAccessibleDescription('Shortcut: Ctrl+E or Ctrl+Alt+M.')
     })
 
-    it('a host tool without a description is described by its tooltip, as its title did', () => {
-      setup({ mode: true, modeTool: { icon: 'square-mouse-pointer', name: 'Pick', keyShortcuts: 'Control+P', tooltip: () => 'Pick is on' } })
-      expect(modeButton()).toHaveAccessibleDescription('Pick is on')
+    it('a host tool without a description carries its own tooltip', () => {
+      setup({ mode: true, modeTool: { icon: 'square-mouse-pointer', name: 'Pick', tooltip: () => 'Pick is on' } })
+      expect(modeButton()).toHaveAttribute('data-tip', 'Pick is on')
     })
 
     it('the count repeats its name in the bubble only', () => {
       setup({ counts: { open: 3, resolved: 0, attention: 0 } })
       expect(listButton()).toHaveAttribute('data-tip', '3 comments')
-      expect(listButton()).not.toHaveAttribute('aria-description')
     })
 
-    it('a blocked count is described by why it cannot be read', () => {
+    it('a blocked count says in its tooltip why it cannot be read', () => {
       setup({ unavailable: 'encoding' })
-      expect(listButton()).toHaveAccessibleDescription(unavailableTooltip('encoding'))
+      expect(listButton()).toHaveAttribute('data-tip', unavailableTooltip('encoding'))
     })
   })
 })

@@ -108,7 +108,7 @@ test.describe('Project tree – Delete key (#463)', () => {
     await tree.openContextMenu(tree.fileRow('README.md'))
 
     for (const label of ['Cut', 'Copy', 'Delete']) {
-      await expect(tree.contextMenuItem(label)).toHaveAttribute('aria-keyshortcuts', /.+/)
+      await expect(tree.contextMenuItem(label).locator('.context-menu-shortcut')).toHaveText(/.+/)
     }
     await page.keyboard.press('Escape')
     await expect(tree.contextMenu()).toHaveCount(0)
@@ -159,7 +159,7 @@ test.describe('Settings text field – the app-level text menu (#463)', () => {
     const menu = tree.contextMenu()
     await expect(menu).toBeVisible()
     for (const label of ['Cut', 'Copy', 'Paste', 'Delete']) {
-      await expect(tree.contextMenuItem(label)).toHaveAttribute('aria-keyshortcuts', /.+/)
+      await expect(tree.contextMenuItem(label).locator('.context-menu-shortcut')).toHaveText(/.+/)
     }
     await expect(tree.contextMenuItem('Cut')).toHaveAttribute('aria-disabled', 'true')
     await expect(tree.contextMenuItem('Copy')).toHaveAttribute('aria-disabled', 'true')
@@ -223,8 +223,8 @@ async function readSystemClipboard(app: ElectronApplication): Promise<string> {
   return app.evaluate(({ clipboard }) => clipboard.readText())
 }
 
-/** The hint the menu exposes to assistive tech on this host. */
-const COPY_KEYSHORTCUT = process.platform === 'darwin' ? 'Meta+C' : 'Control+C'
+/** The shortcut hint the menu draws beside Copy on this host. */
+const COPY_HINT = process.platform === 'darwin' ? '⌘C' : 'Ctrl+C'
 
 test.describe('HTML preview – Copy in the right-click menu outside Select mode (#463, #530)', () => {
   test.use({ testProjectFiles: { [HTML_PAGE]: HTML_TEXT } })
@@ -259,7 +259,7 @@ test.describe('HTML preview – Copy in the right-click menu outside Select mode
     await expect(idleCopy).toHaveAttribute('aria-disabled', 'true')
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
     await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
-    await expect(idleCopy).toHaveAttribute('aria-keyshortcuts', COPY_KEYSHORTCUT)
+    await expect(idleCopy.locator('.context-menu-shortcut')).toHaveText(COPY_HINT)
     // Where the menu is drawn: over the live page it is in the menu layer, which holds the keys (#530 D14).
     await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0)
@@ -277,7 +277,7 @@ test.describe('HTML preview – Copy in the right-click menu outside Select mode
 
     const copy = chrome.menu().getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)
     await expect(copy).not.toHaveAttribute('aria-disabled', 'true')
-    await expect(copy).toHaveAttribute('aria-keyshortcuts', COPY_KEYSHORTCUT)
+    await expect(copy.locator('.context-menu-shortcut')).toHaveText(COPY_HINT)
     // As a user clicks it: in the menu layer its pointer guard is waited out first, so the click is not dropped.
     await chrome.chooseMenuItem(copy)
     await expect(chrome.menu()).toHaveCount(0)

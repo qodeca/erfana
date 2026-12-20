@@ -53,7 +53,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { Ellipsis } from 'lucide-react'
 import { ACTION_BUBBLE_LABEL, type BubbleBox } from '../../../../../shared/comments/overlayCore/actionBubble'
 import { AppTooltip } from '../../Tooltip/AppTooltip'
-import { tooltipOnly } from '../../Tooltip/tooltipProps'
+import { tooltipProps } from '../../Tooltip/tooltipProps'
 import type { ThreadPlacement } from '../../../../../shared/ipc/file-comment-schema'
 import type { CommentFileView } from '../../../../../shared/ipc/comment-common-schema'
 import type { SelectModePlace } from '../../../../../shared/selectMode/selectModeCopy'
@@ -394,7 +394,7 @@ export function CommentOverlayLayer(props: CommentOverlayLayerProps): React.JSX.
           style={{ left: bubble.left, top: bubble.top, width: bubble.size, height: bubble.size }}
           aria-label={ACTION_BUBBLE_LABEL}
           aria-haspopup="menu"
-          {...tooltipOnly(ACTION_BUBBLE_LABEL)}
+          {...tooltipProps(ACTION_BUBBLE_LABEL)}
           data-testid={TEST_IDS.COMMENT_HOST_ACTIONS_BUBBLE}
           // The press keeps focus and the selected words where they are: the menu is about them.
           onMouseDown={event => event.preventDefault()}

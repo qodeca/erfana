@@ -283,7 +283,6 @@ export interface DialogButtonProps {
   /** Blocked, and the reason is already on screen in the element with this id (a field's error): it describes the button. */
   readonly blockedBy?: string | null
   readonly title?: string
-  readonly keyShortcut?: string
   readonly buttonRef?: React.Ref<HTMLButtonElement>
   readonly testId?: string
 }
@@ -308,7 +307,6 @@ export function DialogButton({
   blocked = null,
   blockedBy = null,
   title,
-  keyShortcut,
   buttonRef,
   testId
 }: DialogButtonProps): React.JSX.Element {
@@ -325,7 +323,6 @@ export function DialogButton({
         aria-busy={busy ? 'true' : undefined}
         aria-describedby={isBlocked ? reasonId : shownReason ? (blockedBy ?? undefined) : undefined}
         title={title}
-        aria-keyshortcuts={keyShortcut}
         data-testid={testId}
         onClick={onClick}
       >

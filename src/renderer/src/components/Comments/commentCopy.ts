@@ -25,7 +25,6 @@ import type {
 } from '../../../../shared/ipc/preview-comment-schema'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
 import { ANNOUNCE_OFF, ANNOUNCE_ON, SELECT_MODE_NAME, disabledReason, toggleTooltip } from '../../../../shared/selectMode/selectModeCopy'
-import { isMacOS } from '../../utils/platform'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { plural } from './commentFormat'
 
@@ -47,32 +46,14 @@ export function commentModeShortcutLabel(): string {
   return formatShortcut('M', { mod: true, alt: true })
 }
 
-/** `aria-keyshortcuts` for the comment-mode toggle. */
-export function commentModeAriaShortcut(): string {
-  return isMacOS() ? 'Meta+Alt+M' : 'Control+Alt+M'
-}
-
 /** The Select-mode shortcut as the Writing card prints it: ⌘E, Ctrl+E (#507, `shared/selectModeKey`). */
 export function selectModeShortcutLabel(): string {
   return formatShortcut('E', { mod: true })
 }
 
-/**
- * `aria-keyshortcuts` for a preview's Select-mode toggle: Cmd/Ctrl+E, then the
- * older Cmd/Ctrl+Alt+M, which the previews keep for one more release (plan D16).
- */
-export function selectModeAriaShortcuts(): string {
-  return isMacOS() ? 'Meta+E Meta+Alt+M' : 'Control+E Control+Alt+M'
-}
-
 /** The save shortcut as the Save button's tooltip prints it. */
 export function saveShortcutLabel(): string {
   return formatShortcut('Enter', { mod: true })
-}
-
-/** `aria-keyshortcuts` for Save and Reply (Cmd/Ctrl+Enter in the field). */
-export function saveShortcutAria(): string {
-  return isMacOS() ? 'Meta+Enter' : 'Control+Enter'
 }
 
 /** Why comments are unavailable for the page, as the toolbar tooltip ends. */

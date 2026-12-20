@@ -24,7 +24,7 @@ import { useProjectManagementContext } from '../../context/ProjectManagementCont
 import { NEW_BROWSER_TAB_TITLE, openBrowserTab } from '../../utils/openBrowserTab'
 import { renderIcon } from '../../utils/iconRegistry'
 import { AppTooltip } from '../Tooltip/AppTooltip'
-import { tooltipOnly } from '../Tooltip/tooltipProps'
+import { tooltipProps } from '../Tooltip/tooltipProps'
 import './BrowserTab.css'
 
 /**
@@ -44,7 +44,7 @@ export function NewBrowserTabButton(props: IDockviewHeaderActionsProps): JSX.Ele
         type="button"
         className="erf-brw-newtab"
         aria-label={NEW_BROWSER_TAB_TITLE}
-        {...tooltipOnly(NEW_BROWSER_TAB_TITLE)}
+        {...tooltipProps(NEW_BROWSER_TAB_TITLE)}
         onClick={() => openBrowserTab(props.containerApi)}
       >
         {renderIcon('globe', { className: 'erf-brw-newtab__globe', strokeWidth: 2, 'aria-hidden': true })}

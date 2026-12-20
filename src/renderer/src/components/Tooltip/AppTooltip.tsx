@@ -13,9 +13,7 @@
  *   native page took).
  *
  * While it is being measured the bubble is laid out but hidden (`visibility:
- * hidden` until `data-open`) and `aria-hidden`, so a screen reader never hears
- * a bubble that may not show. The trigger's own `aria-description` carries the
- * words either way.
+ * hidden` until `data-open`) and `aria-hidden`.
  *
  * A line's shortcut – "Find in page (⌘F)" – is drawn as a `<kbd>` chip after
  * the words, with no brackets ("Find in page ⌘F", `tooltipShortcut.ts`).
@@ -82,7 +80,7 @@ export function AppTooltipBubble({ tooltip }: { readonly tooltip: AppTooltipStat
  * ```tsx
  * const row = useRef<HTMLDivElement>(null)
  * <div ref={row} role="toolbar">
- *   <button aria-label="Restart terminal" {...tooltipOnly('Restart terminal')} />
+ *   <button aria-label="Restart terminal" {...tooltipProps('Restart terminal')} />
  * </div>
  * <AppTooltip scope={row} />
  * ```

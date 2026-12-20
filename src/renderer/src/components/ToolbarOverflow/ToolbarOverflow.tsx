@@ -36,7 +36,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu/ContextMenu'
 import { AppTooltip } from '../Tooltip/AppTooltip'
-import { tooltipFor, type TooltipTriggerProps } from '../Tooltip/tooltipProps'
+import { tooltipProps, type TooltipTriggerProps } from '../Tooltip/tooltipProps'
 import { TOOLBAR_OVERFLOW_TEST_IDS } from '../../constants/toolbarOverflowTestids'
 import { menuSeparatorsBefore } from './toolbarOverflow.logic'
 import { SLOT_ID_ATTRIBUTE, SLOT_KIND_ATTRIBUTE, useToolbarOverflow } from './useToolbarOverflow'
@@ -190,8 +190,8 @@ export interface ToolbarOverflowProps {
  * How a row button carries its description: the app tooltip's attributes, or
  * the native `title` on a row that has not opted in.
  */
-function descriptionProps(text: string, accessibleName: string, appTooltip: boolean): TooltipTriggerProps | { title: string } {
-  return appTooltip ? tooltipFor(text, accessibleName) : { title: text }
+function descriptionProps(text: string, appTooltip: boolean): TooltipTriggerProps | { title: string } {
+  return appTooltip ? tooltipProps(text) : { title: text }
 }
 
 /** A moved button as its "…" menu item; exported for its test (the layer needs `iconName`, QG-6 M1). */
@@ -334,7 +334,7 @@ export function ToolbarOverflow({
       ref={bindMore}
       type="button"
       className={`${buttonClassName} erf-toolbar-overflow__more`}
-      {...descriptionProps(MORE_ACTIONS_LABEL, MORE_ACTIONS_LABEL, appTooltip)}
+      {...descriptionProps(MORE_ACTIONS_LABEL, appTooltip)}
       aria-label={MORE_ACTIONS_LABEL}
       aria-haspopup="menu"
       aria-expanded={isOpen}
@@ -461,7 +461,7 @@ function ActionButton({ action, buttonClassName, separatorClassName, appTooltip 
           className={action.className ?? buttonClassName}
           // Busy, or disabled with a reason, keeps focus: aria-disabled, not disabled (Buttons card).
           onClick={action.busy || reachableDisabled ? undefined : action.onSelect}
-          {...descriptionProps(action.title, name, appTooltip)}
+          {...descriptionProps(action.title, appTooltip)}
           aria-label={name}
           aria-pressed={action.pressed}
           aria-expanded={action.expanded}

@@ -135,9 +135,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "prepare-failed": "Erfana couldn't get the page ready",
     "too-large": "it is too big. The limit is 25 MB",
   },
-  "commentModeAriaShortcut": {
-    "()": "Control+Alt+M",
-  },
   "commentModeShortcutLabel": {
     "()": "Ctrl+Alt+M",
   },
@@ -265,17 +262,11 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
       "text": "Couldn't save the comment. Your text is still here – try again.",
     },
   },
-  "saveShortcutAria": {
-    "()": "Control+Enter",
-  },
   "saveShortcutLabel": {
     "()": "Ctrl+Enter",
   },
   "savedAnnouncement": {
     "index.html": "Comment saved to index.html.",
-  },
-  "selectModeAriaShortcuts": {
-    "()": "Control+E Control+Alt+M",
   },
   "selectModeShortcutLabel": {
     "()": "Ctrl+E",
@@ -453,9 +444,6 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "prepare-failed": "Erfana couldn't get the page ready",
     "too-large": "it is too big. The limit is 25 MB",
   },
-  "commentModeAriaShortcut": {
-    "()": "Meta+Alt+M",
-  },
   "commentModeShortcutLabel": {
     "()": "⌥⌘M",
   },
@@ -583,17 +571,11 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
       "text": "Couldn't save the comment. Your text is still here – try again.",
     },
   },
-  "saveShortcutAria": {
-    "()": "Meta+Enter",
-  },
   "saveShortcutLabel": {
     "()": "⌘Enter",
   },
   "savedAnnouncement": {
     "index.html": "Comment saved to index.html.",
-  },
-  "selectModeAriaShortcuts": {
-    "()": "Meta+E Meta+Alt+M",
   },
   "selectModeShortcutLabel": {
     "()": "⌘E",

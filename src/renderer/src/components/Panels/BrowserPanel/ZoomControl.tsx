@@ -74,7 +74,6 @@ export function ZoomControl({ percent, live, onZoom }: ZoomControlProps): JSX.El
         type="button"
         className="erf-brw-zoom__pct"
         aria-label={`${percent}% zoom, reset to 100%`}
-        aria-keyshortcuts={reset.aria}
         {...button('reset', `Reset zoom to 100% (${reset.label})`)}
       >
         {percent}%

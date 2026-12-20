@@ -65,8 +65,8 @@ const ready = (files: CommentFileView[]) => ({ status: 'ready' as const, files, 
 
 /** The platform's save chord, as user-event spells it. */
 const PLATFORMS = [
-  { name: 'Windows / Linux', mac: false, chord: '{Control>}{Enter}{/Control}', label: 'Ctrl+Enter', aria: 'Control+Enter' },
-  { name: 'macOS', mac: true, chord: '{Meta>}{Enter}{/Meta}', label: '⌘Enter', aria: 'Meta+Enter' }
+  { name: 'Windows / Linux', mac: false, chord: '{Control>}{Enter}{/Control}', label: 'Ctrl+Enter' },
+  { name: 'macOS', mac: true, chord: '{Meta>}{Enter}{/Meta}', label: '⌘Enter' }
 ] as const
 
 describe('CommentWindow – first focus and the save key (§19 Rev 4 owner test)', () => {
@@ -127,7 +127,7 @@ describe('CommentWindow – first focus and the save key (§19 Rev 4 owner test)
     })
   })
 
-  describe.each(PLATFORMS)('$name', ({ mac, chord, label, aria }) => {
+  describe.each(PLATFORMS)('$name', ({ mac, chord, label }) => {
     beforeEach(() => {
       mocks.mac = mac
     })
@@ -136,7 +136,6 @@ describe('CommentWindow – first focus and the save key (§19 Rev 4 owner test)
       const user = userEvent.setup()
       const { props } = setup()
       expect(screen.getByTestId('comment-save')).toHaveAttribute('title', `Comment (${label})`)
-      expect(screen.getByTestId('comment-save')).toHaveAttribute('aria-keyshortcuts', aria)
       await fieldFocused()
       await user.keyboard('Shorter, please')
       await user.keyboard(chord)

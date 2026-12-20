@@ -88,7 +88,7 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
     // Reached by the keyboard, it says why it waits (aria-disabled, its reason in the tooltip), and a press does nothing.
     const lastCapture = panel.rowButton('Open last capture')
     await expect(lastCapture).toHaveAttribute('aria-disabled', 'true')
-    await expect(lastCapture).toHaveAccessibleDescription(/Nothing sent from this browser tab yet$/)
+    await expect(lastCapture).toHaveAttribute('data-tip', /Nothing sent from this browser tab yet$/)
     await lastCapture.focus()
     await expect(windowWithTestProject.getByRole('tooltip')).toContainText('Nothing sent from this browser tab yet')
     // aria-disabled, not disabled: the press lands (force skips Playwright's enabled check) and opens nothing.

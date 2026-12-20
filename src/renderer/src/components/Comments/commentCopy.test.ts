@@ -16,7 +16,6 @@ import {
   DRAWER_COPY,
   FILE_LIMIT_TEXT,
   UNAVAILABLE_REASON_TEXT,
-  commentModeAriaShortcut,
   commentModeShortcutLabel,
   deleteBlockText,
   deleteThreadText,
@@ -24,7 +23,6 @@ import {
   listButtonName,
   modeTooltip,
   saveFailureCopy,
-  saveShortcutAria,
   saveShortcutLabel,
   unavailableTooltip,
   unreadFilesText,
@@ -45,15 +43,10 @@ describe('commentCopy', () => {
 
   it('names the shortcuts per platform', () => {
     expect(commentModeShortcutLabel()).toBe('Ctrl+Alt+M')
-    expect(commentModeAriaShortcut()).toBe('Control+Alt+M')
     expect(saveShortcutLabel()).toBe('Ctrl+Enter')
     platform.mac = true
     expect(commentModeShortcutLabel()).toBe('⌥⌘M')
-    expect(commentModeAriaShortcut()).toBe('Meta+Alt+M')
     expect(saveShortcutLabel()).toBe('⌘Enter')
-    expect(saveShortcutAria()).toBe('Meta+Enter')
-    platform.mac = false
-    expect(saveShortcutAria()).toBe('Control+Enter')
   })
 
   describe('R-021 M-10 unavailable sentence with each reason – "for this file" (menu matrix § 3)', () => {
