@@ -189,6 +189,7 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 - Reports written under `coverage/<project>/` (lcov + HTML)
 - Build outputs (`out/`) are excluded from coverage to keep signal clean
 - Thresholds and per-file floors: see *Coverage gates and ratchet policy* above
+- Run it on a quiet machine. Another heavy job on the same machine (for example, an Electron build linking) makes it fail even though the code is correct: on Linux, during a link, 6 files failed – 5 with "Test timed out in 5000ms" and one timing budget with "expected 114.4 to be less than or equal to 45". The same 6 files run alone passed, and so did the whole suite once the link was done. Before you report a `test:cov` failure, check the machine load, then run the failed files alone, then the whole suite again
 
 ---
 
