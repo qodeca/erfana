@@ -176,10 +176,18 @@ function Get-Point([double]$PX, [double]$PY, [string]$Name) {
   return @([int][Math]::Round($PX), [int][Math]::Round($PY))
 }
 
+# 'name pid (parent name pid)', for an error that says which program holds the front.
+function Get-ProcessLabel([int]$Id) {
+  $p = Get-CimInstance Win32_Process -Filter "ProcessId=$Id" -ErrorAction SilentlyContinue
+  if ($null -eq $p) { return "$Id" }
+  $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)" -ErrorAction SilentlyContinue
+  return "$($p.Name) $Id (parent $(if ($parent) { $parent.Name } else { '?' }) $($p.ParentProcessId))"
+}
+
 function Assert-KeyTarget {
   if ($TargetPid -le 0) { return }
   $front = [ErfanaWinInput]::ForegroundPid()
-  if ($front -ne $TargetPid) { Fail "process $TargetPid does not own the foreground window (front: $front); refusing key input" }
+  if ($front -ne $TargetPid) { Fail "process $TargetPid does not own the foreground window (front: $(Get-ProcessLabel $front)); refusing key input" }
 }
 
 function Assert-PointerTarget($Points) {
@@ -187,7 +195,7 @@ function Assert-PointerTarget($Points) {
   Assert-KeyTarget
   foreach ($p in $Points) {
     $owner = [ErfanaWinInput]::TopLevelPidAt($p[0], $p[1])
-    if ($owner -ne $TargetPid) { Fail "the top-level window at $($p[0]),$($p[1]) is process $owner's, not $TargetPid's; refusing pointer input" }
+    if ($owner -ne $TargetPid) { Fail "the top-level window at $($p[0]),$($p[1]) is $(Get-ProcessLabel $owner)'s, not process $TargetPid's; refusing pointer input" }
   }
 }
 
