@@ -187,6 +187,7 @@ describe('BrowserSite permission requests', () => {
     expect(request('fullscreen')).toEqual([false])
     expect(link.answerStrip('row1', 'allow')).toBe('unknown')
     expect(site.permissionCheck(contents as never, 'fullscreen', ORIGIN, {})).toBe(false)
+    expect(site.permissionCheck(contents as never, 'automatic-fullscreen', ORIGIN, {})).toBe(false)
   })
 
   it('detach removes its listeners from the page', () => {
@@ -204,6 +205,23 @@ describe('BrowserSite permission requests', () => {
     expect(site.permissionCheck(null, 'fullscreen', ORIGIN, {})).toBe(false)
     expect(site.permissionCheck(contents as never, 'fullscreen', ORIGIN, {})).toBe(true)
     expect(site.permissionCheck(contents as never, 'geolocation', 'data:x', {})).toBe(false)
+  })
+
+  it('46-11: the automatic-fullscreen check is true for an open browser tab only; its request and other permissions are unchanged', () => {
+    expect(site.permissionCheck(contents as never, 'automatic-fullscreen', ORIGIN, {})).toBe(true)
+    expect(site.permissionCheck(contents as never, 'automatic-fullscreen', 'data:x', {})).toBe(true)
+    expect(site.permissionCheck(null, 'automatic-fullscreen', ORIGIN, {})).toBe(false)
+    expect(site.permissionCheck({ id: 999_999 } as never, 'automatic-fullscreen', ORIGIN, {})).toBe(false)
+    // The request path stays a refusal.
+    expect(request('automatic-fullscreen')).toEqual([false])
+    // Neighbouring permissions keep their answers.
+    expect(site.permissionCheck(contents as never, 'fullscreen', ORIGIN, {})).toBe(true)
+    expect(site.permissionCheck(null, 'fullscreen', ORIGIN, {})).toBe(false)
+    expect(site.permissionCheck(contents as never, 'geolocation', ORIGIN, {})).toBe(false)
+    expect(site.permissionCheck(null, 'midi', ORIGIN, {})).toBe(false)
+    expect(site.permissionCheck(null, 'persistent-storage', ORIGIN, {})).toBe(true)
+    link.detach()
+    expect(site.permissionCheck(contents as never, 'automatic-fullscreen', ORIGIN, {})).toBe(false)
   })
 
   it('025-AC-019 checks a frame against its embedding origin', async () => {
