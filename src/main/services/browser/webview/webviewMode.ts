@@ -16,6 +16,7 @@ import { browserSessionRegistry } from '../browserSessionRegistry'
 import { selectEngine, type EngineChoice } from '../surface/engineSelector'
 import { installWebviewAttachGuard } from './attachGuard'
 import { AttachTickets } from './attachTickets'
+import { hostFullscreenGrants, type FullscreenGuest } from './hostFullscreen'
 import type { WebviewTicketProfile } from '../BrowserTabService'
 
 let choice: EngineChoice | null = null
@@ -60,7 +61,8 @@ export function installWebviewHost(): AttachTickets<WebviewTicketProfile, WebCon
     isMainHost: (contents) => appWebContentsKind(contents as unknown as WebContents) === 'main',
     expectWebview: (session) => browserSessionRegistry.expectWebview(session),
     platform: process.platform,
-    defer: (run) => setImmediate(run)
+    defer: (run) => setImmediate(run),
+    onAttached: (hostId, guest) => hostFullscreenGrants.watch(hostId, guest as unknown as FullscreenGuest)
   })
   tickets = issued
   return tickets

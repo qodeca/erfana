@@ -119,6 +119,14 @@ export class BrowserPages {
     return page
   }
 
+  /**
+   * A window's own zoom changed (the View menu): every page goes back to the level Erfana applied, as a
+   * `<webview>` guest follows its window's zoom (engine plan A9). Native views are untouched by it.
+   */
+  holdPageZooms(): void {
+    for (const page of this.pages) page.holdZoom()
+  }
+
   /** The tab closed. */
   detachTab(page: BrowserTabPage): void {
     page.detach()

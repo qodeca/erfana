@@ -58,6 +58,8 @@ export interface AttachGuardDeps<P> {
   readonly platform: NodeJS.Platform
   /** The next turn (`setImmediate`): a refusal or a withdraw never runs inside Electron's callback. */
   readonly defer: (run: () => void) => void
+  /** A guest attached to `hostId` and kept (after the strip): its page full screen is followed (`hostFullscreen.ts`). */
+  readonly onAttached?: (hostId: number, guest: HeldGuest) => void
 }
 
 /** Replace `prefs` with the frozen browser literal for `session`, key by key (the element's keys are deleted, never merged). */
@@ -109,8 +111,10 @@ const ownListeners = new WeakSet<object>()
 
 /**
  * The page events Electron may still copy to the window (L7 allow-list): the element's own lifecycle
- * (`did-attach`, `destroyed`, `close`, `render-process-gone`, focus, fullscreen entry) and the
- * loading steps, none of which carries page data. Not `load-commit` or `did-fail-load`: they carry
+ * (`did-attach`, `destroyed`, `close`, `render-process-gone`, focus, full-screen entry and exit) and
+ * the loading steps, none of which carries page data. Electron's element leaves its own full screen
+ * on `leave-html-full-screen` (`web-view-impl.ts`); without it the element could stay full screen
+ * after the page left (engine plan A9, G-18). Not `load-commit` or `did-fail-load`: they carry
  * sub-frame URLs (an OAuth code, threat T6). `focus` and `blur` are not forwarded by Electron; the
  * app's own hooks use them (`pageClipboardMarks`).
  */
@@ -121,6 +125,7 @@ export const FORWARDED_EVENT_ALLOW_LIST: ReadonlySet<string> = new Set([
   'render-process-gone',
   '-focus-change',
   '-will-enter-html-full-screen',
+  'leave-html-full-screen',
   'did-start-loading',
   'did-stop-loading',
   'dom-ready',
@@ -270,6 +275,7 @@ export function onDidAttach<P>(deps: AttachGuardDeps<P>, host: GuardedContents, 
     // like) fired before the strip. `src` is `about:blank#erfana-ticket=…` today; the page loads later.
     const stripped = stripForwarders(guest as unknown as StrippableGuest, before)
     logger.info('Stripped the <webview> event forwarders', { hostId: host.id, events: stripped.length })
+    deps.onAttached?.(host.id, guest)
     return true
   }
   logger.error('Closed a <webview> guest that attached outside the guard', undefined, { hostId: host.id })

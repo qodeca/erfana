@@ -167,14 +167,15 @@ describe('the A3 <webview> attach guard', () => {
     const before = snapshotListeners(raw as unknown as StrippableGuest)
     const forwarder = vi.fn()
     // What Electron's createGuest adds: one forwarder per <webview> event, plus two more.
-    for (const name of ['console-message', 'context-menu', 'page-title-updated', 'load-commit', 'did-fail-load', 'will-navigate', 'will-frame-navigate', '-ipc-message-host', 'some-future-event', 'did-attach', 'did-stop-loading', '-will-enter-html-full-screen']) raw.on(name, forwarder)
+    for (const name of ['console-message', 'context-menu', 'page-title-updated', 'load-commit', 'did-fail-load', 'will-navigate', 'will-frame-navigate', '-ipc-message-host', 'some-future-event', 'did-attach', 'did-stop-loading', '-will-enter-html-full-screen', 'leave-html-full-screen', 'enter-html-full-screen']) raw.on(name, forwarder)
     raw.once('found-in-page', forwarder)
     const stripped = stripForwarders(raw as unknown as StrippableGuest, before)
-    expect(stripped.sort()).toEqual(['-ipc-message-host', 'console-message', 'context-menu', 'did-fail-load', 'found-in-page', 'load-commit', 'page-title-updated', 'some-future-event', 'will-frame-navigate', 'will-navigate'])
+    expect(stripped.sort()).toEqual(['-ipc-message-host', 'console-message', 'context-menu', 'did-fail-load', 'enter-html-full-screen', 'found-in-page', 'load-commit', 'page-title-updated', 'some-future-event', 'will-frame-navigate', 'will-navigate'])
     for (const name of stripped) expect(raw.listeners(name)).not.toContain(forwarder)
     expect(raw.listeners('console-message')).toEqual([appHook])
     expect(raw.listeners('will-navigate')).toHaveLength(1)
-    for (const name of ['did-attach', 'did-stop-loading', '-will-enter-html-full-screen']) expect(raw.listeners(name)).toEqual([forwarder])
+    // A9, G-18: Electron's element leaves its own full screen on the forwarded `leave-html-full-screen`.
+    for (const name of ['did-attach', 'did-stop-loading', '-will-enter-html-full-screen', 'leave-html-full-screen']) expect(raw.listeners(name)).toEqual([forwarder])
     release()
   })
 
@@ -193,6 +194,22 @@ describe('the A3 <webview> attach guard', () => {
     expect(onDidAttach(deps, host, guest)).toBe(true)
     expect(raw.listeners('console-message')).toEqual([])
     expect(mockLogger.info).toHaveBeenCalledWith('Stripped the <webview> event forwarders', { hostId: 7, events: 1 })
+  })
+
+  it('A9, G-18: a kept guest is handed to onAttached after the strip, so its full-screen listeners stay; a refused one never is', () => {
+    const onAttached = vi.fn((_hostId: number, g: HeldGuest) => {
+      ;(g as unknown as EventEmitter).on('enter-html-full-screen', () => undefined)
+    })
+    deps = { ...deps, onAttached }
+    attempt(`${WEBVIEW_SRC_PREFIX}${ticket}`)
+    const { guest, raw } = makeGuest()
+    onGuestCreated(deps, guest)
+    expect(onDidAttach(deps, host, guest)).toBe(true)
+    expect(onAttached).toHaveBeenCalledExactlyOnceWith(7, guest)
+    expect(raw.listenerCount('enter-html-full-screen')).toBe(1)
+    onAttached.mockClear()
+    expect(onDidAttach(deps, host, makeGuest().guest)).toBe(false)
+    expect(onAttached).not.toHaveBeenCalled()
   })
 
   it('G-10, G-11: a second attach closes the guest on the next turn, unless main armed a remount, once', () => {

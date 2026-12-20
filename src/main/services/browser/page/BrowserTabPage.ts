@@ -131,6 +131,8 @@ export class BrowserTabPage {
   private failedUrl: string | null = null
   private loadError: LoadErrorPage | null = null
   private crashed = false
+  /** The zoom level in percent Erfana last applied ({@link applyZoom}); `null` before the first. */
+  private appliedPercent: number | null = null
   /** Whether the main-frame navigation in progress was started by the user. */
   private userStarted = false
   /** Set while Erfana ends a hung page's process to reload it: no crashed page then. */
@@ -217,8 +219,20 @@ export class BrowserTabPage {
   applyZoom(percent: number): void {
     const contents = this.deps.tab.contents
     if (contents.isDestroyed()) return
+    this.appliedPercent = percent
     if (zoomPercentOf(contents.getZoomFactor()) !== percent) contents.setZoomFactor(zoomFactorOf(percent))
     this.deps.outlet.stateChanged()
+  }
+
+  /**
+   * Put the page back on the level Erfana last applied, if something else changed it: a `<webview>`
+   * guest follows its window's zoom (engine plan A9), so zooming Erfana's UI moves it. No-op before
+   * the first apply and when the level still holds.
+   */
+  holdZoom(): void {
+    const contents = this.deps.tab.contents
+    if (this.appliedPercent === null || contents.isDestroyed()) return
+    if (zoomPercentOf(contents.getZoomFactor()) !== this.appliedPercent) this.applyZoom(this.appliedPercent)
   }
 
   /**
