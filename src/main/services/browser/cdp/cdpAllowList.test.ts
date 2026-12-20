@@ -67,10 +67,13 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
       'Network.disable',
       'Network.enable',
       'Network.setUserAgentOverride',
+      'Overlay.clearPersistentOutlines',
       'Overlay.disable',
       'Overlay.enable',
       'Overlay.hideHighlight',
       'Overlay.highlightQuad',
+      'Overlay.setPersistentOutline',
+      'Overlay.setPersistentOutlinesHidden',
       'Page.captureScreenshot',
       'Page.createIsolatedWorld',
       'Page.enable',
@@ -138,6 +141,7 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
     'Target.createTarget',
     'Overlay.setInspectMode',
     'Overlay.highlightNode',
+    'Overlay.getPersistentOutlinesForTest',
     'Browser.close',
     'runtime.enable',
     ''
@@ -145,7 +149,16 @@ describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
     expect(refusal(() => checkCdpCommand('tab', method)).rule).toBe('not allowed for the tab kind')
   })
 
-  it.each(['DOM.enable', 'Overlay.highlightQuad', 'Runtime.callFunctionOn', 'Debugger.pause', 'Page.createIsolatedWorld'])(
+  it.each([
+    'DOM.enable',
+    'Overlay.highlightQuad',
+    'Runtime.callFunctionOn',
+    'Debugger.pause',
+    'Page.createIsolatedWorld',
+    'Overlay.setPersistentOutline',
+    'Overlay.clearPersistentOutlines',
+    'Overlay.setPersistentOutlinesHidden'
+  ])(
     'refuses %s on the popup kind',
     method => {
       expect(refusal(() => checkCdpCommand('popup', method, {})).rule).toBe('not allowed for the popup kind')
@@ -583,6 +596,90 @@ describe('cdpAllowList – device emulation (#499, 025-NFR-001)', () => {
         expect(refusal(() => checkCdpCommand('popup', method, presentedIdentity(id))).rule).toBe('pinned parameters')
       }
     })
+  })
+})
+
+describe('G-24: Select mode persistent outlines are pinned (engine plan S5, 04-security § 4.7)', () => {
+  const LINE = { r: 118, g: 128, b: 255, a: 1 }
+  const full = {
+    outlineId: 'selected',
+    backendNodeId: 42,
+    style: { color: LINE, width: 2, inset: false },
+    bubble: { offsetX: -24, offsetY: 0, size: 20, color: LINE, dotColor: { r: 255, g: 255, b: 255 } }
+  }
+  const set = (params: unknown): CdpRefusedError => refusal(() => checkCdpCommand('tab', 'Overlay.setPersistentOutline', params))
+
+  it('accepts a backend node under the hover or selected id, with or without a style and a badge, at the bounds', () => {
+    expect(checkCdpCommand('tab', 'Overlay.setPersistentOutline', full)).toEqual(full)
+    expect(checkCdpCommand('tab', 'Overlay.setPersistentOutline', { outlineId: 'hover', backendNodeId: 1 })).toBeTruthy()
+    for (const style of [{ width: 1 }, { width: 4 }, { width: 2.5 }, { color: { r: 0, g: 0, b: 0, a: 0 } }, {}]) {
+      expect(checkCdpCommand('tab', 'Overlay.setPersistentOutline', { ...full, style }), JSON.stringify(style)).toBeTruthy()
+    }
+    for (const bubble of [{ offsetX: 10_000, offsetY: -10_000 }, { offsetX: 0, offsetY: 0, size: 12 }, { offsetX: 0, offsetY: 0, size: 32 }]) {
+      expect(checkCdpCommand('tab', 'Overlay.setPersistentOutline', { ...full, bubble }), JSON.stringify(bubble)).toBeTruthy()
+    }
+  })
+
+  it.each([
+    ['nodeId', { ...full, nodeId: 7 }, 'unexpected parameter nodeId'],
+    ['objectId', { ...full, objectId: '{"injectedScriptId":1,"id":2}' }, 'unexpected parameter objectId'],
+    ['nodeId instead of backendNodeId', { outlineId: 'hover', nodeId: 7 }, 'unexpected parameter nodeId'],
+    ['no node', { outlineId: 'hover' }, 'parameter backendNodeId'],
+    ['backendNodeId 0', { ...full, backendNodeId: 0 }, 'parameter backendNodeId'],
+    ['backendNodeId -1', { ...full, backendNodeId: -1 }, 'parameter backendNodeId'],
+    ['backendNodeId 1.5', { ...full, backendNodeId: 1.5 }, 'parameter backendNodeId'],
+    ['backendNodeId as text', { ...full, backendNodeId: '42' }, 'parameter backendNodeId'],
+    ['another outline id', { ...full, outlineId: 'pwned' }, 'parameter outlineId'],
+    ['an empty outline id', { ...full, outlineId: '' }, 'parameter outlineId'],
+    ['a fill', { ...full, style: { ...full.style, fillColor: { r: 160, g: 168, b: 255, a: 0.2 } } }, 'parameter style'],
+    ['width 0', { ...full, style: { width: 0 } }, 'parameter style'],
+    ['width 5', { ...full, style: { width: 5 } }, 'parameter style'],
+    ['width as text', { ...full, style: { width: '2' } }, 'parameter style'],
+    ['inset as text', { ...full, style: { inset: 'yes' } }, 'parameter style'],
+    ['red 256', { ...full, style: { color: { r: 256, g: 0, b: 0 } } }, 'parameter style'],
+    ['green -1', { ...full, style: { color: { r: 0, g: -1, b: 0 } } }, 'parameter style'],
+    ['blue 1.5', { ...full, style: { color: { r: 0, g: 0, b: 1.5 } } }, 'parameter style'],
+    ['alpha 1.1', { ...full, style: { color: { ...LINE, a: 1.1 } } }, 'parameter style'],
+    ['a colour with no blue', { ...full, style: { color: { r: 0, g: 0 } } }, 'parameter style'],
+    ['a style that is not an object', { ...full, style: 'thick' }, 'parameter style'],
+    ['offset past 10,000', { ...full, bubble: { offsetX: 10_001, offsetY: 0 } }, 'parameter bubble'],
+    ['offset past -10,000', { ...full, bubble: { offsetX: 0, offsetY: -10_001 } }, 'parameter bubble'],
+    ['no offsetX', { ...full, bubble: { offsetY: 0 } }, 'parameter bubble'],
+    ['size 11', { ...full, bubble: { offsetX: 0, offsetY: 0, size: 11 } }, 'parameter bubble'],
+    ['size 33', { ...full, bubble: { offsetX: 0, offsetY: 0, size: 33 } }, 'parameter bubble'],
+    ['a dot colour out of range', { ...full, bubble: { offsetX: 0, offsetY: 0, dotColor: { r: 300, g: 0, b: 0 } } }, 'parameter bubble'],
+    ['an extra badge key', { ...full, bubble: { offsetX: 0, offsetY: 0, onClick: 'x' } }, 'parameter bubble'],
+    ['an extra key', { ...full, extra: true }, 'unexpected parameter extra']
+  ])('refuses setPersistentOutline with %s', (_name, params, rule) => {
+    expect(set(params).rule).toBe(rule)
+  })
+
+  it('refuses values JSON cannot carry (NaN, Infinity) before any range check', () => {
+    expect(set({ ...full, style: { width: Number.NaN } }).rule).toBe('parameters are not plain JSON')
+    expect(set({ ...full, bubble: { offsetX: Number.POSITIVE_INFINITY, offsetY: 0 } }).rule).toBe('parameters are not plain JSON')
+  })
+
+  it('clears all outlines or one by its id, nothing else', () => {
+    expect(checkCdpCommand('tab', 'Overlay.clearPersistentOutlines')).toEqual({})
+    for (const outlineId of ['hover', 'selected']) {
+      expect(checkCdpCommand('tab', 'Overlay.clearPersistentOutlines', { outlineId })).toEqual({ outlineId })
+    }
+    for (const params of [{ outlineId: 'other' }, { outlineId: 1 }, { outlineId: 'hover', all: true }]) {
+      expect(() => checkCdpCommand('tab', 'Overlay.clearPersistentOutlines', params), JSON.stringify(params)).toThrow(CdpRefusedError)
+    }
+  })
+
+  it('hides or shows the outlines with a boolean only', () => {
+    for (const hidden of [true, false]) expect(checkCdpCommand('tab', 'Overlay.setPersistentOutlinesHidden', { hidden })).toEqual({ hidden })
+    for (const params of [{}, { hidden: 1 }, { hidden: 'true' }, { hidden: true, outlineId: 'hover' }]) {
+      expect(() => checkCdpCommand('tab', 'Overlay.setPersistentOutlinesHidden', params), JSON.stringify(params)).toThrow(CdpRefusedError)
+    }
+  })
+
+  it('never allows the read-back test command, with any parameters, on any kind', () => {
+    for (const kind of ['tab', 'popup'] as const) {
+      expect(refusal(() => checkCdpCommand(kind, 'Overlay.getPersistentOutlinesForTest')).rule).toBe(`not allowed for the ${kind} kind`)
+    }
   })
 })
 

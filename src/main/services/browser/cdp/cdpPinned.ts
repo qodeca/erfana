@@ -188,3 +188,19 @@ export function pickOutlineParams(
 ): Readonly<{ quad: number[]; color: Rgba; outlineColor: Rgba }> {
   return Object.freeze({ quad: [...quad], color: NO_FILL, outlineColor })
 }
+
+/**
+ * Select mode's persistent outlines (engine plan S5; `docs/engine/plan/04-security.md` § 4.7): the
+ * `Overlay.setPersistentOutline` command of the own engine's outline patch (fix 4,
+ * `series/chromium/feat_overlay_persistent_outline.patch`). The ids a caller may set or clear.
+ */
+export const PERSISTENT_OUTLINE_IDS: readonly string[] = Object.freeze(['hover', 'selected'])
+
+/** An outline's line width in DIP, inclusive. The patch itself clamps to 0–256. */
+export const PERSISTENT_OUTLINE_WIDTH = Object.freeze({ min: 1, max: 4 })
+
+/** The side of the outline's three-dot badge in DIP, inclusive (the patch's default is 20). */
+export const PERSISTENT_OUTLINE_BUBBLE_SIZE = Object.freeze({ min: 12, max: 32 })
+
+/** The badge's largest offset from the node's first box, either way, in DIP (the patch clamps to ±100,000). */
+export const PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX = 10_000

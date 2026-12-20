@@ -91,8 +91,9 @@ test.describe('A3 <webview> page host', () => {
     const first = String(await dock(window, { kind: 'openBrowser' }))
     const second = String(await dock(window, { kind: 'openBrowser' }))
     await expect.poll(async () => (await counts(app)).attaches, { timeout: WAIT_MS }).toBe(2)
+    // A clip gets its tab id when the tab is created, a moment after its page attached.
+    await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(2, { timeout: WAIT_MS })
     const tabIds = await window.locator('#erf-page-host [data-tab-id]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tabId ?? ''))
-    expect(tabIds).toHaveLength(2)
     const url = browserServers.sites.static.url('/blank.html')
     for (const tabId of tabIds) {
       await browserTabs.navigate(tabId, url)
