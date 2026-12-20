@@ -270,6 +270,16 @@ export class BrowserTabService {
     }
   }
 
+  /**
+   * Arm one remount of `tabId`'s `<webview>` guest for `host` (`browser-tab:armRemount`, engine plan S4,
+   * L11): its next attach is let through once. `false` for a tab of another window or a native view.
+   */
+  armRemount(host: TabHost, tabId: string): boolean {
+    const tab = this.tabOf(host.id, tabId)
+    if (tab === null || tab.surface.engine !== 'webview') return false
+    return this.deps.webviewTickets?.armRemount(host.webContents.id, tab.contents.id) ?? false
+  }
+
   /** The tab `tabId` if it belongs to `windowId`; a tab of another window is refused. */
   tabOf(windowId: number, tabId: string): BrowserTab | null {
     const tab = this.tabs.get(tabId)

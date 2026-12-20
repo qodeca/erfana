@@ -101,6 +101,17 @@ describe('BrowserTabService – the <webview> page host (engine plan A3)', () =>
     expect((guest as unknown as { isDestroyed(): boolean }).isDestroyed()).toBe(true)
   })
 
+  it('engine plan S4: armRemount arms the tab\'s guest for its own window only, and never a native view', async () => {
+    const { ticket, guest } = await attachGuest()
+    const tabId = ((await service.create(a.host, 'panel', ticket)) as { tabId: string }).tabId
+    expect(service.armRemount(fakeHost().host, tabId)).toBe(false)
+    expect(service.armRemount(a.host, 'browser-tab-unknown')).toBe(false)
+    expect(service.armRemount(a.host, tabId)).toBe(true)
+    expect(tickets.takeRemount((guest as unknown as { id: number }).id)).toBe(true)
+    const view = await service.create(a.host, 'panel-2')
+    expect(service.armRemount(a.host, (view as { tabId: string }).tabId)).toBe(false)
+  })
+
   it('create without a ticket still builds the native view (the view engine is unchanged)', async () => {
     expect(await service.create(a.host, 'panel')).toHaveProperty('tabId')
     expect(deps.createView).toHaveBeenCalledWith(SESSION)

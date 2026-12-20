@@ -67,6 +67,8 @@ export interface BrowserTabBridge {
   create(panelId: string, ticket?: string): Promise<CreateResponse>
   /** Step 1 of a `<webview>` tab (engine plan A3): the attach ticket for the page host element. */
   prepareWebview(panelId: string): Promise<PrepareWebviewResponse>
+  /** Arm one remount of the tab's `<webview>` guest (engine plan S4): `true` when armed. */
+  armRemount(tabId: string): Promise<boolean>
   /** The window's browser engine, fixed for its life: `'webview'` hosts pages in body-level `<webview>` elements (engine plan A3). */
   engine(): 'view' | 'webview'
   /**

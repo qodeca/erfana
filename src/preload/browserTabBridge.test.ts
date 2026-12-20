@@ -69,9 +69,11 @@ describe('browserTabBridge requests', () => {
     ipc.invoke.mockResolvedValue('answer')
     await browserTabBridge.create('panel-1', ticket)
     await browserTabBridge.prepareWebview('panel-1')
+    await browserTabBridge.armRemount('tab-1')
     expect(ipc.invoke.mock.calls).toEqual([
       [C.create, { panelId: 'panel-1', ticket }],
-      [C.prepareWebview, { panelId: 'panel-1' }]
+      [C.prepareWebview, { panelId: 'panel-1' }],
+      [C.armRemount, { tabId: 'tab-1' }]
     ])
     expect(CreateRequestSchema.safeParse(ipc.invoke.mock.calls[0]?.[1]).success).toBe(true)
     expect(browserTabBridge.engine()).toBe('view')

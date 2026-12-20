@@ -25,6 +25,7 @@ export const BROWSER_TAB_CHANNELS = {
   create: 'browser-tab:create',
   /** The `<webview>` page host's attach ticket (engine plan A3); main windows on the `<webview>` engine only. */
   prepareWebview: 'browser-tab:prepareWebview',
+  armRemount: 'browser-tab:armRemount',
   close: 'browser-tab:close',
   navigate: 'browser-tab:navigate',
   openLocalFile: 'browser-tab:openLocalFile',

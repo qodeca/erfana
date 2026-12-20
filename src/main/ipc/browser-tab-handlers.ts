@@ -43,6 +43,7 @@ import {
   type CreateResponse,
   type PrepareWebviewResponse,
   PrepareWebviewRequestSchema,
+  ArmRemountRequestSchema,
   type NavigateResponse
 } from '../../shared/ipc/browser-tab-schema'
 import type { OpenExternalResponse } from '../../shared/ipc/browser-tab-chrome-schema'
@@ -57,6 +58,7 @@ type TabServiceSurface = Pick<
   BrowserTabService,
   | 'create'
   | 'prepareWebview'
+  | 'armRemount'
   | 'close'
   | 'tabOf'
   | 'answerStrip'
@@ -102,6 +104,7 @@ export const SYSTEM_BROWSER_CHANNEL: BrowserTabChannel = 'browser-tab:openExtern
 export const BROWSER_TAB_HANDLED_CHANNELS = [
   C.create,
   C.prepareWebview,
+  C.armRemount,
   C.close,
   C.navigate,
   C.openLocalFile,
@@ -162,6 +165,13 @@ export function registerBrowserTabHandlers(deps: BrowserTabHandlerDeps): () => v
       logger.error('Browser tab request failed', redactedLogError(error), { channel: C.prepareWebview })
       return { error: 'The browser tab could not open' }
     }
+  })
+
+  // Sender-gated and main-kind only (`accept`); `false` for a tab of another window.
+  registerHandle(C.armRemount, (event, arg: unknown): boolean => {
+    const accepted = accept(C.armRemount, event, ArmRemountRequestSchema, arg)
+    if (accepted === null) return false
+    return guarded(C.armRemount, false, () => service.armRemount(accepted.window, accepted.data.tabId))
   })
 
   // `true` when the window holds the tab: `tabClosed` follows once it is gone (or never, on Stay).
