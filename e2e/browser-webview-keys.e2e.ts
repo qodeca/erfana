@@ -5,9 +5,10 @@
  * `docs/engine/plan/04-security.md` § 6, key row K9 of `05-quality-a11y-ime.md` § 4.2).
  *
  * Real OS keys and clicks: `xdotool` on the worker's own X display on Linux, user32 `SendInput` on Windows
- * (`e2e/utils/windowsRealInput.ts`, with the exclusive OS-focus lock, as input goes to the foreground window):
+ * (`e2e/utils/windowsRealInput.ts`), HID-level `CGEvent`s on macOS (`e2e/utils/macosRealInput.ts`, in the Tart
+ * e2e VM). Windows and macOS take the exclusive OS-focus lock, as their input goes to the foreground window:
  * - G-16: a page field has focus; Erfana moves focus by code – the address bar, the find row
- *   (Ctrl+F pressed in the page), a dialog – and the user types 20 letters: 0 reach the page,
+ *   (Ctrl+F, Cmd+F on macOS, pressed in the page), a dialog – and the user types 20 letters: 0 reach the page,
  *   all reach Erfana's control.
  * - G-17: the page calls `focus()` every 40 ms for 10 s while the user types in the address bar:
  *   0 letters reach the page.
@@ -15,7 +16,7 @@
  *
  * Chromium fix 2 already keeps real keys out of the page in all three; the last test proves the
  * main-side key guard (L10) on its own: keys main sends straight into the page's `webContents`
- * reach it only after a real click in the page.
+ * reach it only after a real click in the page. T4.2 counts which `webContents` gets real keys (K0 inside Erfana).
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based
  * waits only.
@@ -26,21 +27,22 @@ import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
+import { MacosRealInput } from './utils/macosRealInput'
 import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
 const LETTERS = 'qwertyuiopasdfghjklz'
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
-// Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
-test.use({ needsOsFocus: process.platform === 'win32' })
+// Windows and macOS real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
+test.use({ needsOsFocus: process.platform === 'win32' || process.platform === 'darwin' })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
 
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
 async function needWebviewEngine(window: Page): Promise<void> {
-  test.skip(process.platform !== 'linux' && process.platform !== 'win32', 'real OS keys: xdotool on Linux, SendInput on Windows (macOS is the manual K rows)')
+  test.skip(!['linux', 'win32', 'darwin'].includes(process.platform), 'real OS keys: xdotool on Linux, SendInput on Windows, CGEvent on macOS')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
   if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
   test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
@@ -62,12 +64,27 @@ test.afterAll(async () => {
   windowsInput = null
 })
 
-/** Real OS input: xdotool on Linux, SendInput on Windows. Key names as xdotool spells them. */
+/** macOS' input helper, built on first use (`swiftc`, once per source version). */
+let macosInput: MacosRealInput | null = null
+const onMacos = (): MacosRealInput => (macosInput ??= MacosRealInput.start())
+
+/** Real OS input: xdotool on Linux, SendInput on Windows, CGEvent on macOS. Key names as xdotool spells them. */
 const real = {
-  type: async (text: string): Promise<void> => (process.platform === 'win32' ? (await onWindows()).type(text) : xdotool('type', '--delay', '25', text)),
-  key: async (name: string): Promise<void> => (process.platform === 'win32' ? (await onWindows()).key(name) : xdotool('key', name)),
-  click: async (x: number, y: number): Promise<void> =>
-    process.platform === 'win32' ? (await onWindows()).click(x, y) : xdotool('mousemove', String(x), String(y), 'click', '1')
+  type: async (text: string): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).type(text)
+    if (process.platform === 'darwin') return onMacos().type(text)
+    xdotool('type', '--delay', '25', text)
+  },
+  key: async (name: string): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).key(name)
+    if (process.platform === 'darwin') return onMacos().key(name)
+    xdotool('key', name)
+  },
+  click: async (x: number, y: number): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).click(x, y)
+    if (process.platform === 'darwin') return onMacos().click(x, y)
+    xdotool('mousemove', String(x), String(y), 'click', '1')
+  }
 }
 
 /** Type `text` with real key presses. */
@@ -91,15 +108,34 @@ const pageFrames = (app: ElectronApplication): Promise<unknown> => inPage(app, '
 /** Gives the page one text field, `#f`, at 20 px from its top left. */
 const FIELD_PAGE = `document.body.innerHTML = '<input id="f" style="position:fixed;left:20px;top:20px;width:300px;height:40px">'; true`
 
+/** macOS: move the real pointer to the screen's bottom-right corner, off the window at the work area's top left. */
+async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
+  const corner = await app.evaluate(({ screen }) => {
+    const { bounds } = screen.getPrimaryDisplay()
+    return { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 }
+  })
+  onMacos().move(corner.x, corner.y)
+  const pointerOverWindow = (): Promise<boolean> =>
+    app.evaluate(({ BrowserWindow, screen }) => {
+      const b = BrowserWindow.getAllWindows()[0]!.getBounds()
+      const c = screen.getCursorScreenPoint()
+      return c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height
+    })
+  await expect.poll(pointerOverWindow, { timeout: WAIT_MS, message: 'the pointer must rest off the window' }).toBe(false)
+}
+
 /** Open a tab on a page with one text field, `#f`; returns the tab id. */
 async function openFieldPage(app: ElectronApplication, window: Page, browserTabs: { navigate(id: string, url: string): Promise<unknown>; waitForState(id: string, s: object): Promise<unknown> }, url: string): Promise<string> {
   if (process.platform === 'linux') {
     appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
     expect(appDisplay).toMatch(/^:\d+/)
   }
-  if (process.platform === 'win32') {
+  if (process.platform === 'win32' || process.platform === 'darwin') {
     // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
-    // (measured in the VM: x 1320, 1400 wide). Put it on the primary display's work area first.
+    // (measured in the VM: x 1320, 1400 wide). On macOS a real click leaves the pointer over the middle of the next
+    // test's window, so the fixture moves that window partly off the screen to clear it (measured in the Tart VM:
+    // x 1314, 1400 wide, on a 1920 px display; G-16's first click failed so in 9 of 28 runs). Put the window on the
+    // primary display's work area first.
     await app.evaluate(({ BrowserWindow, screen }) => {
       const area = screen.getPrimaryDisplay().workArea
       const win = BrowserWindow.getAllWindows()[0]!
@@ -107,6 +143,7 @@ async function openFieldPage(app: ElectronApplication, window: Page, browserTabs
       win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
     })
   }
+  if (process.platform === 'darwin') await parkPointerOffWindow(app)
   expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
   await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(1)
   const tabId = (await window.locator('#erf-page-host [data-tab-id]').first().getAttribute('data-tab-id')) ?? ''
@@ -135,7 +172,7 @@ async function screenPoint(app: ElectronApplication, rect: { x: number; y: numbe
 
 /** A real click on the page's field: the page host's clip is at the placeholder, the field 20 px into it. */
 async function clickPageField(app: ElectronApplication, window: Page): Promise<void> {
-  // The first click on a window the X server has not made active yet may only activate it: click again then.
+  // The first click on a window the OS has not made active yet may only activate it: click again then.
   // Measured on each try: a notice bar above the page (no keyring) can show late and move the page down.
   await expect(async () => {
     const clip = await window.locator('#erf-page-host [data-tab-id]').first().evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect)
@@ -186,7 +223,7 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
     await typeReal('ok')
     await expect.poll(() => fieldValue(app), { timeout: WAIT_MS }).toBe('ok')
 
-    // The find row: Ctrl+F pressed in the page opens it and focuses its field by code.
+    // The find row: Ctrl+F (Cmd+F on macOS) pressed in the page opens it and focuses its field by code.
     await clickPageField(app, window)
     await real.key('ctrl+f')
     // The find row is in the window or, over a live page, in main's find-bar layer (`menuLayer/`).
@@ -277,5 +314,40 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
     await inject('zz')
     await pageFrames(app)
     expect(await fieldValue(app)).toBe('ok')
+  })
+
+  test('T4.2: real keys arrive on the page\'s webContents while the page has focus and on the window\'s once Erfana focuses the address bar', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    test.setTimeout(90_000)
+    await needWebviewEngine(window)
+    await openFieldPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    // Count key-downs main sees on each side (K0 of the A0 probes, here inside Erfana).
+    await app.evaluate(({ BrowserWindow, webContents }) => {
+      const counts = { window: 0, page: 0 }
+      ;(globalThis as unknown as { __keyCounts: typeof counts }).__keyCounts = counts
+      const page = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
+      BrowserWindow.getAllWindows()[0]!.webContents.on('before-input-event', (_e, i) => { if (i.type === 'keyDown') counts.window += 1 })
+      page.on('before-input-event', (_e, i) => { if (i.type === 'keyDown') counts.page += 1 })
+    })
+    const counts = (): Promise<{ window: number; page: number }> =>
+      app.evaluate(() => ({ ...(globalThis as unknown as { __keyCounts: { window: number; page: number } }).__keyCounts }))
+    const address = window.getByRole('combobox', { name: 'Address and search' }).first()
+
+    // The page has focus by a real click: 20 letters.
+    await clickPageField(app, window)
+    const before = await counts()
+    await typeReal(LETTERS)
+    await expect.poll(() => fieldValue(app), { timeout: WAIT_MS }).toBe(LETTERS)
+    const pageFocused = await counts()
+    test.info().annotations.push({ type: 'K0 page focused', description: `${process.platform}: window ${pageFocused.window - before.window}, page ${pageFocused.page - before.page} of ${LETTERS.length}` })
+    expect({ window: pageFocused.window - before.window, page: pageFocused.page - before.page }).toEqual({ window: 0, page: LETTERS.length })
+
+    // Erfana focuses its address bar by code: the same 20 letters.
+    await address.evaluate((e) => (e as HTMLInputElement).focus())
+    await typeReal(LETTERS)
+    await expect(address).toHaveValue(LETTERS, { timeout: WAIT_MS })
+    const erfanaFocused = await counts()
+    test.info().annotations.push({ type: 'K0 address bar focused by code', description: `${process.platform}: window ${erfanaFocused.window - pageFocused.window}, page ${erfanaFocused.page - pageFocused.page} of ${LETTERS.length}` })
+    expect({ window: erfanaFocused.window - pageFocused.window, page: erfanaFocused.page - pageFocused.page }).toEqual({ window: LETTERS.length, page: 0 })
+    expect(await fieldValue(app)).toBe(LETTERS)
   })
 })
