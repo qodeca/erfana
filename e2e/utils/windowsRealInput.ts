@@ -50,11 +50,11 @@ public static class ErfanaRealInput {
       Thread.Sleep(delayMs);
     }
   }
-  static void MoveTo(int x, int y) {
+  public static void MoveTo(int x, int y) {
     if (!SetCursorPos(x, y)) throw new Exception("SetCursorPos failed, error " + Marshal.GetLastWin32Error());
   }
   // right: the right button (MOUSEEVENTF_RIGHTDOWN/UP) instead of the left one.
-  static void Button(bool up, bool right) {
+  public static void Button(bool up, bool right) {
     INPUT input = new INPUT(); input.type = 0;
     input.u.mi.dwFlags = right ? (up ? 0x10u : 0x8u) : (up ? 0x4u : 0x2u);
     Send(input);
@@ -94,6 +94,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'key' { [ErfanaRealInput]::Tap([uint16]$c.vk, [int]$c.mods) }
       'click' { [ErfanaRealInput]::Click([int]$c.x, [int]$c.y, [bool]$c.right) }
       'drag' { [ErfanaRealInput]::Drag([int]$c.x, [int]$c.y, [int]$c.toX, [int]$c.toY, [int]$c.steps, [int]$c.ms) }
+      'move' { [ErfanaRealInput]::MoveTo([int]$c.x, [int]$c.y) }
+      'down' { [ErfanaRealInput]::MoveTo([int]$c.x, [int]$c.y); [ErfanaRealInput]::Button($false, $false) }
+      'up' { [ErfanaRealInput]::Button($true, $false) }
       default { throw "unknown op $($c.op)" }
     }
     [Console]::Out.WriteLine('ok')
@@ -163,6 +166,21 @@ export class WindowsRealInput {
   /** A real click (left, or right with `right`) at a physical screen point. */
   click(x: number, y: number, { right = false }: { right?: boolean } = {}): Promise<void> {
     return this.run({ op: 'click', x, y, right })
+  }
+
+  /** Move the pointer to a physical screen point (with the button held, this is a drag step). */
+  move(x: number, y: number): Promise<void> {
+    return this.run({ op: 'move', x, y })
+  }
+
+  /** Press the left button at a physical screen point, for a drag driven step by step with {@link move}. */
+  down(x: number, y: number): Promise<void> {
+    return this.run({ op: 'down', x, y })
+  }
+
+  /** Release the left button where the pointer is. */
+  up(): Promise<void> {
+    return this.run({ op: 'up' })
   }
 
   /** A real left-button drag between physical screen points, in `steps` moves over `ms`. */
