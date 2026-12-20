@@ -109,7 +109,7 @@ try {
   # ERFANA_ENGINE=own makes the guest's npm ci install the win32-x64 build electron-engine.lock.json pins.
   # ERFANA_QUALITY_*: the engine-switch quality runs (e2e/quality/); give ERFANA_QUALITY_OUT under test-results\ to get
   # the result files back with the reports.
-  $envNames = @('CI', 'ERFANA_ENGINE', 'ERFANA_E2E_MENU_LAYER', 'ERFANA_E2E_BENCH', 'ERFANA_BENCH_LABEL', 'ERFANA_E2E_TRANSCRIPTION', 'ERFANA_QUALITY_INPUT', 'ERFANA_QUALITY_CONFIG', 'ERFANA_QUALITY_OUT')
+  $envNames = @('CI', 'ERFANA_ENGINE', 'ERFANA_E2E_MENU_LAYER', 'ERFANA_E2E_BENCH', 'ERFANA_BENCH_LABEL', 'ERFANA_E2E_TRANSCRIPTION', 'ERFANA_QUALITY_INPUT', 'ERFANA_QUALITY_CONFIG', 'ERFANA_QUALITY_OUT', 'ERFANA_QUALITY_SCENARIO')
   $passEnv = @{}
   foreach ($n in $envNames) { $v = [Environment]::GetEnvironmentVariable($n); if ($null -ne $v) { $passEnv[$n] = $v } }
   # JSON carries the arguments, so no quoting layer can split or merge them.
