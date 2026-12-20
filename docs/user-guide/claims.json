@@ -10739,7 +10739,7 @@
       "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:357",
+      "source": ".github/workflows/e2e-linux.yml:361",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11379,7 +11379,7 @@
       "quote": "**no paths filter** – a docs-only change skips the shards but the check still reports",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:114",
+      "source": ".github/workflows/e2e-linux.yml:118",
       "match": "docs/* | *.md) ;;"
     },
     {
@@ -11399,7 +11399,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:245",
+      "source": ".github/workflows/e2e-linux.yml:249",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -13688,7 +13688,7 @@
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:151",
+      "source": "playwright.config.ts:154",
       "match": "name: 'bench',"
     },
     {
@@ -13709,7 +13709,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:357",
+      "source": ".github/workflows/e2e-linux.yml:361",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -13730,7 +13730,7 @@
       "quote": "**E2E test files** (a selection of the 84 specs in `e2e/`",
       "status": "verified",
       "evidence": "app",
-      "source": "playwright.config.ts:77",
+      "source": "playwright.config.ts:80",
       "match": "testMatch: '**/*.e2e.ts',",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -13781,7 +13781,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:143",
+      "source": "playwright.config.ts:146",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13872,7 +13872,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:69",
+      "source": "playwright.config.ts:72",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13882,7 +13882,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:181",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13965,7 +13965,7 @@
       "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:71",
+      "source": "playwright.config.ts:74",
       "match": "trace: 'retain-on-failure',"
     },
     {
@@ -14795,7 +14795,7 @@
       "quote": "`playwright.config.ts` in the project root configures six Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:171",
+      "source": "playwright.config.ts:174",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14806,7 +14806,7 @@
       "quote": "The script sets `ERFANA_E2E_LINUX_CONTAINER=1`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/e2e-linux.sh:144",
+      "source": "scripts/e2e-linux.sh:179",
       "match": "-e ERFANA_E2E_LINUX_CONTAINER=1"
     },
     {
@@ -14826,7 +14826,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:78",
+      "source": "playwright.config.ts:81",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14836,7 +14836,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:175",
+      "source": "playwright.config.ts:178",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14846,7 +14846,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:179",
+      "source": "playwright.config.ts:182",
       "match": "animations: 'disabled',"
     },
     {
@@ -14948,7 +14948,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:155",
+      "source": "playwright.config.ts:158",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15050,7 +15050,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:142",
+      "source": "playwright.config.ts:145",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -25805,7 +25805,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:77",
+      "source": "playwright.config.ts:80",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -52517,7 +52517,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:225",
+      "source": ".github/workflows/e2e-linux.yml:229",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
@@ -54593,7 +54593,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:175",
+      "source": "playwright.config.ts:178",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {

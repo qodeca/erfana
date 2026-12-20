@@ -8,6 +8,8 @@
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
 # .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 6 shards. Unset: the whole run.
+# ERFANA_E2E_LINUX_WORKERS=N sets the worker count of a local run (default 3 on a Docker VM with
+# 8+ CPUs, else the config's 2; CI always uses the config's 2). --workers / -j in the arguments wins.
 # ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
 #
 # CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
@@ -77,6 +79,27 @@ for arg in "${args[@]+"${args[@]}"}"; do
 done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
 
+# Workers: a local run on a Docker VM with 8 or more CPUs runs 3 workers, not the config's 2:
+# the full electron project took 19.5 instead of 26.3 minutes, all tests passing, on a 12-CPU,
+# 14 GB Colima VM (docs/testing/e2e-worker-audit.md § Local Docker trial). CI (CI set) keeps the
+# config's 2 until the CI trial there is done. --workers / -j in the arguments wins, then
+# ERFANA_E2E_LINUX_WORKERS=N.
+has_workers=0
+for arg in "${args[@]}"; do
+  case "$arg" in --workers|--workers=*|-j|-j*) has_workers=1 ;; esac
+done
+if [ "$has_workers" -eq 0 ] && [ -z "${CI:-}" ]; then
+  workers="${ERFANA_E2E_LINUX_WORKERS:-}"
+  if [ -z "$workers" ] && [ "$(docker info --format '{{.NCPU}}' 2>/dev/null || echo 0)" -ge 8 ]; then workers=3; fi
+  if [ -n "$workers" ]; then
+    if ! [[ "$workers" =~ ^[1-9][0-9]*$ ]]; then
+      echo "ERFANA_E2E_LINUX_WORKERS must be a whole number of 1 or more, got: $workers" >&2
+      exit 2
+    fi
+    args+=("--workers=$workers")
+  fi
+fi
+
 # Loads the shared image. Returns 1 (and the caller builds instead) when the archive is
 # missing, does not load, or does not hold this checkout's tag.
 load_image() {
@@ -132,6 +155,18 @@ docker run --rm --user 0 \
 
 lock_before="$(hash_text < "$ROOT/package-lock.json")"
 
+# A git worktree's .git is a file that points into the main clone's .git, outside /work, so git
+# in the container failed there ("not a git repository") – and with it every test that reads the
+# commit (file-freshness-latency.timing.e2e.ts). Mount that shared git folder read-only at the
+# same absolute path. Only a POSIX path: a Windows one (Git Bash) is not a container path.
+git_mounts=()
+if [ -f "$ROOT/.git" ]; then
+  GIT_COMMON="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  case "$GIT_COMMON" in
+    /*) if [ -d "$GIT_COMMON" ]; then git_mounts=(-v "$GIT_COMMON":"$GIT_COMMON":ro); fi ;;
+  esac
+fi
+
 # --init reaps the zombie processes Electron leaves; /dev/shm is enlarged for Chromium.
 # --ulimit core=0: a crashed renderer would otherwise drop a core dump (over 200 MB)
 # into the checkout root, which /work is.
@@ -153,6 +188,7 @@ docker run --rm \
   -v "$OUT_VOLUME":/work/out \
   -v "$TEMP_VOLUME":/work/.e2e-temp \
   -v "$NPM_VOLUME":"$CONTAINER_HOME/.npm" \
+  "${git_mounts[@]+"${git_mounts[@]}"}" \
   "$IMAGE" bash /work/e2e/docker/run-suite.sh "${args[@]}"
 status=$?
 

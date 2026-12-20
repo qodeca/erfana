@@ -31,5 +31,6 @@ Full CI pipeline documentation is in [docs/ci.md](../ci.md). Quick E2E-specific 
 
 - Traces kept for every failed test (`trace: 'retain-on-failure'` in `playwright.config.ts` – with no retries, a failure never gets a second attempt to trace); screenshots on failure only
 - Playwright `retries: 0` everywhere, CI included (operating model M0): a test that passes only on a second try counts as a failure and goes in the [flake ledger](./flake-ledger.md); `visual` also pins `retries: 0` (visual diffs should be investigated, not retried — spec 019-FR-003)
+- `forbidOnly` on CI (`playwright.config.ts`): a `test.only` or `describe.only` left in a spec fails the run with "item focused with '.only' is not allowed" instead of running that test alone and reporting green. A local run still allows `.only` for debugging
 - Timeout budget: 30 min for the full job (set in `e2e.yml`)
 - Video recording wraps `electron.launch()` only when `process.env.CI` is set – see `buildVisualLaunchOptions` in `e2e/fixtures/launch-helpers.ts`
