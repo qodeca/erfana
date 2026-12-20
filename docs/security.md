@@ -388,6 +388,10 @@ Markdown preview allows HTML rendering with strict sanitization:
 - Local images referenced from a Markdown file (`![logo](./assets/logo.svg)`) are read through `markdown-image:read`, which is sender-gated and confined to the open project in main. Images outside the project, absolute paths and `file:` addresses are not loaded and show their alt text (#71).
 - Dangerous tags/attributes sanitized by `rehype-sanitize` + `hast-util-sanitize` (allowlist schema); Mermaid sanitizes its own SVG output with DOMPurify. App code does not import DOMPurify directly.
 
+### Sub-frames in the main window (#614)
+
+`frame-src 'none'` stops a frame that loads a URL, but not a scripted `<iframe srcdoc>` or an empty `<iframe>` (`about:blank`): both load with the app's origin, and the parent can run a `'self'` script in them. Creating one needs script already running in the main window, so this is defence in depth. A main-side watch ([`mainWindowFrameWatch.ts`](../src/main/services/session/mainWindowFrameWatch.ts)) logs every sub-frame of the main window on `frame-created` (origin class only) – detection, not a boundary; removing the frame as well is measured but waits on an owner decision about the #499 `executeJavaScript` guard. Trusted Types was assessed and not adopted for now: [Trusted Types assessment](./security/trusted-types-assessment.md).
+
 ### One DOMPurify copy, at a pinned minimum
 
 Mermaid and Monaco both bundle DOMPurify, and as `devDependencies` neither shows up in `npm audit --omit=dev`, so the build checks the output instead:
