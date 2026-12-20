@@ -18,7 +18,7 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, EXEC_READ_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 
 const WAIT_MS = 15_000
-const RUNS = 10
+const RUNS = 20
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
