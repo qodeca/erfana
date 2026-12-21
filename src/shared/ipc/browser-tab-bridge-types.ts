@@ -14,6 +14,7 @@ import type {
   AnswerStripRequest,
   AnswerStripResponse,
   BoundsAppliedEvent,
+  PageFitEvent,
   BoundsRequest,
   CertificateRequestSchema,
   ClearDataRequest,
@@ -116,6 +117,8 @@ export interface BrowserTabBridge {
   onNotice(callback: (event: NoticeEvent) => void): () => void
   /** Main's answer to a `setBounds` push sent with `ack: true` (the native-view guard). */
   onBoundsApplied(callback: (event: BoundsAppliedEvent) => void): () => void
+  /** `<webview>` engine (plan A5): where a tab's page element sits in its clip, for device mode and the width-only fit. */
+  onFit(callback: (event: PageFitEvent) => void): () => void
   /**
    * Where keyboard focus comes from as it moves into the tab's page; sent
    * before `focusPage` when focus leaves the tab's toolbar, so the first-click

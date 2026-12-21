@@ -191,3 +191,34 @@ describe('pageHostLayer focus (engine plan A4)', () => {
     expect(document.activeElement).toBe(page)
   })
 })
+
+describe('pageHostLayer device fit (engine plan A5)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('puts the element at main\'s rect in its clip, keeps it parented, fills the clip again on null, and holds a fit sent before adoption', async () => {
+    let apply: ((tabId: string, page: { x: number; y: number; width: number; height: number } | null) => void) | null = null
+    const listenFit = vi.fn((a: typeof apply) => (apply = a))
+    const layer = createPageHostLayer(undefined, undefined, undefined, listenFit as never)
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    expect(listenFit).toHaveBeenCalledOnce()
+    attach('browser-panel-1')
+    await mounted
+    const page = pageOf('browser-panel-1')!
+    const parent = page.parentElement
+    // Sent before the panel adopted its tab: applied at adoption.
+    apply!('browser-tab-1', { x: 202, y: 0, width: 195, height: 422 })
+    expect(page.dataset.fit).toBeUndefined()
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    expect(page.dataset.fit).toBe('true')
+    expect([page.style.left, page.style.top, page.style.width, page.style.height]).toEqual(['202px', '0px', '195px', '422px'])
+    expect(page.parentElement).toBe(parent)
+    apply!('browser-tab-1', null)
+    expect(page.dataset.fit).toBeUndefined()
+    expect([page.style.left, page.style.top, page.style.width, page.style.height]).toEqual(['', '', '', ''])
+    // A second mount does not listen again.
+    void layer.mount('browser-panel-2', TICKET)
+    expect(listenFit).toHaveBeenCalledOnce()
+  })
+})
