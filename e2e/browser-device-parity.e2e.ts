@@ -35,41 +35,35 @@ type Brand = DesktopIdentity['userAgentMetadata']['brands'][number]
 
 /**
  * The first Chromium whose device emulation reaches a cross-site frame: CL 8459645 "Propagate emulated screen info
- * to remote frames" (https://chromium-review.googlesource.com/c/chromium/src/+/8459645, Electron 46). Accepted as
- * upstream behaviour (owner 2026-12-20); an engine patch is tracked in qodeca/erfana-engine#2.
+ * to remote frames" (https://chromium-review.googlesource.com/c/chromium/src/+/8459645, Electron 46). On its own the
+ * CL also sends the emulated pixel ratio with a frame size measured at the host's, so the frame shrank; Erfana's engine
+ * patch (engine plan E13, series/chromium/erfana_keep_compositor_dsf_in_remote_frame_screen_infos.patch) sends the
+ * host's ratio with it again, so only the emulated screen and orientation reach the frame.
  */
 const REMOTE_FRAME_EMULATION_CHROME = 160
 
 /**
  * What the cross-site frame must report at first script and after load. The golden was recorded on a 1× display
  * before Chromium 160, where the frame keeps the host's screen and pixel ratio, so those come from this host's own
- * Full width reading. From Chromium 160 the frame reports the emulated screen, pixel ratio and orientation (the
- * golden page's), and its CSS size is the golden frame's divided by the emulated pixel ratio over the host's. Its
- * content then overflows, so after load `clientWidth` loses the frame's own measured scrollbar width (15 px on Linux).
+ * Full width reading. From Chromium 160 the frame reports the emulated screen and orientation (the golden page's);
+ * with the E13 patch its size and pixel ratio stay the golden frame's at the host's ratio.
  */
-function expectedFrame(golden: GoldenDevice, host: DeviceProbeReading, loadScrollbarWidth: number): GoldenDevice['frame'] {
+function expectedFrame(golden: GoldenDevice, host: DeviceProbeReading): GoldenDevice['frame'] {
   const media = { ...golden.frame.first.media, orientation: host.media.orientation }
+  const hostScreen = { screenWidth: host.screenWidth, screenHeight: host.screenHeight, devicePixelRatio: host.devicePixelRatio, orientation: host.orientation }
   if (runningChromeMajor() < REMOTE_FRAME_EMULATION_CHROME) {
-    const hostScreen = { screenWidth: host.screenWidth, screenHeight: host.screenHeight, devicePixelRatio: host.devicePixelRatio, orientation: host.orientation }
     return { first: { ...golden.frame.first, ...hostScreen, media }, load: { ...golden.frame.load, ...hostScreen, media } }
   }
   const emulated = golden.probe.first
-  const scale = host.devicePixelRatio / emulated.devicePixelRatio
-  const innerWidth = Math.round(golden.frame.first.innerWidth * scale)
-  const shrunk = {
+  const screen = {
     screenWidth: emulated.screenWidth,
     screenHeight: emulated.screenHeight,
-    devicePixelRatio: emulated.devicePixelRatio,
+    devicePixelRatio: host.devicePixelRatio,
     orientation: emulated.orientation,
     orientationAngle: emulated.orientationAngle,
-    innerWidth,
-    innerHeight: Math.round(golden.frame.first.innerHeight * scale),
     media
   }
-  return {
-    first: { ...golden.frame.first, ...shrunk, clientWidth: innerWidth },
-    load: { ...golden.frame.load, ...shrunk, clientWidth: innerWidth - loadScrollbarWidth, scrollbarWidth: loadScrollbarWidth }
-  }
+  return { first: { ...golden.frame.first, ...screen }, load: { ...golden.frame.load, ...screen } }
 }
 
 /** The request kinds Chromium sends client hints on in a secure page (the parity golden: subresources and `fetch`, not navigations, workers or WebSockets). */
@@ -144,10 +138,9 @@ test.describe('#499 device parity', () => {
       const probe: DeviceProbe = await page.readProbe()
       expectGoldenReading('page, first script', probe.first, golden.probe.first, host.platform)
       expectGoldenReading('page, after load', probe.load, golden.probe.load, host.platform)
-      // A cross-site frame under DevTools' device mode: the host's screen before Chromium 160, the emulated one after.
+      // A cross-site frame under DevTools' device mode: the host's screen before Chromium 160, the emulated one after (E13).
       const frame = probe.kinds!.frame!
-      expect(frame.load.scrollbarWidth, 'frame, after load: the scrollbar leaves some content width').toBeLessThan(frame.load.innerWidth)
-      const want = expectedFrame(golden, host, frame.load.scrollbarWidth)
+      const want = expectedFrame(golden, host)
       expectGoldenReading('frame, first script', frame.first, want.first, host.platform)
       expectGoldenReading('frame, after load', frame.load, want.load, host.platform)
       expect(probe.kinds!.worker, 'dedicated worker').toMatchObject(golden.worker)
