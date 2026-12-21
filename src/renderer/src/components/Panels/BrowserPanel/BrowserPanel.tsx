@@ -212,7 +212,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     else target.focus()
   }, [live, focusPage, focusAddress])
   // Back on this editor tab, focus returns to the page or the address bar that had it (engine plan M4, row W3).
-  useTabFocusReturn({ active: isActive, pageFocused, rootRef, addressRef, focusPage: focusPageArea })
+  useTabFocusReturn({ active: isActive, tabId, pageFocused, rootRef, addressRef, focusPage: focusPageArea })
 
   const pick = useBrowserPick({ tabId, live, target, containerApi, projectPath, focusPage: focusPageArea, pageArea: pageAreaRef })
   // The "menu closed when you left" banner lasts until focus is back in the tab or Select mode ends

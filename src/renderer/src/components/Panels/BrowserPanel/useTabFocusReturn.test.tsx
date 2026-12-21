@@ -36,7 +36,7 @@ function render(initial: Partial<UseTabFocusReturnOptions> = {}): {
   focusPage: ReturnType<typeof vi.fn>
 } {
   const focusPage = vi.fn()
-  const base = { active: true, pageFocused: false, rootRef: { current: dom.root }, addressRef: { current: dom.address }, focusPage }
+  const base = { active: true, tabId: 'browser-tab-1', pageFocused: false, rootRef: { current: dom.root }, addressRef: { current: dom.address }, focusPage }
   const hook = renderHook((props: UseTabFocusReturnOptions) => useTabFocusReturn(props), { initialProps: { ...base, ...initial } })
   let current = { ...base, ...initial }
   return {
@@ -77,6 +77,37 @@ describe('useTabFocusReturn', () => {
     const { rerender, focusPage } = render()
     rerender({ pageFocused: true })
     switchAwayAndBack(rerender)
+    expect(focusPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('<webview> engine: a focus on this tab\'s page element is the page, while main\'s report stays "focused" (W3)', () => {
+    const host = document.createElement('div')
+    const clipA = document.createElement('div')
+    clipA.dataset.tabId = 'browser-tab-1'
+    // eslint-disable-next-line no-restricted-syntax -- a test stand-in for the A3 page host's <webview> (jsdom loads nothing)
+    const pageA = document.createElement('webview')
+    pageA.tabIndex = 0
+    clipA.append(pageA)
+    const clipB = document.createElement('div')
+    clipB.dataset.tabId = 'browser-tab-2'
+    // eslint-disable-next-line no-restricted-syntax -- a test stand-in for the A3 page host's <webview> (jsdom loads nothing)
+    const pageB = document.createElement('webview')
+    pageB.tabIndex = 0
+    clipB.append(pageB)
+    host.append(clipA, clipB)
+    document.body.append(host)
+    const { rerender, focusPage } = render({ pageFocused: true })
+    act(() => dom.address.focus())
+    act(() => pageA.focus())
+    switchAwayAndBack(rerender)
+    // switchAwayAndBack reports the page unfocused while away; here main kept it "focused" all along.
+    expect(focusPage).toHaveBeenCalledTimes(1)
+
+    // Another tab's page element is not this tab's page.
+    act(() => dom.address.focus())
+    act(() => pageB.focus())
+    switchAwayAndBack(rerender)
+    expect(document.activeElement).toBe(dom.address)
     expect(focusPage).toHaveBeenCalledTimes(1)
   })
 
