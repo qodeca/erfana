@@ -20,6 +20,20 @@ import { useOverlayStackEntry } from '../../hooks/useOverlayStackEntry'
 import type { ContextMenuItem, ContextMenuProps } from './contextMenuTypes'
 import { MenuList } from './MenuList'
 import { useMenuPlacement } from './useMenuPlacement'
+import { usePagePointerGuard } from '../../hooks/usePagePointerGuard'
+
+/**
+ * The menu's item set as the pointer guard sees it: a new set re-arms the guard, as a new revision does in the
+ * menu layer (`MenuLayerHost.place`). Labels and flags only – a parent re-render with equal items is the same set.
+ */
+export function menuItemsKey(items: readonly ContextMenuItem[]): string {
+  return JSON.stringify(items.map((item) => (item.separator === true ? ['-'] : [item.label, item.disabled === true, item.checked ?? null, item.reason ?? null])))
+}
+
+/** Whether `target` is a `<webview>` page (engine plan A3): focus moving there is a press on the page. */
+function isPageElement(target: EventTarget | null): boolean {
+  return target instanceof Element && target.tagName === 'WEBVIEW'
+}
 
 /** What had focus when the menu opened, read on the first render – before the menu takes focus. */
 export function useMenuOpener(anchorElement: HTMLElement | undefined): HTMLElement | null {
@@ -66,19 +80,34 @@ export function DomMenuHost({
   // (item 66; #530 slice 3 – the occluder carries the menu's rect). Before the focus effect, so the menu is placed
   // when it takes focus.
   useMenuPlacement(menuRef, x, y, anchorElement, anchorAlign)
+  // Over a `<webview>` page, presses are ignored for 500 ms after the menu shows or its items change – the menu
+  // layer's guard (engine plan A7, G-28). After the placement above, so the guard reads where the menu landed.
+  usePagePointerGuard(menuRef, menuItemsKey(items))
 
   const onCloseRef = useLatestRef(onClose)
   const dismissibleRef = useLatestRef(dismissible)
 
+  // Set while this menu hands focus back to its opener: that is not a press on a page, even when the opener is one.
+  const restoringRef = useRef(false)
+  const focusOpener = useCallback(() => {
+    if (!opener) return
+    restoringRef.current = true
+    try {
+      opener.focus()
+    } finally {
+      restoringRef.current = false
+    }
+  }, [opener])
+
   const restoreFocus = useCallback(() => {
     if (opener?.isConnected) {
-      opener.focus()
+      focusOpener()
       return
     }
     // Nothing to go back to: leave focus nowhere rather than on an item that is about to unmount.
     const active = document.activeElement
     if (active instanceof HTMLElement && menuRef.current?.contains(active)) active.blur()
-  }, [opener])
+  }, [opener, focusOpener])
 
   // Escape goes through the shared overlay stack (#229) rather than a private document listener, so it never also
   // reaches the focused control underneath (the terminal, where a stray Escape interrupts a running agent).
@@ -105,9 +134,19 @@ export function DomMenuHost({
       if (opener && opener === anchorElement && opener.contains(e.target as Node)) return
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) onCloseRef.current()
     }
+    // A press on a `<webview>` page (engine plan A7) reaches the page's own process, not this document: what this
+    // document sees is focus moving into the page element. It closes the menu as a click elsewhere does – the
+    // layer menu's `outside` dismissal.
+    const handlePageFocus = (e: FocusEvent): void => {
+      if (!restoringRef.current && dismissibleRef.current && isPageElement(e.target)) onCloseRef.current()
+    }
     // Capture phase, to catch events before any stopPropagation in children.
     document.addEventListener('mousedown', handleClickOutside, { capture: true })
-    return () => document.removeEventListener('mousedown', handleClickOutside, { capture: true })
+    document.addEventListener('focusin', handlePageFocus, { capture: true })
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside, { capture: true })
+      document.removeEventListener('focusin', handlePageFocus, { capture: true })
+    }
   }, [onCloseRef, dismissibleRef, opener, anchorElement])
 
   // Whatever closes the menu, focus must not be left on a node that is about to disappear. A layout-effect cleanup
@@ -117,9 +156,9 @@ export function DomMenuHost({
     return () => {
       const active = document.activeElement
       if (chosenRef.current) return
-      if (menu && active instanceof Node && menu.contains(active) && opener?.isConnected) opener.focus()
+      if (menu && active instanceof Node && menu.contains(active) && opener?.isConnected) focusOpener()
     }
-  }, [opener])
+  }, [opener, focusOpener])
 
   const activate = (item: ContextMenuItem): void => {
     if (onChosen) {

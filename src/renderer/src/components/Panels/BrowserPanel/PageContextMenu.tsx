@@ -23,12 +23,40 @@ import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER } from '../../../services/browser/browserStill'
 import { isMacOS } from '../../../utils/platform'
+import { browserPagesInDom as pagesInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { logger } from '../../../utils/logger'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
 import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkMenuName, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
 
 /** The page menu's accessible name when it is not about a link. */
 const PAGE_MENU_NAME = 'Page actions'
+
+/**
+ * Where the clicked point is in the window.
+ *
+ * A native page view reports the point in its own view: it is placed by the page area's origin (and the
+ * centring of a width preset). A `<webview>` page (engine plan A7) is a guest in the window's own document,
+ * and Chromium reports its menu point in the embedder's (the window's) coordinates already – measured on
+ * Erfana's own engine: a right-click at window (773, 381) came as (773, 381), the page itself saw (287, 191).
+ * Adding the origin there put the menu one page origin away, off the page.
+ *
+ * @param point - Main's point
+ * @param pageOrigin - The page area in the window
+ * @param stillWidth - The open picture's width in device px, or `null`
+ * @param inDom - The page is a `<webview>` (the window's engine)
+ * @returns The point in window CSS px
+ */
+export function menuPointInWindow(
+  point: { readonly x: number; readonly y: number },
+  pageOrigin: PageContextMenuProps['pageOrigin'],
+  stillWidth: number | null,
+  inDom: boolean
+): { x: number; y: number } {
+  if (inDom) return { x: point.x, y: point.y }
+  const rect = pageOrigin() ?? { left: 0, top: 0, width: 0 }
+  const ratio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
+  return pageViewPointInWindow(point, rect, stillWidth === null ? rect.width : stillWidth / ratio)
+}
 
 /** Props for {@link PageContextMenu}. */
 export interface PageContextMenuProps {
@@ -72,9 +100,7 @@ export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenu
           }
         }
   )
-  const rect = pageOrigin() ?? { left: 0, top: 0, width: 0 }
-  const ratio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
-  const at = pageViewPointInWindow(menu.at, rect, still === null ? rect.width : still.width / ratio)
+  const at = menuPointInWindow(menu.at, pageOrigin, still === null ? null : still.width, pagesInDom())
   // ContextMenu opens 8px right of and below its anchor: the anchor is the clicked point.
   const x = at.x - 8
   const y = at.y - 8

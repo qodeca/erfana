@@ -20,12 +20,21 @@ name: E2E (Linux, Own Engine)
 # Electron 46) needs a stock-46 entry in the lock; both join this file as
 # nightly jobs when they exist.
 #
-# Triggers: pull requests to develop (no merge_group, no push: advisory runs
-# never sit in the merge queue), nightly on develop, and by hand.
+# Triggers: pull requests to develop (no merge_group: advisory runs never sit
+# in the merge queue), nightly on develop, and by hand. Plus a push to develop
+# that changes electron-engine.lock.json – an engine bump – so the attack rows
+# that must run on every bump (engine plan S6: the e2e forms of G-01, G-06,
+# G-09, G-10, in browser-webview-*.e2e.ts) also run when a bump lands by a
+# direct push, not only through a pull request.
 on:
   pull_request:
     branches:
       - develop
+  push:
+    branches:
+      - develop
+    paths:
+      - electron-engine.lock.json
   schedule:
     # 03:41 UTC: after e2e-nightly.yml (02:17), off the hour.
     - cron: '41 3 * * *'

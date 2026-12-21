@@ -170,7 +170,7 @@ Rebuilt **in the Erfana repo** (the old gate code and results are gone – MEASU
 | Event stripping | G-9 host receives **none of the 34** `webViewEvents` nor `will-frame-navigate` / `-ipc-message-host` beyond the allow-list; fullscreen still works | e2e | Count corrected from 36 to 34 (security challenge review) |
 | Token hijack | G-10 raw `<embed>` with another tab's or window's token drives nothing | e2e | |
 | Remount | G-11 tab switch, split move, **whole-group move**, page show/hide keep the page alive and pass attach-once | e2e | Ancestor `display:none` re-attach is unmeasured; group moves detach the element (MEASURED dockview code). Measure first (open item OI-2) |
-| Keys and focus | G-16 keys after script focus (real OS keys via `xdotool` on Linux, manual on macOS/Windows); G-17 page cannot pull focus | e2e + manual | Which `webContents` receives `before-input-event` on 160 is not settled – a scripted check runs before K11 (a11y review) |
+| Keys and focus | G-16 keys after script focus (real OS keys via `xdotool` on Linux, `SendInput` on Windows, `CGEvent` on macOS); G-17 page cannot pull focus | e2e | Which `webContents` receives `before-input-event`: measured inside Erfana on macOS (T4.2, [probe](../../testing/engine-switch/probes/a4-macos-arm64-keys.md)) – the side that holds focus |
 | Page-opened tabs | G-20 `SameSite=Strict` cookie and `Sec-Fetch-Site`; G-21 local-file provenance | e2e (two `*.test` hosts) | D-24 (test first). Covers today's "Open link in new tab" path too, on both engines |
 | Robustness | G-19 host reload / renderer kill leaves 0 guests; G-23 50 debugger close cycles | e2e | |
 | Fallback | G-15 on stock, `webviewTag` false and the native engine runs whatever settings say | unit + packaged smoke | |
