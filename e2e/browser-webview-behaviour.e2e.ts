@@ -54,6 +54,8 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 const WAIT_MS = 15_000
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' }, extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
+// Windows real input (G-27's drag) goes to the OS foreground window: no other e2e app may show or focus a window meanwhile.
+test.use({ needsOsFocus: process.platform === 'win32' })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
