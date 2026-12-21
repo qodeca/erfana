@@ -60,6 +60,8 @@ export class FakePickCdp implements PickCdp {
       throw new Error(`CDP refused ${method}: pick mode is off`)
     }
     const handler = this.handlers.get(method)
+    // Stock Electron by default: no outline patch (fix 4), so its commands are "method not found" unless a test answers them.
+    if (handler === undefined && method.includes('PersistentOutline')) return Promise.reject(new Error(`'${method}' wasn't found`))
     if (handler === undefined) return Promise.resolve({})
     return Promise.resolve().then(() => handler((params ?? {}) as Record<string, unknown>, sessionKey))
   }

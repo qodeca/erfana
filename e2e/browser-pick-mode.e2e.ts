@@ -15,6 +15,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, launchBrowserApp, type LaunchedBrowserApp } from './fixtures/browserHarness'
 import { testHook } from './pages/browser-page.page'
+import { mainHook } from './pages/browser-pick.page'
 import { PROFILE_OFFER_TITLE } from './pages/browser-send.page'
 import { toastWithText } from './utils/toast'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
@@ -427,7 +428,26 @@ test.describe('025-AC-026 the outline and its label', () => {
     const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     const ring = (rects: Rect[]) => ({ box: bboxOf(rects), strips: rects.length, widths: [...new Set(rects.map((r) => Math.min(r.width, r.height)))] })
     const near = (c: [number, number, number], want: [number, number, number], tol: number): boolean => c.every((v, i) => Math.abs(v - want[i]) <= tol)
-    await expect
+    if (process.env.ERFANA_ENGINE === 'own') {
+      // The own engine draws the hover itself (engine plan A6): the engine's outline is in the page's own picture, 1 DIP
+      // outside the element's box, in the line token; the inside stays the page's background, and no band shows.
+      await expect
+        .poll(
+          async () => {
+            const paint = await flow.livePaint()
+            const band = await flow.outlineBand()
+            const engine = await mainHook<{ hover: { line: string } | null } | null>(appWithTestProject, 'pick', 'engineOutline', await flow.tabId())
+            return {
+              line: engine?.hover?.line ?? null,
+              bandWindowsShown: band.windows.filter((w) => w.visible).length,
+              lineOutside: near(paint(outer.x - 1, outer.y + outer.height / 2), [0x76, 0x80, 0xff], 40),
+              insideIsBackground: near(paint(outer.x + 6, outer.y + outer.height / 2), [236, 239, 241], 3)
+            }
+          },
+          { timeout: WAIT_MS, message: 'the engine’s outline at the element' }
+        )
+        .toEqual({ line: tokens.line, bandWindowsShown: 0, lineOutside: true, insideIsBackground: true })
+    } else await expect
       .poll(
         async () => {
           const band = await flow.outlineBand()
