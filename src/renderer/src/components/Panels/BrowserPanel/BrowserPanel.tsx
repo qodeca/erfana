@@ -28,7 +28,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { IDockviewPanelProps } from 'dockview'
-import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
+import { DOCKVIEW_PANEL_ACTIVE, DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
 import { useBrowserTabStore } from '../../../stores/useBrowserTabStore'
 import { useBrowserChromeStore, type ShownStripRow } from '../../../stores/useBrowserChromeStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
@@ -42,6 +42,7 @@ import { refusedMessage } from './browserPanel.logic'
 import { useBrowserBounds } from './useBrowserBounds'
 import { useBrowserKeys } from './useBrowserKeys'
 import { useBrowserPageFocus } from './useBrowserPageFocus'
+import { useTabFocusReturn } from './useTabFocusReturn'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { StripRows } from './StripRows'
 import { FindRow } from './FindRow'
@@ -109,6 +110,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const panelId = params?.panelId || api.id
   const adoptTabId = params?.tabId
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
+  const isActive = useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)
   const tabId = useBrowserTabStore(s => s.tabByPanel.get(panelId) ?? null)
   const entry = useBrowserTabStore(s => (tabId === null ? undefined : s.byTab.get(tabId)))
   const localAddresses = useBrowserTabStore(s => s.localAddresses)
@@ -209,6 +211,8 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     if (target === null || target === undefined) focusAddress()
     else target.focus()
   }, [live, focusPage, focusAddress])
+  // Back on this editor tab, focus returns to the page or the address bar that had it (engine plan M4, row W3).
+  useTabFocusReturn({ active: isActive, pageFocused, rootRef, addressRef, focusPage: focusPageArea })
 
   const pick = useBrowserPick({ tabId, live, target, containerApi, projectPath, focusPage: focusPageArea, pageArea: pageAreaRef })
   // The "menu closed when you left" banner lasts until focus is back in the tab or Select mode ends

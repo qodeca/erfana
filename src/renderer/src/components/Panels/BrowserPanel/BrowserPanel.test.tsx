@@ -54,16 +54,23 @@ const TAB = 'browser-tab-1'
 function renderPanel(params: Partial<BrowserPanelParams> = {}): {
   close: ReturnType<typeof vi.fn>
   setVisible: (isVisible: boolean) => void
+  setActive: (isActive: boolean) => void
 } {
   const close = vi.fn()
   const visibility = new Set<(event: { isVisible: boolean }) => void>()
+  const activity = new Set<(event: { isActive: boolean }) => void>()
   const api = {
     id: PANEL,
     close,
     isVisible: true,
+    isActive: true,
     onDidVisibilityChange: (listener: (event: { isVisible: boolean }) => void) => {
       visibility.add(listener)
       return { dispose: () => visibility.delete(listener) }
+    },
+    onDidActiveChange: (listener: (event: { isActive: boolean }) => void) => {
+      activity.add(listener)
+      return { dispose: () => activity.delete(listener) }
     },
     group: { panels: [], activePanel: undefined }
   }
@@ -77,7 +84,11 @@ function renderPanel(params: Partial<BrowserPanelParams> = {}): {
     api.isVisible = isVisible
     act(() => visibility.forEach(listener => listener({ isVisible })))
   }
-  return { close, setVisible }
+  const setActive = (isActive: boolean): void => {
+    api.isActive = isActive
+    act(() => activity.forEach(listener => listener({ isActive })))
+  }
+  return { close, setVisible, setActive }
 }
 
 function host(patch: Parameters<typeof browserState>[0] = {}): void {
@@ -145,6 +156,35 @@ describe('BrowserPanel', () => {
     act(() => field.focus())
     act(() => pageFocusOptions.onFocused?.())
     expect(field).not.toHaveFocus()
+  })
+
+  it('returns focus to the address bar or the page when its editor tab is shown again (engine plan M4, W3)', async () => {
+    const { setActive } = renderPanel()
+    host()
+    await act(async () => undefined)
+    // Another editor tab's header: a click on it takes focus and hides this tab.
+    const otherTab = document.createElement('div')
+    otherTab.className = 'dv-tab'
+    otherTab.tabIndex = 0
+    document.body.appendChild(otherTab)
+    const switchAwayAndBack = (): void => {
+      act(() => otherTab.focus())
+      act(() => useBrowserTabStore.getState().setPageFocused(TAB, false))
+      setActive(false)
+      setActive(true)
+    }
+
+    const field = screen.getByRole('combobox', { name: 'Address and search' })
+    act(() => field.focus())
+    switchAwayAndBack()
+    expect(field).toHaveFocus()
+    expect(focusPage).not.toHaveBeenCalled()
+
+    act(() => useBrowserTabStore.getState().setPageFocused(TAB, true))
+    switchAwayAndBack()
+    expect(focusPage).toHaveBeenCalledTimes(1)
+    expect(field).not.toHaveFocus()
+    otherTab.remove()
   })
 
   describe('an Erfana page arriving after Enter in the address bar (025-AC-021 race)', () => {
