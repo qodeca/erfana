@@ -21,9 +21,11 @@
  *   is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP (measured in
  *   A9), so this spec listens and never answers – only the box does.
  *
- * Real X input (`xdotool`, the worker's own display; window origin from `getContentBounds`), as in
- * `browser-webview-keys.e2e.ts`. Linux only: Windows and macOS write their own. Runs only on Erfana's own
- * engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ * Real OS input, one per-OS switch as in `browser-webview-overlays.e2e.ts`: X input on Linux (`xdotool`, the
+ * worker's own display; window origin from `getContentBounds`), user32 `SendInput` on Windows (physical pixels from
+ * `screen.dipToScreenPoint`; the box is a window of Erfana's process owned by its window, answered after it is
+ * brought to the front). macOS writes its own. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must
+ * not skip). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -32,12 +34,16 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { deviceState, type DevicePreset } from './pages/browser-device.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
+import { WindowsRealInput, type TopLevelWindow } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
 /** The page menu's top-left may be this far from the real right-click (AC-14). */
 const MENU_TOLERANCE_PX = 2
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
+test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' }, needsOsFocus: process.platform === 'win32' })
+
+/** The platforms with a real-input path here: xdotool on Linux, SendInput on Windows. */
+const REAL_INPUT_PLATFORMS: readonly NodeJS.Platform[] = ['linux', 'win32']
 
 interface Point {
   x: number
@@ -52,36 +58,82 @@ let display = ''
 const xdo = (...args: string[]): string => execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
 const x11 = (tool: 'xwininfo' | 'xprop', ...args: string[]): string => execFileSync(tool, args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
 
+/** Windows' input helper, one per worker, started on first use. */
+let windowsInput: Promise<WindowsRealInput> | null = null
+const onWindows = (): Promise<WindowsRealInput> => (windowsInput ??= WindowsRealInput.start())
+test.afterAll(async () => {
+  if (windowsInput !== null) (await windowsInput).stop()
+  windowsInput = null
+})
+
+/** A real key, named as xdotool names it. */
+const key = async (name: string): Promise<void> => {
+  if (process.platform === 'win32') return (await onWindows()).key(name)
+  xdo('key', name)
+}
+
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there); X display and bounded exec. */
 async function prepare(app: ElectronApplication, window: Page): Promise<void> {
-  test.skip(process.platform !== 'linux', 'real X input (xdotool); Windows and macOS have their own A10 tests')
+  test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, SendInput on Windows; macOS has its own A10 tests')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
   if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
   test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
-  display = await app.evaluate(() => process.env.DISPLAY ?? '')
-  expect(display).toMatch(/^:\d+/)
+  if (process.platform === 'win32') {
+    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
+    // (A7). Put it on the primary display's work area.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows()[0]!
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+  } else {
+    display = await app.evaluate(() => process.env.DISPLAY ?? '')
+    expect(display).toMatch(/^:\d+/)
+  }
   await installBoundedExec(app)
 }
 
-/** The screen point of window CSS point `p` (window zoom 1). */
-async function onScreen(app: ElectronApplication, p: Point): Promise<[string, string]> {
-  const origin = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
-  return [String(Math.round(origin.x + p.x)), String(Math.round(origin.y + p.y))]
+/** The screen point of window CSS point `p` (window zoom 1); physical pixels on Windows. */
+async function onScreen(app: ElectronApplication, p: Point): Promise<[number, number]> {
+  return app.evaluate(({ BrowserWindow, screen }, q) => {
+    const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
+    const pt = { x: Math.round(origin.x + q.x), y: Math.round(origin.y + q.y) }
+    const out = process.platform === 'win32' ? screen.dipToScreenPoint(pt) : pt
+    return [Math.round(out.x), Math.round(out.y)] as [number, number]
+  }, p)
 }
 
-const click = async (app: ElectronApplication, p: Point, button: '1' | '3' = '1'): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)), 'click', button)
-const moveTo = async (app: ElectronApplication, p: Point): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)))
+async function click(app: ElectronApplication, p: Point, button: '1' | '3' = '1'): Promise<void> {
+  const [x, y] = await onScreen(app, p)
+  if (process.platform === 'win32') return (await onWindows()).click(x, y, { right: button === '3' })
+  xdo('mousemove', String(x), String(y), 'click', button)
+}
+async function moveTo(app: ElectronApplication, p: Point): Promise<void> {
+  const [x, y] = await onScreen(app, p)
+  if (process.platform === 'win32') return (await onWindows()).move(x, y)
+  xdo('mousemove', String(x), String(y))
+}
+async function press(app: ElectronApplication, p: Point): Promise<void> {
+  const [x, y] = await onScreen(app, p)
+  if (process.platform === 'win32') return (await onWindows()).down(x, y)
+  xdo('mousemove', String(x), String(y))
+  xdo('mousedown', '1')
+}
+async function release(): Promise<void> {
+  if (process.platform === 'win32') return (await onWindows()).up()
+  xdo('mouseup', '1')
+}
 
 /** A real press at `from`, moved in `steps` to `to`, released there; `started` is awaited once the press has moved a little. */
 async function drag(app: ElectronApplication, from: Point, to: Point, started: () => Promise<void> = async () => undefined): Promise<void> {
   const at = (i: number): Point => ({ x: from.x + ((to.x - from.x) * i) / 20, y: from.y + ((to.y - from.y) * i) / 20 })
-  await moveTo(app, from)
-  xdo('mousedown', '1')
+  await press(app, from)
   for (let i = 1; i <= 3; i += 1) await moveTo(app, at(i))
   await started()
   for (let i = 4; i <= 20; i += 1) await moveTo(app, at(i))
   await moveTo(app, { x: to.x + 3, y: to.y + 3 })
-  xdo('mouseup', '1')
+  await release()
 }
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
@@ -130,6 +182,55 @@ async function clickPage(app: ElectronApplication, window: Page): Promise<string
     await expect.poll(async () => (seen = [...seen, ...(await takePage(app))]).length, { timeout: 2_000 }).toBeGreaterThan(0)
   }).toPass({ timeout: WAIT_MS })
   return seen
+}
+
+/** Main's run of `code` in the page, left running; the page's answer lands in `globalThis.result`. */
+type Result = { result?: unknown }
+async function startInPage(app: ElectronApplication, code: string): Promise<void> {
+  await app.evaluate(({ webContents }, { c, cap }) => {
+    const g = globalThis as unknown as BoundedExecGlobal & Result
+    delete g.result
+    const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
+    void g.__erfanaE2eExec(wc, c, cap, 'A10 dialog').then((v: unknown) => (g.result = v), (e: unknown) => (g.result = `rejected ${String(e)}`))
+  }, { c: code, cap: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
+}
+const pageResult = (app: ElectronApplication): Promise<unknown> => app.evaluate(() => (globalThis as unknown as Result).result ?? null)
+
+/**
+ * The dialog check on Windows: the box is a new visible top-level window of Erfana's main process, owned by its
+ * window (GW_OWNER) and with an area; the page waits while it is shown; real keys answer it once a real click on
+ * its title bar has brought it to the front (Windows gives the foreground to no background process).
+ */
+async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
+  const input = await onWindows()
+  const pid = await app.evaluate(() => process.pid)
+  const own = await app.evaluate(({ BrowserWindow }) => Number(BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readBigUInt64LE(0)))
+  const before = (await input.windows(pid)).map((w) => w.hwnd)
+  expect(before).toContain(own)
+  for (const [code, name, want] of [
+    [`String(confirm('A10 confirm OK'))`, 'Return', 'true'],
+    [`String(confirm('A10 confirm Cancel'))`, 'Escape', 'false'],
+    [`alert('A10 alert'); 'alert returned'`, 'Escape', 'alert returned']
+  ] as const) {
+    await startInPage(app, code)
+    let box: TopLevelWindow | undefined
+    await expect.poll(async () => (box = (await input.windows(pid)).find((w) => !before.includes(w.hwnd)))?.hwnd ?? 0, { timeout: WAIT_MS, message: `a box for ${code}` }).not.toBe(0)
+    const shown = box!
+    expect(shown.owner, `${code}: the box belongs to Erfana's window`).toBe(own)
+    expect(shown.width * shown.height, `${code}: the box has an area`).toBeGreaterThan(0)
+    expect(await pageResult(app), `${code} returned while its box was shown`).toBeNull()
+    await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
+    expect(await pageResult(app), `${code} returned while its box was shown`).toBeNull()
+    console.log(`[A10 dialog] ${code}: box ${shown.hwnd} ${shown.width}×${shown.height}, waiting; ${name}`)
+    const inFront = async (): Promise<boolean> => (await input.windows(pid)).some((w) => w.hwnd === shown.hwnd && w.front)
+    await expect(async () => {
+      if (!(await inFront())) await input.click(shown.x + Math.round(shown.width / 2), shown.y + 12)
+      expect(await inFront()).toBe(true)
+    }, 'the box in front').toPass({ timeout: WAIT_MS })
+    await key(name)
+    await expect.poll(() => pageResult(app), { timeout: WAIT_MS, message: `${code} answered by ${name}` }).toBe(want)
+    await expect.poll(async () => (await input.windows(pid)).some((w) => w.hwnd === shown.hwnd), { timeout: WAIT_MS, message: 'the box closed' }).toBe(false)
+  }
 }
 
 test.describe('A10 spike defects on the <webview> engine', () => {
@@ -183,7 +284,7 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         console.log(`[A10 menu] ${preset}: right-click at ${at.x},${at.y}; menu at ${box.x},${box.y}`)
         expect(Math.abs(box.x - at.x), `${preset}: menu x ${box.x} for a click at ${at.x}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
         expect(Math.abs(box.y - at.y), `${preset}: menu y ${box.y} for a click at ${at.y}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
-        xdo('key', 'Escape')
+        await key('Escape')
         await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
       }
     }
@@ -237,6 +338,7 @@ test.describe('A10 spike defects on the <webview> engine', () => {
     await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     // Playwright dismisses every page dialog over CDP unless someone listens (A9): listen, never answer.
     app.context().on('dialog', () => undefined)
+    if (process.platform === 'win32') return dialogsOnWindows(app)
     const pid = await app.evaluate(() => process.pid)
     const xid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0))
     const visible = (): string[] => {
