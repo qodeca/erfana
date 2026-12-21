@@ -23,7 +23,8 @@ function runtime() {
   const pick = {
     highlight: {
       record: { label: 'span#a 1 × 1', box: { x: 0, y: 0, width: 1, height: 1 }, node: { sessionKey: '', backendNodeId: 5, frameId: 'top' } } as unknown,
-      band: null as unknown
+      band: null as unknown,
+      engine: undefined as unknown
     },
     attachedTargets: () => [{ sessionKey: '', targetId: 't', type: 'page', url: 'u' }],
     isActive: true,
@@ -47,6 +48,17 @@ function runtime() {
 }
 
 describe('createBrowserPickTestHook', () => {
+  it('engine plan A6: reads what the engine’s own outlines draw as a copy, and null without them', () => {
+    const { rt, pick } = runtime()
+    const hook = createBrowserPickTestHook(() => rt)
+    expect(hook.engineOutline('browser-tab-1')).toBeNull()
+    const state = { support: 'present', hover: { node: { sessionKey: '', backendNodeId: 5, frameId: 'top' }, line: '#7680ff' }, selected: null, hidden: true }
+    pick.highlight.engine = { state }
+    const read = hook.engineOutline('browser-tab-1')
+    expect(read).toEqual(state)
+    expect(read).not.toBe(state)
+  })
+
   it('reads the highlight Erfana asked for, the targets and the pick state', () => {
     const { rt, pick } = runtime()
     const hook = createBrowserPickTestHook(() => rt)

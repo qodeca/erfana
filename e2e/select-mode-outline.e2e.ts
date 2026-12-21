@@ -35,6 +35,7 @@ import { previewZoomLevel, zoomInPreview } from './pages/html-preview.navigation
 import { MarkdownCommentsPage, MD_COMMENT_BUDGET_MS } from './pages/markdown-comments.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { htmlOutline, selectModeTab } from './pages/select-mode.page'
+import { mainHook } from './pages/browser-pick.page'
 
 const LINE = '#7680ff'
 /** `--color-brand-violet-muted` as the band's `#AARRGGBB`. */
@@ -69,6 +70,29 @@ function bandShape(band: OutlineBandRead): { shown: number; colours: { line: str
 const BAND = { shown: 1, colours: { line: LINE, fill: FILL_ARGB }, lines: 4, lineWidths: [2], fills: 1 }
 
 /**
+ * The browser's hover outline as drawn on this engine: Erfana's band on stock Electron; on the own engine with the
+ * outline patch (engine plan A6) the engine's `hover` outline in the line token, with no band shown. The engine's
+ * line is 2 DIP by its pinned width at every zoom and fit, so only its colour is read here
+ * (`browser-select-outline-engine.e2e.ts` reads its paint).
+ */
+async function expectHoverOutline(app: ElectronApplication, flow: PickFlow, message: string): Promise<void> {
+  if (process.env.ERFANA_ENGINE !== 'own') {
+    await expect.poll(async () => bandShape(await flow.outlineBand()), { timeout: PICK_WAIT_MS, message }).toEqual(BAND)
+    return
+  }
+  const tabId = await flow.tabId()
+  await expect
+    .poll(
+      async () => {
+        const engine = await mainHook<{ support: string | null; hover: { line: string } | null } | null>(app, 'pick', 'engineOutline', tabId)
+        return { support: engine?.support ?? null, line: engine?.hover?.line ?? null, bandShown: bandShape(await flow.outlineBand()).shown }
+      },
+      { timeout: PICK_WAIT_MS, message }
+    )
+    .toEqual({ support: 'present', line: LINE, bandShown: 0 })
+}
+
+/**
  * Hover `div#outer` itself: its centre is its button's label (the deepest element there), so the pointer goes to its
  * 12 px padding, left of the button, and waits for the outline to name it.
  */
@@ -90,7 +114,7 @@ async function hoverOuter(app: ElectronApplication, flow: PickFlow): Promise<voi
 }
 
 test.describe('#507 the Select outline in three tabs', () => {
-  test('browser: four 2 DIP violet line strips and one fill view at 100 %, at 150 % and at Phone', async ({
+  test('browser: four 2 DIP violet line strips and one fill view at 100 %, at 150 % and at Phone (own engine: the engine’s violet outline, no band)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -99,7 +123,7 @@ test.describe('#507 the Select outline in three tabs', () => {
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await selectModeTab.browser(flow).on()
     await hoverOuter(appWithTestProject, flow)
-    await expect.poll(async () => bandShape(await flow.outlineBand()), { timeout: PICK_WAIT_MS, message: 'at 100 %' }).toEqual(BAND)
+    await expectHoverOutline(appWithTestProject, flow, 'at 100 %')
 
     // Chrome's zoom steps: 110, 125, 150.
     const page = await flow.panel.page()
@@ -108,7 +132,7 @@ test.describe('#507 the Select outline in three tabs', () => {
       await flow.panel.waitForState({ zoomPercent: step })
     }
     await hoverOuter(appWithTestProject, flow)
-    await expect.poll(async () => bandShape(await flow.outlineBand()), { timeout: PICK_WAIT_MS, message: 'at 150 %' }).toEqual(BAND)
+    await expectHoverOutline(appWithTestProject, flow, 'at 150 %')
     await page.key('0', [MOD])
     await flow.panel.waitForState({ zoomPercent: 100 })
 
@@ -117,7 +141,7 @@ test.describe('#507 the Select outline in three tabs', () => {
     await applyPreset(tabs, page, 'phone')
     await selectModeTab.browser(flow).on()
     await hoverOuter(appWithTestProject, flow)
-    await expect.poll(async () => bandShape(await flow.outlineBand()), { timeout: PICK_WAIT_MS, message: 'at Phone' }).toEqual(BAND)
+    await expectHoverOutline(appWithTestProject, flow, 'at Phone')
   })
 
   test('HTML Preview: the line is 2 screen px at 100 % and at 144 % (zoom level 2)', async ({ appWithTestProject, windowWithTestProject }) => {
