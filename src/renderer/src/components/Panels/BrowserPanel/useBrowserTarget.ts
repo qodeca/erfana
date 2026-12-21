@@ -19,10 +19,9 @@ import { useTerminalStore } from '../../../stores/useTerminalStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { logger } from '../../../utils/logger'
 import { TERMINAL_NAME, targetView, type TargetStatus, type TargetView } from '../../../services/prompts/sendWords'
-/** Wait before asking again after a `fresh: false` answer. */
-export const TARGET_REASK_MS = 1000
-/** Most re-asks for one terminal before the answer stands. */
-export const TARGET_REASK_LIMIT = 5
+import { TARGET_REASK_LIMIT, TARGET_REASK_MS } from '../../../services/terminal/terminalTargetStatus'
+
+export { TARGET_REASK_LIMIT, TARGET_REASK_MS }
 
 /** The target as the pick row, panel and dialog use it. */
 export interface BrowserTarget {
