@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * The four defects the in-app `<webview>` spike found, closed (engine plan A10, `PLAN.md` row A10, RG-10,
+ * AC-14 of `docs/engine/plan/03-app-migration.md`):
+ *
+ * - **Touch leak**: touch is off on this engine at every device preset (A5), so a real click stays a mouse
+ *   click in the page, and Erfana's own window never takes touch – before and after a click in the page, and
+ *   back at Full width.
+ * - **Misplaced right-click menu**: the page menu opens where the real right-click was, within 2 px, at Full
+ *   width and at Phone (A7's `menuPointInWindow`).
+ * - **Tab drag blocked**: pressing the page's tab and moving onto the page (dockview cancels the drag – Erfana
+ *   turns its drag and drop off) left the page host marked "dragging" for good. A cancelled drag now ends at
+ *   once, and an Erfana press ends with its release (`pageHostDrags.ts`); the page takes the next click.
+ * - **G-27 stuck tree drag**: the release of a project-tree drag let go over a page went to the page, so the
+ *   tree's drag stayed open with its picture on screen. Main now hands a release the page saw no press for
+ *   back to the window (`strayRelease.ts`): the drag ends and the page gets no press.
+ * - **`alert`/`confirm` returning at once**: they open a real box over Erfana's window (an X window, mapped
+ *   and viewable, transient for it), the page's call waits while it is shown, and real keys answer it:
+ *   Return is OK (`true`), Escape is Cancel (`false`). The spike's "returned at once, `confirm` → `false`"
+ *   is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP (measured in
+ *   A9), so this spec listens and never answers – only the box does.
+ *
+ * Real X input (`xdotool`, the worker's own display; window origin from `getContentBounds`), as in
+ * `browser-webview-keys.e2e.ts`. Linux only: Windows and macOS write their own. Runs only on Erfana's own
+ * engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ */
+import { execFileSync } from 'node:child_process'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import { test, expect } from './fixtures/browserHarness'
+import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
+import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
+import { deviceState, type DevicePreset } from './pages/browser-device.page'
+import type { BrowserTabPage } from './pages/browser-tab.page'
+
+const WAIT_MS = 15_000
+/** The page menu's top-left may be this far from the real right-click (AC-14). */
+const MENU_TOLERANCE_PX = 2
+
+test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
+
+interface Point {
+  x: number
+  y: number
+}
+interface Rect extends Point {
+  width: number
+  height: number
+}
+
+let display = ''
+const xdo = (...args: string[]): string => execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
+const x11 = (tool: 'xwininfo' | 'xprop', ...args: string[]): string => execFileSync(tool, args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
+
+/** Fail on the own-engine lane instead of skipping (a skip would count as a pass there); X display and bounded exec. */
+async function prepare(app: ElectronApplication, window: Page): Promise<void> {
+  test.skip(process.platform !== 'linux', 'real X input (xdotool); Windows and macOS have their own A10 tests')
+  const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
+  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
+  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  display = await app.evaluate(() => process.env.DISPLAY ?? '')
+  expect(display).toMatch(/^:\d+/)
+  await installBoundedExec(app)
+}
+
+/** The screen point of window CSS point `p` (window zoom 1). */
+async function onScreen(app: ElectronApplication, p: Point): Promise<[string, string]> {
+  const origin = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
+  return [String(Math.round(origin.x + p.x)), String(Math.round(origin.y + p.y))]
+}
+
+const click = async (app: ElectronApplication, p: Point, button: '1' | '3' = '1'): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)), 'click', button)
+const moveTo = async (app: ElectronApplication, p: Point): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)))
+
+/** A real press at `from`, moved in `steps` to `to`, released there; `started` is awaited once the press has moved a little. */
+async function drag(app: ElectronApplication, from: Point, to: Point, started: () => Promise<void> = async () => undefined): Promise<void> {
+  const at = (i: number): Point => ({ x: from.x + ((to.x - from.x) * i) / 20, y: from.y + ((to.y - from.y) * i) / 20 })
+  await moveTo(app, from)
+  xdo('mousedown', '1')
+  for (let i = 1; i <= 3; i += 1) await moveTo(app, at(i))
+  await started()
+  for (let i = 4; i <= 20; i += 1) await moveTo(app, at(i))
+  await moveTo(app, { x: to.x + 3, y: to.y + 3 })
+  xdo('mouseup', '1')
+}
+
+const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
+  window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
+
+/** Main's bounded run of `code` in the (only) page. */
+const inPage = <T>(app: ElectronApplication, code: string): Promise<T> =>
+  app.evaluate(async ({ webContents }, { c, cap }) => {
+    const { __erfanaE2eExec: exec } = globalThis as unknown as BoundedExecGlobal
+    const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
+    if (wc === undefined) throw new Error('no page')
+    return exec(wc, c, cap, 'A10 page')
+  }, { c: code, cap: EXEC_ACTION_CAP_MS }) as Promise<T>
+
+const pageElement = (window: Page): Locator => window.locator('#erf-page-host [data-shown="true"] webview')
+const rectOf = (target: Locator): Promise<Rect> => target.evaluate((e) => e.getBoundingClientRect().toJSON() as Rect)
+const centre = (r: Rect): Point => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
+
+/** Open one browser tab on `/blank.html`; its tab id. */
+async function openPage(window: Page, browserTabs: BrowserTabPage, url: string): Promise<string> {
+  expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
+  await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(1, { timeout: WAIT_MS })
+  const tabId = (await window.locator('#erf-page-host [data-tab-id]').getAttribute('data-tab-id')) ?? ''
+  await browserTabs.navigate(tabId, url)
+  await browserTabs.waitForState(tabId, { committedUrl: url, loading: false })
+  await expect(pageElement(window)).toHaveCount(1, { timeout: WAIT_MS })
+  return tabId
+}
+
+/** Record the pointer and touch events the page and the window see; `take*` returns and clears them. */
+const RECORD = `(() => {
+  window.__a10 = []
+  for (const t of ['pointerdown', 'touchstart']) addEventListener(t, (e) => window.__a10.push(t + ':' + (e.pointerType ?? '')), true)
+  return true
+})()`
+const takePage = (app: ElectronApplication): Promise<string[]> => inPage<string[]>(app, '(() => { const r = window.__a10 ?? []; window.__a10 = []; return r })()')
+const takeWindow = (window: Page): Promise<string[]> => window.evaluate(() => { const w = window as unknown as { __a10?: string[] }; const r = w.__a10 ?? []; w.__a10 = []; return r })
+const touchFacts = "({ points: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window, coarse: matchMedia('(any-pointer: coarse)').matches })"
+const NO_TOUCH = { points: 0, ontouchstart: false, coarse: false }
+
+/** A real click on the page: the page records a press (the first click may only focus it). */
+async function clickPage(app: ElectronApplication, window: Page): Promise<string[]> {
+  let seen: string[] = []
+  await expect(async () => {
+    await click(app, centre(await rectOf(pageElement(window))))
+    await expect.poll(async () => (seen = [...seen, ...(await takePage(app))]).length, { timeout: 2_000 }).toBeGreaterThan(0)
+  }).toPass({ timeout: WAIT_MS })
+  return seen
+}
+
+test.describe('A10 spike defects on the <webview> engine', () => {
+  test('touch: at every device preset the page takes no touch, and Erfana\'s window none either – real clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    await window.evaluate(RECORD)
+    const address = window.getByRole('combobox', { name: 'Address and search' }).first()
+    for (const preset of ['phone', 'tablet', 'phoneLandscape', 'tabletLandscape', 'full'] as Array<DevicePreset | 'full'>) {
+      await browserTabs.choosePreset(tabId, preset)
+      await expect.poll(async () => { const s = await deviceState(app, tabId); return s.applied === preset && s.pending === null }, { timeout: WAIT_MS, message: `${preset} applied` }).toBe(true)
+      await expect.poll(() => inPage(app, 'document.readyState'), { timeout: WAIT_MS }).toBe('complete')
+      await inPage(app, RECORD)
+      await takeWindow(window)
+      // Erfana's window, the page, then Erfana's window again: a leak would show after the page's click.
+      await click(app, centre(await rectOf(address)))
+      await expect.poll(() => window.evaluate(() => (window as unknown as { __a10: string[] }).__a10.length), { timeout: WAIT_MS }).toBeGreaterThan(0)
+      const page = await clickPage(app, window)
+      await click(app, centre(await rectOf(address)))
+      await expect.poll(() => window.evaluate(() => (window as unknown as { __a10: string[] }).__a10.length), { timeout: WAIT_MS }).toBeGreaterThan(1)
+      const own = await takeWindow(window)
+      console.log(`[A10 touch] ${preset}: page ${JSON.stringify(page)}, window ${JSON.stringify(own)}`)
+      expect(page.every((e) => e === 'pointerdown:mouse'), `${preset}: page events ${JSON.stringify(page)}`).toBe(true)
+      expect(own.every((e) => e === 'pointerdown:mouse'), `${preset}: Erfana's window events ${JSON.stringify(own)}`).toBe(true)
+      expect(await inPage(app, touchFacts), `${preset}: the page`).toEqual(NO_TOUCH)
+      expect(await window.evaluate(touchFacts), `${preset}: Erfana's window`).toEqual(NO_TOUCH)
+      if (preset !== 'full') expect((await deviceState(app, tabId)).touchEmulation, `${preset}: touch emulation`).toBe(false)
+    }
+  })
+
+  test(`right-click menu: it opens where the real right-click was, within ${MENU_TOLERANCE_PX} px, at Full width and at Phone`, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    const menu = window.getByRole('menu', { name: 'Page actions' })
+    for (const preset of ['full', 'phone'] as const) {
+      if (preset === 'phone') {
+        await browserTabs.choosePreset(tabId, preset)
+        await expect.poll(async () => { const s = await deviceState(app, tabId); return s.applied === preset && s.pending === null }, { timeout: WAIT_MS }).toBe(true)
+        await expect.poll(() => inPage(app, 'document.readyState'), { timeout: WAIT_MS }).toBe('complete')
+      }
+      const page = await rectOf(pageElement(window))
+      for (const [fx, fy] of [[0.2, 0.2], [0.45, 0.45], [0.3, 0.65]] as const) {
+        const at = { x: Math.round(page.x + page.width * fx), y: Math.round(page.y + page.height * fy) }
+        // Points with room for the whole menu: one that would leave the window is pulled back inside it (`placeMenu`), on purpose. The
+        // first right-click may only focus the page.
+        await expect(async () => {
+          if ((await menu.count()) === 0) await click(app, at, '3')
+          await expect(menu).toBeVisible({ timeout: 2_000 })
+        }).toPass({ timeout: WAIT_MS })
+        const box = await rectOf(menu)
+        console.log(`[A10 menu] ${preset}: right-click at ${at.x},${at.y}; menu at ${box.x},${box.y}`)
+        expect(Math.abs(box.x - at.x), `${preset}: menu x ${box.x} for a click at ${at.x}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+        expect(Math.abs(box.y - at.y), `${preset}: menu y ${box.y} for a click at ${at.y}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+        xdo('key', 'Escape')
+        await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
+      }
+    }
+  })
+
+  test('tab drag: pressing the page\'s own tab and moving onto the page leaves it live – the next click is the page\'s', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    // Only the active editor tab is shown, so the tab dragged over a shown page is the page's own (pressing another tab would hide it).
+    const ownTab = window.locator('.dv-tab.dv-active-tab', { hasText: 'Blank page fixture' })
+    await expect(ownTab).toBeVisible({ timeout: WAIT_MS })
+    await inPage(app, RECORD)
+    const host = window.locator('#erf-page-host')
+    const page = await rectOf(pageElement(window))
+    // At a hand's pace: the window has seen the press before the pointer reaches the page.
+    await drag(app, centre(await rectOf(ownTab)), { x: page.x + page.width * 0.6, y: page.y + page.height / 2 }, async () => {
+      await expect(host).toHaveAttribute('data-dragging', 'true', { timeout: WAIT_MS })
+      await window.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    })
+    // The press ended with its release over the page: the page is shown and takes the pointer again.
+    await expect(host).toHaveAttribute('data-dragging', 'false', { timeout: WAIT_MS })
+    await expect(pageElement(window)).toHaveCount(1)
+    expect(await takePage(app), 'the page took no press from the drag').toEqual([])
+    const pressed = await clickPage(app, window)
+    console.log(`[A10 tab drag] the page after the drag: ${JSON.stringify(pressed)}`)
+    expect(pressed).toContain('pointerdown:mouse')
+    await expect(host).toHaveAttribute('data-dragging', 'false')
+  })
+
+  test('G-27 tree drag: a project-tree drag released on a page ends – the tree sees the release, no picture stays, the page stays live', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    const url = browserServers.sites.static.url('/blank.html')
+    await openPage(window, browserTabs, url)
+    await inPage(app, RECORD)
+    const item = window.locator('[role="treeitem"][data-path]').first()
+    await expect(item).toBeVisible({ timeout: WAIT_MS })
+    // The tree marks the dragged row: proof the drag started, and its end.
+    const dragged = window.locator('[data-dragging="true"]:not(#erf-page-host)')
+    await drag(app, centre(await rectOf(item)), centre(await rectOf(pageElement(window))), async () => {
+      await expect(dragged).not.toHaveCount(0, { timeout: WAIT_MS })
+    })
+    await expect(dragged, 'the tree drag ended').toHaveCount(0, { timeout: WAIT_MS })
+    await expect(window.locator('#erf-page-host')).toHaveAttribute('data-dragging', 'false')
+    expect(await takePage(app), 'the page took no press').toEqual([])
+    expect(await clickPage(app, window)).toContain('pointerdown:mouse')
+    expect(await inPage(app, 'location.href')).toBe(url)
+  })
+
+  test('alert and confirm: a real box over Erfana\'s window, the page waits while it is shown, and real keys answer it', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    // Playwright dismisses every page dialog over CDP unless someone listens (A9): listen, never answer.
+    app.context().on('dialog', () => undefined)
+    const pid = await app.evaluate(() => process.pid)
+    const xid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0))
+    const visible = (): string[] => {
+      try {
+        return xdo('search', '--onlyvisible', '--pid', String(pid)).split('\n').filter(Boolean)
+      } catch {
+        return [] // xdotool search exits 1 when it finds nothing
+      }
+    }
+    const before = visible()
+    expect(before).toContain(String(xid))
+    type Result = { result?: unknown }
+    const result = (): Promise<unknown> => app.evaluate(() => (globalThis as unknown as Result).result ?? null)
+    for (const [code, key, want] of [
+      [`String(confirm('A10 confirm OK'))`, 'Return', 'true'],
+      [`String(confirm('A10 confirm Cancel'))`, 'Escape', 'false'],
+      [`alert('A10 alert'); 'alert returned'`, 'Escape', 'alert returned']
+    ] as const) {
+      await app.evaluate(({ webContents }, { c, cap }) => {
+        const g = globalThis as unknown as BoundedExecGlobal & Result
+        delete g.result
+        const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
+        void g.__erfanaE2eExec(wc, c, cap, 'A10 dialog').then((v: unknown) => (g.result = v), (e: unknown) => (g.result = `rejected ${String(e)}`))
+      }, { c: code, cap: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
+      let box = ''
+      await expect.poll(() => (box = visible().find((w) => !before.includes(w)) ?? ''), { timeout: WAIT_MS, message: `a box for ${code}` }).not.toBe('')
+      // Shown: mapped and viewable, with an area, transient for Erfana's window – and the page still waits.
+      const info = x11('xwininfo', '-id', box)
+      expect(info, `${code}: the box is viewable`).toMatch(/Map State: IsViewable/)
+      const size = /Width: (\d+)[\s\S]*Height: (\d+)/.exec(info)
+      expect(Number(size?.[1]) * Number(size?.[2]), `${code}: the box has an area`).toBeGreaterThan(0)
+      expect(x11('xprop', '-id', box, 'WM_TRANSIENT_FOR'), `${code}: the box belongs to Erfana's window`).toContain(`0x${xid.toString(16)}`)
+      expect(await result(), `${code} returned while its box was shown`).toBeNull()
+      await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
+      expect(await result(), `${code} returned while its box was shown`).toBeNull()
+      console.log(`[A10 dialog] ${code}: box ${box} ${size?.[1]}×${size?.[2]}, waiting; ${key}`)
+      xdo('windowactivate', '--sync', box)
+      xdo('key', key)
+      await expect.poll(result, { timeout: WAIT_MS, message: `${code} answered by ${key}` }).toBe(want)
+      await expect.poll(() => visible().includes(box), { timeout: WAIT_MS, message: 'the box closed' }).toBe(false)
+    }
+  })
+})

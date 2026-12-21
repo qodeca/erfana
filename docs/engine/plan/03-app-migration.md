@@ -498,9 +498,9 @@ Removed (changed 2026-12-20: no person-day totals – D-04). Not included in any
 | R8 | Compromised host crashes the browser process (Chromium 160 CHECKs) | Low / High | Accept on 46/160 (needs a renderer exploit); on 162+ carry validation patch (build section) |
 | R9 | Page-opened fresh loads enable cross-site request forgery or launder local-file origin | Unknown / High | Provenance carried (N2); G-20/G-21 on both engines; design change if confirmed |
 | R10 | `lockHmac` async change breaks project locks app-wide | Med / High | P0 with lock-file compatibility tests; green on erfana-engine 46 (C2) before any engine work depends on it (changed 2026-12-20: D-02) |
-| R11 | Touch emulation leaks into Erfana and crashes (test build) | Med / Med | Touch off on `webview` until fix 5 measured |
+| R11 | Touch emulation leaks into Erfana and crashes (test build) | Med / Med | Touch off on `webview` until fix 5 measured (A10: off, tested; the leak itself was not reproduced on C1 – § 10 "As built (A10)") |
 | R12 | Removed: screen-reader support dropped (changed 2026-12-20) | – | – |
-| R13 | `alert`/`confirm` answer at once on `webview` | Unknown / Med | P9 probe seen by a person; if real, route dialogs through Erfana's own dialog |
+| R13 | `alert`/`confirm` answer at once on `webview` | Unknown / Med | P9 probe seen by a person; if real, route dialogs through Erfana's own dialog (A10: not real on C1 – a real box opens and the page waits; the spike saw Playwright's own dismissal – § 10 "As built (A10)") |
 | R14 | Unknowns (Windows, gate code lost, beta base) surface late | Med / Med | Early measurements (A0) first; findings become fix tasks (A or E13), not stops (changed 2026-12-20: D-04) |
 | R15 | Owner and agent load: two engines in CI double the e2e time | High / Low | Full set on default engine, smoke set on the other |
 
@@ -533,6 +533,19 @@ Run on the own build from a **stable** Electron tag, inside Erfana, OS sandbox o
 | AC-19 | Docs | Spec 025 and `docs/security.md` describe main-window `webviewTag`, the gate and the shield before the first release |
 | AC-20 | Exit deletion | After exit: 0 references to `NativeViewSurface`, `TabViewFrame`, band and label windows, browser stills; browser e2e green |
 
+**As built (A10, Linux).** Each defect was measured first on the own engine (C1) with real X input (`xdotool`), then closed with a test in `e2e/browser-webview-defects.e2e.ts`; each test runs 5 of 5 on C1 and fails under its own mutation. On stock Electron the spec skips: these are `<webview>` defects, and stock runs the native page view.
+
+| Defect | Measured on C1 before | Now | Test (mutation that fails it) |
+|---|---|---|---|
+| Touch leak | Touch is off on `<webview>` at every preset (A5); with touch forced on, the page took touch (`pointerType` touch, `touchstart`) and Erfana's window still took mouse clicks – the leak into Erfana's window was not reproduced on this build | Kept off (R11); a real click is a mouse click in the page and in Erfana's window at Phone, Tablet, both landscapes and Full width, and neither reports touch | "touch" (touch forced on in `BrowserTab`) |
+| Misplaced right-click menu | Fixed in A7 (`menuPointInWindow`): the menu opened 0 px from the click at Full width, 1 px at Phone | Within 2 px at Full width and at Phone | "right-click menu" (page origin added again) |
+| Tab drag blocked | Pressing the page's tab and moving onto the page: dockview cancels the `dragstart` (Erfana turns its drag and drop off), so no `dragend` ever came and the page host stayed marked dragging; a click on the page then went to Erfana | A cancelled `dragstart` ends at once, any pointer event the window gets ends a drag, and an Erfana press ends at its release (`pageHostDrags.ts`) | "tab drag" (A3's `dragstart`/`dragend` listeners back) |
+| `alert`/`confirm` returning at once | Not reproduced: a real box opens over Erfana's window (mapped, viewable, transient for it) and the page waits; Return answers OK, Escape Cancel. The spike's "returns at once, `confirm` → `false`" is Playwright dismissing every page dialog over CDP when no test listens (A9's note) – with no listener, `confirm` returned `false` while the box was still on screen | No code change; the test listens and never answers, so only the box does | "alert and confirm" (no dialog listener) |
+
+Found on the way, and fixed with it (G-27's side effect from A9): a project-tree drag let go over a page left the tree's drag open, its picture on screen – the release went to the page. Marking the pages click-through does not route real input on this engine (measured: a host element with `pointer-events: none` or a transparent cover over the guest still let presses through; only a painted cover took some, not all). So main hands a release the page saw no press for back to the window at the same screen point (`src/main/services/browser/webview/strayRelease.ts`); the pages are click-through in the window's document while Erfana's press runs, so it lands on Erfana's element and the drag ends. Test: "G-27 tree drag" (5 of 5; without the hand-off it failed 4 of 5, and "tab drag" 5 of 5).
+
+Still open, for the engine (E13): on C1 a cross-site frame at a device preset lays out at its box divided by the device pixel ratio – at Phone (ratio 3) the `other.test` frame in a 300 × 150 box has `innerWidth` 100, `innerHeight` 50 and `devicePixelRatio` 3, where stock Electron 44 gives 300 × 150 at ratio 1. Erfana sends the device metrics to the top frame only (`cdpAllowList.ts`, `topOnly`), so the cause is in the engine. A Select-mode move onto the frame's paragraph then outlines the frame's `html`; `browser-device-touch-pick.e2e.ts` "at Phone the other.test frame takes touch, and a pick inside it works" fails on C1 for this reason (native page view; measured on Linux, reported on Windows too).
+
 ---
 
 ## 11. Open items
@@ -544,7 +557,7 @@ Run on the own build from a **stable** Electron tag, inside Erfana, OS sandbox o
 5. **O-5 Per-OS default table** (D-14) – filled from the K/W rows; Windows unknown. (changed 2026-12-20: screen-reader rows dropped)
 6. **O-6 Safety-net form** – closed: C2 on the same binary by internal switch; stock Electron only as the lock's `stock` entry (PLAN § 5). (changed 2026-12-20)
 7. **O-7 `lockHmac` legacy key** – whether `encryptStringAsync` gives the same bytes as the old deterministic macOS `encryptString`; unchecked.
-8. **O-8 `alert`/`confirm` on `webview`** – returned at once in the spike on a locked screen; must be seen by a person.
+8. **O-8 `alert`/`confirm` on `webview`** – returned at once in the spike on a locked screen; must be seen by a person. (A10, Linux: on C1 the box is an X window over Erfana's, mapped and viewable, and the page waits until Return or Escape; "at once" was Playwright's dismissal. Whether a person sees it is still the manual half, M8.)
 9. **O-9 Preview `additionalArguments` and preload through the gate** – probe before the preview move.
 10. **O-10 Playwright 1.64.1 with Electron 46 / Chromium 160** – unverified.
 11. **O-11 True count of main call sites of shadowed methods** – lower bound 16 lines in 11 files; the typed `GuestHandle` and lint rule will give the real number.

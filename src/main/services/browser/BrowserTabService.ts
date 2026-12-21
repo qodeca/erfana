@@ -63,7 +63,7 @@ import { logger } from '../LoggingService'
 import type { ProjectSessionSnapshot } from '../session/ProjectSession'
 import { BrowserProfileError } from './browserProfileGuards'
 import { isAppAddress, LOCAL_FILE_SOURCES, type AppAddresses } from './browserNavigationPolicy'
-import { webviewSurface } from './webview/WebviewSurface'
+import { guestInputFeature, webviewSurface } from './webview/WebviewSurface'
 import type { AttachTickets } from './webview/attachTickets'
 import { BrowserTab, type BrowserTabCdpHook, type BrowserTabCdpLink, type TabHost, type TabLocalFiles } from './BrowserTab'
 import type { LocalFileServers } from './local/LocalFileServers'
@@ -447,8 +447,7 @@ export class BrowserTabService {
     })
     this.tabs.set(tab.id, tab)
     this.entries.set(tab, entry)
-    const unwatch = guest === undefined ? null : this.keyGuards.watch(host.id, host.webContents, guest)
-    if (unwatch !== null) entry.features.add({ name: 'keyGuard', detach: unwatch })
+    if (guest !== undefined) entry.features.add(guestInputFeature(this.keyGuards, host, guest))
     attachTabFeatures(tab, entry, this.deps, {
       windowKeys: this.windowKeys,
       hang: cdp.link,
