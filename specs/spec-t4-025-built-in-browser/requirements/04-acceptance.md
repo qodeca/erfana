@@ -64,13 +64,13 @@ The fixtures are served from prebuilt bundles; no Vite dev server runs in CI. A 
 | 025-AC-038 | Recent console and network errors | 025-FR-038 | e2e | ⬜ |
 | 025-AC-039 | Old captures deleted on project open and daily | 025-FR-039 | e2e | ⬜ |
 | 025-AC-040 | No flag or off-switch (schema test) | 025-FR-040 | unit, review | ⬜ |
-| 025-AC-041 | Electron has its own Dependabot rule | 025-FR-041 | unit | ⬜ |
+| 025-AC-041 | Electron release watcher, and its own Dependabot rule | 025-FR-041 | unit, review | ⬜ |
 | 025-AC-042 | URL logging exception recorded | 025-FR-042 | review | ⬜ |
 | 025-AC-043 | Designs linked and approved | 025-FR-043 | review | ⬜ |
 | 025-AC-044 | User-guide Data handling page | 025-FR-044 | review | ⬜ |
 | 025-AC-045 | Release note on terminal links | 025-FR-045 | review | ⬜ |
 | 025-AC-046 | Hostile pages cannot reach Erfana | 025-NFR-001 | e2e, review | ⬜ |
-| 025-AC-047 | Electron security release followed within 14 days | 025-NFR-002 | review (after release) | ⬜ |
+| 025-AC-047 | Each Electron tag of the shipped line followed within 7 days | 025-NFR-002 | review (after release) | ⬜ |
 | 025-AC-048 | 54 of 60 first-try hits | 025-NFR-003 | manual | ⬜ |
 | 025-AC-049 | Highlight within 50 ms | 025-NFR-004 | bench | ⬜ |
 | 025-AC-050 | Confirm to menu within 500 ms, Explain to prompt within 2 s | 025-NFR-005 | bench | ⬜ |
@@ -107,6 +107,7 @@ The fixtures are served from prebuilt bundles; no Vite dev server runs in CI. A 
 | 025-AC-081 | Select mode label, frame, cursor and status bar | 025-FR-065 | e2e | ⬜ |
 | 025-AC-082 | Cold start with the cookie-encryption fuse | 025-NFR-010 | bench | ⬜ |
 | 025-AC-083 | Select and prompt with the pointer alone | 025-NFR-011 | e2e, manual | ⬜ |
+| 025-AC-084 | Attack suite green on three platforms | 025-NFR-001 | unit, e2e, packaged | ⬜ |
 
 ## Detailed test cases
 
@@ -374,7 +375,7 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 ### 025-AC-041: Dependabot
 
 **Tests:** 025-FR-041
-**Given** `.github/dependabot.yml`, **then** a unit test parsing it finds `electron` excluded from every version-update and security-update group and checked daily, so an Electron update opens its own pull request.
+**Given** the Electron line Erfana ships, **then** a release watcher on `releases.electronjs.org` reports each new stable tag of that line the day it appears (review). **Given** `.github/dependabot.yml`, **then** a unit test parsing it finds `electron` excluded from every version-update and security-update group and checked daily, so an Electron update for a stock build opens its own pull request.
 
 ### 025-AC-042: Logging exception
 
@@ -415,12 +416,12 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 ### 025-AC-046: Isolation
 
 **Tests:** 025-NFR-001
-**Given** hostile fixture pages that try to call `window.electron`, send on Erfana IPC channels, dispatch fake pick events, open or write to the terminal, read local files via `file://`, frames, a service worker and a UNC path, load the renderer entry and the dev-server origin, drag a file into the terminal, open a custom scheme, and escape through popups, **when** the hostile-page suite runs on every pull request, **then** no attempt succeeds, and the release audit reports 0 high or critical findings (CVSS 4.0); a cookie, a local-storage entry and a permission set in a browser tab are absent from Erfana's own session and from the HTML Preview's session, and the reverse; the report is linked from the release. A test reads the browser view's settings from the main process and finds them equal to `BROWSER_WEB_PREFERENCES`, including `disableHtmlFullscreenWindowResize`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true` and, on Linux, `spellcheck: false` (S-3).
+**Given** hostile fixture pages that try to call `window.electron`, send on Erfana IPC channels, dispatch fake pick events, open or write to the terminal, read local files via `file://`, frames, a service worker and a UNC path, load the renderer entry and the dev-server origin, drag a file into the terminal, open a custom scheme, and escape through popups, **when** the hostile-page suite runs on every pull request, **then** no attempt succeeds, and the release audit reports 0 high or critical findings (CVSS 4.0); a cookie, a local-storage entry and a permission set in a browser tab are absent from Erfana's own session and from the HTML Preview's session, and the reverse; the report is linked from the release. A test reads the browser view's settings from the main process and finds them equal to `BROWSER_WEB_PREFERENCES`, including `disableHtmlFullscreenWindowResize`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true` and, on Linux, `spellcheck: false` (S-3). **On the own build**, the same suite runs with the `<webview>` page host, and the attack suite of 025-AC-084 is green.
 
 ### 025-AC-047: Patch cadence
 
 **Tests:** 025-NFR-002
-**Given** each Electron security release after the browser ships, **then** an Erfana release bundling it is tagged within 14 calendar days, and `docs/build/electron-security-log.md` records both dates.
+**Given** each stable tag of the shipped Electron line after the browser ships, **then** an Erfana release bundling it (or a newer tag of the same line) is tagged within 7 calendar days, within 2 days for a bug exploited in the wild, and `docs/build/electron-security-log.md` records the line, the upstream tag, the own-build tag, the Erfana release and the days between.
 
 **Changed 2026-12-19 ([ADR 0014, amended 2026-12-19](../../../docs/adrs/0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md#amended-2026-12-19-by-owner-review-ship-line-security-cadence-safety-net-legal-repository-name)):** until the browser tab switches to the Erfana Electron build, Erfana ships no Electron update, so this criterion is suspended for today's engine (accepted risk). From the first release on the Erfana build, a weekly security release applies: each fix within 7 days of the upstream Electron security release, within 2 days when an exploit exists in the wild.
 
@@ -442,7 +443,7 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 ### 025-AC-051: Platforms
 
 **Tests:** 025-NFR-006
-**Given** the release candidate, **then** every criterion passes on its lanes on macOS, Windows and Linux, the release PR links the evidence per lane and platform, with known flakes handled per `docs/windows/known-flakes.md`.
+**Given** the release candidate, **then** every criterion passes on its lanes on macOS, Windows and Linux, each on the engine that platform ships (per-platform default), the release PR links the evidence per lane and platform, with known flakes handled per `docs/windows/known-flakes.md`.
 
 ### 025-AC-052: Cookies at rest
 
@@ -552,7 +553,7 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 ### 025-AC-073: Menu and dialog are not in the page's document
 
 **Tests:** 025-FR-054
-**Given** the menu and then the **Change** dialog open, **when** the page's own script lists `document.body` and observes mutations, **then** it finds no Erfana element and records zero mutations, and the page's key listeners receive none of the typed instruction. **Interim exception, accepted as failing** (owner decision 2026-12-17, #530 D5 interim): while an element is selected, the page's script finds one node that Erfana added under the document element – the selected mark, its parts in a closed shadow root (025-FR-054) – and records mutations when it is added, moved and removed. The owner accepts that this criterion fails for the selected mark until the browser tab moves to the Surface Embed engine with a Chromium outline change; then it must pass unchanged. The menu, the dialog and every other Erfana surface must still pass it today. **When** the menu is open over a page with a running CSS animation, **then** the tab shows the still image taken at the pick and the animation does not move on screen. **When** a permission request arrives while the menu or dialog is open, **then** the strip does not change, the status bar shows "1 site request waiting", and the request enters the strip after the menu or dialog closes (S-28).
+**Given** the menu and then the **Change** dialog open, **when** the page's own script lists `document.body` and observes mutations, **then** it finds no Erfana element and records zero mutations, and the page's key listeners receive none of the typed instruction. **Interim exception, accepted as failing** (owner decision 2026-12-17, #530 D5 interim): while an element is selected, the page's script finds one node that Erfana added under the document element – the selected mark, its parts in a closed shadow root (025-FR-054) – and records mutations when it is added, moved and removed. The owner accepts that this criterion fails for the selected mark on every engine without the outline patch (the in-page fallback); on an engine whose outline patch is present it must pass unchanged. The menu, the dialog and every other Erfana surface must still pass it today. **When** the menu is open over a page with a running CSS animation, **then** the tab shows the still image taken at the pick and the animation does not move on screen. **When** a permission request arrives while the menu or dialog is open, **then** the strip does not change, the status bar shows "1 site request waiting", and the request enters the strip after the menu or dialog closes (S-28).
 
 ### 025-AC-074: Page right-click menu and Open in system browser
 
@@ -603,6 +604,11 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 
 **Tests:** 025-NFR-011
 **Given** the React app in a browser tab, a stub agent as the target terminal and a test fixture that fails the test on any key press (`keyboard.press`, `keyboard.down`, `keyboard.type`, and a keyboard `sendInputEvent` – S-27), with pointer input to the page sent through main-side `sendInputEvent`, **when** the test walks 025-UC-001 with `locator.click`, `mouse.move` and `fill` only – the **Select mode** toggle; hover; a click on the element, which selects it; a click on its "…" bubble, which opens the Select menu; **Change**; `fill` of the instruction; **Send** – **then** one prompt is submitted and nothing visible appears, and a click on **More > Open last capture** opens the context file in an editor tab. **When** the test repeats the walk with **Explain** and with **Select this element** from a right-click on the element followed by a click on its bubble, **then** the menu opens and the send completes. **When** the test walks 025-UC-004 (A2) on the hover-menu fixture – a click on the **Select mode** toggle, hover the menu open, a click on the item – **then** the hover menu stays open and the item is selected. **When** the target runs a shell, **then** a click on **Show terminal** and, separately with no terminal open, on **Open terminal** answers the guard banner and the dialog stays open. **When** the menu is open, **then** a click on the page outside it, and separately a click on the toolbar, closes it with nothing sent; **when** the dialog is open, **then** **Cancel** closes it with nothing sent. **For** every control named in 025-NFR-011 the test reads the bounding box and finds at least 24 × 24 CSS px, and **for** each button it presses, moves the pointer off the control and releases, **then** nothing is sent or changed. One manual pointer-only pass of 025-UC-001 and 025-UC-004 runs per platform.
+
+### 025-AC-084: Attack suite
+
+**Tests:** 025-NFR-001
+**Given** the attack suite G-01 to G-32 of [engine plan 04 § 6](../../../docs/engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) – gate output (G-01), tickets (G-02), `src` (G-03), unarmed guest (G-04), shadowed guest methods (G-05 to G-08), forwarded events (G-09), token hijack (G-10), remount (G-11), no sub-frames (G-12), other windows (G-13), main-window preferences (G-14), stock fallback (G-15), keys and focus (G-16, G-17), fullscreen (G-18), host reload or crash (G-19), SameSite and local-file provenance (G-20, G-21), the hostile-page suite (G-22), debugger teardown (G-23), CDP pinning with the outline commands (G-24), session pinning (G-25), fuses and integrity (G-26), drag types (G-27), pointer guard (G-28), compromised-host robustness (G-29), engine identity (G-30), patch robustness (G-31) and untrusted text (G-32) – **when** it runs on every pull request on Linux, on every Electron bump on Linux on the real binary, and on macOS, Windows and Linux before the first release on the own build and before any release with a semantic series change or a gate change, **then** every row meets its pass bar; the run is recorded under `docs/testing/engine-switch/<tag>/security/`, and `docs/testing/engine-switch/attack-suite.md` names the file of each row.
 
 ---
 

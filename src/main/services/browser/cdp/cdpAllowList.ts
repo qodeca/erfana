@@ -33,6 +33,15 @@
  * Electron 46's V8 no longer puts in the handle's description
  * (`pick/pickCdp.ts` `callErrorDescription`; electron-46-breaking-changes.md
  * row 46-10).
+ *
+ * Select mode's persistent outlines (engine plan S5, `04-security.md` § 4.7, tab
+ * kind only): `Overlay.setPersistentOutline` names its node by
+ * `backendNodeId` only – never `nodeId` or `objectId` – under the `hover` or
+ * `selected` id, with bounded widths, offsets and 0–255 colours and no fill;
+ * `Overlay.clearPersistentOutlines` and `Overlay.setPersistentOutlinesHidden`
+ * take only their own parameter. `Overlay.getPersistentOutlinesForTest` is
+ * never allowed. These commands exist only on the own engine with the outline
+ * patch; `cdpOutlineSupport.ts` asks once whether they do.
  */
 import {
   AUTO_ATTACH_PARAMS,
@@ -48,6 +57,10 @@ import {
   MIN_FIT_SCALE,
   NETWORK_ENABLE_PARAMS,
   NO_FILL,
+  PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX,
+  PERSISTENT_OUTLINE_BUBBLE_SIZE,
+  PERSISTENT_OUTLINE_IDS,
+  PERSISTENT_OUTLINE_WIDTH,
   QUAD_LENGTH,
   SAFE_AREA_PARAMS,
   TOUCH_OFF,
@@ -205,6 +218,40 @@ const evaluate: ParamsCheck = (params, target, context) => {
 
 const fitScale: Pred = v => typeof v === 'number' && Number.isFinite(v) && v >= MIN_FIT_SCALE && v <= 1
 
+/** A finite number in [`min`, `max`]. */
+const within =
+  (min: number, max: number): Pred =>
+  v =>
+    typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
+
+/** A colour as `DOM.RGBA` with every channel an integer 0–255 and alpha 0–1 (the protocol type takes any number). */
+const channel: Pred = v => int(v) && within(0, 255)(v)
+const rgba255: Pred = v => isRecord(v) && shape({ r: channel, g: channel, b: channel }, { a: within(0, 1) })(v) === null
+
+/** An object whose keys pass `check`. */
+const nested =
+  (check: ParamsCheck): Pred =>
+  v =>
+    isRecord(v) && check(v) === null
+
+/** The outline's look: line colour, width, inset. No `fillColor` – the outline is a line only (ADR 0007 decision 6, Q2). */
+const outlineStyle = nested(shape({}, { color: rgba255, width: within(PERSISTENT_OUTLINE_WIDTH.min, PERSISTENT_OUTLINE_WIDTH.max), inset: bool }))
+
+const bubbleOffset = within(-PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX, PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX)
+
+/** The three-dot badge: required offsets, then size and colours. */
+const outlineBubble = nested(
+  shape(
+    { offsetX: bubbleOffset, offsetY: bubbleOffset },
+    { size: within(PERSISTENT_OUTLINE_BUBBLE_SIZE.min, PERSISTENT_OUTLINE_BUBBLE_SIZE.max), color: rgba255, dotColor: rgba255 }
+  )
+)
+
+const outlineId = oneOf(PERSISTENT_OUTLINE_IDS)
+
+/** A backend node id: a positive integer. The patch refuses a node outside this target's frame tree itself. */
+const backendNodeId: Pred = v => int(v) && (v as number) > 0
+
 /** A profile's metrics exactly, with a fit `scale` in [MIN_FIT_SCALE, 1] (#499 plan § 1.7, § 2). */
 const deviceMetrics: ParamsCheck = params => {
   const { scale, ...base } = params
@@ -280,6 +327,9 @@ const TAB_RULES: Readonly<Record<string, ParamsCheck>> = {
   'Overlay.disable': noParams,
   'Overlay.highlightQuad': shape({ quad, color: noFill, outlineColor: rgba }),
   'Overlay.hideHighlight': noParams,
+  'Overlay.setPersistentOutline': shape({ outlineId, backendNodeId }, { style: outlineStyle, bubble: outlineBubble }),
+  'Overlay.clearPersistentOutlines': shape({}, { outlineId }),
+  'Overlay.setPersistentOutlinesHidden': shape({ hidden: bool }),
   'Emulation.setFocusEmulationEnabled': shape({ enabled: bool }),
   'Debugger.enable': noParams,
   'Debugger.pause': noParams,

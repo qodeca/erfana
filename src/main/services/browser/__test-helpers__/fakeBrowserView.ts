@@ -24,9 +24,15 @@ export class FakeContents extends EventEmitter {
   entries: FakeHistoryEntry[] = []
   index = -1
   windowOpenHandler: ((details: { url: string }) => { action: string }) | null = null
+  /** `getType()`: a native view's page by default; a `<webview>` guest is `'webview'`. */
+  type = 'browserView'
 
   constructor(readonly session: object = {}) {
     super()
+  }
+
+  getType(): string {
+    return this.type
   }
 
   readonly navigationHistory = {

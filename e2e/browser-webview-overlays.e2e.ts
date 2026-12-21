@@ -12,9 +12,11 @@
  * - A real click into the page closes an open DOM menu.
  * - A splitter drag beside the page keeps the page shown and live: it follows the drag, never a picture.
  *
- * Real OS input: `xdotool` on the worker's own X display on Linux, user32 `SendInput` on Windows
- * (`e2e/utils/windowsRealInput.ts`, with the exclusive OS-focus lock), as in `browser-webview-keys.e2e.ts`. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not
- * skip). Condition-based waits only.
+ * Real OS input, as in `browser-webview-keys.e2e.ts`: `xdotool` on the worker's own X display on Linux,
+ * HID-level `CGEvent`s on macOS (`e2e/utils/macosRealInput.ts`, in the Tart e2e VM), user32 `SendInput` on Windows
+ * (`e2e/utils/windowsRealInput.ts`, in the Hyper-V e2e VM). macOS and Windows take the exclusive OS-focus lock, as
+ * their input goes to the foreground window. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must
+ * not skip). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -22,24 +24,29 @@ import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
+import { MacosRealInput } from './utils/macosRealInput'
 import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
 const GUARD_MS = 500
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
-// Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
-test.use({ needsOsFocus: process.platform === 'win32' })
+// macOS and Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
+test.use({ needsOsFocus: process.platform === 'darwin' || process.platform === 'win32' })
+
+/** The platforms with a real-input path in this spec. */
+const REAL_INPUT_PLATFORMS: readonly NodeJS.Platform[] = ['linux', 'darwin', 'win32']
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
 
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
-async function needWebviewEngine(window: Page): Promise<void> {
-  test.skip(process.platform !== 'linux' && process.platform !== 'win32', 'real OS input: xdotool on Linux, SendInput on Windows')
+async function needWebviewEngine(app: ElectronApplication, window: Page): Promise<void> {
+  test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, CGEvent on macOS, SendInput on Windows')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
   if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
   test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  console.log(`[A7 engine] ${process.platform} Electron ${await app.evaluate(() => process.versions.electron)}`)
 }
 
 let appDisplay = ''
@@ -47,6 +54,10 @@ let appDisplay = ''
 const xdotool = (...args: string[]): void => {
   execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: appDisplay }, timeout: 30_000 })
 }
+
+/** macOS' input helper, built on first use (`swiftc`, once per source version). */
+let macosInput: MacosRealInput | null = null
+const onMacos = (): MacosRealInput => (macosInput ??= MacosRealInput.start())
 
 /** Windows' input helper, one per worker, started on first use. */
 let windowsInput: Promise<WindowsRealInput> | null = null
@@ -56,11 +67,71 @@ test.afterAll(async () => {
   windowsInput = null
 })
 
-/** Real OS input: xdotool on Linux, SendInput on Windows. Key names as xdotool spells them. */
+/**
+ * Real OS input at screen points – the one per-OS switch: xdotool on Linux, CGEvent on macOS, SendInput on
+ * Windows. Key names as xdotool spells them.
+ */
 const real = {
-  key: async (name: string): Promise<void> => (process.platform === 'win32' ? (await onWindows()).key(name) : xdotool('key', name)),
-  click: async (x: number, y: number, button: '1' | '3'): Promise<void> =>
-    process.platform === 'win32' ? (await onWindows()).click(x, y, { right: button === '3' }) : xdotool('mousemove', String(x), String(y), 'click', button)
+  key: async (name: string): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).key(name)
+    if (process.platform === 'darwin') return onMacos().key(name)
+    xdotool('key', name)
+  },
+  click: async (x: number, y: number, button: 'left' | 'right'): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).click(x, y, { right: button === 'right' })
+    if (process.platform === 'darwin') return button === 'left' ? onMacos().click(x, y) : onMacos().rightClick(x, y)
+    xdotool('mousemove', String(x), String(y), 'click', button === 'left' ? '1' : '3')
+  }
+}
+
+/** macOS: move the real pointer to the screen's bottom-right corner, off the window at the work area's top left. */
+async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
+  const corner = await app.evaluate(({ screen }) => {
+    const { bounds } = screen.getPrimaryDisplay()
+    return { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 }
+  })
+  onMacos().move(corner.x, corner.y)
+  const pointerOverWindow = (): Promise<boolean> =>
+    app.evaluate(({ BrowserWindow, screen }) => {
+      const b = BrowserWindow.getAllWindows()[0]!.getBounds()
+      const c = screen.getCursorScreenPoint()
+      return c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height
+    })
+  await expect.poll(pointerOverWindow, { timeout: WAIT_MS, message: 'the pointer must rest off the window' }).toBe(false)
+}
+
+/**
+ * Per-OS setup before the first real input: the X display on Linux; on Windows the window on the work area; on
+ * macOS the window on the work area and the pointer off it.
+ */
+async function prepareRealInput(app: ElectronApplication): Promise<void> {
+  if (process.platform === 'linux') {
+    appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
+    expect(appDisplay).toMatch(/^:\d+/)
+    return
+  }
+  if (process.platform === 'win32') {
+    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
+    // (measured in the VM: x 1320, 1400 wide). Put it on the primary display's work area first.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows()[0]!
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+    return
+  }
+  if (process.platform === 'darwin') {
+    // A real click leaves the pointer over the middle of the next test's window, so the fixture moves that window
+    // partly off the screen (as in browser-webview-keys.e2e.ts): put it on the work area, then park the pointer.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows()[0]!
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+    await parkPointerOffWindow(app)
+  }
 }
 
 /** Main's bounded run of `code` in the tab's page. */
@@ -87,20 +158,7 @@ const rectOf = (target: Locator): Promise<Rect> => target.evaluate((e) => e.getB
 
 /** Open a tab on a page with one text field; returns the tab id. */
 async function openPage(app: ElectronApplication, window: Page, browserTabs: { navigate(id: string, url: string): Promise<unknown>; waitForState(id: string, s: object): Promise<unknown> }, url: string): Promise<string> {
-  if (process.platform === 'linux') {
-    appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
-    expect(appDisplay).toMatch(/^:\d+/)
-  }
-  if (process.platform === 'win32') {
-    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
-    // (measured in the VM: x 1320, 1400 wide). Put it on the primary display's work area first.
-    await app.evaluate(({ BrowserWindow, screen }) => {
-      const area = screen.getPrimaryDisplay().workArea
-      const win = BrowserWindow.getAllWindows()[0]!
-      const { width, height } = win.getBounds()
-      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
-    })
-  }
+  await prepareRealInput(app)
   expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
   await expect.poll(() => window.locator('#erf-page-host [data-tab-id]').count(), { timeout: WAIT_MS }).toBe(1)
   const tabId = (await pageClip(window).getAttribute('data-tab-id')) ?? ''
@@ -112,21 +170,23 @@ async function openPage(app: ElectronApplication, window: Page, browserTabs: { n
   return tabId
 }
 
-/** The screen point of window CSS point (`x`, `y`); physical pixels on Windows (`screen.dipToScreenPoint`). */
+/**
+ * The screen point of window CSS point (`x`, `y`); physical pixels on Windows (`screen.dipToScreenPoint`). A point
+ * off every display would be clamped to an edge, so it throws.
+ */
 async function screenAt(app: ElectronApplication, x: number, y: number): Promise<[number, number]> {
   return app.evaluate(({ BrowserWindow, screen }, p) => {
     const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
-    const dip = { x: Math.round(origin.x + p.x), y: Math.round(origin.y + p.y) }
-    // A point off every display would be clamped to a screen edge and click something else.
-    const on = screen.getAllDisplays().some(({ bounds: b }) => dip.x >= b.x && dip.x < b.x + b.width && dip.y >= b.y && dip.y < b.y + b.height)
-    if (!on) throw new Error(`click point ${JSON.stringify(dip)} is off every display`)
-    const point = process.platform === 'win32' ? screen.dipToScreenPoint(dip) : dip
-    return [Math.round(point.x), Math.round(point.y)] as [number, number]
+    const pt = { x: Math.round(origin.x + p.x), y: Math.round(origin.y + p.y) }
+    const on = screen.getAllDisplays().some(({ bounds: b }) => pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height)
+    if (!on) throw new Error(`click point ${JSON.stringify(pt)} is off every display`)
+    const out = process.platform === 'win32' ? screen.dipToScreenPoint(pt) : pt
+    return [Math.round(out.x), Math.round(out.y)] as [number, number]
   }, { x, y })
 }
 
-/** A real click with `button` (1 left, 3 right) at window CSS point (`x`, `y`). */
-async function clickAt(app: ElectronApplication, x: number, y: number, button: '1' | '3' = '1'): Promise<void> {
+/** A real click with `button` at window CSS point (`x`, `y`). */
+async function clickAt(app: ElectronApplication, x: number, y: number, button: 'left' | 'right' = 'left'): Promise<void> {
   const [sx, sy] = await screenAt(app, x, y)
   await real.click(sx, sy, button)
 }
@@ -173,7 +233,7 @@ const stillCount = (window: Page): Promise<number> => window.getByTestId(BROWSER
 async function openPageMenu(app: ElectronApplication, window: Page, x: number, y: number): Promise<Locator> {
   const menu = window.getByRole('menu', { name: 'Page actions' })
   await expect(async () => {
-    if ((await menu.count()) === 0) await clickAt(app, x, y, '3')
+    if ((await menu.count()) === 0) await clickAt(app, x, y, 'right')
     await expect(menu).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: WAIT_MS })
   return menu
@@ -182,7 +242,7 @@ async function openPageMenu(app: ElectronApplication, window: Page, x: number, y
 test.describe('A7 DOM surfaces over the <webview> page', () => {
   test('stacking: the find bar and the address suggestions paint above the page, and no still is taken', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(90_000)
-    await needWebviewEngine(window)
+    await needWebviewEngine(app, window)
     const tabId = await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
     // History, so the suggestions list is long enough to reach down over the page.
     for (let n = 1; n <= 8; n += 1) {
@@ -192,7 +252,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
     }
     await inPage(app, FIELD_PAGE)
 
-    // The find bar: Ctrl+F pressed in the page opens it over the page's top-right corner.
+    // The find bar: Ctrl+F (Cmd+F on macOS) pressed in the page opens it over the page's top-right corner.
     await focusPage(app, window)
     await real.key('ctrl+f')
     // The bar itself (on this engine it is drawn in the portal, not inside its zero-height row).
@@ -228,7 +288,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
 
   test('G-28: a page menu opened under the pointer drops a real click on an item for 500 ms, then runs it', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(90_000)
-    await needWebviewEngine(window)
+    await needWebviewEngine(app, window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
     await focusPage(app, window)
     const clip = await clipRect(window)
@@ -268,10 +328,10 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
       pressAfterMs = t.presses[t.presses.length - 1]! - (t.shown ?? Number.NaN)
       expect(pressAfterMs, 'the press landed inside the guard window').toBeLessThan(GUARD_MS)
     }).toPass({ timeout: 60_000 })
-    console.log(`[A7 G-28] press ${Math.round(pressAfterMs)} ms after the menu showed: dropped`)
     const menu = window.getByRole('menu', { name: 'Page actions' })
     await expect(menu).toBeVisible()
     expect(await inPage(app, 'window.__mark')).toBe(1)
+    console.log(`[A7 G-28] press ${Math.round(pressAfterMs)} ms after the menu showed: dropped`)
     expect(await stillCount(window)).toBe(0)
 
     // Past the guard window the same real click runs the item: the menu closes and the page reloads.
@@ -283,7 +343,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
   })
 
   test('a real click into the page closes an open DOM menu, and no still covers the page meanwhile', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
-    await needWebviewEngine(window)
+    await needWebviewEngine(app, window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
     await focusPage(app, window)
     const clip = await clipRect(window)
@@ -311,7 +371,7 @@ test.describe('A7 DOM surfaces over the <webview> page', () => {
   })
 
   test('a splitter drag beside the page keeps the page shown and live: it follows the drag, with no still', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
-    await needWebviewEngine(window)
+    await needWebviewEngine(app, window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
     const clip = await clipRect(window)
     // The tall sash nearest one of the page's sides.
