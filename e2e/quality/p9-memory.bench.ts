@@ -8,7 +8,7 @@
  * Every second it samples `app.getAppMetrics()` – the source the app's own
  * `processMemorySnapshot.ts` reads – per process: working set and CPU %, and
  * which processes are the browser tabs' pages. At the end it cross-checks the
- * total against the OS (`ps -o rss`). Scenarios (one fresh app per run):
+ * total against the OS (`ps -o rss`; on Windows the processes' working set). Scenarios (one fresh app per run):
  *
  * | Scenario | Row | What runs |
  * |---|---|---|
@@ -155,9 +155,29 @@ class Sampler {
   }
 }
 
-/** The OS's own resident size of the same processes (macOS and Linux `ps`; null elsewhere). */
+/**
+ * Windows' own figures for `pids`, from one Windows PowerShell `Get-Process`: the working set (what
+ * `getAppMetrics` reports as `workingSetSize`) and the CPU time charged so far. Gone processes are skipped.
+ */
+function windowsProcessTotals(pids: number[]): { workingSetKb: number; cpuSeconds: number } | null {
+  try {
+    const script = `$w = 0; $c = 0.0; foreach ($p in (Get-Process -Id ${pids.map(Number).join(',')} -ErrorAction SilentlyContinue)) { $w += $p.WorkingSet64; $c += $p.TotalProcessorTime.TotalSeconds }; "$w $c"`
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true }).trim()
+    const [bytes, seconds] = out.split(/\s+/).map(Number)
+    if (!Number.isFinite(bytes) || !Number.isFinite(seconds) || bytes <= 0) return null
+    return { workingSetKb: bytes / 1024, cpuSeconds: seconds }
+  } catch {
+    return null
+  }
+}
+
+/** The OS's own resident size of the same processes (macOS and Linux `ps`; the working set on Windows). */
 function osRssMb(pids: number[]): number | null {
-  if (process.platform === 'win32' || pids.length === 0) return null
+  if (pids.length === 0) return null
+  if (process.platform === 'win32') {
+    const totals = windowsProcessTotals(pids)
+    return totals === null ? null : Math.round(totals.workingSetKb / 102.4) / 10
+  }
   try {
     const out = execFileSync('ps', ['-o', 'rss=', '-p', pids.join(',')], { encoding: 'utf8' })
     const kb = out.split('\n').map((line) => Number(line.trim())).filter((n) => Number.isFinite(n) && n > 0)
@@ -169,11 +189,12 @@ function osRssMb(pids: number[]): number | null {
 
 /**
  * Total CPU seconds the OS has charged to `pids` (`ps -o time=`, which reads
- * `[[dd-]hh:]mm:ss.ss`); null where `ps` is not available. The difference over
+ * `[[dd-]hh:]mm:ss.ss`; on Windows `Get-Process` TotalProcessorTime). The difference over
  * a phase, divided by its wall time, checks `percentCPUUsage`.
  */
 function osCpuSeconds(pids: number[]): number | null {
-  if (process.platform === 'win32' || pids.length === 0) return null
+  if (pids.length === 0) return null
+  if (process.platform === 'win32') return windowsProcessTotals(pids)?.cpuSeconds ?? null
   try {
     const out = execFileSync('ps', ['-o', 'time=', '-p', pids.join(',')], { encoding: 'utf8' })
     let total = 0
@@ -295,7 +316,9 @@ for (let run = 1; run <= RUNS; run++) {
         await delay(idleMs - skipMs)
         const cpuAfter = osCpuSeconds(pids)
         extra.osCpuCrossCheck = {
-          method: 'ps -o time (cumulative CPU) of the idle-start pids, over the measured idle window',
+          method: process.platform === 'win32'
+            ? 'Get-Process TotalProcessorTime (cumulative CPU) of the idle-start pids, over the measured idle window'
+            : 'ps -o time (cumulative CPU) of the idle-start pids, over the measured idle window',
           pids: pids.length,
           ...osCpuPercents(cpuBefore, cpuAfter, Date.now() - wallBefore)
         }
@@ -349,7 +372,7 @@ for (let run = 1; run <= RUNS; run++) {
       byTypeMb: { [steadyPhase]: phaseByType(samples, steadyPhase) },
       processesAtEnd: sampler.lastProcesses,
       osCrossCheck: {
-        method: 'ps -o rss (resident set) of the same pids, at the end',
+        method: process.platform === 'win32' ? 'Get-Process WorkingSet64 (working set) of the same pids, at the end' : 'ps -o rss (resident set) of the same pids, at the end',
         rssMb: osRssMb(sampler.lastProcesses.map((p) => p.pid)),
         appMetricsWorkingSetMb: Math.round(sampler.lastProcesses.reduce((a, p) => a + p.workingSetMb, 0) * 10) / 10
       },

@@ -29,7 +29,7 @@ const TYPED = 'qwerty'
 test.use({ needsOsFocus: true })
 
 test('K9 – modal key guard with real OS keys', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
-  test.skip(!REAL_INPUT_SUPPORTED, 'macOS only here: the Windows helper is built on the Windows host; Linux K rows are record-only')
+  test.skip(!REAL_INPUT_SUPPORTED, 'real OS input on macOS and Windows only: Linux K rows are record-only')
   test.skip(!REAL_INPUT_ENABLED, 'real OS input is opt-in: ERFANA_QUALITY_INPUT=1')
   const startedAt = new Date().toISOString()
   const input = osInput()

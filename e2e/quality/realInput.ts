@@ -35,6 +35,17 @@ export interface FixtureTab {
 
 /** Open a browser tab with **New browser tab** and load the IME/keys fixture. */
 export async function openFixtureTab(app: ElectronApplication, window: Page, servers: BrowserFixtureServers): Promise<FixtureTab> {
+  if (process.platform === 'win32') {
+    // Windows cascades each new window to the right; one that runs off the screen takes clicks at the screen's edge
+    // (measured in the Hyper-V VM: x 1320, 1400 wide). Put it on the primary display's work area first.
+    await app.evaluate(({ BrowserWindow, screen }) => {
+      const area = screen.getPrimaryDisplay().workArea
+      const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
+      if (win === undefined) return
+      const { width, height } = win.getBounds()
+      win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+    })
+  }
   const ui = new BrowserTabUiPage(app, window)
   const panel = await ui.openWithButton()
   const url = servers.sites.quality.url('/ime-keys.html')
@@ -48,9 +59,23 @@ export async function openFixtureTab(app: ElectronApplication, window: Page, ser
     if (win === undefined) throw new Error('no visible window')
     return win.webContents.id
   })
-  const pid = app.process().pid
-  if (pid === undefined) throw new Error('Erfana has no process id')
+  // Main's own id: on Windows the process Playwright started need not be the one that owns the window.
+  const pid = await app.evaluate(() => process.pid)
+  if (process.platform === 'win32') await bringToFront(pid)
   return { ui, panel, page, pageArea: panel.root.getByTestId(BROWSER_TEST_IDS.PAGE_PLACEHOLDER), guestId: hook.webContentsId, hostId, pid }
+}
+
+/**
+ * Windows: make Erfana the foreground window before real input. Electron's `isFocused()` there only says the window
+ * is active in its own app, not that it is in front of the desktop: in the Hyper-V VM the run's Windows Terminal
+ * stayed in front while `isFocused()` was true, and the helper's guard refused every key (measured). The helper's
+ * `activate` takes the front; the session check proves it.
+ */
+export async function bringToFront(pid: number): Promise<void> {
+  await expect(async () => {
+    await osInput().activate(pid)
+    expect((await osInput().session()).frontPid, 'Erfana owns the foreground window').toBe(pid)
+  }).toPass({ timeout: INPUT_EFFECT_MS * 3 })
 }
 
 /** One `before-input-event` main saw. */
@@ -125,7 +150,7 @@ export function pageActive(page: BrowserPagePage): Promise<string | null> {
 /** How a page field was focused, and where the real click went. */
 export interface FocusResult {
   method: 'os-click' | 'element-focus'
-  /** The click's screen point (macOS points). */
+  /** The click's screen point (macOS points, Windows physical pixels). */
   point: { x: number; y: number }
   /** Pointer-downs the click produced in Erfana's own window (it hit the host, not the page). */
   hostPointerdowns: number
