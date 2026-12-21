@@ -6,7 +6,8 @@
  * in its page – as a web browser does.
  *
  * Runs on both page hosts (the view and the `<webview>` engine). The page's focus is read in main
- * (`webContents.isFocused()`) and in the page (`document.hasFocus()`, its active element). Condition-based waits only.
+ * (`webContents.isFocused()`), in the page (`document.hasFocus()`, its active element) and, on the `<webview>`
+ * engine, in Erfana's window (the page element is its active element). Condition-based waits only.
  */
 import type { ElectronApplication } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
@@ -22,9 +23,15 @@ async function pageFocusedInMain(app: ElectronApplication, panel: BrowserPanelUi
   return app.evaluate(({ webContents }, id) => webContents.fromId(id)?.isFocused() ?? false, webContentsId)
 }
 
-/** The page: its document has focus and its text field is the active element. */
+/**
+ * The page: its document has focus and its text field is the active element. On the `<webview>` engine Erfana's
+ * window must also have the page element focused, or a real key goes to Erfana's own document (W3 measured that).
+ */
 async function fieldFocusedInPage(panel: BrowserPanelUi): Promise<boolean> {
-  return (await panel.page()).eval<boolean>(`document.hasFocus() && document.activeElement?.id === 'f'`).catch(() => false)
+  const inPage = await (await panel.page()).eval<boolean>(`document.hasFocus() && document.activeElement?.id === 'f'`).catch(() => false)
+  if (!inPage) return false
+  const engine = await panel.window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
+  return engine !== 'webview' || (await panel.window.evaluate(() => document.activeElement?.tagName)) === 'WEBVIEW'
 }
 
 test.describe('focus return on a browser tab switch', () => {

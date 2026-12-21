@@ -12,17 +12,18 @@ const gateway = vi.hoisted(() => ({
   engine: vi.fn(() => 'view')
 }))
 const pageHost = vi.hoisted(() => ({ focus: vi.fn((tabId: string) => (calls.push(`element:${tabId}`), true)) }))
-const applied = vi.hoisted(() => ({
-  listener: null as null | ((tabId: string, visible: boolean) => void)
-}))
+const applied = vi.hoisted(() => {
+  const listeners = new Set<(tabId: string, visible: boolean) => void>()
+  return { listeners, listener: (tabId: string, visible: boolean): void => [...listeners].forEach(l => l(tabId, visible)) }
+})
 const guard = vi.hoisted(() => ({ visible: null as string | null }))
 
 vi.mock('../../../services/browserTabGateway', () => ({ browserTabGateway: gateway }))
 vi.mock('../../../services/browser/browserViewBounds', () => ({
   browserViewBounds: {
     onVisibilityApplied: (listener: (tabId: string, visible: boolean) => void) => {
-      applied.listener = listener
-      return () => (applied.listener = null)
+      applied.listeners.add(listener)
+      return () => applied.listeners.delete(listener)
     }
   }
 }))
@@ -32,7 +33,7 @@ vi.mock('../../../services/preview/OverlayGuardService', () => ({
 vi.mock('../../../services/browser/pageHost/pageHostLayer', () => ({ pageHostLayer: pageHost }))
 vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
 
-import { useBrowserPageFocus } from './useBrowserPageFocus'
+import { SHOW_WAIT_MS, useBrowserPageFocus } from './useBrowserPageFocus'
 import { logger } from '../../../utils/logger'
 
 const PANEL = 'browser-panel-1'
@@ -65,6 +66,62 @@ describe('useBrowserPageFocus', () => {
     gateway.engine.mockReturnValue('view')
   })
 
+  describe('<webview> engine: an element not shown yet (a tab switch) takes the focus once main reports the page shown', () => {
+    /** The element refuses focus until `shown`, as pageHostLayer.focus does for a hidden clip. */
+    let shown = false
+    const listenersBefore = (): number => applied.listeners.size
+    const ask = async (): Promise<void> => {
+      guard.visible = PANEL
+      gateway.engine.mockReturnValue('webview')
+      pageHost.focus.mockImplementation((tabId: string) => (shown ? (calls.push(`element:${tabId}`), true) : false))
+      const { result } = renderHook(() => useBrowserPageFocus({ panelId: PANEL, tabId: TAB, erfanaPage: null }))
+      await act(async () => result.current())
+    }
+    afterEach(() => {
+      shown = false
+      gateway.engine.mockReturnValue('view')
+      pageHost.focus.mockImplementation((tabId: string) => (calls.push(`element:${tabId}`), true))
+      vi.useRealTimers()
+      document.body.replaceChildren()
+    })
+
+    it('focuses the element on the report, once', async () => {
+      await ask()
+      const waiting = listenersBefore()
+      expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
+      shown = true
+      await act(async () => applied.listener('browser-tab-2', true))
+      await act(async () => applied.listener(TAB, false))
+      expect(calls).not.toContain(`element:${TAB}`)
+      await act(async () => applied.listener(TAB, true))
+      expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`, `element:${TAB}`])
+      expect(applied.listeners.size).toBe(waiting - 1)
+      await act(async () => applied.listener(TAB, true))
+      expect(calls.filter(c => c === `element:${TAB}`)).toHaveLength(1)
+    })
+
+    it('leaves focus that moved on to another element meanwhile', async () => {
+      await ask()
+      const field = document.body.appendChild(document.createElement('input'))
+      field.focus()
+      shown = true
+      await act(async () => applied.listener(TAB, true))
+      expect(calls).not.toContain(`element:${TAB}`)
+      expect(field).toHaveFocus()
+    })
+
+    it(`stops waiting after ${SHOW_WAIT_MS} ms`, async () => {
+      vi.useFakeTimers()
+      await ask()
+      const waiting = listenersBefore()
+      await act(async () => vi.advanceTimersByTime(SHOW_WAIT_MS))
+      expect(applied.listeners.size).toBe(waiting - 1)
+      shown = true
+      await act(async () => applied.listener(TAB, true))
+      expect(calls).not.toContain(`element:${TAB}`)
+    })
+  })
+
   it('sends a request for the editor tab on screen at once while its page is covered: main keeps it until the page shows', async () => {
     // The guard shows no page: the Select menu's still image covers it, or the menu is closing.
     const { result } = renderHook(() =>
@@ -73,7 +130,7 @@ describe('useBrowserPageFocus', () => {
     await act(async () => result.current())
     expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
     // Not kept here as well: main's show gives the focus, not a second request.
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(calls).toHaveLength(2)
   })
 
@@ -128,12 +185,12 @@ describe('useBrowserPageFocus', () => {
     )
     act(() => result.current(true))
     expect(calls).toEqual([])
-    await act(async () => applied.listener?.('browser-tab-2', true))
-    await act(async () => applied.listener?.(TAB, false))
+    await act(async () => applied.listener('browser-tab-2', true))
+    await act(async () => applied.listener(TAB, false))
     expect(calls).toEqual([])
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(calls).toEqual([`origin:${TAB}:toolbar`, `page:${TAB}`])
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(calls).toHaveLength(2)
   })
 
@@ -145,10 +202,10 @@ describe('useBrowserPageFocus', () => {
     )
     act(() => result.current(true))
     rerender({ page: 'loadError' })
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(calls).toEqual([])
     act(() => result.current())
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(calls).toEqual([])
   })
 
@@ -179,7 +236,7 @@ describe('useBrowserPageFocus', () => {
     rerender({ page: 'empty' })
     act(() => result.current(true))
     expect(onFocused).toHaveBeenCalledTimes(1)
-    await act(async () => applied.listener?.(TAB, true))
+    await act(async () => applied.listener(TAB, true))
     expect(onFocused).toHaveBeenCalledTimes(2)
   })
 
