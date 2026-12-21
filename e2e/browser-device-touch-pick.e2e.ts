@@ -272,13 +272,6 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
 
   test.describe('in a cross-site frame', () => {
     test.use({ needsOsFocus: true })
-    // This spec runs the native page view on both lanes (no ERFANA_BROWSER_ENGINE), so A5's touch-off on
-    // `<webview>` does not reach it: the frame still reports the golden's touch values on the own engine. What
-    // fails there is the pick – the move outlines the frame's `html`, not its paragraph – on Linux and Windows,
-    // and on plain develop too. Cause (A10, measured): on the own engine the cross-site frame lays out at its box
-    // divided by the device pixel ratio (100 × 50 at ratio 3 in a 300 × 150 box), an engine fault left for E13
-    // (docs/engine/plan/03-app-migration.md § 10 "As built (A10)").
-    test.skip(process.env.ERFANA_ENGINE === 'own', 'own engine: a cross-site frame at Phone lays out at its box divided by the device pixel ratio, so a pick in it outlines the frame html (engine fault, plan E13)')
 
     test('at Phone the other.test frame takes touch, and a pick inside it works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
       const app = appWithTestProject
@@ -303,6 +296,14 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         return { x: frame.x + inner.x, y: frame.y + inner.y, width: inner.width, height: inner.height }
       }
       expect(await flow.frameEval<string>(frameUrl, 'location.hostname'), 'the frame is cross-site').toBe('other.test')
+      // The frame lays out at its own box, as on stock: a 300 × 150 <iframe> is 300 × 150 CSS px inside, not that
+      // box divided by the emulated pixel ratio (engine plan E13: on Chromium 160 the frame got 100 × 50 at ratio 3).
+      const frameGolden = readGolden().devices.phone.frame.load
+      expect(await flow.frameEval<number[]>(frameUrl, '[innerWidth, innerHeight, devicePixelRatio]'), 'the frame keeps its box size').toEqual([
+        frameGolden.innerWidth,
+        frameGolden.innerHeight,
+        frameGolden.devicePixelRatio
+      ])
       // The frame takes touch: its own probe reports the golden's touch values. A tap is not sent into it here:
       // `webContents.sendInputEvent` goes to the top frame's widget and is not routed into an out-of-process
       // frame – measured at Full width too, where a click lands on the <iframe> element in the parent document.
