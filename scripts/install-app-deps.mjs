@@ -4,6 +4,8 @@
  * Rebuilds the app's native modules (node-pty) for the Electron that is installed. The last step of `postinstall`.
  *
  * - Stock Electron: runs `electron-builder install-app-deps`, unchanged.
+ * - No electron-builder in node_modules (an install without dev dependencies): nothing to rebuild with, so it says
+ *   so in one line and exits 0.
  * - Erfana's own build (ERFANA_ENGINE=own, and `scripts/install-engine.mjs` put it in, so its marker is there):
  *   `install-app-deps` would build for the wrong Electron on two counts. It takes the version from
  *   `node_modules/electron/package.json` – the stock package, which stays as it is – and @electron/rebuild maps a
@@ -78,7 +80,7 @@ async function rebuildFor({ version, abi }, projectDir) {
 }
 
 /**
- * @returns {Promise<{ result: 'stock' } | { result: 'own', version: string, abi: string }>} which Electron the modules were built for
+ * @returns {Promise<{ result: 'stock' | 'no-builder' } | { result: 'own', version: string, abi: string }>} which Electron the modules were built for
  */
 export async function installAppDeps({
   env = process.env, projectDir = ROOT, electronDir = join(projectDir, 'node_modules', 'electron'),
@@ -88,8 +90,13 @@ export async function installAppDeps({
     const r = spawnSync(process.execPath, [cli, 'install-app-deps'], { cwd: projectDir, stdio: 'inherit' })
     if (r.status !== 0) throw new Error(`electron-builder install-app-deps failed with exit code ${r.status}`)
   },
-  runOwn = rebuildFor, log = (m) => console.log(`[install-app-deps] ${m}`)
+  runOwn = rebuildFor, log = (m) => console.log(`[install-app-deps] ${m}`),
+  hasBuilder = () => existsSync(join(projectDir, 'node_modules', 'electron-builder', 'package.json'))
 } = {}) {
+  if (!hasBuilder()) {
+    log('electron-builder is not installed: native modules were not rebuilt')
+    return { result: 'no-builder' }
+  }
   const own = ownEngine({ env, electronDir })
   if (own === null) {
     runStock()

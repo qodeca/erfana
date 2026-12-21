@@ -11,7 +11,8 @@ const calls = { stock: 0, own: [], abi: [] }
 const run = (over = {}) => installAppDeps({
   env: { ERFANA_ENGINE: 'own' }, projectDir: base, electronDir,
   readAbi: (exe) => { calls.abi.push(exe); return '154' },
-  runStock: () => { calls.stock += 1 }, runOwn: async (target, dir) => { calls.own.push({ target, dir }) }, log: () => {}, ...over
+  runStock: () => { calls.stock += 1 }, runOwn: async (target, dir) => { calls.own.push({ target, dir }) }, log: () => {},
+  hasBuilder: () => true, ...over
 })
 /** An own build as scripts/install-engine.mjs leaves it: its marker and its version file. */
 const ownDist = (version = '46.0.0-beta.6') => {
@@ -60,6 +61,15 @@ describe('installAppDeps', () => {
     writeFileSync(join(dist, 'version'), 'not a version')
     await expect(run()).rejects.toThrow(/not an Electron version/)
     expect(calls.own).toEqual([])
+  })
+
+  it('no electron-builder installed: says so and rebuilds nothing, on either engine', async () => {
+    const lines = []
+    expect(await run({ env: {}, hasBuilder: () => false, log: (m) => lines.push(m) })).toEqual({ result: 'no-builder' })
+    ownDist()
+    expect(await run({ hasBuilder: () => false, log: (m) => lines.push(m) })).toEqual({ result: 'no-builder' })
+    expect(calls).toEqual({ stock: 0, own: [], abi: [] })
+    expect(lines).toEqual(Array(2).fill('electron-builder is not installed: native modules were not rebuilt'))
   })
 
   it('a failed rebuild fails the install', async () => {
