@@ -21,9 +21,14 @@
  *   is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP (measured in
  *   A9), so this spec listens and never answers – only the box does.
  *
- * Real X input (`xdotool`, the worker's own display; window origin from `getContentBounds`), as in
- * `browser-webview-keys.e2e.ts`. Linux only: Windows and macOS write their own. Runs only on Erfana's own
- * engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ * On macOS the box is a sheet on Erfana's window (`sheet-begin`, then `sheet-end` once answered), an on-screen
+ * window of Erfana's process with an area; a box with one button takes no Escape there, so the alert's OK is Return.
+ *
+ * Real OS input at screen points (window origin from `getContentBounds`), as in `browser-webview-overlays.e2e.ts` –
+ * one per-OS switch (`real`): `xdotool` on the worker's own X display on Linux, HID-level `CGEvent`s on macOS
+ * (`e2e/utils/macosRealInput.ts`, in the Tart e2e VM, with the exclusive OS-focus lock, the window on the work
+ * area and the pointer parked off it). Windows adds its `SendInput` path to the same switch. Runs only on
+ * Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -32,12 +37,18 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { deviceState, type DevicePreset } from './pages/browser-device.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
+import { MacosRealInput } from './utils/macosRealInput'
 
 const WAIT_MS = 15_000
 /** The page menu's top-left may be this far from the real right-click (AC-14). */
 const MENU_TOLERANCE_PX = 2
 
 test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
+// macOS real input goes to the OS key window: no other e2e app may run, show or focus a window meanwhile.
+test.use({ needsOsFocus: process.platform === 'darwin' })
+
+/** The platforms with a real-input path in this spec (Windows adds `SendInput`). */
+const REAL_INPUT_PLATFORMS: readonly NodeJS.Platform[] = ['linux', 'darwin']
 
 interface Point {
   x: number
@@ -52,36 +63,104 @@ let display = ''
 const xdo = (...args: string[]): string => execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
 const x11 = (tool: 'xwininfo' | 'xprop', ...args: string[]): string => execFileSync(tool, args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
 
-/** Fail on the own-engine lane instead of skipping (a skip would count as a pass there); X display and bounded exec. */
+/** macOS' input helper, built on first use (`swiftc`, once per source version). */
+let macosInput: MacosRealInput | null = null
+const onMacos = (): MacosRealInput => (macosInput ??= MacosRealInput.start())
+
+/**
+ * Real OS input at screen points – the one per-OS switch: xdotool on Linux, CGEvent on macOS. Key names as xdotool
+ * spells them.
+ */
+const real = {
+  key: (name: string): void => {
+    if (process.platform === 'darwin') return onMacos().key(name)
+    xdo('key', name)
+  },
+  click: (p: Point, button: 'left' | 'right' = 'left'): void => {
+    if (process.platform === 'darwin') return button === 'left' ? onMacos().click(p.x, p.y) : onMacos().rightClick(p.x, p.y)
+    xdo('mousemove', String(p.x), String(p.y), 'click', button === 'left' ? '1' : '3')
+  },
+  press: (p: Point): void => {
+    if (process.platform === 'darwin') return onMacos().press(p.x, p.y)
+    xdo('mousemove', String(p.x), String(p.y))
+    xdo('mousedown', '1')
+  },
+  dragTo: (p: Point): void => {
+    if (process.platform === 'darwin') return onMacos().dragTo(p.x, p.y)
+    xdo('mousemove', String(p.x), String(p.y))
+  },
+  release: (p: Point): void => {
+    if (process.platform === 'darwin') return onMacos().release(p.x, p.y)
+    xdo('mousemove', String(p.x), String(p.y))
+    xdo('mouseup', '1')
+  }
+}
+
+/** macOS: move the real pointer to the screen's bottom-right corner, off the window at the work area's top left. */
+async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
+  const corner = await app.evaluate(({ screen }) => {
+    const { bounds } = screen.getPrimaryDisplay()
+    return { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 }
+  })
+  onMacos().move(corner.x, corner.y)
+  const pointerOverWindow = (): Promise<boolean> =>
+    app.evaluate(({ BrowserWindow, screen }) => {
+      const b = BrowserWindow.getAllWindows()[0]!.getBounds()
+      const c = screen.getCursorScreenPoint()
+      return c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height
+    })
+  await expect.poll(pointerOverWindow, { timeout: WAIT_MS, message: 'the pointer must rest off the window' }).toBe(false)
+}
+
+/**
+ * Fail on the own-engine lane instead of skipping (a skip would count as a pass there); bounded exec; per-OS
+ * setup before the first real input: the X display on Linux; on macOS the window on the work area (the fixture
+ * moves it partly off the screen) and the pointer off it.
+ */
 async function prepare(app: ElectronApplication, window: Page): Promise<void> {
-  test.skip(process.platform !== 'linux', 'real X input (xdotool); Windows and macOS have their own A10 tests')
+  test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, CGEvent on macOS; Windows has its own A10 path')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
   if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
   test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
-  display = await app.evaluate(() => process.env.DISPLAY ?? '')
-  expect(display).toMatch(/^:\d+/)
+  console.log(`[A10 engine] ${process.platform} Electron ${await app.evaluate(() => process.versions.electron)}`)
   await installBoundedExec(app)
+  if (process.platform === 'linux') {
+    display = await app.evaluate(() => process.env.DISPLAY ?? '')
+    expect(display).toMatch(/^:\d+/)
+    return
+  }
+  await app.evaluate(({ BrowserWindow, screen }) => {
+    const area = screen.getPrimaryDisplay().workArea
+    const win = BrowserWindow.getAllWindows()[0]!
+    const { width, height } = win.getBounds()
+    win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
+  })
+  await parkPointerOffWindow(app)
 }
 
-/** The screen point of window CSS point `p` (window zoom 1). */
-async function onScreen(app: ElectronApplication, p: Point): Promise<[string, string]> {
-  const origin = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
-  return [String(Math.round(origin.x + p.x)), String(Math.round(origin.y + p.y))]
+/** The screen point of window CSS point `p` (window zoom 1); a point off every display throws (it would be clamped to an edge). */
+async function onScreen(app: ElectronApplication, p: Point): Promise<Point> {
+  return app.evaluate(({ BrowserWindow, screen }, q) => {
+    const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
+    const pt = { x: Math.round(origin.x + q.x), y: Math.round(origin.y + q.y) }
+    const on = screen.getAllDisplays().some(({ bounds: b }) => pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height)
+    if (!on) throw new Error(`point ${JSON.stringify(pt)} is off every display`)
+    return pt
+  }, p)
 }
 
-const click = async (app: ElectronApplication, p: Point, button: '1' | '3' = '1'): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)), 'click', button)
-const moveTo = async (app: ElectronApplication, p: Point): Promise<void> => void xdo('mousemove', ...(await onScreen(app, p)))
+const click = async (app: ElectronApplication, p: Point, button: 'left' | 'right' = 'left'): Promise<void> => real.click(await onScreen(app, p), button)
 
-/** A real press at `from`, moved in `steps` to `to`, released there; `started` is awaited once the press has moved a little. */
+/** A real press at `from`, moved in steps to `to`, released there; `started` is awaited once the press has moved a little. */
 async function drag(app: ElectronApplication, from: Point, to: Point, started: () => Promise<void> = async () => undefined): Promise<void> {
   const at = (i: number): Point => ({ x: from.x + ((to.x - from.x) * i) / 20, y: from.y + ((to.y - from.y) * i) / 20 })
-  await moveTo(app, from)
-  xdo('mousedown', '1')
-  for (let i = 1; i <= 3; i += 1) await moveTo(app, at(i))
+  real.press(await onScreen(app, from))
+  for (let i = 1; i <= 3; i += 1) real.dragTo(await onScreen(app, at(i)))
   await started()
-  for (let i = 4; i <= 20; i += 1) await moveTo(app, at(i))
-  await moveTo(app, { x: to.x + 3, y: to.y + 3 })
-  xdo('mouseup', '1')
+  for (let i = 4; i <= 20; i += 1) real.dragTo(await onScreen(app, at(i)))
+  const end = await onScreen(app, { x: to.x + 3, y: to.y + 3 })
+  real.dragTo(end)
+  real.release(end)
 }
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
@@ -176,14 +255,14 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         // Points with room for the whole menu: one that would leave the window is pulled back inside it (`placeMenu`), on purpose. The
         // first right-click may only focus the page.
         await expect(async () => {
-          if ((await menu.count()) === 0) await click(app, at, '3')
+          if ((await menu.count()) === 0) await click(app, at, 'right')
           await expect(menu).toBeVisible({ timeout: 2_000 })
         }).toPass({ timeout: WAIT_MS })
         const box = await rectOf(menu)
         console.log(`[A10 menu] ${preset}: right-click at ${at.x},${at.y}; menu at ${box.x},${box.y}`)
         expect(Math.abs(box.x - at.x), `${preset}: menu x ${box.x} for a click at ${at.x}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
         expect(Math.abs(box.y - at.y), `${preset}: menu y ${box.y} for a click at ${at.y}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
-        xdo('key', 'Escape')
+        real.key('Escape')
         await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
       }
     }
@@ -238,8 +317,9 @@ test.describe('A10 spike defects on the <webview> engine', () => {
     // Playwright dismisses every page dialog over CDP unless someone listens (A9): listen, never answer.
     app.context().on('dialog', () => undefined)
     const pid = await app.evaluate(() => process.pid)
-    const xid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0))
+    // The process's shown windows: X window ids on Linux, CG window numbers on macOS.
     const visible = (): string[] => {
+      if (process.platform === 'darwin') return onMacos().windows(pid).filter((w) => w.width * w.height > 0).map((w) => String(w.number))
       try {
         return xdo('search', '--onlyvisible', '--pid', String(pid)).split('\n').filter(Boolean)
       } catch {
@@ -247,13 +327,30 @@ test.describe('A10 spike defects on the <webview> engine', () => {
       }
     }
     const before = visible()
-    expect(before).toContain(String(xid))
+    let xid = 0
+    if (process.platform === 'linux') {
+      xid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0))
+      expect(before).toContain(String(xid))
+    } else {
+      // Erfana's window is one of them, at its own bounds; count the sheets the OS attaches to it.
+      const own = await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows()[0]!
+        const g = globalThis as unknown as { a10Sheets?: string[] }
+        g.a10Sheets = []
+        win.on('sheet-begin', () => g.a10Sheets!.push('begin'))
+        win.on('sheet-end', () => g.a10Sheets!.push('end'))
+        return win.getBounds()
+      })
+      expect(onMacos().windows(pid).some((w) => w.x === own.x && w.y === own.y && w.width === own.width && w.height === own.height), 'Erfana\'s window is on screen').toBe(true)
+    }
+    const sheets = (): Promise<string[]> => app.evaluate(() => [...((globalThis as unknown as { a10Sheets?: string[] }).a10Sheets ?? [])])
     type Result = { result?: unknown }
     const result = (): Promise<unknown> => app.evaluate(() => (globalThis as unknown as Result).result ?? null)
     for (const [code, key, want] of [
       [`String(confirm('A10 confirm OK'))`, 'Return', 'true'],
       [`String(confirm('A10 confirm Cancel'))`, 'Escape', 'false'],
-      [`alert('A10 alert'); 'alert returned'`, 'Escape', 'alert returned']
+      // macOS: a box with one button takes no Escape (measured: the alert stayed open 15 s), so OK is Return there.
+      [`alert('A10 alert'); 'alert returned'`, process.platform === 'darwin' ? 'Return' : 'Escape', 'alert returned']
     ] as const) {
       await app.evaluate(({ webContents }, { c, cap }) => {
         const g = globalThis as unknown as BoundedExecGlobal & Result
@@ -263,20 +360,34 @@ test.describe('A10 spike defects on the <webview> engine', () => {
       }, { c: code, cap: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
       let box = ''
       await expect.poll(() => (box = visible().find((w) => !before.includes(w)) ?? ''), { timeout: WAIT_MS, message: `a box for ${code}` }).not.toBe('')
-      // Shown: mapped and viewable, with an area, transient for Erfana's window – and the page still waits.
-      const info = x11('xwininfo', '-id', box)
-      expect(info, `${code}: the box is viewable`).toMatch(/Map State: IsViewable/)
-      const size = /Width: (\d+)[\s\S]*Height: (\d+)/.exec(info)
-      expect(Number(size?.[1]) * Number(size?.[2]), `${code}: the box has an area`).toBeGreaterThan(0)
-      expect(x11('xprop', '-id', box, 'WM_TRANSIENT_FOR'), `${code}: the box belongs to Erfana's window`).toContain(`0x${xid.toString(16)}`)
+      let size = ''
+      if (process.platform === 'linux') {
+        // Shown: mapped and viewable, with an area, transient for Erfana's window.
+        const info = x11('xwininfo', '-id', box)
+        expect(info, `${code}: the box is viewable`).toMatch(/Map State: IsViewable/)
+        const m = /Width: (\d+)[\s\S]*Height: (\d+)/.exec(info)
+        expect(Number(m?.[1]) * Number(m?.[2]), `${code}: the box has an area`).toBeGreaterThan(0)
+        expect(x11('xprop', '-id', box, 'WM_TRANSIENT_FOR'), `${code}: the box belongs to Erfana's window`).toContain(`0x${xid.toString(16)}`)
+        size = `${m?.[1]}×${m?.[2]}`
+      } else {
+        // Shown: an on-screen window of Erfana's process with an area; what kind is measured (sheet or a window of its own).
+        const w = onMacos().windows(pid).find((v) => String(v.number) === box)
+        expect(w, `${code}: the box is on screen`).toBeDefined()
+        const own = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBounds())
+        // A sheet on Erfana's window (measured: it is one, not a window of its own).
+        expect((await sheets()).at(-1), `${code}: the box is a sheet on Erfana's window`).toBe('begin')
+        size = `${w!.width}×${w!.height} at ${w!.x},${w!.y} layer ${w!.layer}; Erfana's window ${own.width}×${own.height} at ${own.x},${own.y}; sheet events ${JSON.stringify(await sheets())}`
+      }
+      // The page still waits.
       expect(await result(), `${code} returned while its box was shown`).toBeNull()
       await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
       expect(await result(), `${code} returned while its box was shown`).toBeNull()
-      console.log(`[A10 dialog] ${code}: box ${box} ${size?.[1]}×${size?.[2]}, waiting; ${key}`)
-      xdo('windowactivate', '--sync', box)
-      xdo('key', key)
+      console.log(`[A10 dialog] ${process.platform} ${code}: box ${box} ${size}, waiting; ${key}`)
+      if (process.platform === 'linux') xdo('windowactivate', '--sync', box)
+      real.key(key)
       await expect.poll(result, { timeout: WAIT_MS, message: `${code} answered by ${key}` }).toBe(want)
       await expect.poll(() => visible().includes(box), { timeout: WAIT_MS, message: 'the box closed' }).toBe(false)
+      if (process.platform === 'darwin') await expect.poll(async () => (await sheets()).at(-1), { timeout: WAIT_MS, message: 'the sheet ended' }).toBe('end')
     }
   })
 })

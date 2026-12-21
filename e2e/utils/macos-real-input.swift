@@ -11,6 +11,11 @@
 //   macos-real-input click <x> <y>           – left click at a global point (points)
 //   macos-real-input rightclick <x> <y>      – right click at a global point (points)
 //   macos-real-input move <x> <y>            – move the pointer to a global point (points)
+//   macos-real-input down <x> <y>            – move there, then press the left button (a drag's start)
+//   macos-real-input dragto <x> <y>          – move to a point with the left button held (a drag's step)
+//   macos-real-input up <x> <y>              – release the left button at a point (a drag's end)
+//   macos-real-input windows <pid>           – one line per on-screen window of the process:
+//                                              <number> <layer> <x> <y> <width> <height> (points)
 import CoreGraphics
 import Foundation
 
@@ -64,8 +69,30 @@ func keyFor(_ ch: Character) -> (CGKeyCode, CGEventFlags) {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click <x> <y> | rightclick <x> <y> | move <x> <y>") }
+guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click|rightclick|move|down|dragto|up <x> <y> | windows <pid>") }
+if args[1] == "windows" {
+  // Read only: needs no PostEvent permission. Owner pid, layer and bounds need no Screen Recording grant either.
+  guard let pid = Int(args[2]) else { fail("usage: windows <pid>") }
+  let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+  for info in list where (info[kCGWindowOwnerPID as String] as? Int) == pid {
+    let number = info[kCGWindowNumber as String] as? Int ?? 0
+    let layer = info[kCGWindowLayer as String] as? Int ?? 0
+    var rect = CGRect.zero
+    if let bounds = info[kCGWindowBounds as String] { rect = CGRect(dictionaryRepresentation: bounds as! CFDictionary) ?? .zero }
+    print("\(number) \(layer) \(Int(rect.origin.x)) \(Int(rect.origin.y)) \(Int(rect.width)) \(Int(rect.height))")
+  }
+  exit(0)
+}
 if !CGPreflightPostEventAccess() { fail("this process may not post input events (PostEvent permission)") }
+
+/** Post one left-button mouse event of `type` at `point`. */
+func mouse(_ type: CGEventType, _ point: CGPoint) {
+  guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else {
+    fail("could not create a mouse event")
+  }
+  if type == .leftMouseDown || type == .leftMouseUp { event.setIntegerValueField(.mouseEventClickState, value: 1) }
+  event.post(tap: .cghidEventTap)
+}
 
 switch args[1] {
 case "type":
@@ -108,6 +135,20 @@ case "move":
     fail("could not create a mouse event")
   }
   event.post(tap: .cghidEventTap)
+case "down", "dragto", "up":
+  guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else { fail("usage: \(args[1]) <x> <y>") }
+  let point = CGPoint(x: x, y: y)
+  switch args[1] {
+  case "down":
+    mouse(.mouseMoved, point)
+    usleep(30_000)
+    mouse(.leftMouseDown, point)
+  case "dragto":
+    mouse(.leftMouseDragged, point)
+  default:
+    mouse(.leftMouseUp, point)
+  }
+  usleep(30_000)
 default:
   fail("unknown command \(args[1])")
 }
