@@ -21,7 +21,7 @@ This is a development run on a beta build, so by the evidence rule in [`04-secur
 | G-18 exit | Esc in the page and the page's own `document.exitFullscreen()` both end it: the page, the window's document and the OS window all leave full screen. Afterwards the window's own `requestFullscreen()` (with a gesture) is never answered and changes nothing. | 3/3 |
 | G-18 no window grant | Erfana grants the window no full-screen permission (`automatic-fullscreen` is `deny` in `browserSessionPolicy.ts`), and the page still enters and leaves full screen as above – the same as on Linux. The permission requests themselves were not probed on Windows. | 3/3 |
 | **G-27** tree drag onto a page | The page sees 4 `pointermove` and one `pointerup`; no `dragenter`, `dragover` or `drop`, no `dataTransfer` types, no project path; the page does not navigate. Real Windows input (`SendInput`, physical pixels through `screen.dipToScreenPoint`); the test first checks the tree's drag really started. | 3/3 |
-| G-27 side effect | As on Linux, the release lands in the page, so the tree never sees it: its drag stays open (`treeDragStillOpen: true`). Recorded for A10, not fixed here. (A10 fixed it in code – main hands the release back to the window, `strayRelease.ts` – measured on Linux only.) | 3/3 |
+| G-27 side effect | Before A10, as on Linux, the release landed in the page, so the tree never saw it: its drag stayed open (`treeDragStillOpen: true`). A10 fixed it (main hands the release back to the window, `strayRelease.ts`). On Windows with the A10 code (own engine `46.0.0-beta.6`): the drag ends (`treeDragStillOpen: false`), and the page sees 2–3 `pointermove` and no `pointerup`. A10's `e2e/browser-webview-defects.e2e.ts` asserts it on Windows too (G-27 row, real `SendInput` input, 5/5). | 3/3 |
 | Dialogs | `alert` and `confirm` open Electron's box parented to Erfana's window (3 of 3 boxes); the page waits in the call until the box is answered; `confirm` returns `true` for OK and `false` for Cancel. `prompt()` opens no box and throws `prompt() is not supported.` | 3/3 |
 | Zoom | The View menu's Zoom In moves the window to level 1 and leaves the page at zoom factor 1 (100 %); a load after it keeps the site level; Actual Size returns both. Erfana's window zoom leaves the page's zoom alone. | 3/3 |
 | Downloads | A guest's download asks where to save, writes the file and names it in a notice for its tab. | 3/3 |
@@ -29,7 +29,7 @@ This is a development run on a beta build, so by the evidence rule in [`04-secur
 
 ## What differs from Linux
 
-Nothing in the results. The G-27 page saw 4 pointer moves instead of 1–3, because the Windows path sends every step of the drag as its own move.
+Nothing in the results. Before A10 the G-27 page saw 4 pointer moves instead of 1–3, because the Windows path sends every step of the drag as its own move.
 
 On Windows the file takes the exclusive OS-focus lock (`needsOsFocus`): `SendInput` goes to the foreground window, and without the lock 1 of 3 G-27 drags never started because another worker's app was in front.
 
