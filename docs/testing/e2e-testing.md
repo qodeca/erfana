@@ -244,7 +244,8 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 
 - It starts the VM headless (no window) when it is not running, and stops it at the end only if it started it.
 - Nothing on the host is shared into the VM. The script streams in only the files git tracks or would add (`git ls-files --cached --others --exclude-standard`), so ignored files such as `signing-secrets.local` and `.env` never reach it, and it streams the reports back into `.local/e2e-macos-vm/` (git-ignored).
-- `node_modules` and `out/` stay in the VM between runs. `npm ci` runs again only when `package-lock.json` changes.
+- `node_modules` and `out/` stay in the VM between runs. `npm ci` runs again only when `package-lock.json`, `electron-engine.lock.json` or `ERFANA_ENGINE` changes.
+- One run at a time per Mac: every worktree shares the one VM, so the script takes a machine-wide lock (`~/.erfana-e2e-vm.lock`, override with `ERFANA_E2E_VM_LOCK`). A second run prints "Another macOS VM run … waiting" and starts when the first ends. A lock whose process is gone is taken over.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
 - It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps` after `npm run build:e2e`.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):

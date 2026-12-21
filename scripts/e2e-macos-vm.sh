@@ -50,6 +50,22 @@ if ! tart get "$VM" >/dev/null 2>&1; then
   tart set "$VM" --cpu 6 --memory 16384 --disk-size 90 || exit 1
 fi
 
+# One run at a time on this Mac: every worktree shares the one VM, and a second run would
+# copy over the first one's checkout or stop the VM under it. The lock is machine-wide, not
+# per checkout. A lock whose owner is gone is taken over.
+LOCK="${ERFANA_E2E_VM_LOCK:-$HOME/.erfana-e2e-vm.lock}"
+release_lock() { [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"; }
+waited=0
+until mkdir "$LOCK" 2>/dev/null; do
+  owner="$(cat "$LOCK/pid" 2>/dev/null)"
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -rf "$LOCK"; continue; fi
+  [ "$waited" -eq 0 ] && echo "Another macOS VM run (pid ${owner:-?}) holds $LOCK – waiting." >&2
+  waited=1
+  sleep 10
+done
+echo "$$" > "$LOCK/pid"
+trap release_lock EXIT
+
 # Start the VM headless when it is not running; stop it at the end only if we started it.
 started=0
 if ! tart exec "$VM" true >/dev/null 2>&1; then
@@ -70,7 +86,7 @@ if ! tart exec "$VM" true >/dev/null 2>&1; then
     exit 2
   fi
 fi
-stop_vm() { if [ "$started" -eq 1 ]; then tart stop "$VM" >/dev/null 2>&1; fi; }
+stop_vm() { if [ "$started" -eq 1 ]; then tart stop "$VM" >/dev/null 2>&1; fi; release_lock; }
 trap stop_vm EXIT
 
 # Node: the official nodejs.org build of the .nvmrc major, as nvm and CI use. The image's
@@ -114,7 +130,7 @@ tart exec "$VM" /bin/bash -c "
   export PATH='$GUEST_PATH'
   cd '$GUEST' || exit 1
   echo \"node \$(node -v), npm \$(npm -v)\"
-  hash=\$( (shasum -a 256 package-lock.json; echo 'engine=${ERFANA_ENGINE:-}') | shasum -a 256 | cut -c1-64)
+  hash=\$( (shasum -a 256 package-lock.json electron-engine.lock.json; echo 'engine=${ERFANA_ENGINE:-}') | shasum -a 256 | cut -c1-64)
   if [ ! -d node_modules ] || [ \"\$(cat .lock-hash 2>/dev/null)\" != \"\$hash\" ]; then
     ERFANA_ENGINE='${ERFANA_ENGINE:-}' npm ci --no-audit --no-fund || exit 1
     echo \"\$hash\" > .lock-hash
