@@ -476,6 +476,8 @@ export const NoticeEventSchema = z
   .strict()
 /** `boundsApplied`: the applied push's `seq` and whether the page is now shown. */
 export const BoundsAppliedEventSchema = z.object({ tabId: BrowserTabIdSchema, seq: z.number().int().nonnegative(), visible: z.boolean() }).strict()
+/** `fit` (`<webview>` engine, plan A5): the page element's rectangle in its clip (CSS px), or `null` to fill the clip. */
+export const PageFitEventSchema = z.object({ tabId: BrowserTabIdSchema, page: BrowserRectSchema.nullable() }).strict()
 export const FindResultEventSchema = z.object({ tabId: BrowserTabIdSchema, active: count, total: count }).strict()
   .refine(r => r.active <= r.total, 'active match beyond total')
 
@@ -484,6 +486,7 @@ export type StripEvent = z.infer<typeof StripEventSchema>
 export type StripRow = z.infer<typeof StripRowSchema>
 export type NoticeEvent = z.infer<typeof NoticeEventSchema>
 export type BoundsAppliedEvent = z.infer<typeof BoundsAppliedEventSchema>
+export type PageFitEvent = z.infer<typeof PageFitEventSchema>
 export type FocusEvent = z.infer<typeof FocusEventSchema>
 export type ForwardedKeyAction = z.infer<typeof ForwardedKeyActionSchema>
 export type ForwardedKeyEvent = z.infer<typeof ForwardedKeyEventSchema>

@@ -56372,7 +56372,7 @@
       "quote": "its lines after the label indented by two spaces",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/browser/contextFile.ts:300",
+      "source": "src/shared/browser/contextFile.ts:302",
       "match": "CONTINUATION_INDENT = '  '"
     },
     {

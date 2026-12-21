@@ -82,8 +82,19 @@ What changed in Erfana:
 Compatibility, both directions:
 
 - **Old data, new code:** covered by the documented guarantee above. On Electron 44 and 45 every decrypt (lock secret, API key files, keyring canary, saved sign-ins) also falls back to the sync decrypt if the async one fails (`decryptStringCompat`, `legacySafeStorage.ts`), so an interop failure there never deletes a sign-in or shows "keyring changed".
-- **Legacy project-lock key (open question O-7):** older builds signed locks with the ciphertext of a fixed label, which matches only where `encryptString` is deterministic (macOS). On 44 and 45 that key still comes from the sync `encryptString`, exactly as before. On 46 it comes from `encryptStringAsync`; whether that gives the same bytes is **not verified**. If it does not, a lock from a pre-secret build verifies as `invalid` and is re-acquired once – what already happens on Windows. Only a lock held by a still-running older build is affected.
-- **New data, older Erfana (downgrade):** the async ciphertext was read by the sync decrypt on macOS (`ApiKeyService.ts:31-37`, checked on 44.9.0). On Windows and Linux this is unverified. If it fails, an older build shows "keyring changed" once and drops saved browser sign-ins; the lock secret is created only when missing, so it is affected only on a fresh install that is then downgraded.
+- **Legacy project-lock key (open question O-7):** older builds signed locks with the ciphertext of a fixed label, which matches only where `encryptString` is deterministic (macOS). On 44 and 45 that key still comes from the sync `encryptString`, exactly as before. On 46 it comes from `encryptStringAsync`; whether that gives the same bytes is **not verified** on macOS. On Windows it does not (measured on 46.0.0-beta.6: two `encryptStringAsync` calls on the same text give different bytes), which changes nothing there, because the sync `encryptString` was not deterministic on Windows either. If it does not, a lock from a pre-secret build verifies as `invalid` and is re-acquired once – what already happens on Windows. Only a lock held by a still-running older build is affected.
+- **New data, older Erfana (downgrade):** the async ciphertext was read by the sync decrypt on macOS (`ApiKeyService.ts:31-37`, checked on 44.9.0). On Windows it works (measured below); on Linux it is unverified. If it fails, an older build shows "keyring changed" once and drops saved browser sign-ins; the lock secret is created only when missing, so it is affected only on a fresh install that is then downgraded.
+
+Measured on Windows 11 x64 (the Windows host, 2026-12-21): a probe app wrote `safeStorage` ciphertext with one Electron and read it with another, using the same user data folder. Electron 44.9.3 and the own build `v46.0.0-beta.6-erfana.0`:
+
+| Written by | Read by | Result |
+|---|---|---|
+| 46 `encryptStringAsync` | 46 `decryptStringAsync` | ok |
+| 46 `encryptStringAsync` | 44 `decryptString` and `decryptStringAsync` | ok – a downgrade keeps the data |
+| 44 `encryptString` | 46 `decryptStringAsync` | ok, `shouldReEncrypt: false` |
+| 44 `encryptStringAsync` | 46 `decryptStringAsync` | ok |
+
+Every ciphertext starts with `v10`. On 46 `safeStorage.decryptString` is gone ("is not a function"), as the API document says. The probe's first try quit with `app.exit()` and then could not decrypt its own data: the key lives in the user data folder's `Local State`, which Chromium writes at a normal quit. The same holds on 44, so it is not a change in 46.
 
 ## Node 26 and native modules
 
@@ -91,6 +102,21 @@ Compatibility, both directions:
 - **node-pty needs no upgrade.** Erfana pins node-pty 1.1.0 (`package.json:93`, `^1.0.0`, locked to 1.1.0 in `package-lock.json`, the newest stable; 1.2.0 is still beta). It is a Node-API addon: `src/unix/pty.cc` includes `<napi.h>`, the built `pty.node` exports `napi_register_module_v1` and imports only `napi_*` symbols, no V8 or `node::` ones. Node-API binaries do not depend on `NODE_MODULE_VERSION`, so the same binary loads on ABI 149 and 154. Staying on 1.1.x also keeps the Windows kill shim's version check (`nodePtyWindowsShim.ts:40`) and `patches/node-pty+1.1.0.patch` valid.
 - Every other runtime native addon is Node-API as well: `@llamaindex/liteparse` and `sharp` export `napi_register_module_v1`. ffmpeg and ffprobe are executables.
 - Still to run on stock 46 (engine plan T0.4): `scripts/native-smoke.cjs` on macOS, Windows (where node-pty is rebuilt from the patched source, `node-pty/scripts/prebuild.js`) and Linux.
+- Measured on Windows with the own build (`ERFANA_ENGINE=own npm ci`, 2026-12-21): `scripts/native-smoke.cjs` fails its provenance check – `.forge-meta` is `win32--x64--149`, not `154`. The engine install replaces `node_modules/electron/dist` but leaves the package's version at 44.9.3, and `electron-builder install-app-deps` builds for that version. The build still works: all three Windows binaries (`pty.node`, `conpty.node`, `conpty_console_list.node`) come from Node-API sources (`src/win/*.cc` include `napi.h` or `node_api.h`) and hold no V8 symbols, and a pty spawned under Electron 46 (Node 26.15.1, ABI 154) ran `cmd.exe` and exited 0.
+- `utilityProcess.kill()` on Windows (same day, 44.9.3 and the own 46 build): a child that ignores `SIGTERM` and blocks its event loop exits 2 ms after `kill()`, and its process is gone, so the force-kill fallback never runs on Windows.
+
+## Windows e2e on the own build
+
+`ERFANA_ENGINE=own npm run test:e2e:windows-vm -- --project=electron` on `develop` at `88311c90` (2026-12-21): 918 passed, 162 skipped, 4 failed. Each failure was run 3 more times on the own build and on stock 44 in the same VM:
+
+| Test | Own 46 | Stock 44 | Reading |
+|---|---|---|---|
+| `browser-device-touch-pick.e2e.ts:276` (a pick in a cross-site frame at Phone) | 0/3 | 3/3 | Only on 46: the highlight lands on `html 85 × 327`, not the frame's paragraph. Inferred to be 46-12 (the cross-site frame is laid out smaller under emulation); not checked further. |
+| `browser-pick-menu.e2e.ts:338` (the Ask dialog's warning toward a shell) | 0/3 | 1/3 | Windows timing on both engines: the dialog reads the target once on open (`useSendTarget.ts`), and on Windows that read is `unknown` without a process snapshot under 10 s old, so the box shows "Sends to Terminal · …" and the warning never comes. The send itself still refuses a shell. |
+| `browser-pick-pointer.e2e.ts:274` (the same warning, pointer path) | 1/3 | 3/3 | The same cause as the line above. |
+| `browser-pick-freeze.e2e.ts:362` (the bubble after a strip prompt shifts the page) | 2/3 | 2/3 | The same rate on both engines: not a 46 change. |
+
+None of the four is in the A1 code. The terminal tests (14), the certificate and sign-in tests (12) and the tab persistence tests (4) passed, and every test opened a project, which signs its project lock.
 
 ## Not covered here
 

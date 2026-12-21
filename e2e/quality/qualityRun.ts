@@ -44,11 +44,8 @@ function parseConfig(raw: string | undefined): QualityConfig {
 
 /** Real OS input is opt-in on top of the bench gate: it takes over the keyboard and pointer of the desktop. */
 export const REAL_INPUT_ENABLED = process.env.ERFANA_QUALITY_INPUT === '1'
-/**
- * The OSes with an input helper here: macOS. The Windows helper is built on
- * the Windows host; Linux rows are record-only (plan § 0 Q-X2).
- */
-export const REAL_INPUT_SUPPORTED = process.platform === 'darwin'
+/** The OSes with an input helper here: macOS and Windows. Linux rows are record-only (plan § 0 Q-X2). */
+export const REAL_INPUT_SUPPORTED = process.platform === 'darwin' || process.platform === 'win32'
 
 export function osKey(): QualityOs {
   if (process.platform === 'darwin') return 'mac'
@@ -75,7 +72,7 @@ function gitCommit(): string | null {
 
 let injector: Injector | null = null
 
-/** The OS input helper (compiled once on macOS into `.local/quality/bin/`). */
+/** The OS input helper (compiled once on macOS into `.local/quality/bin/`; Windows PowerShell on Windows). */
 export function osInput(): Injector {
   injector ??= createInjector({ helperDir: path.join(PROJECT_ROOT, 'scripts', 'quality', 'inject'), cacheDir: path.join(LOCAL_DIR, 'bin') })
   return injector
@@ -182,7 +179,8 @@ export function voidVerdict(problems: readonly string[]): { status: 'void'; note
  * The screen point, in the units the OS input helper takes, of the centre of
  * the page element `#id`: the page rect inside the page area, the page area
  * inside Erfana's window, the window's content origin on the screen, in
- * Electron's DIP – the points macOS input takes.
+ * Electron's DIP – the points macOS input takes. On Windows the helper takes
+ * physical pixels, so main converts the point with `screen.dipToScreenPoint`.
  */
 export async function pageElementScreenPoint(
   app: ElectronApplication,
@@ -195,11 +193,14 @@ export async function pageElementScreenPoint(
   const area = await pageArea.boundingBox()
   if (area === null) throw new Error('the page area is not laid out')
   const inWindow = { x: area.x + rect.x + rect.width / 2, y: area.y + rect.y + rect.height / 2 }
-  return app.evaluate(({ BrowserWindow }, point) => {
+  return app.evaluate(({ BrowserWindow, screen }, point) => {
     const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
     if (win === undefined) throw new Error('no visible window')
     const content = win.getContentBounds()
     const zoom = win.webContents.getZoomFactor()
-    return { x: Math.round(content.x + point.x * zoom), y: Math.round(content.y + point.y * zoom) }
+    const dip = { x: Math.round(content.x + point.x * zoom), y: Math.round(content.y + point.y * zoom) }
+    if (process.platform !== 'win32') return dip
+    const physical = screen.dipToScreenPoint(dip)
+    return { x: Math.round(physical.x), y: Math.round(physical.y) }
   }, inWindow)
 }

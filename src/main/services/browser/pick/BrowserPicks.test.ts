@@ -247,6 +247,13 @@ describe('BrowserPicks', () => {
       order.length = 0
       await expect(deviceImage(open())).resolves.toBeNull()
       expect(order).toEqual([])
+      // Engine plan A5 (T5.2): on the <webview> engine the element cannot leave the window – no wait, no hold, no shot,
+      // even with the page counted out of the window.
+      ;(tab.deviceMode as unknown as { mechanism: string }).mechanism = 'device'
+      ;(tab.surface as unknown as { engine: string }).engine = 'webview'
+      attached = false
+      await expect(deviceImage(open())).resolves.toBeNull()
+      expect(order).toEqual([])
     })
 
     it('places the pointer origin at the window content plus the view, none while the host is gone', () => {

@@ -25,7 +25,7 @@ export interface PickSelectedDeps {
   readonly reader: PickReader
   readonly frames: PickFrames
   /** The outline's surface, which draws the selected element's line and the bubble; without one nothing is selected. */
-  readonly band: OutlineBand | null | undefined
+  readonly band: Pick<OutlineBand, 'available' | 'bubble' | 'mark'> | null | undefined
   readonly clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>
   /** Read the page's pan and pinch again before the band places a box. */
   readonly refreshViewport: () => Promise<unknown>

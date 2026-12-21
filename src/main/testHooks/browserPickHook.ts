@@ -32,6 +32,7 @@ import type { BrowserRuntime } from '../services/browser/browserAppSetup'
 import type { PickSummary } from '../services/browser/capture/BrowserCapture'
 import type { BrowserTabPick } from '../services/browser/pick/BrowserTabPick'
 import type { BandState } from '../services/browser/pick/pickBand'
+import type { EngineOutlineState } from '../services/browser/pick/pickEngineOutline'
 import { PAGE_FUNCTION_METHODS, sameNode } from '../services/browser/pick/pickCdp'
 import type { BenchStage, FaultPair } from '../services/browser/pick/pickSupport'
 import { quadBounds, quadFrom, type Box } from '../services/browser/pick/pickGeometry'
@@ -127,6 +128,11 @@ export interface BrowserPickTestHook {
   setHighlightColours(pair: FaultPair | null): void
   /** What Erfana's band draws for the tab now, or null (nothing shows, or the engine draws the outline). */
   band(tabId: string): BandState | null
+  /**
+   * What the engine's own outlines draw now (engine plan A6, `pickEngineOutline.ts`): the check's answer, the
+   * `hover` and `selected` outlines as Erfana set them, and whether a capture hid them; null without one.
+   */
+  engineOutline(tabId: string): EngineOutlineState | null
   /**
    * The top document's layout viewport without its scrollbars (CSS px), from
    * `Page.getLayoutMetrics` – no page script runs, so it answers on a page
@@ -244,6 +250,10 @@ export function createBrowserPickTestHook(getRuntime: () => BrowserRuntime | nul
     band: (tabId) => {
       const state = pickOf(tabId).highlight.band
       return state === null ? null : { bounds: { ...state.bounds }, strips: state.strips.map((s) => ({ tone: s.tone, rect: { ...s.rect } })), colours: { ...state.colours } }
+    },
+    engineOutline: (tabId) => {
+      const state = pickOf(tabId).highlight.engine?.state
+      return state === undefined ? null : JSON.parse(JSON.stringify(state)) as EngineOutlineState
     },
     layoutView: async (tabId) => {
       const metrics = (await pickOf(tabId).reader.call('Page.getLayoutMetrics', undefined, '')) as { cssLayoutViewport?: { clientWidth?: unknown; clientHeight?: unknown } } | null

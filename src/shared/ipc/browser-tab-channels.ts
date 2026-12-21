@@ -87,6 +87,8 @@ export const BROWSER_TAB_EVENTS = {
   notice: 'browser-tab:notice',
   /** Main's answer to a `bounds` push that asked for an `ack`: what it did with the view (commit 16). */
   boundsApplied: 'browser-tab:boundsApplied',
+  /** `<webview>` engine only (plan A5): where the page element sits in its clip – device mode and the width-only fit. */
+  fit: 'browser-tab:fit',
   findResult: 'browser-tab:findResult',
   /** A tab main held is gone (closed by the user, the page, Forget or a teardown) – commit 18. */
   tabClosed: 'browser-tab:tabClosed',
