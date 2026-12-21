@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+/**
+ * Where Select mode draws what is selected (engine plan A6, `docs/engine/plan/03-app-migration.md` § 3.7, P6):
+ * the surfaces `PickSelected` (`pickSelected.ts`) is given, chosen per engine.
+ *
+ * - **The engine has the outline patch** (`pickEngineOutline.ts` answered `present`): the selected element's line
+ *   is the engine's `selected` outline, which Chromium scrolls with the element in the same frame. Nothing goes
+ *   into the page – the in-page mark refuses to show, so `PickSelected` keeps to the band – and the band draws
+ *   only the "…" bubble, host-drawn as the first release keeps it (O-12, card "Host-drawn bubble"). Selected
+ *   words have no element: their bubble is on the band, and no engine outline is set.
+ * - **It has not** (stock Electron, or a build without fix 4): the in-page mark (`pickPageMark.ts`, the
+ *   025-FR-054 fallback) and the band, as before.
+ *
+ * The in-page mark waits for the check's answer before it shows (a fresh selection asks the page first,
+ * `PickSelected.toPage`), so by the time the band draws a selected element the answer is known; the band's mark
+ * then reads it synchronously. On any doubt the fallback draws, and the next draw moves the line to the engine.
+ */
+import type { BandMark, OutlineBand } from './pickBand'
+import type { PickEngineOutline } from './pickEngineOutline'
+import { PickPageMark, type PageMarkContents, type PageMarkLook, type PageMarkRead, type PageMarkTarget } from './pickPageMark'
+import type { SelectedTarget } from './pickSelectedDeps'
+
+/** What `PickSelected` draws with: the band's mark and bubble, and the in-page mark. */
+export interface SelectedMarks {
+  readonly band: Pick<OutlineBand, 'available' | 'bubble' | 'mark'> | null
+  readonly pageMark: Pick<PickPageMark, 'show' | 'read' | 'hover' | 'conceal' | 'remove'>
+  /** Whether the page has put the in-page mark on the screen (`PickPageMark.painted`); true when there is none. */
+  painted(): Promise<boolean>
+}
+
+/**
+ * The surfaces for one tab's selection.
+ *
+ * @param target - What is selected now (`PickSelected.target`): the element whose line the engine draws.
+ */
+export function selectedMarks(
+  contents: PageMarkContents,
+  track: (call: Promise<unknown>) => Promise<unknown>,
+  band: OutlineBand | null | undefined,
+  engine: PickEngineOutline | undefined,
+  target: () => SelectedTarget | null
+): SelectedMarks {
+  const page = new PickPageMark(contents, track)
+  const pageMark: SelectedMarks['pageMark'] = {
+    // Never into the page where the engine draws the line: `PickSelected` then keeps the selection on the band. The
+    // engine is asked first (once per session), so a selection made before any hover adds nothing to the page either.
+    show: async (on: PageMarkTarget, look: PageMarkLook): Promise<PageMarkRead | null> =>
+      engine !== undefined && (await engine.available()) ? null : page.show(on, look),
+    read: (scale) => page.read(scale),
+    hover: (on) => page.hover(on),
+    conceal: (on) => page.conceal(on),
+    remove: () => page.remove()
+  }
+  let latest: BandMark | null = null
+  const draw = (mark: BandMark | null): void => {
+    latest = mark
+    if (band === undefined || band === null) return
+    band.mark(engineMark(engine, mark, target()))
+    // Not asked yet (a selection made before any hover, and none through the page): ask, then draw again.
+    if (engine !== undefined && engine.state.support === null && mark !== null) {
+      void engine.available().then((present) => {
+        if (present && latest === mark) band.mark(engineMark(engine, mark, target()))
+      })
+    }
+  }
+  const drawn: SelectedMarks['band'] =
+    band === undefined || band === null
+      ? null
+      : {
+          get available() {
+            return band.available
+          },
+          get bubble() {
+            return band.bubble
+          },
+          mark: draw
+        }
+  // The engine's selected outline is painted by the page's process: a page paused before its next frame would hold
+  // the selection without it (D9), so the hold waits for two frames, as for the in-page mark.
+  return { band: drawn, pageMark, painted: () => page.painted(engine !== undefined && engine.state.selected !== null) }
+}
+
+/** Set or clear the engine's `selected` outline for `mark`, and give the band what is left for it to draw. */
+function engineMark(engine: PickEngineOutline | undefined, mark: BandMark | null, target: SelectedTarget | null): BandMark | null {
+  if (engine === undefined) return mark
+  if (mark === null || mark.outline === null || target === null || !engine.drawing) {
+    engine.clear('selected')
+    return mark
+  }
+  void engine.show('selected', target.node, mark.line)
+  return { ...mark, outline: null }
+}

@@ -47,7 +47,7 @@ import { PickHover, type RefineMove } from './pickHover'
 import { PickWalkQueue } from './pickWalk'
 import { PickSelection } from './pickSelection'
 import { PickSelected, type SelectedTarget } from './pickSelected'
-import { PickPageMark } from './pickPageMark'
+import { selectedMarks } from './pickSelectedMarks'
 import { PickPointers, type PickMouse } from './pickPointers'
 import { routePickMouse, type PickMouseEvent } from './pickMouse'
 import { PickSelectHold } from './pickSelectHold'
@@ -102,8 +102,8 @@ export class BrowserTabPick {
     this.frames = new PickFrames(deps.cdp, this.reader, () => this.viewport.get())
     this.highlight = new PickHighlight(this.reader, this.frames, {
       testColours: () => deps.faults?.highlightColours() ?? null,
-      band: deps.band, forcedHighlight: deps.forcedHighlight,
-      refreshViewport: () => this.viewport.get()
+      band: deps.band, forcedHighlight: deps.forcedHighlight, engineOutline: true,
+      refreshViewport: () => this.viewport.get(), revealable: () => this.held === null && !deps.routing.state().capturing
     })
     this.hovering = new PickHover({
       reader: this.reader, frames: this.frames, highlight: this.highlight,
@@ -123,15 +123,15 @@ export class BrowserTabPick {
     this.reads = captureReads(deps, this.reader, this.frames, () => this.freeze.isFrozen || this.reader.gate.isClosed)
     const toView = (box: Box): Box => layoutBoxToView(box, this.pageScale(), this.viewport.latest())
     this.selection = new PickSelection({ contents: deps.contents, active: () => this.active, toView, changed: () => this.selected.words(this.selection.lastLine(deps.viewSize?.() ?? null)) })
-    const pageMark = new PickPageMark(deps.contents, (call) => this.reader.gate.track(call))
+    const marks = selectedMarks(deps.contents, (call) => this.reader.gate.track(call), deps.band, this.highlight.engine, () => this.selected.target)
     this.selected = new PickSelected({
-      reader: this.reader, frames: this.frames, band: deps.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
+      reader: this.reader, frames: this.frames, band: marks.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
       refreshViewport: () => this.viewport.get(), line: () => this.highlight.lineColour(), live: () => this.active && this.held === null && !deps.routing.state().capturing && !this.hold.isOn,
-      outlined: () => this.outlined(), hitAt: (point) => this.hovering.atViewDip(point), pageMark, scale: () => viewPerCss(this.pageScale(), this.viewport.latest()),
+      outlined: () => this.outlined(), hitAt: (point) => this.hovering.atViewDip(point), pageMark: marks.pageMark, scale: () => viewPerCss(this.pageScale(), this.viewport.latest()),
       drawn: () => this.hold.drawn(), released: () => void this.hold.release()
     })
     const holds = (): boolean => { const s = deps.routing.state(); return this.active && this.held === null && s.pick && s.surface === 'none' && !s.capturing && this.selected.target !== null } // prettier-ignore
-    this.hold = new PickSelectHold({ clock: deps.clock, gate: this.reader.gate, wanted: holds, painted: () => pageMark.painted(), freeze: () => this.freeze.freeze(), frozen: () => deps.deviceFrozen?.(true), thaw: () => this.thaw() })
+    this.hold = new PickSelectHold({ clock: deps.clock, gate: this.reader.gate, wanted: holds, painted: () => marks.painted(), freeze: () => this.freeze.freeze(), frozen: () => deps.deviceFrozen?.(true), thaw: () => this.thaw() })
     this.offs.push(
       deps.cdp.on('protocolEvent', (event) => {
         if (event.method === 'CSS.styleSheetAdded') this.reads.recordStyleSheet(event.params)
@@ -290,7 +290,7 @@ export class BrowserTabPick {
     // Touch returns as Select mode ends – after Esc, a navigation, or a frozen-pick cancel (#499).
     await this.deps.suspendTouch?.(false)
     this.deps.pickEnded?.()
-    await this.highlight.hide()
+    await this.highlight.end()
     await this.modeSwitch.ready() // an on still running ends first, so it cannot undo the off (delta review F-03)
     // Back on meanwhile: the pick domains stay on for the new session.
     if (!this.active) await this.modeSwitch.off()

@@ -417,8 +417,7 @@ export class BrowserTabService {
   }
 
   private openTab(host: TabHost, panelId: string | null, profile: TabProfile, caseSensitive: boolean, adopt?: WebContents, guest?: WebContents): BrowserTab {
-    const session = profile.session as Session
-    const id = this.nextId()
+    const session = profile.session as Session, id = this.nextId()
     this.deps.prepareSession(session)
     const surface = guest === undefined
       ? nativeViewSurface(host, this.deps.createView(session, ...(adopt === undefined ? [] : [adopt])), this.deps.createClip)

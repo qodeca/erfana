@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+
+import type { BandMark, OutlineBand } from './pickBand'
+import { PickEngineOutline } from './pickEngineOutline'
+import { PAINTED_SCRIPT } from './pickPageMark'
+import { selectedMarks } from './pickSelectedMarks'
+
+const LOOK = { scale: 1, line: '#7680ff', body: '#7680ff', hover: '#9aa0ff', ink: '#000000' }
+const NODE = { sessionKey: '', backendNodeId: 4, frameId: 'top' }
+const MARK: BandMark = { outline: { x: 1, y: 2, width: 3, height: 4 }, anchor: { x: 1, y: 2, width: 3, height: 4 }, after: false, line: '#7680ff', bubble: { body: '#7680ff', ink: '#000000' } }
+
+function rig(patched: boolean) {
+  const scripts: string[] = []
+  const contents = { executeJavaScriptInIsolatedWorld: vi.fn(async (_world: number, list: Array<{ code: string }>) => void scripts.push(...list.map((s) => s.code))) }
+  const sent: Array<{ method: string; params: unknown }> = []
+  const engine = new PickEngineOutline({
+    call: async (method, params) => {
+      sent.push({ method, params })
+      if (!patched) throw new Error(`'${method}' wasn't found`)
+      return {}
+    }
+  })
+  const marks: Array<BandMark | null> = []
+  const band = { available: true, bubble: null, mark: (m: BandMark | null) => void marks.push(m) } as unknown as OutlineBand
+  const surfaces = selectedMarks(contents, (call) => call, band, engine, () => ({ node: NODE, viewPoint: { x: 0, y: 0 } }))
+  return { scripts, sent, marks, surfaces, engine }
+}
+
+describe('selectedMarks (engine plan A6)', () => {
+  it('with the outline patch the in-page mark never shows – no script reaches the page – and the band draws the bubble without the line', async () => {
+    const r = rig(true)
+    expect(await r.surfaces.pageMark.show({ path: [0, 1] }, LOOK)).toBeNull()
+    expect(r.scripts).toEqual([])
+    r.surfaces.band!.mark(MARK)
+    expect(r.marks.at(-1)).toEqual({ ...MARK, outline: null })
+    expect(r.engine.state.selected?.node).toEqual(NODE)
+    r.surfaces.band!.mark(null)
+    expect(r.engine.state.selected).toBeNull()
+    expect(await r.surfaces.painted()).toBe(true)
+    expect(r.scripts).toEqual([])
+  })
+
+  it('D9: with the engine’s selected outline drawn, the hold waits for the page’s frames (the outline is in its paint)', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    await r.surfaces.painted()
+    expect(r.scripts).toEqual([PAINTED_SCRIPT])
+  })
+
+  it('a band mark drawn before the engine was asked asks it, then draws again without the line', async () => {
+    const r = rig(true)
+    r.surfaces.band!.mark(MARK)
+    expect(r.marks).toEqual([MARK])
+    await vi.waitFor(() => expect(r.marks.at(-1)).toEqual({ ...MARK, outline: null }))
+  })
+
+  it('without the patch the in-page mark shows and the band keeps the line (the fallback)', async () => {
+    const r = rig(false)
+    await r.surfaces.pageMark.show({ path: [0, 1] }, LOOK)
+    expect(r.scripts.some((code) => code.includes('.show('))).toBe(true)
+    r.surfaces.band!.mark(MARK)
+    await Promise.resolve()
+    expect(r.marks.every((m) => m === MARK)).toBe(true)
+    expect(r.sent.map((s) => s.method)).toEqual(['Overlay.clearPersistentOutlines'])
+  })
+})

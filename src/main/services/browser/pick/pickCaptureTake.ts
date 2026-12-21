@@ -34,7 +34,7 @@ export interface CaptureTakeContext {
   readonly reader: PickReader
   readonly frames: PickFrames
   readonly viewport: PageViewportCache
-  readonly highlight: Pick<PickHighlight, 'hide' | 'showHeld'>
+  readonly highlight: Pick<PickHighlight, 'hideForCapture' | 'showHeld'>
   /** What Select mode drew inside the page (`pickPageMark.ts`): it leaves the page before the picture is taken. */
   readonly mark?: { conceal(): Promise<void> }
   /** View DIP per page CSS px before the pinch. */
@@ -96,7 +96,8 @@ export async function takeCapture(
   const url = deps.contents.getURL()
   const documentUrl = deps.commentTarget === undefined ? null : (deps.documentAddress?.current() ?? null)
   const title = deps.contents.getTitle()
-  await Promise.all([ctx.highlight.hide(), ctx.mark?.conceal()])
+  // The engine's own outlines (`pickEngineOutline.ts`) stop painting until the capture and its menu are over.
+  await Promise.all([ctx.highlight.hideForCapture(), ctx.mark?.conceal()])
   const image = await reads.screenshot()
   const view = deps.viewSize?.() ?? null
   const zoom = ctx.pageScale()

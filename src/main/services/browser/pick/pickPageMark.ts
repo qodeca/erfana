@@ -202,9 +202,12 @@ export class PickPageMark {
    * flight until the page draws again – counted, it would keep every later freeze waiting for it, and a capture's
    * freeze would be skipped (`pickFreezeGate.ts`). At most one probe is in flight; a caller while one is waits for
    * that one. A probe sent before the latest {@link show} answers `false`: its frames may predate that mark.
+   *
+   * @param drawn - Something else was just drawn in the page's own paint – the engine's `selected` outline
+   *   (`pickEngineOutline.ts`) – so wait for the page's frames even with no mark in it.
    */
-  async painted(): Promise<boolean> {
-    if (!this.used) return true
+  async painted(drawn = false): Promise<boolean> {
+    if (!this.used && !drawn) return true
     const probe = this.probe ?? this.sendProbe()
     const answer = await this.bounded(probe.answer, PAGE_MARK_PAINT_TIMEOUT_MS)
     return answer === true && probe.shown === this.shown

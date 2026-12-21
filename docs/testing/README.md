@@ -251,6 +251,9 @@ For MCP visual testing:
 - [E2E Testing Guide](./e2e-testing.md) - Playwright E2E testing documentation
 - [Test Scenarios](./test-scenarios.md) - Visual/MCP test scenarios
 - [Engine switch A0 results](./engine-switch/probes/README.md) - Early `<webview>` measurements on the own Electron build, per OS
+- [Engine switch A9 results](./engine-switch/a9/linux-x64.md) - Behaviour checks for `<webview>` pages (dialogs, zoom, full screen G-18, downloads, permissions, drag types G-27) on the own build, Linux
+- [Engine switch A9 results, Windows](./engine-switch/a9/windows-x64.md) - The same checks on the own build, Windows (the Hyper-V e2e VM)
+- [Engine switch A9 results, macOS](./engine-switch/a9/macos-arm64.md) - The same checks on the own build, macOS (the Tart VM); G-18 is a known engine bug there
 - [Attack suite register](./engine-switch/attack-suite.md) - Where each engine-plan attack row G-01 to G-32 lives, and which are still missing
 - [Development Tasks](../development-tasks.md) - Common development patterns
 - [Architecture](../architecture.md) - Application structure
