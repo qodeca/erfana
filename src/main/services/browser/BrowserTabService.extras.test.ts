@@ -158,6 +158,25 @@ describe('BrowserTabService window open, leave-page prompt and right-click menu'
     expect(service.list()).toHaveLength(2)
   })
 
+  it('025-FR-005 Open link in new tab to a served local folder is refused before any tab opens (A8-Q3)', async () => {
+    const served = 'http://127.0.0.1:4100/token/index.html'
+    const local = { isLocalAddress: vi.fn((url: string) => url === served), allowsRequest: vi.fn(() => true), arm: vi.fn(), endPendingLoad: vi.fn(), setPendingLoad: vi.fn(), displayAddress: vi.fn(() => null), open: vi.fn(), releaseTab: vi.fn() }
+    const service = make({ local: local as unknown as BrowserTabServiceDeps['local'] })
+    const tabId = await open(service)
+    const menu = (linkURL: string): void => {
+      contentsOf(0).emit('context-menu', {}, { x: 1, y: 2, linkURL, srcURL: '', mediaType: 'none', selectionText: '', isEditable: false })
+    }
+    menu(served)
+    expect(service.contextAction(host.host.id, tabId, { menuId: 'row', action: 'openLinkInNewTab' })).toBe('accepted')
+    expect(service.list()).toHaveLength(1)
+    expect(views).toHaveLength(1)
+    expect(host.send).not.toHaveBeenCalledWith(BROWSER_TAB_EVENTS.tabAdded, expect.anything())
+    // A web link still opens.
+    menu('https://app.test/a')
+    service.contextAction(host.host.id, tabId, { menuId: 'row', action: 'openLinkInNewTab' })
+    expect(service.list()).toHaveLength(2)
+  })
+
   it('no page menu in pick mode; closing the tab detaches its popups', async () => {
     const input = { platform: 'darwin', clock: createManualClock(0), macAppKeys: () => ({}) as never }
     ;(host.host as { webContents: unknown }).webContents = Object.assign(new EventEmitter(), {

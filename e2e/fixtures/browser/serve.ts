@@ -33,7 +33,7 @@
 import { test as base } from '../index'
 import { startBrowserFixtureServers, type BrowserFixtureServers } from './server/fixtureServers'
 
-export { COOKIE_PROBE_VALUE } from './server/commonRoutes'
+export { COOKIE_PROBE_VALUE, SAMESITE_COOKIES } from './server/commonRoutes'
 export { HeldResponses, type HeldReply } from './server/heldResponses'
 export type { RecordedRequest } from './server/siteServer'
 export type { ProbeReport } from './server/deviceRoutes'

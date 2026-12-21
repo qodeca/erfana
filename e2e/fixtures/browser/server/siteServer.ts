@@ -61,6 +61,21 @@ export interface RecordedRequest {
   readonly headers: Readonly<Record<string, string>>
   /** True for a WebSocket handshake (`/__ws`). */
   readonly websocket?: true
+  /**
+   * The request's cookies and fetch metadata – `cookie` and the `sec-fetch-*` headers, lower-case
+   * names – kept apart from {@link headers} so the identity goldens stay as they are (G-20 reads them).
+   */
+  readonly fetchContext: Readonly<Record<string, string>>
+}
+
+/** The headers {@link RecordedRequest.fetchContext} keeps. */
+export function fetchContextHeaders(headers: http.IncomingHttpHeaders): Record<string, string> {
+  const kept: Record<string, string> = {}
+  for (const [name, value] of Object.entries(headers)) {
+    if (typeof value !== 'string') continue
+    if (name === 'cookie' || name.startsWith('sec-fetch-')) kept[name] = value
+  }
+  return kept
 }
 
 /** The headers {@link RecordedRequest.headers} keeps. */
@@ -185,7 +200,8 @@ export function createSiteListener(
       method: req.method ?? 'GET',
       path: req.url ?? '/',
       at: Date.now(),
-      headers: identityHeaders(req.headers)
+      headers: identityHeaders(req.headers),
+      fetchContext: fetchContextHeaders(req.headers)
     })
     void route(ctx, options).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error)
@@ -226,6 +242,7 @@ export function createUpgradeListener(
       path: req.url ?? '/',
       at: Date.now(),
       headers: identityHeaders(req.headers),
+      fetchContext: fetchContextHeaders(req.headers),
       websocket: true
     })
     const accept = createHash('sha1').update(key + WEBSOCKET_GUID).digest('base64')
