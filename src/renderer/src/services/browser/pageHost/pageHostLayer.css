@@ -2,8 +2,10 @@
 /* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
 /*
  * The <webview> page host (engine plan A3): one body-level layer over the app. It never takes a
- * click itself; each page's clip does, and none does while something is dragged, so a drop target
- * under a page still gets the drag. A hidden page keeps its guest: hiding is CSS only (A0).
+ * click itself; each page's clip does, and none does while a press or a drag that started in
+ * Erfana's window runs (A10, pageHostDrags.ts). On the own engine real input still reaches a page
+ * through this (measured), so main also hands a release that lands in a page back to the window
+ * (src/main/services/browser/webview/strayRelease.ts). A hidden page keeps its guest: hiding is CSS only (A0).
  */
 .erf-page-host {
   position: fixed;

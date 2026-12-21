@@ -242,7 +242,7 @@ Decision 9 stays: no shadow mode, ship when done. A short ladder still sits betw
 | RG-7 | Full e2e | Browser e2e green on C1 on R-L, R-M, and R-W if Windows ships C1; C2 smoke green; non-browser e2e green on the shipped binary; 0 open flake-ledger entries on browser specs |
 | RG-8 | IME, keys and Windows | K/W stop rows per OS (§ 4.7). A Windows-only failure → Windows on C2 (D-14) (changed 2026-12-20: screen-reader rows dropped) |
 | RG-9 | Performance | § 4.8 budgets measured on physical Mac and Windows at ≥ 60 Hz; memory recorded vs C0, not a gate; records committed (changed 2026-12-20: PLAN RG-9) |
-| RG-10 | Four spike defects closed | Touch leak, misplaced right-click menu, tab drag blocked, `alert`/`confirm` returning at once – each with a test |
+| RG-10 | Four spike defects closed | Touch leak, misplaced right-click menu, tab drag blocked, `alert`/`confirm` returning at once – each with a test (Linux: `e2e/browser-webview-defects.e2e.ts`, [03 § 10 "As built (A10)"](03-app-migration.md#10-acceptance-criteria-measurable); Windows and macOS: their own tests) |
 | RG-11 | Packaged smoke | Signed and notarized `.dmg`, signed `.exe`; fuse and integrity checks green; no `default_app.asar` in the package; terminal works; tab loads a page; clean macOS and Windows install (W8) |
 | RG-12 | Fallback lane | C3 nightly lane green in the last 7 nights (changed 2026-12-20: replaces the timed drill – PLAN § 5) |
 | RG-13 | Daily use | The owner's daily use of the candidate, logged (days used, issues found) (changed 2026-12-20: D-29) |

@@ -28,6 +28,7 @@
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
 import { browserTabGateway } from '../../browserTabGateway'
 import { logger } from '../../../utils/logger'
+import { watchErfanaDrags } from './pageHostDrags'
 import './pageHostLayer.css'
 
 /** The `src` prefix main's attach guard accepts; the ticket follows it. */
@@ -95,6 +96,8 @@ export function createPageHostLayer(
 ): PageHostLayer {
   let root: HTMLElement | null = null
   let listening = false
+  /** Pages let the pointer through now (`watchErfanaDrags`). */
+  let through = false
   const byPanel = new Map<string, Entry>()
   const panelOfTab = new Map<string, string>()
   /** Each tab's element rectangle from main's last `fit`; absent: fill the clip. */
@@ -134,14 +137,15 @@ export function createPageHostLayer(
     root.className = 'erf-page-host'
     root.id = 'erf-page-host'
     doc.body.appendChild(root)
-    if (!listening) {
-      listening = true
-      listenFit(fit)
-    }
-    const dragging = (on: boolean) => () => root?.setAttribute('data-dragging', String(on))
-    doc.addEventListener('dragstart', dragging(true), true)
-    doc.addEventListener('dragend', dragging(false), true)
-    doc.addEventListener('drop', dragging(false), true)
+    root.dataset.dragging = String(through)
+    if (listening) return root
+    listening = true
+    listenFit(fit)
+    // A10: while Erfana's own press or drag runs, every page lets the pointer through (pageHostDrags.ts).
+    watchErfanaDrags(doc, (on) => {
+      through = on
+      if (root !== null) root.dataset.dragging = String(on)
+    })
     // Main's guard starts claimed; it needs a new claim only once a page had focus.
     let pageHadFocus = false
     doc.addEventListener(
