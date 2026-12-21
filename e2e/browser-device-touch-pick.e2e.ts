@@ -275,8 +275,10 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     // This spec runs the native page view on both lanes (no ERFANA_BROWSER_ENGINE), so A5's touch-off on
     // `<webview>` does not reach it: the frame still reports the golden's touch values on the own engine. What
     // fails there is the pick – the move outlines the frame's `html`, not its paragraph – on Linux and Windows,
-    // and on plain develop too (engine plan A5 note in docs/engine/plan/03-app-migration.md § P5).
-    test.skip(process.env.ERFANA_ENGINE === 'own', 'own engine: a pick in a cross-site frame at Phone outlines the frame html (open, engine plan A10)')
+    // and on plain develop too. Cause (A10, measured): on the own engine the cross-site frame lays out at its box
+    // divided by the device pixel ratio (100 × 50 at ratio 3 in a 300 × 150 box), an engine fault left for E13
+    // (docs/engine/plan/03-app-migration.md § 10 "As built (A10)").
+    test.skip(process.env.ERFANA_ENGINE === 'own', 'own engine: a cross-site frame at Phone lays out at its box divided by the device pixel ratio, so a pick in it outlines the frame html (engine fault, plan E13)')
 
     test('at Phone the other.test frame takes touch, and a pick inside it works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
       const app = appWithTestProject
