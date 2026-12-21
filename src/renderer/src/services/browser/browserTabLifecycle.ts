@@ -186,6 +186,8 @@ export function requestBrowserPanelClose(panelId: string, removePanel: () => voi
  * @param removePanel - Removes the editor tab `panelId` (dockview), which runs {@link closeBrowserTab}
  */
 export function browserTabClosedByMain(tabId: string, removePanel: (panelId: string) => void): void {
+  // Its guest is gone: a page element waiting for that may leave now (S4).
+  pageHostLayer.gone(tabId)
   useBrowserChromeStore.getState().dropTab(tabId)
   const store = useBrowserTabStore.getState()
   const panelId = store.byTab.get(tabId)?.panelId

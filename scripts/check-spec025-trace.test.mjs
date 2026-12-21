@@ -12,14 +12,14 @@ const acceptance = readFileSync(path.join(ROOT, ACCEPTANCE), 'utf8')
 describe('check-spec025-trace', () => {
   it('reads every acceptance heading of the spec', () => {
     const ids = requiredIds(acceptance)
-    expect(ids).toHaveLength(83)
+    expect(ids).toHaveLength(84)
     expect(ids[0]).toBe('025-AC-001')
     expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('reads the lanes of every ID from the Test checklist, with "(after release)" stripped', () => {
     const lanes = lanesById(acceptance)
-    expect(lanes.size).toBe(83)
+    expect(lanes.size).toBe(84)
     expect(lanes.get('025-AC-002')).toEqual(['unit', 'e2e'])
     expect(lanes.get('025-AC-047')).toEqual(['review'])
     expect(lanes.get('025-AC-051')).toEqual(['all'])
