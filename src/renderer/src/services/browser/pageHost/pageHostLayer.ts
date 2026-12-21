@@ -60,6 +60,8 @@ export interface PageHostLayer {
   focus(tabId: string): boolean
   /** How many elements the layer holds (tests and diagnostics). */
   size(): number
+  /** Where every shown page is now (CSS px in the window): what an Erfana surface over a page crosses (engine plan A7). */
+  shownRects(): readonly BrowserRect[]
 }
 
 interface Entry {
@@ -67,6 +69,8 @@ interface Entry {
   tabId: string | null
   /** Its guest attached: taking the element out now would ask main to detach it (see `remove`). */
   attached: boolean
+  /** The last placement, while the page is shown; `null` while hidden or never placed. */
+  shownAt: BrowserRect | null
 }
 
 /** A page element: focus on it is a page's, not Erfana's. */
@@ -158,7 +162,7 @@ export function createPageHostLayer(
       page.className = 'erf-page-host__page'
       page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
       clip.appendChild(page)
-      const entry: Entry = { clip, tabId: null, attached: false }
+      const entry: Entry = { clip, tabId: null, attached: false, shownAt: null }
       byPanel.set(panelId, entry)
       return new Promise<MountResult>((resolve) => {
         const timer = timers.setTimeout(() => {
@@ -193,6 +197,7 @@ export function createPageHostLayer(
       style.width = `${rect.width}px`
       style.height = `${rect.height}px`
       entry.clip.dataset.shown = String(shown)
+      entry.shownAt = shown && rect.width > 0 && rect.height > 0 ? { ...rect } : null
     },
 
     remove,
@@ -214,7 +219,9 @@ export function createPageHostLayer(
       return true
     },
 
-    size: () => byPanel.size
+    size: () => byPanel.size,
+
+    shownRects: () => [...byPanel.values()].flatMap((entry) => (entry.shownAt === null ? [] : [entry.shownAt]))
   }
 }
 
