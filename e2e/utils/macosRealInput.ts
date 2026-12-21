@@ -78,4 +78,28 @@ export class MacosRealInput {
   move(x: number, y: number): void {
     this.run('move', String(x), String(y))
   }
+
+  /** A drag's start: move to global point (`x`, `y`) and press the left button there. */
+  press(x: number, y: number): void {
+    this.run('down', String(x), String(y))
+  }
+
+  /** A drag's step: move to global point (`x`, `y`) with the left button held. */
+  dragTo(x: number, y: number): void {
+    this.run('dragto', String(x), String(y))
+  }
+
+  /** A drag's end: release the left button at global point (`x`, `y`). */
+  release(x: number, y: number): void {
+    this.run('up', String(x), String(y))
+  }
+
+  /** The on-screen windows of process `pid`: window number, layer and bounds in global points. */
+  windows(pid: number): Array<{ number: number; layer: number; x: number; y: number; width: number; height: number }> {
+    const out = execFileSync(this.binary, ['windows', String(pid)], { timeout: EXEC_TIMEOUT_MS, stdio: 'pipe' }).toString()
+    return out.split('\n').filter(Boolean).map((line) => {
+      const [number, layer, x, y, width, height] = line.split(' ').map(Number) as [number, number, number, number, number, number]
+      return { number, layer, x, y, width, height }
+    })
+  }
 }
