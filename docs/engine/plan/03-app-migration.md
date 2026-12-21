@@ -402,6 +402,8 @@ Depends on: P2; D-24 test first. T8.1 deny + fresh tab with provenance · T8.2 G
 
 Depends on: P3. Page dialogs seen by a person, zoom leak, fullscreen with fix 6 (G-18), downloads, permissions, drag types (G-27), `isRegisteredView` for guests.
 
+**Known issue (owner 2026-12-21):** G-18 fails on macOS – page full screen that ends during the OS full-screen animation leaves stuck states, and a denied window request can take effect later. Tracked as an engine bug, to fix in the own engine before macOS switches to it; the e2e test is `test.fail` on macOS only. Measurements: [macos-arm64.md](../../testing/engine-switch/a9/macos-arm64.md).
+
 ### P10 – E2E, hooks, both engines in CI – PLAN T2–T4, S6
 
 Depends on: P2–P9; own Linux x64 build fetched by pinned hash (distribution/testing sections).
