@@ -67,10 +67,10 @@ export interface PageHostLayer {
 interface Entry {
   readonly clip: HTMLElement
   tabId: string | null
-  /** The last placement, while the page is shown; `null` while hidden or never placed. */
-  shownAt: BrowserRect | null
   /** Its guest attached: taking the element out now would ask main to detach it (see `remove`). */
   attached: boolean
+  /** The last placement, while the page is shown; `null` while hidden or never placed. */
+  shownAt: BrowserRect | null
 }
 
 /** A page element: focus on it is a page's, not Erfana's. */
@@ -162,7 +162,7 @@ export function createPageHostLayer(
       page.className = 'erf-page-host__page'
       page.setAttribute('src', `${WEBVIEW_SRC_PREFIX}${ticket}`)
       clip.appendChild(page)
-      const entry: Entry = { clip, tabId: null, shownAt: null, attached: false }
+      const entry: Entry = { clip, tabId: null, attached: false, shownAt: null }
       byPanel.set(panelId, entry)
       return new Promise<MountResult>((resolve) => {
         const timer = timers.setTimeout(() => {
