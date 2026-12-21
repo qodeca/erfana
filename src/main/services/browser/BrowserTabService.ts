@@ -418,16 +418,17 @@ export class BrowserTabService {
 
   private openTab(host: TabHost, panelId: string | null, profile: TabProfile, caseSensitive: boolean, adopt?: WebContents, guest?: WebContents): BrowserTab {
     const session = profile.session as Session
+    const id = this.nextId()
     this.deps.prepareSession(session)
     const surface = guest === undefined
       ? nativeViewSurface(host, this.deps.createView(session, ...(adopt === undefined ? [] : [adopt])), this.deps.createClip)
-      : webviewSurface(host, guest)
+      : webviewSurface(host, guest, id)
     const entry: TabEntry = { outlet: tabOutlet(host), features: new TabFeatureList(), input: null, site: null, page: null, extras: null }
     // The CDP link is made while the tab's constructor runs; the page features take its hang events.
     const cdp: { link: TabCdpLink | null } = { link: null }
     const attachCdp = this.deps.attachCdp
     const tab = new BrowserTab({
-      id: this.nextId(),
+      id,
       panelId,
       host,
       surface,

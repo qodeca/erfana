@@ -66,6 +66,7 @@ exports[`preload surface > window.api.browserTab exposes the expected members 1`
   "onBoundsApplied",
   "onContextMenu",
   "onFindResult",
+  "onFit",
   "onFocus",
   "onForwardedKey",
   "onNewTabCommand",

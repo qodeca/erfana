@@ -557,6 +557,7 @@ Events (main → renderer), to the owning window only:
 | `browser-tab:contextMenu` | Open the page's right-click menu with its items and link origin |
 | `browser-tab:notice` | A notice: `downloadDone` (toast with **Show in folder**) and `downloadFailed` (error toast), `localAddressSeen` (the empty tab's local addresses), `pageChanged`, `error`; download notices still come after their tab closed, with `tabId: null` |
 | `browser-tab:boundsApplied` | Main's answer to a `bounds` push sent with `ack`: the `seq` and whether the page is shown (native-view guard) |
+| `browser-tab:fit` | `{ tabId, page }` (engine plan A5, `<webview>` engine only): where the tab's page element goes inside its clip in CSS px – the device preset fitted and centred, or the width-only fit – or `null` to fill the clip. Sent by `WebviewSurface` only when it changes; applied by `pageHostLayer.fit` |
 | `browser-tab:findResult` | Active match and total for find in page |
 | `browser-tab:tabClosed` | A tab main held is gone (user, page, Forget or teardown) |
 | `browser-tab:newTabCommand` | The app menu's **New browser tab**, to the focused main window only |

@@ -33,7 +33,7 @@
 import type { DeviceProfileId } from '../../../../shared/browser/deviceProfiles'
 import type { RectLike } from '../../preview/previewBoundsClamp'
 import { windowViewStack } from '../../windowViews/WindowViewStack'
-import { placePageView, samePageMode, type PageMode, type PagePlacement, type PagePush, type PlacementFit } from './widthPresetLayout'
+import { placePageView, sameFit, samePageMode, type PageMode, type PagePlacement, type PagePush, type PlacementFit } from './widthPresetLayout'
 
 /** The part of an Electron `View` the frame places. */
 export interface PlaceableView {
@@ -218,10 +218,4 @@ export class TabViewFrame {
   private topView(): PlaceableView {
     return this.deps.clip ?? this.deps.view
   }
-}
-
-function sameFit(a: PlacementFit | null, b: PlacementFit | null): boolean {
-  if (a === null || b === null) return a === b
-  if (a.kind !== b.kind || a.scale !== b.scale) return false
-  return a.kind === 'device' || (b.kind === 'width' && a.width === b.width && a.height === b.height)
 }

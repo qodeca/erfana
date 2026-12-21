@@ -77,6 +77,13 @@ export function samePageMode(a: PageMode, b: PageMode): boolean {
   return 'width' in b && a.width === b.width
 }
 
+/** Two fits are the same when they draw the page the same way (shared by both surfaces). */
+export function sameFit(a: PlacementFit | null, b: PlacementFit | null): boolean {
+  if (a === null || b === null) return a === b
+  if (a.kind !== b.kind || a.scale !== b.scale) return false
+  return a.kind === 'device' || (b.kind === 'width' && a.width === b.width && a.height === b.height)
+}
+
 /**
  * The placement of the page view for `mode`, or `null` when the page area,
  * the view's height or the device scale clamps to nothing (the view is

@@ -40,6 +40,7 @@ export const browserTabGateway: BrowserTabBridge = {
   onStrip: (...args) => bridge().onStrip(...args),
   onNotice: (...args) => bridge().onNotice(...args),
   onBoundsApplied: (...args) => bridge().onBoundsApplied(...args),
+  onFit: (...args) => bridge().onFit(...args),
   focusOrigin: (...args) => bridge().focusOrigin(...args),
   toolbarFocus: (...args) => bridge().toolbarFocus(...args),
   onFocus: (...args) => bridge().onFocus(...args),

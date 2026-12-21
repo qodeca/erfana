@@ -39,6 +39,11 @@ export interface BrowserDeviceTestHook {
    * `screenshotTimeout` – only the device-size screenshot never settles (025-AC-034).
    */
   fault(tabId: string, fault: DeviceFault): true
+  /**
+   * The device-size screenshot (`PageDeviceMode.deviceScreenshot`) taken now, with the page held out as the capture
+   * holds it: its PNG size, or `null` when it gave none (engine plan A5, T5.2 – the `<webview>` re-probe).
+   */
+  deviceScreenshot(tabId: string): Promise<{ width: number; height: number } | null>
   /** What pick mode reads of the tab's top document now: scroll, pinch pan and scale (`pick/pageGeometry.ts`); null without a pick pipeline. */
   pickViewport(tabId: string): Promise<PageViewport | null>
   /** Open or close the tab's DevTools through the tab's own path (the toolbar's `devTools`); true once it is so. */
@@ -75,6 +80,19 @@ export function createBrowserDeviceTestHook(getRuntime: () => BrowserRuntime | n
       if (!DEVICE_FAULTS.includes(fault)) throw new Error('device hook: not a device fault')
       tab(tabId).deviceMode.injectFault(fault)
       return true
+    },
+    deviceScreenshot: async (tabId) => {
+      const found = tab(tabId)
+      const release = found.surface.holdOut()
+      try {
+        const png = await found.deviceMode.deviceScreenshot()
+        // The PNG header: width and height are the big-endian words at bytes 16 and 20.
+        if (png === null || png.byteLength < 24) return null
+        const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
+        return { width: view.getUint32(16), height: view.getUint32(20) }
+      } finally {
+        release()
+      }
     },
     pickViewport: async (tabId) => {
       const runtime = requireRuntime(getRuntime)
