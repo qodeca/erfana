@@ -16,6 +16,7 @@ import { browserSessionRegistry } from '../browserSessionRegistry'
 import { selectEngine, type EngineChoice } from '../surface/engineSelector'
 import { installWebviewAttachGuard } from './attachGuard'
 import { AttachTickets } from './attachTickets'
+import { exitPageFullscreenWithWindow } from './pageFullscreenExit'
 import type { WebviewTicketProfile } from '../BrowserTabService'
 
 let choice: EngineChoice | null = null
@@ -61,6 +62,10 @@ export function installWebviewHost(): AttachTickets<WebviewTicketProfile, WebCon
     expectWebview: (session) => browserSessionRegistry.expectWebview(session),
     platform: process.platform,
     defer: (run) => setImmediate(run)
+  })
+  // A page's full screen ends with its OS window's (macOS; engine plan A9, G-18): `pageFullscreenExit.ts`
+  app.on('browser-window-created', (_event, window) => {
+    exitPageFullscreenWithWindow(window, () => appWebContentsKind(window.webContents) === 'main')
   })
   tickets = issued
   return tickets

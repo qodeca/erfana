@@ -66,7 +66,10 @@ describe('CDP sendCommand guard (025-NFR-001, S23)', () => {
     'services/PdfService.ts': 'readiness check in its own hidden window',
     // #614, owner-approved 2026-12-20 for this one call: one fixed script (REMOVE_SUBFRAME_SCRIPT) in a new
     // sub-frame of Erfana's MAIN window, which removes that frame before its own scripts run. Never a page.
-    'services/session/mainWindowFrameWatch.ts': '#614 removes a sub-frame of the main window'
+    'services/session/mainWindowFrameWatch.ts': '#614 removes a sub-frame of the main window',
+    // A9 G-18, owner-approved 2026-12-21 for this one call: one fixed script (EXIT_WINDOW_FULLSCREEN_SCRIPT) in
+    // Erfana's MAIN window, which ends a full screen the macOS window left behind. Never a page.
+    'services/browser/webview/pageFullscreenExit.ts': "A9 G-18: one fixed script exits full screen in Erfana's main window after the OS window left it; never a page – owner approved 2026-12-21"
   }
   it('no main-process source outside testHooks/ reaches DevTools\' front end or runs page script by executeJavaScript', () => {
     const testHooks = path.join(MAIN_DIR, 'testHooks') + path.sep
