@@ -14,6 +14,16 @@ import { browserTabGateway } from '../browserTabGateway'
 import { logger } from '../../utils/logger'
 import type { TargetStatus } from '../prompts/sendWords'
 
+/**
+ * Main answers from a process snapshot it may not have yet (Windows, design
+ * Q8): it starts one and answers `fresh: false`. A reader asks again after
+ * this wait, up to {@link TARGET_REASK_LIMIT} times, so it settles on the
+ * real foreground.
+ */
+export const TARGET_REASK_MS = 1000
+/** Most re-asks for one terminal before the answer stands. */
+export const TARGET_REASK_LIMIT = 5
+
 /** The foreground of `terminalId` as main reads it for display; `unknown` when the read fails. */
 export async function terminalTargetStatus(terminalId: string): Promise<NonNullable<TargetStatus> & { readonly fresh: boolean }> {
   try {

@@ -5,12 +5,17 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const status = vi.hoisted(() => ({ terminalTargetStatus: vi.fn() }))
-vi.mock('../services/terminal/terminalTargetStatus', () => status)
+vi.mock('../services/terminal/terminalTargetStatus', async importOriginal => ({
+  ...(await importOriginal<typeof import('../services/terminal/terminalTargetStatus')>()),
+  ...status
+}))
 
 import { useTerminalStore } from '../stores/useTerminalStore'
+import { TARGET_REASK_LIMIT, TARGET_REASK_MS } from '../services/terminal/terminalTargetStatus'
 import { sendTargetLine, useSendTarget } from './useSendTarget'
 
 afterEach(() => {
+  vi.useRealTimers()
   useTerminalStore.setState({ activeTerminalId: null })
   status.terminalTargetStatus.mockReset()
 })
@@ -75,5 +80,52 @@ describe('useSendTarget', () => {
     await act(async () => answer({ kind: 'agent', process: 'claude', fresh: true }))
     expect(errors).not.toHaveBeenCalled()
     errors.mockRestore()
+  })
+})
+
+describe('useSendTarget on a first read with no process snapshot yet (Windows)', () => {
+  const STALE = { kind: 'unknown', process: null, fresh: false } as const
+  const SHELL = { kind: 'shell', process: 'pwsh', fresh: true } as const
+
+  it('asks again while the answer is not fresh, so the bare-shell warning shows', async () => {
+    vi.useFakeTimers()
+    status.terminalTargetStatus.mockResolvedValueOnce(STALE).mockResolvedValueOnce(STALE).mockResolvedValue(SHELL)
+    useTerminalStore.setState({ activeTerminalId: 'term-1' })
+    const { result } = renderHook(() => useSendTarget(true))
+    await act(async () => undefined)
+    expect(result.current).toEqual({ text: 'Sends to Terminal · …', warn: false })
+
+    await act(async () => vi.advanceTimersByTime(TARGET_REASK_MS))
+    await act(async () => vi.advanceTimersByTime(TARGET_REASK_MS))
+    expect(status.terminalTargetStatus).toHaveBeenCalledTimes(3)
+    expect(result.current).toEqual({ text: 'Terminal is running pwsh, not an agent. Start your agent there before you send.', warn: true })
+
+    // A fresh answer stands: no more asks.
+    await act(async () => vi.advanceTimersByTime(TARGET_REASK_MS * 3))
+    expect(status.terminalTargetStatus).toHaveBeenCalledTimes(3)
+  })
+
+  it('stops after the re-ask limit when the answer never turns fresh', async () => {
+    vi.useFakeTimers()
+    status.terminalTargetStatus.mockResolvedValue(STALE)
+    useTerminalStore.setState({ activeTerminalId: 'term-1' })
+    renderHook(() => useSendTarget(true))
+    await act(async () => undefined)
+    for (let i = 0; i < TARGET_REASK_LIMIT + 2; i++) {
+      await act(async () => vi.advanceTimersByTime(TARGET_REASK_MS))
+    }
+    expect(status.terminalTargetStatus).toHaveBeenCalledTimes(TARGET_REASK_LIMIT + 1)
+  })
+
+  it('asks nothing more once the dialog closes', async () => {
+    vi.useFakeTimers()
+    status.terminalTargetStatus.mockResolvedValue(STALE)
+    useTerminalStore.setState({ activeTerminalId: 'term-1' })
+    const { unmount } = renderHook(() => useSendTarget(true))
+    await act(async () => undefined)
+    expect(status.terminalTargetStatus).toHaveBeenCalledTimes(1)
+    unmount()
+    await act(async () => vi.advanceTimersByTime(TARGET_REASK_MS * 3))
+    expect(status.terminalTargetStatus).toHaveBeenCalledTimes(1)
   })
 })

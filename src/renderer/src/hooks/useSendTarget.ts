@@ -10,13 +10,19 @@
  *
  * Display only: the send never asks this – main reads the foreground itself
  * right before the paste (`terminal:sendPrompt`). The target is the most
- * recently focused terminal (`activeTerminalId`), read once as the dialog
- * opens and again when that terminal changes; a late answer for a terminal
- * that is no longer the target, or after unmount, is dropped.
+ * recently focused terminal (`activeTerminalId`), read as the dialog opens
+ * and again when that terminal changes; a late answer for a terminal that is
+ * no longer the target, or after unmount, is dropped.
+ *
+ * On Windows the first read often comes before main has a process snapshot:
+ * main starts one and answers `unknown` with `fresh: false`. Such an answer
+ * is asked again after {@link TARGET_REASK_MS}, up to
+ * {@link TARGET_REASK_LIMIT} times, as the browser toolbar does – else the
+ * bare-shell pre-warning would never show there.
  */
 import { useEffect, useState } from 'react'
 import { useTerminalStore } from '../stores/useTerminalStore'
-import { terminalTargetStatus } from '../services/terminal/terminalTargetStatus'
+import { TARGET_REASK_LIMIT, TARGET_REASK_MS, terminalTargetStatus } from '../services/terminal/terminalTargetStatus'
 import { preWarning, sendsTo, sendsToWrapper, TERMINAL_NAME, type TargetStatus } from '../services/prompts/sendWords'
 
 /** The target line: its words and whether it warns. */
@@ -55,11 +61,19 @@ export function useSendTarget(enabled: boolean): SendTargetLine | null {
   useEffect(() => {
     if (!enabled || terminalId === null) return
     let live = true
-    void terminalTargetStatus(terminalId).then(answer => {
-      if (live) setStatus({ id: terminalId, value: { kind: answer.kind, process: answer.process } })
-    })
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const ask = (reasks: number): void => {
+      void terminalTargetStatus(terminalId).then(answer => {
+        if (!live) return
+        setStatus({ id: terminalId, value: { kind: answer.kind, process: answer.process } })
+        if (answer.fresh || reasks >= TARGET_REASK_LIMIT) return
+        timer = setTimeout(() => ask(reasks + 1), TARGET_REASK_MS)
+      })
+    }
+    ask(0)
     return () => {
       live = false
+      if (timer !== null) clearTimeout(timer)
     }
   }, [enabled, terminalId])
 
