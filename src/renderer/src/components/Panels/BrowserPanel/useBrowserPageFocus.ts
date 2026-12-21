@@ -20,6 +20,10 @@
  * A request dropped here (not shown and not waiting, or an Erfana page took
  * the area) logs one line saying which.
  *
+ * On the `<webview>` engine the page element must take the window's focus too. A tab switch asks while the
+ * element is not shown yet (the guard shows it a moment later): the element then takes focus once main reports the
+ * page shown, unless focus moved on to another element of Erfana's in the meantime, or {@link SHOW_WAIT_MS} passed.
+ *
  * Main moving keyboard focus into the page view does not blur Erfana's own
  * document, so whatever toolbar control asked keeps DOM focus. `onFocused`
  * runs once main has focused the page, for the panel to let go of it (the
@@ -31,6 +35,9 @@ import { browserViewBounds } from '../../../services/browser/browserViewBounds'
 import { pageHostLayer } from '../../../services/browser/pageHost/pageHostLayer'
 import { getOverlayGuard } from '../../../services/preview/OverlayGuardService'
 import { logger } from '../../../utils/logger'
+
+/** Longest a `<webview>` page element waits to be shown before it takes the window's focus. */
+export const SHOW_WAIT_MS = 5_000
 
 /** Options for {@link useBrowserPageFocus}. */
 export interface UseBrowserPageFocusOptions {
@@ -65,7 +72,7 @@ async function focusFromToolbar(tabId: string, atRequest: Element | null): Promi
     if (focusMovedOn(atRequest)) return false
     await browserTabGateway.focusPage(tabId)
     // The <webview> engine: the page element must hold the window's focus too, or keys stay with the toolbar.
-    if (browserTabGateway.engine() === 'webview') pageHostLayer.focus(tabId)
+    if (browserTabGateway.engine() === 'webview' && !pageHostLayer.focus(tabId)) focusElementOnceShown(tabId, atRequest)
     return true
   } catch (error) {
     logger.warn('Browser tab page could not take focus', {
@@ -73,6 +80,23 @@ async function focusFromToolbar(tabId: string, atRequest: Element | null): Promi
     })
     return false
   }
+}
+
+/**
+ * The page element of `tabId` takes the window's focus once main reports the page shown – unless focus moved on to
+ * another element first, or {@link SHOW_WAIT_MS} passed.
+ */
+function focusElementOnceShown(tabId: string, atRequest: Element | null): void {
+  const stop = (): void => {
+    clearTimeout(timer)
+    off()
+  }
+  const off = browserViewBounds.onVisibilityApplied((shownTab, visible) => {
+    if (shownTab !== tabId || !visible) return
+    stop()
+    if (!focusMovedOn(atRequest)) pageHostLayer.focus(tabId)
+  })
+  const timer = setTimeout(stop, SHOW_WAIT_MS)
 }
 
 /** Why the panel let a focus request go without asking main, as logged. */

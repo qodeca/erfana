@@ -15,6 +15,8 @@ All runs used `v46.0.0-beta.6-erfana.0` (Electron `46.0.0-beta.6`, Chromium `160
 | [p1-erfana-macos-arm64.md](p1-erfana-macos-arm64.md) | P-1 inside Erfana (spike branch) on macOS: tab switch, group move, split, maximise, hide panel |
 | [a4-macos-arm64-keys.md](a4-macos-arm64-keys.md) | A4 inside Erfana on macOS (own engine, Tart VM, real `CGEvent` keys): G-16, G-17, K9, L10, the T4.2 K0 re-probe, and the mutations that prove each test |
 | [a7-macos-arm64-overlays.md](a7-macos-arm64-overlays.md) | A7 inside Erfana on macOS (own engine, Tart VM, real `CGEvent` clicks and keys): stacking, G-28, page click closes a menu, sash drag, and the mutations that prove each test |
+| [a10-macos-arm64-defects.md](a10-macos-arm64-defects.md) | A10 inside Erfana on macOS (own engine, Tart VM, real `CGEvent` clicks, drags and keys): touch, right-click menu, tab drag, G-27 tree drag, `alert`/`confirm` as a sheet, and the mutations of the two fixes |
+| [a10-windows-x64-defects.md](a10-windows-x64-defects.md) | A10 inside Erfana on Windows (own engine, Hyper-V VM, real `SendInput` clicks, drags and keys): touch, right-click menu, tab drag, G-27 tree drag, `alert`/`confirm` as an owned window, and the stray-release mutation |
 
 ## Cross-OS summary
 

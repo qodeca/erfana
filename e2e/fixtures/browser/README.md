@@ -40,7 +40,7 @@ test('…', async ({ browserServers }) => {
 - **Trusting the test CA.** The servers do not decide how Electron trusts the CA. `tls.caPem` holds it, and `tls.validSpkiSha256` is the valid leaf's key hash for `--ignore-certificate-errors-spki-list`, if a test chooses that route over a test hook.
 - **Origins inside pages.** Pages cannot hard-code ports, so `.html` and `.js` files (not React bundles) may write `{{origin <site> <http|https> [host]}}`; the server fills it in, for example `{{origin static http other.test}}` → `http://other.test:54321`. An unknown site answers 500.
 - **Held responses.** `/__hold/<key>` on any site stays open until the test calls `held.release(key, { title, colour, status, body })`; `held.waitForRequest(key)` and `held.waitForAbort(key)` let the test wait on the request and on Stop, with no timer.
-- **Request log.** `requests` lists every request any server saw (site, scheme, host, method, path, and `headers` – only `user-agent` and the `sec-ch-ua*` client hints, nothing else), and each WebSocket handshake to `/__ws` (`websocket: true`); `probeReports` holds what the device probe pages posted to `/__probe-log`. `clearRequests()` empties both.
+- **Request log.** `requests` lists every request any server saw (site, scheme, host, method, path, and `headers` – only `user-agent` and the `sec-ch-ua*` client hints, nothing else – and `fetchContext`, the `cookie` and `sec-fetch-*` headers apart from them), and each WebSocket handshake to `/__ws` (`websocket: true`); `probeReports` holds what the device probe pages posted to `/__probe-log`. `clearRequests()` empties both.
 - **Staging controls.** `staging.setBasicPassword()` changes the `/basic` password; `STAGING_LOGIN`, `BASIC_AUTH` and `OAUTH_CODE` are exported.
 
 ### Shared endpoints
@@ -59,6 +59,7 @@ Every site answers these (details in `server/commonRoutes.ts`):
 | `/__headers` | Request headers as JSON (user agent, `Sec-CH-UA`) |
 | `/__cors` | A CORS-open answer – every other path is CORS-closed |
 | `/__cookie-probe` | Sets `probe=erfana-cookie-probe-7f3a`, `Max-Age=86400` |
+| `/__samesite-cookies` | Sets `g20strict` (`SameSite=Strict`) and `g20lax` (`SameSite=Lax`) on the host it is reached by (G-20) |
 | `/__ws` | A WebSocket handshake: logged with its identity headers, accepted and closed at once (any other upgrade is dropped) |
 
 The static site also answers the device-mode routes of `server/deviceRoutes.ts` (#499), on every host it is reached by:

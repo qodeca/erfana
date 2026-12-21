@@ -30,7 +30,8 @@
  *   The tree drags with pointer events (dnd-kit), not HTML drag and drop, and Playwright's mouse never
  *   reaches a guest's drag events, so on Linux the drag is real X input (`xdotool`, in the e2e image);
  *   elsewhere Playwright's mouse. What the page saw is recorded as an annotation, and so is whether the
- *   tree's drag was still open after the release (the release goes to the page – a defect for A10).
+ *   tree's drag was still open after the release (it was: the release went to the page – fixed in A10, tested in
+ *   `browser-webview-defects.e2e.ts`).
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip); elsewhere the window
  * keeps the native view and the spec is skipped. Condition-based waits only.
@@ -443,10 +444,12 @@ test.describe('A9 <webview> page behaviour', () => {
       await window.mouse.up()
     }
     await nextFrame()
-    // The release lands in the page (a pointer event): everything the drag handed over is recorded by now.
-    await page.waitFor(`window.__g27.some((e) => e.type === 'pointerup' || e.type === 'drop')`, 'the release reached the page')
-    // Recorded, not asserted (A10): the release went to the page, so the tree never saw it and its drag
-    // stays open (measured on the own build: the row keeps `data-dragging`, the drag picture stays up).
+    // The release is done: since A10 main hands it back to the window, so the tree's drag ends (before A10 it
+    // landed in the page and the drag stayed open). Everything the drag handed over is recorded by now.
+    const released = async (): Promise<boolean> =>
+      !(await dragging()) || (await page.eval<boolean>(`window.__g27.some((e) => e.type === 'pointerup' || e.type === 'drop')`))
+    await expect.poll(released, { timeout: WAIT_MS, message: 'the release was handled' }).toBe(true)
+    // Recorded, not asserted here (A10's `browser-webview-defects.e2e.ts` asserts it): is the tree's drag still open?
     const stuck = await dragging()
 
     const seen = await page.eval<Array<{ type: string; types: string[]; data: string[] }>>('window.__g27')

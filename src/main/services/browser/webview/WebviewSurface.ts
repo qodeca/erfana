@@ -29,6 +29,8 @@ import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import { PageFitEventSchema } from '../../../../shared/ipc/browser-tab-schema'
 import type { TabHost } from '../BrowserTab'
 import { sendTabEvent } from '../tabEventSend'
+import type { WindowKeyGuards } from '../input/keyGuard'
+import { handStrayReleasesToWindow } from './strayRelease'
 
 /** What the surface needs of the main window. */
 export interface WebviewHost {
@@ -163,4 +165,24 @@ export function pageInClip(placed: PagePlacement, bounds: BrowserRect, hostZoom:
 export function webviewSurface(host: TabHost, guest: WebContents, tabId: string): SurfaceFactory {
   const sendPage = (page: BrowserRect | null): void => sendTabEvent(host, BROWSER_TAB_EVENTS.fit, PageFitEventSchema, { tabId, page })
   return (events) => new WebviewSurface(host, guest, events, sendPage)
+}
+
+/**
+ * A `<webview>` page's input features in its window, as one tab feature: the window's key guard (engine plan A4) and
+ * the stray release (A10).
+ */
+export function guestInputFeature(
+  keyGuards: Pick<WindowKeyGuards, 'watch'>,
+  host: TabHost,
+  guest: WebContents
+): { name: string; detach: () => void } {
+  const unwatch = keyGuards.watch(host.id, host.webContents, guest)
+  const unhand = handStrayReleasesToWindow(guest, host)
+  return {
+    name: 'keyGuard',
+    detach: () => {
+      unwatch?.()
+      unhand()
+    }
+  }
 }

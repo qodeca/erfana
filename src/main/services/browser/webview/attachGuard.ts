@@ -11,8 +11,11 @@
  *    `webpreferences`, `allowpopups`, `partition`, `useragent`, `blinkfeatures` and any later one);
  *  - its `src` is a ticket issued for that window, not used, not expired (`attachTickets`);
  *  - then nothing the element asked for survives: every preference key is deleted and the frozen
- *    browser literal is written by name, with the tab's session, `plugins: false`, `disablePopups: true`
- *    (deleting every key also drops the default Electron derives from `allowpopups`) and no preload;
+ *    browser literal is written by name, with the tab's session, `plugins: false`, `disablePopups: false`
+ *    and no preload. Pop-ups are not disabled in Chromium: a page's open reaches the tab's window-open
+ *    handler (`popups/TabWindowOpen.ts`), which allows it into a tab that adopts Chromium's
+ *    `webContents` or blocks it with "Pop-up blocked", as on the native view (owner decision A8-Q2);
+ *    the `allowpopups` attribute stays refused, so the window cannot choose this;
  *    `partition`, the user agent and the referrer go; `src` becomes plain `about:blank`, so the
  *    ticket never reaches the page or its history.
  *
@@ -63,7 +66,7 @@ export interface AttachGuardDeps<P> {
 /** Replace `prefs` with the frozen browser literal for `session`, key by key (the element's keys are deleted, never merged). */
 export function writeGuestPreferences(prefs: Record<string, unknown>, session: object, platform: NodeJS.Platform): void {
   for (const key of Object.keys(prefs)) delete prefs[key]
-  Object.assign(prefs, buildBrowserWebPreferences(session as Session, platform), { plugins: false, disablePopups: true })
+  Object.assign(prefs, buildBrowserWebPreferences(session as Session, platform), { plugins: false, disablePopups: false })
 }
 
 /** The element attributes Electron always sends: the instance id and `src` (checked as a ticket). */
