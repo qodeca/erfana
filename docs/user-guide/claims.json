@@ -11908,11 +11908,11 @@
       "id": "docs-build-readme/05",
       "audience": "developer",
       "doc": "docs/build/README.md",
-      "quote": "The `postinstall` script is `patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps`",
+      "quote": "The `postinstall` script is `patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron step was missing"
     },
     {
@@ -12174,11 +12174,11 @@
       "id": "docs-build-dependencies/03",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
+      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron step was missing"
     },
     {
@@ -13029,11 +13029,11 @@
       "id": "docs-build-windows/01",
       "audience": "developer",
       "doc": "docs/build/windows.md",
-      "quote": "which is `patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps`",
+      "quote": "which is `patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`",
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron step was missing"
     },
     {
@@ -21397,7 +21397,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\""
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\""
     },
     {
       "id": "docs-known-issues/57",
@@ -24421,8 +24421,8 @@
       "quote": "`npm ci` runs `electron-builder install-app-deps`, which rebuilds `node-pty` for Electron",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:60",
-      "match": "electron-builder install-app-deps",
+      "source": "scripts/install-app-deps.mjs:90",
+      "match": "[cli, 'install-app-deps']",
       "note": "Was: Python 3.12 or 3.14.x, node-pty fails on 3.13 (untraceable versions; replaced with the traceable reason Python is needed). Checker: source line was package.json:40 (the design script); postinstall is line 45."
     },
     {
@@ -27975,8 +27975,8 @@
       "quote": "build fails during `npm install`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:60",
-      "match": "electron-builder install-app-deps",
+      "source": "scripts/install-app-deps.mjs:90",
+      "match": "[cli, 'install-app-deps']",
       "note": "postinstall rebuilds native deps (node-pty) during npm install"
     },
     {
@@ -46554,11 +46554,11 @@
       "id": "docs-build-dependencies/m01",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\"",
+      "quote": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:60",
-      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && electron-builder install-app-deps\""
+      "match": "\"postinstall\": \"patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\""
     },
     {
       "id": "docs-build-dependencies/m02",
