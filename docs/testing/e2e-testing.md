@@ -18,6 +18,7 @@ Erfana supports automated E2E testing using Playwright with Electron. This guide
 - [Fixtures](../../e2e/fixtures/index.ts) – Composed Playwright fixtures (POM, project, settings, open-file)
 - [Wait helpers](../../e2e/utils/wait-helpers.ts) – Race-safe IPC wait utilities
 - [Bounded exec](../../e2e/utils/bounded-exec.ts) – The only way an e2e helper may call `executeJavaScript` (a deadline that names the call)
+- [macOS real input](../../e2e/utils/macosRealInput.ts) – Real OS keys and clicks on macOS: HID-level `CGEvent`s (`macos-real-input.swift`, built with `swiftc` on first use; needs the PostEvent permission, which the Tart VM's guest agent has). The macOS counterpart of `xdotool` and `windowsRealInput.ts`; a spec that types this way takes `needsOsFocus`
 
 ---
 
@@ -231,6 +232,8 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 
 
 **Erfana's own engine in the VM:** `ERFANA_ENGINE=own npm run test:e2e -- <files>` passes the flag into the VM, where `npm ci` installs the `darwin-arm64` build that `electron-engine.lock.json` pins and Playwright runs with it. The flag is part of the VM's install hash, so switching between stock and own reinstalls once. Docker on an Apple Silicon Mac cannot run the own engine: the lock has no `linux-arm64` build – the Linux own-engine runs belong on the Linux build host or the CI lane `E2E (Linux, Own Engine)`.
+
+**Real OS keys in the VM:** the Cirrus Labs image grants the Tart guest agent (`tart-guest-agent`) Accessibility and PostEvent in the guest's system TCC database, so a test run through `tart exec` may post `CGEvent` keys and clicks (`e2e/utils/macosRealInput.ts`). It has no Automation grant for System Events: an `osascript … keystroke` call hangs on a consent prompt nobody can answer and fails with `AppleEvent timed out (-1712)` (measured 2026-12-20), so use the `CGEvent` helper, not `osascript`.
 
 **One-time setup** (Apple Silicon only):
 
