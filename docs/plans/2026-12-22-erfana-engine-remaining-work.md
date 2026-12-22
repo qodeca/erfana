@@ -1,10 +1,10 @@
 # erfana-engine – work left to unlock the Erfana browser
 
-Date: 2026-12-22. Status: a summary for the owner. No work on it has started.
+Date: 2026-12-22. Status: no work has started. Files, branches and issues named here are in `qodeca/erfana-engine`, unless the text says otherwise.
 
 ## In short
 
-erfana-engine is our own build of Electron. It lets a web page sit inside Erfana's own window, so Erfana's menus, find bar and Select outline can appear over the page. Standard Electron cannot do that.
+erfana-engine is our own build of Electron. It lets a web page sit inside Erfana's own window, so Erfana's menus, find bar and Select outline can appear over the page. With standard Electron, Erfana needs workarounds for that.
 
 The engine builds and runs on macOS (Apple chips), Windows and Linux. **Erfana can start to integrate it now**, on the beta.6 test builds: Erfana's Linux tests already run on them. **The 6 items below are needed before we ship it to users.**
 
@@ -25,11 +25,11 @@ The engine builds and runs on macOS (Apple chips), Windows and Linux. **Erfana c
 
 ## Work per machine
 
-There are 3 sets. The Mac takes the shared work (the same for every system), except the part that only the Linux machine can do. The numbers point to the details below.
+There are 3 sets. The Mac takes the shared work, except the part that only the Linux machine can do. The numbers point to the details below.
 
 ### Set 1 – Mac: shared work and macOS
 
-Shared work (one change for all systems):
+Shared work:
 - [ ] Fix the Select outline (1).
 - [ ] Write the patch for full screen only after a click (2).
 - [ ] Write the test that checks that the outline moves when the page scrolls, together with the outline fix (1, 4).
@@ -139,8 +139,8 @@ Most tests are already written. This item uploads them, repairs a few and adds o
 - **The Mac has no engine test build yet.** The outline fix (1) needs one, or Linux must run its tests after each change.
 - **We ship a beta.** Bugs and security holes that Electron fixes later stay with users until we make a new build. After the first release, compare our version with the newest Electron 46 before each Erfana release.
 - **The main part of the engine is an unfinished Electron change** (electron/electron #54314, a draft with no update since 24 September 2026). We must fix its bugs and move it to new versions ourselves.
+- **Items 1, 3 and 4 rest on reports from the Linux machine.** Nobody has repeated those tests.
 
 ## Small cleanup
 
 - Engine issue #2 (embedded pages shrink in phone and tablet mode) can be closed. The fix is in the engine, and its tests passed on all 3 systems.
-- Items 1, 3 and 4 rest on reports from the Linux machine. I did not repeat those tests myself.
