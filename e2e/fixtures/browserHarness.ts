@@ -56,10 +56,14 @@ export async function launchBrowserApp(options: {
   projectPath: string
   /** Make the window the OS key window once the project is open – pass the test's `needsOsFocus`. */
   needsOsFocus?: boolean
+  /** Extra app environment, as `test.use({ appEnv })` gives the fixtures (an engine switch, for example). */
+  appEnv?: Record<string, string>
+  /** Extra Chromium switches after the browser ones. */
+  extraArgs?: readonly string[]
 }): Promise<LaunchedBrowserApp> {
   const app = await electron.launch({
-    args: [PROJECT_ROOT, `--user-data-dir=${options.userDataDir}`, ...E2E_CHROMIUM_ARGS, ...BROWSER_CHROMIUM_ARGS],
-    env: buildAppEnv({ homeDir: options.homeDir })
+    args: [PROJECT_ROOT, `--user-data-dir=${options.userDataDir}`, ...E2E_CHROMIUM_ARGS, ...BROWSER_CHROMIUM_ARGS, ...(options.extraArgs ?? [])],
+    env: buildAppEnv({ homeDir: options.homeDir, extra: options.appEnv })
   })
   try {
     const window = await appWindow(app)

@@ -188,7 +188,7 @@ Design detail: `plan/06` § 4.4–4.5. Runners: **R-L** = GitHub `ubuntu-latest`
 | T6 | R-W Hyper-V lane: PR #583 merged 2026-12-20, then nightly [06-T8] | E2b/E9 Windows zip, P2 | Windows, est. 2–3 h per night | 10 green nights in a row |
 | T7 | Probe G3 automated on Linux; W1 on Windows [06-T11] | E2 | R-L2, Windows | Runs on every own build |
 | T8 | Timing harness on physical screens [06-T12] | M2, M3 | Mac, Windows | P1–P4 measured on C0, C2, C1 |
-| T9 | Engine-switch e2e: profile round trip C1→C2→C1 (and C1→C3→C1 on the nightly lane) with cookies, local storage, IndexedDB, permissions, zoom, saved site settings, tab restore [06-T13] | S3, A2 | **Linux host** | Round trip loses nothing in the listed data |
+| T9 | Engine-switch e2e: profile round trip C1→C2→C1 (and C1→C3→C1 on the nightly lane) with cookies, local storage, IndexedDB, permissions, zoom, saved site settings, tab restore [06-T13] | S3, A2 | **Linux host** | Round trip loses nothing in the listed data. C1→C2→C1 is `e2e/browser-engine-switch.e2e.ts`: the Linux lane proves cookies, local storage, IndexedDB and tab restore; it has no signing key (`basic_text`), so the zoom and permission files are proven only on macOS and Windows runs. C1→C3→C1 waits for the T4 stock lane |
 | T10 | Packaged smoke on clean macOS and Windows installs [06-T15] | P6, P7 | Mac (fresh VM), Windows (fresh VM) | Signed app starts, terminal works, tab loads a page, identity correct |
 | T11 | Evidence checker over the release checklist (§ 6) [06-T18] | – | **Mac** | Checker lists every row with a link or "missing" |
 
