@@ -88,7 +88,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [Opening a large project: the lazy tree walk](./performance/2026-10-22-lazy-tree-walk.md) - finding [32], v0.22.0
   - [Manual Windows run on a 222k-entry project](./performance/211-large-project-windows-run.md) - #211, W17 (no-exclusion arm)
   - [Built-in browser: pick highlight latency](./performance/browser-025-highlight.md) - spec 025, 025-AC-049 (Linux; macOS history)
-  - [Engine switch: memory and CPU (P9, P10)](./performance/engine-memory.md) - engine PLAN M5, the C0 baseline on macOS with 10 tabs; C1 not yet measured
+  - [Engine switch: memory and CPU (P9, P10)](./performance/engine-memory.md) - engine PLAN M5: the C0 baseline on macOS with 10 tabs; Windows C1 vs C0 in the Hyper-V VM
   - [Built-in browser: send latency](./performance/browser-025-send.md) - spec 025, 025-AC-050 (macOS)
 - Spikes (`spikes/`) - time-boxed findings that a decision rests on
   - [ASAR packaging with integrity enforcement](./spikes/2026-10-22-asar-integrity.md) - the v0.22.0 `app.asar` integrity check
