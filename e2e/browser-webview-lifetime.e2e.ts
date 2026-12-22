@@ -20,8 +20,10 @@
  * The same test reads G-25's process half: the guest never shares an OS process with a window.
  * G-25, its profile half: a cookie a page sets in project A stays in A's profile; after a switch to
  * project B, B's page runs in another profile and sees none of it, and Erfana's own session never has it.
- * E14: on the own engine a guest attaches only once its window is visible; a tab opened while the window
- * is hidden for longer than the attach wait and the claim window still opens when the window shows.
+ * E14 – no-regression guard only, it cannot see the bug: on the own engine a guest attaches only once its
+ * window is visible, but Playwright keeps a hidden window's page "visible", so here the guest attaches at once
+ * and this test passes without the fix too. It guards that a tab opened while the window is hidden still opens
+ * when the window shows. The check that can fail is `e2e/fixtures/webviewHiddenAttachDriver.cjs` (app as shipped).
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */

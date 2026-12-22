@@ -612,9 +612,12 @@ effect of the click.
 A direct `executeJavaScript` call anywhere under `e2e/` other than that file is
 a lint error (`no-restricted-syntax` in `eslint.config.mjs`). The rule bans the
 reference, not just the call, so an alias, `.call` / `.bind` and a destructure
-are caught too. The one other
-copy is the bench driver `e2e/fixtures/terminalHiddenFloodDriver.cjs`, which
-runs outside Playwright and bounds its own calls.
+are caught too. The two other
+copies are the bench driver `e2e/fixtures/terminalHiddenFloodDriver.cjs` and the
+E14 driver `e2e/fixtures/webviewHiddenAttachDriver.cjs`, which run outside
+Playwright and bound their own calls. They exist because Playwright keeps a
+hidden window's page "visible", so a test of a hidden window needs the app as
+shipped.
 
 ### Main-process test hooks and the test clock
 
