@@ -419,7 +419,7 @@ Nearly every PR is tier 3. Each comes with its card and a negative test ("a PR t
 | Role | Who | Does | Must not |
 |---|---|---|---|
 | Lead | One session holding the lead lease [F21] | Picks issues you marked `ready-for-agent`, assigns them and shared areas, acts on blocked PRs within 24 hours [F28] | Write feature code; set queue order [G15] |
-| Builder | One per clone or worktree | Expect file first, then code and tests; preflight; fixes its own failures | Touch an unclaimed exclusive area; run e2e outside Docker |
+| Builder | One per clone (worktrees are banned: `SDLC.md`) | Expect file first, then code and tests; preflight; fixes its own failures | Touch an unclaimed exclusive area; run e2e outside Docker |
 | Checker | Fresh session in the checker lane | Writes tests from the spec, tries them on both builds, audits the expect file and intent mapping [G20] | See the author's notes; loosen anything [F6] |
 | Classifier | Fresh session started by CI on a new issue from you [G31] | Proposes whether an issue is an escape, with a reason; `erfana-ci` applies it | Be the fixer of that issue |
 | Fixer | A builder in rotation | Reverted changes and `regression` issues first | Skip filing the issue (decision 11) |

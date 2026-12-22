@@ -12,7 +12,7 @@ const DOCS = {
     '- **Node Version**: 24+ (development), Electron 44 bundles Node.js 24.22.0',
     '- **Current version**: v0.21.0 (see [docs/CHANGELOG.md](docs/CHANGELOG.md); bump this line at release)',
   ].join('\n'),
-  'SDLC.md': '| Product | Erfana |\n| Stack | Electron 44, TypeScript strict, React and Zustand |\n',
+  'docs/claude-code/sdlc-details.md': '| Product | Erfana |\n| Stack | Electron 44, TypeScript strict, React and Zustand |\n',
   'CONTRIBUTING.md': '- **Node.js 24+** (Electron 44 bundles Node.js 24.22.0; the build toolchain needs 24+).\n',
   'docs/getting-started.md': '- **Node.js**: 24+ — pinned in `.nvmrc` (Electron 44.9.0 bundles Node.js 24.22.0)\n',
   'docs/security.md': [
@@ -129,7 +129,7 @@ describe('check-version-drift main', () => {
     expect(main(dir, CLAIMS, log)).toBe(1)
     const out = lines.join('\n')
     expect(out).toContain(`Version drift in ${CLAIMS.length - 1} of ${CLAIMS.length}`)
-    expect(out).toContain('SDLC.md:2 says 44; expected 45 (electron)')
+    expect(out).toContain('docs/claude-code/sdlc-details.md:2 says 44; expected 45 (electron)')
     expect(out).toContain('docs/security.md:5 says ^44.9.0; expected ^45.0.0 (range)')
     expect(out).toContain('docs/getting-started.md:1 says 44.9.0; expected 45.0.1 (locked)')
   })
@@ -147,10 +147,10 @@ describe('check-version-drift main', () => {
 
   it('fails when a claimed phrase was reworded away', () => {
     manifests()
-    put('SDLC.md', '| Stack | TypeScript strict, React |\n')
+    put('docs/claude-code/sdlc-details.md', '| Stack | TypeScript strict, React |\n')
     const { lines, log } = capture()
     expect(main(dir, CLAIMS, log)).toBe(1)
-    expect(lines.join('\n')).toMatch(/SDLC\.md: phrase matched 0 times/)
+    expect(lines.join('\n')).toMatch(/sdlc-details\.md: phrase matched 0 times/)
   })
 
   it('fails when a claimed phrase matches more than once, even if the first copy is right', () => {

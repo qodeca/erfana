@@ -187,7 +187,7 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 ## Process documents and folders
 
-The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
+The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves; special cases in [sdlc-details.md](./claude-code/sdlc-details.md)), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
 A folder appears when its first document does, so some of these do not exist yet.
 

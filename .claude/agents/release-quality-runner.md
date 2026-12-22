@@ -137,7 +137,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
     so skipping this gate means the check does not happen at all.
 
 12. Documented versions match package.json
-    The root CLAUDE.md "Current version" banner and the Electron version that SDLC.md,
+    The root CLAUDE.md "Current version" banner and the Electron version that docs/claude-code/sdlc-details.md,
     CONTRIBUTING.md and the docs state as current must equal package.json (and the
     lockfile's resolved Electron). The claim list is `CLAIMS` in
     `scripts/check-version-drift.mjs`; semantics and remediation:

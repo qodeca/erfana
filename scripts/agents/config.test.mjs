@@ -21,7 +21,7 @@ describe('supervisor config', () => {
   it('resolves relative paths against the root and fills defaults', () => {
     const c = normaliseConfig(example(), path.resolve('/repo'))
     expect(c.stateDir).toBe(path.resolve('/repo', '.local/agents'))
-    expect(c.sessions[1].cwd).toBe(path.resolve('/repo', '.local/worktrees/builder-1'))
+    expect(c.sessions[1].cwd).toBe(path.resolve('/repo', '../erfana-2'))
     const { restart, ...rest } = example()
     expect(normaliseConfig(rest).restart.maxCrashes).toBe(5)
     expect(restart).toBeDefined()
