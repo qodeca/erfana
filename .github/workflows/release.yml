@@ -42,7 +42,7 @@ jobs:
   prepare:
     name: Prepare draft
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     # Fork guard on EVERY job (not just signing legs). Defense in depth.
     if: github.repository == 'qodeca/erfana'
     permissions:
@@ -71,6 +71,20 @@ jobs:
       # actions/checkout v7.0.1
       - name: Checkout tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Supply-chain check (engine plan S7)
+        # Electron is one exact version everywhere, the engine lock is valid,
+        # and with ERFANA_ENGINE=own each pinned own-engine zip matches its
+        # lock hash, signed SHASUMS, BUILD-INFO provenance and fuse wire.
+        # Dry runs allow a pre-release or beta engine; every other rule holds.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_DRY_RUN: ${{ steps.meta.outputs.is_dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS=(--engine "${ERFANA_ENGINE:-stock}")
+          if [ "$IS_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          node scripts/release-supply-chain.mjs "${ARGS[@]}"
 
       - name: Assert release notes file exists
         # Skipped in dry-run (workflow_dispatch from a branch — GITHUB_REF_NAME
