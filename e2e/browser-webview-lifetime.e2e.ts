@@ -154,6 +154,9 @@ test.describe('S4 attach once and guest lifetime', () => {
       await expect(recent).toBeVisible({ timeout: WAIT_MS })
       await recent.click()
       await expect(window.locator('[title="No project open"]')).toHaveCount(0, { timeout: WAIT_MS })
+      // The next open needs the project's editor area: wait for its tree, as a project open does (CI saw one
+      // reopened window add no page in 15 s, run 50939610277 – not seen locally in 20 runs).
+      await expect(window.getByTestId(TEST_IDS.PROJECT_TREE)).toBeVisible({ timeout: WAIT_MS })
       expect((await guestState(app)).alive).not.toContain(guestId)
     }
   })
