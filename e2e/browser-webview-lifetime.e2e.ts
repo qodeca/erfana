@@ -20,6 +20,8 @@
  * The same test reads G-25's process half: the guest never shares an OS process with a window.
  * G-25, its profile half: a cookie a page sets in project A stays in A's profile; after a switch to
  * project B, B's page runs in another profile and sees none of it, and Erfana's own session never has it.
+ * E14: on the own engine a guest attaches only once its window is visible; a tab opened while the window
+ * is hidden for longer than the attach wait and the claim window still opens when the window shows.
  *
  * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
  */
@@ -376,6 +378,40 @@ test.describe('S4 attach once and guest lifetime', { tag: '@engine:webview-only'
     } finally {
       await removeDirWithRetry(other)
     }
+  })
+
+  test('E14: a tab opened while the window is hidden opens when the window shows, however long it was hidden', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    // Hidden past both earlier limits: the window's 5 s attach wait and main's 15 s claim window.
+    const HIDDEN_MS = 20_000
+    test.setTimeout(HIDDEN_MS + 6 * WAIT_MS)
+    await needWebviewEngine(window)
+    await watchGuests(app)
+    const url = browserServers.sites.static.url('/blank.html')
+    const before = (await guestState(app)).alive
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide())
+    await expect.poll(() => window.evaluate(() => document.visibilityState), { timeout: WAIT_MS }).toBe('hidden')
+    try {
+      expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
+      let guestId = -1
+      await expect
+        .poll(async () => {
+          guestId = (await guestState(app)).alive.find((id) => !before.includes(id)) ?? -1
+          return guestId
+        }, { timeout: WAIT_MS })
+        .toBeGreaterThan(0)
+      // The time hidden is what this test is about, so it is a fixed hold in main, not a wait for a condition.
+      await app.evaluate((_e, ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)), HIDDEN_MS)
+      const hidden = await guestState(app)
+      test.info().annotations.push({ type: 'E14 attached while hidden', description: String(hidden.attaches[guestId] ?? 0) })
+      expect(hidden.alive, 'the guest outlives the hidden time').toContain(guestId)
+    } finally {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.show())
+    }
+    await expect.poll(() => window.evaluate(() => document.visibilityState), { timeout: WAIT_MS }).toBe('visible')
+    await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(1, { timeout: WAIT_MS })
+    const tabId = (await window.locator('#erf-page-host [data-tab-id]').first().getAttribute('data-tab-id')) ?? ''
+    await browserTabs.navigate(tabId, url)
+    await browserTabs.waitForState(tabId, { committedUrl: url, loading: false })
   })
 
   test('G-13: only the main window allows <webview>; every other webContents has the tag off', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
