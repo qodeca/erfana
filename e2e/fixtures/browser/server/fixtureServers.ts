@@ -38,7 +38,7 @@ export const BROWSER_HOST_RESOLVER_RULES = 'MAP *.test 127.0.0.1, MAP * ~NOTFOUN
 /** Chromium switches every browser-test launch passes. */
 export const BROWSER_CHROMIUM_ARGS: readonly string[] = [`--host-resolver-rules=${BROWSER_HOST_RESOLVER_RULES}`]
 
-export type SiteName = 'static' | 'react18' | 'react19' | 'staging' | 'hostile' | 'quality'
+export type SiteName = 'static' | 'react18' | 'react19' | 'staging' | 'hostile'
 
 /** `e2e/fixtures/browser/`: this file sits in its `server/` folder. */
 const FIXTURE_DIR = path.join(__dirname, '..')
@@ -54,9 +54,7 @@ const SITE_DEFINITIONS: Readonly<Record<SiteName, SiteDefinition>> = {
   react18: { dir: 'apps/react18', host: 'react18.test', kind: 'react' },
   react19: { dir: 'apps/react19', host: 'react19.test', kind: 'react' },
   staging: { dir: 'apps/staging', host: 'staging.test', kind: 'staging' },
-  hostile: { dir: 'hostile', host: 'hostile.test', kind: 'files' },
-  // The engine-switch quality fixtures (e2e/fixtures/quality/README.md, engine PLAN M1).
-  quality: { dir: '../quality', host: 'quality.test', kind: 'files' }
+  hostile: { dir: 'hostile', host: 'hostile.test', kind: 'files' }
 }
 
 /** Under this prefix a React app is served as usual, but every source map answers 404. */

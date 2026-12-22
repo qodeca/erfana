@@ -103,8 +103,7 @@ test.describe('browser fixture servers', () => {
       ['react18', '/', 'React 18 fixture'],
       ['react19', '/', 'React 19 fixture'],
       ['staging', '/', 'Staging – home'],
-      ['hostile', '/ipc.html', 'Hostile – call IPC'],
-      ['quality', '/ime-keys.html', 'Quality fixture – IME and keys']
+      ['hostile', '/ipc.html', 'Hostile – call IPC']
     ]
     for (const [site, pathname, title] of pages) {
       for (const secure of [false, true]) {
