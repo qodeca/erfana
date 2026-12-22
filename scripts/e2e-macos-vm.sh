@@ -124,12 +124,6 @@ for arg in "${args[@]+"${args[@]}"}"; do
 done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
 quoted="$(printf '%q ' "${args[@]}")"
-# The engine-switch quality rows (e2e/quality/*.bench.ts) read these; pass only the ones set,
-# because an empty value is not the same as unset there.
-quality_env=""
-for name in ERFANA_QUALITY_CONFIG ERFANA_QUALITY_SCENARIO ERFANA_QUALITY_RUNS ERFANA_QUALITY_IDLE_S; do
-  if [ -n "${!name:-}" ]; then quality_env+="$name=$(printf '%q' "${!name}") "; fi
-done
 
 # In the VM: npm ci when the lock changed, the e2e build, then Playwright.
 tart exec "$VM" /bin/bash -c "
@@ -144,15 +138,14 @@ tart exec "$VM" /bin/bash -c "
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
   # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
-  CI='${CI:-}' ERFANA_ENGINE='${ERFANA_ENGINE:-}' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' $quality_env ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
+  CI='${CI:-}' ERFANA_ENGINE='${ERFANA_ENGINE:-}' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
 "
 status=$?
 
 # Reports back to this Mac.
 mkdir -p "$ROOT/$REPORT_DIR"
 find "$ROOT/$REPORT_DIR" -mindepth 1 -delete
-# .local/quality: result files of the engine-switch quality rows (e2e/quality/*.bench.ts).
-tart exec "$VM" /bin/sh -c "cd '$GUEST' && tar -cf - \$(ls -d test-results playwright-report .local/quality 2>/dev/null)" \
+tart exec "$VM" /bin/sh -c "cd '$GUEST' && tar -cf - \$(ls -d test-results playwright-report 2>/dev/null)" \
   | tar -xf - -C "$ROOT/$REPORT_DIR"
 echo "Reports: $ROOT/$REPORT_DIR"
 exit "$status"

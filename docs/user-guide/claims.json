@@ -13092,7 +13092,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:736",
+      "source": "eslint.config.mjs:733",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -51020,7 +51020,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:671",
+      "source": "eslint.config.mjs:668",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51030,7 +51030,7 @@
       "quote": "(type-only imports are exempt, being erased by the compiler)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:726",
+      "source": "eslint.config.mjs:723",
       "match": "allowTypeImports: true,"
     },
     {
@@ -51355,7 +51355,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:762",
+      "source": "eslint.config.mjs:759",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -52066,7 +52066,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:1001",
+      "source": "eslint.config.mjs:998",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -52848,7 +52848,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:618",
+      "source": "eslint.config.mjs:615",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
@@ -52881,7 +52881,7 @@
       "quote": "which already carries the `ipcMain` rule and the layer patterns",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:769",
+      "source": "eslint.config.mjs:766",
       "match": "patterns: MAIN_LAYER_PATTERNS",
       "note": "Said adding the block meant restructuring the config; the src/main block already holds the ipcMain rule and layer patterns, so the pattern can be added there"
     },
