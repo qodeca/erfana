@@ -22,8 +22,8 @@
  *   OS window too, and the window's own request stays without effect. The default session keeps
  *   denying the window `fullscreen` and `automatic-fullscreen` (measured: both are asked and denied,
  *   and the page still goes full screen, so no grant is added). The area is recorded with a picture.
- *   On macOS G-18 is an expected failure: a known engine bug around the OS full-screen animation
- *   (`docs/testing/engine-switch/a9/macos-arm64.md`).
+ *   On macOS this needs engine fix 7 (erfana.2): the engine re-sends the full-screen state when the
+ *   OS animation ends (`docs/testing/engine-switch/a9/macos-arm64.md`).
  * - **Downloads, permissions**: the tab's session decides for a guest as for a native view (save
  *   dialog and notice; strip prompt; deny without a prompt).
  * - **G-27** (record): a project-tree drag dropped on the page hands it no Erfana-internal type or path.
@@ -243,15 +243,18 @@ test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, ()
   test('G-18: page full screen fills the window; the window gains no clipboard write and no window.open; Esc and the page\'s own exit leave', { tag: CLIPBOARD_TAG }, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     // Measured in docs/testing/engine-switch/a9/macos-arm64.md: an exit during the macOS full-screen animation leaves stuck states.
-    test.fail(process.platform === 'darwin', 'known engine bug on macOS: HTML full screen during the OS animation (owner 2026-12-21, fix in our engine before macOS switches)')
     const { tabId, page } = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     const enter = async (): Promise<void> => {
       await mainHook(app, 'browserInput', 'execWithGesture', tabId, `document.documentElement.requestFullscreen().then(() => true)`)
       await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
       await expect.poll(() => windowFullscreen(window), { timeout: WAIT_MS, message: 'the <webview> element is the window\'s full-screen element' }).toEqual({ element: 'webview', fillsWindow: true })
-      // The page is laid out at the window's size, not its panel's.
-      const windowSize = await window.evaluate(() => [innerWidth, innerHeight])
-      await expect.poll(() => page.eval<number[]>('[innerWidth, innerHeight]'), { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toEqual(windowSize)
+      // The page is laid out at the window's size, not its panel's. Both sizes are read on each try:
+      // on macOS the window still grows to the display while the OS full-screen animation runs.
+      const sizes = async (): Promise<string> => {
+        const [win, pg] = await Promise.all([window.evaluate(() => [innerWidth, innerHeight]), page.eval<number[]>('[innerWidth, innerHeight]')])
+        return win.join('x') === pg.join('x') ? 'same' : `page ${pg.join('x')}, window ${win.join('x')}`
+      }
+      await expect.poll(sizes, { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toBe('same')
     }
     const osFullscreen = (): Promise<boolean | null> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen() ?? null)
     const left = async (how: string): Promise<void> => {

@@ -37,6 +37,7 @@
 const { FuseVersion, FuseV1Options } = require('@electron/fuses');
 const { Arch } = require('electron-builder');
 const path = require('path');
+const { assertPackagedName } = require('./packagedName');
 const fs = require('fs');
 // Shared with the beforePack hook so the size floor + integrity pins + cache
 // location have a single source of truth.
@@ -2192,6 +2193,13 @@ async function afterPack(context) {
       `Electron binary not found. Tried: ${candidates.join(', ')}`
     );
   }
+  // The bundle is Erfana, not "Electron" (engine plan E6): name, id, icon, helpers, no demo app.
+  assertPackagedName(context.appOutDir, context.electronPlatformName, {
+    productName: context.packager.appInfo.productName,
+    productFilename,
+    appId: context.packager.appInfo.id,
+    executable: path.basename(electronBinaryPath),
+  });
 
   // Log build mode and apply test build modifications
   if (isTestBuild) {
