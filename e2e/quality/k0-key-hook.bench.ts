@@ -17,7 +17,7 @@
  */
 import { test, expect } from '../fixtures/browserHarness'
 import { machine } from '../utils/bench-stats'
-import { REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
+import { QUALITY_APP_ENV, REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
 import {
   focusPageField,
   openFixtureTab,
@@ -32,7 +32,7 @@ import { identityProblems } from '../../scripts/quality/result-schema.mjs'
 
 const KEYS = 'abcdefghijklmnopqrst'.split('')
 
-test.use({ needsOsFocus: true })
+test.use({ needsOsFocus: true, appEnv: QUALITY_APP_ENV })
 
 test('K0 – key hook point with real OS keys', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
   test.skip(!REAL_INPUT_SUPPORTED, 'real OS input on macOS and Windows only: Linux K rows are record-only')

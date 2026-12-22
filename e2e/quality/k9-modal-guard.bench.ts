@@ -21,12 +21,12 @@ import { test, expect } from '../fixtures/browserHarness'
 import { machine } from '../utils/bench-stats'
 import { ProjectTreePage } from '../pages/project-tree.page'
 import { identityProblems } from '../../scripts/quality/result-schema.mjs'
-import { REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, pageElementScreenPoint, voidVerdict, writeQualityResult } from './qualityRun'
+import { QUALITY_APP_ENV, REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, pageElementScreenPoint, voidVerdict, writeQualityResult } from './qualityRun'
 import { focusPageField, openFixtureTab, recordMainInput, takeMainInput, takePageEvents, waitForMainKeyDowns } from './realInput'
 
 const TYPED = 'qwerty'
 
-test.use({ needsOsFocus: true })
+test.use({ needsOsFocus: true, appEnv: QUALITY_APP_ENV })
 
 test('K9 – modal key guard with real OS keys', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
   test.skip(!REAL_INPUT_SUPPORTED, 'real OS input on macOS and Windows only: Linux K rows are record-only')
