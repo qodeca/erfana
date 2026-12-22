@@ -134,6 +134,42 @@ describe('AttachTickets (engine plan A3)', () => {
     expect(tickets.take(ticket, 7, 'browser-panel-1')).toBeNull()
   })
 
+  it('E14: a guest that waits for its attach (window hidden) is never closed by the claim window; the window starts at the attach', () => {
+    const ticket = tickets.issue(binding())
+    const g = guest()
+    expect(tickets.approve(7, src(ticket))).toMatchObject({ ok: true })
+    expect(tickets.created(g, vi.fn())).not.toBeNull()
+    // Hidden for any length of time: every timer so far (the issue window) runs out.
+    for (const t of timers.filter((x) => !x.cleared)) t.run()
+    expect(timers.some((t) => t.ms === CLAIM_WINDOW_MS)).toBe(false)
+    expect(g.close).not.toHaveBeenCalled()
+    // Shown: the guest attaches, the claim window starts now, and the tab takes it.
+    expect(tickets.attached(7, g)).not.toBeNull()
+    expect(timers.filter((t) => t.ms === CLAIM_WINDOW_MS && !t.cleared)).toHaveLength(1)
+    expect(tickets.take(ticket, 7, 'browser-panel-1')?.guest).toBe(g)
+    expect(g.close).not.toHaveBeenCalled()
+    expect(timers.every((t) => t.cleared)).toBe(true)
+  })
+
+  it('E14: a guest that never attaches is still closed when its window revokes, and dropped when destroyed', () => {
+    const ticket = tickets.issue(binding())
+    const g = guest()
+    expect(tickets.approve(7, src(ticket))).toMatchObject({ ok: true })
+    expect(tickets.created(g, vi.fn())).not.toBeNull()
+    expect(tickets.closeHost(7)).toBe(1)
+    expect(g.close).toHaveBeenCalledOnce()
+    expect(tickets.attached(7, g)).toBeNull()
+
+    const ticket2 = tickets.issue(binding())
+    const g2 = guest()
+    expect(tickets.approve(7, src(ticket2))).toMatchObject({ ok: true })
+    expect(tickets.created(g2, vi.fn())).not.toBeNull()
+    g2.gone = true
+    tickets.forget(g2)
+    expect(tickets.attached(7, g2)).toBeNull()
+    expect(tickets.take(ticket2, 7, 'browser-panel-1')).toBeNull()
+  })
+
   it('closing a window revokes its tickets and closes every guest it held, taken or not; other windows keep theirs', () => {
     ids = [ID, ID2, '2b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4', '3b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4']
     const taken = tickets.issue(binding())

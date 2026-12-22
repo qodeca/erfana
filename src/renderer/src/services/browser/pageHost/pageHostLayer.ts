@@ -33,7 +33,11 @@ import './pageHostLayer.css'
 
 /** The `src` prefix main's attach guard accepts; the ticket follows it. */
 export const WEBVIEW_SRC_PREFIX = 'about:blank#erfana-ticket='
-/** How long a mounted element may take to attach. */
+/**
+ * How long a mounted element may take to attach, counted while the document is visible only: on the own
+ * engine a guest attaches only once its window is visible (E14), so the wait pauses while the window is
+ * hidden, minimized or covered and starts again in full when it shows.
+ */
 export const ATTACH_TIMEOUT_MS = 5_000
 
 /**
@@ -212,14 +216,32 @@ export function createPageHostLayer(
       const entry: Entry = { clip, tabId: null, attached: false, shownAt: null }
       byPanel.set(panelId, entry)
       return new Promise<MountResult>((resolve) => {
-        const timer = timers.setTimeout(() => {
-          if (byPanel.get(panelId) === entry) remove(panelId)
-          resolve({ error: 'The page did not attach' })
-        }, ATTACH_TIMEOUT_MS)
+        let timer: number | null = null
+        const pause = (): void => {
+          if (timer !== null) timers.clearTimeout(timer)
+          timer = null
+        }
+        const settle = (result: MountResult): void => {
+          pause()
+          doc.removeEventListener('visibilitychange', onVisibility)
+          resolve(result)
+        }
+        const arm = (): void => {
+          if (timer !== null || doc.visibilityState === 'hidden') return
+          timer = timers.setTimeout(() => {
+            if (byPanel.get(panelId) === entry) remove(panelId)
+            settle({ error: 'The page did not attach' })
+          }, ATTACH_TIMEOUT_MS)
+        }
+        function onVisibility(): void {
+          if (doc.visibilityState === 'hidden') pause()
+          else arm()
+        }
+        doc.addEventListener('visibilitychange', onVisibility)
+        arm()
         page.addEventListener('did-attach', () => {
           entry.attached = true
-          timers.clearTimeout(timer)
-          resolve(byPanel.get(panelId) === entry ? { ok: true } : { error: 'The tab closed' })
+          settle(byPanel.get(panelId) === entry ? { ok: true } : { error: 'The tab closed' })
         }, { once: true })
         // Appended last, once: the element is never moved after this (A0).
         layer().appendChild(clip)

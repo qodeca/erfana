@@ -17,7 +17,13 @@
  *      the next turn drops an arm no guest used (a creation that failed);
  *   5. `did-attach-webview` finds the ticket by the guest's id ({@link AttachTickets.attached});
  *   6. `browser-tab:create` with the ticket {@link AttachTickets.take}s the guest for the new tab, once.
- * A guest nobody takes within {@link CLAIM_WINDOW_MS} of its creation is closed.
+ * A guest nobody takes within {@link CLAIM_WINDOW_MS} of its attach is closed. The window starts at the attach,
+ * not at the creation: on the own engine a guest attaches only once its window is visible (E14, measured on
+ * Linux and Windows – stock Electron 44 attaches a hidden window's guest at once), so a tab opened while
+ * Erfana is hidden, minimized or covered waits for the attach as long as the window stays hidden. Until
+ * then the guest is bound to its window like any other: {@link AttachTickets.closeHost} closes it when the
+ * window reloads, navigates, loses its renderer or closes, and {@link AttachTickets.forget} drops it when
+ * it is destroyed.
  *
  * Engine plan S4 adds the window's live guests (lifetime L9: {@link AttachTickets.closeHost} closes them
  * all when the window reloads, navigates or its renderer dies) and armed remounts (L11: a guest may
@@ -29,7 +35,7 @@ import { logger } from '../../LoggingService'
 export const WEBVIEW_SRC_PREFIX = 'about:blank#erfana-ticket='
 /** How long after issue a ticket may be used to attach. */
 export const ATTACH_WINDOW_MS = 5_000
-/** How long an attached guest waits for its `browser-tab:create`. */
+/** How long an attached guest waits for its `browser-tab:create`, counted from its attach. */
 export const CLAIM_WINDOW_MS = 15_000
 
 const TICKET_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -116,6 +122,7 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
   /**
    * A `<webview>` guest was created: it belongs to the armed ticket, by identity. Returns the binding,
    * or `null` when nothing is armed or the session differs. `release` runs when a tab takes the guest.
+   * No timer runs until the attach (E14): the guest waits for its window to be visible.
    */
   created(guest: G, release: () => void): TicketBinding<P> | null {
     const id = this.armed
@@ -131,12 +138,6 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
     ticket.guest = guest
     ticket.release = release
     this.byGuest.set(guest.id, id)
-    ticket.timer = this.deps.setTimer(() => {
-      if (this.tickets.get(id) !== ticket) return
-      this.drop(id, ticket)
-      logger.warn('Closed a <webview> guest no browser tab claimed')
-      if (!guest.isDestroyed()) guest.close()
-    }, CLAIM_WINDOW_MS)
     return ticket.binding
   }
 
@@ -144,8 +145,14 @@ export class AttachTickets<P, G extends GuestLike = GuestLike> {
   attached(hostId: number, guest: G): TicketBinding<P> | null {
     const id = this.byGuest.get(guest.id)
     const ticket = id === undefined ? undefined : this.tickets.get(id)
-    if (ticket === undefined || ticket.state !== 'created' || ticket.guest !== guest || ticket.binding.hostId !== hostId) return null
+    if (id === undefined || ticket === undefined || ticket.state !== 'created' || ticket.guest !== guest || ticket.binding.hostId !== hostId) return null
     ticket.state = 'attached'
+    ticket.timer = this.deps.setTimer(() => {
+      if (this.tickets.get(id) !== ticket) return
+      this.drop(id, ticket)
+      logger.warn('Closed a <webview> guest no browser tab claimed')
+      if (!guest.isDestroyed()) guest.close()
+    }, CLAIM_WINDOW_MS)
     const guests = this.live.get(hostId) ?? new Set<G>()
     guests.add(guest)
     this.live.set(hostId, guests)

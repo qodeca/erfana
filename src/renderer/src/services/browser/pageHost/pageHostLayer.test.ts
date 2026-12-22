@@ -39,6 +39,41 @@ describe('pageHostLayer (engine plan A3)', () => {
     expect(pageOf('browser-panel-1')).toBeNull()
   })
 
+  describe('E14: the attach wait counts visible time only', () => {
+    const setVisibility = (state: 'hidden' | 'visible'): void => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'visibilityState')
+    })
+
+    it('mounted while hidden: no timeout however long it stays hidden; attaches after it shows', async () => {
+      setVisibility('hidden')
+      const mounted = layer.mount('browser-panel-1', TICKET)
+      vi.advanceTimersByTime(10 * 60_000)
+      expect(pageOf('browser-panel-1')).not.toBeNull()
+      setVisibility('visible')
+      vi.advanceTimersByTime(ATTACH_TIMEOUT_MS - 1)
+      attach('browser-panel-1')
+      await expect(mounted).resolves.toEqual({ ok: true })
+      expect(layer.size()).toBe(1)
+    })
+
+    it('hidden part-way: the wait pauses and starts again in full when it shows; a visible stall still fails', async () => {
+      const mounted = layer.mount('browser-panel-1', TICKET)
+      vi.advanceTimersByTime(ATTACH_TIMEOUT_MS - 1000)
+      setVisibility('hidden')
+      vi.advanceTimersByTime(60_000)
+      setVisibility('visible')
+      vi.advanceTimersByTime(ATTACH_TIMEOUT_MS - 1)
+      expect(pageOf('browser-panel-1')).not.toBeNull()
+      vi.advanceTimersByTime(2)
+      await expect(mounted).resolves.toEqual({ error: 'The page did not attach' })
+      expect(pageOf('browser-panel-1')).toBeNull()
+    })
+  })
+
   it('places and hides by CSS only: the element keeps its parent through every placement (no re-attach)', async () => {
     const mounted = layer.mount('browser-panel-1', TICKET)
     attach('browser-panel-1')
