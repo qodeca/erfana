@@ -22,6 +22,7 @@ Erfana's browser tab moves from a separate native layer into Erfana's own screen
 | [plan/07-packaging-legal.md](plan/07-packaging-legal.md) | Lock file, install script, packaging, notices and naming |
 | [a0-design-notes.md](a0-design-notes.md) | What the A0 early measurements decide for the page host (A3) and focus and keys (A4); results in [docs/testing/engine-switch/probes/](../testing/engine-switch/probes/README.md) |
 | [a11-notes.md](a11-notes.md) | A11: the per-OS default table (all `view` until the K/W rows), the two `proposed` design cards and the one-UI-convention check |
+| [e12-rebuild-feasibility.md](e12-rebuild-feasibility.md) | E12: where the Linux rebuild-and-compare can run on the Windows box (a Hyper-V Linux guest, not WSL2) |
 | [identity.md](identity.md) | What is built: how the app knows its engine (stock or own), the fail-closed build rules and their limits |
 | [research/](research/) | Twelve research reports the plan rests on (findings as of 2026-12-19) |
 | [review/](review/) | Completeness, feasibility and risk reviews of the first plan version |

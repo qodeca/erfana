@@ -81,7 +81,7 @@ A step goes to the machine whose environment proves it. The **Runs on** column b
 | Machine | Owns |
 |---|---|
 | **Linux host** (`erfana-linux`, x64) | Every step proven by own-engine e2e on Linux: the `<webview>` page host and everything built on it (A3–A10, S4–S6), Linux CI lanes (T3, T4, T9), Linux builds and Testing builds (E2, E4, U5, U6). It writes and runs all Linux tests. It may run several app agents in parallel, each in its own worktree. |
-| **Windows host** (`erfana-windows`, x64) | Every Windows test and every Windows-only change: Windows parts of A1, A4, A7, A9, A10, S6, M4, M5; the Hyper-V lane (T6); IME, DPI and timing on the physical box (M2, M6, M8, M9, M11); the soak (M12); WSL2 rebuild-and-compare (E12); Windows builds. It writes and runs all Windows tests. |
+| **Windows host** (`erfana-windows`, x64) | Every Windows test and every Windows-only change: Windows parts of A1, A4, A7, A9, A10, S6, M4, M5; the Hyper-V lane (T6); IME, DPI and timing on the physical box (M2, M6, M8, M9, M11); the soak (M12); rebuild-and-compare in a Hyper-V Linux guest (E12); Windows builds. It writes and runs all Windows tests. |
 | **Mac** (coordinator + Mac agents) | Coordination: PRs, merge queue, lock file, owner questions. macOS tests in the Tart VM on our engine (`ERFANA_ENGINE=own npm run test:e2e`); macOS builds; platform-free work proven by unit tests (scripts, schema, packaging P1–P9, docs S10/A14, design cards A11, identity S3/T2). |
 
 Rules for the coordinator:
@@ -107,7 +107,7 @@ Rules for the coordinator:
 | E9 | **Release candidate build**: clean build of the newest `v46.0.x` tag on all three OS, signed with today's keys, verified with minisign 2.x `-x`, published as pre-release on `erfana-engine`, source tag pushed [01-T13] | E2–E8; series frozen for this candidate (the E13 fixes merged so far; a fix found by this candidate's own security, keyboard and soak checks goes into the next candidate, so E9 repeats) | All three machines in parallel, 6–10 h (Mac usually last) | Every row of `01` § 5 "done" on 3 OS; SHA-256 per zip recorded for the lock file |
 | E10 | Repeat-build measurement [01-T9, 02-T12] | E2 | All three, one night | Measured repeat-build time per OS in the report |
 | E11 | Record PGO and toolchain hashes; keep debug symbols privately for every shipped build [01-T12, T17] | E9 | Build agents | Hashes in BUILD-INFO; symbols stored, location recorded |
-| E12 | Rebuild-and-compare [01-T20]: rebuild Linux x64 of the candidate on a second machine (WSL2 on the Windows box – feasibility not verified) and compare tree hash + `diffoscope` of the zip | E9 | Windows box (WSL2), 6–10 h | Record of byte-equal, or the list of difference classes with a written explanation |
+| E12 | Rebuild-and-compare [01-T20]: rebuild Linux x64 of the candidate on a second machine – an Ubuntu x64 guest in Hyper-V on the Windows box, not WSL2 (feasibility checked 2026-12-22: [e12-rebuild-feasibility.md](e12-rebuild-feasibility.md)) – and compare tree hash + `diffoscope` of the zip | E9 | Windows box (Hyper-V Linux guest), 6–10 h | Record of byte-equal, or the list of difference classes with a written explanation |
 | E13 | **Fix slot – patch our distro.** Problems found by streams A, S, M, T that sit in Chromium or Electron become patches here (likely first candidates: `inert`/focus hand-back still broken in 160 – MEASURED, `decisions.md` fact 15; touch leak). Patched: a cross-site frame under device emulation laid out at its box divided by the emulated pixel ratio (upstream CL 8459645) – `erfana_keep_compositor_dsf_in_remote_frame_screen_infos.patch` in `qodeca/erfana-engine` (Linux build proven). Noted, not patched: the same pattern in `components/surface_embed/renderer/surface_embed_web_plugin.cc` for a `<webview>` inside an emulated page, which Erfana never has | Findings | Build agent; incremental rebuild 2–8 min for Electron-side changes (MEASURED), Chromium-side est. 0.5–3 h per OS | Each patch has a test in the series, passes port-check, and its finding's check turns green |
 
 ### Stream A – App migration (Erfana repo)
@@ -337,7 +337,7 @@ From `06` § 4.11 and U-X4, cut to the new decisions. T11 checks it.
 | Machine | Jobs | Disk and limits |
 |---|---|---|
 | Mac (Apple Silicon; this host) | Your daily machine; coordinator; macOS builds (E0, E9, U4); Tart lane (T5); physical IME and timing (M, T8); dogfood | Room for new build roots after the beta.5 root was deleted on 2026-12-20 (MEASURED, `df`); a build root takes 125–180 GB (MEASURED, fact 20). Old beta.5 root was 172 GB (Q-7). Builds keep the Mac awake (`caffeinate`) – G1 took 410 min when it slept (MEASURED) |
-| Windows x64 (Intel Xeon) | **All Windows tests and Windows-only changes** (§ 3 "Who does what"); Windows builds; Hyper-V lane (T6); WSL2 rebuild-and-compare (E12); physical IME/DPI (M); Windows soak (M12) | Inspected and used for the 46 build (E1/E2 done 2026-12-19) |
+| Windows x64 (Intel Xeon) | **All Windows tests and Windows-only changes** (§ 3 "Who does what"); Windows builds; Hyper-V lane (T6); rebuild-and-compare in a Hyper-V Linux guest (E12); physical IME/DPI (M); Windows soak (M12) | Inspected and used for the 46 build (E1/E2 done 2026-12-19) |
 | Linux x64 (Intel Core i7) | Linux builds; tier-1 weekly Testing build (U5); R-L2 Docker e2e; **all own-engine Linux app work and tests** (A3–A10, S4–S6, T3, T9 – see § 3 "Who does what") | Inspected and used for the 46 build (E1/E2 done 2026-12-19); two roots + a Testing build output need ~300–360 GB (INFERRED) |
 | GitHub runners | R-L per PR; tier-0 canary and watcher (U2, U3) | Free hosted minutes; scheduled workflows on a quiet repo are disabled after 60 days – U3's digest watches for it |
 
@@ -369,7 +369,7 @@ Night rule: release and candidate builds first; VM lanes run only on nights with
 | 8 | First release changes Electron 44 → 46 and the engine at once | C1 vs C2 vs C0 on the same machine in every check; A12 profile guard |
 | 9 | Machine contention and disk | E1 first; night rule § 7 |
 
-**Still unknown (not decisions, just gaps):** WSL2 rebuild feasibility (E12); repeat-build time (E10); Electron 48–50 dates are inferred from the 8-week rhythm (re-check monthly); Chromium 164+ changes to Surface Embed before the 48 rebase; Voice Access/Dragon recorded only, no bar; the HTML preview move is not in the first release (it starts right after it, as its own stream).
+**Still unknown (not decisions, just gaps):** repeat-build time (E10); Electron 48–50 dates are inferred from the 8-week rhythm (re-check monthly); Chromium 164+ changes to Surface Embed before the 48 rebase; Voice Access/Dragon recorded only, no bar; the HTML preview move is not in the first release (it starts right after it, as its own stream).
 
 ---
 
