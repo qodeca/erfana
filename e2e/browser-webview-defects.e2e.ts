@@ -286,7 +286,7 @@ async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
   }
 }
 
-test.describe('A10 spike defects on the <webview> engine', () => {
+test.describe('A10 spike defects on the <webview> engine', { tag: '@engine:webview-only' }, () => {
   test('touch: at every device preset the page takes no touch, and Erfana\'s window none either – real clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
     const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))

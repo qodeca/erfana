@@ -286,7 +286,7 @@ async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtur
   return { seen }
 }
 
-test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
+test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', { tag: '@engine:webview-only' }, () => {
   test('G-20 page opens: a _blank link, window.open noopener and a popup carry no SameSite=Strict cookie and no Sec-Fetch-Site: none', async ({ browserTabs, browserServers }) => {
     const { seen } = await runG20(browserTabs, browserServers, 'page')
     for (const via of ['g20-popup', 'g20-blank', 'g20-noopener']) {

@@ -181,7 +181,7 @@ function keepPageDialogsOpen(app: ElectronApplication): void {
   app.context().on('dialog', () => undefined)
 }
 
-test.describe('A9 <webview> page behaviour', () => {
+test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, () => {
   test('dialogs: alert and confirm wait for the answer of a box on the window; confirm returns it; prompt opens no box', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))

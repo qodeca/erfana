@@ -268,16 +268,22 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 
 ## Playwright configuration
 
-`playwright.config.ts` in the project root configures six Playwright projects:
+`playwright.config.ts` in the project root configures eight Playwright projects:
 
 | Project | Test match | Retries | Purpose |
 |---------|-----------|---------|---------|
 | `electron` | `**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`) | 0, also on CI | Functional E2E tests |
 | `transcription` | `**/audio-transcription*.e2e.ts` | 0, also on CI | Env-gated: runs only with `ERFANA_E2E_TRANSCRIPTION=1` (real, paid OpenAI calls) |
 | `browser-isolation` | `**/browser-tab-isolation.e2e.ts`, `**/browser-hostile-pages.e2e.ts`, `**/browser-hostile-terminal.e2e.ts` and `**/browser-local-files.e2e.ts`, titles matching `025-AC-046`, `025-AC-068` or `hostile` | 0, also on CI | The built-in browser's hostile-page suite (spec 025, 025-NFR-001) – a subset of `electron`, run alone by the `Browser isolation` CI job ([ci.md](../ci.md#browser-isolation-browser-isolationyml)). No retries: a hostile page that gets through once is an attack that worked |
+| `electron-webview` | `**/browser-*.e2e.ts`, without `@engine:view-only` and the ledger's known failures | 0 | The browser specs on the `<webview>` page host (C1, engine plan T3); own engine only |
+| `electron-view` | `**/browser-*.e2e.ts`, without `@engine:webview-only` | 0 | The browser specs on the native page view (C2) |
 | `visual` | `**/visual-regression*.e2e.ts` | 0 | Screenshot comparison (diffs must be investigated) |
 | `guide` | `**/guide-tasks/*.guide.ts` | 0 | Guide task runs: each spec follows one `docs/user-guide` how-to page step by step |
 | `bench` | `**/*.bench.ts` | 0 | Env-gated: runs only with `ERFANA_E2E_BENCH=1`. Records performance numbers rather than asserting behaviour – see [docs/performance/](../performance/) (e.g. the [preview typing benchmark](../performance/2026-10-21-deferred-preview.md)) |
+
+**One project per page engine** (engine plan T3). `electron-webview` and `electron-view` pin the page engine through `metadata.browserEngine`: `projectEngineEnv()` (`e2e/fixtures/isolation.ts`) turns it into `ERFANA_BROWSER_ENGINE` for the fixture launch and for `launchBrowserApp`, and a spec's own `appEnv` still wins. Run them on Erfana's own engine – `ERFANA_ENGINE=own bash scripts/e2e-linux.sh --project=electron-webview` – because stock Electron never picks the `<webview>` host. A spec that makes sense on one engine only tags its `test.describe` with `{ tag: '@engine:webview-only' }` or `{ tag: '@engine:view-only' }`; untagged browser specs run in both. The `electron` project is unchanged: it runs everything on the app's default engine.
+
+Known failures on the `<webview>` host are listed in `e2e/engine/webview-pending.json` (file, a part of the test title, reason; read by `e2e/engine/webviewPending.ts`), and `electron-webview` leaves them out. An entry leaves the ledger when its test passes there. Page helpers that locate the page must handle both engines: `pageViewBox()` (`e2e/pages/pageViewBox.ts`) finds a native view in the window's view tree and a guest by its `<webview>` element (a guest's `hostWebContents` is undefined on Electron 46), and `applyPreset()` expects no touch where the device state says `touchEmulation: false` (the `<webview>` host, until fix 5 is measured). Visual baselines per engine are not set up yet.
 
 Visual project settings: `snapshotDir: './e2e/screenshots'`, `snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`, `maxDiffPixelRatio: 0.01`, `animations: 'disabled'`.
 
