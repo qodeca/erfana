@@ -193,7 +193,7 @@ async function clickReal(app: ElectronApplication, target: ReturnType<Page['loca
 const keyGuardClaimed = (app: ElectronApplication, tabId: string): Promise<boolean | null> =>
   app.evaluate((_e, id) => (globalThis as unknown as { __erfanaTestHooks: { browser: { keyGuardClaimed(id: string): boolean | null } } }).__erfanaTestHooks.browser.keyGuardClaimed(id), tabId)
 
-test.describe('A4 keys and focus on the <webview> page host', () => {
+test.describe('A4 keys and focus on the <webview> page host', { tag: '@engine:webview-only' }, () => {
   test('G-16: after Erfana moves focus by code – address bar, find row, dialog – 20 real letters each reach Erfana and 0 the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(120_000)
     await needWebviewEngine(window)

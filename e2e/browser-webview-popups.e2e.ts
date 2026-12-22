@@ -114,7 +114,7 @@ async function backTo(window: Page, panelId: string): Promise<void> {
   await expect.poll(() => dock(window, { kind: 'active' }), { timeout: WAIT_MS }).toBe(panelId)
 }
 
-test.describe('025-AC-011 on the <webview> page host', () => {
+test.describe('025-AC-011 on the <webview> page host', { tag: '@engine:webview-only' }, () => {
   test('025-AC-011 _blank link, middle-click and noopener open adopted tabs; the opener-keeping opens are popups', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window

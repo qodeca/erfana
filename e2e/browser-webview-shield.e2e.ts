@@ -100,7 +100,7 @@ async function openPage(app: ElectronApplication, window: Page, browserTabs: { n
   return tabId
 }
 
-test.describe('S4 guest shield: the window cannot drive a page', () => {
+test.describe('S4 guest shield: the window cannot drive a page', { tag: '@engine:webview-only' }, () => {
   test('G-05, G-06: every guest name called or written from the window is refused and changes nothing; main still reads and drives the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))

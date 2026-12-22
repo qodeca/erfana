@@ -103,7 +103,7 @@ const rogueEmbed = (window: Page, tabId: string | null, forged = ''): Promise<st
     { id: tabId, fake: forged }
   )
 
-test.describe('S4 attach once and guest lifetime', () => {
+test.describe('S4 attach once and guest lifetime', { tag: '@engine:webview-only' }, () => {
   test('G-10: a tab\'s token on the window\'s own <embed> closes that page; a forged token attaches nothing; an armed remount is let through once', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
     await needWebviewEngine(window)
     await watchGuests(app)

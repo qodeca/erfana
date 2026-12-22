@@ -11386,7 +11386,7 @@
       "quote": "Retries 0, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -11860,7 +11860,7 @@
       "quote": "Playwright has no retries, CI included (`retries: 0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -13685,7 +13685,7 @@
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:154",
+      "source": "playwright.config.ts:175",
       "match": "name: 'bench',"
     },
     {
@@ -13727,7 +13727,7 @@
       "quote": "**E2E test files** (a selection of the 84 specs in `e2e/`",
       "status": "verified",
       "evidence": "app",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts',",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -13778,7 +13778,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:146",
+      "source": "playwright.config.ts:167",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13839,7 +13839,7 @@
       "quote": "1384x861 on Windows, 1400x868 on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:635",
+      "source": "e2e/fixtures/index.ts:636",
       "match": "process.platform === 'darwin' ? { width: 1400, height: 868 } : { width: 1384, height: 861 }"
     },
     {
@@ -13869,7 +13869,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:72",
+      "source": "playwright.config.ts:73",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13879,7 +13879,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:181",
+      "source": "playwright.config.ts:202",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13962,7 +13962,7 @@
       "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:74",
+      "source": "playwright.config.ts:75",
       "match": "trace: 'retain-on-failure',"
     },
     {
@@ -13972,7 +13972,7 @@
       "quote": "Playwright `retries: 0` everywhere, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -14304,7 +14304,7 @@
       "quote": "const projectPath = path.join(tmpParent, 'visual-project')   // deterministic leaf",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:729",
+      "source": "e2e/fixtures/index.ts:730",
       "match": "const projectPath = path.join(tmpParent, 'visual-project')"
     },
     {
@@ -14374,7 +14374,7 @@
       "quote": "(it is `timeout: 60000`, one minute, today)",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:31",
+      "source": "playwright.config.ts:32",
       "match": "timeout: 60000,",
       "note": "Did not state the current per-test timeout."
     },
@@ -14789,10 +14789,10 @@
       "id": "testing-e2e-testing/03",
       "audience": "developer",
       "doc": "docs/testing/e2e-testing.md",
-      "quote": "`playwright.config.ts` in the project root configures six Playwright projects:",
+      "quote": "`playwright.config.ts` in the project root configures eight Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:174",
+      "source": "playwright.config.ts:195",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14823,7 +14823,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:81",
+      "source": "playwright.config.ts:82",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14833,7 +14833,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:199",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14843,7 +14843,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:182",
+      "source": "playwright.config.ts:203",
       "match": "animations: 'disabled',"
     },
     {
@@ -14853,7 +14853,7 @@
       "quote": "| `extraLaunchArgs` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:317",
+      "source": "e2e/fixtures/index.ts:318",
       "match": "extraLaunchArgs: [[], { option: true }],"
     },
     {
@@ -14863,7 +14863,7 @@
       "quote": "| `resetRendererStorage` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:320",
+      "source": "e2e/fixtures/index.ts:321",
       "match": "resetRendererStorage: [true, { option: true }],"
     },
     {
@@ -14884,7 +14884,7 @@
       "quote": "`OPENAI_API_KEY` is dropped from the runner in `playwright.config.ts` unless `ERFANA_E2E_TRANSCRIPTION=1`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:16",
+      "source": "playwright.config.ts:17",
       "match": "delete process.env.OPENAI_API_KEY"
     },
     {
@@ -14904,7 +14904,7 @@
       "quote": "folders are removed with `removeDirWithRetry`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:237",
+      "source": "e2e/fixtures/isolation.ts:247",
       "match": "export async function removeDirWithRetry(dir: string): Promise<void> {"
     },
     {
@@ -14945,7 +14945,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:158",
+      "source": "playwright.config.ts:179",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15047,7 +15047,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:145",
+      "source": "playwright.config.ts:166",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -20903,7 +20903,7 @@
       "quote": "appWithTestProject` now depends on `testProject` (`e2e/fixtures/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:492",
+      "source": "e2e/fixtures/index.ts:493",
       "match": "testProject: _testProject,",
       "note": "Added: the EBUSY teardown cause behind #134 was fixed in 94c5f723; the section only described the old behaviour"
     },
@@ -21437,7 +21437,7 @@
       "quote": "each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:713",
+      "source": "e2e/fixtures/index.ts:714",
       "match": "await window.waitForLoadState('domcontentloaded')"
     },
     {
@@ -25803,7 +25803,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -54016,7 +54016,7 @@
       "quote": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:293",
+      "source": "e2e/fixtures/index.ts:294",
       "match": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "note": "Snippet used a non-existent e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54027,7 +54027,7 @@
       "quote": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:727",
+      "source": "e2e/fixtures/index.ts:728",
       "match": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "note": "Snippet used e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54583,7 +54583,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:199",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {

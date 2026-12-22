@@ -239,7 +239,7 @@ async function openPageMenu(app: ElectronApplication, window: Page, x: number, y
   return menu
 }
 
-test.describe('A7 DOM surfaces over the <webview> page', () => {
+test.describe('A7 DOM surfaces over the <webview> page', { tag: '@engine:webview-only' }, () => {
   test('stacking: the find bar and the address suggestions paint above the page, and no still is taken', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(90_000)
     await needWebviewEngine(app, window)
