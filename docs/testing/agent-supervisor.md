@@ -1,5 +1,7 @@
 # Agent supervisor
 
+> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
+
 A small program – not an AI session – that starts the agent sessions, watches them and restarts them. It is the first version from milestone M0 of the [operating model](ai-agent-operating-model.md) (section 11 "Agent runtime", finding G9), together with the lead lease (G10). The full version (wake-ups from CI and the change feed, token limits) comes with M5.
 
 ## What it does
@@ -15,7 +17,7 @@ A small program – not an AI session – that starts the agent sessions, watche
 
 Run these from the repository root, in the agents' Windows user.
 
-1. Once: copy `scripts/agents/supervisor.example.json` to `.local/agents/supervisor.json` (git-ignored) and edit the slots – each builder needs its own clone or worktree as `cwd`. The file holds no secrets: sessions use the Windows user's own `claude` and `gh` logins.
+1. Once: copy `scripts/agents/supervisor.example.json` to `.local/agents/supervisor.json` (git-ignored) and edit the slots – each builder needs its own clone, made by the owner, as `cwd` (git worktrees are banned: [SDLC.md](../../SDLC.md)). The file holds no secrets: sessions use the Windows user's own `claude` and `gh` logins.
 2. Check what it would do – starts nothing and writes nothing:
    `node scripts/agents/supervisor.mjs start --dry-run`
 3. Start it, in its own terminal window: `node scripts/agents/supervisor.mjs start`

@@ -17,7 +17,7 @@ lint run does not catch:
   `padding` or `font-size`, or a departure from a `docs/design-system/` card without a
   `/* deviates: … */` marker and a row in the card's Exceptions, is a finding. So is an agent's change
   that promotes a card to `decided`, changes what a `decided` card requires or supersedes one – those
-  are the owner's (SDLC.md § Design system in this project).
+  are the owner's (docs/claude-code/sdlc-details.md § Design system in this project).
 - Panel ids come from `getFilePanelId()` / `openFileInPanel()`, never hand-built.
 - Renderer paths use the helpers in `src/renderer/src/utils/fileUtils.ts`; `lastIndexOf('/')`,
   a bare `.split('/')` or a manual join passes lint and is still a finding.

@@ -116,7 +116,7 @@ A crash report holds numbers. The crash files (Chromium calls them "symbols") tu
 
 **Start here**
 
-- How to build, check and publish: `build/BUILD.md` and `build/COORDINATOR.md`.
+- How to build, check and publish: `build/BUILD.md` and `build/RELEASE.md`.
 - **Linux folder:** the last build folder on Linux has test-only edits in `content/`, `third_party/blink/` and `src/electron`. `BUILD-INFO` records a hash of the Electron source only. It does **not** show edits in the Chromium source, so check that part by itself.
 - **Source code:** the build script publishes the source tag only when `ERFANA_SOURCE_GIT` is set. When it is empty, the script makes the tag on that machine and goes on. On 2026-12-22, `qodeca/electron` had no tag with "erfana" in its name.
 - **Erfana's checks** for FR-022 are these three, on an Erfana commit that pins `<TAG>` for all 3 systems:

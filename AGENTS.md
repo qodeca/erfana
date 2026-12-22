@@ -6,16 +6,23 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 # Agents working in Erfana
 
 This file is for every coding agent (Claude Code, Codex, pi) that works in this repository.
-The project rules are in [CLAUDE.md](CLAUDE.md) - read it first. It holds the design-system and IPC
-rules; the renderer rules (panel ids, path handling, autosave) are in
-[src/renderer/CLAUDE.md](src/renderer/CLAUDE.md). Both win over anything below.
+Read [CLAUDE.md](CLAUDE.md) and [SDLC.md](SDLC.md) in full at session start, before any other work
+(Claude Code loads both by itself). CLAUDE.md holds the project, design-system and IPC rules; SDLC.md
+holds the delivery process; the renderer rules (panel ids, path handling, autosave) are in
+[src/renderer/CLAUDE.md](src/renderer/CLAUDE.md). All three win over anything below.
+
+## Branches, clones and temporary files
+
+Git worktrees are banned. Each project folder has one open branch and one pull request, and every task
+goes there. Push once, when the work is ready. Temporary files go in `.local/`. The full rules are in
+SDLC.md § One folder, one branch, one pull request, and they override any skill or tool default.
 
 ## The checks
 
 Run these from the repository root before you hand work back:
 
 ```bash
-npm run lint:check && npm run lint:css && npm run design -- --check && npm run typecheck && npm run test:cov && npm run check:headers && npm run check:links && npx electron-vite build
+npm run lint:check && npm run lint:css && npm run design -- --check && npm run check:claims && npm run typecheck && npm run test:cov && npm run check:headers && npm run check:links && npx electron-vite build
 ```
 
 `npm run test:cov` runs every unit test in the main, main-perf, preload and renderer projects once and checks
@@ -59,7 +66,7 @@ scan of eight sessions (November 2026) found the same checks run hundreds of tim
 - Code: `src/main/` (main process), `src/preload/`, `src/renderer/` (React UI), `src/shared/` (IPC schemas).
 - Tests: `*.test.ts(x)` beside the code (Vitest); e2e in `e2e/` (Playwright with Electron).
 - Documents: `docs/`, by subject; the index is `docs/README.md`. Specs: `specs/` (`specs/registry.json`).
-- The design system: `docs/design-system/` (open `index.html`; the contract is its `README.md`). Feature designs: `docs/designs/<functionality>/` (or, in the owner's trial, one dated file – `docs/designs/README.md` § Trial: one dated file for spec and design). Both are HTML, CSS and images only; how agents use them is in SDLC.md § Design system in this project.
+- The design system: `docs/design-system/` (open `index.html`; the contract is its `README.md`). Feature designs: `docs/designs/<functionality>/` (or, in the owner's trial, one dated file – `docs/designs/README.md` § Trial: one dated file for spec and design). Both are HTML, CSS and images only; how agents use them is in docs/claude-code/sdlc-details.md § Design system in this project.
 - The process: `SDLC.md` says how work moves; `CODE_REVIEW.md` says what a review checks.
 
 ## Changing a mechanism that already works

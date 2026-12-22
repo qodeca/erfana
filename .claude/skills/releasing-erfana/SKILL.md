@@ -271,7 +271,7 @@ fi
 
 ### 0.4.7 Documented versions match package.json
 
-The app version in the root `CLAUDE.md` and the Electron version that `SDLC.md`, `CONTRIBUTING.md` and the docs state as current must equal `package.json` — `npm run check:version-drift`; semantics and remediation in [`./guides/pre-flight-checks.md`](./guides/pre-flight-checks.md#047-documented-versions-match-packagejson); enforced as the agent's `version_drift` gate.
+The app version in the root `CLAUDE.md` and the Electron version that `docs/claude-code/sdlc-details.md`, `CONTRIBUTING.md` and the docs state as current must equal `package.json` — `npm run check:version-drift`; semantics and remediation in [`./guides/pre-flight-checks.md`](./guides/pre-flight-checks.md#047-documented-versions-match-packagejson); enforced as the agent's `version_drift` gate.
 
 ### 0.5 Delegate the rest of the checklist to `release-quality-runner`
 

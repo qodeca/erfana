@@ -1,5 +1,7 @@
 # Operating model v4: a team of AI agents that proves its work
 
+> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
+
 **Status:** official plan, version 4 (12 Dec 2026). It replaces v3 for two reasons: your decision 43 (there is no second GitHub account) and a second expert-panel review of v3, merged and verified into 106 findings numbered G1–G106. Your decisions are in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md); where this file and the decisions file disagree, the decisions file wins. A mark in brackets says why text is new or changed: [F1] is a finding from the first panel, [G1] from the second, [D43] a decision. Text without a mark is carried over from v3. Every number is tagged *measured* (checked live), *from docs* (copied from a repo document, not re-checked) or *inferred* (worked out, not run) [F97, G96]. Nothing on Windows or macOS has been measured yet.
 
 ## 1. Bottom line
@@ -419,7 +421,7 @@ Nearly every PR is tier 3. Each comes with its card and a negative test ("a PR t
 | Role | Who | Does | Must not |
 |---|---|---|---|
 | Lead | One session holding the lead lease [F21] | Picks issues you marked `ready-for-agent`, assigns them and shared areas, acts on blocked PRs within 24 hours [F28] | Write feature code; set queue order [G15] |
-| Builder | One per clone or worktree | Expect file first, then code and tests; preflight; fixes its own failures | Touch an unclaimed exclusive area; run e2e outside Docker |
+| Builder | One per clone (worktrees are banned: `SDLC.md`) | Expect file first, then code and tests; preflight; fixes its own failures | Touch an unclaimed exclusive area; run e2e outside Docker |
 | Checker | Fresh session in the checker lane | Writes tests from the spec, tries them on both builds, audits the expect file and intent mapping [G20] | See the author's notes; loosen anything [F6] |
 | Classifier | Fresh session started by CI on a new issue from you [G31] | Proposes whether an issue is an escape, with a reason; `erfana-ci` applies it | Be the fixer of that issue |
 | Fixer | A builder in rotation | Reverted changes and `regression` issues first | Skip filing the issue (decision 11) |

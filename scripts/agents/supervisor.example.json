@@ -20,7 +20,7 @@
     {
       "id": "builder-1",
       "role": "builder",
-      "cwd": ".local/worktrees/builder-1",
+      "cwd": "../erfana-2",
       "prompt": "You are builder {slot} (operating model v4, section 11). Keep your saved state in {stateFile}: status, pr, safetySystem, note."
     }
   ],

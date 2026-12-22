@@ -3,5 +3,28 @@
   "enabledMcpjsonServers": [
     "circuit-electron",
     "chrome-devtools"
-  ]
+  ],
+  "worktree": {
+    "bgIsolation": "none"
+  },
+  "permissions": {
+    "deny": [
+      "EnterWorktree",
+      "Agent(isolation:worktree)",
+      "Bash(git worktree add *)",
+      "Bash(git * worktree add *)"
+    ]
+  },
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Git worktrees are banned in this project: see CLAUDE.md. Work in this folder, on the open branch.' >&2; exit 1"
+          }
+        ]
+      }
+    ]
+  }
 }

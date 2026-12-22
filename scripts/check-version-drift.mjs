@@ -38,7 +38,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const CLAIMS = [
   { file: 'CLAUDE.md', source: 'app', pattern: /^- \*\*Current version\*\*: v(\d+\.\d+\.\d+)\b/m },
   { file: 'CLAUDE.md', source: 'electron', pattern: /Electron (\d+) bundles Node\.js/ },
-  { file: 'SDLC.md', source: 'electron', pattern: /^\| Stack \| Electron (\d+)\b/m },
+  { file: 'docs/claude-code/sdlc-details.md', source: 'electron', pattern: /^\| Stack \| Electron (\d+)\b/m },
   { file: 'CONTRIBUTING.md', source: 'electron', pattern: /\(Electron (\d+) bundles Node\.js/ },
   { file: 'docs/getting-started.md', source: 'locked', pattern: /\(Electron (\d+\.\d+\.\d+) bundles Node\.js/ },
   { file: 'docs/security.md', source: 'electron', pattern: /^\*\*Last Updated\*\*: [^\n(]*\(Electron (\d+)\)/m },
