@@ -29,6 +29,7 @@
  * too, and as a last resort on process exit.
  */
 
+import { execFileSync } from 'child_process'
 import { randomUUID } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -271,13 +272,16 @@ export async function acquireOsFocusLock(
  * centred spot, so a pointer parked there hit every test. Only the position
  * changes, never the size, so layouts are untouched.
  *
- * Tries each corner of each display's work area, then – on a screen too small
- * for any of them – a place partly off screen beside the pointer.
+ * On Linux under X11 it moves the pointer to a free display corner instead
+ * (`parkPointerOnX11`). Elsewhere, or when that cannot be done, it tries each
+ * corner of each display's work area, then – on a screen too small for any of
+ * them – a place partly off screen beside the pointer.
  *
  * @param required - Fail when no position avoids the pointer (tests that hold
  *   the exclusive lease); otherwise best effort.
  */
 export async function movePointerOffWindow(app: ElectronApplication, required: boolean): Promise<void> {
+  if (process.platform === 'linux' && (await parkPointerOnX11(app))) return
   const result = await app.evaluate(({ BrowserWindow, screen }) => {
     const win = BrowserWindow.getAllWindows()[0]
     if (win === undefined) return { clear: false, detail: 'no window' }
@@ -309,6 +313,43 @@ export async function movePointerOffWindow(app: ElectronApplication, required: b
         'real mouse events would reach the page; park the pointer at a screen corner'
     )
   }
+}
+
+/**
+ * Linux under X11 (the e2e container's xvfb): move the real pointer to a display corner the window does not cover,
+ * with xdotool, so the window keeps its launch position. Moving the window instead failed there: real-input tests
+ * leave the pointer near the screen's centre, a large window covers the centre from every corner, and the fallback
+ * put it partly off the screen, where a real click point was "off every display". False when there is no X display
+ * or xdotool, or no corner is free – the caller then moves the window as before.
+ */
+async function parkPointerOnX11(app: ElectronApplication): Promise<boolean> {
+  const plan = await app.evaluate(({ BrowserWindow, screen }) => {
+    const win = BrowserWindow.getAllWindows()[0]
+    if (win === undefined) return null
+    const b = win.getBounds()
+    const inWindow = (x: number, y: number): boolean => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height
+    const c = screen.getCursorScreenPoint()
+    if (!inWindow(c.x, c.y)) return { display: process.env.DISPLAY ?? '', corner: null }
+    for (const { bounds: d } of screen.getAllDisplays()) {
+      for (const [x, y] of [[d.x + d.width - 1, d.y + d.height - 1], [d.x, d.y + d.height - 1], [d.x + d.width - 1, d.y], [d.x, d.y]]) {
+        if (!inWindow(x, y)) return { display: process.env.DISPLAY ?? '', corner: { x, y } }
+      }
+    }
+    return { display: process.env.DISPLAY ?? '', corner: undefined }
+  })
+  if (plan === null || !/^:\d+/.test(plan.display)) return false
+  if (plan.corner === null) return true
+  if (plan.corner === undefined) return false
+  try {
+    execFileSync('xdotool', ['mousemove', String(plan.corner.x), String(plan.corner.y)], { env: { ...process.env, DISPLAY: plan.display }, timeout: 10_000 })
+  } catch {
+    return false
+  }
+  return app.evaluate(({ BrowserWindow, screen }) => {
+    const b = BrowserWindow.getAllWindows()[0]!.getBounds()
+    const c = screen.getCursorScreenPoint()
+    return !(c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height)
+  })
 }
 
 /** How long the OS gets to make the app the key window. */
