@@ -52,7 +52,8 @@ export function makeEntry({ date, commit, config, counts, exitCode, minutes }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`date must be YYYY-MM-DD, not '${date}'`)
   if (!/^[0-9a-f]{7,40}$/.test(commit)) throw new Error(`commit must be a git sha, not '${commit}'`)
   if (!/^C\d$/.test(config)) throw new Error(`config must be C<n>, not '${config}'`)
-  const { found: _found, ...c } = counts
+  const c = { ...counts }
+  delete c.found
   const entry = { date, commit, config, ...c, exitCode, minutes }
   return { ...entry, green: isGreen(entry) }
 }
