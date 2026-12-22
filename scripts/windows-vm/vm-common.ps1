@@ -40,6 +40,25 @@ function Assert-HyperVAccess {
   }
 }
 
+# The machine-wide VM run lock: a file in the main checkout's state folder, held open
+# with FileShare None. Windows closes the handle when the process ends, so a killed
+# run never leaves a stale lock. Returns the open stream; Dispose() it to release.
+function Open-VmRunLock([int]$WaitSec = 0) {
+  New-Item -ItemType Directory -Force -Path $script:StateDir | Out-Null
+  $path = Join-Path $script:StateDir 'vm-run.lock'
+  $deadline = (Get-Date).AddSeconds($WaitSec)
+  while ($true) {
+    try {
+      return [IO.File]::Open($path, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    } catch [IO.IOException] {
+      if ((Get-Date) -ge $deadline) {
+        throw "Another VM run holds $path. One VM run per machine at a time: wait for it, or set ERFANA_E2E_WINDOWS_VM_WAIT_SEC to wait."
+      }
+      Start-Sleep -Seconds 30
+    }
+  }
+}
+
 # The guest password lives only in the guest (auto-logon) and here, DPAPI-encrypted
 # for this Windows user on this machine (.local is git-ignored).
 function Get-GuestCredentialPath { return (Join-Path $script:StateDir 'guest-credential.xml') }

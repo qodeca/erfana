@@ -121,7 +121,32 @@ If a VM build or run fails, find the message below. Each row was seen on 2026-12
 
 - A full run takes about an hour. Start it in the background and watch its output: the host prints new `Run.log` lines every 5 s, and each failure is a line that starts with `x` and the test number. A test marked `test.fail` (expected to fail) also prints `x` but counts as passed, so check the spec before you stop a run.
 - Stopping the host script does not stop the run in the guest. Stop the guest task, then the VM: `Invoke-Command -VMName erfana-e2e -Credential (Import-Clixml <main checkout>\.local\windows-vm\guest-credential.xml) { Stop-ScheduledTask -TaskName ErfanaE2E-Run }`, then `Stop-VM erfana-e2e`.
-- One VM run per machine at a time: every worktree shares the one VM and its `C:\erfana` and `C:\erfana-run`, and the scripts take no lock.
+- One VM run per machine at a time: every worktree shares the one VM and its `C:\erfana` and `C:\erfana-run`. `scripts/e2e-windows-vm.ps1` holds `vm-run.lock` in the main checkout's `.local\windows-vm\` (a file open with no sharing, so Windows frees it when the run ends, however it ends). A second run stops at once with `Another VM run holds …`; with `ERFANA_E2E_WINDOWS_VM_WAIT_SEC=N` it waits up to N s, checking every 30 s.
+
+## Nightly lane (R-W, engine plan T6)
+
+`scripts/windows-vm/nightly.ps1` runs the full `electron` project in the VM every night, on our own engine (`ERFANA_ENGINE=own`), once per browser engine:
+
+| Set-up | `ERFANA_BROWSER_ENGINE` | What it is |
+|---|---|---|
+| C1 | `webview` | The target: the `<webview>` page host |
+| C2 | `view` | The same binary on the old native page view |
+
+Both use the win32-x64 build `electron-engine.lock.json` pins, so the guest's `npm ci` runs only when develop changes the lock files.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows-vm\nightly.ps1 -Register [-At 01:30]   # the daily task
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows-vm\nightly.ps1 -Status                  # green nights in a row
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows-vm\nightly.ps1 -Run [-Configs C1]        # one night now
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows-vm\nightly.ps1 -Unregister
+```
+
+- **The task:** `-Register` adds the scheduled task `ErfanaE2E-Nightly` for the current user: no admin, and it runs only while that user is signed in (an RDP session left disconnected counts). It is a change on the host, so the owner approves it; an agent in auto mode is refused it.
+- **Its own checkout:** `<main checkout>\.local\e2e-nightly\checkout`, a detached worktree that `-Register` creates. `-Run` moves it to `origin/develop` and starts again from that copy, so each night runs that night's scripts. It refuses to run if the checkout has local changes.
+- **Waits its turn:** it sets `ERFANA_E2E_WINDOWS_VM_WAIT_SEC` to 4 h, so it waits for a run in progress instead of failing. Do not start a Windows engine build for the same hours: the VM and a Chromium build together run the host out of memory.
+- **Results:** `.local\e2e-nightly\<date>\<config>.log`, the reports in `.local\e2e-nightly\<date>\<config>\`, and one line per set-up in `.local\e2e-nightly\ledger.jsonl` (`scripts/windows-vm/nightly-ledger.mjs`). A set-up is green with exit code 0, no failed and no flaky test, and at least one passed; a night is green when every set-up is. T6 is done at 10 green nights in a row.
+
+First night, by hand, 2026-12-22 (a dated record: the lane's first commit on top of `develop` 9e8f64e5): C1 827 passed, 120 failed, 159 skipped in 83 min – the failures are mostly Select mode and pick specs (`browser-pick-mode` 22, `browser-pick-menu` 21, `select-mode-browser` 12, `browser-pick-pointer` 11, `browser-pick-freeze` 9; not yet looked at one by one); C2 944 passed, 3 failed, 159 skipped in 61 min (`browser-webview-defects` ×2, `prompt-submit`, `browser-page-opened-provenance`).
 
 ## Files
 
@@ -133,3 +158,4 @@ If a VM build or run fails, find the message below. Each row was seen on 2026-12
 | `scripts/windows-vm/guest-provision.ps1` | Guest, task `ErfanaE2E-Provision` | Elevated in the guest |
 | `scripts/windows-vm/guest-run.ps1` | Guest, task `ErfanaE2E-Run` | Not elevated |
 | `scripts/e2e-windows-vm.ps1` (`npm run test:e2e:windows-vm`) | Host, every run | No |
+| `scripts/windows-vm/nightly.ps1`, `nightly-ledger.mjs` | Host, the nightly task `ErfanaE2E-Nightly` | No |
