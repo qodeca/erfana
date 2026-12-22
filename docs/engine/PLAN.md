@@ -168,7 +168,7 @@ Design detail: `plan/05` (owns every pass bar). Baselines change: "today" is **C
 | M7 | **Removed** (owner 2026-12-20: screen-reader support dropped) | – | – | – |
 | M8 | Scripted rehearsal in Erfana on C1; triage – Erfana bugs go to stream A, Chromium/Electron bugs to E13 [05-Q9, Q11] | A3, A4 | Mac, Windows | Every failing row has an owner task |
 | M9 | Your confirmation session on C1: K1/K2/K5 for Japanese, Chinese (Simplified), Korean [05-Q10] | M8 | Physical Mac and Windows | Signed per-OS table |
-| M10 | Scriptable rows into CI and into build gate G3 [05-Q12] | M4 | **Linux host** (CI rows) + **Windows host** (build gate G3 on Windows) | Rows run per PR (Linux) and per own build |
+| M10 | Scriptable rows into CI and into build gate G3 [05-Q12] | M4 | **Linux host** (CI rows) + **Windows host** (build gate G3 on Windows) | Rows run per PR (Linux) and per own build. Linux CI rows: K10 is `e2e/browser-ime-composition.e2e.ts` – it runs on every PR on stock (`E2E (Linux, xvfb)`), and on our build's native view and `<webview>` host (`E2E (Linux, Own Engine)`). A16 is the `browser-toolbar.e2e.ts` toolbar keyboard test: it runs per PR on stock and on the native view, but on C1 it is still in `e2e/engine/webview-pending.json` (Tab reach fails on the `<webview>` host). The G3 rows (K0, K8–K9, W1–W3, P1–P4) wait for the M4 scripts |
 | M11 | Release pass on the candidate + per-OS result table + re-run triggers [05-Q13–Q15] | E9, M9 | Physical Mac and Windows | Table complete; evidence from this candidate's series |
 | M12 | **Windows soak** (replaces "7 days of owner use on Windows"): agent-driven daily-use script on the physical Windows box | E9 | Windows physical, est. 4–8 h | Soak log with 0 crashes and 0 open stop-row failures |
 
