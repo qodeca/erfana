@@ -81,8 +81,7 @@ All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-b
 
 **Start here**
 
-- **Only on the Linux machine:** branch `test/e4-series-tests` with 3 commits (`ecbc0bb`, `7fafdee`, `bfc4845`), and changes without a commit in two patch files: the outline patch and the touch patch.
-- **Only in the Linux build folder:** the last repairs of Chromium's test helpers – `RequestMouseLock` in Blink's `frame_test_helpers`, `mock_input_router_client.h`, and test files dropped from 7 build lists. Two of Electron's own patches break these helpers; our fixes do not. Copy the repairs into the test-only patch in `series/chromium/testing/` before you clean that folder.
+- **Uploaded on 2026-12-22** ([erfana-engine#17](https://github.com/qodeca/erfana-engine/pull/17)): the tests and the 2 changed patch files that were only on the Linux machine, and the repairs of Chromium's test helpers, now in `series/chromium/testing/`. Two of Electron's own patches break these helpers; our fixes do not.
 - The test-only patch must never go into a release build (see FR-016).
 - **Expected list for FR-011:**
 

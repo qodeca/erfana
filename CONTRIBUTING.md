@@ -145,7 +145,7 @@ npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the s
 
 The macOS e2e workflow is disabled. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
 required on `develop`, and runs on pull requests, in the merge queue and on every push to `develop`; for a
-docs-only change it passes without running the tests. `E2E (Linux, Own Engine)` (advisory) and a
+docs-only pull request or queue entry it passes without running the tests. `E2E (Linux, Own Engine)` (advisory) and a
 nightly run also exist. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
 disabled](docs/ci.md#e2e-tests-e2eyml-disabled).
 

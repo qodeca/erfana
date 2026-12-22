@@ -48184,12 +48184,12 @@
       "id": "docs-ci/t10",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "`develop` requires the same seven plus `E2E (Linux, xvfb)` (strict mode), set up with the agent pipeline in PR #136; administrators are **not** enforced there",
+      "quote": "`develop` requires the same seven (strict mode), set up with the agent pipeline in PR #136, plus `E2E (Linux, xvfb)` since owner decision 58; administrators are **not** enforced there",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:210",
-      "match": "name: Unit tests",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
+      "source": ".github/workflows/e2e-linux.yml:3",
+      "match": "# Required on develop (owner decision 58)",
+      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false. Re-read on 2026-12-22: develop also requires E2E (Linux, xvfb)"
     },
     {
       "id": "docs-ci/t11",
@@ -48275,9 +48275,9 @@
       "quote": "All eight required checks have a local equivalent",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/secret-scan.yml:34",
-      "match": "name: Secret scan",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
+      "source": ".github/workflows/e2e-linux.yml:3",
+      "match": "# Required on develop (owner decision 58)",
+      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false. Re-read on 2026-12-22: develop also requires E2E (Linux, xvfb)"
     },
     {
       "id": "docs-build-release/t01",

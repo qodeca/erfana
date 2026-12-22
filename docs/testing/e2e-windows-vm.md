@@ -28,7 +28,7 @@ npm run test:e2e:windows-vm -- --show --project=electron  # natively on this des
 | `The Hyper-V PowerShell module is missing…` | Hyper-V is off | The owner runs step 1 (admin) |
 | `This user cannot manage Hyper-V VMs…` | The user is not in Hyper-V Administrators, or has not signed in again since | Step 1, then sign out and in |
 | `No VM 'erfana-e2e'…` | The VM was never built | Step 3 (about 30–60 min) |
-| `No guest credential at …` | Another clone created the VM | Run from that clone; step 3 does not help here. See [More than one clone](#more-than-one-clone) |
+| `No guest credential at …` | Another clone created the VM | Run from that clone; step 3 does not help here. If that clone or its `.local\windows-vm` is gone, remove the VM first: [More than one clone](#more-than-one-clone) |
 
 Until then, `npm run test:e2e -- --show` runs the suite on the desktop. Run it from Git Bash, or set the [Git Bash environment](e2e-testing.md#prerequisites) first: that command does not set it (only `npm run test:e2e:windows-vm -- --show` does).
 
@@ -129,7 +129,7 @@ If a VM build or run fails, find the message below. Each row was seen on 2026-12
 Work in parallel happens in separate clones ([SDLC.md](../../SDLC.md#one-folder-one-branch-one-pull-request) § One folder, one branch, one pull request). The scripts keep the guest credential and the run lock in the `.local\windows-vm\` folder of the clone they run from (`scripts/windows-vm/vm-common.ps1`), but Hyper-V finds the VM by its name, `erfana-e2e`, on the whole machine. So:
 
 - **Run VM e2e only from the clone that created the VM.** Another clone finds the VM but stops with `No guest credential at …`.
-- **Before you delete that clone**, remove the VM: `Stop-VM erfana-e2e`, then `Remove-VM erfana-e2e`. The credential is always inside the clone, and the disk too unless you used `-VmRoot`. If the clone is already gone, run `Remove-VM erfana-e2e`, then step 3 from another clone.
+- **Before you delete that clone**, remove the VM: `Stop-VM erfana-e2e`, then `Remove-VM erfana-e2e`. The credential is always inside the clone, and the disk too unless you used `-VmRoot`. If the clone or its `.local\windows-vm` is already gone, run the same two commands, then step 3 from another clone.
 - **The lock does not work between clones.** It stops a second run only in the same clone.
 - **A second VM (untested):** in the other clone, set `$env:ERFANA_E2E_WIN_VM = '<name>'` for step 3 and for every run. Two VMs of the default size need more memory than the 64 GB host has: run one at a time, or give both a smaller `-MemoryGB`.
 
