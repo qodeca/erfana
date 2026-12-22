@@ -1,6 +1,6 @@
 # Alternatives re-check – is "own Electron + Surface Embed" still the right choice?
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular: no bug reports or code go upstream, there are no separate stock-Electron releases, and person-day figures are history only. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular: no bug reports or code go upstream, there are no separate stock-Electron releases, and person-day figures are history only. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
 
 **Date:** 2026-12-19 · **Area:** alternatives re-check for the engine-plan workflow · **For:** the owner of Erfana
 **Question:** Re-evaluated from zero – is there any option that beats ADR 0014's choice (the browser tab on Surface Embed, shipped in an Erfana-built Electron on the 46 line)? Do ADR 0014 decisions 1 and 2 still hold?

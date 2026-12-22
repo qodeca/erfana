@@ -3,7 +3,7 @@
 
 # Engine-switch quality results
 
-Result files of the measurement rows in [05-quality-a11y-ime.md § 4](../../../engine/plan/05-quality-a11y-ime.md#4-measurement-rows-and-pass-bars), one folder per day (`<YYYY-MM-DD>/<os>-<config>-<row>.json`, plan § 3.3 rule 5). Memory and CPU rows are in [`docs/performance/engine-memory.md`](../../../performance/engine-memory.md). Every file follows [`scripts/quality/result-schema.mjs`](../../../../scripts/quality/result-schema.mjs) and starts with an identity block; check a folder with `node scripts/quality/validate-results.mjs <files>`.
+Result files of the measurement rows in 05-quality-a11y-ime.md § 4, one folder per day (`<YYYY-MM-DD>/<os>-<config>-<row>.json`, plan § 3.3 rule 5). Memory and CPU rows are in [`docs/performance/engine-memory.md`](../../../performance/engine-memory.md). Every file follows [`scripts/quality/result-schema.mjs`](../../../../scripts/quality/result-schema.mjs) and starts with an identity block; check a folder with `node scripts/quality/validate-results.mjs <files>`.
 
 ## Tools (engine PLAN M1, M4, M5)
 

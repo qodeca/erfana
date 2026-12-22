@@ -1,6 +1,6 @@
 # Test and rollout strategy – Surface Embed on an Erfana-built Electron 46
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
 
 **Date:** 2026-12-19 · **Area:** verification (unit, e2e, perf, both engines, canary, dogfooding, release gate) · **Status:** plan, read-only research. Nothing was built, installed or run against the app.
 

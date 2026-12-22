@@ -63,7 +63,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [Development Tasks](./development-tasks.md) - Build, test, and deployment
 - [Continuous Integration](./ci.md) - GitHub Actions workflows (`checks.yml` on every push, carrying six of the seven required checks – the seventh, `Secret scan`, is `secret-scan.yml`; the macOS `e2e.yml` **disabled** since 2026-04-25, with the `E2E (Linux, xvfb)` job in `e2e-linux.yml` – required on `develop` (owner decision 58) – as the only full e2e run on pull requests and `Browser isolation` (`browser-isolation.yml`, the built-in browser's hostile-page suite, advisory until the owner makes it required); `release.yml` and `whisper-binaries*.yml` for release flow), retry patterns, visual-on-CI gap
 - [Build](./build/README.md) - electron-builder, ASAR, fuses, troubleshooting
-- [Engine switch plan](./engine/README.md) - Erfana's own Electron build and the Surface Embed browser tab
+- [Engine notes](./engine/README.md) - records from the work on Erfana's own Electron build; the engine switch plan was abandoned on 2026-12-22
   - [Attack suite register](./testing/engine-switch/attack-suite.md) - Where each engine-plan attack row G-01 to G-32 lives in the repo, and which are still missing
   - [A0 results](./testing/engine-switch/probes/README.md) and [A0 design notes](./engine/a0-design-notes.md) - Early measurements of the `<webview>` on the own build (Linux, Windows, macOS) and the page-host and key decisions they force
   - [Engine-switch quality results](./testing/engine-switch/results/README.md) - The measurement tools of engine PLAN M1, M4 and M5 (fixtures, result schema, real OS input on macOS) and their result files, starting with the C0 tool check of K0, K8 and K9

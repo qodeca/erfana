@@ -1,6 +1,6 @@
 # Upstream Surface Embed status – re-check from zero
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (personal names of upstream contributors are replaced by their role).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (personal names of upstream contributors are replaced by their role).
 
 **Date:** 2026-12-19 · **Area:** upstream status of Surface Embed in Electron and Chromium · **Re-checks:** ADR 0014 (origin/develop), `.local/browser-tab-direction/surface-embed-upstream-and-shipping.md` (2026-12-17), `.local/electron-port/PORT-REPORT.md`
 

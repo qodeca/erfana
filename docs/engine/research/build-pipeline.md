@@ -1,6 +1,6 @@
 # Own-distro build pipeline – re-check from zero
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail beyond OS and CPU class, Windows build-root paths, and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail beyond OS and CPU class, Windows build-root paths, and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 **Date:** 2026-12-19 · **Area:** building, signing and publishing Erfana's own Electron (Electron 46 + PR #54314 + Erfana fixes) on the owner's three machines · **Status:** research only – nothing was built, installed, committed or pushed.
 

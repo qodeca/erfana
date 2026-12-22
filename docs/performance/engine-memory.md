@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 
 # Engine switch: memory and CPU (P9, P10) on macOS
 
-- **What:** rows P9 (memory, 10 browser tabs) and P10 (CPU idle, scroll, resize) of [05-quality-a11y-ime.md § 4.4](../engine/plan/05-quality-a11y-ime.md#44-performance-p--all-oses-physical-screens-only), measured as § 3.7 describes – engine PLAN step M5.
+- **What:** rows P9 (memory, 10 browser tabs) and P10 (CPU idle, scroll, resize) of 05-quality-a11y-ime.md § 4.4, measured as § 3.7 describes – engine PLAN step M5.
 - **Bar:** none for P9 – memory is recorded; more than **+10 %** over C0 becomes a fix task, not a stop (D-31, PLAN M5). P10: idle CPU of C1 at most C0 + 20 % (relative).
 - **Result (2026-12-22, macOS VM): C1 memory is within +2 % of C0 in all four scenarios (P9, 10 tabs: −1.4 %), so no memory fix task. Idle CPU (P10) passes. Scroll CPU (S3) is +63 % – over the +20 % bar, recorded as a P10 fix task – with a wide C0 spread (2.1–4.3 %).** See [C1 vs C0 in the macOS VM](#2026-12-22--c1-vs-c0-in-the-macos-vm). C2 is not measured.
 - **2026-12-20 (the Mac's own screen):** C0 only; the table under [Results](#results). C1 did not run on the Mac then.

@@ -1,6 +1,6 @@
 # Security model on the new engine (Surface Embed `<webview>` in an Erfana-built Electron 46)
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and how signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and how signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 **Date:** 2026-12-19 · **Area:** security · **Mode:** read-only re-check from zero of ADR 0014, the 2026-12-17 research, the Electron 46 port and today's code.
 **Tags:** every claim is **MEASURED** (read or run by me, source given), **SOURCED** (public URL) or **INFERRED** (my reasoning, not proven). Nothing was built or run for this report; "MEASURED" here means "read in the file or command output named".

@@ -1,6 +1,6 @@
 # Accessibility, IME and Windows on Surface Embed – re-check and pre-ship measurement plan
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular, **screen-reader support is dropped from Erfana** (owner, 2026-12-20): every screen-reader finding, row and stop rule below is history only and no longer applies. Keyboard, focus and IME rows stay. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular, **screen-reader support is dropped from Erfana** (owner, 2026-12-20): every screen-reader finding, row and stop rule below is history only and no longer applies. Keyboard, focus and IME rows stay. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
 
 **Date:** 2026-12-19 · **Area:** screen readers, Asian-language typing (IME – input method editor) and Windows behaviour of the browser tab on Chromium Surface Embed in Erfana's own Electron 46 build · **Method:** read-only. Re-read the 2026-12-17 research, then checked each claim against the files on disk, the Chromium source of the versions Electron 46 pins, the build reports of the own Electron 46 build, and official web sources. Nothing was built, run or installed.
 

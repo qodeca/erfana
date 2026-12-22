@@ -1,6 +1,6 @@
 # Packaging, signing and distribution with Erfana's own Electron
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 Date: 2026-12-19. Area: how Erfana packages and ships when it runs on its own Electron 46 build (Surface Embed). Read-only research: no builds, no installs, no git or GitHub writes.
 

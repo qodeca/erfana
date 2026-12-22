@@ -1,8 +1,8 @@
 # A9 behaviour checks – linux-x64
 
-Results of task A9 of the [engine switch plan](../../../engine/PLAN.md) ([`03-app-migration.md` P9](../../../engine/plan/03-app-migration.md)): how a page in the `<webview>` page host behaves for dialogs, zoom, full screen (G-18), downloads, permissions and drag types (G-27). Every check is a test in [`e2e/browser-webview-behaviour.e2e.ts`](../../../../e2e/browser-webview-behaviour.e2e.ts); the numbers below are that file's annotations and the probes named in each row.
+Results of task A9 of the engine switch plan (`03-app-migration.md` P9): how a page in the `<webview>` page host behaves for dialogs, zoom, full screen (G-18), downloads, permissions and drag types (G-27). Every check is a test in [`e2e/browser-webview-behaviour.e2e.ts`](../../../../e2e/browser-webview-behaviour.e2e.ts); the numbers below are that file's annotations and the probes named in each row.
 
-This is a development run on a beta build, so by the evidence rule in [`04-security.md` § 6](../../../engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) it does not count as release evidence for G-18; it records what the build does today.
+This is a development run on a beta build, so by the evidence rule in `04-security.md` § 6 it does not count as release evidence for G-18; it records what the build does today.
 
 ## Where it ran
 

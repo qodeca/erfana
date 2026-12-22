@@ -1,6 +1,6 @@
 # Attack suite register (G-01 to G-32)
 
-Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) lives in the repo, and what is still missing (engine plan S6). The pass bars are in § 6; this page only maps them to files.
+Where each attack row of engine plan 04 § 6 lives in the repo, and what is still missing (engine plan S6). The pass bars are in § 6; this page only maps them to files.
 
 **How to read the engine column.** *Own* – the test needs the `<webview>` page host, so it runs only on Erfana's own engine (`ERFANA_ENGINE=own`, the advisory [own-engine lane](../../ci.md#linux-e2e-on-our-own-engine-e2e-linux-engineyml)). There it must not skip: `needWebviewEngine` fails the test when the page host is not `webview`. On stock Electron it skips. *Both* – it runs on stock Electron and on the own engine. *Unit* – Vitest, every engine.
 
@@ -12,7 +12,7 @@ Where each attack row of [engine plan 04 § 6](../../engine/plan/04-security.md#
 | G-02 | Tickets | `attachTickets.test.ts` (missing, forged, reused, expired, other window, pre-reload); `browser-webview-lifetime.e2e.ts` "G-02, G-04" (none, forged, spent, pre-reload) | Unit + own | Present. The expired and other-window cases are unit only |
 | G-03 | `src` | `attachGuard.test.ts` "G-03" (7 values) | Unit | Present |
 | G-04 | Unarmed guest | `attachGuard.test.ts`; `browser-webview-lifetime.e2e.ts` "G-02, G-04" | Unit + own | Present. "0 network requests from it" is not counted |
-| G-05 | Shadow list complete | `browser-webview-shield.e2e.ts` "G-05, G-06"; `attachGuard.test.ts` (shield); `scripts/check-guest-view-choke.mjs` + its test on every engine update | Unit + own | Present (as built: one choke point, [04 § 4.4](../../engine/plan/04-security.md#44-shadowed-guest-methods)) |
+| G-05 | Shadow list complete | `browser-webview-shield.e2e.ts` "G-05, G-06"; `attachGuard.test.ts` (shield); `scripts/check-guest-view-choke.mjs` + its test on every engine update | Unit + own | Present (as built: one choke point, 04 § 4.4) |
 | G-06 | Host calls every name | `browser-webview-shield.e2e.ts` "G-05, G-06" | Own | Present |
 | G-07 | Early-call race | `browser-webview-shield.e2e.ts` "G-07" | Own | Present |
 | G-08 | Main path, no gap | `browser-webview-shield.e2e.ts` "G-08" | Own | Present |

@@ -1,6 +1,6 @@
 # Trusted Types in the main window – assessment
 
-Engine plan step S11 (task S17 in [04-security.md](../engine/plan/04-security.md), open question O12), aimed at issue [#614](https://github.com/qodeca/erfana/issues/614): a script in the main window can still create a sub-frame that loads with the app's origin.
+Engine plan step S11 (task S17 in 04-security.md, open question O12), aimed at issue [#614](https://github.com/qodeca/erfana/issues/614): a script in the main window can still create a sub-frame that loads with the app's origin.
 
 Date: 2026-12-20. Measured on stock Electron 44.9.3 (macOS, arm64) with throw-away probe windows that carry the main window's CSP and preferences (`sandbox`, `contextIsolation`). The removal (below) was then measured on Windows on Electron 44.9.3, stock 46.0.0-beta.6 and the erfana-engine 46 build.
 
