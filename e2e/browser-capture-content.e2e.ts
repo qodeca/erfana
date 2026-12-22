@@ -38,6 +38,7 @@ import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { imageScaleOf, listItems, parseContextFile, parseNumbers, type ParsedContextFile } from './fixtures/browser/contextFile.parse'
 import { BrowserSendUi, CAPTURES_REL, SEND_WAIT_MS, type StubAgent } from './pages/browser-send.page'
 import { MenuLayerPage } from './pages/menu-layer.page'
+import { testHook } from './pages/browser-page.page'
 import { appMainLogPath, LogTail } from './fixtures/logTail'
 
 const IS_POSIX = process.platform !== 'win32'
@@ -375,24 +376,40 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
           }
           await driver.move(centre.x, centre.y)
           await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS }).toMatch(/^div/)
-          // Positive control: Erfana's band is up around the highlighted element, in both test colours.
           const tabId = await send.panel.tabId()
-          let band: BandRecord | null = null
-          await expect
-            .poll(async () => (band = (await send.fault('band', tabId)) as BandRecord | null) !== null, { timeout: SEND_WAIT_MS, message: 'live outline band drawn' })
-            .toBe(true)
-          const drawn = band as unknown as BandRecord
-          expect(drawn.colours).toEqual({ line: hex(LIVE_LINE_TEST), fill: `#ff${hex(LIVE_FILL_TEST).slice(1)}` })
-          expect(new Set(drawn.strips.map((s) => s.tone))).toEqual(new Set(['fill', 'line']))
-          // Its line is the highlighted border box plus 2 DIP each side (zoom 100 %); the fill is the box itself.
-          const box = (await driver.highlight())!.box!
-          const lineTop = drawn.strips.find((s) => s.tone === 'line')!
-          expect(lineTop.rect.width).toBe(Math.round(box.x + box.width) - Math.round(box.x) + 4)
-          // The band is outside the page: while it is drawn, the page's own capture holds neither of its colours.
-          const live = await decodePng(Buffer.from((await send.fault('pagePng', tabId)) as string, 'base64'))
-          expect(countWhere(live, isLineTest), 'band line in the page capture').toBe(0)
-          expect(countWhere(live, isFillTest), 'band fill in the page capture').toBe(0)
-          expect(await send.fault('band', tabId), 'band still drawn after the page capture').not.toBeNull()
+          // Erfana's own engine draws the hover outline itself (engine plan A6, fix 4): then the band draws no hover,
+          // and the positive control is the engine's outline. On stock Electron it is the band.
+          // The engine's answer to "can you draw it?" comes after the first hover: wait for it.
+          const support = async (): Promise<string | null | undefined> =>
+            (await testHook<{ support: string | null } | null>(appWithTestProject, 'pick', 'engineOutline', tabId))?.support
+          await expect.poll(support, { timeout: SEND_WAIT_MS, message: 'engine outline support known' }).toMatch(/^(present|missing)$/)
+          if ((await support()) === 'present') {
+            await expect
+              .poll(async () => (await testHook<{ hover: unknown } | null>(appWithTestProject, 'pick', 'engineOutline', tabId))?.hover ?? null, {
+                timeout: SEND_WAIT_MS,
+                message: 'engine hover outline drawn'
+              })
+              .not.toBeNull()
+            expect(await send.fault('band', tabId), 'no band while the engine draws the outline').toBeNull()
+          } else {
+            // Positive control: Erfana's band is up around the highlighted element, in both test colours.
+            let band: BandRecord | null = null
+            await expect
+              .poll(async () => (band = (await send.fault('band', tabId)) as BandRecord | null) !== null, { timeout: SEND_WAIT_MS, message: 'live outline band drawn' })
+              .toBe(true)
+            const drawn = band as unknown as BandRecord
+            expect(drawn.colours).toEqual({ line: hex(LIVE_LINE_TEST), fill: `#ff${hex(LIVE_FILL_TEST).slice(1)}` })
+            expect(new Set(drawn.strips.map((s) => s.tone))).toEqual(new Set(['fill', 'line']))
+            // Its line is the highlighted border box plus 2 DIP each side (zoom 100 %); the fill is the box itself.
+            const box = (await driver.highlight())!.box!
+            const lineTop = drawn.strips.find((s) => s.tone === 'line')!
+            expect(lineTop.rect.width).toBe(Math.round(box.x + box.width) - Math.round(box.x) + 4)
+            // The band is outside the page: while it is drawn, the page's own capture holds neither of its colours.
+            const live = await decodePng(Buffer.from((await send.fault('pagePng', tabId)) as string, 'base64'))
+            expect(countWhere(live, isLineTest), 'band line in the page capture').toBe(0)
+            expect(countWhere(live, isFillTest), 'band fill in the page capture').toBe(0)
+            expect(await send.fault('band', tabId), 'band still drawn after the page capture').not.toBeNull()
+          }
           // #530: the element is named in the violet label above the page.
           const label = send.pick.label
           await expect(label).toHaveText(/^Select mode · div/)
