@@ -274,6 +274,8 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     test.use({ needsOsFocus: true })
 
     test('at Phone the other.test frame takes touch, and a pick inside it works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+      // C3 (stock Electron of the lock's line, engine plan T4) has not got the E13 fix.
+      test.fail(!!process.env.ERFANA_E2E_STOCK_ELECTRON, 'E13: stock Chromium 160 sizes a cross-site frame at the emulated ratio (100 × 50 at 3); only the own build carries the fix')
       const app = appWithTestProject
       const flow = await PickFlow.open(app, windowWithTestProject)
       await flow.load(browserServers.sites.static.url(`/device/probe.html?run=tp-frame-${Date.now()}`))

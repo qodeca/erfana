@@ -39,6 +39,25 @@ if [ "$status" -eq 0 ] && [ "${ERFANA_ENGINE:-}" = own ]; then
   fi
 fi
 # Same limit as the CI builds: V8's default in this container (about 2 GB) is too small.
+# ERFANA_E2E_STOCK_ELECTRON=<version> – the C3 lane (engine plan T4): stock Electron of that version in place of the one
+# package.json pins, and the native modules rebuilt for it (scripts/install-app-deps.mjs takes its ABI from the binary).
+if [ "$status" -eq 0 ] && [ -n "${ERFANA_E2E_STOCK_ELECTRON:-}" ]; then
+  if [ "${ERFANA_ENGINE:-}" = own ]; then
+    echo "ERFANA_E2E_STOCK_ELECTRON and ERFANA_ENGINE=own exclude each other; stopping before the tests." >&2
+    status=4
+  else
+    npm install --no-save --no-audit --no-fund --ignore-scripts "electron@$ERFANA_E2E_STOCK_ELECTRON" \
+      && node node_modules/electron/install.js \
+      && node scripts/install-app-deps.mjs || status=$?
+    got="$(ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron -p 'process.versions.electron' 2>&1)"
+    echo "ENGINE: stock, process.versions.electron=$got, ERFANA_E2E_STOCK_ELECTRON wants $ERFANA_E2E_STOCK_ELECTRON"
+    if [ "$status" -eq 0 ] && [ "$got" != "$ERFANA_E2E_STOCK_ELECTRON" ]; then
+      echo "The installed Electron is $got, not $ERFANA_E2E_STOCK_ELECTRON; stopping before the tests." >&2
+      status=4
+    fi
+  fi
+fi
+
 if [ "$status" -eq 0 ]; then NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build --mode e2e || status=$?; fi
 if [ "$status" -eq 0 ]; then
   PLAYWRIGHT_HTML_REPORT="/work/$REPORT_DIR/playwright-report" \

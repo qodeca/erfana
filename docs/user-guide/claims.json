@@ -14803,7 +14803,7 @@
       "quote": "The script sets `ERFANA_E2E_LINUX_CONTAINER=1`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/e2e-linux.sh:182",
+      "source": "scripts/e2e-linux.sh:183",
       "match": "-e ERFANA_E2E_LINUX_CONTAINER=1"
     },
     {
@@ -24421,7 +24421,7 @@
       "quote": "`npm ci` runs `electron-builder install-app-deps`, which rebuilds `node-pty` for Electron",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/install-app-deps.mjs:90",
+      "source": "scripts/install-app-deps.mjs:107",
       "match": "[cli, 'install-app-deps']",
       "note": "Was: Python 3.12 or 3.14.x, node-pty fails on 3.13 (untraceable versions; replaced with the traceable reason Python is needed). Checker: source line was package.json:40 (the design script); postinstall is line 45."
     },
@@ -27975,7 +27975,7 @@
       "quote": "build fails during `npm install`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/install-app-deps.mjs:90",
+      "source": "scripts/install-app-deps.mjs:107",
       "match": "[cli, 'install-app-deps']",
       "note": "postinstall rebuilds native deps (node-pty) during npm install"
     },

@@ -14,6 +14,7 @@
 # ERFANA_ENGINE=own installs the Electron build electron-engine.lock.json pins for linux-x64 (scripts/install-engine.mjs)
 # instead of stock Electron; the run then prints its --version and stops when it is not the locked version
 # (e2e-linux-engine.yml, docs/ci.md § Linux e2e on our own engine).
+# ERFANA_E2E_STOCK_ELECTRON=<version> installs that stock Electron instead (the C3 lane, engine plan T4; e2e/docker/run-suite.sh)
 #
 # CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
 #   ERFANA_E2E_LINUX_IMAGE_ARCHIVE=<file>  load the image from <file> (docker save, zstd) instead of
@@ -186,6 +187,7 @@ docker run --rm \
   -e ERFANA_E2E_SHARD="$SHARD" \
   -e ERFANA_E2E_MENU_LAYER="${ERFANA_E2E_MENU_LAYER:-}" \
   -e ERFANA_ENGINE="${ERFANA_ENGINE:-}" \
+  -e ERFANA_E2E_STOCK_ELECTRON="${ERFANA_E2E_STOCK_ELECTRON:-}" \
   -e REPORT_DIR="$REPORT_DIR" \
   -v "$ROOT":/work \
   -v "$NM_VOLUME":/work/node_modules \
