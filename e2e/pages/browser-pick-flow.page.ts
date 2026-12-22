@@ -235,16 +235,14 @@ export class PickFlow {
     }
     // The editor area stops shrinking at the other panels' minimum sizes: the tab itself is then held to `width`.
     if (Math.abs((await this.rowWidth()) - width) > 0.5) {
-      const row = await this.rowWidth()
-      await this.panel.root.evaluate(
-        (el, [w, rowNow]) => {
-          const root = el as HTMLElement
-          const chrome = root.getBoundingClientRect().width - rowNow
-          root.style.width = `${w + chrome}px`
-          root.style.flex = '0 0 auto'
-        },
-        [width, row] as const
-      )
+      // Both widths are read in one call: a late window resize between two reads would skew the held width.
+      await this.ui.row.evaluate((el, w) => {
+        const root = el.closest<HTMLElement>('[data-browser-tab-id]')
+        if (root === null) throw new Error('the pick row is outside a browser tab')
+        const chrome = root.getBoundingClientRect().width - el.getBoundingClientRect().width
+        root.style.width = `${w + chrome}px`
+        root.style.flex = '0 0 auto'
+      }, width)
     }
     await expect.poll(() => this.rowWidth(), { timeout: PICK_WAIT_MS }).toBeCloseTo(width, 0)
   }
