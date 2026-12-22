@@ -302,7 +302,7 @@ NOW ──┬─ E0 Mac 46-x-y build (other agent, 6–10 h) ─┐
 
 ## 6. Release evidence checklist (no gates – proof you look at before you press publish)
 
-From `06` § 4.11 and U-X4, cut to the new decisions. T11 checks it.
+From `06` § 4.11 and U-X4, cut to the new decisions. T11 checks it: the proof links live in [release-evidence.md](release-evidence.md), and `node scripts/check-release-evidence.mjs` lists every row with its link or "missing" (`--strict` exits 1 while a row is missing).
 
 | Row | Evidence | Change from v1 |
 |---|---|---|
