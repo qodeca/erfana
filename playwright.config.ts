@@ -27,7 +27,7 @@ adoptWorkerDisplay()
 const shardBlobReporter: ReporterDescription[] = process.env.ERFANA_E2E_SHARD ? [['blob']] : []
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './e2e', globalSetup: './e2e/global-setup.ts', // global setup: the run's ENGINE: line; stops a run whose engine set-up differs (engine plan T2)
   timeout: 60000,
   // Retries policy: 0 everywhere, CI included (operating model decision 10,
   // docs/testing/ai-agent-operating-model.md M0). A test that passes only on a

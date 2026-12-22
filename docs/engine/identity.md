@@ -25,6 +25,17 @@ The macOS About box (**Erfana > About Erfana**) shows the same fact for people, 
 | `ERFANA_REQUIRE_ENGINE=own` and the lock pins `own`, but the marker is missing | build fails (for release CI) |
 | Lock or marker is not valid JSON | build fails, naming the file |
 
+## The e2e run's check (plan T2)
+
+Every Playwright run starts with `e2e/global-setup.ts`, which calls `scripts/lib/engine-setup.mjs`. It prints one line, for example `ENGINE: own v46.0.0-beta.6-erfana.1 (sha256 …), expected own`, and stops the run before the first test when the set-up differs from what the run asked for:
+
+| The run asked for | Stops when |
+|---|---|
+| own (`ERFANA_ENGINE=own`) | the lock and marker resolve to `stock`, or `out/main/index.js` carries no own record or another hash – rebuild with `npm run build:e2e` |
+| stock (no `ERFANA_ENGINE`) | an own engine is installed, or `out/main/index.js` carries an own record |
+
+The bundle check reads the inlined record (`engine:"own",tag:"v…-erfana.N",sha256:"…"`), not any `sha256` field: the main bundle also holds the whisper download hashes. Unit tests: `scripts/lib/engine-setup.test.mjs`. Not covered here: the launch-time checks I2 (the `<webview>` shadow root holds the Surface Embed `<embed>`) and I3 (optional fixes answer); the `<webview>` specs check their own page host instead (`ERFANA_ENGINE=own must run the <webview> page host`).
+
 ## Limits – read before relying on it
 
 - **Build on the target OS.** The lock entry is chosen by the build machine's `process.platform`-`process.arch`. Packaging for another OS stamps this machine's record.
