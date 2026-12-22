@@ -15,14 +15,14 @@
 import { test, expect } from '../fixtures/browserHarness'
 import { machine } from '../utils/bench-stats'
 import { identityProblems } from '../../scripts/quality/result-schema.mjs'
-import { REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
+import { QUALITY_APP_ENV, REAL_INPUT_ENABLED, REAL_INPUT_SUPPORTED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
 import { INPUT_EFFECT_MS, enableOsFocusReading, focusPageField, openFixtureTab, osFocus, pageActive, takePageEvents } from './realInput'
 
 const TABS_EACH_WAY = 10
 const PAGE_TEXT = 'abc'
 const FIND_TEXT = 'xyz'
 
-test.use({ needsOsFocus: true })
+test.use({ needsOsFocus: true, appEnv: QUALITY_APP_ENV })
 
 test('K8 – real-key focus walk', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
   test.skip(!REAL_INPUT_SUPPORTED, 'real OS input on macOS and Windows only: Linux K rows are record-only')

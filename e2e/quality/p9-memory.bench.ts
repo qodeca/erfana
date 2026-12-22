@@ -36,7 +36,10 @@ import { BrowserTabUiPage } from '../pages/browser-tab-ui.page'
 import { BrowserTabPage } from '../pages/browser-tab.page'
 import { identityProblems } from '../../scripts/quality/result-schema.mjs'
 import { phaseByType, phaseFigures, type MetricsSample } from '../../scripts/quality/metrics-summary.mjs'
-import { collectIdentity, voidVerdict, writeQualityResult } from './qualityRun'
+import { QUALITY_APP_ENV, collectIdentity, voidVerdict, writeQualityResult } from './qualityRun'
+
+// The page host of the configuration under test (C1 <webview>, C2 native view).
+test.use({ appEnv: QUALITY_APP_ENV })
 
 type Scenario = 'S1' | 'S2' | 'S3' | 'S4'
 
