@@ -1,6 +1,6 @@
 # Owner decisions – engine switch (Surface Embed on erfana-engine)
 
-Date: 2026-12-19 (version 2, after the owner answers below). Master plan: [PLAN.md](PLAN.md); version 1 of the plan: not kept. The **recommended option is first**.
+Date: 2026-12-19 (version 2, after the owner answers below). Master plan: PLAN.md; version 1 of the plan: not kept. The **recommended option is first**.
 
 ## Owner answers (2026-12-19)
 
@@ -29,7 +29,7 @@ Date: 2026-12-19 (version 2, after the owner answers below). Master plan: [PLAN.
 
 ## Owner answers on page-opened tabs (A8, 2026-12-21)
 
-Asked after G-20 and G-21 were measured on both engines (D-24 "test first"; results in [04-security.md § 6](plan/04-security.md#6-required-attack-tests-and-pass-bars), design in [03-app-migration.md § P8](plan/03-app-migration.md#p8--page-opened-tabs-and-pop-ups--plan-a8)).
+Asked after G-20 and G-21 were measured on both engines (D-24 "test first"; results in 04-security.md § 6, design in 03-app-migration.md § P8).
 
 - A8-Q1 (T13 – the context menu's **Open link / Open image in new tab** is a fresh main load, so the victim gets its `SameSite=Strict` cookie and `Sec-Fetch-Site: none`, both engines): **accept and record the risk; fix later** (option (c) of security plan § 4.9 step 3). Recorded in `docs/security.md` § Risks knowingly accepted; the G-20 context-menu test stays marked `test.fail`.
 - A8-Q2 (how a `<webview>` page opens a tab – T8.1): **let guest pop-ups through and adopt Chromium's `webContents`, as on the native view** (option (i)). The gate writes `disablePopups: false`; the tab's window-open handler decides (allowed → adopted tab or popup window, refused → "Pop-up blocked"). The adopted tab is a native view inside the `<webview>` window, as the context menu's tab already is. Not the plan's "deny + fresh tab", which a mutation showed would fail G-20.

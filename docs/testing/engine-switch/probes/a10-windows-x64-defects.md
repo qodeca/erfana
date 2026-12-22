@@ -1,6 +1,6 @@
 # A10 – the four spike defects, Windows x64 (2026-12-21)
 
-> The A10 tests (touch leak, right-click menu, tab drag, `alert`/`confirm`, and G-27's stuck tree drag) run inside Erfana on its own engine with real OS clicks, drags and keys. Linux results: [`03-app-migration.md` § 10 "As built (A10)"](../../../engine/plan/03-app-migration.md). macOS: [a10-macos-arm64-defects.md](a10-macos-arm64-defects.md). Cross-OS summary: [README.md](README.md).
+> The A10 tests (touch leak, right-click menu, tab drag, `alert`/`confirm`, and G-27's stuck tree drag) run inside Erfana on its own engine with real OS clicks, drags and keys. Linux results: `03-app-migration.md` § 10 "As built (A10)". macOS: [a10-macos-arm64-defects.md](a10-macos-arm64-defects.md). Cross-OS summary: [README.md](README.md).
 
 Build: Erfana's own engine, Electron `46.0.0-beta.6` win32-x64 (each test prints `[A10 engine] win32 Electron 46.0.0-beta.6`), in the Hyper-V e2e VM. App: branch `feature/a10-defects-windows` (A10, PR #644, with the macOS path from `test/a10-defects-macos` and the Windows path added), `ERFANA_BROWSER_ENGINE=webview`.
 

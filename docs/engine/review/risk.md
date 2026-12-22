@@ -1,6 +1,6 @@
 # Review – risk lens (engine-switch plan, 2026-12-19)
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular: no in-app security-update notice, an agent may publish an all-green security release after 48 h without an owner answer, no person-days, no kill probes and no go/no-go stops, no lawyer and no legal gates, no separate stock-Electron releases, and the first release goes out on erfana-engine 46. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular: no in-app security-update notice, an agent may publish an all-green security release after 48 h without an owner answer, no person-days, no kill probes and no go/no-go stops, no lawyer and no legal gates, no separate stock-Electron releases, and the first release goes out on erfana-engine 46. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local paths and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 **Scope.** `plan/01`–`plan/07`, with `decisions.md` and `research/*.md` as background. Lens: risk. Which risks are under-rated or missing (security, upstream drift, build breakage, legal, user-facing regressions), and is the safety net real and rehearsed?
 

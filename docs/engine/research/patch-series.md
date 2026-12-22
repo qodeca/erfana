@@ -1,6 +1,6 @@
 # The patch series – size, risk, fragility, proof, gaps
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
 
 **Date:** 2026-12-19 · **Area:** the patch series behind Erfana's own Electron (Surface Embed `<webview>` on Electron 46) · **Mode:** read only. Nothing was built, fetched into a clone, committed or posted. GitHub was read through `gh` (read calls only).
 

@@ -1,6 +1,6 @@
 # Review – completeness of the engine-switch plan (2026-12-19)
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular: no user setting for a classic engine, no in-app security-update notice, no person-days, no kill probes and no go/no-go stops, no lawyer and no legal gates, the first release goes out on erfana-engine 46, the build repo is renamed `qodeca/erfana-engine`, and work lands on develop. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular: no user setting for a classic engine, no in-app security-update notice, no person-days, no kill probes and no go/no-go stops, no lawyer and no legal gates, the first release goes out on erfana-engine 46, the build repo is renamed `qodeca/erfana-engine`, and work lands on develop. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 Scope: the seven sections in `plan/01…07-*.md`, read against `decisions.md` and the `research/` folder. Lens: what is missing – steps, owner decisions, measurements, rollbacks, doc/ADR/spec updates, contradictions between sections, and claims with no basis.
 

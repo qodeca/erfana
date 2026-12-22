@@ -1,6 +1,6 @@
 # Review – feasibility of the engine-switch plan (2026-12-19)
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular: no person-days, no go/no-go stops, no lawyer and no legal gates, screen-reader support is dropped, the first release goes out on erfana-engine 46, and work lands on develop. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular: no person-days, no go/no-go stops, no lawyer and no legal gates, screen-reader support is dropped, the first release goes out on erfana-engine 46, and work lands on develop. This review is a record from 2026-12-19 and is kept as written, apart from redactions for the public repo (machine detail and where signing keys are kept). Signing keys: kept as today (owner decision D-08).
 
 **Lens.** Can one owner, with AI agents, on three own machines, actually do what `plan/01`–`07` describe, in the order and time they claim? Where will it stall?
 

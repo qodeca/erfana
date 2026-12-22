@@ -1,6 +1,6 @@
 # Licensing and legal – re-check for the own Electron build (Surface Embed, Electron 46)
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular: no lawyer and no legal gates, and the build repo is renamed `qodeca/erfana-engine`. The lawyer brief and legal items below are history, not open work. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular: no lawyer and no legal gates, and the build repo is renamed `qodeca/erfana-engine`. The lawyer brief and legal items below are history, not open work. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo.
 
 Date: 2026-12-19 · Area: licensing and legal · Scope: ADR 0014 decisions 2, 6, 13, 14, 15, 17, 19 · Not legal advice: this is the brief a lawyer should check, not a replacement for one.
 

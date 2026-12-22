@@ -3,7 +3,7 @@
 
 # E12 rebuild-and-compare: feasibility on the Windows box
 
-[PLAN.md](PLAN.md) row E12 (plan task [01 T20](plan/01-engine-and-build.md)) rebuilds the Linux x64 engine of the release candidate on a second machine and compares the patched tree hash and a `diffoscope` report of the zip. The plan named WSL2 on the Windows box as that machine, with feasibility not verified. This record is the feasibility check only: no rebuild ran.
+PLAN.md row E12 (plan task 01 T20) rebuilds the Linux x64 engine of the release candidate on a second machine and compares the patched tree hash and a `diffoscope` report of the zip. The plan named WSL2 on the Windows box as that machine, with feasibility not verified. This record is the feasibility check only: no rebuild ran.
 
 **Result:** WSL2 is not the right place. A Linux x64 guest in Hyper-V on the same box is. It needs no admin step, and Chromium's own advice points to it. The rebuild itself is still to do.
 

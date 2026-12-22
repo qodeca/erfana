@@ -1,6 +1,6 @@
 # Engine identity – how the app knows its engine
 
-What is built today for plan step S3 ([04-security.md § 4.10](plan/04-security.md)) and task T1.3 ([03-app-migration.md](plan/03-app-migration.md)). Where this page differs from [PLAN.md](PLAN.md), PLAN.md is right. How to install the own engine: [dependencies.md § Erfana's own Electron build (engine lock)](../build/dependencies.md#erfanas-own-electron-build-engine-lock).
+What is built today for plan step S3 (04-security.md § 4.10) and task T1.3 (03-app-migration.md). How to install the own engine: [dependencies.md § Erfana's own Electron build (engine lock)](../build/dependencies.md#erfanas-own-electron-build-engine-lock).
 
 ## Why a build-time record
 

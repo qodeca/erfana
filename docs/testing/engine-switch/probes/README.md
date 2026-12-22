@@ -1,6 +1,6 @@
 # A0 early measurements – results
 
-Results of task A0 of the [engine switch plan](../../../engine/PLAN.md): how a Surface Embed `<webview>` behaves on Erfana's own Electron build before any page-host or key-routing code is written. The decisions these numbers force are in [a0-design-notes.md](../../../engine/a0-design-notes.md).
+Results of task A0 of the engine switch plan: how a Surface Embed `<webview>` behaves on Erfana's own Electron build before any page-host or key-routing code is written. The decisions these numbers force are in [a0-design-notes.md](../../../engine/a0-design-notes.md).
 
 All runs used `v46.0.0-beta.6-erfana.0` (Electron `46.0.0-beta.6`, Chromium `160.0.8195.45`). Each file holds its OS's exact build commits; the macOS build was made from a different series commit than the Linux and Windows builds.
 
@@ -35,4 +35,4 @@ Each cell cites the table it comes from; "–" means not run on that OS.
 | **Fix 2** `inert` takes focus from the guest, blocks real keys, hands focus back to the host (§ 4) | 20/20 (xvfb) | 20/20 | 20/20 ([real input](macos-arm64-real-input.md)) |
 | **`confirm()`** from the guest (§ 5) | native dialog, blocks until answered, `true` after Return, 10/10 (xvfb) | native dialog `#32770`, blocks, `true` 10/10 | native panel, blocks, `true` 10/10 ([real input](macos-arm64-real-input.md)); if the guest is removed, the dialog stays and `confirm` never returns (10/10) |
 
-Not measured in A0: `alert()`, frame misses during a sash drag (P-1's second criterion in [plan/03 § 3.3](../../../engine/plan/03-app-migration.md#33-renderer-page-host)), P-1 inside Erfana on Linux and Windows, real keys on the Linux Wayland screen, and focus by a real OS click on macOS.
+Not measured in A0: `alert()`, frame misses during a sash drag (P-1's second criterion in plan/03 § 3.3), P-1 inside Erfana on Linux and Windows, real keys on the Linux Wayland screen, and focus by a real OS click on macOS.

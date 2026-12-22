@@ -1,6 +1,6 @@
 # Electron 46 and the release lines – re-check, 2026-12-19
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular, the first release goes out on erfana-engine 46 with all fixes, and there are no separate stock-Electron releases and no Electron updates until the switch. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local scratch paths; Chromium milestones from 180 up are written "Chromium 180" and so on).
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular, the first release goes out on erfana-engine 46 with all fixes, and there are no separate stock-Electron releases and no Electron updates until the switch. This is a research record from 2026-12-19 and is kept as written, apart from redactions for the public repo (local scratch paths; Chromium milestones from 180 up are written "Chromium 180" and so on).
 
 Area: which Electron line Erfana's own build should sit on, how Electron's release and security practice work today, and what "follow every second major line" costs.
 

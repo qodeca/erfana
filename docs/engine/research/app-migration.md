@@ -1,6 +1,6 @@
 # App migration map – browser tab to Surface Embed on an Erfana-built Electron 46
 
-> **Note (2026-12-20):** Superseded where it differs from [PLAN.md](../PLAN.md) (owner decisions 2026-12-19/20). In particular, the person-day figures below are history only (no person-days – D-04). This is a research record from 2026-12-19 and is kept as written.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). In particular, the person-day figures below are history only (no person-days – D-04). This is a research record from 2026-12-19 and is kept as written.
 
 **Date:** 2026-12-19 · **Area:** app code (what changes inside Erfana) · **Baseline read:** `origin/develop` at `bbde3cd4` (2026-12-19 10:54 UTC), exported read-only to a scratch folder · **Re-checks:** `.local/browser-tab-direction/surface-embed-migration-map.md` (written 2026-12-17 14:59, read from `feature/select-mode-uat`) against ADR 0014 and today's code.
 

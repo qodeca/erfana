@@ -1,6 +1,6 @@
 # ADR 0014 re-check – decision by decision (2026-12-19)
 
-> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This file records the re-check as it was written; its recommendations and owner questions were answered in [owner-decisions.md](owner-decisions.md), and [PLAN.md](PLAN.md) applies them.
+> **Note (2026-12-20):** Superseded where it differs from PLAN.md (owner decisions 2026-12-19/20). This file records the re-check as it was written; its recommendations and owner questions were answered in [owner-decisions.md](owner-decisions.md), and PLAN.md applies them.
 
 Input: ADR 0014 on `origin/develop` and the 12 research reports in `research/*.md` (each with a challenge review). Where a challenge refuted or weakened a report claim, this file uses the corrected fact. Tags: MEASURED (with source), SOURCED (with URL), INFERRED.
 
