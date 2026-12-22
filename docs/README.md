@@ -66,6 +66,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [Engine notes](./engine/README.md) - records from the work on Erfana's own Electron build; the engine switch plan was abandoned on 2026-12-22
   - [Attack suite register](./testing/engine-switch/attack-suite.md) - Where each engine-plan attack row G-01 to G-32 lives in the repo, and which are still missing
   - [A0 results](./testing/engine-switch/probes/README.md) and [A0 design notes](./engine/a0-design-notes.md) - Early measurements of the `<webview>` on the own build (Linux, Windows, macOS) and the page-host and key decisions they force
+- [Work left on erfana-engine](./plans/2026-12-22-erfana-engine-remaining-work.md) - what our own Electron build still needs before Erfana ships with it, per machine (2026-12-22)
 - [Release signing keys](./release-pubkey.txt) - Published minisign public keys (primary + standby rotation) for verifying release artifacts
 - [Windows Enablement](./windows/README.md) - Phase roadmap, Windows-only behaviour and the test-flake register. **[`implementation-plan.md`](./windows/implementation-plan.md) § Status snapshot is the canonical status.** Issue, PR and release numbers from before the public-repo migration do not resolve on `qodeca/erfana`; the provenance banner at the top of each `docs/windows/` file explains how they are kept
   - [Implementation Plan](./windows/implementation-plan.md) - Canonical phased roadmap + status snapshot + Phase 4 test inventory
@@ -193,6 +194,7 @@ A folder appears when its first document does, so some of these do not exist yet
 | Path | What lands there | Who it is for |
 |---|---|---|
 | `designs/` | one folder per functionality, each with a `README.md` (a dated trial folder holds one file instead); the [folder rules](designs/README.md) and the generated [index](designs/index.html) | whoever builds or reviews a screen |
+| `plans/` | one dated file per plan, `YYYY-MM-DD-<name>.md` | whoever does the planned work |
 | `adrs/` | decision records and architecture pages (shared with the records above) | anyone about to reverse a choice |
 | `spikes/` | the findings page of a spike, never its prototype code | whoever decides after the spike |
 | `runbooks/` | what to do when an alert fires, how a release is rolled back | whoever is on call |
