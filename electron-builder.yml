@@ -1,6 +1,7 @@
 appId: com.erfana.app
 productName: Erfana
 beforePack: ./scripts/ensure-media-binaries.js
+afterExtract: ./scripts/electron-extract.js
 afterPack: ./scripts/fuses.js
 afterSign: ./scripts/resign.js
 # EXTRA-CONTENT ALLOWLIST (issue #55). extraResources copies land BESIDE app/
