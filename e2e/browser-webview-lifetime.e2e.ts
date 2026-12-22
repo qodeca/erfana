@@ -389,7 +389,9 @@ test.describe('S4 attach once and guest lifetime', { tag: '@engine:webview-only'
     const url = browserServers.sites.static.url('/blank.html')
     const before = (await guestState(app)).alive
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide())
-    await expect.poll(() => window.evaluate(() => document.visibilityState), { timeout: WAIT_MS }).toBe('hidden')
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible()), { timeout: WAIT_MS }).toBe(false)
+    // Recorded, not required: the document reads hidden on Linux; in the macOS VM it stayed visible (measured).
+    test.info().annotations.push({ type: 'E14 document while hidden', description: await window.evaluate(() => document.visibilityState) })
     try {
       expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
       let guestId = -1
@@ -407,7 +409,7 @@ test.describe('S4 attach once and guest lifetime', { tag: '@engine:webview-only'
     } finally {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.show())
     }
-    await expect.poll(() => window.evaluate(() => document.visibilityState), { timeout: WAIT_MS }).toBe('visible')
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible()), { timeout: WAIT_MS }).toBe(true)
     await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(1, { timeout: WAIT_MS })
     const tabId = (await window.locator('#erf-page-host [data-tab-id]').first().getAttribute('data-tab-id')) ?? ''
     await browserTabs.navigate(tabId, url)
