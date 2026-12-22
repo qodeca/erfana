@@ -33,13 +33,13 @@ Design review evidence: <link to the "## Design review" comment or the design RE
 
 - [ ] Work is on a `feature/...` branch cut from the right integration branch, and this PR targets that same branch, not `main` — `develop` for general work, `graph` for graph-engine work.
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`).
-- [ ] `npm run lint`, `npm run lint:css` and `npm run typecheck` pass.
+- [ ] `npm run lint:check`, `npm run lint:css`, `npm run check:claims`, `npm run check:links` and `npm run typecheck` pass.
 - [ ] `npm run design -- --check` passes (stale values: run `npm run design` and commit; a guard failure – JavaScript, a broken link, a `deviates:` marker its card does not list – needs a fix).
 - [ ] `npm run test:cov` passes – it runs every unit test once and checks the coverage floors the required `Unit tests` and `Coverage` checks enforce (added/updated tests where it makes sense).
 - [ ] `npx electron-vite build` succeeds.
 - [ ] `npm run check:headers` and `reuse lint` pass (SPDX headers / REUSE compliance).
 - [ ] No secrets introduced — `Secret scan` is a required check and gitleaks scans every ref in the repo, not just this branch.
-- [ ] Ran `npm run test:e2e` locally if this touches Electron-specific paths (CI runs e2e only in the advisory `E2E (Linux, xvfb)` job, which never blocks a merge).
+- [ ] Ran `npm run test:e2e` locally if this touches Electron-specific paths (CI runs e2e only on Linux, in the `E2E (Linux, xvfb)` job, required on `develop`).
 - [ ] Documentation updated if behavior or APIs changed.
 
 > By opening this PR you agree to the project [Contributor License Agreement](../CLA.md); your Git author identity is your signature of record. (Automatic signature recording via a CLA-assistant bot may be added in the future.)
