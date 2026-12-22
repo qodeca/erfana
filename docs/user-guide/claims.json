@@ -9203,7 +9203,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\"",
+      "match": "\"electron\": \"44.9.3\"",
       "note": "Page said the libuv abort \"is not live in the shipped app\" for Electron 39 and called chokidar 3.6.0 \"today's\"; both are now stale – status line added"
     },
     {
@@ -9796,7 +9796,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-security/02",
@@ -10232,11 +10232,11 @@
       "id": "docs-security/45",
       "audience": "developer",
       "doc": "docs/security.md",
-      "quote": "Full support for Electron 44.x (`^44.9.0` in `package.json`, 44.9.3 in the lockfile)",
+      "quote": "Full support for Electron 44.x (`44.9.3` in `package.json`, pinned exactly)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-security/46",
@@ -12265,11 +12265,11 @@
       "id": "docs-build-electron-builder/02",
       "audience": "developer",
       "doc": "docs/build/electron-builder.md",
-      "quote": "(`electron: ^44.9.0` in `package.json`",
+      "quote": "(`electron: 44.9.3` in `package.json`",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\","
+      "match": "\"electron\": \"44.9.3\","
     },
     {
       "id": "docs-build-electron-builder/03",
@@ -16091,7 +16091,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-terminal-flickering-prevention/06",
