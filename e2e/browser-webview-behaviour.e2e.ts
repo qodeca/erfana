@@ -248,9 +248,13 @@ test.describe('A9 <webview> page behaviour', () => {
       await mainHook(app, 'browserInput', 'execWithGesture', tabId, `document.documentElement.requestFullscreen().then(() => true)`)
       await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
       await expect.poll(() => windowFullscreen(window), { timeout: WAIT_MS, message: 'the <webview> element is the window\'s full-screen element' }).toEqual({ element: 'webview', fillsWindow: true })
-      // The page is laid out at the window's size, not its panel's.
-      const windowSize = await window.evaluate(() => [innerWidth, innerHeight])
-      await expect.poll(() => page.eval<number[]>('[innerWidth, innerHeight]'), { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toEqual(windowSize)
+      // The page is laid out at the window's size, not its panel's. Both sizes are read on each try:
+      // on macOS the window still grows to the display while the OS full-screen animation runs.
+      const sizes = async (): Promise<string> => {
+        const [win, pg] = await Promise.all([window.evaluate(() => [innerWidth, innerHeight]), page.eval<number[]>('[innerWidth, innerHeight]')])
+        return win.join('x') === pg.join('x') ? 'same' : `page ${pg.join('x')}, window ${win.join('x')}`
+      }
+      await expect.poll(sizes, { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toBe('same')
     }
     const osFullscreen = (): Promise<boolean | null> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen() ?? null)
     const left = async (how: string): Promise<void> => {
