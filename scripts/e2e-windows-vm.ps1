@@ -66,6 +66,11 @@ if ($workers -and -not $hasWorkers -and -not $env:CI) {
 }
 
 Assert-HyperVAccess
+# One VM run per machine: every worktree shares the one VM and its C:\erfana. The lock is a
+# file held open with no sharing, so Windows frees it when this process ends, however it ends.
+# ERFANA_E2E_WINDOWS_VM_WAIT_SEC=N waits up to N s for a run in progress (the nightly lane
+# waits); without it a second run stops at once.
+$runLock = Open-VmRunLock ([int]('0' + $env:ERFANA_E2E_WINDOWS_VM_WAIT_SEC))
 $vmName = Get-ErfanaVmName
 $vm = Get-VM -Name $vmName -ErrorAction SilentlyContinue
 if (-not $vm) { throw "No VM '$vmName'. One-time setup: docs/testing/e2e-windows-vm.md" }
@@ -145,5 +150,6 @@ try {
   if ($session) { Remove-PSSession $session }
   if (Test-Path $work) { Remove-Item -Recurse -Force $work }
   if ($started) { Stop-VM -Name $vmName }
+  $runLock.Dispose()
 }
 exit $status
