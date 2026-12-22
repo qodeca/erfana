@@ -102,6 +102,8 @@ Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the ve
 - **Learning from near-misses.** Any destructive or out-of-scope agent action, even one where nothing was
   lost, gets an incident note: the commands, the guard that should have caught it and why it did not, and
   the mechanism added. The fix is a mechanism or an explicit "accepted risk", never only a new instruction.
+- **Two copies of the shared rules.** `qodeca/erfana-engine` has its own `SDLC.md` with the same rules and its own
+  facts. When you change a shared rule here, tell the owner that it must change there too.
 
 ## Roles
 
