@@ -55,6 +55,22 @@ describe('installAppDeps', () => {
     expect(calls.abi).toEqual([join(dist, process.platform === 'win32' ? 'electron.exe' : process.platform === 'darwin' ? 'Electron.app/Contents/MacOS/Electron' : 'electron')])
   })
 
+  it('ERFANA_E2E_STOCK_ELECTRON (the C3 lane): stock Electron of another line is built for its dist/version and reported ABI', async () => {
+    mkdirSync(dist, { recursive: true })
+    writeFileSync(join(dist, 'version'), '46.0.0-beta.6\n')
+    expect(await run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).toEqual({ result: 'stock-pinned', version: '46.0.0-beta.6', abi: '154' })
+    expect(calls.stock).toBe(0)
+    expect(calls.own).toEqual([{ target: { version: '46.0.0-beta.6', abi: '154' }, dir: base }])
+  })
+
+  it('ERFANA_E2E_STOCK_ELECTRON never takes over an own build, and needs dist/version', async () => {
+    ownDist()
+    expect(await run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).toEqual({ result: 'stock' })
+    rmSync(dist, { recursive: true, force: true })
+    mkdirSync(dist, { recursive: true })
+    await expect(run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).rejects.toThrow(/version is missing/)
+  })
+
   it('an own build without dist/version, or with junk in it, fails instead of building for a guess', async () => {
     ownDist(null)
     await expect(run()).rejects.toThrow(/version is missing/)
