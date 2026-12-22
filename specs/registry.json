@@ -1,7 +1,7 @@
 {
   "sequence": {
-    "current": 26,
-    "next": 27
+    "current": 27,
+    "next": 28
   },
   "registry": [
     {
@@ -455,12 +455,38 @@
           "#254"
         ]
       }
+    },
+    {
+      "id": 27,
+      "tier": "T3",
+      "slug": "erfana-engine-ship-ready",
+      "name": "erfana-engine ready to ship in Erfana",
+      "status": "active",
+      "scope": "module",
+      "description": "What erfana-engine (our Electron 46 build) still needs before Erfana ships on it, and how an agent proves each part: Select outline, full screen only after a click, the race20 failure, engine tests, crash files, and one final signed 46.0.0-beta.7 build for macOS, Windows and Linux.",
+      "created": "2026-12-22T15:53:00.000Z",
+      "path": "spec-t3-027-erfana-engine-ship-ready",
+      "last_modified": "2026-12-22T16:07:26.000Z",
+      "sections_count": 3,
+      "requirements_count": 25,
+      "documents": {
+        "technical_adrs": [],
+        "solution_adrs": [],
+        "solution_specs": [],
+        "designs": [],
+        "ux": [],
+        "e2e_test_designs": [],
+        "issues": [
+          "#670",
+          "qodeca/erfana-engine#1"
+        ]
+      }
     }
   ],
   "metadata": {
     "schema_version": "3.0.0",
     "created": "2025-12-22T00:00:00.000Z",
-    "last_updated": "2026-11-03T22:48:04.000Z",
-    "version": 35
+    "last_updated": "2026-12-22T16:07:26.000Z",
+    "version": 38
   }
 }
