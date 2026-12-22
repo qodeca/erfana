@@ -155,7 +155,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       # actions/checkout v6.0.3
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
@@ -171,15 +171,18 @@ jobs:
       - name: Warn that this shard builds its own image
         if: steps.image.outputs.cache-hit != 'true'
         run: echo "::warning::The shared e2e image was not in the cache; this shard builds it itself"
-      - name: Run shard ${{ matrix.shard }}/6 of the Electron suite on our engine in Docker under xvfb
+      - name: Run shard ${{ matrix.shard }}/6 of the Electron suite and C1 on our engine in Docker under xvfb
         # Retries are 0, as in e2e-linux.yml. The `electron --version` and
-        # ENGINE lines are printed at the start of this step.
+        # ENGINE lines are printed at the start of this step. `electron` is the
+        # whole suite on the app's default page engine; `electron-webview` is
+        # C1 – the browser specs on the <webview> page host, without the
+        # ledger's known failures (engine plan T3, T4).
         env:
           CI: '1'
           ERFANA_ENGINE: own
           ERFANA_E2E_SHARD: ${{ matrix.shard }}/6
           ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
-        run: bash scripts/e2e-linux.sh --project=electron
+        run: bash scripts/e2e-linux.sh --project=electron --project=electron-webview
       - name: Upload report and test results
         if: always()
         # actions/upload-artifact v7.0.2
@@ -280,3 +283,64 @@ jobs:
           fi
           echo "::error::One or more e2e shards did not pass on our own engine ($SHARDS_RESULT; change detection $CHANGES_RESULT; image $IMAGE_RESULT)"
           exit 1
+
+  # Nightly only (engine plan T4, PLAN § 5): C2 – the native page view on our
+  # build – and C3 – stock Electron of the lock's line, the code-switch safety
+  # net. Advisory, and outside the lane's one result line above.
+  e2e-linux-engine-nightly:
+    name: E2E (Linux, ${{ matrix.lane }}, shard ${{ matrix.shard }})
+    needs: [changes, image]
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: C2 native view, slug: c2, project: electron-view, shard: 1/2 }
+          - { lane: C2 native view, slug: c2, project: electron-view, shard: 2/2 }
+          - { lane: C3 stock Electron, slug: c3, project: electron, shard: 1/4 }
+          - { lane: C3 stock Electron, slug: c3, project: electron, shard: 2/4 }
+          - { lane: C3 stock Electron, slug: c3, project: electron, shard: 3/4 }
+          - { lane: C3 stock Electron, slug: c3, project: electron, shard: 4/4 }
+    timeout-minutes: 45
+    steps:
+      # actions/checkout v6.0.3
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Restore the shared image
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ needs.image.outputs.key }}
+      - name: Run ${{ matrix.lane }}, shard ${{ matrix.shard }}, in Docker under xvfb
+        env:
+          CI: '1'
+          LANE: ${{ matrix.slug }}
+          PROJECT: ${{ matrix.project }}
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+        run: |
+          set -euo pipefail
+          if [ "$LANE" = c2 ]; then
+            export ERFANA_ENGINE=own
+          else
+            # C3: stock Electron of the line the lock pins for Linux (its tag without -erfana.N).
+            ERFANA_E2E_STOCK_ELECTRON="$(node -p "require('./electron-engine.lock.json').platforms['linux-x64'].tag.replace(/^v/, '').replace(/-erfana\\.[0-9]+\$/, '')")"
+            export ERFANA_E2E_STOCK_ELECTRON
+            echo "C3 runs stock Electron $ERFANA_E2E_STOCK_ELECTRON"
+          fi
+          bash scripts/e2e-linux.sh "--project=$PROJECT"
+      - name: Upload report and test results
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e2e-linux-${{ matrix.slug }}-report-shard-${{ strategy.job-index }}
+          path: |
+            .local/e2e-linux/
+            !.local/e2e-linux/blob-report/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
