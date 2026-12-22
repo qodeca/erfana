@@ -25,6 +25,7 @@ import type { BrowserPanelUi } from './browser-tab-ui.page'
 import { ACTION_BUBBLE_GAP_PX, ACTION_BUBBLE_SIZE_PX, placeActionBubble, placeActionBubbleAfter } from '../../src/shared/comments/overlayCore/actionBubble'
 import { mainHook, PICK_WAIT_MS, type Box } from './browser-pick.page'
 import { browserHook } from './browser-page.page'
+import { pageViewBox } from './pageViewBox'
 
 /** A point in the page view's DIP, as `webContents.sendInputEvent` takes it. */
 export interface ViewPoint {
@@ -209,28 +210,7 @@ export class PickBubble {
 
   /** The page view's box in its window (DIP), its offsets inside the views it sits in added up. */
   private async viewBox(): Promise<{ x: number; y: number; width: number; height: number; windowX: number; windowY: number }> {
-    const contentsId = (await this.panel.hookTab()).webContentsId
-    return this.app.evaluate(({ BaseWindow, WebContentsView }, id) => {
-      type Found = { x: number; y: number; width: number; height: number }
-      const find = (view: Electron.View, ox: number, oy: number): Found | null => {
-        const b = view.getBounds()
-        const x = ox + b.x
-        const y = oy + b.y
-        if (view instanceof WebContentsView && view.webContents.id === id) return { x, y, width: b.width, height: b.height }
-        for (const child of view.children) {
-          const found = find(child, x, y)
-          if (found !== null) return found
-        }
-        return null
-      }
-      for (const host of BaseWindow.getAllWindows()) {
-        if (host.isDestroyed()) continue
-        const content = host.getContentBounds()
-        const at = find(host.contentView, 0, 0)
-        if (at !== null) return { ...at, windowX: content.x, windowY: content.y }
-      }
-      throw new Error(`No window holds the page view of web contents ${id}`)
-    }, contentsId)
+    return pageViewBox(this.app, (await this.panel.hookTab()).webContentsId)
   }
 
   private async viewSize(): Promise<{ width: number; height: number }> {

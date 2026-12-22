@@ -80,7 +80,7 @@ const activePageOnPlaceholder = (window: Page, activePanelId: string): Promise<s
 const frames = (window: Page): Promise<void> =>
   window.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
-test.describe('A3 <webview> page host', () => {
+test.describe('A3 <webview> page host', { tag: '@engine:webview-only' }, () => {
   test('tab switch, group move, split, maximise and a hidden panel never re-attach the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
     // On the own-engine lane a skip would count as a pass: a broken engine detection must fail here instead.

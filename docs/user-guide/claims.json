@@ -8350,7 +8350,7 @@
       "quote": "`electron-builder.yml` builds macOS for **arm64 only**",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:186",
+      "source": "electron-builder.yml:187",
       "match": "- arm64"
     },
     {
@@ -8543,7 +8543,7 @@
       "quote": "shipped under the name `assertResourcesDestNoRepoLeak` (`scripts/fuses.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1931",
+      "source": "scripts/fuses.js:1932",
       "match": "function assertResourcesDestNoRepoLeak("
     },
     {
@@ -8553,7 +8553,7 @@
       "quote": "because `ALLOWED_EXTRA_FILES_DESTS` is empty",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:580",
+      "source": "scripts/fuses.js:581",
       "match": "const ALLOWED_EXTRA_FILES_DESTS = Object.freeze([]);"
     },
     {
@@ -8563,7 +8563,7 @@
       "quote": "config-originated slots** (`tessdata`, `LICENSE`, `THIRD-PARTY-LICENSES.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:551",
+      "source": "scripts/fuses.js:552",
       "match": "'tessdata', 'LICENSE', 'THIRD-PARTY-LICENSES.md',"
     },
     {
@@ -8573,7 +8573,7 @@
       "quote": "It includes `package.json`, `package-lock.json`, `.git`, `node_modules`, `src`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:629",
+      "source": "scripts/fuses.js:630",
       "match": "'package.json', 'package-lock.json', '.git', 'node_modules', 'src', 'specs',"
     },
     {
@@ -9020,7 +9020,7 @@
       "quote": "`asar: { smartUnpack: false }` + a binaries-only `asarUnpack` (`electron-builder.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:101",
+      "source": "electron-builder.yml:102",
       "match": "smartUnpack: false"
     },
     {
@@ -9040,7 +9040,7 @@
       "quote": "| `packedPayloadDir()` in `scripts/fuses.js` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:756",
+      "source": "scripts/fuses.js:757",
       "match": "function packedPayloadDir(resourcesDir)"
     },
     {
@@ -9050,7 +9050,7 @@
       "quote": "| `assertPackagedAsarContents()` in `scripts/fuses.js` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1380",
+      "source": "scripts/fuses.js:1381",
       "match": "function assertPackagedAsarContents("
     },
     {
@@ -9060,7 +9060,7 @@
       "quote": "| `buildFuseConfig()` + `applyAndVerifyFuses()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:689",
+      "source": "scripts/fuses.js:690",
       "match": "function buildFuseConfig(electronPlatformName"
     },
     {
@@ -9070,7 +9070,7 @@
       "quote": "All nine pinned, `strictlyRequireAllFuses: true`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:695",
+      "source": "scripts/fuses.js:696",
       "match": "strictlyRequireAllFuses: true,"
     },
     {
@@ -9080,7 +9080,7 @@
       "quote": "`GrantFileProtocolExtraPrivileges` stays on until a custom-protocol move",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:736",
+      "source": "scripts/fuses.js:737",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true,"
     },
     {
@@ -9090,7 +9090,7 @@
       "quote": "Unpack patterns name binaries only (`assertUnpackPatternsBinaryOnly`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1622",
+      "source": "scripts/fuses.js:1623",
       "match": "function assertUnpackPatternsBinaryOnly(patterns)"
     },
     {
@@ -9110,7 +9110,7 @@
       "quote": "`assertEffectiveAsarConfig` compares the effective config",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1665",
+      "source": "scripts/fuses.js:1666",
       "match": "function assertEffectiveAsarConfig(config"
     },
     {
@@ -9150,7 +9150,7 @@
       "quote": "`files:` excludes `build/Release/{*.pdb,*.lib,*.exp}`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:83",
+      "source": "electron-builder.yml:84",
       "match": "'!**/node-pty/build/Release/{*.pdb,*.lib,*.exp}'"
     },
     {
@@ -9203,7 +9203,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\"",
+      "match": "\"electron\": \"44.9.3\"",
       "note": "Page said the libuv abort \"is not live in the shipped app\" for Electron 39 and called chokidar 3.6.0 \"today's\"; both are now stale – status line added"
     },
     {
@@ -9530,7 +9530,7 @@
       "quote": "# No Linux build exists today (see README.md); this is what one would run",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:189",
+      "source": "electron-builder.yml:190",
       "match": "# Linux distribution target removed"
     },
     {
@@ -9540,7 +9540,7 @@
       "quote": "`release/<version>/erfana-<version>-arm64.dmg` (Apple Silicon only",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:188",
+      "source": "electron-builder.yml:189",
       "match": "artifactName: ${name}-${version}-${arch}.${ext}",
       "note": "Was dist/erfana-darwin-arm64.dmg plus an Intel x64 dmg; output dir is release/${version} and only arm64 ships"
     },
@@ -9551,7 +9551,7 @@
       "quote": "`release/<version>/erfana-<version>-setup.exe` (NSIS installer",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:159",
+      "source": "electron-builder.yml:160",
       "match": "artifactName: ${name}-${version}-setup.${ext}",
       "note": "Was dist/erfana-win-x64.exe plus a portable exe; only an NSIS installer ships, under release/${version}"
     },
@@ -9562,7 +9562,7 @@
       "quote": "Erfana keeps its builder config in `electron-builder.yml` (`mac:` block)",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:164",
+      "source": "electron-builder.yml:165",
       "match": "hardenedRuntime: true",
       "note": "Snippet implied mac signing lives under a package.json build key; added a note pointing at electron-builder.yml"
     },
@@ -9573,7 +9573,7 @@
       "quote": "`win:` block, `azureSignOptions`), not with a `.pfx` file",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:",
       "note": "Snippet implied pfx-based signing in package.json; real signing is Azure via electron-builder.yml"
     },
@@ -9584,7 +9584,7 @@
       "quote": "\"entitlements\": \"build/entitlements.mac.plist\"",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:166",
+      "source": "electron-builder.yml:167",
       "match": "entitlements: build/entitlements.mac.plist"
     },
     {
@@ -9796,7 +9796,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-security/02",
@@ -9805,7 +9805,7 @@
       "quote": "all 9 pinned (`strictlyRequireAllFuses`); 5 hardening fuses on",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:695",
+      "source": "scripts/fuses.js:696",
       "match": "strictlyRequireAllFuses: true"
     },
     {
@@ -9815,7 +9815,7 @@
       "quote": "| `RunAsNode` | `false` | Disables `ELECTRON_RUN_AS_NODE` env var",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:703",
+      "source": "scripts/fuses.js:704",
       "match": "[FuseV1Options.RunAsNode]: false"
     },
     {
@@ -9825,7 +9825,7 @@
       "quote": "| `EnableCookieEncryption` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:710",
+      "source": "scripts/fuses.js:711",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -9835,7 +9835,7 @@
       "quote": "| `EnableNodeOptionsEnvironmentVariable` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:714",
+      "source": "scripts/fuses.js:715",
       "match": "[FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false"
     },
     {
@@ -9845,7 +9845,7 @@
       "quote": "| `EnableNodeCliInspectArguments` | `isTestBuild` – `false` on every production build",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:720",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild"
     },
     {
@@ -9855,7 +9855,7 @@
       "quote": "| `EnableEmbeddedAsarIntegrityValidation` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:724",
+      "source": "scripts/fuses.js:725",
       "match": "[FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true"
     },
     {
@@ -9865,7 +9865,7 @@
       "quote": "| `OnlyLoadAppFromAsar` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:728",
+      "source": "scripts/fuses.js:729",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true"
     },
     {
@@ -9875,7 +9875,7 @@
       "quote": "| `LoadBrowserProcessSpecificV8Snapshot` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:732",
+      "source": "scripts/fuses.js:733",
       "match": "[FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false"
     },
     {
@@ -9885,7 +9885,7 @@
       "quote": "| `GrantFileProtocolExtraPrivileges` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:736",
+      "source": "scripts/fuses.js:737",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true"
     },
     {
@@ -9895,7 +9895,7 @@
       "quote": "| `WasmTrapHandlers` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:739",
+      "source": "scripts/fuses.js:740",
       "match": "[FuseV1Options.WasmTrapHandlers]: true"
     },
     {
@@ -9905,7 +9905,7 @@
       "quote": "const isTestBuild = process.env.ERFANA_TEST_BUILD === 'true';",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:61",
+      "source": "scripts/fuses.js:62",
       "match": "const isTestBuild = process.env.ERFANA_TEST_BUILD === 'true';"
     },
     {
@@ -9915,7 +9915,7 @@
       "quote": "🔒 PRODUCTION BUILD: All security fuses enabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2207",
+      "source": "scripts/fuses.js:2215",
       "match": "PRODUCTION BUILD: All security fuses enabled"
     },
     {
@@ -9925,7 +9925,7 @@
       "quote": "- Fuse wire read back and matches (all 9 fuses pinned)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2285",
+      "source": "scripts/fuses.js:2293",
       "match": "Fuse wire read back and matches (all 9 fuses pinned)"
     },
     {
@@ -9945,7 +9945,7 @@
       "quote": "**File**: `scripts/fuses.js` (runs during `afterPack` build phase)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:4",
+      "source": "electron-builder.yml:5",
       "match": "afterPack: ./scripts/fuses.js"
     },
     {
@@ -10085,7 +10085,7 @@
       "quote": "`asarUnpack` in `electron-builder.yml` keeps only the binaries",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:102",
+      "source": "electron-builder.yml:103",
       "match": "asarUnpack:"
     },
     {
@@ -10095,7 +10095,7 @@
       "quote": "`smartUnpack` is off, because smart unpacking moves the **whole package**",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:101",
+      "source": "electron-builder.yml:102",
       "match": "smartUnpack: false"
     },
     {
@@ -10105,7 +10105,7 @@
       "quote": "`assertEffectiveAsarConfig` compares the build",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1665",
+      "source": "scripts/fuses.js:1666",
       "match": "function assertEffectiveAsarConfig(config, platformOptions = {}) {"
     },
     {
@@ -10115,7 +10115,7 @@
       "quote": "`assertUnpackPatternsBinaryOnly` refuses an unpack pattern",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1622",
+      "source": "scripts/fuses.js:1623",
       "match": "function assertUnpackPatternsBinaryOnly(patterns) {"
     },
     {
@@ -10125,7 +10125,7 @@
       "quote": "`assertPackagedAsarContents` reads the archive header",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1380",
+      "source": "scripts/fuses.js:1381",
       "match": "function assertPackagedAsarContents("
     },
     {
@@ -10135,7 +10135,7 @@
       "quote": "It reads the exe's resources with resedit's `ignoreCert: true` option",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1734",
+      "source": "scripts/fuses.js:1735",
       "match": "{ ignoreCert: true }"
     },
     {
@@ -10232,11 +10232,11 @@
       "id": "docs-security/45",
       "audience": "developer",
       "doc": "docs/security.md",
-      "quote": "Full support for Electron 44.x (`^44.9.0` in `package.json`, 44.9.3 in the lockfile)",
+      "quote": "Full support for Electron 44.x (`44.9.3` in `package.json`, pinned exactly)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-security/46",
@@ -10245,7 +10245,7 @@
       "quote": "`erfana-{version}-arm64.dmg` – Apple Silicon DMG",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:188",
+      "source": "electron-builder.yml:189",
       "match": "artifactName: ${name}-${version}-${arch}.${ext}"
     },
     {
@@ -10255,7 +10255,7 @@
       "quote": "`erfana-{version}-setup.exe` – Windows NSIS installer",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:159",
+      "source": "electron-builder.yml:160",
       "match": "artifactName: ${name}-${version}-setup.${ext}"
     },
     {
@@ -10265,7 +10265,7 @@
       "quote": "the disabled Squirrel.Mac auto-updater (`publish: null`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -10365,7 +10365,7 @@
       "quote": "`NSScreenCaptureUsageDescription` (\"Erfana captures screenshots you insert into notes and terminals.\")",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:171",
+      "source": "electron-builder.yml:172",
       "match": "NSScreenCaptureUsageDescription: Erfana captures screenshots you insert into notes and terminals."
     },
     {
@@ -10666,7 +10666,7 @@
       "quote": "the English Tesseract data ships in `resources/tessdata`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:22",
+      "source": "electron-builder.yml:23",
       "match": "tessdata"
     },
     {
@@ -11386,7 +11386,7 @@
       "quote": "Retries 0, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -11860,7 +11860,7 @@
       "quote": "Playwright has no retries, CI included (`retries: 0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -11881,7 +11881,7 @@
       "quote": "**Output**: `release/{version}/erfana-{version}-arm64.dmg`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:188",
+      "source": "electron-builder.yml:189",
       "match": "artifactName: ${name}-${version}-${arch}.${ext}"
     },
     {
@@ -11996,7 +11996,7 @@
       "quote": "`extraResources` holds exactly three things: `resources/tessdata`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:22",
+      "source": "electron-builder.yml:23",
       "match": "- from: resources/tessdata"
     },
     {
@@ -12006,7 +12006,7 @@
       "quote": "also require the patched source-built `conpty.node` and delete the prebuild's unpatched copy (#305)",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:439",
+      "source": "scripts/fuses.js:440",
       "match": "function ensurePatchedConptyBuild(resourcesDir, platform",
       "note": "ensurePatchedConptyBuild step was undocumented"
     },
@@ -12027,7 +12027,7 @@
       "quote": "The Windows leg builds on its own runner and produces `erfana-{version}-setup.exe`.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:159",
+      "source": "electron-builder.yml:160",
       "match": "artifactName: ${name}-${version}-setup.${ext}"
     },
     {
@@ -12037,7 +12037,7 @@
       "quote": "`erfana-{version}-arm64.dmg` – Apple Silicon DMG (the only macOS download)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:186",
+      "source": "electron-builder.yml:187",
       "match": "        - arm64"
     },
     {
@@ -12047,7 +12047,7 @@
       "quote": "Auto-update is disabled (`publish: null` in `electron-builder.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -12067,7 +12067,7 @@
       "quote": "`scripts/fuses.js` flips `EnableEmbeddedAsarIntegrityValidation` and `OnlyLoadAppFromAsar` on",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:728",
+      "source": "scripts/fuses.js:729",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true,"
     },
     {
@@ -12077,7 +12077,7 @@
       "quote": "The list is pinned in three places that must change together: `ASAR_OPTIONS` / `ASAR_UNPACK` in `scripts/fuses.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1573",
+      "source": "scripts/fuses.js:1574",
       "match": "const ASAR_OPTIONS = Object.freeze({ smartUnpack: false });"
     },
     {
@@ -12087,7 +12087,7 @@
       "quote": "Why `smartUnpack: false`: electron-builder's smart unpacking moves the **whole package root**",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:101",
+      "source": "electron-builder.yml:102",
       "match": "  smartUnpack: false"
     },
     {
@@ -12117,7 +12117,7 @@
       "quote": "flips all nine fuses (`strictlyRequireAllFuses`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:695",
+      "source": "scripts/fuses.js:696",
       "match": "strictlyRequireAllFuses: true,"
     },
     {
@@ -12127,7 +12127,7 @@
       "quote": "`readEmbeddedAsarIntegrity` opens the `.exe` with `{ ignoreCert: true }`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1734",
+      "source": "scripts/fuses.js:1735",
       "match": "{ ignoreCert: true }"
     },
     {
@@ -12188,7 +12188,7 @@
       "quote": "Because `electron-builder.yml` sets **`npmRebuild: false`**",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:113",
+      "source": "electron-builder.yml:114",
       "match": "npmRebuild: false"
     },
     {
@@ -12265,11 +12265,11 @@
       "id": "docs-build-electron-builder/02",
       "audience": "developer",
       "doc": "docs/build/electron-builder.md",
-      "quote": "(`electron: ^44.9.0` in `package.json`",
+      "quote": "(`electron: 44.9.3` in `package.json`",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\","
+      "match": "\"electron\": \"44.9.3\","
     },
     {
       "id": "docs-build-electron-builder/03",
@@ -12288,7 +12288,7 @@
       "quote": "On a test build, refuses a product name without the `(TEST BUILD)` suffix",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2205",
+      "source": "scripts/fuses.js:2213",
       "match": "assertTestBuildName(productFilename);",
       "note": "said afterPack renames the bundle; it only asserts the name"
     },
@@ -12309,7 +12309,7 @@
       "quote": "# platform and debug-file exclusions (LiteParse's Linux binaries, node-pty's",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:71",
+      "source": "electron-builder.yml:72",
       "match": "- '!**/liteparse.linux-x64-gnu.node'",
       "note": "snippet omitted the platform/debug exclusions"
     },
@@ -12320,7 +12320,7 @@
       "quote": "`ALLOWED_APP_ENTRIES` in `scripts/fuses.js`, and",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:515",
+      "source": "scripts/fuses.js:516",
       "match": "const ALLOWED_APP_ENTRIES = Object.freeze(['node_modules', 'out', 'package.json']);"
     },
     {
@@ -12330,7 +12330,7 @@
       "quote": "its allowlist `ALLOWED_EXTRA_FILES_DESTS` is empty",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:580",
+      "source": "scripts/fuses.js:581",
       "match": "const ALLOWED_EXTRA_FILES_DESTS = Object.freeze([]);"
     },
     {
@@ -12340,7 +12340,7 @@
       "quote": "| `NSCameraUsageDescription` | Erfana uses the camera to capture photos you insert into notes. |",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:169",
+      "source": "electron-builder.yml:170",
       "match": "NSCameraUsageDescription: Erfana uses the camera to capture photos you insert into notes."
     },
     {
@@ -12350,7 +12350,7 @@
       "quote": "| `NSDownloadsFolderUsageDescription` | Erfana writes exported files (PDF, DOCX) to folders you choose. |",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:173",
+      "source": "electron-builder.yml:174",
       "match": "NSDownloadsFolderUsageDescription: Erfana writes exported files (PDF, DOCX) to folders you choose."
     },
     {
@@ -12360,7 +12360,7 @@
       "quote": "    rfc3161TimeStampServer: http://timestamp.digicert.com",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:129",
+      "source": "electron-builder.yml:130",
       "match": "rfc3161TimeStampServer: http://timestamp.digicert.com"
     },
     {
@@ -12370,7 +12370,7 @@
       "quote": "    endpoint: https://placeholder.invalid/",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:155",
+      "source": "electron-builder.yml:156",
       "match": "endpoint: https://placeholder.invalid/"
     },
     {
@@ -12380,7 +12380,7 @@
       "quote": "refuses a test build whose product name lacks the `(TEST BUILD)` suffix",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2205",
+      "source": "scripts/fuses.js:2213",
       "match": "assertTestBuildName(productFilename);",
       "note": "said afterPack renames the bundle for test builds"
     },
@@ -12391,7 +12391,7 @@
       "quote": "const isTestBuild = process.env.ERFANA_TEST_BUILD === 'true';",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:61",
+      "source": "scripts/fuses.js:62",
       "match": "const isTestBuild = process.env.ERFANA_TEST_BUILD === 'true';"
     },
     {
@@ -12401,7 +12401,7 @@
       "quote": "[FuseV1Options.EnableCookieEncryption]: true,",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:710",
+      "source": "scripts/fuses.js:711",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -12411,7 +12411,7 @@
       "quote": "On `win32`, `ensurePatchedConptyBuild` (#305) then requires the source-built",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2236",
+      "source": "scripts/fuses.js:2244",
       "match": "ensurePatchedConptyBuild(packedResourcesDir, context.electronPlatformName, { requireMatch });",
       "note": "afterPack step was undocumented"
     },
@@ -12433,7 +12433,7 @@
       "quote": "prints a boxed \"DO NOT DISTRIBUTE THIS BUILD TO END USERS\" banner twice",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:75",
+      "source": "scripts/fuses.js:76",
       "match": "DO NOT DISTRIBUTE THIS BUILD TO END USERS."
     },
     {
@@ -12443,7 +12443,7 @@
       "quote": "the closing summary reads `NodeCliInspect: ENABLED (test build)`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2282",
+      "source": "scripts/fuses.js:2290",
       "match": "NodeCliInspect: ${isTestBuild ? 'ENABLED (test build)' : 'disabled'}"
     },
     {
@@ -12473,7 +12473,7 @@
       "quote": "`ALLOWED_EXTRA_RESOURCES_DESTS` is `tessdata` / `LICENSE` / `THIRD-PARTY-LICENSES.md`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:550",
+      "source": "scripts/fuses.js:551",
       "match": "const ALLOWED_EXTRA_RESOURCES_DESTS = Object.freeze(["
     },
     {
@@ -12821,7 +12821,7 @@
       "quote": "Keep `{ ignoreCert: true }` on the `resedit.NtExecutable.from` call",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1734",
+      "source": "scripts/fuses.js:1735",
       "match": "resedit.NtExecutable.from(fs.readFileSync(electronBinaryPath), { ignoreCert: true })"
     },
     {
@@ -13685,7 +13685,7 @@
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:154",
+      "source": "playwright.config.ts:175",
       "match": "name: 'bench',"
     },
     {
@@ -13727,7 +13727,7 @@
       "quote": "**E2E test files** (a selection of the 84 specs in `e2e/`",
       "status": "verified",
       "evidence": "app",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts',",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -13778,7 +13778,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:146",
+      "source": "playwright.config.ts:167",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13788,7 +13788,7 @@
       "quote": "afterPack (`scripts/fuses.js`) leaves `EnableNodeCliInspectArguments` **on**",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:720",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -13839,7 +13839,7 @@
       "quote": "1384x861 on Windows, 1400x868 on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:635",
+      "source": "e2e/fixtures/index.ts:636",
       "match": "process.platform === 'darwin' ? { width: 1400, height: 868 } : { width: 1384, height: 861 }"
     },
     {
@@ -13869,7 +13869,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:72",
+      "source": "playwright.config.ts:73",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13879,7 +13879,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:181",
+      "source": "playwright.config.ts:202",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13962,7 +13962,7 @@
       "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:74",
+      "source": "playwright.config.ts:75",
       "match": "trace: 'retain-on-failure',"
     },
     {
@@ -13972,7 +13972,7 @@
       "quote": "Playwright `retries: 0` everywhere, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -14304,7 +14304,7 @@
       "quote": "const projectPath = path.join(tmpParent, 'visual-project')   // deterministic leaf",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:729",
+      "source": "e2e/fixtures/index.ts:730",
       "match": "const projectPath = path.join(tmpParent, 'visual-project')"
     },
     {
@@ -14374,7 +14374,7 @@
       "quote": "(it is `timeout: 60000`, one minute, today)",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:31",
+      "source": "playwright.config.ts:32",
       "match": "timeout: 60000,",
       "note": "Did not state the current per-test timeout."
     },
@@ -14396,7 +14396,7 @@
       "quote": "leaves the `EnableNodeCliInspectArguments` fuse on",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:720",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,",
       "note": "Said \"enables the --inspect flag\" without naming the fuse."
     },
@@ -14469,7 +14469,7 @@
       "quote": "(`notarize: true` in `electron-builder.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:179",
+      "source": "electron-builder.yml:180",
       "match": "notarize: true"
     },
     {
@@ -14789,10 +14789,10 @@
       "id": "testing-e2e-testing/03",
       "audience": "developer",
       "doc": "docs/testing/e2e-testing.md",
-      "quote": "`playwright.config.ts` in the project root configures six Playwright projects:",
+      "quote": "`playwright.config.ts` in the project root configures eight Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:174",
+      "source": "playwright.config.ts:195",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14823,7 +14823,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:81",
+      "source": "playwright.config.ts:82",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14833,7 +14833,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:199",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14843,7 +14843,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:182",
+      "source": "playwright.config.ts:203",
       "match": "animations: 'disabled',"
     },
     {
@@ -14853,7 +14853,7 @@
       "quote": "| `extraLaunchArgs` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:317",
+      "source": "e2e/fixtures/index.ts:318",
       "match": "extraLaunchArgs: [[], { option: true }],"
     },
     {
@@ -14863,7 +14863,7 @@
       "quote": "| `resetRendererStorage` | Test (option) |",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:320",
+      "source": "e2e/fixtures/index.ts:321",
       "match": "resetRendererStorage: [true, { option: true }],"
     },
     {
@@ -14884,7 +14884,7 @@
       "quote": "`OPENAI_API_KEY` is dropped from the runner in `playwright.config.ts` unless `ERFANA_E2E_TRANSCRIPTION=1`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:16",
+      "source": "playwright.config.ts:17",
       "match": "delete process.env.OPENAI_API_KEY"
     },
     {
@@ -14904,7 +14904,7 @@
       "quote": "folders are removed with `removeDirWithRetry`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:237",
+      "source": "e2e/fixtures/isolation.ts:247",
       "match": "export async function removeDirWithRetry(dir: string): Promise<void> {"
     },
     {
@@ -14945,7 +14945,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:158",
+      "source": "playwright.config.ts:179",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15047,7 +15047,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:145",
+      "source": "playwright.config.ts:166",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -16091,7 +16091,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:130",
-      "match": "\"electron\": \"^44.9.0\""
+      "match": "\"electron\": \"44.9.3\""
     },
     {
       "id": "docs-terminal-flickering-prevention/06",
@@ -20862,7 +20862,7 @@
       "quote": "(`azureSignOptions` in `electron-builder.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:"
     },
     {
@@ -20872,7 +20872,7 @@
       "quote": "hooks `afterSign: ./scripts/resign.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:5",
+      "source": "electron-builder.yml:6",
       "match": "afterSign: ./scripts/resign.js"
     },
     {
@@ -20903,7 +20903,7 @@
       "quote": "appWithTestProject` now depends on `testProject` (`e2e/fixtures/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:492",
+      "source": "e2e/fixtures/index.ts:493",
       "match": "testProject: _testProject,",
       "note": "Added: the EBUSY teardown cause behind #134 was fixed in 94c5f723; the section only described the old behaviour"
     },
@@ -21164,7 +21164,7 @@
       "quote": "`scripts/fuses.js` `afterPack` hook now `chmod 0755`'s every `spawn-helper`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:4",
+      "source": "electron-builder.yml:5",
       "match": "afterPack: ./scripts/fuses.js"
     },
     {
@@ -21437,7 +21437,7 @@
       "quote": "each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:713",
+      "source": "e2e/fixtures/index.ts:714",
       "match": "await window.waitForLoadState('domcontentloaded')"
     },
     {
@@ -21561,7 +21561,7 @@
       "quote": "`scripts/fuses.js` is 2,370 lines against",
       "status": "verified",
       "evidence": "app",
-      "source": "scripts/fuses.js:2327",
+      "source": "scripts/fuses.js:2335",
       "match": "module.exports",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -21602,7 +21602,7 @@
       "quote": "**Files**: `scripts/fuses.js` (`assertResourcesSiblingsAllowlist`, `EXPECTED_RESOURCES_ENTRIES`), `scripts/fuses.test.mjs`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1987",
+      "source": "scripts/fuses.js:1988",
       "match": "function assertResourcesSiblingsAllowlist("
     },
     {
@@ -21612,7 +21612,7 @@
       "quote": "`resolvePackedResourcesDir` sits inside that block",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:768",
+      "source": "scripts/fuses.js:769",
       "match": "function resolvePackedResourcesDir(electronPlatformName, appOutDir, electronBinaryPath) {"
     },
     {
@@ -22514,7 +22514,7 @@
       "quote": "it was removed by decision (`publish: null`), not deferred",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -22546,7 +22546,7 @@
       "quote": "the replacement `publish: null` sits at `:118`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null",
       "note": "said :41"
     },
@@ -22557,7 +22557,7 @@
       "quote": "the `win:` block now starts at `:119`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:122",
+      "source": "electron-builder.yml:123",
       "match": "- target: nsis",
       "note": "said :43; the block opens at :119 (a bare win: line too short to quote), :122 is its nsis target"
     },
@@ -22568,7 +22568,7 @@
       "quote": "`azureSignOptions` at `:148`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:",
       "note": "said :71"
     },
@@ -22674,7 +22674,7 @@
       "quote": "`electron-builder.yml` `extraResources:` block (line 21",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:21",
+      "source": "electron-builder.yml:22",
       "match": "extraResources:"
     },
     {
@@ -22874,7 +22874,7 @@
       "quote": "the `afterPack` step in `scripts/fuses.js` (`ensurePatchedConptyBuild`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2236",
+      "source": "scripts/fuses.js:2244",
       "match": "ensurePatchedConptyBuild(packedResourcesDir"
     },
     {
@@ -23229,7 +23229,7 @@
       "quote": "`electron-builder.yml` sets `publish: null`; in-app auto-update is an explicit non-goal",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -23239,7 +23239,7 @@
       "quote": "Azure Artifact Signing configured in `electron-builder.yml` `win.azureSignOptions`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:"
     },
     {
@@ -25460,7 +25460,7 @@
       "quote": "npm run build:mac        # macOS package (.dmg)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:184",
+      "source": "electron-builder.yml:185",
       "match": "- target: dmg"
     },
     {
@@ -25470,7 +25470,7 @@
       "quote": "npm run build:win        # Windows package (NSIS .exe)",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:122",
+      "source": "electron-builder.yml:123",
       "match": "- target: nsis",
       "note": "Removed \"needs Developer Mode\": nothing in the build config or scripts requires it (only a symlink test probes for it)."
     },
@@ -25803,7 +25803,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -26132,7 +26132,7 @@
       "quote": "macOS (Apple silicon) · Windows · no Linux build",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:186",
+      "source": "electron-builder.yml:187",
       "match": "- arm64",
       "note": "Removed 'macOS 13 or later': no minimum macOS version is set in electron-builder.yml or anywhere else in raw material; Apple silicon (arm64 dmg only) is what the config proves."
     },
@@ -26143,7 +26143,7 @@
       "quote": "no Linux build",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:189",
+      "source": "electron-builder.yml:190",
       "match": "Erfana ships on macOS + Windows only"
     },
     {
@@ -26351,7 +26351,7 @@
       "quote": "macOS: open the `.dmg`; Windows: run the setup `.exe`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:159",
+      "source": "electron-builder.yml:160",
       "match": "artifactName: ${name}-${version}-setup.${ext}"
     },
     {
@@ -26381,7 +26381,7 @@
       "quote": "macOS notarization, and Windows Authenticode",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:179",
+      "source": "electron-builder.yml:180",
       "match": "notarize: true",
       "note": "Authenticode via signtoolOptions/azureSignOptions, electron-builder.yml:126."
     },
@@ -26500,7 +26500,7 @@
       "quote": "macOS: open the `.dmg`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:184",
+      "source": "electron-builder.yml:185",
       "match": "- target: dmg"
     },
     {
@@ -26510,7 +26510,7 @@
       "quote": "and Windows Authenticode",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:",
       "note": "Windows builds are signed with Azure Artifact Signing (Authenticode via signtool)."
     },
@@ -26541,7 +26541,7 @@
       "quote": "Badge: Download Erfana for macOS or Windows",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:189",
+      "source": "electron-builder.yml:190",
       "match": "Erfana ships on macOS + Windows only"
     },
     {
@@ -28341,7 +28341,7 @@
       "quote": "No auto-update: new versions come from GitHub Releases",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -30171,7 +30171,7 @@
       "quote": "Erfana ships for macOS and Windows only",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:122",
+      "source": "electron-builder.yml:123",
       "match": "- target: nsis",
       "note": "Builder config has win and mac sections and no linux section."
     },
@@ -35242,7 +35242,7 @@
       "quote": "Erfana does not update itself automatically.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -43676,7 +43676,7 @@
       "quote": "The Windows download is a setup program named `erfana-<version>-setup.exe`.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:159",
+      "source": "electron-builder.yml:160",
       "match": "artifactName: ${name}-${version}-setup.${ext}"
     },
     {
@@ -43686,7 +43686,7 @@
       "quote": "It installs Erfana for your Windows account only, not for every account on the PC.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:158",
+      "source": "electron-builder.yml:159",
       "match": "nsis:",
       "note": "The nsis block sets no perMachine or oneClick override, so electron-builder's default one-click per-user install applies (issue #387 confirms per-user)"
     },
@@ -43697,7 +43697,7 @@
       "quote": "Setup always adds an **Erfana** shortcut to the desktop.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:162",
+      "source": "electron-builder.yml:163",
       "match": "createDesktopShortcut: always"
     },
     {
@@ -43707,7 +43707,7 @@
       "quote": "To uninstall, remove **Erfana** from the list of installed apps in Windows settings.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:161",
+      "source": "electron-builder.yml:162",
       "match": "uninstallDisplayName: ${productName}",
       "note": "productName is Erfana (electron-builder.yml:2)"
     },
@@ -45493,7 +45493,7 @@
       "quote": "afterPack: ./scripts/fuses.js",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:4",
+      "source": "electron-builder.yml:5",
       "match": "afterPack: ./scripts/fuses.js"
     },
     {
@@ -45503,7 +45503,7 @@
       "quote": "afterSign: ./scripts/resign.js",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:5",
+      "source": "electron-builder.yml:6",
       "match": "afterSign: ./scripts/resign.js"
     },
     {
@@ -45523,7 +45523,7 @@
       "quote": "refuse it via `assertTestBuildName` unless the product name ends in `(TEST BUILD)`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2205",
+      "source": "scripts/fuses.js:2213",
       "match": "assertTestBuildName(productFilename);"
     },
     {
@@ -45533,7 +45533,7 @@
       "quote": "then `assertEffectiveAsarConfig`: the build's effective `asar`/`asarUnpack`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2213",
+      "source": "scripts/fuses.js:2221",
       "match": "assertEffectiveAsarConfig(context.packager.config, context.packager.platformSpecificBuildOptions);"
     },
     {
@@ -45543,7 +45543,7 @@
       "quote": "On `win32`, `ensurePatchedConptyBuild` (#305) then requires the source-built, patched `build/Release/conpty.node`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2236",
+      "source": "scripts/fuses.js:2244",
       "match": "ensurePatchedConptyBuild(packedResourcesDir, context.electronPlatformName, { requireMatch });"
     },
     {
@@ -45553,7 +45553,7 @@
       "quote": "3. Restore the `node-pty` `spawn-helper` execute bit (`0755`, Unix only).",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2251",
+      "source": "scripts/fuses.js:2259",
       "match": "chmodNodePtySpawnHelper(spawnHelperResources, { requireMatch });"
     },
     {
@@ -45563,7 +45563,7 @@
       "quote": "4. `ensurePackedMediaBinaries` – copy this pack's cached `ffmpeg` into the bundle",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2259",
+      "source": "scripts/fuses.js:2267",
       "match": "ensurePackedMediaBinaries("
     },
     {
@@ -45573,7 +45573,7 @@
       "quote": "5. `applyAndVerifyFuses` – flip the Electron fuses",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2271",
+      "source": "scripts/fuses.js:2279",
       "match": "const { integrity } = await applyAndVerifyFuses({"
     },
     {
@@ -45583,7 +45583,7 @@
       "quote": "6. `assertConfigMatchesAllowlist` + `assertPackagedAppContents` – verify the packed app against the `files:` allowlist",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2316",
+      "source": "scripts/fuses.js:2324",
       "match": "assertPackagedAppContents(bundleResources, { platform: context.electronPlatformName });"
     },
     {
@@ -45593,7 +45593,7 @@
       "quote": "a merged-config shape check (`assertExtraContentAllowlist`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:844",
+      "source": "scripts/fuses.js:845",
       "match": "function assertExtraContentAllowlist(extraContent, { kind, allowedDests, allowedFrom = null }) {"
     },
     {
@@ -45603,7 +45603,7 @@
       "quote": "`npmRebuild: false` (set in `electron-builder.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:113",
+      "source": "electron-builder.yml:114",
       "match": "npmRebuild: false"
     },
     {
@@ -45613,7 +45613,7 @@
       "quote": "1. **Symlink / non-regular-file guard** — `chmodSync` is only called after `lstatSync().isFile()` confirms a regular file.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:145",
+      "source": "scripts/fuses.js:146",
       "match": "if (st.isSymbolicLink() || !st.isFile()) {"
     },
     {
@@ -45623,7 +45623,7 @@
       "quote": "`pruneForeignFfprobeBinaries` keeps only the build target's `<plat>/<arch>`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2234",
+      "source": "scripts/fuses.js:2242",
       "match": "pruneForeignFfprobeBinaries(packedResourcesDir, context.electronPlatformName, context.arch, { requireMatch });"
     },
     {
@@ -45633,7 +45633,7 @@
       "quote": "`pruneForeignNodePtyPrebuilds` keeps only the target prebuild",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:348",
+      "source": "scripts/fuses.js:349",
       "match": "function pruneForeignNodePtyPrebuilds(resourcesDir, platform, archEnum, { requireMatch = false } = "
     },
     {
@@ -45673,7 +45673,7 @@
       "quote": "asserts equality with the hardcoded `ALLOWED_APP_ENTRIES`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:515",
+      "source": "scripts/fuses.js:516",
       "match": "const ALLOWED_APP_ENTRIES = Object.freeze(['node_modules', 'out', 'package.json']);"
     },
     {
@@ -45683,7 +45683,7 @@
       "quote": "the only statement after it is `verifyExtraContent()`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2324",
+      "source": "scripts/fuses.js:2332",
       "match": "verifyExtraContent(context, { bundleResources, extraFilesDir });"
     },
     {
@@ -45693,7 +45693,7 @@
       "quote": "| `RunAsNode` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:703",
+      "source": "scripts/fuses.js:704",
       "match": "[FuseV1Options.RunAsNode]: false,"
     },
     {
@@ -45703,7 +45703,7 @@
       "quote": "| `EnableCookieEncryption` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:710",
+      "source": "scripts/fuses.js:711",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -45713,7 +45713,7 @@
       "quote": "| `EnableNodeOptionsEnvironmentVariable` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:714",
+      "source": "scripts/fuses.js:715",
       "match": "[FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,"
     },
     {
@@ -45723,7 +45723,7 @@
       "quote": "| `EnableEmbeddedAsarIntegrityValidation` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:724",
+      "source": "scripts/fuses.js:725",
       "match": "[FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,"
     },
     {
@@ -45733,7 +45733,7 @@
       "quote": "| `OnlyLoadAppFromAsar` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:728",
+      "source": "scripts/fuses.js:729",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true,"
     },
     {
@@ -45743,7 +45743,7 @@
       "quote": "| `LoadBrowserProcessSpecificV8Snapshot` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:732",
+      "source": "scripts/fuses.js:733",
       "match": "[FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,"
     },
     {
@@ -45753,7 +45753,7 @@
       "quote": "| `GrantFileProtocolExtraPrivileges` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:736",
+      "source": "scripts/fuses.js:737",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true,"
     },
     {
@@ -45763,7 +45763,7 @@
       "quote": "| `WasmTrapHandlers` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:739",
+      "source": "scripts/fuses.js:740",
       "match": "[FuseV1Options.WasmTrapHandlers]: true,"
     },
     {
@@ -45773,7 +45773,7 @@
       "quote": "| `EnableNodeCliInspectArguments` | `isTestBuild` – `false` on every production build |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:720",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -45783,7 +45783,7 @@
       "quote": "`electron-builder.yml` sets `publish: null`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -46577,7 +46577,7 @@
       "quote": "Because `electron-builder.yml` sets **`npmRebuild: false`**",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:113",
+      "source": "electron-builder.yml:114",
       "match": "npmRebuild: false"
     },
     {
@@ -46597,7 +46597,7 @@
       "quote": "English traineddata is the only language shipped in `resources/tessdata`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:22",
+      "source": "electron-builder.yml:23",
       "match": "- from: resources/tessdata"
     },
     {
@@ -46868,7 +46868,7 @@
       "quote": "  smartUnpack: false  # see asar.md",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:101",
+      "source": "electron-builder.yml:102",
       "match": "smartUnpack: false"
     },
     {
@@ -46878,7 +46878,7 @@
       "quote": "npmRebuild: false  # dependencies are rebuilt by `postinstall`, not by the packager",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:113",
+      "source": "electron-builder.yml:114",
       "match": "npmRebuild: false"
     },
     {
@@ -46888,7 +46888,7 @@
       "quote": "publish: null      # no auto-updater metadata",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -50503,7 +50503,7 @@
       "quote": "Loads the app only from `app.asar`, never from an `app/` folder beside it",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:726",
+      "source": "scripts/fuses.js:727",
       "match": "Load the app only from app.asar - never from an app/ folder beside it"
     },
     {
@@ -50513,7 +50513,7 @@
       "quote": "Follow-up: move the app to a custom protocol, then turn it off",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:735",
+      "source": "scripts/fuses.js:736",
       "match": "protocol, then turn this off."
     },
     {
@@ -50523,7 +50523,7 @@
       "quote": "applyAndVerifyFuses() refuses a bundle without app.asar",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1775",
+      "source": "scripts/fuses.js:1776",
       "match": "Refusing to ship a bundle that cannot start."
     },
     {
@@ -50533,7 +50533,7 @@
       "quote": "resetAdHocDarwinSignature: context.electronPlatformName === 'darwin',",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:699",
+      "source": "scripts/fuses.js:700",
       "match": "resetAdHocDarwinSignature: electronPlatformName === 'darwin',"
     },
     {
@@ -50543,7 +50543,7 @@
       "quote": "✅ Electron fuses applied successfully",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2278",
+      "source": "scripts/fuses.js:2286",
       "match": "✅ Electron fuses applied successfully"
     },
     {
@@ -50553,7 +50553,7 @@
       "quote": "   - NodeCliInspect: disabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2282",
+      "source": "scripts/fuses.js:2290",
       "match": "NodeCliInspect: ${isTestBuild ? 'ENABLED (test build)' : 'disabled'}"
     },
     {
@@ -50563,7 +50563,7 @@
       "quote": "   - OnlyLoadAppFromAsar: enabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2284",
+      "source": "scripts/fuses.js:2292",
       "match": "- OnlyLoadAppFromAsar: enabled"
     },
     {
@@ -50573,7 +50573,7 @@
       "quote": "Playwright's Electron launcher starts the app with `--inspect=0` and `--remote-debugging-port=0`",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:718",
+      "source": "scripts/fuses.js:719",
       "match": "Test builds: Required for Playwright E2E testing via CDP",
       "note": "Said Playwright needs --remote-debugging-port and that the fuse blocks it; the fuse blocks --inspect, and Playwright passes both (playwright-core coreBundle.js: electronArguments = [\"--inspect=0\", \"--remote-debugging-port=0\", ...])."
     },
@@ -50584,7 +50584,7 @@
       "quote": "Every other fuse has the same value in both builds.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:720",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -50594,7 +50594,7 @@
       "quote": "**Build Logs**: Prominent warning banners displayed during build",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:70",
+      "source": "scripts/fuses.js:71",
       "match": "TEST BUILD WARNING"
     },
     {
@@ -50656,7 +50656,7 @@
       "quote": "(`ElectronAsarIntegrity` in `Info.plist` on macOS, an `INTEGRITY`/`ELECTRONASAR` resource in `Erfana.exe` on Windows)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:722",
+      "source": "scripts/fuses.js:723",
       "match": "Info.plist ElectronAsarIntegrity on macOS, an INTEGRITY/ELECTRONASAR"
     },
     {
@@ -50666,7 +50666,7 @@
       "quote": "because an unpacked `package.json` decides which JavaScript a `require` runs",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:93",
+      "source": "electron-builder.yml:94",
       "match": "never a package.json, whose \"main\" decides which JavaScript runs."
     },
     {
@@ -50676,7 +50676,7 @@
       "quote": "on Windows also `winpty.dll` and `winpty-agent.exe`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:106",
+      "source": "electron-builder.yml:107",
       "match": "node_modules/node-pty/prebuilds/*/*.{node,dll,exe}"
     },
     {
@@ -50686,7 +50686,7 @@
       "quote": "`ffmpeg-static/ffmpeg(.exe)`, `ffprobe-static/bin/*/*/ffprobe(.exe)`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:110",
+      "source": "electron-builder.yml:111",
       "match": "node_modules/ffprobe-static/bin/*/*/ffprobe"
     },
     {
@@ -50696,7 +50696,7 @@
       "quote": "`@llamaindex/liteparse-*/*.{node,dylib,dll,so}`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:112",
+      "source": "electron-builder.yml:113",
       "match": "node_modules/@llamaindex/liteparse-*/*.{node,dylib,dll,so}"
     },
     {
@@ -50706,7 +50706,7 @@
       "quote": "node-pty's Windows `*.pdb` files and its unused `conpty/` folder are not packed at all",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:79",
+      "source": "electron-builder.yml:80",
       "match": "'!**/node-pty/prebuilds/*/conpty/**'"
     },
     {
@@ -50716,7 +50716,7 @@
       "quote": "`applyAndVerifyFuses` reads the fuse wire back after the flip",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1784",
+      "source": "scripts/fuses.js:1785",
       "match": "assertFuseWireMatches(await readWire(electronBinaryPath), config);"
     },
     {
@@ -50726,7 +50726,7 @@
       "quote": "A stray `app/` folder beside `app.asar` is refused.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1369",
+      "source": "scripts/fuses.js:1370",
       "match": "A stray `app/` folder beside `app.asar` is refused outright"
     },
     {
@@ -50736,7 +50736,7 @@
       "quote": "refuses `electronFuses` and `disableAsarIntegrity`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1681",
+      "source": "scripts/fuses.js:1682",
       "match": "electronFuses is set; the fuses are owned by this hook"
     },
     {
@@ -51283,7 +51283,7 @@
       "quote": "SHA-256 header hash that electron-builder embeds at build time",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1832",
+      "source": "scripts/fuses.js:1833",
       "match": "!== 'SHA256' || integrity.hash !== actual"
     },
     {
@@ -51335,7 +51335,7 @@
       "quote": "✅ Applies fuses correctly with `afterPack` hook",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:4",
+      "source": "electron-builder.yml:5",
       "match": "afterPack: ./scripts/fuses.js"
     },
     {
@@ -51694,7 +51694,7 @@
       "quote": "resets the ad-hoc signature on the main binary",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:697",
+      "source": "scripts/fuses.js:698",
       "match": "Reset ad-hoc signature on macOS"
     },
     {
@@ -52347,7 +52347,7 @@
       "quote": "Ticket stapled.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:179",
+      "source": "electron-builder.yml:180",
       "match": "notarize: true"
     },
     {
@@ -52367,7 +52367,7 @@
       "quote": "timestamped via `http://timestamp.digicert.com`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:129",
+      "source": "electron-builder.yml:130",
       "match": "rfc3161TimeStampServer: http://timestamp.digicert.com"
     },
     {
@@ -52398,7 +52398,7 @@
       "quote": "Auto-updates via signed electron-updater (deferred",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:118",
+      "source": "electron-builder.yml:119",
       "match": "publish: null"
     },
     {
@@ -53815,7 +53815,7 @@
       "quote": "`electron-builder.yml` declares `win.azureSignOptions` unconditionally",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "  azureSignOptions:"
     },
     {
@@ -54016,7 +54016,7 @@
       "quote": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:293",
+      "source": "e2e/fixtures/index.ts:294",
       "match": "path.join(E2E_TEMP_DIR, `worker-${workerInfo.workerIndex}-`)",
       "note": "Snippet used a non-existent e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54027,7 +54027,7 @@
       "quote": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/index.ts:727",
+      "source": "e2e/fixtures/index.ts:728",
       "match": "const tmpParent = await fs.promises.mkdtemp(path.join(E2E_TEMP_DIR, 'visual-'))",
       "note": "Snippet used e2eTempDir; the fixture uses E2E_TEMP_DIR."
     },
@@ -54583,7 +54583,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:199",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {
@@ -54623,7 +54623,7 @@
       "quote": "Consider `oneClick: false` + `allowToChangeInstallationDirectory: true` for a better first-run UX.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:162",
+      "source": "electron-builder.yml:163",
       "match": "createDesktopShortcut: always",
       "note": "Still open: the nsis block sets no oneClick or allowToChangeInstallationDirectory"
     },
@@ -54634,7 +54634,7 @@
       "quote": "`win.azureSignOptions` is declared unconditionally",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:148",
+      "source": "electron-builder.yml:149",
       "match": "azureSignOptions:"
     },
     {
@@ -54644,7 +54644,7 @@
       "quote": "tessdata is bundled in `resources/tessdata`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron-builder.yml:22",
+      "source": "electron-builder.yml:23",
       "match": "- from: resources/tessdata"
     },
     {

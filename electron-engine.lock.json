@@ -4,10 +4,10 @@
   "platforms": {
     "darwin-arm64": {
       "engine": "own",
-      "tag": "v46.0.0-beta.6-erfana.1",
+      "tag": "v46.0.0-beta.6-erfana.2",
       "asset": "electron-v46.0.0-beta.6-darwin-arm64.zip",
-      "sha256": "3e935a6db4d9b7d3799dd3457aa468c51f7e84daa6820424e1fca3e1714d4f2a",
-      "size": 125854478
+      "sha256": "7f6ca4b6ef7ff1cbc5154c4d351b50f33e344b2630fd3bd36b55842f91c679d8",
+      "size": 125852119
     },
     "darwin-x64": {
       "engine": "stock"

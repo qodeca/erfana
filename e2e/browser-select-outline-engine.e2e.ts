@@ -99,7 +99,7 @@ async function expectLine(app: ElectronApplication, contentsId: number, at: [num
 
 test.use({ needsOsFocus: true })
 
-test.describe('A6: Select mode outlines drawn by the engine (native page view)', () => {
+test.describe('A6: Select mode outlines drawn by the engine (native page view)', { tag: '@engine:view-only' }, () => {
   test('own engine: hover and selected outlines are Chromium’s, nothing enters the page, a capture hides them, the end clears them; stock: the band and the in-page mark', async ({
     appWithTestProject: app,
     windowWithTestProject: window,
@@ -192,7 +192,7 @@ async function screenOf(app: ElectronApplication, window: Page, x: number, y: nu
   return [Math.round(origin.x + clip.x + x), Math.round(origin.y + clip.y + y)]
 }
 
-test.describe('A6: Select mode outlines drawn by the engine (<webview> page host)', () => {
+test.describe('A6: Select mode outlines drawn by the engine (<webview> page host)', { tag: '@engine:webview-only' }, () => {
   test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
   test('real pointer: the hit is the element under it, Chromium draws the hover and selected outlines, nothing enters the page, the end clears them', async ({

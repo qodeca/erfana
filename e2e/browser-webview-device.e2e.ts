@@ -131,7 +131,7 @@ async function pixelAt(window: Page, at: { x: number; y: number }): Promise<stri
   return `#${[data[i], data[i + 1], data[i + 2]].map((v) => (v ?? 0).toString(16).padStart(2, '0')).join('')}`
 }
 
-test.describe('A5 device mode on the <webview> engine', () => {
+test.describe('A5 device mode on the <webview> engine', { tag: '@engine:webview-only' }, () => {
   test('each device preset places the page element fitted and centred where main placed it, with no touch; Full width fills the area again', async ({
     appWithTestProject: app,
     windowWithTestProject: window,

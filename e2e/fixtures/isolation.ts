@@ -167,6 +167,16 @@ export function buildAppEnv(options: AppEnvOptions = {}): Record<string, string>
   return { ...env, ...options.extra }
 }
 
+/**
+ * The page engine a Playwright project pins (engine plan T3): `metadata.browserEngine` of the
+ * `electron-webview` and `electron-view` projects becomes `ERFANA_BROWSER_ENGINE`. Other projects
+ * pin none, and the app picks its default. A spec's own `appEnv` still wins over it.
+ */
+export function projectEngineEnv(project: { metadata?: Record<string, unknown> } | undefined): Record<string, string> {
+  const engine = project?.metadata?.browserEngine
+  return engine === 'webview' || engine === 'view' ? { ERFANA_BROWSER_ENGINE: engine } : {}
+}
+
 /** Where the app writes its logs, for a given (sandbox) home directory. */
 export function appLogsDir(homeDir: string): string {
   return path.join(homeDir, LOGS_DIR_RELATIVE)

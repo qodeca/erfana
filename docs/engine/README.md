@@ -11,6 +11,7 @@ Erfana's browser tab moves from a separate native layer into Erfana's own screen
 | File | What it holds |
 |---|---|
 | [PLAN.md](PLAN.md) | Master plan: seven work streams, critical path, release evidence checklist, risks |
+| [release-evidence.md](release-evidence.md) | Proof links per release checklist row (RG-1…RG-23); `node scripts/check-release-evidence.mjs` lists each row with its link or "missing" (T11) |
 | [owner-decisions.md](owner-decisions.md) | Every owner decision and the routine defaults the plan makes itself |
 | [decisions.md](decisions.md) | Re-check of ADR 0014, decision by decision, with the corrected facts |
 | [plan/01-engine-and-build.md](plan/01-engine-and-build.md) | Engine build pipeline: version scheme, patch series, per-OS builds, publishing |

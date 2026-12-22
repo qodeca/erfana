@@ -493,7 +493,7 @@ ENOENT: no such file or directory, scandir 'node_modules/aproba'
 **Workaround**: automated. `npm run build` runs the `prebuild` script (`node scripts/prebuild.mjs`) first, which writes the stub `node_modules/aproba/package.json` with Node's own file API, so it also works in `cmd.exe` on Windows – nothing to run by hand.
 
 **Why electron-builder 26**:
-- ✅ Full support for Electron 44.x (`^44.9.0` in `package.json`, 44.9.3 in the lockfile)
+- ✅ Full support for Electron 44.x (`44.9.3` in `package.json`, pinned exactly)
 - ✅ Applies fuses correctly with `afterPack` hook
 - ⚠️ Still runs the stub step above on every build
 

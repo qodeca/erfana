@@ -22,7 +22,7 @@ import { byTestId } from '../utils/locators'
 import { waitForAppShell } from './appShell'
 import { BrowserTabPage } from '../pages/browser-tab.page'
 import { BROWSER_CHROMIUM_ARGS, test as serveTest } from './browser/serve'
-import { E2E_CHROMIUM_ARGS, buildAppEnv, closeAppAndWait } from './isolation'
+import { E2E_CHROMIUM_ARGS, buildAppEnv, closeAppAndWait, projectEngineEnv } from './isolation'
 import { focusAppWindow, movePointerOffWindow } from './osFocusLock'
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..')
@@ -63,7 +63,8 @@ export async function launchBrowserApp(options: {
 }): Promise<LaunchedBrowserApp> {
   const app = await electron.launch({
     args: [PROJECT_ROOT, `--user-data-dir=${options.userDataDir}`, ...E2E_CHROMIUM_ARGS, ...BROWSER_CHROMIUM_ARGS, ...(options.extraArgs ?? [])],
-    env: buildAppEnv({ homeDir: options.homeDir, extra: options.appEnv })
+    // The project's engine first; a spec's own appEnv (T9 picks the engine per launch) wins.
+    env: buildAppEnv({ homeDir: options.homeDir, extra: { ...projectEngineEnv(serveTest.info().project), ...options.appEnv } })
   })
   try {
     const window = await appWindow(app)

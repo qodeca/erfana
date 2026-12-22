@@ -3,6 +3,7 @@
 import { defineConfig, type ReporterDescription } from '@playwright/test'
 import dotenv from 'dotenv'
 import { adoptWorkerDisplay } from './e2e/fixtures/workerDisplay'
+import { webviewPendingGrep } from './e2e/engine/webviewPending'
 
 // Load .env file so E2E tests can access API keys (e.g., OPENAI_API_KEY)
 dotenv.config()
@@ -27,7 +28,7 @@ adoptWorkerDisplay()
 const shardBlobReporter: ReporterDescription[] = process.env.ERFANA_E2E_SHARD ? [['blob']] : []
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './e2e', globalSetup: './e2e/global-setup.ts', // global setup: the run's ENGINE: line; stops a run whose engine set-up differs (engine plan T2)
   timeout: 60000,
   // Retries policy: 0 everywhere, CI included (operating model decision 10,
   // docs/testing/ai-agent-operating-model.md M0). A test that passes only on a
@@ -79,6 +80,26 @@ export default defineConfig({
       name: 'electron',
       testMatch: '**/*.e2e.ts',
       testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],
+    },
+    {
+      // Engine plan T3: the built-in browser's specs on each page engine of Erfana's own build –
+      // C1, the `<webview>` page host, and C2, the native page view. The project pins the engine
+      // through `metadata.browserEngine` (`projectEngineEnv` in e2e/fixtures/isolation.ts); a spec
+      // that needs one engine carries `@engine:webview-only` or `@engine:view-only` and runs in
+      // that engine's project only. Untagged browser specs run in both. On stock Electron the app
+      // never picks the `<webview>` host, so run these with `ERFANA_ENGINE=own`.
+      name: 'electron-webview',
+      testMatch: '**/browser-*.e2e.ts',
+      // Also leaves out the known failures still to migrate to this engine: e2e/engine/webview-pending.json, each
+      // with its reason. A test leaves the ledger once it passes here.
+      grepInvert: webviewPendingGrep(),
+      metadata: { browserEngine: 'webview' },
+    },
+    {
+      name: 'electron-view',
+      testMatch: '**/browser-*.e2e.ts',
+      grepInvert: /@engine:webview-only/,
+      metadata: { browserEngine: 'view' },
     },
     {
       // Timing gates (`*.timing.e2e.ts`, e.g. 024-NFR-001): they assert a P95

@@ -4,7 +4,7 @@ Results of task A9 of the [engine switch plan](../../../engine/PLAN.md) ([`03-ap
 
 This is a development run on a beta build, so by the evidence rule in [`04-security.md` § 6](../../../engine/plan/04-security.md#6-required-attack-tests-and-pass-bars) it does not count as release evidence for G-18; it records what the build does today.
 
-**Known engine bug (owner decision 2026-12-21):** G-18 fails on macOS. Page full screen that ends while the OS full-screen animation still runs leaves Erfana in stuck states (below). The test is marked `test.fail` on macOS only; Linux and Windows keep it as a passing test. Because the failure is a race, G-18 now and then passes on macOS (1 of 15), and Playwright then reports the expected failure as an unexpected pass. It is to be fixed in Erfana's own engine before macOS switches to it.
+**Fixed in engine fix 7 (2026-12-22, `v46.0.0-beta.6-erfana.2`, macOS only):** the stuck states below came from Electron answering "still full screen" during the OS full-screen animation and never re-sending the state after it (erfana-engine PR #6). The engine now re-sends the full-screen state to the window and each `<webview>` page when the OS animation ends. Measured in the Tart VM, G-18 `--repeat-each=20` with the old workaround removed: 20 passed. The workaround (`pageFullscreenExit.ts`) and its `executeJavaScript` exception are removed, and the macOS `test.fail` is lifted. Failure kind 3 (a denied window request taking effect later) did not appear in those runs; its engine cause is still open as a separate item. The record below is the measurement from before the fix.
 
 ## Where it ran
 

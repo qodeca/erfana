@@ -41,6 +41,7 @@ import { TerminalPage } from './terminal.page'
 import { ECHO_AGENT } from '../fixtures/browser/echoAgent'
 import { browserLabelForms, type BrowserLabelInput } from '../../src/renderer/src/components/Panels/BrowserPanel/pickRow.logic'
 import { EXEC_ACTION_CAP_MS, EXEC_READ_CAP_MS, installBoundedExec, type BoundedExecGlobal } from '../utils/bounded-exec'
+import { pageViewBox } from './pageViewBox'
 
 export { PICK_WAIT_MS }
 
@@ -643,41 +644,26 @@ export class PickFlow {
   async outlineBand(): Promise<OutlineBandRead> {
     const tabId = await this.tabId()
     const contentsId = (await this.panel.hookTab()).webContentsId
-    const native = await this.app.evaluate(({ BaseWindow, WebContentsView }, id) => {
-      type Rect = { x: number; y: number; width: number; height: number }
-      const find = (view: Electron.View, ox: number, oy: number): Rect | null => {
-        const b = view.getBounds()
-        const x = ox + b.x
-        const y = oy + b.y
-        if (view instanceof WebContentsView && view.webContents.id === id) return { x, y, width: b.width, height: b.height }
-        for (const child of view.children) {
-          const found = find(child, x, y)
-          if (found !== null) return found
-        }
-        return null
-      }
-      for (const host of BaseWindow.getAllWindows()) {
-        if (host.isDestroyed()) continue
-        const content = host.getContentBounds()
-        const view = find(host.contentView, 0, 0)
-        if (view === null) continue
-        // The band's window has no webContents: a BaseWindow, not a BrowserWindow, holding plain views only. The
-        // Select label's child window (#530 D14, `pickLabelWindow.ts`) is a BaseWindow too, but draws its words in a
-        // WebContentsView: it is not a band.
-        const bands = host
-          .getChildWindows()
-          .filter((w) => !w.isDestroyed() && !('webContents' in w) && !w.contentView.children.some((v) => v instanceof WebContentsView))
-          .map((w) => ({
-            visible: w.isVisible(),
-            bounds: w.getContentBounds(),
-            views: w.contentView.children.map((v) => ({ visible: v.getVisible(), rect: v.getBounds() }))
-          }))
-        return { view: { x: content.x + view.x, y: content.y + view.y, width: view.width, height: view.height }, bands }
-      }
-      throw new Error(`No window holds the page view of web contents ${id}`)
-    }, contentsId)
+    const box = await pageViewBox(this.app, contentsId)
+    const native = await this.app.evaluate(({ BaseWindow, WebContentsView }, hostId) => {
+      const host = BaseWindow.fromId(hostId)
+      if (host === null || host.isDestroyed()) throw new Error(`Window ${hostId} is gone`)
+      // The band's window has no webContents: a BaseWindow, not a BrowserWindow, holding plain views only. The
+      // Select label's child window (#530 D14, `pickLabelWindow.ts`) is a BaseWindow too, but draws its words in a
+      // WebContentsView: it is not a band.
+      const bands = host
+        .getChildWindows()
+        .filter((w) => !w.isDestroyed() && !('webContents' in w) && !w.contentView.children.some((v) => v instanceof WebContentsView))
+        .map((w) => ({
+          visible: w.isVisible(),
+          bounds: w.getContentBounds(),
+          views: w.contentView.children.map((v) => ({ visible: v.getVisible(), rect: v.getBounds() }))
+        }))
+      return { bands }
+    }, box.windowId)
+    const view = { x: box.windowX + box.x, y: box.windowY + box.y, width: box.width, height: box.height }
     const hook = await mainHook<OutlineBandRead['hook']>(this.app, 'pick', 'band', tabId)
-    return { view: native.view, windows: native.bands, hook }
+    return { view, windows: native.bands, hook }
   }
 
   /**
