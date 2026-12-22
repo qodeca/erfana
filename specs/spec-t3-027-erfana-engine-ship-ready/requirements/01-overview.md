@@ -4,7 +4,7 @@
 
 erfana-engine is our own build of Electron. It lets a web page sit inside Erfana's own window, so Erfana's menus, find bar and Select outline can appear over the page. This spec says what the engine still needs before Erfana ships on it, where to start on each part, and how an agent proves at the end that each part is done.
 
-Source: `docs/plans/2026-12-22-erfana-engine-remaining-work.md` (the plan). Where the two differ, this spec counts.
+Source: [`docs/plans/2026-12-22-erfana-engine-remaining-work.md`](https://github.com/qodeca/erfana-engine/blob/main/docs/plans/2026-12-22-erfana-engine-remaining-work.md) in `qodeca/erfana-engine` (the plan). Where the two differ, this spec counts.
 
 **This spec does not start the work.** Engine work starts only when the owner says so.
 
