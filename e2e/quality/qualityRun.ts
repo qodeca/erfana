@@ -36,6 +36,15 @@ const LOCAL_DIR = path.join(PROJECT_ROOT, '.local', 'quality')
 /** The configuration under test; C0 unless `ERFANA_QUALITY_CONFIG` names C1 or C2 (plan § 3.1). */
 export const QUALITY_CONFIG: QualityConfig = parseConfig(process.env.ERFANA_QUALITY_CONFIG)
 
+/**
+ * The page host the configuration needs, for the app's environment (`test.use({ appEnv })`):
+ * C1 the `<webview>` host, C2 the native view. Without it the own engine takes its default host,
+ * and a C1 run comes out `void` ("C1 needs the webview tab engine"). C0 pins nothing: stock
+ * Electron never picks the `<webview>` host.
+ */
+export const QUALITY_APP_ENV: Record<string, string> =
+  QUALITY_CONFIG === 'C0' ? {} : { ERFANA_BROWSER_ENGINE: QUALITY_CONFIG === 'C1' ? 'webview' : 'view' }
+
 function parseConfig(raw: string | undefined): QualityConfig {
   if (raw === undefined || raw === '') return 'C0'
   if (raw === 'C0' || raw === 'C1' || raw === 'C2') return raw

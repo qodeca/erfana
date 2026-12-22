@@ -22,7 +22,7 @@ import type { ElectronApplication, Locator } from '@playwright/test'
 import { test, expect, launchBrowserApp, type LaunchedBrowserApp } from '../fixtures/browserHarness'
 import { machine } from '../utils/bench-stats'
 import { identityProblems } from '../../scripts/quality/result-schema.mjs'
-import { REAL_INPUT_ENABLED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
+import { QUALITY_APP_ENV, REAL_INPUT_ENABLED, collectIdentity, osInput, voidVerdict, writeQualityResult } from './qualityRun'
 import { INPUT_EFFECT_MS, bringToFront, focusPageField, openFixtureTab, pageActive, recordHostKeydowns, takeHostKeydowns, takePageEvents, type FixtureTab } from './realInput'
 
 const CYCLES = 10
@@ -51,7 +51,7 @@ interface CycleResult {
   note?: string
 }
 
-test.use({ needsOsFocus: true })
+test.use({ needsOsFocus: true, appEnv: QUALITY_APP_ENV })
 
 /**
  * How one typed `key` changed `before` into `after`: put at the end, put in at the caret, or put in

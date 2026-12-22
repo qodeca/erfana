@@ -3,11 +3,12 @@ SPDX-License-Identifier: GPL-3.0-only
 SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 -->
 
-# Engine switch: memory and CPU (P9, P10) – C0 baseline on macOS
+# Engine switch: memory and CPU (P9, P10) on macOS
 
 - **What:** rows P9 (memory, 10 browser tabs) and P10 (CPU idle, scroll, resize) of [05-quality-a11y-ime.md § 4.4](../engine/plan/05-quality-a11y-ime.md#44-performance-p--all-oses-physical-screens-only), measured as § 3.7 describes – engine PLAN step M5.
 - **Bar:** none for P9 – memory is recorded; more than **+10 %** over C0 becomes a fix task, not a stop (D-31, PLAN M5). P10: idle CPU of C1 at most C0 + 20 % (relative).
-- **Result: C0 recorded on macOS; C1 not measured.** C0 is today's stock Electron 44.9.3 with the native page view. C1 (Erfana's own engine 46 with Surface Embed) cannot run on this Mac yet, so the C1 slot below is empty and no comparison exists. C2 is not measured either.
+- **Result (2026-12-22, macOS VM): C1 memory is within +2 % of C0 in all four scenarios (P9, 10 tabs: −1.4 %), so no memory fix task. Idle CPU (P10) passes. Scroll CPU (S3) is +63 % – over the +20 % bar, recorded as a P10 fix task – with a wide C0 spread (2.1–4.3 %).** See [C1 vs C0 in the macOS VM](#2026-12-22--c1-vs-c0-in-the-macos-vm). C2 is not measured.
+- **2026-12-20 (the Mac's own screen):** C0 only; the table under [Results](#results). C1 did not run on the Mac then.
 - **Date:** 2026-12-20. **Code:** `feature/m1-m4-m5` on `53147e6d` (develop) plus this branch's harness, before it was committed; built with `npm run build:e2e`.
 - **Harness:** [`e2e/quality/p9-memory.bench.ts`](../../e2e/quality/p9-memory.bench.ts) (scenarios, sampler), [`scripts/quality/metrics-summary.mjs`](../../scripts/quality/metrics-summary.mjs) (medians, the +10 % comparison), pages in [`e2e/fixtures/quality/`](../../e2e/fixtures/quality/README.md). **Raw data:** [`engine-memory-macos.raw.json`](engine-memory-macos.raw.json) – every run whole, with every one-second sample.
 
@@ -41,6 +42,32 @@ Per run (steady phase: S1 and S2 idle without its first minute; S3 scroll; S4 re
 
 S2 by process type (idle, median, MB): Browser 231–235, GPU 114–122, renderers ("Tab": Erfana's own window plus the 10 pages) 1327–1435, Utility 145–146. In S2 the video tab still played at the end of every run (`data-video-state` `playing`), and the tab cycle showed all 10 tabs twice. Cycling tabs did not raise memory: the cycle-phase median stayed within 1 % of the idle median in every run.
 
+## 2026-12-22 – C1 vs C0 in the macOS VM
+
+C0 (stock Electron 44.9.3, native page view) and C1 (own engine `v46.0.0-beta.6-erfana.2`, Electron 46.0.0-beta.6 / Chromium 160.0.8195.45, `<webview>` page host with Surface Embed present) measured the same day, one after the other, in the Tart VM (`npm run test:e2e:macos-vm`): Apple M5 Pro (Virtual), **6 cores**, 16 GB, macOS 26.6.2 guest. Median of 3 runs each, every run a fresh app launch; same harness and phases as below. CPU is percent of all **6** cores (one busy core = 16.7 %), so VM CPU figures are not comparable with the 18-core host table below – compare C1 with C0 inside this table only. **Raw data:** [`engine-memory-macos-vm.raw.json`](engine-memory-macos-vm.raw.json) (24 runs, every sample; `comparisons` filled by `summarise-metrics.mjs`).
+
+| Scenario | Row | Working set C0 → C1 (MB) | Δ | Pages C0 → C1 (MB) | CPU mean C0 → C1 (% of 6 cores) | Δ CPU | Verdict |
+|---|---|---|---|---|---|---|---|
+| S1 – 1 static tab, idle | P10 | 789.1 → 803.9 | +1.9 % | 95.9 → 93.9 | 0.8 → 0.8 | 0 % | pass |
+| **S2 – 10 tabs, idle** | **P9** | **1860.9 → 1834.6** | **−1.4 %** | **1107.8 → 1068** | **6 → 5.5** | **−8.3 %** | **recorded, under +10 %** |
+| S3 – heavy page, wheel scrolling 60 s | P10 | 850.1 → 863.7 | +1.6 % | 143.9 → 134.9 | 2.7 → 4.4 | **+63 %** | **over the +20 % bar – fix task** |
+| S4 – animation page, window resized 60 s | P10 | 837 → 849.8 | +1.5 % | 101.2 → 95.7 | 5.1 → 5 | −2 % | pass |
+
+Per run (steady phase; CPU mean / max in % of 6 cores):
+
+| Run | C0 working set (MB) | C0 CPU | C1 working set (MB) | C1 CPU |
+|---|---|---|---|---|
+| S1 r1 / r2 / r3 | 789.5 / 789.1 / 784.4 | 0.8 / 0.8 / 0.7 | 813.6 / 803.9 / 800.8 | 0.8 / 0.8 / 0.7 |
+| S2 r1 / r2 / r3 | 1860.9 / 1857.7 / 1869.2 | 5.7 / 6.1 / 6 | 1837.6 / 1832.8 / 1834.6 | 4.9 / 5.5 / 5.8 |
+| S3 r1 / r2 / r3 | 866.5 / 848.7 / 850.1 | 2.1 / 2.7 / 4.3 | 873 / 863.7 / 863 | 4.4 / 4.3 / 4.4 |
+| S4 r1 / r2 / r3 | 850.4 / 832.2 / 837 | 5 / 5.1 / 5.1 | 854.9 / 849.8 / 848.5 | 5 / 5 / 5 |
+
+- S2 by process type (idle median, MB), C0 → C1: Browser 222–226 → 236, GPU 109–122 → 109–114, renderers ("Tab") 1378–1387 → 1342–1344, Utility 141–143 → 146.
+- OS cross-checks held in every run: `ps -o rss` at the end within 1 MB of the app metrics; idle CPU from `ps -o time` equal to Electron's figure within 0.1 % (S1, S2).
+- **S3 scroll CPU.** C1 is steady at 4.3–4.4 %; C0 spread from 2.1 % to 4.3 %, and C0's third run alone equals C1. The VM's 1-minute load was 1.2–7.1 during the runs (other agents shared the host). A re-run on the Mac's own screen (M6) should confirm or clear it before a fix is designed.
+- **Not counted:** the first C0 S1 batch – its run 3 timed out waiting for the static page ("static page ready", 15 s) and its run 1 file did not come back from the VM; C0 S1 was run again (3 of 3 recorded), and only that batch is in the raw file.
+- **Re-run:** `ERFANA_ENGINE=own ERFANA_E2E_BENCH=1 ERFANA_QUALITY_CONFIG=C1 ERFANA_QUALITY_SCENARIO=S2 npm run test:e2e:macos-vm -- --project=bench e2e/quality/p9-memory.bench.ts` (C0: leave out `ERFANA_ENGINE` and set `ERFANA_QUALITY_CONFIG=C0`); the files come back in `.local/e2e-macos-vm/.local/quality/results/<date>/`.
+
 ## Machine
 
 | | |
@@ -71,6 +98,6 @@ Set `ERFANA_QUALITY_CONFIG=C1` (or `C2`) on a machine that runs the own engine; 
 
 ## Not measured
 
-- **C1 and C2** on any OS – the own engine does not run on this Mac yet.
+- **C2** on any OS; **C1** on the Mac's own screen (the 2026-12-22 C1 record is in the VM).
 - **Windows and Linux.** Plan § 3.7's OS cross-check on Windows (Process Explorer private bytes) and Linux (`smem`) is not built; the harness reads `ps` on macOS and Linux only. Not run on Linux.
 - `privateBytes`: Electron gives it only on Windows; not in these records.
