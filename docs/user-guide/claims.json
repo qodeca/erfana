@@ -10615,7 +10615,7 @@
       "quote": "signed with the **same minisign keypair as the whisper-binaries manifests**",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "Said a dedicated release keypair separate from the whisper-binaries key; release.yml and whisper-binaries.yml use the same MINISIGN_SECRET_KEY_BASE64 secret and the published release keys equal WHISPER_PUBKEYS in src/main/services/whisper-pubkeys.ts"
     },
@@ -10676,7 +10676,7 @@
       "quote": "minisign-signed and notarized release artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:299",
+      "source": ".github/workflows/release.yml:313",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS -x SHA256SUMS.minisig"
     },
     {
@@ -12057,7 +12057,7 @@
       "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:301",
+      "source": ".github/workflows/release.yml:315",
       "match": "gh release upload \"$TAG\" SHA256SUMS SHA256SUMS.minisig --clobber"
     },
     {
@@ -12597,7 +12597,7 @@
       "quote": "`cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:342",
+      "source": ".github/workflows/release.yml:356",
       "match": "|| needs.build_win.result != 'success')",
       "note": "said cleanup fires when finalize fails"
     },
@@ -12768,7 +12768,7 @@
       "quote": "`prepare` failed on `No green checks.yml run for <sha>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:112",
+      "source": ".github/workflows/release.yml:126",
       "match": "No green checks.yml run for ${TAG_SHA}"
     },
     {
@@ -26361,7 +26361,7 @@
       "quote": "Releases ship signed artifacts: a minisign-signed `SHA256SUMS`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:299",
+      "source": ".github/workflows/release.yml:313",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS",
       "note": "Reworded from \"Every release on or after v0.9.5\" – the version cut-off is not traceable; the signing steps are."
     },
@@ -35263,7 +35263,7 @@
       "quote": "Get new releases from [GitHub Releases](https://github.com/qodeca/erfana/releases)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:155",
+      "source": ".github/workflows/release.yml:169",
       "match": "gh release create \"$TAG\""
     },
     {
@@ -46898,7 +46898,7 @@
       "quote": "The release workflow's `finalize` job also deletes any such file that leaks into the draft.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:265",
+      "source": ".github/workflows/release.yml:279",
       "match": "for f in latest.yml latest-mac.yml; do"
     },
     {
@@ -48286,7 +48286,7 @@
       "quote": "Every secret and variable below is a repo-level Actions secret on `qodeca/erfana`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh secret list -R qodeca/erfana lists all 14 secret names of the table; gh variable list lists AZURE_PUBLISHER_NAME"
     },
@@ -52923,7 +52923,7 @@
       "quote": "as the `production-signing` environment secret `MINISIGN_SECRET_KEY_BASE64`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: gh secret list -R qodeca/erfana lists MINISIGN_SECRET_KEY_BASE64 as a repo secret; --env production-signing lists none. Doc said it was an environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -53064,7 +53064,7 @@
       "quote": "These are the same two secrets `release.yml` signs `SHA256SUMS` with",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}"
     },
     {
@@ -53094,7 +53094,7 @@
       "quote": "compare the names in the workflow with the environment secrets (`gh secret list -R qodeca/erfana --env production-signing`) first",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: the names live as repo secrets, not in the environment; advice said compare with the environment. Proof in repo: release.yml reads the names from a job with no environment"
     },
@@ -53127,7 +53127,7 @@
       "quote": "2. Update the `MINISIGN_SECRET_KEY_BASE64` + `MINISIGN_KEY_PASSWORD` repository secrets (shared with `release.yml`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:280",
+      "source": ".github/workflows/release.yml:294",
       "match": "MINISIGN_KEY_PASSWORD: ${{ secrets.MINISIGN_KEY_PASSWORD }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in production-signing. Proof in repo: release.yml finalize job reads both with no environment"
     },
@@ -53138,7 +53138,7 @@
       "quote": "Primary key lives in the repository secret `MINISIGN_SECRET_KEY_BASE64` (shared with `release.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:279",
+      "source": ".github/workflows/release.yml:293",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: repo secret, not a production-signing environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
