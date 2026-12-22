@@ -141,5 +141,5 @@ and updates this row.
 
 ## Known gaps
 
-- `CONTRIBUTING.md` lists `npm run lint` (with `--fix`); the checks above run `lint:check`.
+- `CONTRIBUTING.md` lists `npm run lint` (with `--fix`); the checks in `SDLC.md` run `lint:check`.
 - The release skill cites the dead design anchor #174 and an unversioned `model: opus`.

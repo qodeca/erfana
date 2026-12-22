@@ -41,8 +41,9 @@ The owner must see all work in the folders they opened, and each push costs a CI
 
 - **No git worktrees**, in any location, with any tool: `git worktree add`, `claude --worktree`, `EnterWorktree`, worktree isolation for an agent, or a skill that makes one. If a tool needs a worktree, do not use the tool. If you find a worktree, report it; do not delete it.
 - **The owner manages the clones.** Parallel work goes in a separate full clone that only the owner creates, assigns and deletes. The one exception: a throw-away clone that a committed script makes under `.local/` and deletes itself; nobody edits code in it.
+- **The owner coordinates.** There is no coordinator or lead agent. Each agent works independently in its own folder and machine, under the owner's supervision. Work that needs another machine goes back to the owner, not to another agent.
 - **One open branch per folder**, for all work in it, subagents' work included. Start with `git status` and stay on the open branch. Create the next `feature/<name>` only when the last one is merged or the owner drops it.
-- **One pull request per folder.** Every new task, related or not, goes into it as its own commits, so that it can be reverted alone. Do not split or stack pull requests, whatever the size, unless the owner asks.
+- **One pull request per folder.** Every new task, related or not, goes into it as its own commits, so that it can be reverted alone. Do not split or stack pull requests, whatever the size, unless the owner asks. Work for another base branch (`graph`) needs another clone: ask the owner.
 - **Push when the work is ready.** Commit locally as you go, and compare the staged files with the planned scope before each commit. Push once when all current tasks are done, the checks are green and the self-review is finished. Then push review, QA and CI fixes together.
 - **Temporary files go in `.local/`** (git-ignored): scripts, logs, downloads, reports, screenshots, test clones. Not in `/tmp`, the home folder, a sibling folder or a tool's own temp folder. New scripts do the same; existing automated tests that clean up the system temp folder may stay.
 
@@ -147,6 +148,6 @@ Read the named section of [sdlc-details.md](docs/claude-code/sdlc-details.md) be
 | Design, build or review UI, or edit a design-system card | Design system in this project |
 | Change a CI workflow, or do a security review | Security and CI workflows |
 | Run without a person on a branch from outside the project, or edit agent config | Agent configuration |
-| Prepare a release or a hotfix | Release and hotfix |
+| Prepare a release, a hotfix or a promotion between long-lived branches | Release and hotfix |
 | Change this process or a guard, or after a near-miss | Changing this process |
 | Need to know who owns a role, or which guards exist | Roles; Guards; Known gaps |

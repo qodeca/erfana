@@ -1,5 +1,7 @@
 # Operating model v4: a team of AI agents that proves its work
 
+> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
+
 **Status:** official plan, version 4 (12 Dec 2026). It replaces v3 for two reasons: your decision 43 (there is no second GitHub account) and a second expert-panel review of v3, merged and verified into 106 findings numbered G1–G106. Your decisions are in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md); where this file and the decisions file disagree, the decisions file wins. A mark in brackets says why text is new or changed: [F1] is a finding from the first panel, [G1] from the second, [D43] a decision. Text without a mark is carried over from v3. Every number is tagged *measured* (checked live), *from docs* (copied from a repo document, not re-checked) or *inferred* (worked out, not run) [F97, G96]. Nothing on Windows or macOS has been measured yet.
 
 ## 1. Bottom line

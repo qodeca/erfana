@@ -1,5 +1,7 @@
 # Agent supervisor
 
+> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
+
 A small program – not an AI session – that starts the agent sessions, watches them and restarts them. It is the first version from milestone M0 of the [operating model](ai-agent-operating-model.md) (section 11 "Agent runtime", finding G9), together with the lead lease (G10). The full version (wake-ups from CI and the change feed, token limits) comes with M5.
 
 ## What it does
