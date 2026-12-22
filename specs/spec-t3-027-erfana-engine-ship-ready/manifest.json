@@ -1,0 +1,585 @@
+{
+  "spec_id": 27,
+  "slug": "erfana-engine-ship-ready",
+  "tier": "T3",
+  "version": "0.2.0",
+  "created": "2026-12-22T15:53:00.000Z",
+  "updated": "2026-12-22T16:07:26.000Z",
+  "application": {
+    "name": "erfana-engine ready to ship in Erfana",
+    "domain": null,
+    "tech_stack": [
+      "Electron",
+      "Chromium",
+      "C++",
+      "Bash",
+      "PowerShell"
+    ]
+  },
+  "scope": {
+    "type": "module",
+    "name": "erfana-engine (qodeca/erfana-engine)"
+  },
+  "components": {
+    "requirements": true,
+    "architecture": false,
+    "solution": false,
+    "design": false,
+    "ux": false
+  },
+  "sections": [
+    {
+      "id": "01",
+      "file": "requirements/01-overview.md",
+      "title": "Overview",
+      "exists": true,
+      "word_count": 709,
+      "last_updated": "2026-12-22T16:07:26.000Z"
+    },
+    {
+      "id": "02",
+      "file": "requirements/02-requirements.md",
+      "title": "Requirements",
+      "exists": true,
+      "word_count": 2246,
+      "last_updated": "2026-12-22T16:07:26.000Z"
+    },
+    {
+      "id": "03",
+      "file": "requirements/03-acceptance.md",
+      "title": "Acceptance",
+      "exists": true,
+      "word_count": 2755,
+      "last_updated": "2026-12-22T16:07:26.000Z"
+    }
+  ],
+  "requirements_index": {
+    "027-FR-001": {
+      "section": "02",
+      "line": 9,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-002": {
+      "section": "02",
+      "line": 10,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-003": {
+      "section": "02",
+      "line": 11,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-004": {
+      "section": "02",
+      "line": 12,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-005": {
+      "section": "02",
+      "line": 13,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-006": {
+      "section": "02",
+      "line": 14,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-007": {
+      "section": "02",
+      "line": 15,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-008": {
+      "section": "02",
+      "line": 16,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-009": {
+      "section": "02",
+      "line": 17,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-010": {
+      "section": "02",
+      "line": 18,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-011": {
+      "section": "02",
+      "line": 19,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-012": {
+      "section": "02",
+      "line": 20,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-013": {
+      "section": "02",
+      "line": 21,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-014": {
+      "section": "02",
+      "line": 22,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-015": {
+      "section": "02",
+      "line": 23,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-016": {
+      "section": "02",
+      "line": 24,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-017": {
+      "section": "02",
+      "line": 25,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-018": {
+      "section": "02",
+      "line": 26,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-019": {
+      "section": "02",
+      "line": 27,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-020": {
+      "section": "02",
+      "line": 28,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-FR-021": {
+      "section": "02",
+      "line": 29,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T16:07:26.000Z"
+    },
+    "027-FR-022": {
+      "section": "02",
+      "line": 30,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T16:07:26.000Z"
+    },
+    "027-NFR-001": {
+      "section": "02",
+      "line": 36,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-NFR-002": {
+      "section": "02",
+      "line": 37,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-NFR-003": {
+      "section": "02",
+      "line": 38,
+      "status": "active",
+      "priority": "Must",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-001": {
+      "section": "03",
+      "line": 56,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-002": {
+      "section": "03",
+      "line": 64,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-003": {
+      "section": "03",
+      "line": 69,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-004": {
+      "section": "03",
+      "line": 74,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-005": {
+      "section": "03",
+      "line": 81,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-006": {
+      "section": "03",
+      "line": 87,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-007": {
+      "section": "03",
+      "line": 93,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-008": {
+      "section": "03",
+      "line": 105,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-009": {
+      "section": "03",
+      "line": 112,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-010": {
+      "section": "03",
+      "line": 122,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-011": {
+      "section": "03",
+      "line": 126,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-012": {
+      "section": "03",
+      "line": 132,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-013": {
+      "section": "03",
+      "line": 139,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-014": {
+      "section": "03",
+      "line": 144,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-015": {
+      "section": "03",
+      "line": 148,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-016": {
+      "section": "03",
+      "line": 154,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-017": {
+      "section": "03",
+      "line": 161,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-018": {
+      "section": "03",
+      "line": 167,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-019": {
+      "section": "03",
+      "line": 173,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-020": {
+      "section": "03",
+      "line": 177,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-021": {
+      "section": "03",
+      "line": 184,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-022": {
+      "section": "03",
+      "line": 189,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-023": {
+      "section": "03",
+      "line": 199,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-024": {
+      "section": "03",
+      "line": 203,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-025": {
+      "section": "03",
+      "line": 207,
+      "status": "active",
+      "created": "2026-12-22T15:53:00.000Z"
+    },
+    "027-AC-026": {
+      "section": "03",
+      "line": 97,
+      "status": "active",
+      "created": "2026-12-22T16:07:26.000Z"
+    },
+    "027-AC-027": {
+      "section": "03",
+      "line": 193,
+      "status": "active",
+      "created": "2026-12-22T16:07:26.000Z"
+    }
+  },
+  "requirement_sequences": {
+    "FR": 22,
+    "NFR": 3,
+    "AC": 27
+  },
+  "cross_references": [
+    {
+      "from": "027-FR-001",
+      "to": "027-AC-001",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-001",
+      "to": "027-AC-002",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-002",
+      "to": "027-AC-003",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-003",
+      "to": "027-AC-004",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-004",
+      "to": "027-AC-005",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-005",
+      "to": "027-AC-006",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-006",
+      "to": "027-AC-007",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-007",
+      "to": "027-AC-008",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-008",
+      "to": "027-AC-009",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-009",
+      "to": "027-AC-010",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-010",
+      "to": "027-AC-011",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-011",
+      "to": "027-AC-012",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-012",
+      "to": "027-AC-013",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-013",
+      "to": "027-AC-014",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-014",
+      "to": "027-AC-015",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-015",
+      "to": "027-AC-016",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-016",
+      "to": "027-AC-017",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-017",
+      "to": "027-AC-018",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-018",
+      "to": "027-AC-019",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-022",
+      "to": "027-AC-020",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-022",
+      "to": "027-AC-021",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-020",
+      "to": "027-AC-022",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-NFR-001",
+      "to": "027-AC-023",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-NFR-002",
+      "to": "027-AC-024",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-NFR-003",
+      "to": "027-AC-025",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-021",
+      "to": "027-AC-026",
+      "type": "traces_to",
+      "status": "active"
+    },
+    {
+      "from": "027-FR-019",
+      "to": "027-AC-027",
+      "type": "traces_to",
+      "status": "active"
+    }
+  ],
+  "statistics": {
+    "total_sections": 3,
+    "total_requirements": 25,
+    "total_words": 5710
+  },
+  "change_history": [
+    {
+      "date": "2026-12-22T15:53:00.000Z",
+      "operation": "INIT",
+      "target": "manifest",
+      "description": "Created from docs/plans/2026-12-22-erfana-engine-remaining-work.md; tier and 23 requirements agreed by the owner.",
+      "by": "Claude Code (erfana:spec)"
+    },
+    {
+      "date": "2026-12-22T16:07:26.000Z",
+      "operation": "UPDATE",
+      "target": "spec",
+      "description": "Applied 20 of 22 review findings, each decided by the owner: FR-021 (window without focus) and FR-022 (promotion, split from FR-019) added, AC-026 and AC-027 added, key press counts as a click, two end states, exact measures. Left by the owner: AC-021 pass rule. Not proposed for change: moving the \"Start here\" notes.",
+      "by": "Claude Code (erfana:spec)"
+    }
+  ]
+}
