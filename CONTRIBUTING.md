@@ -95,9 +95,10 @@ The one exception is the **graph engine** (spec 004 and the [#21](https://github
 Run the same checks CI runs before opening a PR:
 
 ```bash
-npm run lint            # eslint --fix, then the no-shebang check (lint:shebang) and the max-lines baseline check (lint:max-lines)
+npm run lint:check      # eslint without edits, then the shebang, tracked-folder and max-lines checks (`npm run lint` also fixes)
 npm run lint:css        # stylelint over src/ CSS, the docs/design-system/ cards and the docs/designs/ screens
 npm run design -- --check   # stale generated files or baked values, plus the design guards (no JavaScript, links, deviation markers, card anatomy, 13px text floor)
+npm run check:claims    # statements in the docs against the code they cite
 npm run typecheck       # tsc (node + web projects, their tests, and e2e)
 npm run test:cov        # every unit test once, plus the coverage floors (the Unit tests and Coverage jobs)
 npx electron-vite build # production build
@@ -142,10 +143,11 @@ npm run test:e2e:linux  # the same suite headless in Docker under xvfb, as CI ru
 npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the suite in a Tart VM
 ```
 
-The macOS e2e workflow is disabled. The only e2e run on CI is the advisory `E2E (Linux, xvfb)` job
-(`e2e-linux.yml`), which runs on pull requests to `develop` and `main` that change more than docs. It
-is never a required check, so a red run does not block a merge – read it anyway. Status and history:
-[docs/ci.md § E2E tests](docs/ci.md#e2e-tests-e2eyml-disabled).
+The macOS e2e workflow is disabled. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
+required on `develop`, and runs on pull requests, in the merge queue and on every push to `develop`; for a
+docs-only pull request or queue entry it passes without running the tests. `E2E (Linux, Own Engine)` (advisory) and a
+nightly run also exist. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
+disabled](docs/ci.md#e2e-tests-e2eyml-disabled).
 
 ### Changelog fragments
 
@@ -180,7 +182,7 @@ Never commit a real secret, even to history – rewrite it out and rotate the cr
 
 - [ ] Work is on a `feature/...` branch cut from the right integration branch, and the PR targets that same branch (not `main`) – `develop` for general work, `graph` for graph-engine work.
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`).
-- [ ] All quality gates pass locally (lint, lint:css, design -- --check, typecheck, test:cov, build, check:headers, reuse lint).
+- [ ] All quality gates pass locally (lint:check, lint:css, design -- --check, check:claims, check:links, typecheck, test:cov, build, check:headers, reuse lint).
 - [ ] No secrets introduced – `gitleaks` and `trufflehog` are clean locally.
 - [ ] A changelog fragment is added in `changelog.d/`, and `docs/CHANGELOG.md` is untouched.
 - [ ] Docs updated if behavior or project shape changed.

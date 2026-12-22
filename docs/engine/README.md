@@ -2,7 +2,8 @@
 
 Records from the work on Erfana's own build of Electron, `erfana-engine`, for the browser tab.
 
-- **There is no plan in force.** The owner abandoned the engine switch plan on 2026-12-22, and its files were deleted: the master plan, the seven detailed plan files and the release evidence checklist.
+- **What is left to do** is in [spec 027](../../specs/spec-t3-027-erfana-engine-ship-ready/requirements/01-overview.md) and, per machine, in the [list of remaining work](https://github.com/qodeca/erfana-engine/blob/main/docs/plans/2026-12-22-erfana-engine-remaining-work.md) in `qodeca/erfana-engine`. Where they differ, the spec counts. That work starts only when the owner says so.
+- **The engine switch plan is not in force.** The owner abandoned it on 2026-12-22, and its files were deleted: the master plan, the seven detailed plan files and the release evidence checklist.
 - **Old references:** other docs, tests and code comments still name `PLAN.md`, `plan/…` and task IDs such as "engine plan S4". They say where a piece of code came from. The deleted files are in git history: `git show 3f5c0b71:docs/engine/PLAN.md`.
 
 ## Files

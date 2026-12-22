@@ -27,7 +27,8 @@ npm run test:e2e:windows-vm -- --show --project=electron  # natively on this des
 |---|---|---|
 | `The Hyper-V PowerShell module is missing…` | Hyper-V is off | The owner runs step 1 (admin) |
 | `This user cannot manage Hyper-V VMs…` | The user is not in Hyper-V Administrators, or has not signed in again since | Step 1, then sign out and in |
-| `No guest credential at …` or `No VM 'erfana-e2e'…` | The VM was never built | Step 3 (about 30–60 min) |
+| `No VM 'erfana-e2e'…` | The VM was never built | Step 3 (about 30–60 min) |
+| `No guest credential at …` | Another clone created the VM | Run from that clone; step 3 does not help here. If that clone or its `.local\windows-vm` is gone, remove the VM first: [More than one clone](#more-than-one-clone) |
 
 Until then, `npm run test:e2e -- --show` runs the suite on the desktop. Run it from Git Bash, or set the [Git Bash environment](e2e-testing.md#prerequisites) first: that command does not set it (only `npm run test:e2e:windows-vm -- --show` does).
 
@@ -43,9 +44,9 @@ When Hyper-V already runs, step 1 only adds the user to the group; until then `G
 
 What step 3 does (`scripts/windows-vm/new-e2e-vm.ps1`):
 
-1. Creates a Generation 2 VM `erfana-e2e` under `.local\windows-vm\vm\` of the **main checkout** (git-ignored; the folder that holds the shared `.git`, so every worktree reaches the same VM and removing a worktree does not orphan it; `-VmRoot` picks another folder), sized to the host unless `-Cpu` / `-MemoryGB` say otherwise: every logical CPU but 4 (at most 32) and the host memory but 16 GB (at most 40 GB, static; 32 vCPU and 40 GB on the 36-thread, 64 GB verification host), a dynamic 160 GB disk, Secure Boot, a vTPM (with a warning and a Setup bypass if the vTPM cannot be added), the `Default Switch` (NAT) network, and no automatic checkpoints. `Set-VMVideo` fixes the console at 1920×1080.
+1. Creates a Generation 2 VM `erfana-e2e` under `.local\windows-vm\vm\` of the **clone you run it from** (git-ignored; `-VmRoot` picks another folder; see [More than one clone](#more-than-one-clone)), sized to the host unless `-Cpu` / `-MemoryGB` say otherwise: every logical CPU but 4 (at most 32) and the host memory but 16 GB (at most 40 GB, static; 32 vCPU and 40 GB on the 36-thread, 64 GB verification host), a dynamic 160 GB disk, Secure Boot, a vTPM (with a warning and a Setup bypass if the vTPM cannot be added), the `Default Switch` (NAT) network, and no automatic checkpoints. `Set-VMVideo` fixes the console at 1920×1080.
 2. Writes an answer file (`autounattend.xml`) onto a small second ISO with the Windows IMAPI2 COM API, so no ADK is needed. It wipes disk 0, installs image 1, accepts the licence and makes a local administrator `erfana` with a random 24-character password that logs on automatically. It presses Enter through the VM's synthetic keyboard (WMI `Msvm_Keyboard`) to pass "Press any key to boot from CD". After Setup it removes both DVDs and deletes the answer ISO, because that ISO holds the password in plain text.
-3. Stores the guest credential DPAPI-encrypted for this Windows user in the main checkout's `.local\windows-vm\guest-credential.xml` (git-ignored).
+3. Stores the guest credential DPAPI-encrypted for this Windows user in that clone's `.local\windows-vm\guest-credential.xml` (git-ignored).
 4. Through PowerShell Direct it turns on Developer Mode in the guest (`AppModelUnlock\AllowDevelopmentWithoutDevLicense`, the [Windows build](../build/windows.md) prerequisite; without it the non-elevated run user cannot create the symlinks that the frames, open-in-browser and profile-safety specs seed, and they fail with `EPERM`), makes the auto-logon permanent, turns off the lock screen, the screen saver, display sleep and sleep, stops update restarts while the user is signed in, and registers two scheduled tasks that run in the desktop session (below).
 5. Restarts the guest, then runs the provisioning task: Git for Windows, Python 3.12 and the Visual Studio 2022 C++ build tools through `winget` (node-pty is rebuilt for Electron on install; Python 3.13 can fail that build, [CLAUDE.md](../../CLAUDE.md)). Then it stops the VM.
 
@@ -79,7 +80,7 @@ Both guest scripts stop at once unless the computer name is `ERFANA-E2E`, so the
 | Risk | Effect | What to do |
 |---|---|---|
 | **No GPU in the VM** | Chromium draws in software (WARP or SwiftShader). Pages, canvases and the Monaco editor are slower than on the host. Tests with time budgets (the `timing` and `perf` projects) can fail. | First run: compare the run time and the `timing` numbers with a host run. `timing` already only records its numbers on Windows. If `perf` fails on budget, run `perf` with `--show` on the host, or try GPU partitioning (`Add-VMGpuPartitionAdapter`; admin, host GPU and driver must support it). |
-| **Evaluation licence** | The Windows 11 Enterprise evaluation runs 90 days. After that it shuts down every hour, so runs fail at random. | Re-create the VM before day 90 (`Remove-VM`, delete the main checkout's `.local\windows-vm\vm`, run step 3 again; about an hour, unattended). Or the owner uses a licence the organisation already holds for VMs. That is a licensing question for the owner, not checked here. |
+| **Evaluation licence** | The Windows 11 Enterprise evaluation runs 90 days. After that it shuts down every hour, so runs fail at random. | Re-create the VM before day 90 (`Remove-VM`, delete `.local\windows-vm\vm` in the clone that created the VM, run step 3 again from that clone; about an hour, unattended). Or the owner uses a licence the organisation already holds for VMs. That is a licensing question for the owner, not checked here. |
 | **The host disk** | The VM's disk is a file on the same SATA SSD that saturates under parallel small writes ([known-flakes.md § Windows host-disk limit](../windows/known-flakes.md#npm-run-testcov-cannot-pass-on-a-windows-host)). A VM run in parallel with host work slows both. | Do not run `test:cov` on the host during a VM run. An NVMe disk for `-VmRoot` would remove it. |
 | **Defender inside the guest** | Real-time scanning of `node_modules` and the build output slows `npm ci` and the build. | `-GuestDefenderExclusion` (guest only, off by default). Measure first. |
 | **Guest password in the guest registry** | Auto-logon keeps the password in `Winlogon\DefaultPassword` inside the VM, readable by a guest administrator. | Accepted for a throwaway, NAT-only test VM. The host copy is DPAPI-encrypted. Never reuse this password. |
@@ -120,8 +121,17 @@ If a VM build or run fails, find the message below. Each row was seen on 2026-12
 ### Running it from an agent
 
 - A full run takes about an hour. Start it in the background and watch its output: the host prints new `Run.log` lines every 5 s, and each failure is a line that starts with `x` and the test number. A test marked `test.fail` (expected to fail) also prints `x` but counts as passed, so check the spec before you stop a run.
-- Stopping the host script does not stop the run in the guest. Stop the guest task, then the VM: `Invoke-Command -VMName erfana-e2e -Credential (Import-Clixml <main checkout>\.local\windows-vm\guest-credential.xml) { Stop-ScheduledTask -TaskName ErfanaE2E-Run }`, then `Stop-VM erfana-e2e`.
-- One VM run per machine at a time: every worktree shares the one VM and its `C:\erfana` and `C:\erfana-run`. `scripts/e2e-windows-vm.ps1` holds `vm-run.lock` in the main checkout's `.local\windows-vm\` (a file open with no sharing, so Windows frees it when the run ends, however it ends). A second run stops at once with `Another VM run holds …`; with `ERFANA_E2E_WINDOWS_VM_WAIT_SEC=N` it waits up to N s, checking every 30 s.
+- Stopping the host script does not stop the run in the guest. Stop the guest task, then the VM: `Invoke-Command -VMName erfana-e2e -Credential (Import-Clixml <clone that created the VM>\.local\windows-vm\guest-credential.xml) { Stop-ScheduledTask -TaskName ErfanaE2E-Run }`, then `Stop-VM erfana-e2e`.
+- One VM run at a time per clone: `scripts/e2e-windows-vm.ps1` holds `vm-run.lock` in the clone's `.local\windows-vm\` (a file open with no sharing, so Windows frees it when the run ends, however it ends). A second run stops at once with `Another VM run holds …`; with `ERFANA_E2E_WINDOWS_VM_WAIT_SEC=N` it waits up to N s, checking every 30 s. The lock does not cover other clones: see [More than one clone](#more-than-one-clone).
+
+## More than one clone
+
+Work in parallel happens in separate clones ([SDLC.md](../../SDLC.md#one-folder-one-branch-one-pull-request) § One folder, one branch, one pull request). The scripts keep the guest credential and the run lock in the `.local\windows-vm\` folder of the clone they run from (`scripts/windows-vm/vm-common.ps1`), but Hyper-V finds the VM by its name, `erfana-e2e`, on the whole machine. So:
+
+- **Run VM e2e only from the clone that created the VM.** Another clone finds the VM but stops with `No guest credential at …`.
+- **Before you delete that clone**, remove the VM: `Stop-VM erfana-e2e`, then `Remove-VM erfana-e2e`. The credential is always inside the clone, and the disk too unless you used `-VmRoot`. If the clone or its `.local\windows-vm` is already gone, run the same two commands, then step 3 from another clone.
+- **The lock does not work between clones.** It stops a second run only in the same clone.
+- **A second VM (untested):** in the other clone, set `$env:ERFANA_E2E_WIN_VM = '<name>'` for step 3 and for every run. Two VMs of the default size need more memory than the 64 GB host has: run one at a time, or give both a smaller `-MemoryGB`.
 
 ## Files
 

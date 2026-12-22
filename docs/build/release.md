@@ -442,7 +442,7 @@ npm ci                              # must succeed on the bumped lock
 
 ### 4. `develop` lands pull requests through a merge queue
 
-Release-prep pull requests into `develop` do not land with a one-shot `gh pr merge --delete-branch`: `develop` requires a merge queue, so a PR lands by being **added to the queue**, and GitHub merges it only after the seven required checks pass on the queue's temporary branch. Enqueue it with `gh pr merge <n>` (no strategy flag needed – the queue sets it; gh adds the PR to the queue, or turns on auto-merge if its own checks are still running) or **Merge when ready** in the UI, then delete the feature branch once the queue has merged it. Do not reach for `--admin`, which bypasses the queue. How the queue works: [ci.md § Merge queue](../ci.md#merge-queue-develop). Direct pushes to `develop` (the develop-first step under [Branch protection](#branch-protection-phase-i--done-2026-04-25)) are not affected.
+Release-prep pull requests into `develop` do not land with a one-shot `gh pr merge --delete-branch`: `develop` requires a merge queue, so a PR lands by being **added to the queue**, and GitHub merges it only after the eight required checks pass on the queue's temporary branch. When every required check is green, enqueue it with **Merge when ready** in the UI or `gh pr merge <n>` (no strategy flag – the queue sets it). If `gh` refuses with "Auto merge is not allowed for this repository", use the GraphQL mutation in [ci.md § Merge queue](../ci.md#merge-queue-develop). Do not push to the branch while it is queued. Delete the branch only after the PR shows `MERGED`. Do not reach for `--admin`, which bypasses the queue. Direct pushes to `develop` (the develop-first step under [Branch protection](#branch-protection-phase-i--done-2026-04-25)) are not affected.
 
 ## Lessons from v0.24.0
 
@@ -668,11 +668,11 @@ Phase I configuration was applied after dry-run `24925269258` validated all 5 jo
 
 Both rulesets were created on 2026-06-16, the day the repository was made public. The single ruleset id cited by earlier revisions of this document predates that and no longer resolves — always read ids from `gh api repos/qodeca/erfana/rulesets` rather than trusting a pasted one.
 
-**`develop` branch protection** (added with the agent pipeline setup, PR #136): the same seven required checks in strict mode, `enforce_admins: false`, no review requirement. `develop` is also the repository's default branch since then. Because administrators are not enforced, the develop-first push above is not blocked by it; read it with `gh api repos/qodeca/erfana/branches/develop/protection`.
+**`develop` branch protection** (added with the agent pipeline setup, PR #136): the same seven required checks in strict mode, plus `E2E (Linux, xvfb)` since owner decision 58, `enforce_admins: false`, no review requirement. `develop` is also the repository's default branch since then. Because administrators are not enforced, the develop-first push above is not blocked by it; read it with `gh api repos/qodeca/erfana/branches/develop/protection`.
 
-### Deliberate exclusion: `e2e`
+### Deliberate exclusion: the macOS `e2e` job
 
-`e2e` is **not** in the required-checks list. The workflow is currently `disabled_manually` (local-only until the `macos-latest` hang at `waitForLoadState('domcontentloaded')` is root-caused — see [docs/ci.md](../ci.md)), so requiring it would green-lock the repo.
+The macOS `e2e` job (`e2e.yml`) is **not** in the required-checks list; the Linux job is a separate check. The macOS workflow is currently `disabled_manually` (local-only until the `macos-latest` hang at `waitForLoadState('domcontentloaded')` is root-caused — see [docs/ci.md](../ci.md)), so requiring it would green-lock the repo.
 
 To add it back once stable, use a **read-then-append** PATCH that round-trips the live set. Do not hand-write the list.
 

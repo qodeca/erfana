@@ -141,5 +141,5 @@ and updates this row.
 
 ## Known gaps
 
-- `CONTRIBUTING.md` lists `npm run lint` (with `--fix`); the checks in `SDLC.md` run `lint:check`.
+- On Windows the e2e VM and its run lock belong to one clone: [e2e-windows-vm.md § More than one clone](../testing/e2e-windows-vm.md#more-than-one-clone). Comments in the VM scripts (`scripts/windows-vm/vm-common.ps1`, `scripts/e2e-windows-vm.ps1`, `scripts/e2e-macos-vm.sh`) and one error message still speak of worktrees and a machine-wide lock.
 - The release skill cites the dead design anchor #174 and an unversioned `model: opus`.
