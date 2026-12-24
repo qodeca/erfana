@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../LoggingService', () => ({ logger: { trace: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 
-import { PRIME_URL, TabFirstDocument } from './tabFirstDocument'
+import { FakeContents } from '../__test-helpers__/fakeBrowserView'
+import { WEBVIEW_SRC_PREFIX } from '../webview/attachTickets'
+import { PRIME_URL, TabFirstDocument, type TabFirstDocumentDeps } from './tabFirstDocument'
 
 function setup() {
   let finishBlank: () => void = () => undefined
@@ -49,5 +51,43 @@ describe('TabFirstDocument', () => {
     h.finishBlank()
     await vi.waitFor(() => expect(loaded).toEqual(['https://a.test/']))
     expect(h.first.isPriming).toBe(false)
+  })
+
+  describe('a tab whose guest starts on a blank document (the <webview> host)', () => {
+    const deviceMode = { needsBlankFirst: () => false, primeFirstDocument: async () => undefined }
+    const setHistory = (contents: FakeContents, urls: string[]): void => {
+      contents.entries = urls.map((url) => ({ url }))
+      contents.index = urls.length - 1
+    }
+    const withHistory = (...urls: string[]) => {
+      const contents = new FakeContents()
+      setHistory(contents, urls)
+      return { contents, first: new TabFirstDocument({ contents: contents as unknown as TabFirstDocumentDeps['contents'], deviceMode, isClosed: () => false }) }
+    }
+    const urls = (contents: FakeContents): string[] => contents.navigationHistory.getAllEntries().map((entry) => entry.url)
+
+    it.each([['about:blank'], [`${WEBVIEW_SRC_PREFIX}0f0e0d0c-0000-4000-8000-000000000000`]])('the first page has no earlier page: %s leaves the history', (blank) => {
+      const { contents, first } = withHistory(blank, 'https://a.test/')
+      expect(contents.navigationHistory.canGoBack()).toBe(true)
+      first.committed()
+      expect(urls(contents)).toEqual(['https://a.test/'])
+      expect(contents.navigationHistory.canGoBack()).toBe(false)
+    })
+
+    it('a first load that never committed leaves the blank document to the next page', () => {
+      const { contents, first } = withHistory('about:blank')
+      first.committed()
+      setHistory(contents, ['about:blank', 'https://b.test/'])
+      first.committed()
+      expect(urls(contents)).toEqual(['https://b.test/'])
+    })
+
+    it('a blank page the user opened later stays in the history', () => {
+      const { contents, first } = withHistory('about:blank', 'https://a.test/')
+      first.committed()
+      setHistory(contents, ['https://a.test/', 'about:blank', 'https://b.test/'])
+      first.committed()
+      expect(urls(contents)).toEqual(['https://a.test/', 'about:blank', 'https://b.test/'])
+    })
   })
 })

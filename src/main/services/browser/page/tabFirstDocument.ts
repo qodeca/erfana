@@ -12,12 +12,16 @@
 import type { NavigationHistory } from 'electron'
 import { withTimeout } from '../../../utils/withTimeout'
 import { logger } from '../../LoggingService'
+import { WEBVIEW_SRC_PREFIX } from '../webview/attachTickets'
 import type { PageDeviceMode } from './PageDeviceMode'
 
 /** The blank document an empty tab commits before its first page. */
 export const PRIME_URL = 'about:blank'
 /** How long that commit may take before the page loads anyway. */
 export const PRIME_TIMEOUT_MS = 2_000
+
+/** The blank document of a prime, or the one a `<webview>` guest starts on. */
+const isBlank = (url: string): boolean => url === PRIME_URL || url.startsWith(WEBVIEW_SRC_PREFIX)
 
 export interface TabFirstDocumentDeps {
   readonly contents: {
@@ -33,8 +37,11 @@ export class TabFirstDocument {
   /** Renewed by every load: a superseded prime does not load. */
   private token = 0
   private priming = false
-  /** The page loaded after a prime has not committed yet: its commit drops the blank entry. */
-  private primedLoad = false
+  /**
+   * No page committed yet, or none since a prime: the next commit drops the blank entries before it. True from the
+   * start, because a `<webview>` guest is created on a blank document of its own (`webview/attachTickets.ts`).
+   */
+  private blankBefore = true
 
   constructor(private readonly deps: TabFirstDocumentDeps) {}
 
@@ -71,20 +78,27 @@ export class TabFirstDocument {
       if (token === this.token) this.priming = false
     }
     if (token !== this.token || this.deps.isClosed() || this.deps.contents.isDestroyed()) return
-    this.primedLoad = true
+    this.blankBefore = true
     loadNow(url)
   }
 
   /**
-   * The page committed (not the blank document). After a prime, the blank
-   * document's history entry goes, so Back does not lead to it.
+   * The page committed (not the blank document), or its load failed. The
+   * blank document's history entry goes, so Back does not lead to it; a load
+   * that failed with the blank document still the current one leaves it to
+   * the next page.
    */
   committed(): void {
-    if (!this.primedLoad) return
-    this.primedLoad = false
+    if (!this.blankBefore) return
     const history = this.deps.contents.navigationHistory
     const active = history.getActiveIndex()
-    const blank = history.getAllEntries().findIndex((entry, index) => index < active && entry.url === PRIME_URL)
-    if (blank >= 0) history.removeEntryAtIndex(blank)
+    const entries = history.getAllEntries()
+    const current = entries[active]
+    if (current !== undefined && isBlank(current.url)) return
+    this.blankBefore = false
+    // From the last: removing one moves those after it.
+    for (let index = active - 1; index >= 0; index--) {
+      if (isBlank(entries[index].url)) history.removeEntryAtIndex(index)
+    }
   }
 }
