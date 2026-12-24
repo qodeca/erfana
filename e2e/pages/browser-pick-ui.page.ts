@@ -263,12 +263,20 @@ export class BrowserPickUi {
    * itself stays on screen (#530 D14, ADR 0011 amended 2026-12-14): no still picture. Without the layer the page is
    * swapped for its still picture (ADR 0011 decision 3). Where the layer runs, a menu drawn in the window's DOM is
    * one that does not cross the page (`ContextMenu.tsx`, the `dom` route), so nothing covers the page then either.
+   * A `<webview>` page is DOM under the menu's DOM (engine plan A7): never a still picture.
    */
   async expectPageAreaUnderMenu(): Promise<void> {
-    if (this.menuInLayer || layerMenuPage(this.app) !== null) {
+    if (await this.pageStaysOnScreen()) {
       await expect(this.panel.placeholder).toBeVisible()
       await expect(this.still).toBeHidden()
     } else await expect(this.still).toBeVisible()
+  }
+
+  /** Whether the page itself, not its still picture, is what shows under an open menu (see {@link expectPageAreaUnderMenu}). */
+  async pageStaysOnScreen(): Promise<boolean> {
+    if (this.menuInLayer || layerMenuPage(this.app) !== null) return true
+    const { webContentsId } = await this.panel.hookTab()
+    return this.app.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', webContentsId)
   }
 
   /**

@@ -108,10 +108,19 @@ export async function mainHook<T>(app: ElectronApplication, hook: string, name: 
 /**
  * The window-space top (DIP) of the page view's outermost view in main – the clip Erfana always puts it in, whose
  * top is the page area's – and the host window's zoom factor; null while the page is not in a window (a hidden
- * editor tab).
+ * editor tab). A `<webview>` page has no native view: there it is the clip main last placed the page in, which is
+ * what main arms the click guard by.
  */
-async function pageViewTop(app: ElectronApplication, webContentsId: number): Promise<{ top: number; zoom: number } | null> {
-  return app.evaluate(({ BrowserWindow }, id) => {
+async function pageViewTop(app: ElectronApplication, tabId: string, webContentsId: number): Promise<{ top: number; zoom: number } | null> {
+  return app.evaluate(async ({ BrowserWindow, webContents }, [id, tab]) => {
+    if (webContents.fromId(id)?.getType() === 'webview') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the hooks live on main's globalThis, untyped there
+      const { page, browser } = (globalThis as any).__erfanaTestHooks
+      const placed = (await page.placement(tab)) as { clip: { y: number } } | null
+      const windowId = ((await browser.tabs()) as Array<{ tabId: string; windowId: number }>).find((t) => t.tabId === tab)?.windowId
+      const host = windowId === undefined ? null : BrowserWindow.fromId(windowId)
+      return placed === null || host === null ? null : { top: placed.clip.y, zoom: host.webContents.getZoomFactor() }
+    }
     type AnyView = { getBounds(): { y: number }; children?: AnyView[]; webContents?: { id: number } }
     const holds = (view: AnyView): boolean => view.webContents?.id === id || (view.children ?? []).some(holds)
     for (const win of BrowserWindow.getAllWindows()) {
@@ -119,7 +128,7 @@ async function pageViewTop(app: ElectronApplication, webContentsId: number): Pro
       if (outer !== undefined) return { top: outer.getBounds().y, zoom: win.webContents.getZoomFactor() }
     }
     return null
-  }, webContentsId)
+  }, [webContentsId, tabId] as const)
 }
 
 /** The browser tab whose page {@link settleSelectMode} waits for. */
@@ -155,7 +164,7 @@ export async function settleSelectMode(tab: BrowserSettleTarget, on: boolean): P
   await expect
     .poll(
       async () => {
-        const [view, area] = await Promise.all([pageViewTop(tab.app, tab.webContentsId), tab.pageArea.boundingBox()])
+        const [view, area] = await Promise.all([pageViewTop(tab.app, tab.tabId, tab.webContentsId), tab.pageArea.boundingBox()])
         return view === null || area === null || Math.abs(view.top - Math.round(area.y * view.zoom)) <= 1
       },
       { timeout: PICK_WAIT_MS, message: 'the page view sits at the top of the page area' }

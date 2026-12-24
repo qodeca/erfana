@@ -364,10 +364,15 @@ export class PickFlow {
    * Move OS keyboard focus from the page's native view to Erfana's own
    * window, as a real click on Erfana's UI does (Playwright's clicks land in
    * the DOM only and leave the native focus in the page). Follow it with the
-   * click on the control.
+   * click on the control. A `<webview>` page has no native view: there the
+   * window's focus leaves the page's element.
    */
   async focusErfana(): Promise<void> {
     await testHook(this.app, 'browserInput', 'focusAppWindow', await this.tabId())
+    await this.window.evaluate(() => {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.tagName === 'WEBVIEW') active.blur()
+    })
     await expect.poll(async () => (await this.routing()).focus, { timeout: PICK_WAIT_MS }).not.toBe('page')
   }
 

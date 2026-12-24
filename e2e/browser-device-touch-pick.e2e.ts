@@ -35,7 +35,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { imageScaleOf, parseContextFile } from './fixtures/browser/contextFile.parse'
 import { BrowserTabPage } from './pages/browser-tab.page'
 import { testHook, type BrowserPagePage } from './pages/browser-page.page'
-import { applyPreset, deviceState, expectGoldenTouch, readGolden, settleInPlace } from './pages/browser-device.page'
+import { applyPreset, deviceState, emulatesTouch, expectGoldenTouch, goldenWithTouch, readGolden, settleInPlace } from './pages/browser-device.page'
 import { openPicker } from './pages/browser-pick.page'
 import { BrowserSendUi } from './pages/browser-send.page'
 import { PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
@@ -245,7 +245,7 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     await clearLog(page)
     await tap(app, page, await centre(page, '#target'))
     await expect.poll(async () => only(await touchLog(page), SEQUENCE), { timeout: WAIT_MS }).toEqual(['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'])
-    await expectGoldenTouch(page, 'phone', 'after Esc')
+    await expectGoldenTouch(app, page, 'phone', 'after Esc')
   })
 
   test('a drag at Phone scrolls the page and selects no text', async ({ browserTabs, browserServers }) => {
@@ -306,10 +306,11 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         frameGolden.innerHeight,
         frameGolden.devicePixelRatio
       ])
-      // The frame takes touch: its own probe reports the golden's touch values. A tap is not sent into it here:
+      // The frame takes touch as the page does: its own probe reports the golden's touch values – or none, on a page
+      // host that emulates no touch yet. A tap is not sent into it here:
       // `webContents.sendInputEvent` goes to the top frame's widget and is not routed into an out-of-process
       // frame – measured at Full width too, where a click lands on the <iframe> element in the parent document.
-      const golden = readGolden().devices.phone.frame.load
+      const golden = goldenWithTouch(readGolden().devices.phone.frame.load, await emulatesTouch(app, page.tabId))
       const frameProbe = (await page.readProbe()).kinds!.frame!.load
       expect({ maxTouchPoints: frameProbe.maxTouchPoints, ontouchstart: frameProbe.ontouchstart, pointer: frameProbe.media.pointer, hover: frameProbe.media.hover }).toEqual({
         maxTouchPoints: golden.maxTouchPoints,
@@ -374,9 +375,11 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         // Where the violet label is a row above the page (plan M5, the menu layer off) it shortens the page, and the
         // fit shrinks the drawn view with it: settle first, so the size read is the one the capture sees.
         await send.pick.settle()
-        // Linux: the view-size image is the drawn view at the screen's scale. Read before the pick, while the
+        // Linux, and a `<webview>` page (engine plan A5: an element cannot be held out of the window while the
+        // device-size image is taken): the view-size image is the drawn view at the screen's scale. Read before the pick, while the
         // page view is placed (the menu's still takes it out).
-        const viewSize = IS_LINUX
+        const inElement = await appWithTestProject.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', (await send.panel.hookTab()).webContentsId)
+        const viewSize = IS_LINUX || inElement
           ? {
               view: (await testHook<{ view: { width: number } }>(appWithTestProject, 'page', 'placement', page.tabId)).view.width,
               screenScale: await appWithTestProject.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)
@@ -387,8 +390,9 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         // Touch is off while the Select menu is open.
         const files = await send.explainAndRead(agent)
         const parsed = parseContextFile(files.context)
+        const touch = await emulatesTouch(appWithTestProject, page.tabId)
         expect(parsed.facts['Width preset']).toBe(RECORD_NAME[preset])
-        expect(parsed.facts['Device']).toBe(`${name}, pixel ratio ${ratio}, mobile user agent, touch`)
+        expect(parsed.facts['Device']).toBe(`${name}, pixel ratio ${ratio}, mobile user agent, ${touch ? 'touch' : 'no touch'}`)
         expect(Number(parsed.facts['Device pixel ratio'])).toBe(ratio)
         const shot = await sharp(await fs.readFile(path.join(send.projectRoot, files.screenshotPath))).metadata()
         const crop = await sharp(await fs.readFile(path.join(send.projectRoot, files.cropPath))).metadata()

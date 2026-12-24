@@ -83,7 +83,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     // over its neighbour. The frozen page runs no script, so its width was read before.
     const area = (await flow.panel.placeholder.boundingBox())!
     await flow.ui.expectPageAreaUnderMenu()
-    const shown = flow.ui.menuInLayer ? await flow.livePaint(pageWidth) : await flow.stillPaint()
+    const shown = (await flow.ui.pageStaysOnScreen()) ? await flow.livePaint(pageWidth) : await flow.stillPaint()
     expect(near(shown(billing.x + 4, billing.y + billing.height / 2), MENU_DARK, 12), 'the open menu on the page area').toBe(true)
 
     // A click on the page outside the panel while held – on the still image over the page, or on the page under the

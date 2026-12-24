@@ -160,9 +160,10 @@ export class BrowserPanelUi {
     return this.rowTwo.getByRole('button', { name: /% zoom, reset to 100%$/ })
   }
 
-  /** The find row and its field. */
+  /** The find bar: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage.tsx`). */
   get findRow(): Locator {
-    return this.root.getByTestId(BROWSER_TEST_IDS.FIND_ROW)
+    const bar = { name: 'Find in page', exact: true }
+    return this.root.getByTestId(BROWSER_TEST_IDS.FIND_ROW).getByRole('search', bar).or(this.window.locator('[data-over-page="true"]').getByRole('search', bar).visible())
   }
 
   get findField(): Locator {
