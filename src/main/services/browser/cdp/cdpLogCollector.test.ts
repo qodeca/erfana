@@ -130,11 +130,25 @@ describe('CdpLogCollector – Electron’s development security warnings', () =>
     collector.handle(TOP, 'Runtime.executionContextCreated', defaultContext(1, 'MAIN', 'https://app.test'))
     expect(collector.handle(TOP, 'Runtime.consoleAPICalled', securityWarning)).toBe(true)
     collector.handle(TOP, 'Runtime.consoleAPICalled', { ...securityWarning, type: 'error' })
-    collector.handle(TOP, 'Runtime.consoleAPICalled', consoleCall('warning', 'Electron Security Warning (not the prefix)'))
+    collector.handle(TOP, 'Runtime.consoleAPICalled', consoleCall('warning', 'My Electron Security Warning (not the prefix)'))
     expect(buffer.snapshot().console.map(e => [e.level, e.message.slice(0, 30)])).toEqual([
       ['error', '%cElectron Security Warning (I'],
-      ['warning', 'Electron Security Warning (not']
+      ['warning', 'My Electron Security Warning (']
     ])
+  })
+
+  it.each([
+    ['a console call', 'Runtime.consoleAPICalled', (text: string) => consoleCall('warning', text)],
+    ['a log entry', 'Log.entryAdded', (text: string) => ({ entry: { source: 'other', level: 'warning', text } })]
+  ] as const)('drops the plain-text form Electron 46 prints, as %s, only when asked', (_name, method, params) => {
+    const text = 'Electron Security Warning (Insecure Resources) This renderer process loads resources using insecure\n  protocols.'
+    for (const [drop, kept] of [[true, []], [false, [text]]] as const) {
+      const buffer = new BrowserLogBuffer(createManualClock(0))
+      const collector = new CdpLogCollector(buffer, 'network', { dropElectronSecurityWarnings: drop })
+      collector.handle(TOP, 'Runtime.executionContextCreated', defaultContext(1, 'MAIN', 'https://app.test'))
+      collector.handle(TOP, method, params(text))
+      expect(buffer.snapshot().console.map(e => e.message)).toEqual(kept)
+    }
   })
 
   it('follows Electron’s own rule for when it prints them', () => {

@@ -39,8 +39,14 @@ export const MAX_TRACKED_REQUESTS = 500
 /** The engine's error for a cache-only read that found nothing (the DevTools agent's resource reads). */
 export const CACHE_MISS_ERROR = 'net::ERR_CACHE_MISS'
 
-/** How Electron's development security warnings start their first console argument. */
+/** How Electron's development security warnings start their first console argument (Electron 45 and older). */
 export const ELECTRON_SECURITY_WARNING_PREFIX = '%cElectron Security Warning ('
+
+/** The same warnings as Electron 46 prints them: one plain text, without the `%c` style. */
+export const ELECTRON_SECURITY_WARNING_PLAIN_PREFIX = 'Electron Security Warning ('
+
+const isElectronSecurityWarning = (text: string): boolean =>
+  text.startsWith(ELECTRON_SECURITY_WARNING_PREFIX) || text.startsWith(ELECTRON_SECURITY_WARNING_PLAIN_PREFIX)
 
 /**
  * Whether Electron prints its security warnings into pages here, by its own
@@ -206,7 +212,7 @@ export class CdpLogCollector {
     const level = params.type === 'error' || params.type === 'assert' ? 'error' : params.type === 'warning' ? 'warning' : null
     if (!level) return
     const args = Array.isArray(params.args) ? params.args : []
-    if (this.dropSecurityWarnings && level === 'warning' && argumentText(args[0]).startsWith(ELECTRON_SECURITY_WARNING_PREFIX)) return
+    if (this.dropSecurityWarnings && level === 'warning' && isElectronSecurityWarning(argumentText(args[0]))) return
     const { frameKey, origin } = this.where(scope, params.executionContextId)
     this.buffer.addConsole(frameKey, origin, level, args.map(argumentText).join(' '))
   }
@@ -231,6 +237,7 @@ export class CdpLogCollector {
       return
     }
     if (entry.source === 'violation') return
+    if (this.dropSecurityWarnings && level === 'warning' && isElectronSecurityWarning(str(entry.text))) return
     this.buffer.addConsole(scope.rootFrameKey, origin, level, str(entry.text))
   }
 
