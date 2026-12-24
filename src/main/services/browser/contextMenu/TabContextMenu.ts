@@ -84,23 +84,47 @@ export interface TabContextMenuDeps {
   /** Pick mode, an open pick menu or dialog: no page menu then. */
   readonly blocked: () => boolean
   readonly emit: (event: ContextMenuEvent) => void
+  /**
+   * Where the page sits in its window, on the `<webview>` host only: the menu's point is the window's there
+   * (`PageContextMenu.menuPointInWindow`), while the actions take the page's own.
+   */
+  readonly pageOrigin?: () => { readonly x: number; readonly y: number } | null
   readonly newId?: () => string
 }
 
 interface LiveMenu {
   readonly id: string
   readonly params: ContextMenuParams
+  /** The clicked point in the page view, for the actions. */
+  readonly at: { readonly x: number; readonly y: number }
   readonly items: readonly ContextAction[]
 }
 
+interface Point {
+  readonly x: number
+  readonly y: number
+}
+
+/** How far a menu's point may be from the press that opened it and still be the same place (rounding). */
+const SAME_PLACE_PX = 1
+
+const samePlace = (a: Point, b: Point): boolean => Math.abs(a.x - b.x) <= SAME_PLACE_PX && Math.abs(a.y - b.y) <= SAME_PLACE_PX
+
 export class TabContextMenu {
   private menu: LiveMenu | null = null
+  /** Where the last press went down, in the page (`<webview>` host only); the menu it opens takes it. */
+  private press: Point | null = null
   private readonly listeners: Array<[string, Listener]> = []
 
   constructor(private readonly deps: TabContextMenuDeps) {
     this.listen('context-menu', (_event, params) => this.open(params as ContextMenuParams))
     this.listen('did-navigate', () => {
       this.menu = null
+    })
+    if (deps.pageOrigin === undefined) return
+    this.listen('before-mouse-event', (_event, mouse) => {
+      const { type, x, y } = mouse as Point & { readonly type: string }
+      if (type === 'mouseDown') this.press = { x, y }
     })
   }
 
@@ -110,7 +134,7 @@ export class TabContextMenu {
     if (menu === null || menu.id !== menuId) return 'unknown'
     this.menu = null
     if (!menu.items.includes(action)) return 'invalid'
-    this.perform(action, menu.params)
+    this.perform(action, menu.params, menu.at)
     return 'accepted'
   }
 
@@ -130,18 +154,31 @@ export class TabContextMenu {
       canPick: this.deps.actions.pickAt !== undefined
     })
     const id = (this.deps.newId ?? (() => randomUUID().replaceAll('-', '')))()
-    this.menu = { id, params, items }
+    const { inWindow, inPage } = this.placeOf(params)
+    this.menu = { id, params, at: inPage, items }
     const link = params.linkURL === '' ? null : originParts(params.linkURL, this.deps.resolveDomain)
     try {
-      this.deps.emit({ tabId: this.deps.tabId, menuId: id, items, linkOrigin: link, at: { x: params.x, y: params.y } })
+      this.deps.emit({ tabId: this.deps.tabId, menuId: id, items, linkOrigin: link, at: inWindow })
     } catch (error) {
       logger.warn('A browser context menu could not be sent', { error: String(error) })
     }
   }
 
-  private perform(action: ContextAction, params: ContextMenuParams): void {
+  /**
+   * The clicked point as the menu is placed by it and as the actions take it: one and the same for a native view.
+   * On the `<webview>` host the engine gives it in the window, except for a moment after the page is laid out, when
+   * it is in the page (measured, Electron 46): the press that opened the menu, always in the page, tells which.
+   */
+  private placeOf({ x, y }: Point): { readonly inWindow: Point; readonly inPage: Point } {
+    const press = this.press
+    this.press = null
+    const origin = this.deps.pageOrigin?.() ?? { x: 0, y: 0 }
+    if (press !== null && samePlace(press, { x, y })) return { inWindow: { x: x + origin.x, y: y + origin.y }, inPage: { x, y } }
+    return { inWindow: { x, y }, inPage: { x: x - origin.x, y: y - origin.y } }
+  }
+
+  private perform(action: ContextAction, params: ContextMenuParams, at: LiveMenu['at']): void {
     const { contents, actions } = this.deps
-    const at = { x: params.x, y: params.y }
     switch (action) {
       case 'back':
       case 'forward':

@@ -45,7 +45,7 @@ function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: n
     detach: vi.fn()
   }
   const attachTab = vi.fn(() => popupLink)
-  const tab = { id: 'browser-tab-1', projectRoot: '/p', contents: contents as unknown as WebContents, history: vi.fn(), devTools: vi.fn() }
+  const tab = { id: 'browser-tab-1', projectRoot: '/p', contents: contents as unknown as WebContents, surface: { engine: 'view' as const, placement: () => null }, history: vi.fn(), devTools: vi.fn() }
   const outlet: ExtrasOutlet = {
     strip: (e) => strip.push(e),
     contextMenu: vi.fn(),

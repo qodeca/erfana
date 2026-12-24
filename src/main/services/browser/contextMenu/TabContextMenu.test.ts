@@ -29,7 +29,7 @@ class FakeContents extends EventEmitter {
 const resolveDomain = (host: string): string => host
 const PARAMS: ContextMenuParams = { x: 10.6, y: 20.2, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false }
 
-function setup(options: { blocked?: boolean; pick?: boolean } = {}) {
+function setup(options: { blocked?: boolean; pick?: boolean; pageOrigin?: () => { x: number; y: number } } = {}) {
   const contents = new FakeContents()
   const events: ContextMenuEvent[] = []
   let n = 0
@@ -48,6 +48,7 @@ function setup(options: { blocked?: boolean; pick?: boolean } = {}) {
     actions,
     resolveDomain,
     blocked: () => options.blocked === true,
+    pageOrigin: options.pageOrigin,
     emit: (e) => events.push(e),
     newId: () => `m${++n}`
   })
@@ -175,5 +176,39 @@ describe('TabContextMenu', () => {
     expect(menu.act(open({ selectionText: 'words' }).menuId, 'copy')).toBe('accepted')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(contents.copy).toHaveBeenCalledTimes(1)
+  })
+
+  it('on the <webview> host the point comes in window px: the menu is placed there, and each action gets the page\'s own point, as the page sat when the menu opened', () => {
+    let origin = { x: 486, y: 190 }
+    const { contents, actions, menu, open } = setup({ pick: true, pageOrigin: () => origin })
+    const at = { x: 773, y: 381 }
+    const picked = open(at)
+    expect(picked.at).toEqual(at)
+    origin = { x: 0, y: 0 }
+    menu.act(picked.menuId, 'pickThisElement')
+    expect(actions.pickAt).toHaveBeenCalledWith({ x: 287, y: 191 })
+    origin = { x: 486, y: 190 }
+    menu.act(open(at).menuId, 'inspect')
+    expect(actions.inspect).toHaveBeenCalledWith({ x: 287, y: 191 })
+    menu.act(open({ ...at, mediaType: 'image', srcURL: 'https://app.test/i.png' }).menuId, 'copyImage')
+    expect(contents.copyImageAt).toHaveBeenCalledWith(287, 191)
+  })
+
+  // Measured on Electron 46: just after a page is laid out the engine gives the point in the page, not in the window.
+  it('on the <webview> host a point that comes in page px – where the press went down in the page – is taken as that: the menu and the action land there', () => {
+    const { contents, actions, menu, open } = setup({ pick: true, pageOrigin: () => ({ x: 601, y: 123 }) })
+    contents.emit('before-mouse-event', {}, { type: 'mouseDown', button: 'right', x: 20, y: 182 })
+    const early = open({ x: 20, y: 182 })
+    expect(early.at).toEqual({ x: 621, y: 305 })
+    menu.act(early.menuId, 'pickThisElement')
+    expect(actions.pickAt).toHaveBeenLastCalledWith({ x: 20, y: 182 })
+    // The same press with the point in the window, as it usually comes.
+    contents.emit('before-mouse-event', {}, { type: 'mouseDown', button: 'right', x: 20, y: 182 })
+    const usual = open({ x: 621, y: 305 })
+    expect(usual.at).toEqual({ x: 621, y: 305 })
+    menu.act(usual.menuId, 'pickThisElement')
+    expect(actions.pickAt).toHaveBeenLastCalledWith({ x: 20, y: 182 })
+    // A press speaks for one menu only: the next, from the keyboard, is in the window.
+    expect(open({ x: 20, y: 182 }).at).toEqual({ x: 20, y: 182 })
   })
 })

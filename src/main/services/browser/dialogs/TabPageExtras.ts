@@ -18,6 +18,7 @@
  * prompt; `null` when neither owns the row.
  */
 import type { WebContents } from 'electron'
+import type { BrowserSurface } from '../surface/BrowserSurface'
 import type { Clock } from '../../../../shared/clock'
 import { originParts, type RegistrableDomainResolver } from '../../../../shared/browser/originFormat'
 import type { StripAnswer, StripEvent, StripRow } from '../../../../shared/ipc/browser-tab-schema'
@@ -33,6 +34,7 @@ export interface ExtrasTab {
   readonly id: string
   readonly projectRoot: string
   readonly contents: WebContents
+  readonly surface: Pick<BrowserSurface, 'engine' | 'placement'>
   history(step: 'back' | 'forward' | 'reload'): void
   devTools(inspectAt?: { x: number; y: number }): void
 }
@@ -98,6 +100,7 @@ export class TabPageExtras {
       resolveDomain: setup.resolveDomain,
       blocked: () => outlet.blocked(),
       emit: (e) => outlet.contextMenu(e),
+      pageOrigin: tab.surface.engine === 'webview' ? () => tab.surface.placement()?.view ?? null : undefined,
       newId: setup.newRowId,
       actions: {
         openInSystemBrowser: (url) => setup.menuActions.openInSystemBrowser(url),
