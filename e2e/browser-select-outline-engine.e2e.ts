@@ -131,12 +131,11 @@ test.describe('A6: Select mode outlines drawn by the engine', () => {
     await expectLine(app, contentsId, onLine(U), true, 'the hover outline is drawn on a held page')
 
     await flow.ui.openBubble(selected)
-    // The capture's still image never shows the line.
-    const still = await flow.stillPaint()
-    test.info().annotations.push({ type: 'A6 still pixel', description: JSON.stringify(still(...onLine(T))) })
-    expect(near(still(...onLine(T)), LINE), 'the capture has no outline').toBe(false)
-    // The page view is out of the window under the still image here, so its own picture is not read now.
+    // What the page area shows under the menu never has the line: the page itself, or a native view's still picture.
     expect((await read())?.hidden).toBe(true)
+    const shown = (await flow.ui.pageStaysOnScreen()) ? await flow.livePaint(innerWidth) : await flow.stillPaint()
+    test.info().annotations.push({ type: 'A6 pixel under the menu', description: JSON.stringify(shown(...onLine(T))) })
+    expect(near(shown(...onLine(T)), LINE), 'the page area under the menu has no outline').toBe(false)
     await flow.ui.pressInMenu('Escape')
     await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
     await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
