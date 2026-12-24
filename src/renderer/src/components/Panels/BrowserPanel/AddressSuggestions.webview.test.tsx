@@ -17,7 +17,12 @@ const LIST = { left: 100, top: 80, width: 500, height: 200, right: 600, bottom: 
 const OPTIONS: SuggestionOption[] = [{ kind: 'history', url: 'https://a.test/' }]
 
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ ...LIST, toJSON: () => LIST } as DOMRect)
+  // As in the browser: until OverPage gives its frame a place, the frame sits below the window.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const frame = this.closest<HTMLElement>('[data-over-page]')
+    const rect = frame !== null && frame.style.left === '' ? { ...LIST, top: 2_000, bottom: 2_200, y: 2_000 } : LIST
+    return { ...rect, toJSON: () => rect } as DOMRect
+  })
   // Laid out: jsdom gives no client rects, and OverPage hides a frame whose block has none.
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([LIST] as unknown as DOMRectList)
   vi.spyOn(performance, 'now').mockReturnValue(2_000)

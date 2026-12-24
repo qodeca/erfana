@@ -70,11 +70,14 @@ export function usePagePointerGuard(ref: RefObject<HTMLElement | null>, armKey: 
   useEffect(() => {
     if (armKey === null || !sources.pagesInDom()) return
     const element = ref.current
-    if (element === null || !crossesPage(element.getBoundingClientRect(), sources.pageRects())) return
+    if (element === null) return
     const until = sources.now() + PAGE_POINTER_GUARD_MS
     const drop = (event: Event): void => {
       if (sources.now() >= until) return
       if (!(event.target instanceof Node) || !element.contains(event.target)) return
+      // Asked at the press, not when the guard arms: a surface in an `OverPage` frame gets its place only after this
+      // effect ran, and would read as "not over a page" then.
+      if (!crossesPage(element.getBoundingClientRect(), sources.pageRects())) return
       event.preventDefault()
       event.stopImmediatePropagation()
     }

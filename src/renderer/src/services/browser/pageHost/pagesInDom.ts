@@ -6,8 +6,8 @@
  *
  * On that engine a page is a `<webview>` in the body-level page host (`pageHostLayer.ts`), so Erfana's
  * menus, find bar, suggestions, toasts and dialogs paint ABOVE it in the DOM: no menu layer, no still
- * picture and no overlay-guard hide is needed for a browser page. On the native-view engine (stock
- * Electron, every packaged build until the switch) this reads `false`, and every surface keeps the menu
+ * picture and no overlay-guard hide is needed for a browser page. On a platform with no own build (stock
+ * Electron; Erfana ships for none) this reads `false`, and every surface keeps the menu
  * layer and still-picture path unchanged. HTML preview pages stay native views on both engines.
  *
  * One kind of tab stays a native view in such a window: a tab a page opened (a `_blank` link, `window.open` with
