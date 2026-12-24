@@ -167,9 +167,9 @@ Notes:
   ```
 
   `failed_checks` means a required check failed on the `gh-readonly-queue/…` ref – its log is under the `merge_group` run, not the PR's own runs. `merge_conflict` means a PR ahead of it merged first and now clashes: merge `develop` into the branch, wait for the PR's checks, and enqueue it again. Seen on #447.
-- **When a random failure caused the drop**, the PR's own checks stay green. First add the run to the test's row in the [flake ledger](testing/flake-ledger.md), or make the row. Then:
+- **When a random failure caused the drop**, the PR's own checks stay green. Record the run in the test's row of the [flake ledger](testing/flake-ledger.md), or make the row, and file an issue if there is none. A push to the dropped PR restarts its checks and makes its reviews stale, so the row can go into the next PR. Then:
   - The PR touches the code or the test that failed: treat it as a real failure.
-  - The test covers a core flow: do not enqueue. Merges on that platform stop until it is fixed (flake ledger § Rules).
+  - The test covers a core flow: do not enqueue, unless the PR fixes that test or its cause. Other merges on that platform stop until it is fixed (flake ledger § Rules). There is no list of core flows yet, so ask the owner when in doubt.
   - Otherwise: enqueue the PR once more. [SDLC.md](../SDLC.md) § The checks allows one rerun. After a second drop on the same test, fix the test first.
 - `main` is unchanged: no merge queue, the same seven required checks, `enforce_admins` on, and releases still land by direct push after `develop` is green.
 
