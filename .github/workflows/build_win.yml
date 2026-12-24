@@ -173,6 +173,8 @@ jobs:
         # leg died with "JavaScript heap out of memory" (exit 134) here.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+          # Stop when Erfana's own Electron build is not the one installed.
+          ERFANA_REQUIRE_ENGINE: own
         run: npx electron-vite build
 
       - name: Normalize AZURE_SIGNING_ENDPOINT (trim CR/LF/whitespace)

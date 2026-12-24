@@ -6,7 +6,7 @@
  * - Stock Electron: runs `electron-builder install-app-deps`, unchanged.
  * - No electron-builder in node_modules (an install without dev dependencies): nothing to rebuild with, so it says
  *   so in one line and exits 0.
- * - Erfana's own build (ERFANA_ENGINE=own, and `scripts/install-engine.mjs` put it in, so its marker is there):
+ * - Erfana's own build (`scripts/install-engine.mjs` put it in, so its marker is there):
  *   `install-app-deps` would build for the wrong Electron on two counts. It takes the version from
  *   `node_modules/electron/package.json` – the stock package, which stays as it is – and @electron/rebuild maps a
  *   version to its ABI through `node-abi`, whose table lags new Electron majors (4.38.0 says 150 for 46.0.0-beta.6,
@@ -32,29 +32,11 @@ const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
  *
  * @returns {{ version: string, exe: string } | null}
  */
-export function ownEngine({ env = process.env, electronDir = join(ROOT, 'node_modules', 'electron'), platformKey = `${process.platform}-${process.arch}` } = {}) {
-  if (env.ERFANA_ENGINE !== 'own') return null
+export function ownEngine({ electronDir = join(ROOT, 'node_modules', 'electron'), platformKey = `${process.platform}-${process.arch}` } = {}) {
   const dist = join(electronDir, 'dist')
   if (!existsSync(join(dist, MARKER))) return null
   const versionFile = join(dist, 'version')
   if (!existsSync(versionFile)) throw new Error(`${versionFile} is missing: the own Electron build in ${dist} is incomplete`)
-  const version = readFileSync(versionFile, 'utf8').trim()
-  if (!VERSION.test(version)) throw new Error(`${versionFile} holds "${version}", not an Electron version`)
-  return { version, exe: join(dist, platformPath(platformKey)) }
-}
-
-/**
- * Stock Electron of another line than package.json pins, for the C3 lane (`ERFANA_E2E_STOCK_ELECTRON` set, no own-build
- * marker in dist): its version and executable; null otherwise.
- *
- * @returns {{ version: string, exe: string } | null}
- */
-export function stockPinned({ env = process.env, electronDir = join(ROOT, 'node_modules', 'electron'), platformKey = `${process.platform}-${process.arch}` } = {}) {
-  if (!env.ERFANA_E2E_STOCK_ELECTRON) return null
-  const dist = join(electronDir, 'dist')
-  if (existsSync(join(dist, MARKER))) return null
-  const versionFile = join(dist, 'version')
-  if (!existsSync(versionFile)) throw new Error(`${versionFile} is missing: the stock Electron in ${dist} is incomplete`)
   const version = readFileSync(versionFile, 'utf8').trim()
   if (!VERSION.test(version)) throw new Error(`${versionFile} holds "${version}", not an Electron version`)
   return { version, exe: join(dist, platformPath(platformKey)) }
@@ -97,10 +79,10 @@ async function rebuildFor({ version, abi }, projectDir) {
 }
 
 /**
- * @returns {Promise<{ result: 'stock' | 'no-builder' } | { result: 'own' | 'stock-pinned', version: string, abi: string }>} which Electron the modules were built for
+ * @returns {Promise<{ result: 'stock' | 'no-builder' } | { result: 'own', version: string, abi: string }>} which Electron the modules were built for
  */
 export async function installAppDeps({
-  env = process.env, projectDir = ROOT, electronDir = join(projectDir, 'node_modules', 'electron'),
+  projectDir = ROOT, electronDir = join(projectDir, 'node_modules', 'electron'),
   readAbi = electronAbi,
   runStock = () => {
     const cli = join(projectDir, 'node_modules', 'electron-builder', 'cli.js')
@@ -114,17 +96,8 @@ export async function installAppDeps({
     log('electron-builder is not installed: native modules were not rebuilt')
     return { result: 'no-builder' }
   }
-  const own = ownEngine({ env, electronDir })
+  const own = ownEngine({ electronDir })
   if (own === null) {
-    const pinned = stockPinned({ env, electronDir })
-    if (pinned !== null) {
-      // The C3 lane (engine plan T4): stock Electron of a newer line put in with `npm install --no-save`. node-abi
-      // may not know that line's ABI yet, so it is built as the own build is: for dist/version at the ABI it reports.
-      const abi = readAbi(pinned.exe)
-      log(`rebuilding native modules for stock Electron ${pinned.version} (ABI ${abi}), ERFANA_E2E_STOCK_ELECTRON`)
-      await runOwn({ version: pinned.version, abi }, projectDir)
-      return { result: 'stock-pinned', version: pinned.version, abi }
-    }
     runStock()
     return { result: 'stock' }
   }

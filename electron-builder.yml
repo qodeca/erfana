@@ -1,5 +1,8 @@
 appId: com.erfana.app
 productName: Erfana
+# Erfana's own Electron build, which npm ci put there (scripts/install-engine.mjs,
+# electron-engine.lock.json). Never a download by electron-builder.
+electronDist: node_modules/electron/dist
 beforePack: ./scripts/ensure-media-binaries.js
 afterExtract: ./scripts/electron-extract.js
 afterPack: ./scripts/fuses.js

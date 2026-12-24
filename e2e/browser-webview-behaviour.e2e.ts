@@ -33,8 +33,7 @@
  *   tree's drag was still open after the release (it was: the release went to the page – fixed in A10, tested in
  *   `browser-webview-defects.e2e.ts`).
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip); elsewhere the window
- * keeps the native view and the spec is skipped. Condition-based waits only.
+ * Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import { WindowsRealInput } from './utils/windowsRealInput'
@@ -56,7 +55,7 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 
 const WAIT_MS = 15_000
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' }, extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
+test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 // Windows real input (G-27's drag) goes to the OS foreground window: no other e2e app may show or focus a window meanwhile.
 test.use({ needsOsFocus: process.platform === 'win32' })
 
@@ -66,8 +65,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
 async function needWebviewEngine(window: Page): Promise<void> {
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 interface Opened {
@@ -181,7 +179,7 @@ function keepPageDialogsOpen(app: ElectronApplication): void {
   app.context().on('dialog', () => undefined)
 }
 
-test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, () => {
+test.describe('A9 <webview> page behaviour', () => {
   test('dialogs: alert and confirm wait for the answer of a box on the window; confirm returns it; prompt opens no box', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))

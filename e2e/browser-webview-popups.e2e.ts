@@ -13,10 +13,7 @@
  * checks it is shown, takes input, runs script, and closes without taking its opener or the
  * window's guest with it.
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`); skipped on stock Electron, where
- * `browser-popups-dialogs.e2e.ts` covers the same criteria on the native view. The rate limit,
- * **Always allow for this site**, popup sizes and keys in a popup are the same main-side code on both
- * engines and are not repeated here. Condition-based waits only.
+ * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
@@ -26,7 +23,6 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 
 const WAIT_MS = 15_000
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
 type Rec = Record<string, unknown>
 
@@ -49,8 +45,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 
 async function needWebviewEngine(window: Page): Promise<void> {
   const engine = await window.evaluate(() => (window as unknown as Recorder).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 async function hook<T>(app: ElectronApplication, group: string, name: string, ...args: unknown[]): Promise<T> {
@@ -114,7 +109,7 @@ async function backTo(window: Page, panelId: string): Promise<void> {
   await expect.poll(() => dock(window, { kind: 'active' }), { timeout: WAIT_MS }).toBe(panelId)
 }
 
-test.describe('025-AC-011 on the <webview> page host', { tag: '@engine:webview-only' }, () => {
+test.describe('025-AC-011 on the <webview> page host', () => {
   test('025-AC-011 _blank link, middle-click and noopener open adopted tabs; the opener-keeping opens are popups', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window

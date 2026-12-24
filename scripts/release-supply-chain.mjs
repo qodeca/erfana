@@ -6,7 +6,7 @@
  *
  *   node scripts/release-supply-chain.mjs [--engine stock|own] [--dry-run]
  *
- * `--engine` is the engine the release packages (default: $ERFANA_ENGINE, else stock). With
+ * `--engine` is the engine the release packages (default: own). With
  * `stock` only the Electron pin and the engine lock are checked, offline. With `own`, every
  * release platform pinned to the own engine is downloaded from qodeca/erfana-engine with `gh`
  * (GH_TOKEN) and checked: hash, size, signed SHASUMS, BUILD-INFO provenance, fuse wire.
@@ -71,10 +71,10 @@ export async function checkPlatform({ platform, entry, electronVersion, dryRun, 
   })
 }
 
-export async function main(argv, { root = ROOT, env = process.env, io, out = console } = {}) {
+export async function main(argv, { root = ROOT, io, out = console } = {}) {
   const dryRun = argv.includes('--dry-run')
   const at = argv.indexOf('--engine')
-  const engine = at >= 0 ? argv[at + 1] : (env.ERFANA_ENGINE || 'stock')
+  const engine = at >= 0 ? argv[at + 1] : 'own'
   if (engine !== 'stock' && engine !== 'own') { out.error(`--engine must be stock or own, not "${engine}"`); return 1 }
   const read = (f) => JSON.parse(readFileSync(join(root, f), 'utf8'))
   const { errors, ownPlatforms, electronVersion } = planChecks({ pkg: read('package.json'), pkgLock: read('package-lock.json'), engineLock: read(LOCK_FILE), engine })

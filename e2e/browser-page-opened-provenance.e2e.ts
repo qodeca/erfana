@@ -21,9 +21,8 @@
  *   which must arrive – so "nothing opened" is not a race. Page opens must open on both engines
  *   (owner decision A8-Q2: the `<webview>` guest's pop-ups reach the window-open handler).
  *
- * Runs on both lanes: stock Electron keeps the native view; `ERFANA_ENGINE=own` with
- * `ERFANA_BROWSER_ENGINE=webview` runs the `<webview>` page host, and must not skip there. Tabs are
- * opened through the editor area (`dock` test hook), so on the `<webview>` lane the opener is a real
+ * Tabs are
+ * opened through the editor area (`dock` test hook), so the opener is a real
  * guest. Each measured request is printed (`G-20 …`) for the run record. Condition-based waits only.
  */
 import * as fs from 'node:fs'
@@ -43,7 +42,6 @@ const VICTIM = 'site-a.test'
 const ATTACKER = 'site-b.test'
 
 test.use({
-  appEnv: { ERFANA_BROWSER_ENGINE: 'webview' },
   testProjectFiles: {
     'site/index.html': '<!doctype html><title>Local site</title><h1 id="local">Local site</h1><script>window.__localReady = true</script>'
   }
@@ -59,10 +57,10 @@ interface Recorder {
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
 
-/** The engine this window runs; on `ERFANA_ENGINE=own` it must be the `<webview>` page host. */
+/** The engine this window runs: the `<webview>` page host. */
 async function engineOf(window: Page): Promise<string> {
   const engine = await window.evaluate(() => (window as unknown as Recorder).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
   return engine
 }
 
@@ -286,7 +284,7 @@ async function runG20(browserTabs: BrowserTabPage, browserServers: BrowserFixtur
   return { seen }
 }
 
-test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', { tag: '@engine:webview-only' }, () => {
+test.describe('A8 page-opened tabs: G-20 and G-21 on this engine', () => {
   test('G-20 page opens: a _blank link, window.open noopener and a popup carry no SameSite=Strict cookie and no Sec-Fetch-Site: none', async ({ browserTabs, browserServers }) => {
     const { seen } = await runG20(browserTabs, browserServers, 'page')
     for (const via of ['g20-popup', 'g20-blank', 'g20-noopener']) {

@@ -4,18 +4,15 @@
  * Select mode's outlines drawn by Chromium (engine plan A6, `src/main/services/browser/pick/pickEngineOutline.ts`;
  * G-24 on the real engine, `docs/engine/plan/04-security.md` § 4.7).
  *
- * On Erfana's own engine (`ERFANA_ENGINE=own`, fix 4 built in) the hover and the selected element's line are the
+ * The hover and the selected element's line are the
  * engine's persistent outlines:
  * - the engine paints them: they are in the page's own `capturePage` image, where Erfana's band never is;
  * - nothing is added to the page – a MutationObserver installed before Select mode sees no record, and the
  *   document element keeps its children;
  * - a capture hides them (its still image has no line), they stay hidden under the menu, and come back after it;
  * - Select mode's end clears them.
- * On stock Electron the same steps show the fallback – the band for the hover and the in-page mark for the
- * selection (the observer sees the mark's node) – the control that the page-side checks can fail.
  *
- * Runs on the native page view (both lanes) and on the `<webview>` page host (own engine only, where it must not
- * skip), the latter with real X input (`xdotool`) so the pointer reaches the guest as a user's does – the
+ * The second test runs on Linux only, with real X input (`xdotool`) so the pointer reaches the guest as a user's does – the
  * coordinate path of a guest's mouse events. Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
@@ -27,7 +24,6 @@ import { PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { mainHook } from './pages/browser-pick.page'
 import { ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
 
-const OWN = process.env.ERFANA_ENGINE === 'own'
 /** `--color-brand-violet-active`, the outline's line. */
 const LINE: readonly [number, number, number] = [0x76, 0x80, 0xff]
 const TOLERANCE = 48
@@ -99,8 +95,8 @@ async function expectLine(app: ElectronApplication, contentsId: number, at: [num
 
 test.use({ needsOsFocus: true })
 
-test.describe('A6: Select mode outlines drawn by the engine (native page view)', { tag: '@engine:view-only' }, () => {
-  test('own engine: hover and selected outlines are Chromium’s, nothing enters the page, a capture hides them, the end clears them; stock: the band and the in-page mark', async ({
+test.describe('A6: Select mode outlines drawn by the engine', () => {
+  test('hover and selected outlines are Chromium’s, nothing enters the page, a capture hides them, the end clears them', async ({
     appWithTestProject: app,
     windowWithTestProject: window,
     browserServers
@@ -117,61 +113,44 @@ test.describe('A6: Select mode outlines drawn by the engine (native page view)',
     await flow.pickButton.click()
     await flow.waitForActive(true)
     await flow.hover('#t', 'div#t')
-    await expect.poll(async () => (await read())?.support, { timeout: PICK_WAIT_MS }).toBe(OWN ? 'present' : 'missing')
+    await expect.poll(async () => (await read())?.support, { timeout: PICK_WAIT_MS }).toBe('present')
     const band = await mainHook<{ strips: Array<{ tone: string }> } | null>(app, 'pick', 'band', tabId)
-    if (OWN) {
-      await expect.poll(async () => (await read())?.hover !== null).toBe(true)
-      // Painted by the page's own process: in its capturePage image. The band draws no hover.
-      await expectLine(app, contentsId, onLine(T), true, 'the hover outline is in the page’s picture')
-      expect(band?.strips.some((s) => s.tone === 'fill') ?? false).toBe(false)
-    } else {
-      expect(band?.strips.some((s) => s.tone === 'fill')).toBe(true)
-      // The band is Erfana's own surface: never in the page's picture.
-      await expectLine(app, contentsId, onLine(T), false, 'the band is not in the page’s picture')
-    }
+    await expect.poll(async () => (await read())?.hover !== null).toBe(true)
+    // Painted by the page's own process: in its capturePage image. The band draws no hover.
+    await expectLine(app, contentsId, onLine(T), true, 'the hover outline is in the page’s picture')
+    expect(band?.strips.some((s) => s.tone === 'fill') ?? false).toBe(false)
 
     const { selected } = await flow.selectByClick('#t', 'div#t', { open: false })
-    if (OWN) {
-      await expect.poll(async () => (await read())?.selected !== null).toBe(true)
-      // D9 holds the page once the selection is drawn: the outline must be on screen by then.
-      await expect.poll(async () => (await flow.state()).held, { timeout: PICK_WAIT_MS, message: 'the page is held for its selection' }).toBe(true)
-      await expectLine(app, contentsId, onLine(T), true, 'the selected outline is in the page’s picture')
-      // A hover while the page is held for the selection.
-      await flow.hoverBox(U, 'div#u')
-      await expect.poll(async () => (await read())?.hover?.node.backendNodeId).not.toBe((await read())?.selected?.node.backendNodeId)
-      await expectLine(app, contentsId, onLine(U), true, 'the hover outline is drawn on a held page')
-    }
+    await expect.poll(async () => (await read())?.selected !== null).toBe(true)
+    // D9 holds the page once the selection is drawn: the outline must be on screen by then.
+    await expect.poll(async () => (await flow.state()).held, { timeout: PICK_WAIT_MS, message: 'the page is held for its selection' }).toBe(true)
+    await expectLine(app, contentsId, onLine(T), true, 'the selected outline is in the page’s picture')
+    // A hover while the page is held for the selection.
+    await flow.hoverBox(U, 'div#u')
+    await expect.poll(async () => (await read())?.hover?.node.backendNodeId).not.toBe((await read())?.selected?.node.backendNodeId)
+    await expectLine(app, contentsId, onLine(U), true, 'the hover outline is drawn on a held page')
 
     await flow.ui.openBubble(selected)
-    // The capture's still image never shows the line, on either engine.
+    // The capture's still image never shows the line.
     const still = await flow.stillPaint()
     test.info().annotations.push({ type: 'A6 still pixel', description: JSON.stringify(still(...onLine(T))) })
     expect(near(still(...onLine(T)), LINE), 'the capture has no outline').toBe(false)
     // The page view is out of the window under the still image here, so its own picture is not read now.
-    if (OWN) expect((await read())?.hidden).toBe(true)
+    expect((await read())?.hidden).toBe(true)
     await flow.ui.pressInMenu('Escape')
     await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
-    if (OWN) {
-      await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
-      await expectLine(app, contentsId, onLine(T), true, 'the selected outline is back after the menu')
-    }
+    await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
+    await expectLine(app, contentsId, onLine(T), true, 'the selected outline is back after the menu')
 
     await flow.pickButton.click()
     await flow.waitForActive(false)
-    if (OWN) {
-      expect(await read()).toMatchObject({ hover: null, selected: null, hidden: false })
-      await expectLine(app, contentsId, onLine(T), false, 'no outline after Select mode')
-    }
+    expect(await read()).toMatchObject({ hover: null, selected: null, hidden: false })
+    await expectLine(app, contentsId, onLine(T), false, 'no outline after Select mode')
     const records = await pageExec<number>(app, contentsId, 'window.__a6Records')
     const childrenKept = await pageExec<boolean>(app, contentsId, 'document.documentElement.childElementCount === window.__a6Children')
-    test.info().annotations.push({ type: 'A6 page mutations', description: `${OWN ? 'own' : 'stock'}: ${records} records` })
-    if (OWN) {
-      expect(records, 'nothing was added to or changed in the page').toBe(0)
-      expect(childrenKept).toBe(true)
-    } else {
-      // The control: the in-page mark's node went in and out of the document.
-      expect(records).toBeGreaterThan(0)
-    }
+    test.info().annotations.push({ type: 'A6 page mutations', description: `${records} records` })
+    expect(records, 'nothing was added to or changed in the page').toBe(0)
+    expect(childrenKept).toBe(true)
   })
 })
 
@@ -192,9 +171,8 @@ async function screenOf(app: ElectronApplication, window: Page, x: number, y: nu
   return [Math.round(origin.x + clip.x + x), Math.round(origin.y + clip.y + y)]
 }
 
-test.describe('A6: Select mode outlines drawn by the engine (<webview> page host)', { tag: '@engine:webview-only' }, () => {
-  test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
-
+test.describe('A6: Select mode outlines drawn by the engine (<webview> page host)', () => {
+  
   test('real pointer: the hit is the element under it, Chromium draws the hover and selected outlines, nothing enters the page, the end clears them', async ({
     appWithTestProject: app,
     windowWithTestProject: window,
@@ -203,8 +181,7 @@ test.describe('A6: Select mode outlines drawn by the engine (<webview> page host
   }) => {
     test.skip(process.platform !== 'linux', 'real X input (xdotool)')
     const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-    if (OWN) expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-    test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+    expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
     appDisplay = await app.evaluate(() => process.env.DISPLAY ?? '')
     expect(appDisplay).toMatch(/^:\d+/)
 

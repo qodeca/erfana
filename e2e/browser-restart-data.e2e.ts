@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * Engine switch round trip (engine plan T9, 06-T13): a project's browser data survives
- * C1 → C2 → C1 – the `<webview>` page host, then the native page view on the same binary, then
- * the `<webview>` host again – with a restart at each switch. Checked at every step: the
+ * A project's browser data survives restarts of the app. Checked after each of two restarts: the
  * cookie, the local-storage entry and the IndexedDB record a page wrote, the camera permission
  * answered with Allow, the site's zoom level, and tab restore (no tab comes back, 025-AC-006,
  * and a new tab on the site loads with all of the above).
  *
  * The zoom level and the permission are Erfana's own signed files. With no signing key (Linux
- * `basic_text`, S-26) they live in memory only and no restart keeps them, on any engine: then the
- * spec checks that no file was written and that each launch starts from the default, the same as
- * a restart without a switch. The C1 → C3 → C1 trip (stock Electron) needs the nightly stock lane
- * (engine plan T4).
- *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`): on stock Electron the `<webview>` host
- * is never chosen, and the spec is skipped. Condition-based waits only.
+ * `basic_text`, S-26) they live in memory only and no restart keeps them: then the spec checks that
+ * no file was written and that each launch starts from the default. Condition-based waits only.
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -25,8 +18,6 @@ import { testHook, type BrowserPagePage } from './pages/browser-page.page'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
 
 const WAIT_MS = 15_000
-const C1 = { ERFANA_BROWSER_ENGINE: 'webview' }
-const C2 = { ERFANA_BROWSER_ENGINE: 'view' }
 const EXTRA_ARGS = ['--use-fake-device-for-media-stream']
 const KEY = 'erfana_isolation_probe'
 const VALUE = '7f3a'
@@ -85,7 +76,7 @@ async function seen(launched: LaunchedBrowserApp, page: BrowserPagePage): Promis
   }
 }
 
-test.describe('engine plan T9: engine switch round trip', () => {
+test.describe('browser data over app restarts', () => {
   let launched: LaunchedBrowserApp | null = null
 
   test.afterEach(async () => {
@@ -93,30 +84,29 @@ test.describe('engine plan T9: engine switch round trip', () => {
     launched = null
   })
 
-  test('C1 → C2 → C1 keeps cookies, local storage, IndexedDB, the camera permission, the site zoom and tab restore', async ({
+  test('two restarts keep cookies, local storage, IndexedDB, the camera permission, the site zoom and tab restore', async ({
     userDataDir,
     homeDir,
     testProject,
     browserServers
   }) => {
     test.setTimeout(240_000)
-    const launch = async (appEnv: Record<string, string>): Promise<LaunchedBrowserApp> => {
-      launched = await launchBrowserApp({ userDataDir, homeDir, projectPath: testProject.path, appEnv, extraArgs: EXTRA_ARGS })
+    const launch = async (): Promise<LaunchedBrowserApp> => {
+      launched = await launchBrowserApp({ userDataDir, homeDir, projectPath: testProject.path, extraArgs: EXTRA_ARGS })
       return launched
     }
-    const restart = async (appEnv: Record<string, string>, engine: string): Promise<LaunchedBrowserApp> => {
+    const restart = async (): Promise<LaunchedBrowserApp> => {
       await launched?.close()
       launched = null
-      const next = await launch(appEnv)
-      expect(await engineOf(next.window), 'the engine this launch was switched to').toBe(engine)
-      // Tab restore: no browser tab comes back after a restart (025-AC-006), on either engine.
+      const next = await launch()
+      // Tab restore: no browser tab comes back after a restart (025-AC-006).
       expect(await next.tabs.tabs()).toEqual([])
       return next
     }
 
-    // C1: the <webview> host. The page writes its data, the camera is allowed, the site is zoomed to 125%.
-    const first = await launch(C1)
-    test.skip((await engineOf(first.window)) !== 'webview', 'the <webview> page host runs only on Erfana\'s own engine (ERFANA_ENGINE=own)')
+    // The page writes its data, the camera is allowed, the site is zoomed to 125%.
+    const first = await launch()
+    expect(await engineOf(first.window), 'the <webview> page host').toBe('webview')
     const { panel, page } = await openProbe(first, browserServers)
     // What the page reads before it asks: the state of a site with no saved decision.
     const unasked = await page.eval<string>(CAMERA)
@@ -130,9 +120,9 @@ test.describe('engine plan T9: engine switch round trip', () => {
     }
     await expect.poll(async () => (await first.tabs.lastState(page.tabId))?.zoomPercent, { timeout: WAIT_MS }).toBe(125)
     const written: Seen = { cookie: true, localStorage: VALUE, indexedDb: VALUE, camera: 'granted', zoomPercent: 125 }
-    expect(await seen(first, page), 'C1 before the switch').toEqual(written)
+    expect(await seen(first, page), 'before a restart').toEqual(written)
 
-    // Signed files only with a signing key; without one (Linux basic_text) both last until quit, whatever the engine.
+    // Signed files only with a signing key; without one (Linux basic_text) both last until quit.
     // macOS and Windows always have a key, and each file lands a moment after its value changed: wait for both, or a
     // read before the write takes a saved value for a lost one.
     if (process.platform !== 'linux') {
@@ -148,17 +138,13 @@ test.describe('engine plan T9: engine switch round trip', () => {
       zoomPercent: saved.zoom ? 125 : 100
     }
 
-    // C2: the native view on the same binary, then C1 again.
-    for (const [env, engine] of [
-      [C2, 'view'],
-      [C1, 'webview']
-    ] as const) {
-      const next = await restart(env, engine)
+    for (const nth of ['first', 'second']) {
+      const next = await restart()
       const again = await openProbe(next, browserServers)
       await expect
         .poll(async () => (await next.tabs.lastState(again.page.tabId))?.zoomPercent, { timeout: WAIT_MS })
         .toBe(expected.zoomPercent)
-      expect(await seen(next, again.page), `${engine} after the switch`).toEqual(expected)
+      expect(await seen(next, again.page), `after the ${nth} restart`).toEqual(expected)
     }
   })
 })

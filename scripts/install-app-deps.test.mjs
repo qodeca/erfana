@@ -9,7 +9,7 @@ import { electronAbi, installAppDeps, ownEngine } from './install-app-deps.mjs'
 let base, electronDir, dist
 const calls = { stock: 0, own: [], abi: [] }
 const run = (over = {}) => installAppDeps({
-  env: { ERFANA_ENGINE: 'own' }, projectDir: base, electronDir,
+  projectDir: base, electronDir,
   readAbi: (exe) => { calls.abi.push(exe); return '154' },
   runStock: () => { calls.stock += 1 }, runOwn: async (target, dir) => { calls.own.push({ target, dir }) }, log: () => {},
   hasBuilder: () => true, ...over
@@ -30,21 +30,15 @@ afterEach(() => rmSync(base, { recursive: true, force: true }))
 
 describe('installAppDeps', () => {
   it('stock Electron: runs electron-builder install-app-deps, unchanged', async () => {
-    expect(await run({ env: {} })).toEqual({ result: 'stock' })
+    expect(await run()).toEqual({ result: 'stock' })
     expect(calls).toEqual({ stock: 1, own: [], abi: [] })
   })
 
-  it('ERFANA_ENGINE=own without an own build in dist (a stock lock entry): the stock path', async () => {
+  it('no own build in dist (a platform Erfana has none for): the stock path', async () => {
     mkdirSync(dist, { recursive: true })
     writeFileSync(join(dist, 'version'), '44.9.3')
     expect(await run()).toEqual({ result: 'stock' })
     expect(calls.stock).toBe(1)
-  })
-
-  it('an own build without ERFANA_ENGINE=own: the stock path', async () => {
-    ownDist()
-    expect(await run({ env: {} })).toEqual({ result: 'stock' })
-    expect(calls.own).toEqual([])
   })
 
   it("the own build: rebuilds for its dist/version and the ABI the build reports, never the stock package's", async () => {
@@ -53,22 +47,6 @@ describe('installAppDeps', () => {
     expect(calls.stock).toBe(0)
     expect(calls.own).toEqual([{ target: { version: '46.0.0-beta.6', abi: '154' }, dir: base }])
     expect(calls.abi).toEqual([join(dist, process.platform === 'win32' ? 'electron.exe' : process.platform === 'darwin' ? 'Electron.app/Contents/MacOS/Electron' : 'electron')])
-  })
-
-  it('ERFANA_E2E_STOCK_ELECTRON (the C3 lane): stock Electron of another line is built for its dist/version and reported ABI', async () => {
-    mkdirSync(dist, { recursive: true })
-    writeFileSync(join(dist, 'version'), '46.0.0-beta.6\n')
-    expect(await run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).toEqual({ result: 'stock-pinned', version: '46.0.0-beta.6', abi: '154' })
-    expect(calls.stock).toBe(0)
-    expect(calls.own).toEqual([{ target: { version: '46.0.0-beta.6', abi: '154' }, dir: base }])
-  })
-
-  it('ERFANA_E2E_STOCK_ELECTRON never takes over an own build, and needs dist/version', async () => {
-    ownDist()
-    expect(await run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).toEqual({ result: 'stock' })
-    rmSync(dist, { recursive: true, force: true })
-    mkdirSync(dist, { recursive: true })
-    await expect(run({ env: { ERFANA_E2E_STOCK_ELECTRON: '46.0.0-beta.6' } })).rejects.toThrow(/version is missing/)
   })
 
   it('an own build without dist/version, or with junk in it, fails instead of building for a guess', async () => {
@@ -81,7 +59,7 @@ describe('installAppDeps', () => {
 
   it('no electron-builder installed: says so and rebuilds nothing, on either engine', async () => {
     const lines = []
-    expect(await run({ env: {}, hasBuilder: () => false, log: (m) => lines.push(m) })).toEqual({ result: 'no-builder' })
+    expect(await run({ hasBuilder: () => false, log: (m) => lines.push(m) })).toEqual({ result: 'no-builder' })
     ownDist()
     expect(await run({ hasBuilder: () => false, log: (m) => lines.push(m) })).toEqual({ result: 'no-builder' })
     expect(calls).toEqual({ stock: 0, own: [], abi: [] })
@@ -97,8 +75,8 @@ describe('installAppDeps', () => {
 describe('ownEngine', () => {
   it('names the executable for the platform', () => {
     ownDist()
-    expect(ownEngine({ env: { ERFANA_ENGINE: 'own' }, electronDir, platformKey: 'win32-x64' })).toEqual({ version: '46.0.0-beta.6', exe: join(dist, 'electron.exe') })
-    expect(ownEngine({ env: { ERFANA_ENGINE: 'own' }, electronDir, platformKey: 'linux-x64' })?.exe).toBe(join(dist, 'electron'))
+    expect(ownEngine({ electronDir, platformKey: 'win32-x64' })).toEqual({ version: '46.0.0-beta.6', exe: join(dist, 'electron.exe') })
+    expect(ownEngine({ electronDir, platformKey: 'linux-x64' })?.exe).toBe(join(dist, 'electron'))
   })
 })
 

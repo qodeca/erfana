@@ -21,7 +21,7 @@
  * G-25, its profile half: a cookie a page sets in project A stays in A's profile; after a switch to
  * project B, B's page runs in another profile and sees none of it, and Erfana's own session never has it.
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
 import fs from 'node:fs'
@@ -35,15 +35,13 @@ import { browserWebPreferencesFor } from '../src/main/services/browser/browserWe
 
 const WAIT_MS = 15_000
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
 
 async function needWebviewEngine(window: Page): Promise<void> {
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 /** Record every guest's attaches and destruction, from now on. */
@@ -103,7 +101,7 @@ const rogueEmbed = (window: Page, tabId: string | null, forged = ''): Promise<st
     { id: tabId, fake: forged }
   )
 
-test.describe('S4 attach once and guest lifetime', { tag: '@engine:webview-only' }, () => {
+test.describe('S4 attach once and guest lifetime', () => {
   test('G-10: a tab\'s token on the window\'s own <embed> closes that page; a forged token attaches nothing; an armed remount is let through once', async ({ appWithTestProject: app, windowWithTestProject: window }) => {
     await needWebviewEngine(window)
     await watchGuests(app)

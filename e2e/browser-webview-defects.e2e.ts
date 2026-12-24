@@ -33,8 +33,7 @@
  * one per-OS switch (`real`): `xdotool` on the worker's own X display on Linux, HID-level `CGEvent`s on macOS
  * (`e2e/utils/macosRealInput.ts`, in the Tart e2e VM, with the exclusive OS-focus lock, the window on the work
  * area and the pointer parked off it), user32 `SendInput` on Windows (`e2e/utils/windowsRealInput.ts`, physical
- * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Runs only on
- * Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -50,7 +49,6 @@ const WAIT_MS = 15_000
 /** The page menu's top-left may be this far from the real right-click (AC-14). */
 const MENU_TOLERANCE_PX = 2
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 // macOS and Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
 test.use({ needsOsFocus: process.platform === 'darwin' || process.platform === 'win32' })
 
@@ -145,8 +143,7 @@ async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
 async function prepare(app: ElectronApplication, window: Page): Promise<void> {
   test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, CGEvent on macOS, SendInput on Windows')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
   console.log(`[A10 engine] ${process.platform} Electron ${await app.evaluate(() => process.versions.electron)}`)
   await installBoundedExec(app)
   if (process.platform === 'linux') {
@@ -286,7 +283,7 @@ async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
   }
 }
 
-test.describe('A10 spike defects on the <webview> engine', { tag: '@engine:webview-only' }, () => {
+test.describe('A10 spike defects on the <webview> engine', () => {
   test('touch: at every device preset the page takes no touch, and Erfana\'s window none either – real clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
     const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))

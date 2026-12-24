@@ -146,31 +146,31 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
 
   it('passes on a pinned stock release, offline', async () => {
     write('44.9.3', SHA('a'))
-    expect(await main(['--dry-run'], { root: dir, env: {}, out })).toBe(0)
+    expect(await main(['--engine', 'stock', '--dry-run'], { root: dir, out })).toBe(0)
     expect(logs.out).toEqual(['supply-chain: PASS (Electron 44.9.3 pinned; stock engine, dry run)'])
   })
   it('fails a dry run on an unpinned version', async () => {
     write('^44.9.3', SHA('a'))
-    expect(await main(['--dry-run'], { root: dir, env: {}, out })).toBe(1)
+    expect(await main(['--engine', 'stock', '--dry-run'], { root: dir, out })).toBe(1)
     expect(logs.err[0]).toMatch(/package\.json pins electron to "\^44\.9\.3" – a range/)
   })
   it('passes a dry run on an untampered own engine, and fails it on a tampered zip hash', async () => {
     const real = createHash('sha256').update(zipBytes).digest('hex')
     write('46.0.1', real)
-    expect(await main(['--engine', 'own', '--dry-run'], { root: dir, env: {}, out, io: fakeIo(real) })).toBe(0)
+    expect(await main(['--engine', 'own', '--dry-run'], { root: dir, out, io: fakeIo(real) })).toBe(0)
     write('46.0.1', SHA('0'))
-    expect(await main(['--engine', 'own', '--dry-run'], { root: dir, env: {}, out, io: fakeIo(SHA('0')) })).toBe(1)
+    expect(await main(['--engine', 'own', '--dry-run'], { root: dir, out, io: fakeIo(SHA('0')) })).toBe(1)
     expect(logs.err.join('\n')).toMatch(new RegExp(`${ASSET} has SHA-256 ${real}, the lock pins 0{64}`))
   })
-  it('takes the engine from ERFANA_ENGINE and refuses an unknown one', async () => {
+  it('refuses an unknown engine', async () => {
     write('46.0.1', SHA('a'))
-    expect(await main([], { root: dir, env: { ERFANA_ENGINE: 'other' }, out })).toBe(1)
+    expect(await main(['--engine', 'other'], { root: dir, out })).toBe(1)
     expect(logs.err).toEqual(['--engine must be stock or own, not "other"'])
   })
   it('checks the repository itself: develop pins Electron exactly and its lock is valid', async () => {
     const root = join(import.meta.dirname, '..')
     expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.electron).toMatch(/^\d+\.\d+\.\d+/)
-    expect(await main(['--engine', 'stock'], { root, env: {}, out })).toBe(0)
+    expect(await main(['--engine', 'stock'], { root, out })).toBe(0)
   })
 })
 

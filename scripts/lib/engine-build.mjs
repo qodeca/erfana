@@ -60,13 +60,13 @@ export function resolveEngineBuild({ lockText, markerText, distVersion, platform
     return stock(`${ENGINE_LOCK_FILE} pins ${platformKey} to ${entry ? 'stock' : 'nothing'}`)
   }
   if (!marker) {
-    if (requireOwn) throw new Error(`ERFANA_REQUIRE_ENGINE=own, but ${ENGINE_LOCK_FILE} pins ${platformKey} to ${entry.tag} and it is not installed – run ERFANA_ENGINE=own npm ci`)
-    return stock('the own engine is not installed (run with ERFANA_ENGINE=own)')
+    if (requireOwn) throw new Error(`ERFANA_REQUIRE_ENGINE=own, but ${ENGINE_LOCK_FILE} pins ${platformKey} to ${entry.tag} and it is not installed – run npm ci`)
+    return stock('the own engine is not installed (run npm ci)')
   }
   const m = TAG_RE.exec(String(entry.tag))
   if (!m) throw new Error(`${ENGINE_LOCK_FILE}: ${platformKey}.tag ${JSON.stringify(entry.tag)} is not v<electron version>-erfana.<n>`)
   if (marker.sha256 !== entry.sha256 || marker.tag !== entry.tag) {
-    throw new Error(`node_modules/electron/dist holds ${marker.tag} (sha256 ${marker.sha256}), but ${ENGINE_LOCK_FILE} pins ${entry.tag} (sha256 ${entry.sha256}) – run ERFANA_ENGINE=own node scripts/install-engine.mjs`)
+    throw new Error(`node_modules/electron/dist holds ${marker.tag} (sha256 ${marker.sha256}), but ${ENGINE_LOCK_FILE} pins ${entry.tag} (sha256 ${entry.sha256}) – run node scripts/install-engine.mjs`)
   }
   if (distVersion !== m[1]) throw new Error(`node_modules/electron/dist/version is ${distVersion}, but ${entry.tag} is Electron ${m[1]}`)
   return { engine: 'own', tag: entry.tag, sha256: entry.sha256, electronVersion: m[1], reason: `${ENGINE_LOCK_FILE} and the installed marker agree` }

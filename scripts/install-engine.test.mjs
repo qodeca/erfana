@@ -24,7 +24,7 @@ const fetchStatus = (status) => async (url) => { calls.fetch.push(url); return n
 // stands in for the zip extractor: writes an Electron-shaped folder
 const extractOk = async (zip, dir) => { calls.extract.push({ zip, dir, bytes: readFileSync(zip) }); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'electron'), 'bin'); writeFileSync(join(dir, 'version'), '46.0.0-beta.6') }
 const run = (over = {}) => installEngine({
-  env: { ERFANA_ENGINE: 'own' }, platformKey: 'linux-x64', lockText: lockWith(OWN), electronDir, fetchImpl: fetchOk,
+  platformKey: 'linux-x64', lockText: lockWith(OWN), electronDir, fetchImpl: fetchOk,
   extract: extractOk, runStock: (d) => calls.stock.push(d), tmpRoot, log: () => {}, ...over
 })
 /** Nothing unpacked: no dist, no staging folder, no temp download left behind. */
@@ -43,11 +43,11 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(base, { recursive: true, force: true }))
 
-describe('switch', () => {
-  it('does nothing unless ERFANA_ENGINE=own (default npm ci unchanged)', async () => {
-    for (const env of [{}, { ERFANA_ENGINE: 'stock' }, { ERFANA_ENGINE: '1' }]) expect(await run({ env, lockText: '{ broken' })).toEqual({ result: 'off' })
+describe('a platform Erfana has no build for', () => {
+  it('installs stock Electron, so lint and unit tests run there', async () => {
+    expect(await run({ platformKey: 'linux-arm64' })).toEqual({ result: 'stock' })
+    expect(calls.stock).toEqual([electronDir])
     expect(calls.fetch).toEqual([])
-    expect(readdirSync(electronDir)).toEqual([])
   })
 })
 
@@ -121,9 +121,6 @@ describe('stock entry and lock problems', () => {
     mkdirSync(dist); writeFileSync(join(dist, 'version'), '44.9.3')
     await run({ platformKey: 'win32-x64' })
     expect(existsSync(join(dist, 'version'))).toBe(true)
-  })
-  it('fails on a platform with no entry', async () => {
-    await expect(run({ platformKey: 'darwin-x64' })).rejects.toThrow('electron-engine.lock.json has no entry for darwin-x64')
   })
   it('fails on an invalid lock', async () => {
     await expect(run({ lockText: lockWith({ ...OWN, tag: 'latest' }) })).rejects.toThrow(/is not valid/)
