@@ -33,14 +33,13 @@
  *   tree's drag was still open after the release (it was: the release went to the page – fixed in A10, tested in
  *   `browser-webview-defects.e2e.ts`).
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip); elsewhere the window
- * keeps the native view and the spec is skipped. Condition-based waits only.
+ * Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import { WindowsRealInput } from './utils/windowsRealInput'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BROWSER_CHROMIUM_ARGS } from './fixtures/browser/serve'
 import { CLIPBOARD_TAG } from './fixtures/clipboardLock'
@@ -56,9 +55,11 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 
 const WAIT_MS = 15_000
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' }, extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
+test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 // Windows real input (G-27's drag) goes to the OS foreground window: no other e2e app may show or focus a window meanwhile.
-test.use({ needsOsFocus: process.platform === 'win32' })
+// Everywhere: the engine refuses full screen in a window without the keyboard (027-FR-021), and the View menu's
+// zoom acts on the focused window – another worker's app launching mid-test took both away.
+test.use({ needsOsFocus: true })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
@@ -66,8 +67,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
 async function needWebviewEngine(window: Page): Promise<void> {
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 interface Opened {
@@ -181,7 +181,15 @@ function keepPageDialogsOpen(app: ElectronApplication): void {
   app.context().on('dialog', () => undefined)
 }
 
-test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, () => {
+/** Whether `target` itself is what the window shows at its middle – `toBeVisible()` does not see what is painted over it. */
+const topmostAt = (target: Locator): Promise<boolean> =>
+  target.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return hit !== null && (el === hit || el.contains(hit) || hit.contains(el)) && hit.closest('webview') === null
+  })
+
+test.describe('A9 <webview> page behaviour', () => {
   test('dialogs: alert and confirm wait for the answer of a box on the window; confirm returns it; prompt opens no box', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
@@ -240,21 +248,23 @@ test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, ()
     await expect.poll(async () => await zooms(app), { timeout: WAIT_MS }).toEqual({ guest: 1, window: 0 })
   })
 
-  test('G-18: page full screen fills the window; the window gains no clipboard write and no window.open; Esc and the page\'s own exit leave', { tag: CLIPBOARD_TAG }, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('G-18: page full screen fills the page area, under the address bar; the window gains no clipboard write and no window.open; Esc and the page\'s own exit leave', { tag: CLIPBOARD_TAG }, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     // Measured in docs/testing/engine-switch/a9/macos-arm64.md: an exit during the macOS full-screen animation leaves stuck states.
     const { tabId, page } = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     const enter = async (): Promise<void> => {
       await mainHook(app, 'browserInput', 'execWithGesture', tabId, `document.documentElement.requestFullscreen().then(() => true)`)
       await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
-      await expect.poll(() => windowFullscreen(window), { timeout: WAIT_MS, message: 'the <webview> element is the window\'s full-screen element' }).toEqual({ element: 'webview', fillsWindow: true })
-      // The page is laid out at the window's size, not its panel's. Both sizes are read on each try:
-      // on macOS the window still grows to the display while the OS full-screen animation runs.
+      // The page fills its own area only (OD-4, 025-FR-019): the window has no full-screen element and stays as it is.
       const sizes = async (): Promise<string> => {
-        const [win, pg] = await Promise.all([window.evaluate(() => [innerWidth, innerHeight]), page.eval<number[]>('[innerWidth, innerHeight]')])
-        return win.join('x') === pg.join('x') ? 'same' : `page ${pg.join('x')}, window ${win.join('x')}`
+        const [box, pg] = await Promise.all([window.locator('#erf-page-host [data-shown="true"] webview').evaluate((e) => [e.clientWidth, e.clientHeight]), page.eval<number[]>('[innerWidth, innerHeight]')])
+        return box.join('x') === pg.join('x') ? 'same' : `page ${pg.join('x')}, its area ${box.join('x')}`
       }
-      await expect.poll(sizes, { timeout: WAIT_MS, message: 'the page has the window\'s size' }).toBe('same')
+      await expect.poll(sizes, { timeout: WAIT_MS, message: 'the page has its area\'s size' }).toBe('same')
+      expect(await windowFullscreen(window)).toEqual({ element: null, fillsWindow: false })
+      expect(await osFullscreen(), 'the OS window').toBe(false)
+      // Not only laid out: nothing is painted over the address bar.
+      expect(await topmostAt(window.getByRole('combobox', { name: 'Address and search' })), 'the address bar is on top').toBe(true)
     }
     const osFullscreen = (): Promise<boolean | null> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen() ?? null)
     const left = async (how: string): Promise<void> => {
@@ -275,6 +285,10 @@ test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, ()
     }
 
     expect(await osFullscreen()).toBe(false)
+    // Without a click or a key press the page is refused (the `automatic-fullscreen` check stays denied, row 46-11).
+    expect(await page.eval<boolean>('navigator.userActivation.isActive'), 'no gesture yet').toBe(false)
+    expect(await page.eval<string>(`document.documentElement.requestFullscreen().then(() => 'entered', (e) => 'refused ' + e.name)`)).toMatch(/^refused/)
+    expect(await osFullscreen()).toBe(false)
     await enter()
     const area = await app.evaluate(({ BrowserWindow, screen }) => {
       const w = BrowserWindow.getAllWindows()[0]
@@ -282,7 +296,7 @@ test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, ()
     })
     test.info().annotations.push({ type: 'G-18 area', description: JSON.stringify({ ...area, page: await page.eval<number[]>('[innerWidth, innerHeight]') }) })
     await window.screenshot({ path: test.info().outputPath('g18-page-full-screen.png') })
-    // The window holds user activation now (fix 6): it still gets no usable permission.
+    // A page's full screen gives the window no usable permission.
     const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
     expect(await window.evaluate(() => self.open('about:blank') === null)).toBe(true)
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(windows)
@@ -294,7 +308,7 @@ test.describe('A9 <webview> page behaviour', { tag: '@engine:webview-only' }, ()
     await page.key('Escape')
     await left('Esc')
 
-    // The page leaves on its own: the element follows (Electron's `leave-html-full-screen`, kept by the strip).
+    // The page leaves on its own.
     await enter()
     await page.eval(`document.exitFullscreen().then(() => true)`)
     await left('page exit')

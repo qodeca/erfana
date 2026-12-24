@@ -3,10 +3,9 @@
 /**
  * The main window's browser engine for this run, and the `<webview>` page host's wiring when it is
  * `'webview'` (engine plan A3). Chosen once – `webviewTag` is a window preference – by
- * `selectEngine` (`../surface/engineSelector.ts`): today only an unpackaged own-engine run with
- * `ERFANA_BROWSER_ENGINE=webview` gets it.
+ * `selectEngine` (`../surface/engineSelector.ts`): every app on Erfana's own Electron build gets it.
  */
-import { app, type WebContents } from 'electron'
+import { app, type WebContents, type WebPreferences } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { BROWSER_ENGINE_WEBVIEW_ARG } from '../../../../shared/ipc/browser-tab-channels'
 import { appWebContentsKind } from '../../../ipc/appWebContents'
@@ -24,7 +23,7 @@ let tickets: AttachTickets<WebviewTicketProfile, WebContents> | undefined
 /** This run's engine for main windows (chosen and logged once). */
 export function browserEngine(): EngineChoice {
   if (choice === null) {
-    choice = selectEngine({ identity: engineIdentity(), platform: process.platform, isPackaged: app.isPackaged, env: process.env })
+    choice = selectEngine(engineIdentity())
     if (choice.engine === 'webview') logger.info('Browser pages use the <webview> page host', { reason: choice.reason })
   }
   return choice
@@ -40,6 +39,15 @@ export function webviewTagEnabled(): boolean {
   if (tickets !== undefined) return true
   logger.error('The <webview> attach guard is not installed; main windows open without <webview>')
   return false
+}
+
+/**
+ * The main window's preferences for the `<webview>` host (`on`: {@link webviewTagEnabled}). The engine hands a
+ * `<webview>` page's full screen on to its window, which must not grow with it: page full screen fills the page
+ * area only (OD-4). A native page view says so in its own preferences (`browserWebPreferences.ts`).
+ */
+export function webviewWindowPreferences(on: boolean): Pick<WebPreferences, 'webviewTag' | 'disableHtmlFullscreenWindowResize'> {
+  return { webviewTag: on, disableHtmlFullscreenWindowResize: on }
 }
 
 /** The main window's extra preload arguments for the engine: the renderer is told `'webview'` only when the tag is on. */

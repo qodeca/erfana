@@ -110,7 +110,7 @@ function fakePort() {
 }
 
 function setup(
-  options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: (mode: PageMode) => void; startsInsideReload?: boolean; platform?: NodeJS.Platform; touchEmulation?: boolean } = {}
+  options: { hasDocument?: boolean; erfanaPage?: boolean; onMode?: (mode: PageMode) => void; startsInsideReload?: boolean; platform?: NodeJS.Platform } = {}
 ) {
   const fake = fakePort()
   const modes: PageMode[] = []
@@ -161,8 +161,7 @@ function setup(
     erfanaPage: () => erfanaPage,
     stateChanged,
     // Pinned, so no rule depends on the host running the suite.
-    platform: options.platform ?? 'darwin',
-    ...(options.touchEmulation === undefined ? {} : { touchEmulation: options.touchEmulation })
+    platform: options.platform ?? 'darwin'
   })
   mode.connectCdp(fake.port)
   mode.connectPage(page)
@@ -809,42 +808,6 @@ describe('PageDeviceMode drawn scale (#499 AC-012: input maps with the scale the
     await applyByReload(w, 'phone')
     expect(w.mode.mechanism).toBe('desktop-fit')
     expect(w.mode.drawnScale).toBe(0.5)
-  })
-})
-
-describe('PageDeviceMode without touch emulation (the <webview> engine until fix 5 is measured, engine plan A5)', () => {
-  it('Phone sends touch off – before the reload, in the apply and to attaching frames – and still verifies as a match', async () => {
-    const h = setup({ touchEmulation: false })
-    h.mode.choose('phone')
-    await vi.advanceTimersByTimeAsync(0)
-    h.mode.navigationStarted()
-    await vi.advanceTimersByTimeAsync(SCALE_THROTTLE_MS)
-    expect(h.mode.mechanism).toBe('device')
-    expect(h.fake.calls).toContain('touch false')
-    expect(h.fake.calls).not.toContain('touch true')
-    expect(h.fake.startTouch()).toBe(false)
-    // The page reports no touch points: the verify does not count that as a mismatch.
-    h.fake.setFacts({ ...PHONE_FACTS, maxTouchPoints: 0 })
-    h.mode.committed()
-    await vi.advanceTimersByTimeAsync(DEVICE_COMMAND_TIMEOUT_MS)
-    expect(h.mode.snapshot()).toMatchObject({ touchEmulation: false, lastVerify: { match: true }, fallbackReason: null })
-  })
-
-  it('pick mode ending does not turn touch on, and the capture names the device without touch', async () => {
-    const h = setup({ touchEmulation: false })
-    await applyByReload(h, 'phone')
-    await h.mode.setTouchSuspended(true)
-    await h.mode.setTouchSuspended(false)
-    expect(h.fake.calls).not.toContain('touch true')
-    expect(h.fake.startTouch()).toBe(false)
-    expect((await h.mode.captureDevice(600)).device).toMatchObject({ kind: 'device', name: PHONE.deviceName, touch: false })
-  })
-
-  it('by default touch is emulated and the capture device has no touch field', async () => {
-    const h = setup()
-    await applyByReload(h, 'phone')
-    expect(h.mode.snapshot().touchEmulation).toBe(true)
-    expect((await h.mode.captureDevice(600)).device).not.toHaveProperty('touch')
   })
 })
 

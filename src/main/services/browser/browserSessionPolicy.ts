@@ -59,7 +59,7 @@ export type ElectronPermission = Parameters<PermissionRequestHandler>[1]
 export type PermissionClass = 'allow' | 'allowWithNotice' | 'ask' | 'deny'
 
 /**
- * Every Electron 44 permission name and its class. Typed as a full `Record`, so
+ * Every Electron permission name and its class. Typed as a full `Record`, so
  * an Electron upgrade that adds a name fails the typecheck until the name is
  * classed here; `browserSessionPolicy.test.ts` also reads the names from
  * Electron's own typings and fails when the two drift.
@@ -100,6 +100,7 @@ export const BROWSER_PERMISSION_CLASSES: Readonly<Record<ElectronPermission, Per
   'periodic-background-sync': 'deny',
   'persistent-storage': 'allow',
   pointerLock: 'allowWithNotice',
+  'publickey-credentials-remote-client-data-json': 'deny',
   'screen-wake-lock': 'deny',
   sensors: 'deny',
   serial: 'deny',
@@ -107,7 +108,6 @@ export const BROWSER_PERMISSION_CLASSES: Readonly<Record<ElectronPermission, Per
   'speaker-selection': 'deny',
   'storage-access': 'deny',
   'system-wake-lock': 'deny',
-  'top-level-storage-access': 'deny',
   usb: 'deny',
   vr: 'deny',
   'web-app-installation': 'deny',

@@ -103,7 +103,7 @@ export class PageDeviceMode {
       profile: () => this.profile(),
       isDevice: () => this.mechanism === 'device',
       dormant: () => this.dormant(),
-      touchSuspended: () => this.touchOff,
+      touchSuspended: () => this.touchSuspended,
       hasDocument: () => deps.hasDocument(),
       timedOut: (operation, generation, counted) => this.dispatch({ type: 'timeout', operation, generation, counted }),
       answered: () => deps.stateChanged(),
@@ -155,7 +155,7 @@ export class PageDeviceMode {
       return
     }
     this.port = port
-    port.setStartPayload(() => ({ touch: this.mechanism === 'device' && !this.touchOff }))
+    port.setStartPayload(() => ({ touch: this.mechanism === 'device' && !this.touchSuspended }))
     this.offDetached = port.onDetached(() => this.dispatch({ type: 'detached', reason: 'detached' }))
   }
 
@@ -211,7 +211,7 @@ export class PageDeviceMode {
     // While DevTools is open Erfana sends only for a preset the user chooses; the close re-asserts touch as it is then.
     if (port === null || !port.attached || this.mechanism !== 'device' || this.dormant() || this.state.devToolsOpen) return
     try {
-      await withTimeout(this.sends.faulted(port.setTouch(!this.touchOff)), DEVICE_COMMAND_TIMEOUT_MS, 'device touch')
+      await withTimeout(this.sends.faulted(port.setTouch(!this.touchSuspended)), DEVICE_COMMAND_TIMEOUT_MS, 'device touch')
     } catch (error) {
       logger.debug('Browser tab device touch not sent', { suspended, error: errorName(error) })
     }
@@ -248,7 +248,6 @@ export class PageDeviceMode {
       preset: this.state.applied,
       zoomFactor: this.zoom(),
       panelWidth,
-      touchEmulation: this.deps.touchEmulation !== false,
       faulted: (work) => this.sends.faulted(work)
     }
   }
@@ -308,7 +307,6 @@ export class PageDeviceMode {
       answeredScale: this.sends.answeredScale,
       devToolsOpen: this.state.devToolsOpen,
       touchSuspended: this.touchSuspended,
-      touchEmulation: this.deps.touchEmulation !== false,
       captureMismatch: this.captureMismatch,
       metricsSent: this.sends.metricsSent,
       devToolsClosedAt: this.devToolsClosedAt,
@@ -326,11 +324,6 @@ export class PageDeviceMode {
     this.sends.dispose()
     this.offDetached?.()
     this.offDetached = null
-  }
-
-  /** No touch now: pick mode suspends it, or the tab never emulates it (the `<webview>` engine, plan A5). */
-  private get touchOff(): boolean {
-    return this.touchSuspended || this.deps.touchEmulation === false
   }
 
   private dormant(): boolean {
@@ -495,6 +488,6 @@ export class PageDeviceMode {
   }
 
   private matches(profile: DeviceProfile, facts: DeviceFacts | null): boolean {
-    return factsMatch(profile, facts, this.zoom(), this.touchOff)
+    return factsMatch(profile, facts, this.zoom(), this.touchSuspended)
   }
 }

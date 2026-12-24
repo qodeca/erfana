@@ -125,20 +125,23 @@ done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
 quoted="$(printf '%q ' "${args[@]}")"
 
+# The VM gets the files without git's data, so it is told which commit they are.
+COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)" || exit 1
+
 # In the VM: npm ci when the lock changed, the e2e build, then Playwright.
 tart exec "$VM" /bin/bash -c "
   export PATH='$GUEST_PATH'
   cd '$GUEST' || exit 1
   echo \"node \$(node -v), npm \$(npm -v)\"
-  hash=\$( (shasum -a 256 package-lock.json electron-engine.lock.json; echo 'engine=${ERFANA_ENGINE:-}') | shasum -a 256 | cut -c1-64)
+  hash=\$(shasum -a 256 package-lock.json electron-engine.lock.json | shasum -a 256 | cut -c1-64)
   if [ ! -d node_modules ] || [ \"\$(cat .lock-hash 2>/dev/null)\" != \"\$hash\" ]; then
-    ERFANA_ENGINE='${ERFANA_ENGINE:-}' npm ci --no-audit --no-fund || exit 1
+    npm ci --no-audit --no-fund || exit 1
     echo \"\$hash\" > .lock-hash
   fi
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
   # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
-  CI='${CI:-}' ERFANA_ENGINE='${ERFANA_ENGINE:-}' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
+  CI='${CI:-}' ERFANA_E2E_COMMIT='$COMMIT' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
 "
 status=$?
 

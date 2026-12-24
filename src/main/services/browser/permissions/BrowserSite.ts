@@ -51,9 +51,6 @@ import { SiteSecurity, type SecurityTabRef, type TabSecurityLink } from '../site
 import type { CredentialCrypto } from '../site/credentialStore'
 import type { CertificateAnswerResult } from '../site/browserCertificates'
 
-/** See `automaticFullscreenCheck` (row 46-11). */
-const AUTOMATIC_FULLSCREEN = 'automatic-fullscreen'
-
 /** What the site needs of a tab; the optional parts of {@link SecurityTabRef} are `BrowserTab`'s. */
 export interface SiteTabRef extends Omit<SecurityTabRef, 'contents' | 'projectRoot'> {
   readonly id: string
@@ -230,7 +227,6 @@ export class BrowserSite implements SessionSiteHooks {
     requesting: string,
     details: { embeddingOrigin?: string; mediaType?: 'video' | 'audio' | 'unknown' }
   ): boolean {
-    if (permission === AUTOMATIC_FULLSCREEN) return this.automaticFullscreenCheck(contents)
     const cls = permissionClass(permission, this.deps.platform)
     if (cls === 'allow' || cls === 'deny') return cls === 'allow'
     const tab = contents === null ? undefined : this.tabs.get(contents.id)
@@ -242,20 +238,6 @@ export class BrowserSite implements SessionSiteHooks {
     const permissions = sitePermissionsFor(permission, { mediaTypes })
     if (top === null || from === null || tab.permissions === null) return false
     return tab.permissions.check({ requesting: from, top, permissions })
-  }
-
-  /**
-   * The `automatic-fullscreen` permission CHECK answers true for an open browser tab, and false for anything else.
-   * Chromium 160 (Electron 46) consults this check even for `element.requestFullscreen()` made with a user gesture,
-   * so a deny broke full screen on a click (electron-46-breaking-changes.md row 46-11). Owner decision: allow the
-   * check, which also lets a page enter full screen without a gesture – an accepted edge case. The `fullscreen`
-   * request path and its 025-FR-019 notice are unchanged, and Esc still leaves. The class stays `deny`, so the
-   * `automatic-fullscreen` REQUEST path and every session without the site hooks still refuse it. An engine patch
-   * that allows a gesture-backed request only is tracked in https://github.com/qodeca/erfana-engine/issues/1.
-   */
-  private automaticFullscreenCheck(contents: WebContents | null): boolean {
-    const tab = contents === null ? undefined : this.tabs.get(contents.id)
-    return tab !== undefined && tab.open
   }
 
   displayMediaRequest(

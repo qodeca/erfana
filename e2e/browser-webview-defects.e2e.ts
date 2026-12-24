@@ -33,8 +33,7 @@
  * one per-OS switch (`real`): `xdotool` on the worker's own X display on Linux, HID-level `CGEvent`s on macOS
  * (`e2e/utils/macosRealInput.ts`, in the Tart e2e VM, with the exclusive OS-focus lock, the window on the work
  * area and the pointer parked off it), user32 `SendInput` on Windows (`e2e/utils/windowsRealInput.ts`, physical
- * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Runs only on
- * Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based waits only.
+ * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -50,7 +49,6 @@ const WAIT_MS = 15_000
 /** The page menu's top-left may be this far from the real right-click (AC-14). */
 const MENU_TOLERANCE_PX = 2
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 // macOS and Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
 test.use({ needsOsFocus: process.platform === 'darwin' || process.platform === 'win32' })
 
@@ -145,8 +143,7 @@ async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
 async function prepare(app: ElectronApplication, window: Page): Promise<void> {
   test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, CGEvent on macOS, SendInput on Windows')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
   console.log(`[A10 engine] ${process.platform} Electron ${await app.evaluate(() => process.versions.electron)}`)
   await installBoundedExec(app)
   if (process.platform === 'linux') {
@@ -169,8 +166,10 @@ async function prepare(app: ElectronApplication, window: Page): Promise<void> {
  */
 async function onScreen(app: ElectronApplication, p: Point): Promise<Point> {
   return app.evaluate(({ BrowserWindow, screen }, q) => {
-    const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
-    const pt = { x: Math.round(origin.x + q.x), y: Math.round(origin.y + q.y) }
+    const win = BrowserWindow.getAllWindows()[0]!
+    const origin = win.getContentBounds()
+    const zoom = win.webContents.getZoomFactor()
+    const pt = { x: Math.round(origin.x + q.x * zoom), y: Math.round(origin.y + q.y * zoom) }
     const on = screen.getAllDisplays().some(({ bounds: b }) => pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height)
     if (!on) throw new Error(`point ${JSON.stringify(pt)} is off every display`)
     if (process.platform !== 'win32') return pt
@@ -230,6 +229,7 @@ const takePage = (app: ElectronApplication): Promise<string[]> => inPage<string[
 const takeWindow = (window: Page): Promise<string[]> => window.evaluate(() => { const w = window as unknown as { __a10?: string[] }; const r = w.__a10 ?? []; w.__a10 = []; return r })
 const touchFacts = "({ points: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window, coarse: matchMedia('(any-pointer: coarse)').matches })"
 const NO_TOUCH = { points: 0, ontouchstart: false, coarse: false }
+const TOUCH = { points: 1, ontouchstart: true, coarse: true }
 
 /** A real click on the page: the page records a press (the first click may only focus it). */
 async function clickPage(app: ElectronApplication, window: Page): Promise<string[]> {
@@ -286,8 +286,13 @@ async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
   }
 }
 
-test.describe('A10 spike defects on the <webview> engine', { tag: '@engine:webview-only' }, () => {
-  test('touch: at every device preset the page takes no touch, and Erfana\'s window none either – real clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+test.describe('A10 spike defects on the <webview> engine', () => {
+  // The engine keeps a window's zoom in the worker's user-data folder, so the next test would start zoomed.
+  test.afterEach(async ({ appWithTestProject: app }) => {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomLevel(0))
+  })
+
+  test('touch: at every device preset a real click in the page is a tap, and Erfana\'s own window takes no touch – its clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
     const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     await window.evaluate(RECORD)
@@ -306,11 +311,11 @@ test.describe('A10 spike defects on the <webview> engine', { tag: '@engine:webvi
       await expect.poll(() => window.evaluate(() => (window as unknown as { __a10: string[] }).__a10.length), { timeout: WAIT_MS }).toBeGreaterThan(1)
       const own = await takeWindow(window)
       console.log(`[A10 touch] ${preset}: page ${JSON.stringify(page)}, window ${JSON.stringify(own)}`)
-      expect(page.every((e) => e === 'pointerdown:mouse'), `${preset}: page events ${JSON.stringify(page)}`).toBe(true)
+      const wanted = preset === 'full' ? ['pointerdown:mouse'] : ['pointerdown:touch', 'touchstart:']
+      expect([...new Set(page)], `${preset}: page events`).toEqual(wanted)
       expect(own.every((e) => e === 'pointerdown:mouse'), `${preset}: Erfana's window events ${JSON.stringify(own)}`).toBe(true)
-      expect(await inPage(app, touchFacts), `${preset}: the page`).toEqual(NO_TOUCH)
+      expect(await inPage(app, touchFacts), `${preset}: the page`).toEqual(preset === 'full' ? NO_TOUCH : TOUCH)
       expect(await window.evaluate(touchFacts), `${preset}: Erfana's window`).toEqual(NO_TOUCH)
-      if (preset !== 'full') expect((await deviceState(app, tabId)).touchEmulation, `${preset}: touch emulation`).toBe(false)
     }
   })
 
@@ -341,6 +346,49 @@ test.describe('A10 spike defects on the <webview> engine', { tag: '@engine:webvi
         await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
       }
     }
+  })
+
+  test(`Erfana zoomed: the right-click menu opens where the click was, and a tree drag let go over the page ends there`, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    // One step of View > Zoom In.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.setZoomLevel(1))
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => Math.round(BrowserWindow.getAllWindows()[0]!.webContents.getZoomFactor() * 10)), { timeout: WAIT_MS }).toBe(12)
+    await inPage(app, RECORD)
+    await clickPage(app, window)
+
+    const menu = window.getByRole('menu', { name: 'Page actions' })
+    const page = await rectOf(pageElement(window))
+    const at = { x: Math.round(page.x + page.width * 0.3), y: Math.round(page.y + page.height * 0.3) }
+    await expect(async () => {
+      if ((await menu.count()) === 0) await click(app, at, 'right')
+      await expect(menu).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: WAIT_MS })
+    const box = await rectOf(menu)
+    console.log(`[A10 zoom] right-click at ${at.x},${at.y}; menu at ${box.x},${box.y}`)
+    expect.soft(Math.abs(box.x - at.x), `menu x ${box.x} for a click at ${at.x}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    expect.soft(Math.abs(box.y - at.y), `menu y ${box.y} for a click at ${at.y}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    await real.key('Escape')
+    await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
+
+    // Main hands the release to the window (`strayRelease.ts`): at the point where the pointer let go.
+    await window.evaluate(() => {
+      const w = globalThis as unknown as { __a10Up: { x: number; y: number }[] }
+      w.__a10Up = []
+      globalThis.addEventListener('pointerup', (e) => w.__a10Up.push({ x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }), { capture: true })
+    })
+    const item = window.locator('[role="treeitem"][data-path]').first()
+    const dragged = window.locator('[data-dragging="true"]:not(#erf-page-host)')
+    const to = centre(await rectOf(pageElement(window)))
+    await drag(app, centre(await rectOf(item)), to, async () => {
+      await expect(dragged).not.toHaveCount(0, { timeout: WAIT_MS })
+    })
+    await expect(dragged, 'the tree drag ended').toHaveCount(0, { timeout: WAIT_MS })
+    const ups = await window.evaluate(() => (globalThis as unknown as { __a10Up: { x: number; y: number }[] }).__a10Up)
+    console.log(`[A10 zoom] let go at ${to.x + 3},${to.y + 3}; the window saw ${JSON.stringify(ups)}`)
+    expect(ups).toHaveLength(1)
+    expect.soft(Math.abs(ups[0]!.x - (to.x + 3)), 'release x').toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    expect.soft(Math.abs(ups[0]!.y - (to.y + 3)), 'release y').toBeLessThanOrEqual(MENU_TOLERANCE_PX)
   })
 
   test('tab drag: pressing the page\'s own tab and moving onto the page leaves it live – the next click is the page\'s', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {

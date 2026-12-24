@@ -101,6 +101,7 @@ import { commentedPage } from '../src/main/services/preview/comments/__test-help
 import { htmlOutline } from './pages/select-mode.page'
 import { PIN_BOX_PX, PIN_EDGE_INSET_PX } from '../src/preload/previewPageComments/constants'
 import { fullWidthCommentPage } from './fixtures/html-preview-comments-pages'
+import { fillIdentityName } from './utils/identity-name'
 import {
   OVERLAY_HOST_EXPR,
   OVERLAY_HOSTS_EXPR,
@@ -282,7 +283,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     const commentWindow = page.getByTestId('comment-window')
     await expect(commentWindow).toHaveAttribute('data-view', 'identity', { timeout: PREVIEW_BUDGET_MS })
     await expect(page.getByRole('dialog', { name: 'Before your first comment' })).toBeVisible()
-    await page.getByTestId('comment-identity-name').fill(NAME)
+    await fillIdentityName(page, NAME)
     await page.getByTestId('comment-identity-continue').click()
 
     // Then the comment itself, about the element that was picked.
@@ -490,7 +491,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
         // The identity is unset on the first comment only.
         await expect(commentWindow).toHaveAttribute('data-view', /identity|new/)
         if ((await commentWindow.getAttribute('data-view')) === 'identity') {
-          await page.getByTestId('comment-identity-name').fill(NAME)
+          await fillIdentityName(page, NAME)
           await page.getByTestId('comment-identity-continue').click()
         }
         await expect(commentWindow).toHaveAttribute('data-view', 'new')
@@ -610,7 +611,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await page.getByTestId('comment-reply-field').fill(REPLY)
     await page.getByTestId('comment-reply').click()
     await expect(win).toHaveAttribute('data-view', 'identity')
-    await page.getByTestId('comment-identity-name').fill(NAME_A)
+    await fillIdentityName(page, NAME_A)
     await page.getByTestId('comment-identity-continue').click()
     await expect(win.getByTestId('comment-message')).toHaveCount(2, { timeout: PREVIEW_BUDGET_MS })
     expect(await fsp.readFile(file, 'utf-8')).toContain(REPLY)
@@ -896,7 +897,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expectPin(app, 'cta', true, target)
   })
 
-  test('E-016 keyboard only: the shortcut → Tab picks an element → Enter → type → Ctrl/Cmd+Enter saves', async ({
+  test('E-016 keyboard only: the shortcut → Tab picks an element → Enter → type → Ctrl/Cmd+Enter saves', { tag: OS_FOCUS_TAG }, async ({
     windowWithTestProject,
     appWithTestProject,
     testProject
@@ -919,6 +920,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect.poll(async () => (await commentPanelState(app, panelId))?.commentableFrames ?? 0, { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(0)
     await waitForOverlay(preview, app, STATIC_TARGET)
     // A keyboard entry hands native focus to the page, where the picker starts: wait for it before the first key.
+    // Native focus is only there while this app is the OS key window, hence the tag: another worker's launch takes it.
     await expect.poll(async () => (await focusState(app, STATIC_TARGET))?.preview, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
 
     // The picker starts under the pointer (else at the viewport's centre), and a

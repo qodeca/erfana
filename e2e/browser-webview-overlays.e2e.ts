@@ -15,8 +15,7 @@
  * Real OS input, as in `browser-webview-keys.e2e.ts`: `xdotool` on the worker's own X display on Linux,
  * HID-level `CGEvent`s on macOS (`e2e/utils/macosRealInput.ts`, in the Tart e2e VM), user32 `SendInput` on Windows
  * (`e2e/utils/windowsRealInput.ts`, in the Hyper-V e2e VM). macOS and Windows take the exclusive OS-focus lock, as
- * their input goes to the foreground window. Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must
- * not skip). Condition-based waits only.
+ * their input goes to the foreground window. Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -30,7 +29,6 @@ import { WindowsRealInput } from './utils/windowsRealInput'
 const WAIT_MS = 15_000
 const GUARD_MS = 500
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 // macOS and Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
 test.use({ needsOsFocus: process.platform === 'darwin' || process.platform === 'win32' })
 
@@ -44,8 +42,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 async function needWebviewEngine(app: ElectronApplication, window: Page): Promise<void> {
   test.skip(!REAL_INPUT_PLATFORMS.includes(process.platform), 'real OS input: xdotool on Linux, CGEvent on macOS, SendInput on Windows')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
   console.log(`[A7 engine] ${process.platform} Electron ${await app.evaluate(() => process.versions.electron)}`)
 }
 
@@ -239,7 +236,7 @@ async function openPageMenu(app: ElectronApplication, window: Page, x: number, y
   return menu
 }
 
-test.describe('A7 DOM surfaces over the <webview> page', { tag: '@engine:webview-only' }, () => {
+test.describe('A7 DOM surfaces over the <webview> page', () => {
   test('stacking: the find bar and the address suggestions paint above the page, and no still is taken', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(90_000)
     await needWebviewEngine(app, window)

@@ -2,7 +2,7 @@ name: Windows Native Smoke
 
 # Manual proof that native modules rebuild and load under Electron on Windows
 # (#178). It exercises the path no other Windows job runs: the package
-# postinstall's `electron-builder install-app-deps`, i.e. @electron/rebuild
+# postinstall's `scripts/install-app-deps.mjs`, i.e. @electron/rebuild
 # driving node-gyp over node-pty. `Windows checks` runs `npm rebuild node-pty`
 # (node-pty's own node-gyp) instead, and packaging skips the rebuild because
 # electron-builder.yml sets `npmRebuild: false`.
@@ -10,7 +10,7 @@ name: Windows Native Smoke
 # Advisory only: dispatch-only, never a required check. No secrets, no
 # environment, no cache (read or write), no artifacts, read-only token.
 # Lifecycle scripts: `npm ci --ignore-scripts`, then exactly three named
-# exceptions – electron's binary download, patch-package, install-app-deps.
+# exceptions – the engine download, patch-package, install-app-deps.
 #
 # Run it (the workflow file and the checker come from --ref; the code under
 # test from the `ref` input, checked out into ./tested):
@@ -83,19 +83,14 @@ jobs:
             || (sleep 20 && npm ci --ignore-scripts)
 
       # Lifecycle allowlist, exception 1 of 3. The smoke must run under the
-      # real Electron, and the electron npm package ships no binary: its
-      # install script downloads it. That script is the only way to get it,
-      # so it runs on every path, the negative control included. It runs
-      # right after `npm ci`, before patch-package, so only lockfile-verified
-      # bytes execute: the package is checked against the lockfile's
-      # integrity hash, and the downloaded zip against the checksums.json
-      # inside that package (remote checksums are switched off below).
-      - name: Provision the Electron binary (electron's install script)
+      # engine Erfana ships, and the electron npm package holds no binary:
+      # install-engine.mjs downloads the win32-x64 build that
+      # electron-engine.lock.json pins and checks its size and SHA-256 before
+      # it unpacks anything. It runs on every path, the negative control
+      # included.
+      - name: Provision the engine (scripts/install-engine.mjs)
         working-directory: tested
-        run: |
-          set -euo pipefail
-          env -u electron_use_remote_checksums -u npm_config_electron_use_remote_checksums \
-            node node_modules/electron/install.js
+        run: node scripts/install-engine.mjs
 
       # Exception 2 of 3: the postinstall's patch-package (node-pty's Windows
       # gyp fixes must be in place before it compiles).
@@ -113,12 +108,12 @@ jobs:
         run: echo "NATIVE_SMOKE_REBUILT_AFTER=$(date +%s)" >> "$GITHUB_ENV"
 
       # Exception 3 of 3: the path under test.
-      - name: Rebuild native modules (electron-builder install-app-deps)
+      - name: Rebuild native modules (scripts/install-app-deps.mjs)
         if: ${{ !inputs.skip_rebuild }}
         working-directory: tested
         env:
           DEBUG: electron-rebuild
-        run: npx --no-install electron-builder install-app-deps
+        run: node scripts/install-app-deps.mjs
 
       - name: Negative control – rebuild skipped
         if: ${{ inputs.skip_rebuild }}

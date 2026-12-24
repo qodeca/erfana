@@ -76,7 +76,7 @@ async function sentinel(page: BrowserPagePage): Promise<void> {
   await page.waitFor(`window.__fixture.log.filter(e => e.type === 'keydown' && e.detail.startsWith('x ')).length > ${before}`, 'sentinel logged')
 }
 
-/** Tap until the page logs a touch pointerdown: input is a touch again. */
+/** Tap until the page logs the pointerdown its tab's input makes: a touch again. */
 async function expectTouch(app: ElectronApplication, page: BrowserPagePage, selector: string, where: string): Promise<void> {
   await page.eval(`window.__e2eTouch = null; document.addEventListener('pointerdown', (e) => { window.__e2eTouch = e.pointerType }, { capture: true, once: true }); 0`)
   await expect

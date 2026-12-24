@@ -36,6 +36,11 @@ import { requestBrowserPanelClose } from '../../../services/browser/browserTabLi
 import { logger } from '../../../utils/logger'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 
+/** Whether focus that goes to `next` goes into tab `tabId`'s own `<webview>` page: it stays in the tab. */
+export function focusInPageOf(tabId: string | null, next: EventTarget | null): boolean {
+  return tabId !== null && next instanceof Element && next.closest<HTMLElement>('.erf-page-host__clip')?.dataset.tabId === tabId
+}
+
 /** Options for {@link useBrowserKeys}. */
 export interface UseBrowserKeysOptions {
   readonly tabId: string | null
@@ -63,7 +68,7 @@ export interface UseBrowserKeysOptions {
 /** The tab's one toolbar: the navigation row and the second row (#508, #530). */
 const TOOLBAR_ZONE = '[data-brw-zone="toolbar"]'
 /** The F6 zones before the page, in order (025-FR-047). */
-const ZONE_SELECTORS = [TOOLBAR_ZONE, '[data-testid="browser-strip"]', '[data-testid="browser-find-row"]'] as const
+const ZONE_SELECTORS = [TOOLBAR_ZONE, '[data-testid="browser-strip"]'] as const
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
 
 /** One stop of the F6 cycle: a zone, or the page. */
@@ -74,13 +79,15 @@ function holdsControl(zone: HTMLElement | null): zone is HTMLElement {
 }
 
 /** The zones before the page that hold a control now, in F6 order: the toolbar first. */
-function liveZones(root: HTMLElement): HTMLElement[] {
-  return ZONE_SELECTORS.map(selector => root.querySelector<HTMLElement>(selector)).filter(holdsControl)
+function liveZones(root: HTMLElement, tabId: string | null): HTMLElement[] {
+  // The find bar comes last: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage`).
+  const find = tabId === null ? null : document.querySelector<HTMLElement>(`[data-brw-find="${tabId}"]`)
+  return [...ZONE_SELECTORS.map(selector => root.querySelector<HTMLElement>(selector)), find].filter(holdsControl)
 }
 
 /** The F6 cycle: the zones before the page, then the page. */
-function zoneStops(root: HTMLElement): ZoneStop[] {
-  return [...liveZones(root), 'page']
+function zoneStops(root: HTMLElement, tabId: string | null): ZoneStop[] {
+  return [...liveZones(root, tabId), 'page']
 }
 
 /**
@@ -154,7 +161,7 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
           return focusAddress()
         case 'focusPreviousZone': {
           const root = rootRef.current
-          const zones = root === null ? [] : liveZones(root)
+          const zones = root === null ? [] : liveZones(root, tab)
           const last = zones[zones.length - 1]
           // With no zone laid out yet, the toolbar's current stop.
           return last === undefined ? focusToolbarStop(root?.querySelector<HTMLElement>(TOOLBAR_ZONE) ?? null) : focusZone(last, 'last', focusAddress)
@@ -227,9 +234,13 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
       if (next instanceof Element && next.closest('#portal-root') !== null) return
       // Nor has focus the menu layer took (#530 D14): a layer menu is the tab's own surface too.
       if (blurIntoMenuLayer(next)) return
+      // Straight into this tab's own `<webview>` page (Esc in the Select menu gives it back): main hears of the page
+      // first. Told only of the leave, it read focus as gone from the tab and spent the next click on coming back.
+      const tab = latest.current.tabId
+      if (tab !== null && focusInPageOf(tab, next)) browserTabGateway.elementFocus(tab, true)
       report(null, false)
     },
-    [rootRef, report]
+    [latest, rootRef, report]
   )
 
   /** F6 (or Shift+F6) from `target`: the next (or previous) stop of the cycle, wrapping. */
@@ -248,7 +259,7 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
         else focusToolbarStop(root.querySelector<HTMLElement>(TOOLBAR_ZONE))
         return
       }
-      const stops = zoneStops(root)
+      const stops = zoneStops(root, latest.current.tabId)
       const at = target === null ? -1 : stops.findIndex(stop => stop !== 'page' && stop.contains(target))
       if (at === -1) {
         // Anywhere outside the zones – the page area, an Erfana page – is the page's stop:

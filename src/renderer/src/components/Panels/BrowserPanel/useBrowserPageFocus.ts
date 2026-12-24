@@ -82,11 +82,16 @@ async function focusFromToolbar(tabId: string, atRequest: Element | null): Promi
   }
 }
 
+/** Ends the wait of the last {@link focusElementOnceShown}, if it still waits. */
+let stopWaiting: (() => void) | null = null
+
 /**
  * The page element of `tabId` takes the window's focus once main reports the page shown – unless focus moved on to
  * another element first, or {@link SHOW_WAIT_MS} passed.
  */
 function focusElementOnceShown(tabId: string, atRequest: Element | null): void {
+  // One request waits at a time: an older one must not focus its page after a newer one asked.
+  stopWaiting?.()
   const stop = (): void => {
     clearTimeout(timer)
     off()
@@ -97,6 +102,7 @@ function focusElementOnceShown(tabId: string, atRequest: Element | null): void {
     if (!focusMovedOn(atRequest)) pageHostLayer.focus(tabId)
   })
   const timer = setTimeout(stop, SHOW_WAIT_MS)
+  stopWaiting = stop
 }
 
 /** Why the panel let a focus request go without asking main, as logged. */

@@ -161,7 +161,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await expectTarget24(pickThis, 'Select this element')
     // Pressed, then given up by sliding onto another part of the menu before release: nothing is picked.
     // A real press: past the menu layer's pointer guard, which would drop it unseen.
-    await flow.panel.waitOutMenuGuard()
+    await flow.panel.waitOutMenuGuard(pickThis)
     await pressAndSlideOff(pickThis, pageMenu.getByRole('menuitem').first())
     await expect(pageMenu).toBeVisible()
     expect((await flow.state()).active).toBe(false)
@@ -438,7 +438,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     for (const [name, control] of controls) {
       await expectTarget24(control, name)
       // A real press: past the menu layer's pointer guard, which would drop it unseen.
-      await flow.panel.waitOutMenuGuard()
+      await flow.panel.waitOutMenuGuard(control)
       await pressAndSlideOff(control, menuSpot)
       await expect(flow.actions, `${name}: the menu stays`).toBeVisible()
       await expect(flow.dialog, `${name}: no dialog`).toHaveCount(0)

@@ -354,7 +354,10 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
       // The lines 6 DIP inside the top and left edges: the middle ones run into the Select menu drawn over the page.
       const lines = 'nearEdges'
       const before = (await placement(appWithTestProject, page.tabId))!
-      expectNear(await magentaExtent(appWithTestProject, page.tabId, before, lines), before.view, 'the live page fills its view')
+      // Main knows the page's place before the window has drawn it there: one early look can still see the old place.
+      await expect(async () => {
+        expectNear(await magentaExtent(appWithTestProject, page.tabId, before, lines), before.view, 'the live page fills its view')
+      }).toPass({ timeout: WAIT_MS })
       await flow.pickKey()
       await flow.waitForActive(true)
       // Select mode's row above the page makes the page area shorter, so the device page is placed again, smaller:

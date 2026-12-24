@@ -23,7 +23,7 @@ import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER } from '../../../services/browser/browserStill'
 import { isMacOS } from '../../../utils/platform'
-import { browserPagesInDom as pagesInDom } from '../../../services/browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { logger } from '../../../utils/logger'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
 import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkMenuName, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
@@ -100,7 +100,7 @@ export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenu
           }
         }
   )
-  const at = menuPointInWindow(menu.at, pageOrigin, still === null ? null : still.width, pagesInDom())
+  const at = menuPointInWindow(menu.at, pageOrigin, still === null ? null : still.width, browserPageInDom(tabId))
   // ContextMenu opens 8px right of and below its anchor: the anchor is the clicked point.
   const x = at.x - 8
   const y = at.y - 8

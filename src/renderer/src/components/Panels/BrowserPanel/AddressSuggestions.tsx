@@ -95,6 +95,8 @@ export function useAddressSuggestions({ text, still }: UseAddressSuggestionsOpti
 /** Props for {@link AddressSuggestions}. */
 export interface AddressSuggestionsProps {
   readonly id: string
+  /** The bar's tab, or `null` while its panel has none. */
+  readonly tabId: string | null
   readonly options: readonly SuggestionOption[]
   /** The row the arrows reached, or -1. */
   readonly active: number
@@ -114,14 +116,14 @@ export function suggestionId(listId: string, index: number): string {
  * @param props - {@link AddressSuggestionsProps}
  * @returns The listbox, or nothing without rows
  */
-export function AddressSuggestions({ id, options, active, onChoose, onHover }: AddressSuggestionsProps): JSX.Element | null {
+export function AddressSuggestions({ id, tabId, options, active, onChoose, onHover }: AddressSuggestionsProps): JSX.Element | null {
   const listRef = useRef<HTMLUListElement>(null)
   // Over a `<webview>` page the list ignores presses for 500 ms after it opens (engine plan A7, G-28).
   usePagePointerGuard(listRef, options.length > 0 ? 'open' : null)
   if (options.length === 0) return null
   // Above a `<webview>` page the list is portalled over the page host; in place on the native engine.
   return (
-    <OverPage>
+    <OverPage tabId={tabId}>
       <ul ref={listRef} id={id} className="erf-brw-suggest" role="listbox" aria-label="Suggestions">
         {options.map((option, index) => (
           <li

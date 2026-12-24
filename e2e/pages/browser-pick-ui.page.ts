@@ -23,7 +23,7 @@ import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { CONTEXT_BOX_TEST_ID } from '../../src/renderer/src/components/Dialog/dialogTestIds'
 import type { BrowserPanelUi } from './browser-tab-ui.page'
 import { mainHook, PickDriver, PICK_WAIT_MS, settleSelectMode, type Box } from './browser-pick.page'
-import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
+import { layerMenuPage, MenuLayerPage, waitOutDomMenuGuard } from './menu-layer.page'
 import { browserHook, testHook } from './browser-page.page'
 import { PickBubble, type PageView, type ViewPoint } from './browser-pick-bubble.page'
 
@@ -176,6 +176,7 @@ export class BrowserPickUi {
   async chooseAction(name: string): Promise<void> {
     const item = this.action(name)
     if (!this.menuInLayer) {
+      await waitOutDomMenuGuard(item)
       await item.click()
       return
     }
@@ -202,7 +203,7 @@ export class BrowserPickUi {
     if (this.menuInLayer) {
       await expect(item).toBeVisible({ timeout: PICK_WAIT_MS })
       await new MenuLayerPage(this.app).passPointerGuard()
-    }
+    } else await waitOutDomMenuGuard(item)
     await item.dblclick()
   }
 
@@ -262,12 +263,19 @@ export class BrowserPickUi {
    * itself stays on screen (#530 D14, ADR 0011 amended 2026-12-14): no still picture. Without the layer the page is
    * swapped for its still picture (ADR 0011 decision 3). Where the layer runs, a menu drawn in the window's DOM is
    * one that does not cross the page (`ContextMenu.tsx`, the `dom` route), so nothing covers the page then either.
+   * A `<webview>` page is DOM under the menu's DOM (engine plan A7): never a still picture.
    */
   async expectPageAreaUnderMenu(): Promise<void> {
-    if (this.menuInLayer || layerMenuPage(this.app) !== null) {
+    if (await this.pageStaysOnScreen()) {
       await expect(this.panel.placeholder).toBeVisible()
       await expect(this.still).toBeHidden()
     } else await expect(this.still).toBeVisible()
+  }
+
+  /** Whether the page itself, not its still picture, is what shows under an open menu (see {@link expectPageAreaUnderMenu}). */
+  async pageStaysOnScreen(): Promise<boolean> {
+    if (this.menuInLayer || layerMenuPage(this.app) !== null) return true
+    return this.panel.pageInDom()
   }
 
   /**
@@ -295,6 +303,8 @@ export class BrowserPickUi {
    */
   async clickPageWhileHeld(x: number, y: number): Promise<void> {
     if (!this.menuInLayer) {
+      // The live page of the `<webview>` host takes the click itself, as in the layer: past the double-click window.
+      if (await this.pageStaysOnScreen()) await this.passClickWindows()
       const area = await this.panel.placeholder.boundingBox()
       expect(area, 'the page area is laid out').not.toBeNull()
       await this.panel.window.mouse.click(area!.x + x, area!.y + y)

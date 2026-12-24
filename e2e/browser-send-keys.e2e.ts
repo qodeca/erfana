@@ -237,10 +237,10 @@ test.describe('025-AC-064 keys with the instruction dialog open', () => {
     // That the page did not reload is read once the dialog closes: the page is frozen under it (ADR 0008,
     // amended 2026-12-13), so it runs no script until then.
 
-    // A click elsewhere in the tab's area (over the page's still image) does nothing: the modal dialog's scrim takes
-    // it (#530 slice 6), so it is made where the user's pointer would land, not on the covered still.
-    const still = (await send.pick.still.boundingBox())!
-    await send.window.mouse.click(still.x + 5, still.y + 5)
+    // A click elsewhere in the tab's area (over the page, or its still image) does nothing: the modal dialog's scrim
+    // takes it (#530 slice 6), so it is made where the user's pointer would land, not on the covered page.
+    const pageArea = (await send.panel.placeholder.boundingBox())!
+    await send.window.mouse.click(pageArea.x + 5, pageArea.y + 5)
     await expect(send.pick.dialog).toBeVisible()
     await expect(field).toHaveValue('abcd')
 
@@ -638,12 +638,22 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
         { type: 'mouseUp', x: bubble.x, y: bubble.y, button: 'left', clickCount: 2 }
       ])
     } else {
-      const still = await send.pick.still.boundingBox()
-      if (still === null) throw new Error('The still image is not drawn')
+      // A `<webview>` page has no still image: the press lands on the page itself, where the image would be.
+      const inDom = await send.panel.pageInDom()
+      const still = await (inDom ? send.panel.placeholder : send.pick.still).boundingBox()
+      if (still === null) throw new Error('The page area is not drawn')
       // The page view's DIP are the page's CSS px at zoom 100%, as the still image draws them.
       const onStill = { x: still.x + bubble.x, y: still.y + bubble.y }
-      await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
-      await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
+      if (inDom) {
+        // The window's own input, which finds the page's process under the pointer as the real mouse does
+        // (`sendInputEvent` on the window would hand the press to Erfana's document).
+        await send.window.mouse.move(onStill.x, onStill.y)
+        await send.window.mouse.down({ clickCount: 2 })
+        await send.window.mouse.up({ clickCount: 2 })
+      } else {
+        await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
+        await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
+      }
     }
 
     // Sentinel: Down after the clicks is handled by the same menu, on the same capture. The bubble click gave the page
@@ -700,7 +710,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     // A press on Explain released off it, on Ask: nothing runs. The mouse of the page the menu is drawn in – the
     // window or the menu layer's page (#530 D14) – past the layer's pointer guard, so the press is a real one.
     const window = explain.page()
-    await send.panel.waitOutMenuGuard()
+    await send.panel.waitOutMenuGuard(explain)
     await explain.hover()
     await window.mouse.down()
     const ask = await send.pick.action('Ask').boundingBox()

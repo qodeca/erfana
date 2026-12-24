@@ -110,7 +110,7 @@ cd erfana
 npm ci
 ```
 
-`npm ci` runs the `postinstall` hook, which is `patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch`, `install-electron` downloads the Electron binary, `scripts/install-engine.mjs` does nothing unless `ERFANA_ENGINE=own` is set ([dependencies.md](dependencies.md#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` runs `electron-builder install-app-deps`, which rebuilds `node-pty` against Electron's bundled Node.js. If the rebuild step fails, you almost always have the wrong Python or are missing the C++ workload — re-check steps 2 and 3.
+`npm ci` runs the `postinstall` hook, which is `patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch`, `scripts/install-engine.mjs` downloads the engine build that `electron-engine.lock.json` pins for this platform and checks its hash ([dependencies.md](dependencies.md#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` rebuilds `node-pty` for that build's version and ABI. If the rebuild step fails, you almost always have the wrong Python or are missing the C++ workload — re-check steps 2 and 3.
 
 > **Why the patch?** A fresh `npm ci` on a default-hardened Windows 11 box used to fail in two ways during the `node-pty` build; `patch-package` now fixes both automatically. See the [node-pty build failures on Windows 11](#node-pty-build-failures-on-windows-11) note below.
 

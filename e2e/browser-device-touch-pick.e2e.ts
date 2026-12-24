@@ -274,8 +274,6 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
     test.use({ needsOsFocus: true })
 
     test('at Phone the other.test frame takes touch, and a pick inside it works', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
-      // C3 (stock Electron of the lock's line, engine plan T4) has not got the E13 fix.
-      test.fail(!!process.env.ERFANA_E2E_STOCK_ELECTRON, 'E13: stock Chromium 160 sizes a cross-site frame at the emulated ratio (100 × 50 at 3); only the own build carries the fix')
       const app = appWithTestProject
       const flow = await PickFlow.open(app, windowWithTestProject)
       await flow.load(browserServers.sites.static.url(`/device/probe.html?run=tp-frame-${Date.now()}`))
@@ -306,7 +304,7 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         frameGolden.innerHeight,
         frameGolden.devicePixelRatio
       ])
-      // The frame takes touch: its own probe reports the golden's touch values. A tap is not sent into it here:
+      // The frame takes touch as the page does: its own probe reports the golden's touch values. A tap is not sent into it here:
       // `webContents.sendInputEvent` goes to the top frame's widget and is not routed into an out-of-process
       // frame – measured at Full width too, where a click lands on the <iframe> element in the parent document.
       const golden = readGolden().devices.phone.frame.load
@@ -374,9 +372,11 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
         // Where the violet label is a row above the page (plan M5, the menu layer off) it shortens the page, and the
         // fit shrinks the drawn view with it: settle first, so the size read is the one the capture sees.
         await send.pick.settle()
-        // Linux: the view-size image is the drawn view at the screen's scale. Read before the pick, while the
+        // Linux, and a `<webview>` page (engine plan A5: an element cannot be held out of the window while the
+        // device-size image is taken): the view-size image is the drawn view at the screen's scale. Read before the pick, while the
         // page view is placed (the menu's still takes it out).
-        const viewSize = IS_LINUX
+        const inElement = await appWithTestProject.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', (await send.panel.hookTab()).webContentsId)
+        const viewSize = IS_LINUX || inElement
           ? {
               view: (await testHook<{ view: { width: number } }>(appWithTestProject, 'page', 'placement', page.tabId)).view.width,
               screenScale: await appWithTestProject.evaluate(({ BrowserWindow, screen }) => screen.getDisplayMatching(BrowserWindow.getAllWindows()[0]!.getBounds()).scaleFactor)

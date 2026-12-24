@@ -31,7 +31,7 @@ npm run build:mac
 ### System Requirements
 
 **Operating System**:
-- macOS 13+ (Ventura or newer) - Required for building macOS apps. Electron 44 does not run on macOS 12, so the built app (and its tests) cannot start there
+- macOS 13+ (Ventura or newer) - Required for building macOS apps. The engine (Electron 46) needs macOS 13 or newer (`LSMinimumSystemVersion`), so the built app (and its tests) cannot start there
 - Linux or Windows can build for those platforms, but not for macOS
 
 **Development Tools**:
@@ -61,13 +61,13 @@ npm ci
 # - Rebuild native modules (node-pty) for current platform
 ```
 
-**Important**: The `postinstall` script is `patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch` (which fixes two `node-pty` build failures on default-hardened Windows 11 — a `cmd.exe` current-directory resolution failure under `NoDefaultCurrentDirectoryInExePath=1` and an MSVC Spectre-libs requirement; see [windows.md](./windows.md#node-pty-build-failures-on-windows-11)), then `install-electron` (the `electron` package's own bin) downloads the Electron binary, `scripts/install-engine.mjs` does nothing unless `ERFANA_ENGINE=own` is set ([dependencies.md](./dependencies.md#erfanas-own-electron-build-engine-lock)), and `scripts/install-app-deps.mjs` runs `electron-builder install-app-deps`, which rebuilds native modules for Electron's Node.js version (for Erfana's own build, its own version and ABI – [dependencies.md](./dependencies.md#erfanas-own-electron-build-engine-lock)).
+**Important**: The `postinstall` script is `patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`. `patch-package` first applies the committed `patches/node-pty+1.1.0.patch` (which fixes two `node-pty` build failures on default-hardened Windows 11 — a `cmd.exe` current-directory resolution failure under `NoDefaultCurrentDirectoryInExePath=1` and an MSVC Spectre-libs requirement; see [windows.md](./windows.md#node-pty-build-failures-on-windows-11)), then `scripts/install-engine.mjs` downloads the engine build that `electron-engine.lock.json` pins for this platform and checks its hash ([dependencies.md](./dependencies.md#erfanas-own-electron-build-engine-lock)), and `scripts/install-app-deps.mjs` rebuilds native modules for that build's version and ABI ([dependencies.md](./dependencies.md#erfanas-own-electron-build-engine-lock)).
 
 > **Maintenance note**: the patch is keyed to the exact resolved version (`node-pty+1.1.0.patch`). When `node-pty` is bumped, regenerate the patch and re-commit it:
 > ```bash
 > npx patch-package node-pty --include '\.gyp$'
 > ```
-> CI installs with `npm ci --ignore-scripts`, so the `setup-node-with-retry` composite action runs `npx --no-install patch-package --error-on-fail` and `npx --no-install install-electron` explicitly before its `npm rebuild` loop — `--error-on-fail` makes a stale patch (e.g. after an un-regenerated bump) fail the build loudly rather than silently skip.
+> CI installs with `npm ci --ignore-scripts`, so the `setup-node-with-retry` composite action runs `npx --no-install patch-package --error-on-fail` and `node scripts/install-engine.mjs` explicitly before its `npm rebuild` loop — `--error-on-fail` makes a stale patch (e.g. after an un-regenerated bump) fail the build loudly rather than silently skip.
 
 ### Clean State (Recommended)
 

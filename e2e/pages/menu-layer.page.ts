@@ -84,6 +84,24 @@ export interface LabelState {
   readonly text: string | null
 }
 
+/**
+ * Wait until a press on `item`, in a menu drawn in the window's DOM, counts. Over a `<webview>` page such a menu
+ * drops every press for its first 500 ms, by design (`usePagePointerGuard`, G-28): a test that clicks sooner than a
+ * person can is dropped too. Asked of the guard itself – it cancels a guarded event, so a cancelable `auxclick`,
+ * which nothing in Erfana handles, comes back uncancelled once the guard ended. At once where nothing is guarded.
+ *
+ * @param item - The menu item about to be pressed
+ */
+export async function waitOutDomMenuGuard(item: Locator): Promise<void> {
+  await expect
+    .poll(() => item.evaluate((el) => el.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true }))), {
+      timeout: LAYER_WAIT_MS,
+      intervals: [50, 100],
+      message: 'the menu over the page takes presses'
+    })
+    .toBe(true)
+}
+
 export class MenuLayerPage {
   constructor(private readonly app: ElectronApplication) {}
 

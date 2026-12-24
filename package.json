@@ -57,7 +57,7 @@
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "build:e2e": "electron-vite build --mode e2e",
-    "postinstall": "patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs",
+    "postinstall": "patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs",
     "prebuild": "node scripts/prebuild.mjs",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
@@ -127,7 +127,7 @@
     "@xterm/xterm": "^6.0.0",
     "dockview": "^4.9.0",
     "dotenv": "^17.3.1",
-    "electron": "44.9.3",
+    "electron": "46.0.0-beta.7",
     "electron-builder": "26.18.0",
     "electron-playwright-helpers": "^2.0.1",
     "electron-vite": "^5.0.0",
@@ -170,6 +170,9 @@
     "zod-v0.23.1": "npm:zod@4.6.7"
   },
   "overrides": {
+    "@electron-toolkit/utils": {
+      "electron": "$electron"
+    },
     "chokidar": "5.0.0",
     "lodash": "4.18.1",
     "lodash-es": "4.18.1",

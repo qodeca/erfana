@@ -83,7 +83,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     // over its neighbour. The frozen page runs no script, so its width was read before.
     const area = (await flow.panel.placeholder.boundingBox())!
     await flow.ui.expectPageAreaUnderMenu()
-    const shown = flow.ui.menuInLayer ? await flow.livePaint(pageWidth) : await flow.stillPaint()
+    const shown = (await flow.ui.pageStaysOnScreen()) ? await flow.livePaint(pageWidth) : await flow.stillPaint()
     expect(near(shown(billing.x + 4, billing.y + billing.height / 2), MENU_DARK, 12), 'the open menu on the page area').toBe(true)
 
     // A click on the page outside the panel while held – on the still image over the page, or on the page under the
@@ -368,13 +368,16 @@ test.describe('the capture is taken at the pick', () => {
     await flow.trustTestCa(browserServers.tls.caPem)
     await flow.load(browserServers.sites.static.url('/permissions.html', { host: 'geo.test', secure: true }))
     await flow.pickButton.click()
+    await flow.ui.settle()
     const button = await flow.hover('#request-notifications', 'button#request-notifications ')
     const point = { x: button.x + button.width / 2, y: button.y + button.height / 2 }
+    // The guard may stand already, from Select mode's own label row: the strip row has to move it on.
+    const armedBefore = (await flow.routing()).clickGuardUntil as number
     // A site request puts a row in the strip above the page; the page moves down under the pointer.
     await flow.eval(`window.__fixture.clear(); navigator.mediaDevices.getUserMedia({ video: true }).catch(() => {}); 0`)
     await expect(flow.panel.stripRow('permission')).toBeVisible({ timeout: WAIT_MS })
     // Main armed the click guard for the shift (025-FR-047) before the test moves its clock past it.
-    await expect.poll(async () => (await flow.routing()).clickGuardUntil, { timeout: WAIT_MS }).toBeGreaterThan(0)
+    await expect.poll(async () => (await flow.routing()).clickGuardUntil, { timeout: WAIT_MS }).toBeGreaterThan(armedBefore)
     const now = await flow.eval<string>(
       `(() => { const area = document.elementFromPoint(${point.x}, ${point.y}); return area ? area.tagName.toLowerCase() + (area.id ? '#' + area.id : '') : '' })()`
     )

@@ -53,7 +53,7 @@ function setup(over: Partial<BrowserStillDeps> = {}) {
 
 describe('browserStill', () => {
   it('a <webview> page (in the window\'s document) takes no picture: hold answers false at once and nothing covers the page', async () => {
-    const { still, deps, log } = setup({ pagesInDom: () => true })
+    const { still, deps, log } = setup({ pageInDom: () => true })
     expect(await still.hold(TAB, 'suggestions')).toBe(false)
     expect(deps.capture).not.toHaveBeenCalled()
     expect(still.holds(TAB, 'suggestions')).toBe(false)

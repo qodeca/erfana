@@ -7,7 +7,7 @@
  *       Validates the lock; exit 1 with one line per problem.
  *   node scripts/engine-lock.mjs pin <platform> <tag>
  *       Sets <platform>'s entry to the "own" build of release <tag> on qodeca/erfana-engine:
- *       asset name, size and the SHA-256 from that platform's signed SHASUMS256 list
+ *       asset name, size and the SHA-256 from that platform's SHASUMS256 list
  *       (cross-checked against GitHub's digest). Never resolves "latest".
  *   node scripts/engine-lock.mjs stock <platform>
  *       Sets <platform>'s entry to { "engine": "stock" }.

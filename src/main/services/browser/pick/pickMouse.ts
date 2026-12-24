@@ -62,12 +62,14 @@ export function routePickMouse(ctx: PickMouseContext, event: PickMouseEvent | un
   pointers.record(mouse) // a press or a held press's release: the click point (`pickPointers.ts`)
   const left = (mouse.button ?? 'left') === 'left'
   // D9: a left press off the bubble may select something else, or drag over words – both need the live page. Its
-  // release holds the page for what is selected then: a click on the element already selected is a select too.
+  // release holds the page for what is selected then: a click on the element already selected is a select too. Not
+  // the release of the press that closed the menu: that press ended the hold, and the page runs on.
+  if (left && mouse.type === 'mouseDown') hold.pressed()
   if (left && mouse.type === 'mouseDown' && selected.bubbleAt(mouse) === 'none') void hold.lift()
   else if (left && mouse.type === 'mouseUp') {
     // A drag just ended: the page must run until its words are read.
     const reading = ctx.selection.pending()
-    void (reading === null ? hold.hold() : reading.then(() => hold.hold()))
+    void (reading === null ? hold.letGo() : reading.then(() => hold.letGo()))
   }
   selected.scrolled() // the bubble's place is read again before the release is tested against it
 }

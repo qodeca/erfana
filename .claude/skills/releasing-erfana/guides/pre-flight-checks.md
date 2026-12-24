@@ -92,7 +92,7 @@ those lines with the package manifests:
 |---|---|
 | `CLAUDE.md` "Current version" banner | `package.json` `"version"` |
 | The Electron major in `CLAUDE.md`, `docs/claude-code/sdlc-details.md` (stack row), `CONTRIBUTING.md`, `docs/security.md`, `docs/terminal/flickering-prevention.md` | the major of the `electron` range in `package.json` |
-| The range quoted in `docs/security.md` | that range exactly as declared (`^44.9.0`), so a move to `~` or to an exact pin fails too |
+| The range quoted in `docs/security.md` | that range exactly as declared (an exact pin today, `46.0.0-beta.7`), so any other form fails too |
 | The full Electron version in `docs/getting-started.md` and `docs/security.md` | the `electron` version resolved in `package-lock.json` |
 
 The exact lines are the `CLAIMS` list at the top of the script.

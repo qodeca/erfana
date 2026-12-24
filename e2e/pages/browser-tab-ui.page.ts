@@ -23,7 +23,7 @@ import { expect, type ElectronApplication, type Locator, type Page } from '@play
 import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { BrowserTabPage } from './browser-tab.page'
 import { BrowserPagePage, testHook, type HookTab } from './browser-page.page'
-import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
+import { layerMenuPage, MenuLayerPage, waitOutDomMenuGuard } from './menu-layer.page'
 
 const UI_WAIT_MS = 15_000
 
@@ -160,9 +160,22 @@ export class BrowserPanelUi {
     return this.rowTwo.getByRole('button', { name: /% zoom, reset to 100%$/ })
   }
 
-  /** The find row and its field. */
+  /** The page is a `<webview>` in the window's own document (the own engine's page host), not a native view. */
+  async pageInDom(): Promise<boolean> {
+    const { webContentsId } = await this.hookTab()
+    return this.tabs.app.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', webContentsId)
+  }
+
+  /** The address suggestions: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage.tsx`). */
+  get suggestions(): Locator {
+    const list = { name: 'Suggestions' }
+    return this.root.getByRole('listbox', list).or(this.window.locator('[data-over-page="true"]').getByRole('listbox', list).visible())
+  }
+
+  /** The find bar: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage.tsx`). */
   get findRow(): Locator {
-    return this.root.getByTestId(BROWSER_TEST_IDS.FIND_ROW)
+    const bar = { name: 'Find in page', exact: true }
+    return this.root.getByTestId(BROWSER_TEST_IDS.FIND_ROW).getByRole('search', bar).or(this.window.locator('[data-over-page="true"]').getByRole('search', bar).visible())
   }
 
   get findField(): Locator {
@@ -241,10 +254,13 @@ export class BrowserPanelUi {
 
   /**
    * Wait until a press on an open {@link menu} counts: in the menu layer, until its pointer guard ended (QG SEC-6 –
-   * a press inside it is dropped); at once without the layer.
+   * a press inside it is dropped); the DOM menu's own over a `<webview>` page.
+   *
+   * @param item - An item of the menu
    */
-  async waitOutMenuGuard(): Promise<void> {
+  async waitOutMenuGuard(item: Locator): Promise<void> {
     if (layerMenuPage(this.tabs.app) !== null) await new MenuLayerPage(this.tabs.app).waitOutPointerGuard()
+    else await waitOutDomMenuGuard(item)
   }
 
   /**
@@ -255,8 +271,10 @@ export class BrowserPanelUi {
    */
   async chooseMenuItem(item: Locator): Promise<void> {
     // Decided by where the item is drawn: a menu that does not cross the page stays in the window's DOM.
-    if (item.page() !== layerMenuPage(this.tabs.app)) await item.click()
-    else await new MenuLayerPage(this.tabs.app).chooseItem(item, item.toString())
+    if (item.page() !== layerMenuPage(this.tabs.app)) {
+      await waitOutDomMenuGuard(item)
+      await item.click()
+    } else await new MenuLayerPage(this.tabs.app).chooseItem(item, item.toString())
   }
 
   /**
@@ -356,6 +374,28 @@ export class BrowserTabUiPage {
     await expect(this.panels).toHaveCount(before + 1, { timeout: UI_WAIT_MS })
     const panel = this.visiblePanel()
     await panel.tabId()
+    return panel
+  }
+
+  /**
+   * The tab a page opens itself: load `openerUrl` (`popups.html`) in a new tab and click its `_blank` link. Such a tab
+   * adopts Chromium's own page, so it is the one native page view among a window's `<webview>` tabs.
+   */
+  async openFromPage(openerUrl: string): Promise<BrowserPanelUi> {
+    const opener = await this.openWithButton()
+    const openerTab = await opener.tabId()
+    await opener.load(openerUrl)
+    await opener.waitForState({ committedUrl: openerUrl, loading: false })
+    const page = await opener.page()
+    await page.waitForLoaded(openerUrl)
+    // Linux without a keyring says so once per project, in its first tab: this one, not the tab it opens.
+    await opener.dismissHostRows()
+    const before = await this.panels.count()
+    await page.clickSelector('#blank-link')
+    await expect(this.panels).toHaveCount(before + 1, { timeout: UI_WAIT_MS })
+    const panel = this.visiblePanel()
+    await expect.poll(() => panel.tabId(), { timeout: UI_WAIT_MS }).not.toBe(openerTab)
+    expect(await panel.pageInDom(), 'a page-opened tab is a native view').toBe(false)
     return panel
   }
 

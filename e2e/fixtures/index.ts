@@ -53,7 +53,6 @@ import {
   closeAppAndWait,
   createWorkerHome,
   E2E_CHROMIUM_ARGS,
-  projectEngineEnv,
   removeDirWithRetry
 } from './isolation'
 import { displayPerWorker } from './workerDisplay'
@@ -140,7 +139,7 @@ async function launchApp(
   const logs = await FailureLogs.mark(homeDir)
   const app = await electron.launch({
     args: [...args, `--user-data-dir=${userDataDir}`, ...E2E_CHROMIUM_ARGS],
-    env: buildAppEnv({ homeDir, extra: { ...projectEngineEnv(testInfo.project), ...appEnv } })
+    env: buildAppEnv({ homeDir, extra: appEnv })
   })
 
   await use(app)

@@ -17,7 +17,12 @@ const LIST = { left: 100, top: 80, width: 500, height: 200, right: 600, bottom: 
 const OPTIONS: SuggestionOption[] = [{ kind: 'history', url: 'https://a.test/' }]
 
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ ...LIST, toJSON: () => LIST } as DOMRect)
+  // As in the browser: until OverPage gives its frame a place, the frame sits below the window.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const frame = this.closest<HTMLElement>('[data-over-page]')
+    const rect = frame !== null && frame.style.left === '' ? { ...LIST, top: 2_000, bottom: 2_200, y: 2_000 } : LIST
+    return { ...rect, toJSON: () => rect } as DOMRect
+  })
   // Laid out: jsdom gives no client rects, and OverPage hides a frame whose block has none.
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([LIST] as unknown as DOMRectList)
   vi.spyOn(performance, 'now').mockReturnValue(2_000)
@@ -31,7 +36,7 @@ describe('AddressSuggestions over a <webview> page (engine plan A7)', () => {
   it('ignores a row click for 500 ms after the list opens, then chooses it', () => {
     setBrowserPagesInDomForTests(true)
     const onChoose = vi.fn()
-    render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
+    render(<AddressSuggestions tabId="t" id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
     const row = screen.getByRole('option')
     fireEvent.click(row)
     expect(onChoose).not.toHaveBeenCalled()
@@ -43,7 +48,7 @@ describe('AddressSuggestions over a <webview> page (engine plan A7)', () => {
   it('chooses at once on the native-view engine (unchanged), drawn in place', () => {
     setBrowserPagesInDomForTests(false)
     const onChoose = vi.fn()
-    const { container } = render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
+    const { container } = render(<AddressSuggestions tabId="t" id="s" options={OPTIONS} active={-1} onChoose={onChoose} />)
     expect(container.querySelector(':scope > ul[role="listbox"]')).not.toBeNull()
     fireEvent.click(screen.getByRole('option'))
     expect(onChoose).toHaveBeenCalledTimes(1)
@@ -55,7 +60,7 @@ describe('AddressSuggestions over a <webview> page (engine plan A7)', () => {
     portalRoot.id = 'portal-root'
     document.body.appendChild(portalRoot)
     try {
-      const { container } = render(<AddressSuggestions id="s" options={OPTIONS} active={-1} onChoose={vi.fn()} />)
+      const { container } = render(<AddressSuggestions tabId="t" id="s" options={OPTIONS} active={-1} onChoose={vi.fn()} />)
       expect(portalRoot.contains(screen.getByRole('listbox', { name: 'Suggestions' }))).toBe(true)
       expect(container.querySelector('.erf-brw-over-page__marker')).not.toBeNull()
     } finally {

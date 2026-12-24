@@ -123,6 +123,8 @@ export interface BrowserTabInputDeps {
    * keys to the page view; this pulls them back (025-AC-071).
    */
   readonly focusWindow?: () => void
+  /** Whether `url`, just committed, is the blank document before the tab's first page: there is nothing to select in it. */
+  readonly isBlankStart?: (url: string) => boolean
   /**
    * Whether the page view is in its window now (`BrowserTab.isAttached`). Without it every page blur is read
    * as the page's own: see {@link BrowserTabInput} `onPageBlur`.
@@ -140,6 +142,13 @@ export interface BrowserTabInputDeps {
    * the keyboard there, so the page's blur is focus moving to the tab's own surface – see `onPageBlur`.
    */
   readonly layerMenuOpen?: () => boolean
+  /**
+   * Given on the `<webview>` host only, where the page is an element of Erfana's window. Its `webContents` says it is
+   * focused even while a toolbar button is, and sends no `blur` (measured, Electron 46), so page focus is what the
+   * window reports ({@link BrowserTabInput.reportElementFocus}), and `focus` moves the window's focus to the element.
+   * Menus and dialogs over the page are DOM there: a blur under an open Select menu is read as with the layer.
+   */
+  readonly pageElement?: { focus(): void }
   /** Called just before the routing's `focus` effect or the mouse router moves focus into the page (`page/focusSourceLog.ts`). */
   readonly focusMoved?: (source: 'routing' | 'mouse', context: { readonly shown: boolean }) => void
 }
@@ -218,8 +227,10 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     deps.contents.setIgnoreMenuShortcuts(true)
     this.listen('before-input-event', (event: PreventableEvent, input: BrowserKeyInput) => this.onKey(event, input))
     this.listen('before-mouse-event', (event: PreventableEvent, mouse: RoutedMouseInput) => this.mouse.handle(event, mouse))
-    this.listen('focus', () => this.onPageFocus())
-    this.listen('blur', () => this.onPageBlur())
+    if (deps.pageElement === undefined) {
+      this.listen('focus', () => this.onPageFocus())
+      this.listen('blur', () => this.onPageBlur())
+    }
     this.listen('enter-html-full-screen', () => {
       this.fullscreen = true
     })
@@ -228,7 +239,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     })
     this.listen('did-navigate', (_event: unknown, url: string) => {
       this.focusDocument = this.mainDocument()
-      this.dispatch({ type: 'pageLoaded', loaded: url !== '' })
+      this.dispatch({ type: 'pageLoaded', loaded: url !== '' && this.deps.isBlankStart?.(url) !== true })
     })
   }
 
@@ -253,6 +264,13 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     this.nextFocusOrigin = from
   }
 
+  /** The window says whether the tab's page element has its focus (`<webview>` host; ignored for a native view). */
+  reportElementFocus(focused: boolean): void {
+    if (this.deps.pageElement === undefined || this.disposed || this.deps.contents.isDestroyed()) return
+    if (focused) this.onPageFocus()
+    else this.onPageBlur()
+  }
+
   /** The renderer says whether the tab's toolbar (or another Erfana surface of the tab) has focus. */
   reportToolbarFocus(focused: boolean): void {
     this.toolbarFocused = focused
@@ -260,8 +278,10 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       // A closing tab's page is gone: Electron throws on a destroyed webContents, and there is nothing to route.
       if (this.routing.focus === 'toolbar' || this.deps.contents.isDestroyed()) return
       // The page still holds the OS keyboard: move it to the window; the page's blur then routes to the toolbar.
-      if (this.deps.contents.isFocused()) this.deps.focusWindow?.()
-      if (!this.deps.contents.isFocused()) this.dispatch({ type: 'focusToolbar' })
+      // A `<webview>` page holds no keyboard of its own: the control that reports has the window's focus already.
+      const pageHoldsKeyboard = (): boolean => this.deps.pageElement === undefined && this.deps.contents.isFocused()
+      if (pageHoldsKeyboard()) this.deps.focusWindow?.()
+      if (!pageHoldsKeyboard()) this.dispatch({ type: 'focusToolbar' })
       return
     }
     if (this.routing.focus === 'toolbar') this.dispatch({ type: 'focusOut' })
@@ -353,7 +373,8 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // With the menu layer (#530 slice 12) the page stays live in its window under the Select menu, which the layer
     // draws and focuses: the same move to the tab's own surface. Read as `focusOut`, it dropped the capture the
     // moment the menu showed, and left the menu on screen with nothing behind it.
-    if (this.routing.surface !== 'none' && (this.deps.pageInWindow?.() === false || this.deps.layerMenuOpen?.() === true)) {
+    // On the `<webview>` host the menu is DOM over the live page: the same move, with neither sign to see.
+    if (this.routing.surface !== 'none' && this.surfaceTookKeyboard()) {
       this.dispatch({ type: 'focusToolbar' })
       return
     }
@@ -362,6 +383,12 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // window meanwhile and comes back to the page when it is shown again, unless it moves elsewhere first.
     if (this.deps.pageInWindow?.() === false) this.deps.refocusWhenShown?.()
     this.dispatch(this.toolbarFocused ? { type: 'focusToolbar' } : { type: 'focusOut' })
+  }
+
+  /** Whether a page blur under an open pick surface is that surface taking the keyboard (see {@link onPageBlur}). */
+  private surfaceTookKeyboard(): boolean {
+    const { pageInWindow, layerMenuOpen, pageElement } = this.deps
+    return pageInWindow?.() === false || layerMenuOpen?.() === true || pageElement !== undefined
   }
 
   /**
@@ -441,7 +468,8 @@ export class BrowserTabInput implements ToolbarKeyTarget {
   private focusPageNow(source: 'routing' | 'mouse'): void {
     if (this.deps.contents.isDestroyed()) return
     this.deps.focusMoved?.(source, { shown: this.deps.pageInWindow?.() ?? true })
-    this.deps.contents.focus()
+    // One or the other: focusing a `<webview>`'s own `webContents` makes the window lose and regain its focus.
+    ;(this.deps.pageElement ?? this.deps.contents).focus()
   }
 
   private perform(effect: RoutingEffect): void {

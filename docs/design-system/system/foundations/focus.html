@@ -407,8 +407,8 @@ keyboard. The ratio under each frame is the ring against what it actually touche
         (browser, on the page's still image), <code>overlayStyles.ts</code> (HTML preview, inside the page) and
         <code>CommentOverlayLayer.css</code> (Markdown preview), and <code>pickPageMark.ts</code> (browser, the selected
         element's line and "…" bubble drawn inside the page so they stay on the element while it scrolls – an interim
-        exception the owner accepted on 2026-12-17 (#530 D5) until the browser tab moves to Surface Embed, where a Chromium
-        outline patch draws it with nothing added to the page). It replaces the two-tone outline in the browser and the
+        exception the owner accepted on 2026-12-17 (#530 D5). On Erfana's own engine a Chromium outline patch draws the line
+        with nothing added to the page, and the in-page mark is only the fallback). It replaces the two-tone outline in the browser and the
         HTML Preview and the standard ring on a picked Markdown block (<a href="#two-tone">note above</a>; #530, D2). See the
         <a href="../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#outline">Select mode screen</a>.</td>
     </tr>

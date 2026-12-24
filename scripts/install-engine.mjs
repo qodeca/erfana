@@ -3,17 +3,17 @@
 /**
  * Installs the Electron binary that electron-engine.lock.json pins for this OS.
  *
- * Runs from `postinstall` after the stock `install-electron`, and does nothing
- * unless ERFANA_ENGINE=own is set, so a default `npm ci` is unchanged.
+ * Runs from `postinstall`: every `npm ci` gets Erfana's own build. The lock is the
+ * only switch.
  *
- * With ERFANA_ENGINE=own:
  *   - an "own" entry: download the pinned asset by tag from qodeca/erfana-engine,
  *     check size and SHA-256 against the lock BEFORE unpacking (a mismatch
  *     unpacks nothing), unpack into a staging folder, swap it in as
  *     node_modules/electron/dist, and write node_modules/electron/path.txt the
  *     way the electron package's install.js does;
- *   - a "stock" entry: the normal Electron download (the electron package's
- *     install.js); a dist left by an own install is removed first.
+ *   - a "stock" entry, or no entry – a platform Erfana has no build for: the normal
+ *     Electron download (the electron package's install.js), so lint and unit tests
+ *     run there; a dist left by an own install is removed first.
  * The electron npm package itself stays stock (types, `require('electron')`).
  */
 import { createHash } from 'node:crypto'
@@ -65,22 +65,20 @@ function defaultRunStock(electronDir) {
  * @returns {Promise<{ result: string }>} what was done
  */
 export async function installEngine({
-  env = process.env, platformKey = `${process.platform}-${process.arch}`, lockText,
+  platformKey = `${process.platform}-${process.arch}`, lockText,
   electronDir = join(ROOT, 'node_modules', 'electron'), fetchImpl = fetch,
   extract = null, runStock = defaultRunStock, tmpRoot = tmpdir(), log = (m) => console.log(`[install-engine] ${m}`)
 } = {}) {
-  if (env.ERFANA_ENGINE !== 'own') return { result: 'off' }
   const lock = JSON.parse(lockText ?? readFileSync(join(ROOT, LOCK_FILE), 'utf8'))
   const errs = validateLock(lock)
   if (errs.length) throw new Error(`${LOCK_FILE} is not valid:\n  ${errs.join('\n  ')}`)
   const entry = lock.platforms[platformKey]
-  if (!entry) throw new Error(`${LOCK_FILE} has no entry for ${platformKey}`)
   const dist = join(electronDir, 'dist')
   const exe = platformPath(platformKey)
 
-  if (entry.engine === 'stock') {
+  if (entry?.engine !== 'own') {
     if (existsSync(join(dist, MARKER))) { rmSync(dist, { recursive: true, force: true }); rmSync(join(electronDir, 'path.txt'), { force: true }) }
-    log(`${platformKey}: stock Electron`)
+    log(`${platformKey}: Erfana has no own Electron build for this platform – installing stock Electron, without the browser tab's <webview> host`)
     runStock(electronDir)
     return { result: 'stock' }
   }

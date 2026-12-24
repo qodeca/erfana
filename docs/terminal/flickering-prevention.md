@@ -2,7 +2,7 @@
 
 Hardware-accelerated rendering stability fixes for production builds.
 
-> Written against Electron 39 (Chromium 142). The app now runs Electron 44 (Chromium 152); the switches below
+> Written against Electron 39 (Chromium 142). The app now runs Electron 46 (Chromium 160); the switches below
 > have not been re-tested on it, and the code comment that says so still names Electron 39.
 
 ## Problem

@@ -39,7 +39,12 @@ beforeEach(() => {
   resetMenuLayerStatusForTests()
   resetFindLayerForTests()
   setBrowserPagesInDomForTests(true)
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ ...BAR, toJSON: () => BAR } as DOMRect)
+  // As in the browser: until OverPage gives its frame a place, the frame sits below the window.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const frame = this.closest<HTMLElement>('[data-over-page]')
+    const rect = frame !== null && frame.style.left === '' ? { ...BAR, top: 2_000, bottom: 2_040, y: 2_000 } : BAR
+    return { ...rect, toJSON: () => rect } as DOMRect
+  })
   // Laid out: jsdom gives no client rects, and OverPage hides a frame whose block has none.
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([BAR] as unknown as DOMRectList)
   vi.spyOn(performance, 'now').mockReturnValue(10_000)

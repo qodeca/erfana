@@ -22,6 +22,7 @@ import {
   HistoryRequestSchema,
   OpenLocalFileRequestSchema,
   ShowDownloadRequestSchema,
+  ElementFocusRequestSchema,
   ToolbarFocusRequestSchema
 } from '../shared/ipc/browser-tab-schema'
 import { browserTabBridge } from './browserTabBridge'
@@ -156,7 +157,12 @@ describe('browserTabBridge requests', () => {
     await browserTabBridge.focusOrigin(TAB, 'toolbar')
     expect(browserTabBridge.toolbarFocus(TAB, true)).toBeUndefined()
     expect(ipc.invoke.mock.calls).toEqual([[C.focusOrigin, { tabId: TAB, from: 'toolbar' }]])
-    expect(ipc.send.mock.calls).toEqual([[C.toolbarFocus, { tabId: TAB, focused: true }]])
+    expect(browserTabBridge.elementFocus(TAB, false)).toBeUndefined()
+    expect(ipc.send.mock.calls).toEqual([
+      [C.toolbarFocus, { tabId: TAB, focused: true }],
+      [C.elementFocus, { tabId: TAB, focused: false }]
+    ])
+    expect(ElementFocusRequestSchema.safeParse(ipc.send.mock.calls[1]![1]).success).toBe(true)
     expect(FocusOriginRequestSchema.safeParse(ipc.invoke.mock.calls[0]![1]).success).toBe(true)
     expect(ToolbarFocusRequestSchema.safeParse(ipc.send.mock.calls[0]![1]).success).toBe(true)
   })
@@ -198,6 +204,7 @@ describe('browserTabBridge events', () => {
     ['onNotice', E.notice],
     ['onBoundsApplied', E.boundsApplied],
     ['onFocus', E.focus],
+    ['onFocusElement', E.focusElement],
     ['onForwardedKey', E.forwardedKey],
     ['onPick', E.pick],
     ['onFindResult', E.findResult],

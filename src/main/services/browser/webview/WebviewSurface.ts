@@ -87,6 +87,10 @@ export class WebviewSurface implements BrowserSurface {
     return this.placed
   }
 
+  windowZoom(): number {
+    return this.host.webContents.getZoomFactor() || 1
+  }
+
   watchPlacement(listener: () => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)

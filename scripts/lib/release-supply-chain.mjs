@@ -11,8 +11,10 @@
  *  2. The engine lock file is valid (`validateLock`).
  *  3. For every release platform pinned to the own engine:
  *     - its tag is an erfana-engine tag for the pinned Electron version;
- *     - outside a dry run, neither an upstream pre-release (beta) nor a GitHub pre-release;
- *     - the downloaded zip has the lock's SHA-256 and size, and the platform's signed SHASUMS
+ *     - outside a dry run, no GitHub pre-release (an engine test build) and no upstream alpha or
+ *       nightly. An upstream beta is accepted: Erfana's build carries its own fixes and its own
+ *       release, so the owner does not count it as a beta (owner-decisions.md, 2026-12-24);
+ *     - the downloaded zip has the lock's SHA-256 and size, and the platform's SHASUMS
  *       list names the same hash (a tampered zip or list fails here);
  *     - provenance: BUILD-INFO names this tag, this Electron version and a series commit that
  *       is on erfana-engine's `main` (a build from a side branch fails here);
@@ -36,6 +38,9 @@ export const FUSE_BINARY = Object.freeze({
   'linux-x64': 'electron',
   'win32-x64': 'electron.exe'
 })
+
+/** Platforms Erfana ships an app for: each must be pinned to our own engine. */
+export const SHIPPED_PLATFORMS = ['darwin-arm64', 'win32-x64']
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -95,7 +100,7 @@ export function checkOwnPlatform(p) {
   if (!t) say(`"${entry.tag}" is not an erfana-engine tag`)
   else {
     if (t.electronVersion !== p.electronVersion) say(`the lock pins ${entry.tag} (Electron ${t.electronVersion}), package.json pins Electron ${p.electronVersion}`)
-    if (!p.dryRun && t.prerelease) say(`${entry.tag} is built on an upstream pre-release (${t.upstreamPrerelease}); a release ships only a stable Electron`)
+    if (!p.dryRun && t.prerelease && !t.upstreamPrerelease.startsWith('beta.')) say(`${entry.tag} is built on an upstream ${t.upstreamPrerelease}; a release ships only a stable or beta Electron`)
   }
   if (!p.release) say(`erfana-engine has no release ${entry.tag}`)
   else if (!p.dryRun && p.release.prerelease) say(`${entry.tag} is still a GitHub pre-release; promote it before a release ships it`)
@@ -132,6 +137,9 @@ export function planChecks({ pkg, pkgLock, engineLock, engine }) {
   const errors = [...checkElectronPin(pkg, pkgLock), ...validateLock(engineLock).map((e) => `electron-engine.lock.json: ${e}`)]
   const electronVersion = pkg?.devDependencies?.electron ?? pkg?.dependencies?.electron
   const plats = engineLock?.platforms ?? {}
+  if (engine === 'own') {
+    for (const p of SHIPPED_PLATFORMS) if (plats[p]?.engine !== 'own') errors.push(`${p}: the lock pins no own engine; Erfana ships only on its own engine`)
+  }
   const ownPlatforms = engine === 'own' ? RELEASE_PLATFORMS.filter((p) => plats[p]?.engine === 'own') : []
   return { errors, ownPlatforms, electronVersion }
 }

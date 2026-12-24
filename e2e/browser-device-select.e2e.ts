@@ -25,6 +25,7 @@ import { AgentTerminal, contextFiles, PickFlow, PICK_WAIT_MS } from './pages/bro
 import { cssToDip, rectOf } from './pages/browser-device-input.page'
 import { selectModeTab } from './pages/select-mode.page'
 import type { BrowserPickUi } from './pages/browser-pick-ui.page'
+import { pageViewBox } from './pages/pageViewBox'
 import { ACTION_BUBBLE_GAP_PX, ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
 
 const IS_POSIX = process.platform !== 'win32'
@@ -34,34 +35,6 @@ const ANCHOR_TOLERANCE_PX = 3
 interface Point {
   x: number
   y: number
-}
-
-/**
- * The page view's origin in the window (DIP = the renderer's CSS px at zoom 100 %), found by its web contents id:
- * its bounds plus those of the page area parent it sits in (ADR 0011 decision 6). Read while the page is shown – under
- * the open Select menu the view is out of its window and the still image covers the page area (ADR 0011).
- */
-async function pageViewOrigin(app: ElectronApplication, webContentsId: number): Promise<Point> {
-  const origin = await app.evaluate(({ BrowserWindow }, id) => {
-    type AnyView = { webContents?: { id: number }; children?: AnyView[]; getBounds(): { x: number; y: number } }
-    const find = (views: AnyView[], at: { x: number; y: number }): { x: number; y: number } | null => {
-      for (const view of views) {
-        const bounds = view.getBounds()
-        const here = { x: at.x + bounds.x, y: at.y + bounds.y }
-        if (view.webContents?.id === id) return here
-        const inner = find(view.children ?? [], here)
-        if (inner !== null) return inner
-      }
-      return null
-    }
-    for (const window of BrowserWindow.getAllWindows()) {
-      const found = find(window.contentView.children as unknown as AnyView[], { x: 0, y: 0 })
-      if (found !== null) return found
-    }
-    return null
-  }, webContentsId)
-  if (origin === null) throw new Error('The page view is not in any window')
-  return { x: origin.x, y: origin.y }
 }
 
 /** Whether one of the menu's corners sits on `anchor` (the menu opens at it, or flips to keep on screen). */
@@ -118,7 +91,7 @@ test.describe('#509 Select mode at device sizes', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/#target/)
-    const origin = await pageViewOrigin(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
+    const origin = await pageViewBox(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
     // The element as drawn at Phone (view DIP), read while the page runs: the select holds it (owner decision D9).
     const topLeft = await cssToDip(appWithTestProject, page, { x: box.x, y: box.y })
     const bottomRight = await cssToDip(appWithTestProject, page, { x: box.x + box.width, y: box.y + box.height })
@@ -153,7 +126,7 @@ test.describe('#509 Select mode at device sizes', () => {
         return flow.highlightLabel()
       }, { timeout: PICK_WAIT_MS })
       .toMatch(/#target/)
-    const origin = await pageViewOrigin(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
+    const origin = await pageViewBox(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
     // The element's box on the screen at Phone scale: the menu opens at its edge, not at the unscaled CSS box. Read
     // before the confirm: every confirm freezes the page (025-FR-028), and a page script on a paused page never settles.
     const topLeft = await cssToDip(appWithTestProject, page, { x: box.x, y: box.y })

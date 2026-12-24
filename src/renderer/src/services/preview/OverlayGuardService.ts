@@ -81,7 +81,7 @@ import { usePreviewCoveredStore } from '../../stores/usePreviewCoveredStore'
 import { logger } from '../../utils/logger'
 import { browserViewBounds } from '../browser/browserViewBounds'
 import { browserOcclusionStill } from '../browser/browserOcclusionStill'
-import { browserPagesInDom } from '../browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../browser/pageHost/pagesInDom'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { previewGateway } from '../previewGateway'
 import { nativeViewGeometry } from '../nativeViews/nativeViewGeometry'
@@ -231,7 +231,6 @@ class OverlayGuardService implements IOverlayGuard {
       if (views.length === 0) continue
 
       anyOccluder ??= this.deps.isOccluded()
-      const pagesInDom = kind.pagesInDom?.() === true
       for (const { viewId, panelId } of views) {
         // The gate is per PANEL: a band waiting on one preview must not blank a
         // second view in a split, which routing it through the global occluder
@@ -239,7 +238,7 @@ class OverlayGuardService implements IOverlayGuard {
         const gate = kind.getGate(panelId)
         const active = this.activeTabId === panelId
         // A DOM page (the `<webview>` engine) is under Erfana's overlays already: nothing to hide it for.
-        const covered = !pagesInDom && anyOccluder && overlayCovers(this.deps.occlusionGeometry, panelId)
+        const covered = anyOccluder && kind.pageInDom?.(viewId) !== true && overlayCovers(this.deps.occlusionGeometry, panelId)
         let occluded = covered
         // A covered still-backed view keeps its place in the set while its own
         // picture covers it (gate `covered`), or releasing would lift it again.
@@ -418,7 +417,7 @@ export function getOverlayGuard(): IOverlayGuard {
         }),
         occlusionStill: browserOcclusionStill,
         // On the `<webview>` engine the page is DOM under every overlay (engine plan A7).
-        pagesInDom: browserPagesInDom
+        pageInDom: browserPageInDom
       }
     ]
   })

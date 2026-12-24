@@ -20,6 +20,12 @@ class FakeContents extends EventEmitter {
   isDestroyed(): boolean {
     return this.destroyed
   }
+  /** Fire the engine's `-before-unload-fired`; returns whether the close goes ahead. */
+  beforeUnloadFired(proceed: boolean): boolean {
+    let refused = false
+    this.emit('-before-unload-fired', { preventDefault: () => (refused = true) }, proceed)
+    return !refused
+  }
   /** Fire `will-prevent-unload`; returns whether main let the unload go ahead. */
   unload(): boolean {
     let allowed = false
@@ -78,6 +84,15 @@ describe('LeavePageGuard', () => {
     clock.advance(500)
     expect(guard.answer('lp', 'leave')).toBe('accepted')
     expect(forceClose).toHaveBeenCalledTimes(1)
+  })
+
+  // The engine closes a <webview> page whatever its beforeunload says, so the tab went while the question showed.
+  it('a page that asks to stay keeps its tab: the engine\'s close is refused; a page that lets go closes', () => {
+    const { contents, guard } = setup()
+    guard.closeByUser()
+    contents.unload()
+    expect(contents.beforeUnloadFired(false)).toBe(false)
+    expect(contents.beforeUnloadFired(true)).toBe(true)
   })
 
   it('Leave on a reload or navigation repeats it, and lets exactly that unload go ahead', () => {

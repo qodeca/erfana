@@ -10,6 +10,7 @@ const gateway = vi.hoisted(() => ({
   devTools: vi.fn(async () => undefined),
   suggest: vi.fn(async (): Promise<{ rows: Array<{ url: string }> }> => ({ rows: [] })),
   toolbarFocus: vi.fn(),
+  elementFocus: vi.fn(),
   onForwardedKey: vi.fn(() => () => undefined),
   onFocus: vi.fn(() => () => undefined),
   pickMode: vi.fn(async () => undefined),
@@ -219,6 +220,36 @@ describe('BrowserPanel', () => {
       expect(document.activeElement).toBe(document.body)
       arrive()
       expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
+    })
+
+    // On the `<webview>` host the page is an element of the window. It can hold the focus before main has said so.
+    it.each([
+      { where: 'still on this tab\'s own page', owner: TAB, leaves: false, focused: true },
+      { where: 'on the body, after this tab\'s own page had it', owner: TAB, leaves: true, focused: true },
+      { where: 'on another tab\'s page', owner: 'browser-tab-2', leaves: false, focused: false }
+    ])('with focus $where: Back to safety takes it = $focused', async ({ owner, leaves, focused }) => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      const clip = document.createElement('div')
+      clip.className = 'erf-page-host__clip'
+      clip.dataset.tabId = owner
+      const page = document.createElement('div')
+      page.tabIndex = 0
+      clip.appendChild(page)
+      document.body.appendChild(clip)
+      try {
+        act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
+        act(() => pageFocusOptions.onFocused?.())
+        act(() => page.focus())
+        if (leaves) act(() => page.blur())
+        arrive()
+        const back = screen.getByRole('button', { name: 'Back to safety' })
+        if (focused) expect(back).toHaveFocus()
+        else expect(back).not.toHaveFocus()
+      } finally {
+        clip.remove()
+      }
     })
 
     it('does not take focus another panel took after the page', async () => {
@@ -582,6 +613,27 @@ describe('BrowserPanel', () => {
       expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: 'b'.repeat(32), reason: 'focusLeft' })
       expect(screen.getByTestId(BROWSER_TEST_IDS.SELECT_LABEL)).toHaveTextContent('Select mode · click the page to continue')
       outside.remove()
+    })
+
+    it.each([
+      ['the tab\u2019s own page has not left the tab: the menu reports its own close', TAB, false],
+      ['another tab\u2019s page has left it', 'browser-tab-99', true]
+    ])('on the <webview> host, focus going into %s', (_name, pageTab, left) => {
+      renderPanel()
+      host()
+      captureHeld('6'.repeat(32))
+      const toolbarButton = screen.getByRole('button', { name: 'Reload' })
+      act(() => toolbarButton.focus())
+      const clip = document.createElement('div')
+      clip.className = 'erf-page-host__clip'
+      clip.dataset.tabId = pageTab
+      const page = clip.appendChild(document.createElement('div'))
+      document.body.appendChild(clip)
+      fireEvent.blur(toolbarButton, { relatedTarget: page })
+      const leave = { tabId: TAB, captureId: '6'.repeat(32), reason: 'focusLeft' }
+      if (left) expect(gateway.closePick).toHaveBeenCalledWith(leave)
+      else expect(gateway.closePick).not.toHaveBeenCalled()
+      clip.remove()
     })
 
     it('#530 D14: the menu layer taking the keys (a blur to no element while a layer menu is open) keeps the menu and its capture', () => {

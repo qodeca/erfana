@@ -79,12 +79,9 @@ $env:PLAYWRIGHT_HTML_REPORT = 'playwright-report'
 Set-Location $repo
 Write-Log ("node " + (& node.exe -v) + ", npm " + (& npm.cmd -v))
 
-# The installed node_modules depends on the lock, the engine lock and the engine choice
-# (ERFANA_ENGINE=own puts the erfana-engine build in node_modules\electron\dist), so a
-# change of any of them reinstalls.
-$engine = if ($env:ERFANA_ENGINE -eq 'own') { 'own' } else { 'stock' }
-$engineLock = if (Test-Path electron-engine.lock.json) { (Get-FileHash -Algorithm SHA256 electron-engine.lock.json).Hash } else { '' }
-$hash = (Get-FileHash -Algorithm SHA256 package-lock.json).Hash + ":$engine" + $(if ($engine -eq 'own') { ":$engineLock" } else { '' })
+# The installed node_modules depends on the package lock and the engine lock (npm ci puts the
+# erfana-engine build in node_modules\electron\dist), so a change of either reinstalls.
+$hash = (Get-FileHash -Algorithm SHA256 package-lock.json).Hash + ':' + (Get-FileHash -Algorithm SHA256 electron-engine.lock.json).Hash
 $stored = ''
 if (Test-Path .lock-hash) { $stored = (Get-Content -Raw .lock-hash).Trim() }
 if (-not (Test-Path node_modules) -or $stored -ne $hash) {
@@ -94,15 +91,13 @@ if (-not (Test-Path node_modules) -or $stored -ne $hash) {
 }
 # Never report results for the wrong engine: print what is installed and stop unless it
 # is the version the lock pins (as e2e/docker/run-suite.sh does on Linux).
-if ($engine -eq 'own') {
-  $want = (Get-Content -Raw electron-engine.lock.json | ConvertFrom-Json).platforms.'win32-x64'.tag -replace '^v', '' -replace '-erfana\.[0-9]+$', ''
-  $env:ELECTRON_RUN_AS_NODE = '1'
-  $got = (& 'node_modules\electron\dist\electron.exe' -p 'process.versions.electron' 2>&1 | Out-String).Trim()
-  Remove-Item Env:\ELECTRON_RUN_AS_NODE
-  $marker = if (Test-Path 'node_modules\electron\dist\.erfana-engine.json') { (Get-Content -Raw 'node_modules\electron\dist\.erfana-engine.json') -replace '\s', '' } else { 'no marker' }
-  Write-Log "ENGINE: own, process.versions.electron=$got, lock wants $want ($marker)"
-  if ($got -ne $want) { Write-Log "The installed Electron is $got, not $want from electron-engine.lock.json; stopping before the tests."; Finish 4 }
-}
+$want = (Get-Content -Raw electron-engine.lock.json | ConvertFrom-Json).platforms.'win32-x64'.tag -replace '^v', '' -replace '-erfana\.[0-9]+$', ''
+$env:ELECTRON_RUN_AS_NODE = '1'
+$got = (& 'node_modules\electron\dist\electron.exe' -p 'process.versions.electron' 2>&1 | Out-String).Trim()
+Remove-Item Env:\ELECTRON_RUN_AS_NODE
+$marker = if (Test-Path 'node_modules\electron\dist\.erfana-engine.json') { (Get-Content -Raw 'node_modules\electron\dist\.erfana-engine.json') -replace '\s', '' } else { 'no marker' }
+Write-Log "ENGINE: own, process.versions.electron=$got, lock wants $want ($marker)"
+if ($got -ne $want) { Write-Log "The installed Electron is $got, not $want from electron-engine.lock.json; stopping before the tests."; Finish 4 }
 foreach ($d in 'test-results', 'playwright-report') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 $code = Invoke-Logged 'npm.cmd' @('run', 'build:e2e')
 if ($code -ne 0) { Write-Log "build:e2e failed (exit $code)"; Finish 1 }

@@ -83,6 +83,24 @@ describe('DOM menu over a <webview> page (engine plan A7)', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  // The page answered the hand-back after the press was over and took the keyboard from the terminal.
+  it.each([
+    ['a control of Erfana\'s: the page that had focus before does not get it back', '<div tabindex="-1"><span id="at"></span></div>', false],
+    ['nothing that takes focus: the page gets it back', '<span id="at"></span>', true]
+  ])('a press outside on %s', (_what, html, handedBack) => {
+    setBrowserPagesInDomForTests(true)
+    const page = pageElement()
+    page.focus()
+    document.body.insertAdjacentHTML('beforeend', html)
+    const onClose = vi.fn()
+    const view = render(<ContextMenu x={120} y={120} items={[{ label: 'Back', action: vi.fn() }]} onClose={onClose} />)
+    const focus = vi.spyOn(page, 'focus')
+    fireEvent.mouseDown(document.getElementById('at')!)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    view.unmount()
+    expect(focus).toHaveBeenCalledTimes(handedBack ? 1 : 0)
+  })
+
   it('keeps a non-dismissible menu open when focus moves into a page', () => {
     setBrowserPagesInDomForTests(true)
     const page = pageElement()

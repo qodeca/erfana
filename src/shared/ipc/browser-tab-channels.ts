@@ -36,6 +36,8 @@ export const BROWSER_TAB_CHANNELS = {
   focusOrigin: 'browser-tab:focusOrigin',
   /** `send`: whether the tab's toolbar holds keyboard focus (for `appWindowBrowserKeys`). */
   toolbarFocus: 'browser-tab:toolbarFocus',
+  /** `<webview>` engine only: whether a tab's page element has the window's focus. */
+  elementFocus: 'browser-tab:elementFocus',
   find: 'browser-tab:find',
   stopFind: 'browser-tab:stopFind',
   zoom: 'browser-tab:zoom',
@@ -89,6 +91,8 @@ export const BROWSER_TAB_EVENTS = {
   boundsApplied: 'browser-tab:boundsApplied',
   /** `<webview>` engine only (plan A5): where the page element sits in its clip – device mode and the width-only fit. */
   fit: 'browser-tab:fit',
+  /** `<webview>` engine only: main moves focus into the page, so its element must take the window's. */
+  focusElement: 'browser-tab:focusElement',
   findResult: 'browser-tab:findResult',
   /** A tab main held is gone (closed by the user, the page, Forget or a teardown) – commit 18. */
   tabClosed: 'browser-tab:tabClosed',

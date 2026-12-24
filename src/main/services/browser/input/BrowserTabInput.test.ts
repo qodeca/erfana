@@ -441,6 +441,31 @@ describe('focus and the first-click rule', () => {
     expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
   })
 
+  it('on the <webview> host, whose menus are DOM over the live page, a page blur under the Select menu is the keyboard moving to the menu: the menu and its capture stay', () => {
+    input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => false, pageElement: { focus: vi.fn() } })
+    contents.emit('did-navigate', {}, 'https://a.test/')
+    input.reportElementFocus(true)
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    input.reportElementFocus(false)
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    expect(onEffect).not.toHaveBeenCalledWith({ type: 'discardCapture' })
+    // Focus that really leaves the tab is still the renderer's to report, and still closes the menu.
+    input.reportToolbarFocus(false)
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('on the <webview> host a page blur with no pick surface open is focus leaving the tab', () => {
+    input = make('darwin', { pageInWindow: () => true, pageElement: { focus: vi.fn() } })
+    contents.emit('did-navigate', {}, 'https://a.test/')
+    input.reportElementFocus(true)
+    input.reportElementFocus(false)
+    expect(input.state().focus).toBe('out')
+  })
+
   it('#530 an open layer menu with no pick surface open does not hold a page blur in the tab', () => {
     input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => true })
     loadAndFocus()
@@ -575,6 +600,54 @@ describe('focus and the first-click rule', () => {
     // Already on the toolbar: no second pull.
     input.reportToolbarFocus(true)
     expect(focusWindow).toHaveBeenCalledTimes(1)
+  })
+
+  describe('on the <webview> host, whose page always says it has focus', () => {
+    let element: { focus: Mock<() => void> }
+    beforeEach(() => {
+      element = { focus: vi.fn() }
+      input = make('darwin', { pageElement: element, pageInWindow: () => true })
+      contents.emit('did-navigate', {}, 'https://a.test/')
+      contents.focused = true
+    })
+
+    it('takes page focus from the window\'s report, not from the page\'s own events', () => {
+      contents.emit('focus')
+      expect(input.state().focus).toBe('out')
+      input.reportElementFocus(true)
+      expect(input.state().focus).toBe('page')
+      expect(events.pageFocus).toHaveBeenLastCalledWith(true)
+      contents.emit('blur')
+      expect(input.state().focus).toBe('page')
+      input.reportElementFocus(false)
+      expect(input.state().focus).toBe('out')
+      expect(events.pageFocus).toHaveBeenLastCalledWith(false)
+    })
+
+    it('a toolbar report routes to the toolbar though the page still says it is focused, and pulls no keyboard', () => {
+      const focusWindow = vi.fn()
+      input = make('darwin', { pageElement: element, focusWindow })
+      contents.emit('did-navigate', {}, 'https://a.test/')
+      input.reportElementFocus(true)
+      input.reportToolbarFocus(true)
+      expect(input.state().focus).toBe('toolbar')
+      expect(focusWindow).not.toHaveBeenCalled()
+    })
+
+    // Focusing the page's own webContents too makes the window lose and regain its focus for a moment, which reads
+    // as the user coming back from another app: the next click on the page then only gave focus.
+    it('Select mode turned on from the toolbar moves the window\'s focus to the page element, never the page\'s own webContents', () => {
+      input.reportToolbarFocus(true)
+      input.dispatch({ type: 'pickButton' })
+      expect(element.focus).toHaveBeenCalledTimes(1)
+      expect(contents.focus).not.toHaveBeenCalled()
+    })
+  })
+
+  it('a native view ignores a page element report', () => {
+    loadAndFocus()
+    input.reportElementFocus(false)
+    expect(input.state().focus).toBe('page')
   })
 
   it('a toolbar report with the page not focused never pulls the keyboard', () => {

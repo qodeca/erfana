@@ -116,6 +116,7 @@ describe('AddressSuggestions', () => {
     const onHover = vi.fn()
     render(
       <AddressSuggestions
+        tabId="t"
         id="list"
         options={[
           { kind: 'history', url: 'https://a.test/' },
@@ -134,7 +135,7 @@ describe('AddressSuggestions', () => {
   })
 
   it('draws nothing without rows', () => {
-    const { container } = render(<AddressSuggestions id="list" options={[]} active={-1} onChoose={vi.fn()} />)
+    const { container } = render(<AddressSuggestions tabId="t" id="list" options={[]} active={-1} onChoose={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()
   })
 
@@ -142,6 +143,7 @@ describe('AddressSuggestions', () => {
     const onChoose = vi.fn()
     render(
       <AddressSuggestions
+        tabId="t"
         id="list"
         options={[
           { kind: 'history', url: 'https://a.test/' },

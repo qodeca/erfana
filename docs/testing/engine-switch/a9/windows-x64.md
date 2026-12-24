@@ -2,6 +2,8 @@
 
 Results of task A9 of the engine switch plan (`03-app-migration.md` P9) on Windows: how a page in the `<webview>` page host behaves for dialogs, zoom, full screen (G-18), downloads, permissions and drag types (G-27). Every check is a test in [`e2e/browser-webview-behaviour.e2e.ts`](../../../../e2e/browser-webview-behaviour.e2e.ts); the numbers below are that file's annotations. The Linux results are in [linux-x64.md](linux-x64.md).
 
+> **Since 2026-12-24 a page in full screen no longer fills the window.** It fills its own area, under the address bar (OD-4, 025-FR-019). The full-screen rows below record the behaviour before that fix.
+
 This is a development run on a beta build, so by the evidence rule in `04-security.md` § 6 it does not count as release evidence for G-18; it records what the build does today.
 
 ## Where it ran

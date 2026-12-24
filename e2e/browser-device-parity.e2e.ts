@@ -122,8 +122,6 @@ test.describe('#499 device parity', () => {
 
   for (const preset of ['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'] as const satisfies readonly DevicePreset[]) {
     test(`${preset}: probe equals the golden at first script and after load, frame and worker included`, async ({ browserTabs, browserServers }) => {
-      // C3 (stock Electron of the lock's line, engine plan T4) has not got the E13 fix: there the frame rows differ.
-      test.fail(!!process.env.ERFANA_E2E_STOCK_ELECTRON, 'E13: stock Chromium 160 sizes a cross-site frame at the emulated ratio (100 × 50 at 3); only the own build carries the fix')
       const app = browserTabs.app
       const golden = readGolden().devices[preset]
       const page = await browserTabs.open()

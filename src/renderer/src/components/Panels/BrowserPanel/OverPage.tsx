@@ -21,7 +21,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../../../services/browser/pageHost/pagesInDom'
 import './OverPage.css'
 
 /** Where the frame is: the marker's rect in the window, or `null` while the marker is not laid out (a hidden tab). */
@@ -32,8 +32,10 @@ export interface OverPageProps {
   /** Extra class names on the frame, for rules written against the surface's old parent. */
   readonly frameClassName?: string
   readonly children: ReactNode
-  /** Test seam: whether pages are DOM; the window's engine by default. */
-  readonly pagesInDom?: () => boolean
+  /** The tab whose page the surface is over; a tab a page opened is a native view, so its surfaces stay in place. */
+  readonly tabId: string | null
+  /** Test seam: whether the tab's page is DOM. */
+  readonly pageInDom?: (tabId: string | null) => boolean
 }
 
 const sameRect = (a: FrameRect, b: FrameRect): boolean =>
@@ -52,8 +54,8 @@ function measure(marker: HTMLElement): FrameRect {
  * @param props - {@link OverPageProps}
  * @returns The children, in place or through the portal
  */
-export function OverPage({ frameClassName, children, pagesInDom = browserPagesInDom }: OverPageProps): JSX.Element {
-  const inDom = pagesInDom()
+export function OverPage({ frameClassName, children, tabId, pageInDom = browserPageInDom }: OverPageProps): JSX.Element {
+  const inDom = pageInDom(tabId)
   const markerRef = useRef<HTMLSpanElement>(null)
   // `undefined` until the first measure. Not hidden then: the surface's own mount effects (the find bar focuses
   // its field) run before this measure lands, and a `visibility: hidden` field cannot take focus. The measure is

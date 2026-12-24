@@ -1184,6 +1184,21 @@ describe('Main Process - Window Creation', () => {
       const appEvents = (mockApp.on as Mock).mock.calls.map((c) => c[0])
       expect(appEvents).toContain('web-contents-created')
     })
+
+    // The engine hands a <webview> page's full screen on to its window: without the preference the page's
+    // request put the whole of Erfana in full screen (OD-4: it fills the page area only).
+    it.each([true, false])('the window never grows with a <webview> page that goes full screen (webview host: %s)', async (webview) => {
+      const mode = await import('./services/browser/webview/webviewMode')
+      const tag = vi.spyOn(mode, 'webviewTagEnabled').mockReturnValue(webview)
+      try {
+        await import('./index')
+        await flushStartup()
+        const { webPreferences } = mockBrowserWindow.mock.calls[0][0]
+        expect(webPreferences).toMatchObject({ webviewTag: webview, disableHtmlFullscreenWindowResize: webview })
+      } finally {
+        tag.mockRestore()
+      }
+    })
   })
 
   describe('E2E Crash Flag (#60)', () => {

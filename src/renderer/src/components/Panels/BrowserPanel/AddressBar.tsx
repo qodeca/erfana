@@ -236,7 +236,7 @@ export const AddressBar = forwardRef<HTMLInputElement, AddressBarProps>(function
         )}
       </div>
       {children}
-      <AddressSuggestions id={listId} options={options} active={activeIndex} onChoose={choose} onHover={setActive} />
+      <AddressSuggestions tabId={state?.tabId ?? null} id={listId} options={options} active={activeIndex} onChoose={choose} onHover={setActive} />
     </div>
   )
 })

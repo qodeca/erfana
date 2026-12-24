@@ -36,8 +36,6 @@ export interface DeviceCaptureContext {
   readonly preset: WidthPresetId
   readonly zoomFactor: number
   readonly panelWidth: number
-  /** `false` when the tab never emulates touch (the `<webview>` engine, plan A5): the device line says so. */
-  readonly touchEmulation?: boolean
   /** The e2e fault seam: `work`, or a promise that never settles. */
   faulted<T>(work: Promise<T>): Promise<T>
 }
@@ -61,8 +59,8 @@ export interface CaptureDeviceFacts {
   readonly mismatch: boolean
 }
 
-/** The context-file device of `mechanism` at `profile`; `touch` false: the page has no touch emulation. */
-export function captureDeviceOf(mechanism: DeviceMechanism, profile: DeviceProfile | null, touch = true): CaptureDevice {
+/** The context-file device of `mechanism` at `profile`. */
+export function captureDeviceOf(mechanism: DeviceMechanism, profile: DeviceProfile | null): CaptureDevice {
   if (mechanism === 'desktop-fit') return { kind: 'widthOnly' }
   if (mechanism !== 'device' || profile === null) return { kind: 'desktop' }
   return {
@@ -72,7 +70,6 @@ export function captureDeviceOf(mechanism: DeviceMechanism, profile: DeviceProfi
     width: profile.width,
     height: profile.height,
     pixelRatio: profile.deviceScaleFactor,
-    ...(touch ? {} : { touch: false as const })
   }
 }
 
@@ -84,7 +81,7 @@ export function captureDeviceOf(mechanism: DeviceMechanism, profile: DeviceProfi
  * pick (#499 addition, D6). Never rejects.
  */
 export async function readCaptureDevice(ctx: DeviceCaptureContext, timeoutMs: number): Promise<CaptureDeviceFacts> {
-  const device = captureDeviceOf(ctx.mechanism, ctx.profile, ctx.touchEmulation !== false)
+  const device = captureDeviceOf(ctx.mechanism, ctx.profile)
   const unread: CaptureDeviceFacts = { device, pageDevicePixelRatio: null, record: deviceRecord(ctx.preset, null, recordPage(ctx)), mismatch: false }
   const port = ctx.port
   if (port === null || !port.attached || ctx.frozen) return unread
@@ -111,7 +108,7 @@ function shownDevice(ctx: DeviceCaptureContext, facts: DeviceFacts, applied: Cap
   if (ctx.mechanism !== 'device' || ctx.profile === null) return applied
   const matched = matchedPreset(ctx.preset, facts, ctx.zoomFactor)
   const device = matched === null || matched === ctx.preset ? null : widthPreset(matched).device
-  return device === null ? applied : captureDeviceOf('device', DEVICE_PROFILES[device], ctx.touchEmulation !== false)
+  return device === null ? applied : captureDeviceOf('device', DEVICE_PROFILES[device])
 }
 
 function recordPage(ctx: DeviceCaptureContext): { zoomFactor: number; panelWidth: number; widthOnly: boolean } {

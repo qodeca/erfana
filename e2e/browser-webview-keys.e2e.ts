@@ -18,7 +18,7 @@
  * main-side key guard (L10) on its own: keys main sends straight into the page's `webContents`
  * reach it only after a real click in the page. T4.2 counts which `webContents` gets real keys (K0 inside Erfana).
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip). Condition-based
+ * Condition-based
  * waits only.
  */
 import { execFileSync } from 'node:child_process'
@@ -33,7 +33,6 @@ import { WindowsRealInput } from './utils/windowsRealInput'
 const WAIT_MS = 15_000
 const LETTERS = 'qwertyuiopasdfghjklz'
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 // Windows and macOS real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.
 test.use({ needsOsFocus: process.platform === 'win32' || process.platform === 'darwin' })
 
@@ -44,8 +43,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 async function needWebviewEngine(window: Page): Promise<void> {
   test.skip(!['linux', 'win32', 'darwin'].includes(process.platform), 'real OS keys: xdotool on Linux, SendInput on Windows, CGEvent on macOS')
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 /** The X display the app runs on (each worker has its own, `e2e/fixtures/workerDisplay.ts`). */
@@ -193,7 +191,7 @@ async function clickReal(app: ElectronApplication, target: ReturnType<Page['loca
 const keyGuardClaimed = (app: ElectronApplication, tabId: string): Promise<boolean | null> =>
   app.evaluate((_e, id) => (globalThis as unknown as { __erfanaTestHooks: { browser: { keyGuardClaimed(id: string): boolean | null } } }).__erfanaTestHooks.browser.keyGuardClaimed(id), tabId)
 
-test.describe('A4 keys and focus on the <webview> page host', { tag: '@engine:webview-only' }, () => {
+test.describe('A4 keys and focus on the <webview> page host', () => {
   test('G-16: after Erfana moves focus by code – address bar, find row, dialog – 20 real letters each reach Erfana and 0 the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     test.setTimeout(120_000)
     await needWebviewEngine(window)

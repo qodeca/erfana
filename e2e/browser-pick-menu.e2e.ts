@@ -661,10 +661,7 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     windowWithTestProject,
     browserServers
   }) => {
-    // Expected to fail where the engine has no outline patch: there the in-page selection mark (U19) stays the fallback
-    // (#530 D5 interim, 2026-12-17; 025-FR-054). On the own engine the engine draws the outlines and nothing enters the
-    // page (engine plan A6), so it must pass there. Playwright reports it if it starts to pass on stock Electron.
-    test.fail(process.env.ERFANA_ENGINE !== 'own', '#530 D5 interim: the in-page selection mark (U19) mutates the page where the engine has no outline patch')
+    // The engine draws the outlines, and nothing enters the page (engine plan A6; 025-FR-054).
     const flow = await picking(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/elements.html'))
     await flow.eval(`window.__keys = []; document.addEventListener('keydown', (e) => window.__keys.push(e.key), true); window.__fixture.resetCounters(); 0`)
     const erfanaInPage = `[...document.body.querySelectorAll('*')].filter((el) => /erf-|browser-/.test(el.className + ' ' + (el.getAttribute('data-testid') || ''))).length`
@@ -720,8 +717,8 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     // The page is frozen under the menu on both paths (ADR 0008, amended 2026-12-13): it runs no script, so its
     // animation clock cannot be read now.
     expect((await flow.state()).frozen, 'the page is frozen under the menu').toBe(true)
-    if (flow.ui.menuInLayer) {
-      // The menu layer (#530 D14, ADR 0011 amended 2026-12-14): the page is not swapped for a picture, and a
+    if (await flow.ui.pageStaysOnScreen()) {
+      // The menu layer (#530 D14, ADR 0011 amended 2026-12-14) and the `<webview>` host: the page is not swapped for a picture, and a
       // frozen page's CSS animations keep running (ADR 0008 consequences) – the square is on the live page and moves.
       const row = mover.y + mover.height / 2
       const squareAt = async (): Promise<number | null> => {

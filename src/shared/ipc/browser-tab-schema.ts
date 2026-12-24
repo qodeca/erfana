@@ -122,6 +122,8 @@ export const FocusOriginRequestSchema = z
   .object({ tabId: BrowserTabIdSchema, from: z.enum(['outside', 'toolbar']) })
   .strict()
 export const ToolbarFocusRequestSchema = z.object({ tabId: BrowserTabIdSchema, focused: z.boolean() }).strict()
+/** `elementFocus` (`<webview>` engine): whether the tab's page element has the window's focus. */
+export const ElementFocusRequestSchema = ToolbarFocusRequestSchema
 export const FindRequestSchema = z
   .object({
     tabId: BrowserTabIdSchema,
@@ -478,6 +480,8 @@ export const NoticeEventSchema = z
 export const BoundsAppliedEventSchema = z.object({ tabId: BrowserTabIdSchema, seq: z.number().int().nonnegative(), visible: z.boolean() }).strict()
 /** `fit` (`<webview>` engine, plan A5): the page element's rectangle in its clip (CSS px), or `null` to fill the clip. */
 export const PageFitEventSchema = z.object({ tabId: BrowserTabIdSchema, page: BrowserRectSchema.nullable() }).strict()
+/** `focusElement` (`<webview>` engine): move the window's focus to the tab's page element. */
+export const FocusElementEventSchema = tabOnly
 export const FindResultEventSchema = z.object({ tabId: BrowserTabIdSchema, active: count, total: count }).strict()
   .refine(r => r.active <= r.total, 'active match beyond total')
 

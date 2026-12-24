@@ -85,9 +85,7 @@ export async function applyPreset(tabs: BrowserTabPage, page: BrowserPagePage, p
   const state = await deviceState(tabs.app, page.tabId)
   if (state.mechanism !== 'device' || state.devToolsOpen || state.touchSuspended) return
   const shown = await page.eval<{ maxTouchPoints: number; ontouchstart: boolean }>("({ maxTouchPoints: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window })")
-  // Touch is off on the `<webview>` page host until fix 5 is measured (engine plan A5, A10 Q3): no touch there.
-  const touch = state.touchEmulation !== false
-  expect(shown, `the page at ${preset}: touch points and touch events`).toEqual(touch ? { maxTouchPoints: 1, ontouchstart: true } : { maxTouchPoints: 0, ontouchstart: false })
+  expect(shown, `the page at ${preset}: touch points and touch events`).toEqual({ maxTouchPoints: 1, ontouchstart: true })
 }
 
 /**
@@ -161,8 +159,8 @@ export function touchValues(page: BrowserPagePage): Promise<TouchValues> {
 /** The page's touch values equal the golden's for `preset` (pick mode off). */
 export async function expectGoldenTouch(page: BrowserPagePage, preset: DevicePreset, where: string): Promise<void> {
   const golden = readGolden().devices[preset].probe.load
-  const want: TouchValues = { maxTouchPoints: golden.maxTouchPoints, ontouchstart: golden.ontouchstart, media: golden.media }
-  await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(want)
+  const recorded: TouchValues = { maxTouchPoints: golden.maxTouchPoints, ontouchstart: golden.ontouchstart, media: golden.media }
+  await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(recorded)
 }
 
 let chromeMajorRead: number | null = null

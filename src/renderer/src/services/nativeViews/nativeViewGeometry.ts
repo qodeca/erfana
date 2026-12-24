@@ -33,7 +33,7 @@
  */
 import { usePreviewViewportStore, type PreviewRect } from '../../stores/usePreviewViewportStore'
 import { browserViewBounds } from '../browser/browserViewBounds'
-import { browserPagesInDom } from '../browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../browser/pageHost/pagesInDom'
 
 /** The subset of a `DOMRect` this module reads, in CSS pixels, viewport-relative. */
 export interface DOMRectLike {
@@ -63,10 +63,10 @@ export interface NativeViewGeometrySources {
   /** Hears every change to the rects; returns the unsubscribe. */
   readonly subscribe: (listener: () => void) => () => void
   /**
-   * Browser pages are DOM in this window (the `<webview>` engine, engine plan A7): they are not native
-   * views, so a browser panel's rect is left out and only HTML previews count. Absent means never.
+   * The tab's page is DOM (the `<webview>` engine, engine plan A7): not a native view, so its panel's rect is
+   * left out. HTML previews and tabs a page opened count. Absent means never.
    */
-  readonly browserPagesInDom?: () => boolean
+  readonly browserPageInDom?: (tabId: string) => boolean
 }
 
 /** The geometry answers every consumer uses. */
@@ -114,12 +114,11 @@ export function createNativeViewGeometry(sources: NativeViewGeometrySources): Na
     const rects = sources.rects()
     if (rects.size === 0) return NONE
     const found: NativeViewRect[] = []
-    const browserInDom = sources.browserPagesInDom?.() === true
     for (const [id, rect] of rects) {
       if (!hasArea(rect)) continue
-      const kind: NativeViewKind = sources.browserTabOf(id) === null ? 'preview' : 'browser'
-      if (kind === 'browser' && browserInDom) continue
-      found.push({ kind, id, rect })
+      const tabId = sources.browserTabOf(id)
+      if (tabId !== null && sources.browserPageInDom?.(tabId) === true) continue
+      found.push({ kind: tabId === null ? 'preview' : 'browser', id, rect })
     }
     return found
   }
@@ -136,7 +135,7 @@ export const nativeViewGeometry: NativeViewGeometry = createNativeViewGeometry({
   rects: () => usePreviewViewportStore.getState().rects,
   browserTabOf: (panelId) => browserViewBounds.tabOf(panelId),
   subscribe: (listener) => usePreviewViewportStore.subscribe(listener),
-  browserPagesInDom
+  browserPageInDom
 })
 
 /**

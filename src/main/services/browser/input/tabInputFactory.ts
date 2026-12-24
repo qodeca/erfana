@@ -7,7 +7,7 @@
  */
 import type { Clock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
-import { FocusEventSchema, ForwardedKeyEventSchema, PickEventSchema } from '../../../../shared/ipc/browser-tab-schema'
+import { FocusElementEventSchema, FocusEventSchema, ForwardedKeyEventSchema, PickEventSchema } from '../../../../shared/ipc/browser-tab-schema'
 import type { BrowserTab, TabHost } from '../BrowserTab'
 import { FocusSourceLog } from '../page/focusSourceLog'
 import { sendTabEvent } from '../tabEventSend'
@@ -36,13 +36,14 @@ export interface TabMenuLayer {
   menuKeySource(): AppWindowContents | null
 }
 
-/** The routers of `tab` in `host`; `zoom` reaches the tab's page features. */
+/** The routers of `tab` in `host`; `zoom` reaches the tab's page features, `releaseKeys` the window's key guard. */
 export function newTabInput(
-  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage'>,
+  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage' | 'firstDocument'> & { readonly surface: Pick<BrowserTab['surface'], 'engine'> },
   host: TabHost,
   setup: TabInputSetup,
   zoom: (step: 'in' | 'out' | 'reset') => void,
-  onSurface?: (open: boolean) => void
+  onSurface?: (open: boolean) => void,
+  releaseKeys?: () => void
 ): BrowserTabInput {
   const tabId = tab.id
   const layer = (): TabMenuLayer | null => (setup.menuLayer === undefined || host.isDestroyed() ? null : setup.menuLayer(host))
@@ -58,10 +59,20 @@ export function newTabInput(
     focusWindow: () => {
       if (!host.isDestroyed()) host.webContents.focus()
     },
+    isBlankStart: (url) => tab.firstDocument.isPrime(url),
     pageInWindow: () => tab.isAttached(),
     refocusWhenShown: () => tab.focusPage(),
     layerMenuPress: setup.menuLayer === undefined ? undefined : () => layer()?.pagePress() ?? false,
     layerMenuOpen: setup.menuLayer === undefined ? undefined : () => layer()?.isMenuOpen() ?? false,
+    pageElement: tab.surface.engine !== 'webview' ? undefined : {
+      focus: () => {
+        if (host.isDestroyed()) return
+        releaseKeys?.()
+        // Only when another view on the window (a menu layer) has the keyboard: a window that has it would blink.
+        if (!host.webContents.isFocused()) host.webContents.focus()
+        sendTabEvent(host, BROWSER_TAB_EVENTS.focusElement, FocusElementEventSchema, { tabId })
+      }
+    },
     focusMoved: (source, context) => focusSources.report(source, context),
     events: {
       forwardedKey: (action) => sendTabEvent(host, BROWSER_TAB_EVENTS.forwardedKey, ForwardedKeyEventSchema, { tabId, action }),

@@ -35,6 +35,9 @@ function isPageElement(target: EventTarget | null): boolean {
   return target instanceof Element && target.tagName === 'WEBVIEW'
 }
 
+/** What a press gives focus to. */
+const TAKES_FOCUS = 'input, textarea, select, button, a[href], [tabindex], [contenteditable]:not([contenteditable="false"])'
+
 /** What had focus when the menu opened, read on the first render – before the menu takes focus. */
 export function useMenuOpener(anchorElement: HTMLElement | undefined): HTMLElement | null {
   const [opener] = useState<HTMLElement | null>(() => {
@@ -75,6 +78,8 @@ export function DomMenuHost({
   // Set once an item is chosen under `onChosen`: the caller owns focus from then on, so the unmount cleanup must
   // not pull it back to the opener.
   const chosenRef = useRef(false)
+  // Set by a press outside that gives focus to a control of Erfana's: a page opener does not get it back.
+  const pressedAwayRef = useRef(false)
 
   // Place the menu, kept inside the window, and occlude the native views it covers for its whole placed lifetime
   // (item 66; #530 slice 3 – the occluder carries the menu's rect). Before the focus effect, so the menu is placed
@@ -132,7 +137,11 @@ export function DomMenuHost({
       if (e.timeStamp < openTimeRef.current || !dismissibleRef.current) return
       // A press on the menu button is the button's to handle: it toggles the menu.
       if (opener && opener === anchorElement && opener.contains(e.target as Node)) return
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) onCloseRef.current()
+      if (!menuRef.current || menuRef.current.contains(e.target as Node)) return
+      // The press gives focus to what it lands on. A page that was handed focus just before would take it back: its
+      // process answers after the press is over.
+      if (isPageElement(opener) && e.target instanceof Element && e.target.closest(TAKES_FOCUS) !== null) pressedAwayRef.current = true
+      onCloseRef.current()
     }
     // A press on a `<webview>` page (engine plan A7) reaches the page's own process, not this document: what this
     // document sees is focus moving into the page element. It closes the menu as a click elsewhere does – the
@@ -155,7 +164,7 @@ export function DomMenuHost({
     const menu = menuRef.current
     return () => {
       const active = document.activeElement
-      if (chosenRef.current) return
+      if (chosenRef.current || pressedAwayRef.current) return
       if (menu && active instanceof Node && menu.contains(active) && opener?.isConnected) focusOpener()
     }
   }, [opener, focusOpener])

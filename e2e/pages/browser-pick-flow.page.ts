@@ -364,11 +364,35 @@ export class PickFlow {
    * Move OS keyboard focus from the page's native view to Erfana's own
    * window, as a real click on Erfana's UI does (Playwright's clicks land in
    * the DOM only and leave the native focus in the page). Follow it with the
-   * click on the control.
+   * click on the control. A `<webview>` page has no native view: there the
+   * window's focus leaves the page's element.
    */
   async focusErfana(): Promise<void> {
     await testHook(this.app, 'browserInput', 'focusAppWindow', await this.tabId())
+    await this.window.evaluate(() => {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.tagName === 'WEBVIEW') active.blur()
+    })
     await expect.poll(async () => (await this.routing()).focus, { timeout: PICK_WAIT_MS }).not.toBe('page')
+  }
+
+  /**
+   * The keyboard in the page after a Playwright click on Erfana's own controls: such a click leaves a native page
+   * view its keys, while a `<webview>` page's element loses the window's focus to the control, and main's key guard
+   * drops the page's keys until the user presses in it – so press there. {@link pageKeyLog} leaves that press out.
+   */
+  async keysBackInPage(): Promise<void> {
+    if (!(await this.panel.pageInDom())) return
+    await this.click(2, 2)
+    await this.waitForPageFocus()
+    // The page's own process hears of it a moment later, and drops keys until then.
+    await (await this.panel.page()).waitFor('document.hasFocus()', 'the page has the keyboard')
+  }
+
+  /** What the page logged but focus changes, which are Erfana moving focus – and but {@link keysBackInPage}'s press. */
+  async pageKeyLog(): Promise<Array<{ type: string; detail: string }>> {
+    const pressed = await this.panel.pageInDom()
+    return (await this.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type) && !(pressed && /^(mouse|pointer|click)/.test(e.type)))
   }
 
   /**
@@ -438,9 +462,26 @@ export class PickFlow {
     return (await this.driver()).rect(selector)
   }
 
-  /** Hover the centre of `selector` and wait until the highlight label starts with `prefix`. */
+  /**
+   * Hover the centre of `selector` and wait until the highlight label starts with `prefix`. The box is read again on
+   * each try (as `PickDriver.hoverSelector` does): a page still being laid out – a tab just made narrower, the label's
+   * row arriving – would leave the pointer where the element was. Returns the box the outline was drawn for.
+   */
   async hover(selector: string, prefix: string): Promise<Box> {
-    return this.hoverBox(await (await this.driver()).rect(selector), prefix)
+    let box = await this.rect(selector)
+    let step = 0
+    await expect
+      .poll(
+        async () => {
+          box = await this.rect(selector)
+          const { x, y } = await this.aim(box)
+          await this.move(x + (step++ % 2), y)
+          return (await this.highlightLabel()) ?? ''
+        },
+        { timeout: PICK_WAIT_MS, message: `highlight ${prefix}` }
+      )
+      .toMatch(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+    return box
   }
 
   /**

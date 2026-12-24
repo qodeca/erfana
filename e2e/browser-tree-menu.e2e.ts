@@ -17,6 +17,9 @@
  * - when no picture can be taken, the page still goes (fail-closed: the menu
  *   is never left under a live page).
  *
+ * The page is a tab that a page opened: that one is a native view. The tab a user opens is a `<webview>`
+ * inside the window, and a menu is simply drawn over it.
+ *
  * Main-side facts come from the test hooks (`attached`) and from a recorder
  * on the window's `removeChildView` (as `browser-pick-send.bench.ts` does).
  * Condition-based waits only.
@@ -150,7 +153,7 @@ test.describe('a menu over a browser tab (#530 UAT 6)', () => {
   }) => {
     const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
     const tree = new ProjectTreePage(windowWithTestProject)
-    const panel = await ui.openWithButton()
+    const panel = await ui.openFromPage(browserServers.sites.static.url('/popups.html'))
     await loadPage(panel, browserServers.sites.static.url('/elements.html'))
     await panel.waitForAttached(true)
     const page = await boxOf(panel.placeholder)
@@ -201,7 +204,7 @@ test.describe('a menu over a browser tab (#530 UAT 6)', () => {
   }) => {
     const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
     const tree = new ProjectTreePage(windowWithTestProject)
-    const panel = await ui.openWithButton()
+    const panel = await ui.openFromPage(browserServers.sites.static.url('/popups.html'))
     await loadPage(panel, browserServers.sites.static.url('/elements.html'))
     await panel.waitForAttached(true)
     const page = await boxOf(panel.placeholder)

@@ -5,19 +5,18 @@
  * `docs/engine/plan/06-test-and-rollout.md` § identity).
  *
  * Every Playwright run prints one `ENGINE:` line and stops before the first test when
- * the set-up differs from what the run asked for:
- *   - `ERFANA_ENGINE=own` asks for the own engine: the lock must pin this platform to
- *     an own build, its marker hash must equal the lock's, and the built main bundle
+ * the set-up differs from what the lock pins for this platform:
+ *   - an own build: its marker hash must equal the lock's, and the built main bundle
  *     (`out/main/index.js`) must carry that hash – otherwise the app would run stock
  *     (or an old own build) and every own-engine result would be about the wrong binary;
- *   - anything else asks for stock: an installed own engine, or a main bundle built
+ *   - stock, where Erfana has no build: an installed own engine, or a main bundle built
  *     with an own record, stops the run too.
  * The lock-and-marker half reuses `resolveEngineBuild`, which already refuses a marker
  * that contradicts the lock.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { engineBuildOf } from './engine-build.mjs'
+import { ENGINE_LOCK_FILE, engineBuildOf } from './engine-build.mjs'
 
 const OWN_RECORD_RE = /["']?engine["']?\s*:\s*["']own["']\s*,\s*["']?tag["']?\s*:\s*["']v[^"']*-erfana\.\d+["']\s*,\s*["']?sha256["']?\s*:\s*["']([0-9a-f]{64})["']/
 
@@ -31,7 +30,7 @@ export function checkEngineSetup({ expected, build, bundleText }) {
     ? `ENGINE: own ${build.tag} (sha256 ${build.sha256}), expected ${expected}`
     : `ENGINE: stock (${build.reason}), expected ${expected}`
   if (build.engine !== expected) {
-    throw new Error(`${line} – the run asked for ${expected} but node_modules/electron holds ${build.engine}. ${expected === 'own' ? 'Run ERFANA_ENGINE=own npm ci.' : 'Run npm ci without ERFANA_ENGINE, or set ERFANA_ENGINE=own.'}`)
+    throw new Error(`${line} – the lock pins ${expected} but node_modules/electron holds ${build.engine}. Run npm ci.`)
   }
   if (bundleText !== null) {
     // The inlined build-time record (`__ERFANA_ENGINE_BUILD__`, minified): `{engine:"own",tag:"v…-erfana.N",sha256:"…"`.
@@ -49,7 +48,8 @@ export function checkEngineSetup({ expected, build, bundleText }) {
 
 /** {@link checkEngineSetup} on a checkout, with the run's environment. */
 export function engineSetupOf(root, env = process.env) {
-  const expected = env.ERFANA_ENGINE === 'own' ? 'own' : 'stock'
+  const lock = JSON.parse(readFileSync(join(root, ENGINE_LOCK_FILE), 'utf8'))
+  const expected = lock.platforms[`${process.platform}-${process.arch}`]?.engine === 'own' ? 'own' : 'stock'
   const build = engineBuildOf(root, undefined, env)
   const bundle = join(root, 'out', 'main', 'index.js')
   return checkEngineSetup({ expected, build, bundleText: existsSync(bundle) ? readFileSync(bundle, 'utf8') : null })

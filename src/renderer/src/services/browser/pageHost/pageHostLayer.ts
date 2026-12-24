@@ -21,6 +21,11 @@
  * key guard in main (`browser-tab:claimFocus`, `src/main/services/browser/input/keyGuard.ts`), so the
  * window's pages get no keys until the user clicks or tabs into one, or Erfana focuses one.
  *
+ * Page focus: the guest's own `webContents` says it is focused even while a toolbar button is, so main takes
+ * page focus from here. The layer reports each change of the page element that has the window's focus
+ * (`browser-tab:elementFocus`), and gives an element the focus when main moves it into a page itself – Select
+ * mode starting, a click main took – (`browser-tab:focusElement`).
+ *
  * Device mode (engine plan A5, 025-FR-012): at Phone and Tablet, and in the width-only fit, main places the
  * page smaller than the page area, centred, as it places a native view; it sends where the element goes in its
  * clip (`browser-tab:fit`) and {@link PageHostLayer.fit} puts it there. `null` fills the clip again.
@@ -65,6 +70,8 @@ export interface PageHostLayer {
    * only, and the window's own focus would stay on Erfana's control. `false` for an unknown or hidden tab.
    */
   focus(tabId: string): boolean
+  /** Whether tab `tabId`'s page is one of the layer's elements; a tab a page opened is a native view and is not. */
+  hosts(tabId: string): boolean
   /** How many elements the layer holds (tests and diagnostics). */
   size(): number
   /** Where every shown page is now (CSS px in the window): what an Erfana surface over a page crosses (engine plan A7). */
@@ -80,19 +87,33 @@ interface Entry {
   shownAt: BrowserRect | null
 }
 
+/** Main's side of page focus: hears which tab's element has the window's focus, and asks for one to take it. */
+export interface ElementFocusLink {
+  report(tabId: string, focused: boolean): void
+  listen(focus: (tabId: string) => void): void
+}
+
+/**
+ * How long the window must stay without focus before its page element counts as having lost it. As focus moves into
+ * a page the engine takes the window's focus away and gives it back at once (1 ms apart, measured, Electron 46);
+ * main would read that as the user coming back from another app. Nobody leaves an app and returns this fast.
+ */
+export const FOCUS_BLINK_MS = 50
+
 /** A page element: focus on it is a page's, not Erfana's. */
 const isPage = (target: EventTarget | null): boolean => target instanceof Element && target.tagName === 'WEBVIEW'
 
 /**
  * `docOf` and `timersOf` are read on first use, so importing this module needs no DOM. `claimFocus` is called
  * when focus moves from a page to anything else in the document. `listenFit` is called once, when the layer is
- * first made, with what applies main's `fit` events.
+ * first made, with what applies main's `fit` events; `elementFocus.listen` likewise, with what focuses a tab's element.
  */
 export function createPageHostLayer(
   docOf: () => Document = () => document,
   timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window,
   claimFocus: () => void = () => undefined,
-  listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined
+  listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined,
+  elementFocus: ElementFocusLink = { report: () => undefined, listen: () => undefined }
 ): PageHostLayer {
   let root: HTMLElement | null = null
   let listening = false
@@ -127,6 +148,39 @@ export function createPageHostLayer(
     if (entry !== undefined) applyFit(entry)
   }
 
+  /** The tab whose page element has the window's focus, as last reported to main. */
+  let focusedTab: string | null = null
+  /** The wait of {@link FOCUS_BLINK_MS} running now. */
+  let blink: ReturnType<Window['setTimeout']> | undefined
+  const reportFocus = (): void => settleFocus(false)
+  const settleFocus = (waited: boolean): void => {
+    timersOf().clearTimeout(blink)
+    const doc = docOf()
+    const active = doc.activeElement
+    const page = isPage(active) ? (active?.closest<HTMLElement>('.erf-page-host__clip')?.dataset.tabId ?? null) : null
+    const tabId = doc.hasFocus() ? page : null
+    if (tabId === focusedTab) return
+    // The window lost its focus, not the element: main hears of it once it is no blink.
+    if (tabId === null && page === focusedTab && !waited) {
+      blink = timersOf().setTimeout(() => settleFocus(true), FOCUS_BLINK_MS)
+      return
+    }
+    const before = focusedTab
+    focusedTab = tabId
+    if (before !== null) elementFocus.report(before, false)
+    if (tabId !== null) elementFocus.report(tabId, true)
+  }
+
+  const focus = (tabId: string): boolean => {
+    const panelId = panelOfTab.get(tabId)
+    const entry = panelId === undefined ? undefined : byPanel.get(panelId)
+    if (entry === undefined || entry.clip.dataset.shown !== 'true') return false
+    const page = entry.clip.querySelector('webview')
+    if (!(page instanceof HTMLElement)) return false
+    page.focus()
+    return true
+  }
+
   /** Removed pages whose guest main has not reported gone yet, by tab: each takes its element out. */
   const leaving = new Map<string, () => void>()
 
@@ -141,6 +195,10 @@ export function createPageHostLayer(
     if (listening) return root
     listening = true
     listenFit(fit)
+    elementFocus.listen(focus)
+    // Every way focus moves: within the document, and to or from another window, app or frame.
+    for (const event of ['focusin', 'focusout'] as const) doc.addEventListener(event, reportFocus, true)
+    for (const event of ['focus', 'blur'] as const) doc.defaultView?.addEventListener(event, reportFocus)
     // A10: while Erfana's own press or drag runs, every page lets the pointer through (pageHostDrags.ts).
     watchErfanaDrags(doc, (on) => {
       through = on
@@ -174,6 +232,8 @@ export function createPageHostLayer(
     byPanel.delete(panelId)
     if (entry.tabId !== null) {
       panelOfTab.delete(entry.tabId)
+      // The tab is closing: nobody is left to tell.
+      if (focusedTab === entry.tabId) focusedTab = null
       fits.delete(entry.tabId)
     }
     const clip = entry.clip
@@ -233,6 +293,7 @@ export function createPageHostLayer(
       entry.clip.dataset.tabId = tabId
       panelOfTab.set(tabId, panelId)
       applyFit(entry)
+      reportFocus()
     },
 
     fit,
@@ -259,16 +320,9 @@ export function createPageHostLayer(
       if (entry !== undefined) entry.attached = false
     },
 
-    focus: (tabId) => {
-      const panelId = panelOfTab.get(tabId)
-      const entry = panelId === undefined ? undefined : byPanel.get(panelId)
-      if (entry === undefined || entry.clip.dataset.shown !== 'true') return false
-      const page = entry.clip.querySelector('webview')
-      if (!(page instanceof HTMLElement)) return false
-      page.focus()
-      return true
-    },
+    focus,
 
+    hosts: (tabId) => panelOfTab.has(tabId),
     size: () => byPanel.size,
 
     shownRects: () => [...byPanel.values()].flatMap((entry) => (entry.shownAt === null ? [] : [entry.shownAt]))
@@ -284,5 +338,11 @@ export const pageHostLayer: PageHostLayer = createPageHostLayer(
   },
   (apply) => {
     browserTabGateway.onFit((event) => apply(event.tabId, event.page))
+  },
+  {
+    report: (tabId, focused) => browserTabGateway.elementFocus(tabId, focused),
+    listen: (focus) => {
+      browserTabGateway.onFocusElement((event) => focus(event.tabId))
+    }
   }
 )

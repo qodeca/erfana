@@ -55,6 +55,7 @@ import {
 import { evalInFrame } from './html-preview.frames'
 import { evalInPreview } from './html-preview.native'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS, type PreviewTarget } from './html-preview.page'
+import { fillIdentityName } from '../utils/identity-name'
 import {
   OVERLAY_HOSTS_EXPR,
   PIN_ACCENT_RGB,
@@ -351,7 +352,7 @@ export class CommentChrome {
     const win = this.window()
     await expect(win).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
     if ((await win.getAttribute('data-view')) === 'identity') {
-      await this.page.getByTestId('comment-identity-name').fill(name)
+      await fillIdentityName(this.page, name)
       await this.page.getByTestId('comment-identity-continue').click()
     }
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })

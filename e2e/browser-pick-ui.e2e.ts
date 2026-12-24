@@ -157,11 +157,12 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
 
     await panel.addressBar.click()
     await panel.addressBar.fill('how to pick an element')
-    const list = panel.root.getByRole('listbox', { name: 'Suggestions' })
+    const list = panel.suggestions
     await expect(list).toBeVisible({ timeout: WAIT_MS })
     await expect(list.getByRole('option', { name: 'Search DuckDuckGo for "how to pick an element"' })).toBeVisible()
     await expect(panel.addressBar).toHaveAttribute('aria-expanded', 'true')
-    await expect(pick.still).toBeVisible()
+    // The list is drawn above a `<webview>` page itself: no picture is taken there (engine plan A7).
+    if (!(await panel.pageInDom())) await expect(pick.still).toBeVisible()
     await shot(windowWithTestProject, 'suggestions-over-still')
     await panel.addressBar.press('Escape')
     await expect(list).toHaveCount(0)
@@ -180,21 +181,24 @@ test.describe('built-in browser pick and send (renderer UI)', () => {
 
     await panel.addressBar.click()
     await panel.addressBar.fill('how')
-    const list = panel.root.getByRole('listbox', { name: 'Suggestions' })
+    const list = panel.suggestions
     await expect(list).toBeVisible({ timeout: WAIT_MS })
-    await expect(pick.still).toBeVisible()
+    // The list is drawn above a `<webview>` page itself: no picture is taken there (engine plan A7).
+    const overStill = !(await panel.pageInDom())
+    if (overStill) await expect(pick.still).toBeVisible()
+    else await expect(pick.still).toHaveCount(0)
 
     // Record every DOM change that leaves the window without the list or the picture under it.
     await windowWithTestProject.evaluate((stillId) => {
       const gaps: string[] = []
       const check = (): void => {
         if (document.querySelector('[role="listbox"][aria-label="Suggestions"]') === null) gaps.push('list')
-        if (document.querySelector(`[data-testid="${stillId}"]`) === null) gaps.push('still')
+        if (stillId !== null && document.querySelector(`[data-testid="${stillId}"]`) === null) gaps.push('still')
       }
       const observer = new MutationObserver(check)
       observer.observe(document.body, { childList: true, subtree: true })
       Object.assign(window, { __suggestGaps: gaps, __suggestObserver: observer })
-    }, BROWSER_TEST_IDS.STILL)
+    }, overStill ? BROWSER_TEST_IDS.STILL : null)
 
     await panel.addressBar.pressSequentially(' to pick an element', { delay: 40 })
     await expect(list.getByRole('option', { name: 'Search DuckDuckGo for "how to pick an element"' })).toBeVisible({ timeout: WAIT_MS })

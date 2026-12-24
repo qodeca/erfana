@@ -171,11 +171,13 @@ describe('the A3 <webview> attach guard', () => {
     for (const name of ['console-message', 'context-menu', 'page-title-updated', 'load-commit', 'did-fail-load', 'will-navigate', 'will-frame-navigate', '-ipc-message-host', 'some-future-event', 'did-attach', 'did-stop-loading', '-will-enter-html-full-screen']) raw.on(name, forwarder)
     raw.once('found-in-page', forwarder)
     const stripped = stripForwarders(raw as unknown as StrippableGuest, before)
-    expect(stripped.sort()).toEqual(['-ipc-message-host', 'console-message', 'context-menu', 'did-fail-load', 'found-in-page', 'load-commit', 'page-title-updated', 'some-future-event', 'will-frame-navigate', 'will-navigate'])
+    expect(stripped.sort()).toEqual(['-ipc-message-host', '-will-enter-html-full-screen', 'console-message', 'context-menu', 'did-fail-load', 'found-in-page', 'load-commit', 'page-title-updated', 'some-future-event', 'will-frame-navigate', 'will-navigate'])
     for (const name of stripped) expect(raw.listeners(name)).not.toContain(forwarder)
     expect(raw.listeners('console-message')).toEqual([appHook])
     expect(raw.listeners('will-navigate')).toHaveLength(1)
-    for (const name of ['did-attach', 'did-stop-loading', '-will-enter-html-full-screen']) expect(raw.listeners(name)).toEqual([forwarder])
+    for (const name of ['did-attach', 'did-stop-loading']) expect(raw.listeners(name)).toEqual([forwarder])
+    // The element would cover Erfana's window with a page in full screen (OD-4).
+    expect(raw.listeners('-will-enter-html-full-screen')).toEqual([])
     release()
   })
 

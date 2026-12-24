@@ -118,3 +118,12 @@ The builds are of `electron/electron` branch `46-x-y` at `9001cc02c6`, with the 
 - Electron's patch system: `docs/development/patches.md` in the Electron repository
 - [ADR 0011](./0011-erfana-surfaces-over-the-page-and-main-process-key-routing.md) – the native-view surfaces and key routing this record replaces for the browser tab
 - [ADR 0007](./0007-pick-overlay-engine-drawn-through-cdp.md) – the pick overlay drawn through the DevTools protocol
+
+## Amended 2026-12-24 by the owner: the old engine is dropped
+
+Owner: "I completely switch to the new engine. completely drop the old one." This ends the parts of decisions 7 and 12 that keep today's native-view engine for the browser tab behind a switch.
+
+- Erfana installs, tests and packages only its own build; no setting, variable or per-OS table picks another one.
+- Every tab the user opens runs in a `<webview>`. A tab a page opened (decision 11 as changed by owner decision A8-Q2), a popup window and the HTML preview stay native views, so the menu layer stays for them.
+- The escape from a bad build is an earlier engine tag in `electron-engine.lock.json`, not stock Electron.
+- An Erfana build on an upstream Electron beta may ship: the owner does not count it as a beta ([owner-decisions.md](../engine/owner-decisions.md) § 2026-12-24). The engine release itself must be promoted from a GitHub pre-release first.

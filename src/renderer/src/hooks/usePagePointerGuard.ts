@@ -10,10 +10,10 @@
  * DOM over the page, so the same window is kept here: a press aimed at the page – or at what was there a
  * moment ago – does not land on an item that has just appeared under the pointer.
  *
- * The guard arms when `armKey` becomes non-null or changes (a menu's item set, a surface opening), but
- * only while browser pages are DOM and the element crosses a shown page – the cases where the native
- * engine draws the surface in the layer. Everywhere else nothing is armed, so the stock engine and DOM
- * surfaces away from a page behave as before. Keys are never guarded.
+ * The guard arms when `armKey` becomes non-null or changes (a menu's item set, a surface opening) while
+ * browser pages are DOM. Whether the element crosses a shown page is asked at each press: when the guard
+ * arms, a surface may not have its place yet. A surface away from a page takes its presses at once. Keys
+ * are never guarded.
  *
  * While armed, a capture listener on `window` – which runs before React's listeners and the surface's
  * own – cancels every press, release and click whose target is inside the element.
@@ -70,11 +70,14 @@ export function usePagePointerGuard(ref: RefObject<HTMLElement | null>, armKey: 
   useEffect(() => {
     if (armKey === null || !sources.pagesInDom()) return
     const element = ref.current
-    if (element === null || !crossesPage(element.getBoundingClientRect(), sources.pageRects())) return
+    if (element === null) return
     const until = sources.now() + PAGE_POINTER_GUARD_MS
     const drop = (event: Event): void => {
       if (sources.now() >= until) return
       if (!(event.target instanceof Node) || !element.contains(event.target)) return
+      // Asked at the press, not when the guard arms: a surface in an `OverPage` frame gets its place only after this
+      // effect ran, and would read as "not over a page" then.
+      if (!crossesPage(element.getBoundingClientRect(), sources.pageRects())) return
       event.preventDefault()
       event.stopImmediatePropagation()
     }

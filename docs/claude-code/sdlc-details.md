@@ -121,7 +121,7 @@ Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the ve
 | Fact | Value |
 |---|---|
 | Product | Erfana: an agent-native Markdown workspace – an Electron app that runs a terminal coding agent beside the editor |
-| Stack | Electron 44, TypeScript strict, React and Zustand, Monaco, dockview, node-pty, Vitest, Playwright-Electron, electron-builder; GPL-3.0-only with REUSE/SPDX headers and a CLA |
+| Stack | Electron 46 (Erfana's own build), TypeScript strict, React and Zustand, Monaco, dockview, node-pty, Vitest, Playwright-Electron, electron-builder; GPL-3.0-only with REUSE/SPDX headers and a CLA |
 
 The required checks are in `CLAUDE.md` § Continuous Integration, the branches in `CLAUDE.md` § Branching model.
 

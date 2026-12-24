@@ -248,6 +248,8 @@ const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   onFit: true,
   focusOrigin: true,
   toolbarFocus: true,
+  elementFocus: true,
+  onFocusElement: true,
   onFocus: true,
   onForwardedKey: true,
   onPick: true,

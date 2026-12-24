@@ -40,7 +40,7 @@ import { NavigationRow } from './NavigationRow'
 import { PageArea } from './PageArea'
 import { refusedMessage } from './browserPanel.logic'
 import { useBrowserBounds } from './useBrowserBounds'
-import { useBrowserKeys } from './useBrowserKeys'
+import { focusInPageOf, useBrowserKeys } from './useBrowserKeys'
 import { useBrowserPageFocus } from './useBrowserPageFocus'
 import { useTabFocusReturn } from './useTabFocusReturn'
 import { BROWSER_TEST_IDS } from './browserTestIds'
@@ -64,7 +64,7 @@ import { useStillSurface } from './useStillSurface'
 import { pickPlace } from './pickRow.logic'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { useMenuLayerStatus } from '../../../services/menuLayer/menuLayerStatus'
-import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { usePreviewOccluded } from '../HtmlPreviewPanel/hooks/usePreviewOccluded'
 import { useProjectManagementContextSafe } from '../../../context/ProjectManagementContext'
 import './BrowserPanel.css'
@@ -191,11 +191,13 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   }, [pageFocused, releaseAddress])
   useEffect(() => {
     const onFocusIn = (event: FocusEvent): void => {
-      if (!(event.target instanceof Node) || rootRef.current?.contains(event.target) !== true) pageOwnedFocusRef.current = false
+      // On the `<webview>` host the page is an element outside the root: focus there is this tab's own.
+      if (focusInPageOf(tabId, event.target)) pageOwnedFocusRef.current = true
+      else if (!(event.target instanceof Node) || rootRef.current?.contains(event.target) !== true) pageOwnedFocusRef.current = false
     }
     document.addEventListener('focusin', onFocusIn)
     return () => document.removeEventListener('focusin', onFocusIn)
-  }, [])
+  }, [tabId])
 
   const focusAddress = useCallback(() => {
     addressRef.current?.focus()
@@ -296,7 +298,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   // from this tab's page (never focus another panel holds).
   const mayTakeFocus = useCallback(() => {
     const active = document.activeElement
-    if (pageFocused || (active !== null && rootRef.current?.contains(active) === true)) return true
+    if (pageFocused || focusInPageOf(tabId, active) || (active !== null && rootRef.current?.contains(active) === true)) return true
     return (active === null || active === document.body) && pageOwnedFocusRef.current && !otherPageFocused(tabId)
   }, [pageFocused, tabId])
 
@@ -361,7 +363,8 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
           setToolbarFocused(false)
           // Focus left the tab: the menu closes and its capture goes; a dialog stays with its text (025-FR-014).
           // The banner then says why the menu went (025-FR-065). Focus that went into the page has not left it.
-          if (surface === 'menu' && !releasingAddressRef.current) {
+          // On the `<webview>` host the page is an element here: the closing menu itself reports how it closed.
+          if (surface === 'menu' && !releasingAddressRef.current && !focusInPageOf(tabId, next)) {
             closePick('focusLeft')
             setMenuClosedOnLeave(true)
           }
@@ -424,7 +427,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
         still={still}
         outline={pick.tab.capture?.summary.box ?? null}
         pickFrame={pick.tab.on || pick.surface !== 'none' ? (pageFocused || toolbarFocused ? 'on' : 'away') : null}
-        overlayOverLive={layerMenu || browserPagesInDom()}
+        overlayOverLive={layerMenu || browserPageInDom(tabId)}
         overlay={
           <PickSurface
             pick={pick}

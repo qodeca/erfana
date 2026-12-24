@@ -88,6 +88,10 @@ The menu routes before anything is visible: a hidden measure gives its size, the
 
 This record, in decision 7, treats a patched Electron as something to avoid because it adds a fork to the 14-day security duty. On 2026-12-17 the owner decided the opposite for the browser tab: Erfana ships its own Electron build with Chromium Surface Embed, under the time limits, safety net and exit set out in [ADR 0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md). The decisions above are unchanged and stay in force for today's native-view engine and for the HTML preview until they move; the surfaces described here as workarounds for a native view are retired for the browser tab when it moves to the new engine.
 
+## Amended 2026-12-24: the browser tab has moved
+
+The owner dropped the old engine (ADR 0014, amended 2026-12-24). A browser tab the user opens is a `<webview>` in the window's own page, so Erfana's surfaces over it are plain DOM, with the same 500 ms pointer guard, and neither the menu layer nor the still picture under a menu is needed there. The decisions above stay in force for the pages that are still native views: a tab a page opened itself, a popup window's page and the HTML preview.
+
 ## Consequences
 
 - Toasts and app dialogs work over browser tabs from the first browser commit, through the same guard as previews.

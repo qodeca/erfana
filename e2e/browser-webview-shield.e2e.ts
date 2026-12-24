@@ -9,8 +9,7 @@
  * G-09 (L7): page events – a console flood, a right-click with a selection, a title with markup, an
  * OAuth-style sub-frame redirect – reach main but never the window.
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`, where it must not skip); elsewhere the window
- * keeps the native view and the spec is skipped. Condition-based waits only.
+ * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
@@ -41,7 +40,6 @@ const FORWARDED_EVENT_NAMES = [
 /** The events the strip lets through (`FORWARDED_EVENT_ALLOW_LIST` in `attachGuard.ts`), as the window sees them. */
 const WINDOW_ALLOWED_EVENTS: readonly string[] = ['did-attach', 'destroyed', 'close', 'render-process-gone', 'did-start-loading', 'did-stop-loading', 'dom-ready', 'did-finish-load']
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
@@ -49,8 +47,7 @@ const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean |
 /** Fail on the own-engine lane instead of skipping (a skip would count as a pass there). */
 async function needWebviewEngine(window: Page): Promise<void> {
   const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-  if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-  test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+  expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
 }
 
 /** What the page and its guest look like from main: the side effects a host call could leave. */
@@ -100,7 +97,7 @@ async function openPage(app: ElectronApplication, window: Page, browserTabs: { n
   return tabId
 }
 
-test.describe('S4 guest shield: the window cannot drive a page', { tag: '@engine:webview-only' }, () => {
+test.describe('S4 guest shield: the window cannot drive a page', () => {
   test('G-05, G-06: every guest name called or written from the window is refused and changes nothing; main still reads and drives the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))

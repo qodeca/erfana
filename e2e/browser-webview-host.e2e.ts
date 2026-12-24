@@ -6,9 +6,6 @@
  * the window's `did-attach-webview`; the guest's `webContents` id and a mark set in its page must
  * survive every action, and the shown page must sit on its panel's placeholder.
  *
- * Runs only on Erfana's own engine (`ERFANA_ENGINE=own`); the `<webview>` engine is switched on with
- * `ERFANA_BROWSER_ENGINE=webview`, which only an unpackaged app takes. On stock Electron the window
- * keeps the native view, and the spec is skipped. Sash-drag frame misses need a real screen: not here.
  * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -20,7 +17,6 @@ import { EXEC_ACTION_CAP_MS, EXEC_READ_CAP_MS, installBoundedExec, type BoundedE
 const WAIT_MS = 15_000
 const RUNS = 20
 
-test.use({ appEnv: { ERFANA_BROWSER_ENGINE: 'webview' } })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
@@ -80,12 +76,10 @@ const activePageOnPlaceholder = (window: Page, activePanelId: string): Promise<s
 const frames = (window: Page): Promise<void> =>
   window.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
-test.describe('A3 <webview> page host', { tag: '@engine:webview-only' }, () => {
+test.describe('A3 <webview> page host', () => {
   test('tab switch, group move, split, maximise and a hidden panel never re-attach the page', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
-    // On the own-engine lane a skip would count as a pass: a broken engine detection must fail here instead.
-    if (process.env.ERFANA_ENGINE === 'own') expect(engine, 'ERFANA_ENGINE=own must run the <webview> page host').toBe('webview')
-    test.skip(engine !== 'webview', 'needs Erfana\'s own engine (ERFANA_ENGINE=own)')
+    expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
     await installAttachCounter(app)
 
     const first = String(await dock(window, { kind: 'openBrowser' }))

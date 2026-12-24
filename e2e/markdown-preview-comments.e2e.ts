@@ -49,6 +49,7 @@ import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { CONTEXT_BOX_TEST_ID } from '../src/renderer/src/components/Dialog/dialogTestIds'
 import { ACCENT_RGB, barRowsIn, type BarRows } from './utils/bar-rows'
 import { toastOfType } from './utils/toast'
+import { fillIdentityName } from './utils/identity-name'
 import { PIN_BOX_PX, placePin, type Box } from '../src/shared/comments/overlayCore/pinLayout'
 
 const FILE = 'review.md'
@@ -178,7 +179,7 @@ test.describe('Markdown Preview comments', () => {
     await page.getByTestId('comment-reply-field').fill(REPLY)
     await page.getByTestId('comment-reply').click()
     await expect(win).toHaveAttribute('data-view', 'identity')
-    await page.getByTestId('comment-identity-name').fill(NAME)
+    await fillIdentityName(page, NAME)
     await page.getByTestId('comment-identity-continue').click()
     await expect(win.getByTestId('comment-message')).toHaveCount(2, { timeout: MD_COMMENT_BUDGET_MS })
     expect(await fsp.readFile(file, 'utf-8')).toContain(REPLY)

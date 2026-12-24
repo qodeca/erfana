@@ -52,7 +52,7 @@ describe('OverPage (engine plan A7)', () => {
   it('leaves the surface in place on the native-view engine: no portal, no marker', () => {
     const { container } = render(
       <div className="host">
-        <OverPage pagesInDom={() => false}>
+        <OverPage tabId="t" pageInDom={() => false}>
           <span>bar</span>
         </OverPage>
       </div>
@@ -65,7 +65,7 @@ describe('OverPage (engine plan A7)', () => {
   it('on the <webview> engine draws the surface in #portal-root, in a frame laid on its old containing block', () => {
     const { container } = render(
       <div className="host">
-        <OverPage pagesInDom={() => true} frameClassName="erf-brw-find--over">
+        <OverPage tabId="t" pageInDom={() => true} frameClassName="erf-brw-find--over">
           <span>bar</span>
         </OverPage>
       </div>
@@ -82,7 +82,7 @@ describe('OverPage (engine plan A7)', () => {
 
   it('follows the block when it moves (a sash drag), frame by frame', () => {
     render(
-      <OverPage pagesInDom={() => true}>
+      <OverPage tabId="t" pageInDom={() => true}>
         <span>bar</span>
       </OverPage>
     )
@@ -96,7 +96,7 @@ describe('OverPage (engine plan A7)', () => {
   it('hides the frame while the block has no layout box (a hidden tab), and shows it again', () => {
     laidOut = false
     render(
-      <OverPage pagesInDom={() => true}>
+      <OverPage tabId="t" pageInDom={() => true}>
         <span>bar</span>
       </OverPage>
     )
@@ -120,7 +120,7 @@ describe('OverPage (engine plan A7)', () => {
       styleAtFocus = (this.parentElement as HTMLElement).getAttribute('style')
     })
     render(
-      <OverPage pagesInDom={() => true}>
+      <OverPage tabId="t" pageInDom={() => true}>
         <Focused />
       </OverPage>
     )
@@ -129,7 +129,7 @@ describe('OverPage (engine plan A7)', () => {
 
   it('stops following once unmounted', () => {
     const { unmount } = render(
-      <OverPage pagesInDom={() => true}>
+      <OverPage tabId="t" pageInDom={() => true}>
         <span>bar</span>
       </OverPage>
     )

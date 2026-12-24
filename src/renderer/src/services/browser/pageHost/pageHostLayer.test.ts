@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ATTACH_TIMEOUT_MS, LEAVE_TIMEOUT_MS, WEBVIEW_SRC_PREFIX, createPageHostLayer, type PageHostLayer } from './pageHostLayer'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from 'vitest'
+import { ATTACH_TIMEOUT_MS, FOCUS_BLINK_MS, LEAVE_TIMEOUT_MS, WEBVIEW_SRC_PREFIX, createPageHostLayer, type PageHostLayer } from './pageHostLayer'
 
 const TICKET = '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4'
 const pageOf = (panelId: string): HTMLElement | null => document.querySelector(`[data-panel-id="${panelId}"] webview`)
@@ -189,6 +189,107 @@ describe('pageHostLayer focus (engine plan A4)', () => {
     layer.place('browser-tab-1', { x: 0, y: 0, width: 10, height: 10 }, true)
     expect(layer.focus('browser-tab-1')).toBe(true)
     expect(document.activeElement).toBe(page)
+  })
+})
+
+describe('pageHostLayer focus reports', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('reports each change of the page element that holds the window\'s focus, once, and focuses the element main names', async () => {
+    const report = vi.fn<(tabId: string, focused: boolean) => void>()
+    let ask: (tabId: string) => void = () => undefined
+    const layer = createPageHostLayer(undefined, undefined, undefined, undefined, { report, listen: (focus) => (ask = focus) })
+    for (const n of [1, 2]) {
+      const mounted = layer.mount(`browser-panel-${n}`, TICKET)
+      attach(`browser-panel-${n}`)
+      await mounted
+      layer.adopt(`browser-panel-${n}`, `browser-tab-${n}`)
+      layer.place(`browser-tab-${n}`, { x: 0, y: 0, width: 10, height: 10 }, true)
+      pageOf(`browser-panel-${n}`)!.tabIndex = 0
+    }
+    const field = document.body.appendChild(document.createElement('input'))
+    field.focus()
+    expect(report).not.toHaveBeenCalled()
+    ask('browser-tab-1')
+    expect(document.activeElement).toBe(pageOf('browser-panel-1'))
+    expect(report.mock.calls).toEqual([['browser-tab-1', true]])
+    pageOf('browser-panel-2')!.focus()
+    expect(report.mock.calls.slice(1)).toEqual([['browser-tab-1', false], ['browser-tab-2', true]])
+    field.focus()
+    expect(report.mock.calls.slice(3)).toEqual([['browser-tab-2', false]])
+  })
+
+  describe('when the window loses its focus with the page element still the active one', () => {
+    let report: Mock<(tabId: string, focused: boolean) => void>
+    let hasFocus: MockInstance<() => boolean>
+    const windowFocus = (on: boolean): void => {
+      hasFocus.mockReturnValue(on)
+      window.dispatchEvent(new Event(on ? 'focus' : 'blur'))
+    }
+    beforeEach(async () => {
+      // Its own per test: the layers of the tests before still listen on this document.
+      report = vi.fn()
+      const layer = createPageHostLayer(undefined, undefined, undefined, undefined, { report, listen: () => undefined })
+      const mounted = layer.mount('browser-panel-1', TICKET)
+      attach('browser-panel-1')
+      await mounted
+      layer.adopt('browser-panel-1', 'browser-tab-1')
+      pageOf('browser-panel-1')!.tabIndex = 0
+      hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+      pageOf('browser-panel-1')!.focus()
+      expect(report.mock.calls).toEqual([['browser-tab-1', true]])
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    // The engine does this each time focus moves into a page (measured, Electron 46). Reported, it read as the user
+    // coming back from another app, and the next click on the page only gave focus instead of selecting.
+    it('says nothing when the window has it back at once', () => {
+      windowFocus(false)
+      windowFocus(true)
+      vi.runAllTimers()
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+
+    it('reports the loss when the window stays without it, and the return', () => {
+      windowFocus(false)
+      expect(report).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(FOCUS_BLINK_MS)
+      expect(report.mock.calls.slice(1)).toEqual([['browser-tab-1', false]])
+      windowFocus(true)
+      expect(report.mock.calls.slice(2)).toEqual([['browser-tab-1', true]])
+    })
+
+    it('reports a move to one of Erfana\'s controls at once, also while it waits', () => {
+      windowFocus(false)
+      hasFocus.mockReturnValue(true)
+      document.body.appendChild(document.createElement('input')).focus()
+      expect(report.mock.calls.slice(1)).toEqual([['browser-tab-1', false]])
+      vi.runAllTimers()
+      expect(report).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('reports a page that had focus before its panel adopted the tab, and nothing more for a removed one', async () => {
+    const report = vi.fn<(tabId: string, focused: boolean) => void>()
+    const layer = createPageHostLayer(undefined, undefined, undefined, undefined, { report, listen: () => undefined })
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    const page = pageOf('browser-panel-1')!
+    page.tabIndex = 0
+    page.focus()
+    expect(report).not.toHaveBeenCalled()
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    expect(report.mock.calls).toEqual([['browser-tab-1', true]])
+    layer.remove('browser-panel-1')
+    document.body.appendChild(document.createElement('input')).focus()
+    expect(report).toHaveBeenCalledTimes(1)
   })
 })
 

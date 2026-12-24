@@ -136,11 +136,11 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.waitForFrozen(false)
     await flow.pickButton.click()
     await flow.waitForActive(false)
+    await flow.keysBackInPage()
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
-    const logged = (await flow.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type))
-    expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
+    expect(await flow.pageKeyLog()).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
   test('before the mouse reaches a page with nothing to select, Up, Enter and Ctrl/Cmd+E pick nothing and the violet label asks for the mouse for 4 s', async ({
@@ -171,11 +171,11 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect(flow.actions).toHaveCount(0)
     await flow.pickButton.click()
     await flow.waitForActive(false)
+    await flow.keysBackInPage()
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
-    const logged = (await flow.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type))
-    expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
+    expect(await flow.pageKeyLog()).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
   test('on an empty tab, the certificate page and the load-error page Pick element is disabled, its tooltip says to load a page and a press turns nothing on; while a page loads it is not', async ({
@@ -399,12 +399,7 @@ test.describe('025-AC-026 the outline and its label', () => {
     expect([...longText].length).toBeLessThanOrEqual(40)
     expect('div.alpha-component-wrapper.beta-layout-container.gamma-visual-style'.startsWith(longText.replace(/…$/, ''))).toBe(true)
 
-    // One check of the live outline (S-1, #507) on div#outer. The outline is Erfana's band – a click-through child
-    // window over the page – not paint in the page, so the page's own capture never holds it. It is read natively
-    // (`outlineBand()`): one shown band window whose strip views are one fill view over the element's border box,
-    // beneath four 2 DIP line strips just outside it, in the Select tokens' colours (line --color-brand-violet-active,
-    // fill --color-brand-violet-muted as #aarrggbb). No line strip reaches inside the box, and the page's pixels
-    // inside the element are its own background. The tab is at zoom 100 %, so CSS px = DIP.
+    // One check of the live outline (S-1, #507) on div#outer. The tab is at zoom 100 %, so CSS px = DIP.
     const outer = await flow.rect('#outer')
     await hoverAt('#outer', 'div#outer ', { dx: 4, dy: 4 })
     const tokens = await windowWithTestProject.evaluate(() => {
@@ -413,77 +408,25 @@ test.describe('025-AC-026 the outline and its label', () => {
     })
     expect(tokens.line, 'the line token is #7680ff').toBe('#7680ff')
     expect(tokens.fill.replace(/\s+/g, ''), 'the fill token is the muted violet').toBe('rgba(160,168,255,0.2)')
-    // The element's border box on the screen, rounded to whole DIP as native views take it (the page view does not move here).
-    const { view } = await flow.outlineBand()
-    const left = view.x + Math.round(outer.x)
-    const top = view.y + Math.round(outer.y)
-    const element = { x: left, y: top, width: view.x + Math.round(outer.x + outer.width) - left, height: view.y + Math.round(outer.y + outer.height) - top }
-    type Rect = { x: number; y: number; width: number; height: number }
-    const bboxOf = (rects: Rect[]): Rect | null => {
-      if (rects.length === 0) return null
-      const x = Math.min(...rects.map((r) => r.x))
-      const y = Math.min(...rects.map((r) => r.y))
-      return { x, y, width: Math.max(...rects.map((r) => r.x + r.width)) - x, height: Math.max(...rects.map((r) => r.y + r.height)) - y }
-    }
-    const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-    const ring = (rects: Rect[]) => ({ box: bboxOf(rects), strips: rects.length, widths: [...new Set(rects.map((r) => Math.min(r.width, r.height)))] })
     const near = (c: [number, number, number], want: [number, number, number], tol: number): boolean => c.every((v, i) => Math.abs(v - want[i]) <= tol)
-    if (process.env.ERFANA_ENGINE === 'own') {
-      // The own engine draws the hover itself (engine plan A6): the engine's outline is in the page's own picture, 1 DIP
-      // outside the element's box, in the line token; the inside stays the page's background, and no band shows.
-      await expect
-        .poll(
-          async () => {
-            const paint = await flow.livePaint()
-            const band = await flow.outlineBand()
-            const engine = await mainHook<{ hover: { line: string } | null } | null>(appWithTestProject, 'pick', 'engineOutline', await flow.tabId())
-            return {
-              line: engine?.hover?.line ?? null,
-              bandWindowsShown: band.windows.filter((w) => w.visible).length,
-              lineOutside: near(paint(outer.x - 1, outer.y + outer.height / 2), [0x76, 0x80, 0xff], 40),
-              insideIsBackground: near(paint(outer.x + 6, outer.y + outer.height / 2), [236, 239, 241], 3)
-            }
-          },
-          { timeout: WAIT_MS, message: 'the engine’s outline at the element' }
-        )
-        .toEqual({ line: tokens.line, bandWindowsShown: 0, lineOutside: true, insideIsBackground: true })
-    } else await expect
+    // The engine draws the hover itself (engine plan A6): the engine's outline is in the page's own picture, 1 DIP
+    // outside the element's box, in the line token; the inside stays the page's background, and no band shows.
+    await expect
       .poll(
         async () => {
+          const paint = await flow.livePaint()
           const band = await flow.outlineBand()
-          const shown = band.windows.filter((w) => w.visible)
-          const win = shown.length === 1 ? shown[0] : null
-          const views = win === null ? [] : win.views.filter((v) => v.visible)
-          // Each native strip on the screen, with the tone main drew the strip of the same slot in.
-          const placed = win === null || band.hook === null ? [] : views.map((v, i) => ({
-            tone: band.hook!.strips[i]?.tone,
-            rect: { x: win.bounds.x + v.rect.x, y: win.bounds.y + v.rect.y, width: v.rect.width, height: v.rect.height }
-          }))
-          const inside = (await flow.livePaint())(outer.x + 6, outer.y + outer.height / 2)
+          const engine = await mainHook<{ hover: { line: string } | null } | null>(appWithTestProject, 'pick', 'engineOutline', await flow.tabId())
           return {
-            bandWindowsShown: shown.length,
-            nativeIsWhatMainDrew: band.hook !== null && JSON.stringify(views.map((v) => v.rect)) === JSON.stringify(band.hook.strips.map((s) => s.rect)),
-            colours: band.hook?.colours ?? null,
-            // The fill is the first view, so it sits beneath the line strips.
-            firstIsFill: placed[0]?.tone === 'fill',
-            fill: ring(placed.filter((s) => s.tone === 'fill').map((s) => s.rect)),
-            line: ring(placed.filter((s) => s.tone === 'line').map((s) => s.rect)),
-            lineInsideBox: placed.some((s) => s.tone === 'line' && overlaps(s.rect, element)),
-            insideIsBackground: near(inside, [236, 239, 241], 3)
+            line: engine?.hover?.line ?? null,
+            bandWindowsShown: band.windows.filter((w) => w.visible).length,
+            lineOutside: near(paint(outer.x - 1, outer.y + outer.height / 2), [0x76, 0x80, 0xff], 40),
+            insideIsBackground: near(paint(outer.x + 6, outer.y + outer.height / 2), [236, 239, 241], 3)
           }
         },
-        { timeout: WAIT_MS, message: 'outline band shown at the element: a 2 DIP violet line outside it and the muted fill over it' }
+        { timeout: WAIT_MS, message: 'the engine’s outline at the element' }
       )
-      .toEqual({
-        bandWindowsShown: 1,
-        nativeIsWhatMainDrew: true,
-        colours: { line: tokens.line, fill: '#33a0a8ff' },
-        firstIsFill: true,
-        fill: { box: element, strips: 1, widths: [Math.min(element.width, element.height)] },
-        line: { box: { x: element.x - 2, y: element.y - 2, width: element.width + 4, height: element.height + 4 }, strips: 4, widths: [2] },
-        lineInsideBox: false,
-        insideIsBackground: true
-      })
+      .toEqual({ line: tokens.line, bandWindowsShown: 0, lineOutside: true, insideIsBackground: true })
 
     expect(await flow.eval<number>('window.__fixture.mutations()')).toBe(0)
     expect(await flow.eval<number>('window.__fixture.resizeChanges()')).toBe(0)

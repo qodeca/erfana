@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import type { DockviewApi } from 'dockview'
 import { markLayerMenu, resetLayerMenusForTests } from '../../../services/menuLayer/layerMenuOpen'
 
@@ -14,6 +15,7 @@ const gateway = vi.hoisted(() => ({
   history: vi.fn(async () => undefined),
   devTools: vi.fn(async () => undefined),
   toolbarFocus: vi.fn(),
+  elementFocus: vi.fn(),
   onForwardedKey: vi.fn((listener: (event: { tabId: string; action: string }) => void) => {
     forwarded.listener = listener
     return () => (forwarded.listener = null)
@@ -64,6 +66,8 @@ function ZonesHarness(
       readonly pick?: boolean
       readonly strip?: 'buttons' | 'empty' | 'none'
       readonly stop?: boolean
+      /** Find bars drawn above a `<webview>` page, in the portal, by tab. */
+      readonly findOver?: readonly string[]
     }
 ): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -109,6 +113,18 @@ function ZonesHarness(
           )}
         </div>
       )}
+      {props.findOver?.map(tab => (
+        <Fragment key={tab}>
+          <div data-testid="browser-find-row" />
+          {createPortal(
+            <div data-brw-find={tab}>
+              <input aria-label={`Find in ${tab}`} />
+              <button type="button">{`Close find in ${tab}`}</button>
+            </div>,
+            document.body
+          )}
+        </Fragment>
+      ))}
       <button type="button">In page</button>
       <div className="erf-brw-select-surface">
         <button type="button">Explain</button>
@@ -316,6 +332,29 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     portalRoot.remove()
   })
 
+  it.each([
+    ['this tab\u2019s own page: the page first, then the leave', 'browser-tab-1', [['page', 'browser-tab-1', true], ['toolbar', 'browser-tab-1', false]]],
+    ['another tab\u2019s page: the leave alone', 'browser-tab-2', [['toolbar', 'browser-tab-1', false]]]
+  ])('focus going straight into %s', (_name, tabId, expected) => {
+    const clip = document.createElement('div')
+    clip.className = 'erf-page-host__clip'
+    clip.dataset.tabId = tabId
+    const page = document.createElement('div')
+    page.tabIndex = -1
+    clip.appendChild(page)
+    document.body.appendChild(clip)
+    render(<Harness api={makeGroup().api} />)
+    act(() => screen.getByRole('button', { name: 'Reload' }).focus())
+    const order: unknown[] = []
+    gateway.elementFocus.mockImplementation((...args: unknown[]) => order.push(['page', ...args]))
+    gateway.toolbarFocus.mockImplementation((...args: unknown[]) => order.push(['toolbar', ...args]))
+    act(() => page.focus())
+    expect(order).toEqual(expected)
+    gateway.elementFocus.mockReset()
+    gateway.toolbarFocus.mockReset()
+    clip.remove()
+  })
+
   it('ends a reported toolbar focus on unmount', () => {
     const { unmount } = render(<Harness api={makeGroup().api} />)
     act(() => screen.getByRole('button', { name: 'Reload' }).focus())
@@ -369,6 +408,21 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     // F6 into the toolbar lands on the address bar.
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6' })
     expect(focusAddress).toHaveBeenCalledOnce()
+  })
+
+  // On the <webview> host the find bar is drawn above the page, outside the panel's root: F6 passed it by.
+  it('F6 and Shift+F6 stop at this tab\'s find bar where it is drawn above the page, never at another tab\'s', () => {
+    const focusPageArea = vi.fn()
+    render(<ZonesHarness focusPageArea={focusPageArea} findOver={['browser-tab-2', 'browser-tab-1']} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Allow' }), { key: 'F6' })
+    const field = screen.getByRole('textbox', { name: 'Find in browser-tab-1' })
+    expect(field).toHaveFocus()
+    fireEvent.keyDown(field, { key: 'F6' })
+    expect(focusPageArea).toHaveBeenCalledOnce()
+    send('focusPreviousZone')
+    expect(screen.getByRole('button', { name: 'Close find in browser-tab-1' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'F6', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Block' })).toHaveFocus()
   })
 
   it('#530: with no status bar, F6 from the page – and main\'s forwarded F6 – goes round to the address bar', () => {

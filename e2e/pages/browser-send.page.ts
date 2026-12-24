@@ -89,9 +89,9 @@ export class BrowserSendUi {
   }
 
   /** Open a browser tab with **New browser tab**. */
-  static async open(app: ElectronApplication, window: Page, projectRoot: string): Promise<BrowserSendUi> {
+  static async open(app: ElectronApplication, window: Page, projectRoot: string, hosted?: BrowserPanelUi): Promise<BrowserSendUi> {
     const ui = new BrowserTabUiPage(app, window)
-    const panel = await ui.openWithButton()
+    const panel = hosted ?? (await ui.openWithButton())
     return new BrowserSendUi(app, window, projectRoot, ui, panel, new BrowserPickUi(panel, app))
   }
 

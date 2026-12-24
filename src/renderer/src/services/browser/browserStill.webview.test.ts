@@ -20,7 +20,7 @@ function setup(pagesInDom: boolean) {
     setImage: vi.fn(),
     setCover: vi.fn(),
     whenShown: vi.fn(() => () => undefined),
-    pagesInDom: () => pagesInDom
+    pageInDom: () => pagesInDom
   }
   return { still: createBrowserStill(deps), deps }
 }

@@ -7,6 +7,8 @@ SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 
 Engine plan task A11 (`03` P12): what was built and what was checked, on 2026-12-20.
 
+> **Changed 2026-12-24:** the per-OS table below no longer exists. The owner dropped the old engine, so `selectEngine` gives every window on Erfana's own build the `<webview>` page host ([identity.md](identity.md)). The section is kept as a record.
+
 ## Per-OS default table – the internal switch
 
 - **No user setting** (owner decision Q-5: "No settings"). The only internal switch is the per-OS table `ENGINE_DEFAULT` in `src/main/services/browser/surface/engineSelector.ts`, plus the lock's `stock` entry.

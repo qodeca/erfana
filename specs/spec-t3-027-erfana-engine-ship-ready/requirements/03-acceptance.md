@@ -62,7 +62,7 @@ The final answer to the owner first names the end state: not done, engine part d
 - **Not proof:** a check of ids or rectangles from the DevTools protocol. The fault is only in the drawn picture.
 
 **027-AC-002** (FR-001)
-- **Given** Erfana on the build of `<TAG>` (`ERFANA_ENGINE=own`),
+- **Given** Erfana on the build of `<TAG>`,
 - **When** you select an element inside a scroll area with Select mode, and scroll the area by 100 px,
 - **Then** in the pictures before and after, the outline is on the element with at most 1 device pixel of difference.
 

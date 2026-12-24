@@ -38,8 +38,6 @@ import { htmlOutline, selectModeTab } from './pages/select-mode.page'
 import { mainHook } from './pages/browser-pick.page'
 
 const LINE = '#7680ff'
-/** `--color-brand-violet-muted` as the band's `#AARRGGBB`. */
-const FILL_ARGB = '#33a0a8ff'
 
 const STATIC = 'comments/static-design/index.html'
 const STATIC_TITLE = '-HPC-STATIC-'
@@ -67,19 +65,13 @@ function bandShape(band: OutlineBandRead): { shown: number; colours: { line: str
   }
 }
 
-const BAND = { shown: 1, colours: { line: LINE, fill: FILL_ARGB }, lines: 4, lineWidths: [2], fills: 1 }
-
 /**
- * The browser's hover outline as drawn on this engine: Erfana's band on stock Electron; on the own engine with the
- * outline patch (engine plan A6) the engine's `hover` outline in the line token, with no band shown. The engine's
+ * The browser's hover outline: the engine's own `hover` outline (engine plan A6) in the line token, with Erfana's
+ * band not shown. The engine's
  * line is 2 DIP by its pinned width at every zoom and fit, so only its colour is read here
  * (`browser-select-outline-engine.e2e.ts` reads its paint).
  */
 async function expectHoverOutline(app: ElectronApplication, flow: PickFlow, message: string): Promise<void> {
-  if (process.env.ERFANA_ENGINE !== 'own') {
-    await expect.poll(async () => bandShape(await flow.outlineBand()), { timeout: PICK_WAIT_MS, message }).toEqual(BAND)
-    return
-  }
   const tabId = await flow.tabId()
   await expect
     .poll(

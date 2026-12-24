@@ -197,7 +197,6 @@ export function buildHarnessWebPreferences(preloadPath: string, token: string): 
     nodeIntegrationInSubFrames: false,
     webviewTag: false,
     webgl: false,
-    enableWebSQL: false,
     spellcheck: false,
     offscreen: false
   }

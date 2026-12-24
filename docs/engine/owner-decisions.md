@@ -97,7 +97,7 @@ Asked after G-20 and G-21 were measured on both engines (D-24 "test first"; resu
 | D-43 | Update spec 025 and `docs/security.md` together with the gate code |
 | D-44 | Ship Chromium fix 2 and the main-side key guard |
 
-Other routine defaults unchanged from version 1: no beta Electron in a published release; the first release keeps the "…" bubble drawn by Erfana; touch emulation off in phone/tablet presets until fix 5 is measured; Windows DLL signing decided at the first dry run; one evidence folder per release under `docs/testing/engine-switch/<tag>/`.
+Other routine defaults unchanged from version 1: no beta Electron in a published release; the first release keeps the "…" bubble drawn by Erfana; touch emulation off in phone/tablet presets until fix 5 is measured (measured 2026-12-24 on macOS with `v46.0.0-beta.7-erfana.1`: the page takes touch, Erfana's window stays mouse; touch is on since then); Windows DLL signing decided at the first dry run; one evidence folder per release under `docs/testing/engine-switch/<tag>/`.
 
 Former IDs D-06, D-10, D-11, D-16, D-21, D-26, D-27, D-36 and D-38 are now Q-1 … Q-7 above.
 - Q-1 (where the work lands): owner: "Take the fastest approach – engine swap is currently the only work… go full steam ahead… of course you can't compromise quality." The coordinator's earlier `engine`-branch call is **replaced** by the owner's 2026-12-20 answer: **on `develop`**.
@@ -107,3 +107,9 @@ Former IDs D-06, D-10, D-11, D-16, D-21, D-26, D-27, D-36 and D-38 are now Q-1 �
 - Q-5 (classic engine user setting): **No.** Owner: "it's my decision to go with the edge solution so we can bring to users more new functionality without being limited by off-the-shelf engines." No user-facing engine switch.
 - Q-6 (report Chromium bugs upstream): **No, keep it private.**
 - Q-7 (delete the 172 GB beta.5 build root): **Yes, after the new 46 build passes its checks.**
+
+## 2026-12-24 – the switch
+
+Owner: "I completely switch to the new engine. completely drop the old one and focus on making Erfana with new engine robust as that was the goal." So Erfana installs, tests and packages only its own build, every browser tab the user opens runs in a `<webview>`, and the test lanes for stock Electron and for native page views are gone. 
+
+Same day, on the rule "no beta Electron in a published release" above – owner: "from our perspective erfana-engine is not in beta. Yes underlying Electron is beta but we fixed some stuff which was important for us and released our own library so for us its not beta." So a release may ship an Erfana engine build on an upstream **beta**. The release check still refuses an engine build that GitHub marks as a pre-release (a test build, 027-FR-022) and one on an upstream alpha or nightly.

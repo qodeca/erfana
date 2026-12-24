@@ -83,6 +83,11 @@ export class LeavePageGuard {
   constructor(private readonly deps: LeavePageGuardDeps) {
     this.row = new GuardedStripRow({ tabId: deps.tabId, clock: deps.clock, emit: deps.emit, newId: deps.newId })
     this.listen('will-prevent-unload', (event) => this.onWillPreventUnload(event as { preventDefault(): void }))
+    // A close whose page asks to stay: Electron keeps a native view by itself, but closes a `<webview>` guest whatever
+    // the page answered (`WebContents::BeforeUnloadFired`), unless this event is prevented.
+    this.listen('-before-unload-fired', (event, proceed) => {
+      if (proceed === false) (event as { preventDefault(): void }).preventDefault()
+    })
     // The load committed or ended: the armed action and the one-shot pass lapse; the page changed, so the row goes.
     this.listen('did-navigate', () => this.loadSettled(true))
     this.listen('did-stop-loading', () => this.loadSettled(false))

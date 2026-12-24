@@ -136,7 +136,7 @@ export class BrowserTab {
   /** The width preset and device mode, the one owner of the page's size, scale and identity (#499, `page/PageDeviceMode.ts`). */
   readonly deviceMode: PageDeviceMode
   /** An empty tab's first document at Phone or Tablet: `about:blank` first (#499 probe P1). */
-  private readonly firstDocument: TabFirstDocument
+  readonly firstDocument: TabFirstDocument
   private withdrawDevTools: (() => void) | null = null
   private cdp: BrowserTabCdpLink | null = null
   private closed = false
@@ -178,10 +178,9 @@ export class BrowserTab {
       reloadForPreset: (outcome) => this.reloadForPreset(outcome),
       hasDocument: () => this.committedUrl !== null,
       erfanaPage: () => this.erfanaPage() !== null,
-      stateChanged: () => this.changed(),
-      touchEmulation: this.surface.engine === 'view' // off on <webview> until fix 5 is measured (engine plan A5)
+      stateChanged: () => this.changed()
     })
-    this.firstDocument = new TabFirstDocument({ contents: this.contents, deviceMode: this.deviceMode, isClosed: () => this.closed })
+    this.firstDocument = new TabFirstDocument({ contents: this.contents, deviceMode: this.deviceMode, isClosed: () => this.closed, startsBlank: this.surface.engine === 'webview' && this.contents.isLoading() })
     this.contents.setWindowOpenHandler(() => ({ action: 'deny' }))
     hardenBrowserContents(this.contents)
     guardPageNavigation(this.contents, {

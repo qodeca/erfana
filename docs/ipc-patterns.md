@@ -502,8 +502,8 @@ Prefix `browser-tab:` (the older `browser:` domain above is "Open in default bro
 | Channel | Purpose |
 |---------|---------|
 | `browser-tab:create` | Create the main-side tab for a browser panel (`{ panelId, ticket? }`; `ticket` names the panel's attached `<webview>` guest, engine plan A3); answers `{ tabId }` or `{ error }` (`browser-tab-handlers.ts`) |
-| `browser-tab:claimFocus` | `{}` (engine plan A4, own engine only): focus moved from a page to one of Erfana's own controls; the sender's window's `<webview>` pages get no keys until a real click in one, Erfana focusing one, or a Tab into one (`input/keyGuard.ts`). Sender-gated, main-kind window only; nothing on a window without `<webview>` pages (`browser-tab-handlers.ts`) |
-| `browser-tab:prepareWebview` | Step 1 of a `<webview>` tab (engine plan A3, own engine only): opens the profile and answers `{ ticket }` for the page host element's `src`, or `{ error }` (`browser-tab-handlers.ts`) |
+| `browser-tab:claimFocus` | `{}` (engine plan A4, `<webview>` tabs only): focus moved from a page to one of Erfana's own controls; the sender's window's `<webview>` pages get no keys until a real click in one, Erfana focusing one, or a Tab into one (`input/keyGuard.ts`). Sender-gated, main-kind window only; nothing on a window without `<webview>` pages (`browser-tab-handlers.ts`) |
+| `browser-tab:prepareWebview` | Step 1 of a `<webview>` tab (engine plan A3): opens the profile and answers `{ ticket }` for the page host element's `src`, or `{ error }` (`browser-tab-handlers.ts`) |
 | `browser-tab:close` | Close a tab; `byUser: false` when the editor tab is already gone, so no leave-page prompt (S-31) |
 | `browser-tab:navigate` | Load `{ input, source }` from the address bar, history or a user-clicked link; main re-runs the address classifier and answers `{ ok }` or `{ refused }` with the 025-FR-005 rule (`scheme`, `network-path`, `app-entry`, `local-file`) |
 | `browser-tab:openLocalFile` | **Open in browser tab** for a project file (025-FR-010), served from its folder's loopback server (ADR 0012) |
@@ -512,6 +512,7 @@ Prefix `browser-tab:` (the older `browser:` domain above is "Open in default bro
 | `browser-tab:focusPage` | Move keyboard focus into the page |
 | `browser-tab:focusOrigin` | Where focus came from as it enters the page, for the first-click rule (ADR 0011 decision 16) |
 | `browser-tab:toolbarFocus` | *send* – whether the tab's toolbar holds focus, for `appWindowBrowserKeys` |
+| `browser-tab:elementFocus` | *send* – `{ tabId, focused }` (`<webview>` engine only): whether the tab's page element has the window's focus. Main takes page focus from it (`BrowserTabInput.reportElementFocus`), because the guest's own `webContents` reports focus even while a toolbar button has it; ignored for a native view. Sender-gated, own tab only |
 | `browser-tab:find` | Find in page (`text`, direction, next) (`browserTab/page-handlers.ts`) |
 | `browser-tab:stopFind` | End find in page |
 | `browser-tab:zoom` | Zoom in, out or reset; stored per site in the signed `zoom.json` |
@@ -557,6 +558,7 @@ Events (main → renderer), to the owning window only:
 | `browser-tab:contextMenu` | Open the page's right-click menu with its items and link origin |
 | `browser-tab:notice` | A notice: `downloadDone` (toast with **Show in folder**) and `downloadFailed` (error toast), `localAddressSeen` (the empty tab's local addresses), `pageChanged`, `error`; download notices still come after their tab closed, with `tabId: null` |
 | `browser-tab:boundsApplied` | Main's answer to a `bounds` push sent with `ack`: the `seq` and whether the page is shown (native-view guard) |
+| `browser-tab:focusElement` | `{ tabId }` (`<webview>` engine only): main moved focus into the page itself (Select mode starting, a page click main took), so the page element must take the window's focus; applied by `pageHostLayer.focus`, nothing for a hidden page |
 | `browser-tab:fit` | `{ tabId, page }` (engine plan A5, `<webview>` engine only): where the tab's page element goes inside its clip in CSS px – the device preset fitted and centred, or the width-only fit – or `null` to fill the clip. Sent by `WebviewSurface` only when it changes; applied by `pageHostLayer.fit` |
 | `browser-tab:findResult` | Active match and total for find in page |
 | `browser-tab:tabClosed` | A tab main held is gone (user, page, Forget or teardown) |
@@ -565,7 +567,9 @@ Events (main → renderer), to the owning window only:
 
 ### Menu layer (`menu-layer-handlers.ts`, constants in `menu-layer-channels.ts`) (#530 slice 12, design D14)
 
-Erfana's menus, dropdowns and toasts drawn over a live page: each main window holds three transparent layer views (`menu`, `toast` and, interim while the page is a native view, `find`) above its page views, attached hidden from window creation (`src/main/services/menuLayer/`). Every request goes through `registry.ts`, is checked again with `isTrustedSender`, is taken only from a `main`-kind window, and parses its payload with a strict zod schema (`menu-layer-schema.ts`); a refusal is dropped, never thrown. A model carries data only – labels, flags, registry icon names – never markup or an action: the actions stay in the window, and the layer reports an item's index. Off on Windows (and anywhere with `ERFANA_MENU_LAYER=0`): `status` answers all `false` and every surface takes the DOM path over the page's still picture.
+Since the switch to Erfana's own engine (2026-12-24) a tab the user opens is a `<webview>` inside the window, so its menus, toasts and find bar are ordinary DOM on every OS and the layer is not used there. The layer serves the pages that are still native views: a tab a page opened, a popup window's page and the HTML preview.
+
+Erfana's menus, dropdowns and toasts drawn over a live native page view: each main window holds three transparent layer views (`menu`, `toast` and, interim while the page is a native view, `find`) above its page views, attached hidden from window creation (`src/main/services/menuLayer/`). Every request goes through `registry.ts`, is checked again with `isTrustedSender`, is taken only from a `main`-kind window, and parses its payload with a strict zod schema (`menu-layer-schema.ts`); a refusal is dropped, never thrown. A model carries data only – labels, flags, registry icon names – never markup or an action: the actions stay in the window, and the layer reports an item's index. Off on Windows (and anywhere with `ERFANA_MENU_LAYER=0`): `status` answers all `false` and every surface takes the DOM path over the page's still picture.
 
 | Channel | Purpose |
 |---------|---------|
@@ -573,7 +577,7 @@ Erfana's menus, dropdowns and toasts drawn over a live page: each main window ho
 | `menu-layer:update` | *send* – the open menu's items rebuilt, as the next `revision`; a stale revision's report or choice is dropped |
 | `menu-layer:close` | *send* – close the menu `surfaceId` (the window closed it) |
 | `menu-layer:toasts` | *send* – the toast stack's model and its bottom-left corner in the window, or `{ model: null }` to hide it |
-| `menu-layer:find` | *send* – **interim, native view only** (#530 UAT U11/U14): the find bar's model to draw over the page, `{ model, placement, viewport }` with the bar's top-right corner, or `{ model: null }` to hide it (`FindRequestSchema`). Drawn by `FindLayer` (`services/menuLayer/FindLayer.ts`) in a third layer view as a pointer-only copy: the field and the keys stay in the main window's own bar, and a press that focuses the view hands focus straight back. Two-phase like `open`; the view's 500 ms pointer guard (`POINTER_GUARD_MS`, `layerView.ts`) is armed on show. No size in time, or a view that is not ready, is a `find` `failed` event, and the window draws its own bar in a band above the page |
+| `menu-layer:find` | *send* – **native page views only** (#530 UAT U11/U14): the find bar's model to draw over the page, `{ model, placement, viewport }` with the bar's top-right corner, or `{ model: null }` to hide it (`FindRequestSchema`). Drawn by `FindLayer` (`services/menuLayer/FindLayer.ts`) in a third layer view as a pointer-only copy: the field and the keys stay in the main window's own bar, and a press that focuses the view hands focus straight back. Two-phase like `open`; the view's 500 ms pointer guard (`POINTER_GUARD_MS`, `layerView.ts`) is armed on show. No size in time, or a view that is not ready, is a `find` `failed` event, and the window draws its own bar in a band above the page |
 | `menu-layer:status` | Which surfaces can draw now: `{ menu, toast, label }` |
 
 Events (main → the owning window), on `menu-layer:event`: `status`, `shown`, `chosen` (after main has focused the main window, so the item's action runs with the window holding the keys), `dismissed` (`escape`, `tab`, `outside`, `blur`, `replaced`, `failed`), `toastAction`, `toastClosed`, `find` (`shown` or `failed`) and `findAction` (a press on the copy: `field`, `case`, `word`, `previous`, `next` or `close`).
