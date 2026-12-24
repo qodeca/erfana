@@ -147,7 +147,7 @@ export function FindRow({ tabId, result, onClose, pageLive = true, onScreen = tr
     <div className={`erf-brw-find erf-brw-find--${place}`} data-find-place={place} data-testid={BROWSER_TEST_IDS.FIND_ROW}>
       {/* Above a `<webview>` page the bar is portalled over the page host; in place on the native engine. */}
       <OverPage frameClassName={`erf-brw-find--${place}`}>
-        <div ref={barRef} className="search-bar" role="search" aria-label="Find in page" onFocus={onBarFocus} onBlur={() => setFocus(null)}>
+        <div ref={barRef} className="search-bar" data-brw-find={tabId} role="search" aria-label="Find in page" onFocus={onBarFocus} onBlur={() => setFocus(null)}>
           <input
             ref={inputRef}
             type="search"
