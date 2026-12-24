@@ -37,7 +37,7 @@ const RUN_TIMEOUT_MS = 330_000
 
 /**
  * The readings of one device row that report the emulated screen: the page's, at the first script and after
- * load. Not the cross-site frame's: in its own process it reports the host's screen under DevTools too.
+ * load. Not the cross-site frame's: before Chromium 160 it reports the host's screen, in its own process.
  */
 function screenReadings(device) {
   return [

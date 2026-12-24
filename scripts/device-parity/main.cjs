@@ -104,7 +104,8 @@ function emulateSource(name, orientation) {
     if (!mode) return { error: 'no such mode' }
     const model = E.DeviceModeModel.DeviceModeModel.instance()
     model.emulate(E.DeviceModeModel.Type.Device, device, mode, 1)
-    return { type: model.type(), device: device.title, orientation: mode.orientation }
+    const { width, height } = device[mode.orientation]
+    return { type: model.type(), device: device.title, orientation: mode.orientation, width, height }
   })()`
 }
 
@@ -132,6 +133,8 @@ async function recordDevice(contents, devTools, origin, device, log) {
   if (answer.error || answer.device !== device.deviceName || answer.orientation !== device.orientation) {
     throw new Error(`DevTools device mode: ${JSON.stringify(answer)}`)
   }
+  // `emulate()` answers before the page has the device's screen; a reload sent earlier runs its first script without it.
+  await waitFor(() => contents.executeJavaScript(`screen.width === ${Number(answer.width)} && screen.height === ${Number(answer.height)}`), `the ${device.id} screen`)
   const since = Date.now()
   step('reload')
   contents.reload()

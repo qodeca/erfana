@@ -249,7 +249,6 @@ describe('buildHarnessWebPreferences', () => {
     ['nodeIntegrationInSubFrames', false],
     ['webviewTag', false],
     ['webgl', false],
-    ['enableWebSQL', false],
     ['spellcheck', false],
     ['offscreen', false]
   ])('pins %s to %s', (key, value) => {

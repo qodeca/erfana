@@ -2332,7 +2332,7 @@
       "quote": "(`PDF_EXPORT.LOAD_TIMEOUT`, `READY_PROBE_TIMEOUT`, `PRINT_TIMEOUT`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:829",
+      "source": "src/main/services/PdfService.ts:828",
       "match": "await withTimeout(win.loadFile(tempFilePath), PDF_EXPORT.LOAD_TIMEOUT, 'PDF page load')"
     },
     {
@@ -2342,7 +2342,7 @@
       "quote": "#### `exportToPdf(html: string, fileName: string): Promise<PdfExportResponse>`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:686",
+      "source": "src/main/services/PdfService.ts:685",
       "match": "async exportToPdf(html: string, fileName: string): Promise<PdfExportResponse> {"
     },
     {
@@ -9722,7 +9722,7 @@
       "quote": "| PDF citation transform | `src/main/services/PdfService.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:891",
+      "source": "src/main/services/PdfService.ts:890",
       "match": "export const pdfService = new PdfService()"
     },
     {
@@ -17067,7 +17067,7 @@
       "quote": "PDF generated via `BrowserWindow.webContents.printToPDF()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:836",
+      "source": "src/main/services/PdfService.ts:835",
       "match": "win.webContents.printToPDF(PDF_PRINT_CONFIG)"
     },
     {
@@ -23466,7 +23466,7 @@
       "quote": "`src/main/services/PdfService.ts:665` → `200`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:665",
+      "source": "src/main/services/PdfService.ts:664",
       "match": "private static readonly MAX_FILENAME_LENGTH = 200",
       "note": "said :631"
     },
@@ -31156,7 +31156,7 @@
       "quote": "2. Choose a destination in the system save dialog.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:778",
+      "source": "src/main/services/PdfService.ts:777",
       "match": "dialog.showSaveDialog(withLastDirectory({"
     },
     {
@@ -31210,7 +31210,7 @@
       "quote": "Windows uses the same controls but a different save dialog.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:778",
+      "source": "src/main/services/PdfService.ts:777",
       "match": "dialog.showSaveDialog",
       "note": "Export calls Electron dialog.showSaveDialog, the native OS save dialog, so its look follows the platform; the toolbar controls are not platform-specific."
     },
@@ -34793,7 +34793,7 @@
       "quote": "then choose a destination in the save dialog",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:778",
+      "source": "src/main/services/PdfService.ts:777",
       "match": "dialog.showSaveDialog(withLastDirectory({",
       "note": "Clarified that the destination is chosen in a save dialog; Word uses DocxService.ts:189 the same way."
     },
@@ -51070,7 +51070,7 @@
       "quote": "`PdfService`/`DocxService` (silent transform via `deriveSafeFilename`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/PdfService.ts:774",
+      "source": "src/main/services/PdfService.ts:773",
       "match": "const safe = deriveSafeFilename(fileName)"
     },
     {

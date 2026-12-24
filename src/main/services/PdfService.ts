@@ -526,7 +526,7 @@ class SecureWindowFactory {
    * - Sandboxing enabled
    * - Context isolation enabled
    * - Node integration disabled
-   * - Unnecessary features disabled (WebGL, WebSQL, spellcheck)
+   * - Unnecessary features disabled (WebGL, spellcheck)
    *
    * @returns Configured BrowserWindow instance
    */
@@ -547,7 +547,6 @@ class SecureWindowFactory {
         nodeIntegrationInSubFrames: false,
         // Disable features not needed for PDF rendering
         webgl: false,
-        enableWebSQL: false,
         spellcheck: false
       }
     })
