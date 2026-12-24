@@ -36,6 +36,11 @@ import { requestBrowserPanelClose } from '../../../services/browser/browserTabLi
 import { logger } from '../../../utils/logger'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 
+/** Whether focus that goes to `next` goes into tab `tabId`'s own `<webview>` page: it stays in the tab. */
+export function focusInPageOf(tabId: string | null, next: EventTarget | null): boolean {
+  return tabId !== null && next instanceof Element && next.closest<HTMLElement>('.erf-page-host__clip')?.dataset.tabId === tabId
+}
+
 /** Options for {@link useBrowserKeys}. */
 export interface UseBrowserKeysOptions {
   readonly tabId: string | null
@@ -229,9 +234,13 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
       if (next instanceof Element && next.closest('#portal-root') !== null) return
       // Nor has focus the menu layer took (#530 D14): a layer menu is the tab's own surface too.
       if (blurIntoMenuLayer(next)) return
+      // Straight into this tab's own `<webview>` page (Esc in the Select menu gives it back): main hears of the page
+      // first. Told only of the leave, it read focus as gone from the tab and spent the next click on coming back.
+      const tab = latest.current.tabId
+      if (tab !== null && focusInPageOf(tab, next)) browserTabGateway.elementFocus(tab, true)
       report(null, false)
     },
-    [rootRef, report]
+    [latest, rootRef, report]
   )
 
   /** F6 (or Shift+F6) from `target`: the next (or previous) stop of the cycle, wrapping. */

@@ -15,6 +15,7 @@ const gateway = vi.hoisted(() => ({
   history: vi.fn(async () => undefined),
   devTools: vi.fn(async () => undefined),
   toolbarFocus: vi.fn(),
+  elementFocus: vi.fn(),
   onForwardedKey: vi.fn((listener: (event: { tabId: string; action: string }) => void) => {
     forwarded.listener = listener
     return () => (forwarded.listener = null)
@@ -329,6 +330,29 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     act(() => item.focus())
     expect(gateway.toolbarFocus.mock.calls).toEqual([['browser-tab-1', true]])
     portalRoot.remove()
+  })
+
+  it.each([
+    ['this tab\u2019s own page: the page first, then the leave', 'browser-tab-1', [['page', 'browser-tab-1', true], ['toolbar', 'browser-tab-1', false]]],
+    ['another tab\u2019s page: the leave alone', 'browser-tab-2', [['toolbar', 'browser-tab-1', false]]]
+  ])('focus going straight into %s', (_name, tabId, expected) => {
+    const clip = document.createElement('div')
+    clip.className = 'erf-page-host__clip'
+    clip.dataset.tabId = tabId
+    const page = document.createElement('div')
+    page.tabIndex = -1
+    clip.appendChild(page)
+    document.body.appendChild(clip)
+    render(<Harness api={makeGroup().api} />)
+    act(() => screen.getByRole('button', { name: 'Reload' }).focus())
+    const order: unknown[] = []
+    gateway.elementFocus.mockImplementation((...args: unknown[]) => order.push(['page', ...args]))
+    gateway.toolbarFocus.mockImplementation((...args: unknown[]) => order.push(['toolbar', ...args]))
+    act(() => page.focus())
+    expect(order).toEqual(expected)
+    gateway.elementFocus.mockReset()
+    gateway.toolbarFocus.mockReset()
+    clip.remove()
   })
 
   it('ends a reported toolbar focus on unmount', () => {

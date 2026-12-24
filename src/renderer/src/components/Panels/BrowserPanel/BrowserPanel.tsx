@@ -40,7 +40,7 @@ import { NavigationRow } from './NavigationRow'
 import { PageArea } from './PageArea'
 import { refusedMessage } from './browserPanel.logic'
 import { useBrowserBounds } from './useBrowserBounds'
-import { useBrowserKeys } from './useBrowserKeys'
+import { focusInPageOf, useBrowserKeys } from './useBrowserKeys'
 import { useBrowserPageFocus } from './useBrowserPageFocus'
 import { useTabFocusReturn } from './useTabFocusReturn'
 import { BROWSER_TEST_IDS } from './browserTestIds'
@@ -361,7 +361,8 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
           setToolbarFocused(false)
           // Focus left the tab: the menu closes and its capture goes; a dialog stays with its text (025-FR-014).
           // The banner then says why the menu went (025-FR-065). Focus that went into the page has not left it.
-          if (surface === 'menu' && !releasingAddressRef.current) {
+          // On the `<webview>` host the page is an element here: the closing menu itself reports how it closed.
+          if (surface === 'menu' && !releasingAddressRef.current && !focusInPageOf(tabId, next)) {
             closePick('focusLeft')
             setMenuClosedOnLeave(true)
           }
