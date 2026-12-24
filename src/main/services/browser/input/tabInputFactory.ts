@@ -38,7 +38,7 @@ export interface TabMenuLayer {
 
 /** The routers of `tab` in `host`; `zoom` reaches the tab's page features. */
 export function newTabInput(
-  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage'>,
+  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage'> & { readonly surface: Pick<BrowserTab['surface'], 'engine'> },
   host: TabHost,
   setup: TabInputSetup,
   zoom: (step: 'in' | 'out' | 'reset') => void,
@@ -62,6 +62,7 @@ export function newTabInput(
     refocusWhenShown: () => tab.focusPage(),
     layerMenuPress: setup.menuLayer === undefined ? undefined : () => layer()?.pagePress() ?? false,
     layerMenuOpen: setup.menuLayer === undefined ? undefined : () => layer()?.isMenuOpen() ?? false,
+    surfacesInDom: () => tab.surface.engine === 'webview',
     focusMoved: (source, context) => focusSources.report(source, context),
     events: {
       forwardedKey: (action) => sendTabEvent(host, BROWSER_TAB_EVENTS.forwardedKey, ForwardedKeyEventSchema, { tabId, action }),

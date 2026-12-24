@@ -140,6 +140,11 @@ export interface BrowserTabInputDeps {
    * the keyboard there, so the page's blur is focus moving to the tab's own surface – see `onPageBlur`.
    */
   readonly layerMenuOpen?: () => boolean
+  /**
+   * Whether Erfana's menus and dialogs over this page are DOM in the page's own window (the `<webview>` host): the
+   * page stays live under an open Select menu, with no layer to ask, so its blur then is read as with the layer.
+   */
+  readonly surfacesInDom?: () => boolean
   /** Called just before the routing's `focus` effect or the mouse router moves focus into the page (`page/focusSourceLog.ts`). */
   readonly focusMoved?: (source: 'routing' | 'mouse', context: { readonly shown: boolean }) => void
 }
@@ -353,7 +358,8 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // With the menu layer (#530 slice 12) the page stays live in its window under the Select menu, which the layer
     // draws and focuses: the same move to the tab's own surface. Read as `focusOut`, it dropped the capture the
     // moment the menu showed, and left the menu on screen with nothing behind it.
-    if (this.routing.surface !== 'none' && (this.deps.pageInWindow?.() === false || this.deps.layerMenuOpen?.() === true)) {
+    // On the `<webview>` host the menu is DOM over the live page: the same move, with neither sign to see.
+    if (this.routing.surface !== 'none' && this.surfaceTookKeyboard()) {
       this.dispatch({ type: 'focusToolbar' })
       return
     }
@@ -362,6 +368,12 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     // window meanwhile and comes back to the page when it is shown again, unless it moves elsewhere first.
     if (this.deps.pageInWindow?.() === false) this.deps.refocusWhenShown?.()
     this.dispatch(this.toolbarFocused ? { type: 'focusToolbar' } : { type: 'focusOut' })
+  }
+
+  /** Whether a page blur under an open pick surface is that surface taking the keyboard (see {@link onPageBlur}). */
+  private surfaceTookKeyboard(): boolean {
+    const { pageInWindow, layerMenuOpen, surfacesInDom } = this.deps
+    return pageInWindow?.() === false || layerMenuOpen?.() === true || surfacesInDom?.() === true
   }
 
   /**

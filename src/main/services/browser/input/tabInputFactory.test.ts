@@ -27,6 +27,7 @@ import { newTabInput } from './tabInputFactory'
 
 let destroyed: boolean
 let attached: boolean
+let engine: 'view' | 'webview'
 const focus = vi.fn()
 const focusPage = vi.fn()
 const host = { isDestroyed: () => destroyed, webContents: { focus } } as unknown as TabHost
@@ -34,7 +35,7 @@ const macAppKeys = { quit: vi.fn(), hide: vi.fn(), hideOthers: vi.fn(), minimize
 
 function deps(): Record<string, unknown> {
   newTabInput(
-    { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage } as never,
+    { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage, surface: { engine } } as never,
     host,
     { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => macAppKeys },
     vi.fn()
@@ -46,6 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   destroyed = false
   attached = true
+  engine = 'view'
 })
 
 describe('newTabInput', () => {
@@ -65,6 +67,13 @@ describe('newTabInput', () => {
     expect(pageInWindow()).toBe(false)
   })
 
+  it('surfacesInDom is true for a tab on the <webview> host only, whose menus are DOM over the page', () => {
+    const { surfacesInDom } = deps() as { surfacesInDom: () => boolean }
+    expect(surfacesInDom()).toBe(false)
+    engine = 'webview'
+    expect(surfacesInDom()).toBe(true)
+  })
+
   it('refocusWhenShown asks the tab to focus its page, which waits until the page is shown again', () => {
     const { refocusWhenShown } = deps() as { refocusWhenShown: () => void }
     refocusWhenShown()
@@ -76,7 +85,7 @@ describe('newTabInput', () => {
     const layer = { pagePress: vi.fn(() => true), isMenuOpen: vi.fn(() => true), menuKeySource: () => null }
     const menuLayer = vi.fn((of: TabHost) => (of === host ? layer : null))
     newTabInput(
-      { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage } as never,
+      { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage, surface: { engine } } as never,
       host,
       { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => macAppKeys, menuLayer },
       vi.fn()

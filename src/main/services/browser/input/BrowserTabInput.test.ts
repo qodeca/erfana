@@ -441,6 +441,31 @@ describe('focus and the first-click rule', () => {
     expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
   })
 
+  it('on the <webview> host, whose menus are DOM over the live page, a page blur under the Select menu is the keyboard moving to the menu: the menu and its capture stay', () => {
+    input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => false, surfacesInDom: () => true })
+    loadAndFocus()
+    startPick()
+    input.dispatch({ type: 'hover', element: true })
+    contents.press(keyDown('Enter'))
+    input.dispatch({ type: 'captureReady' })
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state()).toMatchObject({ focus: 'toolbar', surface: 'menu' })
+    expect(onEffect).not.toHaveBeenCalledWith({ type: 'discardCapture' })
+    // Focus that really leaves the tab is still the renderer's to report, and still closes the menu.
+    input.reportToolbarFocus(false)
+    expect(input.state()).toMatchObject({ focus: 'out', surface: 'none' })
+    expect(onEffect).toHaveBeenCalledWith({ type: 'discardCapture' })
+  })
+
+  it('on the <webview> host a page blur with no pick surface open is focus leaving the tab', () => {
+    input = make('darwin', { pageInWindow: () => true, surfacesInDom: () => true })
+    loadAndFocus()
+    contents.focused = false
+    contents.emit('blur')
+    expect(input.state().focus).toBe('out')
+  })
+
   it('#530 an open layer menu with no pick surface open does not hold a page blur in the tab', () => {
     input = make('darwin', { pageInWindow: () => true, layerMenuOpen: () => true })
     loadAndFocus()
