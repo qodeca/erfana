@@ -135,6 +135,18 @@ describe('BrowserTabService – the <webview> page host (engine plan A3)', () =>
     expect(page.listenerCount('before-mouse-event')).toBe(0)
   })
 
+  it('engine plan A4: Erfana moving focus into the page itself – Select mode starting – lets the page have keys', async () => {
+    service = new BrowserTabService({ ...deps, input: { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => ({}) as never } })
+    const { ticket, guest } = await attachGuest()
+    Object.assign(guest, { setIgnoreMenuShortcuts: vi.fn() })
+    Object.assign(a.host.webContents, { isFocused: () => true })
+    const tab = ((await service.create(a.host, 'panel', ticket)) as { tabId: string }).tabId
+    ;(guest as unknown as NodeJS.EventEmitter).emit('did-navigate', {}, 'https://a.test/')
+    expect(service.keyGuardClaimed(a.host.id)).toBe(true)
+    service.inputFor(service.list().find((t) => t.id === tab)!)!.dispatch({ type: 'pickButton' })
+    expect(service.keyGuardClaimed(a.host.id)).toBe(false)
+  })
+
   it('S4: a closed <webview> tab is reported closed only once its guest is destroyed, so the window removes the element after', async () => {
     const { ticket, guest } = await attachGuest()
     const page = guest as unknown as { type: string; close: { mockImplementation(f: () => void): void }; destroy(): void }

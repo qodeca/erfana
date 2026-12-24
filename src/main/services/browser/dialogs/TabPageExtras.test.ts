@@ -33,7 +33,9 @@ class FakeContents extends EventEmitter {
   }
 }
 
-function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: number }) => void) {
+type Surface = ConstructorParameters<typeof TabPageExtras>[0]['surface']
+
+function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: number }) => void, surface: Surface = { engine: 'view', placement: () => null }) {
   const clock = createManualClock(0)
   const contents = new FakeContents()
   const strip: StripEvent[] = []
@@ -45,7 +47,7 @@ function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: n
     detach: vi.fn()
   }
   const attachTab = vi.fn(() => popupLink)
-  const tab = { id: 'browser-tab-1', projectRoot: '/p', contents: contents as unknown as WebContents, surface: { engine: 'view' as const, placement: () => null }, history: vi.fn(), devTools: vi.fn() }
+  const tab = { id: 'browser-tab-1', projectRoot: '/p', contents: contents as unknown as WebContents, surface, history: vi.fn(), devTools: vi.fn() }
   const outlet: ExtrasOutlet = {
     strip: (e) => strip.push(e),
     contextMenu: vi.fn(),
@@ -118,6 +120,19 @@ describe('TabPageExtras', () => {
     contents.emit('context-menu', {}, params)
     extras.contextAction('row', 'inspect')
     expect(tab.devTools).toHaveBeenCalledWith({ x: 1, y: 2 })
+  })
+
+  it('on the <webview> host a menu action takes the page\'s own point: the window\'s less where the page is placed; the window\'s while it is not', () => {
+    let placed: ReturnType<Surface['placement']> = { clip: { x: 600, y: 120, width: 800, height: 600 }, view: { x: 601, y: 123, width: 798, height: 597 } } as ReturnType<Surface['placement']>
+    const { contents, extras, tab } = setup(true, undefined, { engine: 'webview', placement: () => placed })
+    const params = { x: 621, y: 305, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false }
+    contents.emit('context-menu', {}, params)
+    extras.contextAction('row', 'inspect')
+    expect(tab.devTools).toHaveBeenLastCalledWith({ x: 20, y: 182 })
+    placed = null
+    contents.emit('context-menu', {}, params)
+    extras.contextAction('row', 'inspect')
+    expect(tab.devTools).toHaveBeenLastCalledWith({ x: 621, y: 305 })
   })
 
   it('detach takes everything away; a destroyed page is left alone', () => {
