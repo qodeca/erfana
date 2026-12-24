@@ -287,6 +287,11 @@ async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
 }
 
 test.describe('A10 spike defects on the <webview> engine', () => {
+  // The engine keeps a window's zoom in the worker's user-data folder, so the next test would start zoomed.
+  test.afterEach(async ({ appWithTestProject: app }) => {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomLevel(0))
+  })
+
   test('touch: at every device preset a real click in the page is a tap, and Erfana\'s own window takes no touch – its clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
     const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
