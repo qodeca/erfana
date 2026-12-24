@@ -40,17 +40,19 @@ export const CLAIMS = [
   { file: 'CLAUDE.md', source: 'electron', pattern: /Electron (\d+) bundles Node\.js/ },
   { file: 'docs/claude-code/sdlc-details.md', source: 'electron', pattern: /^\| Stack \| Electron (\d+)\b/m },
   { file: 'CONTRIBUTING.md', source: 'electron', pattern: /\(Electron (\d+) bundles Node\.js/ },
-  { file: 'docs/getting-started.md', source: 'locked', pattern: /\(Electron (\d+\.\d+\.\d+) bundles Node\.js/ },
+  { file: 'docs/getting-started.md', source: 'locked', pattern: /\(Electron (\d+\.\d+\.\d+(?:-beta\.\d+)?) bundles Node\.js/ },
   { file: 'docs/security.md', source: 'electron', pattern: /^\*\*Last Updated\*\*: [^\n(]*\(Electron (\d+)\)/m },
   { file: 'docs/security.md', source: 'electron', pattern: /Full support for Electron (\d+)\.x/ },
-  { file: 'docs/security.md', source: 'range', pattern: /\(`([\^~]?\d+\.\d+\.\d+)` in `package\.json`/ },
-  { file: 'docs/security.md', source: 'locked', pattern: /, (\d+\.\d+\.\d+) in the lockfile\)/ },
+  { file: 'docs/security.md', source: 'range', pattern: /\(`([\^~]?\d+\.\d+\.\d+(?:-beta\.\d+)?)` in `package\.json`/ },
+  { file: 'docs/security.md', source: 'locked', pattern: /, (\d+\.\d+\.\d+(?:-beta\.\d+)?) in the lockfile\)/ },
   { file: 'docs/terminal/flickering-prevention.md', source: 'electron', pattern: /The app now runs Electron (\d+)\b/ },
 ]
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/
-/** `^X.Y.Z`, `~X.Y.Z` or an exact `X.Y.Z` pin; the group is the major. */
-const DECLARED_RANGE = /^[\^~]?(\d+)\.\d+\.\d+$/
+/** An Electron version; Erfana's own build may sit on an upstream beta. */
+const ELECTRON_VERSION = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
+/** `^X.Y.Z`, `~X.Y.Z` or an exact `X.Y.Z` pin, each with an optional `-beta.N`; the group is the major. */
+const DECLARED_RANGE = /^[\^~]?(\d+)\.\d+\.\d+(?:-beta\.\d+)?$/
 
 function readJson(root, rel) {
   return JSON.parse(readFileSync(path.join(root, rel), 'utf8'))
@@ -73,7 +75,7 @@ export function readManifestVersions(root) {
     throw new Error(`package.json "electron" is not ^X.Y.Z, ~X.Y.Z or X.Y.Z: ${JSON.stringify(declared)}`)
   }
   const locked = lock.packages?.['node_modules/electron']?.version
-  if (typeof locked !== 'string' || !SEMVER.test(locked)) {
+  if (typeof locked !== 'string' || !ELECTRON_VERSION.test(locked)) {
     throw new Error(`package-lock.json has no resolved electron version: ${JSON.stringify(locked)}`)
   }
   return { app: pkg.version, electron: rangeParts[1], range: declared, locked }

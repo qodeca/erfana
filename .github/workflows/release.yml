@@ -76,7 +76,7 @@ jobs:
         # Electron is one exact version everywhere, the engine lock is valid,
         # and each pinned own-engine zip matches its
         # lock hash, signed SHASUMS, BUILD-INFO provenance and fuse wire.
-        # Dry runs allow a pre-release or beta engine; every other rule holds.
+        # Dry runs allow an engine test build (a GitHub pre-release); every other rule holds.
         env:
           GH_TOKEN: ${{ github.token }}
           IS_DRY_RUN: ${{ steps.meta.outputs.is_dry_run }}

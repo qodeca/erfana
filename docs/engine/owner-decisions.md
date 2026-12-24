@@ -110,4 +110,6 @@ Former IDs D-06, D-10, D-11, D-16, D-21, D-26, D-27, D-36 and D-38 are now Q-1 �
 
 ## 2026-12-24 – the switch
 
-Owner: "I completely switch to the new engine. completely drop the old one and focus on making Erfana with new engine robust as that was the goal." So Erfana installs, tests and packages only its own build, every browser tab the user opens runs in a `<webview>`, and the test lanes for stock Electron and for native page views are gone. Open: "no beta Electron in a published release" above still stands, and the pinned build is a beta – decide it at the next release.
+Owner: "I completely switch to the new engine. completely drop the old one and focus on making Erfana with new engine robust as that was the goal." So Erfana installs, tests and packages only its own build, every browser tab the user opens runs in a `<webview>`, and the test lanes for stock Electron and for native page views are gone. 
+
+Same day, on the rule "no beta Electron in a published release" above – owner: "from our perspective erfana-engine is not in beta. Yes underlying Electron is beta but we fixed some stuff which was important for us and released our own library so for us its not beta." So a release may ship an Erfana engine build on an upstream **beta**. The release check still refuses an engine build that GitHub marks as a pre-release (a test build, 027-FR-022) and one on an upstream alpha or nightly.

@@ -10,7 +10,7 @@
  * `stock` only the Electron pin and the engine lock are checked, offline. With `own`, every
  * release platform pinned to the own engine is downloaded from qodeca/erfana-engine with `gh`
  * (GH_TOKEN) and checked: hash, size, signed SHASUMS, BUILD-INFO provenance, fuse wire.
- * `--dry-run` allows a pre-release or beta engine; every other rule still fails.
+ * `--dry-run` allows an engine test build (a GitHub pre-release); every other rule still fails.
  * Exit 0 = all rules hold; 1 = one line per problem on stderr.
  */
 import { readFileSync, mkdtempSync, rmSync, createReadStream, statSync } from 'node:fs'

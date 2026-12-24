@@ -76,13 +76,19 @@ describe('checkOwnPlatform', () => {
   it('refuses an engine for another Electron version than package.json pins', () => {
     expect(checkOwnPlatform(good({ electronVersion: '44.9.3' }))).toEqual([`darwin-arm64: the lock pins ${TAG} (Electron 46.0.1), package.json pins Electron 44.9.3`])
   })
-  it('refuses a beta or a GitHub pre-release, unless it is a dry run', () => {
+  it('refuses an engine test build (a GitHub pre-release), unless it is a dry run; the upstream beta itself is fine', () => {
     const beta = good({ entry: { ...good().entry, tag: 'v46.0.0-beta.6-erfana.2' }, electronVersion: '46.0.0-beta.6', buildInfo: { ...good().buildInfo, tag: 'v46.0.0-beta.6-erfana.2', electron_version: '46.0.0-beta.6' }, release: { prerelease: true } })
     expect(checkOwnPlatform(beta)).toEqual([
-      'darwin-arm64: v46.0.0-beta.6-erfana.2 is built on an upstream pre-release (beta.6); a release ships only a stable Electron',
       'darwin-arm64: v46.0.0-beta.6-erfana.2 is still a GitHub pre-release; promote it before a release ships it'
     ])
     expect(checkOwnPlatform({ ...beta, dryRun: true })).toEqual([])
+    expect(checkOwnPlatform({ ...beta, release: { prerelease: false } })).toEqual([])
+  })
+
+  it('refuses a build on an upstream alpha or nightly', () => {
+    const at = (v) => good({ entry: { ...good().entry, tag: `v${v}-erfana.1` }, electronVersion: v, buildInfo: { ...good().buildInfo, tag: `v${v}-erfana.1`, electron_version: v } })
+    expect(checkOwnPlatform(at('46.0.0-alpha.3'))).toEqual(['darwin-arm64: v46.0.0-alpha.3-erfana.1 is built on an upstream alpha.3; a release ships only a stable or beta Electron'])
+    expect(checkOwnPlatform(at('47.0.0-nightly.20261201'))).toHaveLength(1)
   })
   it('refuses provenance that does not match: missing BUILD-INFO, wrong tag, or a series commit off main', () => {
     expect(checkOwnPlatform(good({ buildInfo: null }))).toEqual(['darwin-arm64: BUILD-INFO is missing'])

@@ -73,6 +73,11 @@ describe('readManifestVersions', () => {
     expect(readManifestVersions(dir)).toMatchObject({ electron: '44', range: '44.9.0' })
   })
 
+  it('accepts an Electron beta, the base of Erfana\'s own engine', () => {
+    manifests({ electron: '46.0.0-beta.7', locked: '46.0.0-beta.7' })
+    expect(readManifestVersions(dir)).toEqual({ app: '0.21.0', electron: '46', range: '46.0.0-beta.7', locked: '46.0.0-beta.7' })
+  })
+
   it('refuses a version that is not X.Y.Z', () => {
     manifests({ version: '0.21.0-beta.1' })
     expect(() => readManifestVersions(dir)).toThrow(/"version" is not X\.Y\.Z/)
