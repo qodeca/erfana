@@ -4,27 +4,27 @@
   "platforms": {
     "darwin-arm64": {
       "engine": "own",
-      "tag": "v46.0.0-beta.6-erfana.2",
-      "asset": "electron-v46.0.0-beta.6-darwin-arm64.zip",
-      "sha256": "7f6ca4b6ef7ff1cbc5154c4d351b50f33e344b2630fd3bd36b55842f91c679d8",
-      "size": 125852119
+      "tag": "v46.0.0-beta.7-erfana.1",
+      "asset": "electron-v46.0.0-beta.7-darwin-arm64.zip",
+      "sha256": "8d37c92b7fc8fbe705177bcd41c00fb6e42781868cac0fd00e73edc255d0daac",
+      "size": 125317500
     },
     "darwin-x64": {
       "engine": "stock"
     },
     "linux-x64": {
       "engine": "own",
-      "tag": "v46.0.0-beta.6-erfana.1",
-      "asset": "electron-v46.0.0-beta.6-linux-x64.zip",
-      "sha256": "3617eb354f708c8932bb47e5f8a78ec0de406a9cf65552f14eb055a088fe4a62",
-      "size": 130928582
+      "tag": "v46.0.0-beta.7-erfana.1",
+      "asset": "electron-v46.0.0-beta.7-linux-x64.zip",
+      "sha256": "38f7aff054fb9129fff2bb73d134a59d0b65e5b2a7ecbea846dd0579fbcc0c14",
+      "size": 130869273
     },
     "win32-x64": {
       "engine": "own",
-      "tag": "v46.0.0-beta.6-erfana.1",
-      "asset": "electron-v46.0.0-beta.6-win32-x64.zip",
-      "sha256": "732c486cb06ed640da028b1fa1509e570872fb8898c6826835ae4f21211895ce",
-      "size": 165285052
+      "tag": "v46.0.0-beta.7-erfana.1",
+      "asset": "electron-v46.0.0-beta.7-win32-x64.zip",
+      "sha256": "a73a58fd940c929b9c25881a03bfcbd627435eefba41a258beef1762e0e8eecb",
+      "size": 165407045
     }
   }
 }
