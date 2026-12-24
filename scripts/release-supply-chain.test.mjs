@@ -115,6 +115,12 @@ describe('planChecks', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'own' }).ownPlatforms).toEqual(['darwin-arm64'])
     expect(RELEASE_PLATFORMS).not.toContain('linux-x64')
   })
+  it('refuses a release whose shipped platform is not on the own engine', () => {
+    const shipped = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' } } }
+    const plan = (engine) => planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: shipped, engine }).errors
+    expect(plan('own')).toEqual(['win32-x64: the lock pins no own engine; Erfana ships only on its own engine'])
+    expect(plan('stock')).toEqual([])
+  })
   it('reports an invalid engine lock', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: { schema: 2 }, engine: 'stock' }).errors.join('\n')).toMatch(/electron-engine\.lock\.json: schema must be 1/)
   })
@@ -130,7 +136,7 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
     writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(pkgLock(spec, spec.replace(/^[\^~]/, ''))))
     writeFileSync(join(dir, 'electron-engine.lock.json'), JSON.stringify({
       schema: 1, repo: 'qodeca/erfana-engine',
-      platforms: { 'darwin-arm64': { ...good().entry, sha256: lockSha, size: zipBytes.length }, 'darwin-x64': { engine: 'stock' }, 'linux-x64': { engine: 'stock' }, 'win32-x64': { engine: 'stock' } }
+      platforms: { 'darwin-arm64': { ...good().entry, sha256: lockSha, size: zipBytes.length }, 'darwin-x64': { engine: 'stock' }, 'linux-x64': { engine: 'stock' }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64'), sha256: lockSha, size: zipBytes.length } }
     }))
   }
   /** Stands in for gh/unzip: serves one fake zip, its SHASUMS line and BUILD-INFO. */
@@ -141,7 +147,9 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
     readFromZip: () => wire(),
     sha256File: async () => createHash('sha256').update(zipBytes).digest('hex'),
     size: () => zipBytes.length,
-    readText: (name) => name.startsWith('SHASUMS') ? `${realSha} *${ASSET}\n` : JSON.stringify({ ...good().buildInfo }),
+    readText: (name) => name.startsWith('SHASUMS')
+      ? `${realSha} *${ASSET}\n${realSha} *${ASSET.replace('darwin-arm64', 'win32-x64')}\n`
+      : JSON.stringify({ ...good().buildInfo, platform: name.includes('win32') ? 'win32-x64' : 'darwin-arm64' }),
   })
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'supply-test-'))

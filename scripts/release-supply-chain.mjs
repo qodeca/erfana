@@ -9,7 +9,7 @@
  * `--engine` is the engine the release packages (default: own). With
  * `stock` only the Electron pin and the engine lock are checked, offline. With `own`, every
  * release platform pinned to the own engine is downloaded from qodeca/erfana-engine with `gh`
- * (GH_TOKEN) and checked: hash, size, signed SHASUMS, BUILD-INFO provenance, fuse wire.
+ * (GH_TOKEN) and checked: hash, size, SHASUMS (its signature is not checked), BUILD-INFO provenance, fuse wire.
  * `--dry-run` allows an engine test build (a GitHub pre-release); every other rule still fails.
  * Exit 0 = all rules hold; 1 = one line per problem on stderr.
  */

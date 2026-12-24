@@ -10,9 +10,19 @@
 - **Your first click on the page after Esc closes the Select menu is no longer lost.** (#670)
 - **A click on the page that closes the Select menu no longer leaves the page paused.** The page stayed frozen and
   silent until Esc; it now runs on as soon as the menu closes. (#670)
+- **The page's right-click menu opens at the click when Erfana's window is zoomed.** (#670)
+
+### Security
+
+- **A web page in full screen stays under the address bar.** On the new engine it could cover all of Erfana's window and
+  draw a false one. (#670)
+- **The address suggestions and the find bar ignore clicks for half a second after they appear over a page,** as the
+  menus do, so a page cannot trick you into a click on them. (#670)
 
 ### Internal
 
+- **A release may ship Erfana's engine on an Electron beta,** and stops when a shipped platform is not on that engine.
+  (#670)
 - **`npm ci`, the tests and the packages use only Erfana's own engine, `v46.0.0-beta.7-erfana.1`.** The
   `ERFANA_ENGINE` and `ERFANA_BROWSER_ENGINE` switches and the test lanes for stock Electron are gone. (#670)
 - **The `<webview>` page host behaves as the native page view in more places:** page focus comes from the window, the

@@ -75,7 +75,7 @@ jobs:
       - name: Supply-chain check (engine plan S7)
         # Electron is one exact version everywhere, the engine lock is valid,
         # and each pinned own-engine zip matches its
-        # lock hash, signed SHASUMS, BUILD-INFO provenance and fuse wire.
+        # lock hash, SHASUMS list, BUILD-INFO provenance and fuse wire.
         # Dry runs allow an engine test build (a GitHub pre-release); every other rule holds.
         env:
           GH_TOKEN: ${{ github.token }}
