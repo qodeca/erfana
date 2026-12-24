@@ -68,10 +68,10 @@ describe('newTabInput', () => {
   })
 
   it('surfacesInDom is true for a tab on the <webview> host only, whose menus are DOM over the page', () => {
-    const { surfacesInDom } = deps() as { surfacesInDom: () => boolean }
-    expect(surfacesInDom()).toBe(false)
+    const inDom = (): boolean => (deps() as { surfacesInDom: () => boolean }).surfacesInDom()
+    expect(inDom()).toBe(false)
     engine = 'webview'
-    expect(surfacesInDom()).toBe(true)
+    expect(inDom()).toBe(true)
   })
 
   it('refocusWhenShown asks the tab to focus its page, which waits until the page is shown again', () => {
