@@ -222,6 +222,36 @@ describe('BrowserPanel', () => {
       expect(screen.getByRole('button', { name: 'Back to safety' })).toHaveFocus()
     })
 
+    // On the `<webview>` host the page is an element of the window. It can hold the focus before main has said so.
+    it.each([
+      { where: 'still on this tab\'s own page', owner: TAB, leaves: false, focused: true },
+      { where: 'on the body, after this tab\'s own page had it', owner: TAB, leaves: true, focused: true },
+      { where: 'on another tab\'s page', owner: 'browser-tab-2', leaves: false, focused: false }
+    ])('with focus $where: Back to safety takes it = $focused', async ({ owner, leaves, focused }) => {
+      renderPanel()
+      host()
+      await act(async () => undefined)
+      const clip = document.createElement('div')
+      clip.className = 'erf-page-host__clip'
+      clip.dataset.tabId = owner
+      const page = document.createElement('div')
+      page.tabIndex = 0
+      clip.appendChild(page)
+      document.body.appendChild(clip)
+      try {
+        act(() => screen.getByRole('combobox', { name: 'Address and search' }).focus())
+        act(() => pageFocusOptions.onFocused?.())
+        act(() => page.focus())
+        if (leaves) act(() => page.blur())
+        arrive()
+        const back = screen.getByRole('button', { name: 'Back to safety' })
+        if (focused) expect(back).toHaveFocus()
+        else expect(back).not.toHaveFocus()
+      } finally {
+        clip.remove()
+      }
+    })
+
     it('does not take focus another panel took after the page', async () => {
       await pageTookFocusFromAddress()
       const other = document.createElement('input')

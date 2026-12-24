@@ -11,6 +11,7 @@
 - **A click on the page that closes the Select menu no longer leaves the page paused.** The page stayed frozen and
   silent until Esc; it now runs on as soon as the menu closes. (#670)
 - **The page's right-click menu opens at the click when Erfana's window is zoomed.** (#670)
+- **"Back to safety" on the certificate page always gets the keyboard** when the page before it had it. (#670)
 
 ### Security
 

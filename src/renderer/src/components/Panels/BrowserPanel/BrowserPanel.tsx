@@ -191,11 +191,13 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   }, [pageFocused, releaseAddress])
   useEffect(() => {
     const onFocusIn = (event: FocusEvent): void => {
-      if (!(event.target instanceof Node) || rootRef.current?.contains(event.target) !== true) pageOwnedFocusRef.current = false
+      // On the `<webview>` host the page is an element outside the root: focus there is this tab's own.
+      if (focusInPageOf(tabId, event.target)) pageOwnedFocusRef.current = true
+      else if (!(event.target instanceof Node) || rootRef.current?.contains(event.target) !== true) pageOwnedFocusRef.current = false
     }
     document.addEventListener('focusin', onFocusIn)
     return () => document.removeEventListener('focusin', onFocusIn)
-  }, [])
+  }, [tabId])
 
   const focusAddress = useCallback(() => {
     addressRef.current?.focus()
@@ -296,7 +298,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   // from this tab's page (never focus another panel holds).
   const mayTakeFocus = useCallback(() => {
     const active = document.activeElement
-    if (pageFocused || (active !== null && rootRef.current?.contains(active) === true)) return true
+    if (pageFocused || focusInPageOf(tabId, active) || (active !== null && rootRef.current?.contains(active) === true)) return true
     return (active === null || active === document.body) && pageOwnedFocusRef.current && !otherPageFocused(tabId)
   }, [pageFocused, tabId])
 
