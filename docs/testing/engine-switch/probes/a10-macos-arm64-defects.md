@@ -23,6 +23,8 @@ The drags press, move in 20 steps and release, as on Linux, so the test can wait
 
 ## Rows
 
+> **Since 2026-12-24 (`v46.0.0-beta.7-erfana.1`) touch is on at Phone and Tablet.** At every device preset a real click in the page is `pointerdown:touch` and `touchstart`, and the clicks in Erfana's window before and after it stay `pointerdown:mouse`. The Touch row below records the state before that.
+
 | Test | What was measured (5 of 5 runs each) | Result |
 |---|---|---|
 | Touch | Phone, Tablet, both landscapes and Full width: a real click in Erfana's window, one in the page, one in the window again. Page `["pointerdown:mouse"]`, window `["pointerdown:mouse","pointerdown:mouse"]` at every preset; `maxTouchPoints` 0, no `ontouchstart`, no coarse pointer in the page or the window | 5 of 5 |

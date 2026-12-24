@@ -281,7 +281,7 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 
 **Where a browser page is drawn.** A tab the user opens is a `<webview>` in Erfana's window. A tab a page opens itself (`_blank`, `window.open` with `noopener`) and a popup window are native page views; `BrowserTabUiPage.openFromPage()` opens such a tab, and `e2e/menu-layer.e2e.ts` runs on it.
 
-Page helpers that locate the page must handle both kinds: `pageViewBox()` (`e2e/pages/pageViewBox.ts`) finds a native view in the window's view tree and a guest by its `<webview>` element (a guest's `hostWebContents` is undefined on Electron 46), and `applyPreset()` expects no touch where the device state says `touchEmulation: false` (a `<webview>` tab, until engine fix 5 is measured).
+Page helpers that locate the page must handle both kinds: `pageViewBox()` (`e2e/pages/pageViewBox.ts`) finds a native view in the window's view tree and a guest by its `<webview>` element (a guest's `hostWebContents` is undefined on Electron 46).
 
 Visual project settings: `snapshotDir: './e2e/screenshots'`, `snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`, `maxDiffPixelRatio: 0.01`, `animations: 'disabled'`.
 

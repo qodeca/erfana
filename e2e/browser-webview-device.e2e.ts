@@ -98,13 +98,14 @@ async function settledPlacement(app: ElectronApplication, window: Page, tabId: s
   await expect
     .poll(async () => {
       const placed = await placement(app, tabId)
-      const on = offBy((await elementRects(window))!.page, placed.view) <= 1
+      const element = (await elementRects(window))!.page
       const now = JSON.stringify(placed)
-      const same = on && now === last
+      const held = now === last
       last = now
-      return same
+      if (offBy(element, placed.view) > 1) return `element ${JSON.stringify(element)}, main ${now}`
+      return held ? 'settled' : `main's placement changed to ${now}`
     }, { timeout: WAIT_MS, intervals: [100], message: `${what}: the element on main's placement` })
-    .toBe(true)
+    .toBe('settled')
   return JSON.parse(last) as Placement
 }
 
@@ -129,7 +130,7 @@ async function pixelAt(window: Page, at: { x: number; y: number }): Promise<stri
 }
 
 test.describe('A5 device mode on the <webview> engine', () => {
-  test('each device preset places the page element fitted and centred where main placed it, with no touch; Full width fills the area again', async ({
+  test('each device preset places the page element fitted and centred where main placed it, with touch as on the device; Full width fills the area again', async ({
     appWithTestProject: app,
     windowWithTestProject: window,
     browserTabs,
@@ -154,9 +155,7 @@ test.describe('A5 device mode on the <webview> engine', () => {
       const s = placed.fit?.scale ?? 1
       const corner = { x: placed.view.x + placed.view.width - 20 * s, y: placed.view.y + placed.view.height - 20 * s }
       await expect.poll(() => pixelAt(window, corner), { timeout: WAIT_MS, message: `${preset}: the bottom-right box at ${JSON.stringify(corner)}` }).toBe('#f9a825')
-      // Touch is off on this engine until fix 5 is measured.
-      expect((await deviceState(app, page.tabId)).touchEmulation, `${preset}: touch emulation`).toBe(false)
-      expect(await page.eval<unknown>("({ points: navigator.maxTouchPoints, events: 'ontouchstart' in window })"), `${preset}: no touch`).toEqual({ points: 0, events: false })
+      expect(await page.eval<unknown>("({ points: navigator.maxTouchPoints, events: 'ontouchstart' in window })"), `${preset}: touch`).toEqual({ points: 1, events: true })
     }
     await choose(app, browserTabs, page, 'full')
     await expect.poll(async () => { const r = (await elementRects(window))!; return offBy(r.page, r.clip) }, { timeout: WAIT_MS, message: 'Full width: the element fills the page area' }).toBeLessThanOrEqual(1)

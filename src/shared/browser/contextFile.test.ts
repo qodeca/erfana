@@ -116,11 +116,6 @@ describe('context file (025-FR-033)', () => {
     )
     expect(phone).toContain('- Schema version: 2')
     expect(phone).toContain('- Device: iPhone 12 Pro, portrait, 390 × 844, pixel ratio 3, mobile user agent, touch\n- Device pixel ratio: 3\n- Image scale: 3 image px per CSS px')
-    // The <webview> engine without touch emulation (engine plan A5) says so.
-    const noTouch = renderContextFile(
-      withPage({}, { device: { kind: 'device', name: 'iPhone 12 Pro', orientation: 'portrait', width: 390, height: 844, pixelRatio: 3, touch: false }, devicePixelRatio: 3, imageScale: 3 })
-    )
-    expect(noTouch).toContain('- Device: iPhone 12 Pro, portrait, 390 × 844, pixel ratio 3, mobile user agent, no touch\n')
     expect(renderContextFile(withPage({}, { device: { kind: 'widthOnly' } }))).toContain('- Device: width only, device mode could not start')
     expect(renderContextFile(withPage({}, { device: { kind: 'devTools' } }))).toContain('- Device: set by DevTools')
     // Pinch zoom or page zoom: the image scale differs from the page's ratio, and both are written.

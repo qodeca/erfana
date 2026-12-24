@@ -97,7 +97,7 @@ Asked after G-20 and G-21 were measured on both engines (D-24 "test first"; resu
 | D-43 | Update spec 025 and `docs/security.md` together with the gate code |
 | D-44 | Ship Chromium fix 2 and the main-side key guard |
 
-Other routine defaults unchanged from version 1: no beta Electron in a published release; the first release keeps the "…" bubble drawn by Erfana; touch emulation off in phone/tablet presets until fix 5 is measured; Windows DLL signing decided at the first dry run; one evidence folder per release under `docs/testing/engine-switch/<tag>/`.
+Other routine defaults unchanged from version 1: no beta Electron in a published release; the first release keeps the "…" bubble drawn by Erfana; touch emulation off in phone/tablet presets until fix 5 is measured (measured 2026-12-24 on macOS with `v46.0.0-beta.7-erfana.1`: the page takes touch, Erfana's window stays mouse; touch is on since then); Windows DLL signing decided at the first dry run; one evidence folder per release under `docs/testing/engine-switch/<tag>/`.
 
 Former IDs D-06, D-10, D-11, D-16, D-21, D-26, D-27, D-36 and D-38 are now Q-1 … Q-7 above.
 - Q-1 (where the work lands): owner: "Take the fastest approach – engine swap is currently the only work… go full steam ahead… of course you can't compromise quality." The coordinator's earlier `engine`-branch call is **replaced** by the owner's 2026-12-20 answer: **on `develop`**.

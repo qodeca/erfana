@@ -25,7 +25,7 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabPage, PAGE_AREA } from './pages/browser-tab.page'
 import { requestsSince, testHook, type BrowserPagePage, type DeviceProbeReading } from './pages/browser-page.page'
-import { applyPreset, presetUserAgent, desktopIdentity, emulatesTouch, goldenWithTouch, expectDesktopReading, expectGoldenReading, expectGoldenTouch, readGolden } from './pages/browser-device.page'
+import { applyPreset, presetUserAgent, desktopIdentity, expectDesktopReading, expectGoldenReading, expectGoldenTouch, readGolden } from './pages/browser-device.page'
 import { AgentTerminal, contextFiles, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { confirmPick, cssToDip, pickAndExplain, rectOf, sendMouse, tapDip } from './pages/browser-device-input.page'
 
@@ -76,17 +76,16 @@ async function sentinel(page: BrowserPagePage): Promise<void> {
   await page.waitFor(`window.__fixture.log.filter(e => e.type === 'keydown' && e.detail.startsWith('x ')).length > ${before}`, 'sentinel logged')
 }
 
-/** Tap until the page logs the pointerdown its tab's input makes: a touch again, or a mouse where the tab emulates no touch. */
+/** Tap until the page logs the pointerdown its tab's input makes: a touch again. */
 async function expectTouch(app: ElectronApplication, page: BrowserPagePage, selector: string, where: string): Promise<void> {
-  const touch = await emulatesTouch(app, page.tabId)
   await page.eval(`window.__e2eTouch = null; document.addEventListener('pointerdown', (e) => { window.__e2eTouch = e.pointerType }, { capture: true, once: true }); 0`)
   await expect
     .poll(async () => {
       const box = await rectOf(page, selector)
       await tapDip(app, page.tabId, await cssToDip(app, page, { x: box.x + Math.min(box.width / 2, 40), y: box.y + Math.min(box.height / 2, 10) }))
       return page.eval<string | null>('window.__e2eTouch')
-    }, { timeout: WAIT_MS, message: `${where}: a tap is a ${touch ? 'touch' : 'mouse'}` })
-    .toBe(touch ? 'touch' : 'mouse')
+    }, { timeout: WAIT_MS, message: `${where}: a tap is a touch` })
+    .toBe('touch')
 }
 
 test.use({ needsOsFocus: true })
@@ -215,7 +214,7 @@ test.describe('#499 keys and Select mode at Phone', () => {
       }, { timeout: PICK_WAIT_MS, message: 'pick mode ended' })
       .toBe(false)
     await expectTouch(appWithTestProject, page, 'h1', 'after the frozen pick was cancelled')
-    await expectGoldenTouch(appWithTestProject, page, 'phone', 'after the frozen pick was cancelled')
+    await expectGoldenTouch(page, 'phone', 'after the frozen pick was cancelled')
   })
 
   test('at Phone a tap is a touch again once Select mode ends after a send', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
@@ -250,7 +249,7 @@ test.describe('#499 keys and Select mode at Phone', () => {
     await flow.waitForActive(true)
     await endPick(flow)
     await expectTouch(appWithTestProject, page, '#target', 'after a send')
-    await expectGoldenTouch(appWithTestProject, page, 'phone', 'after a send')
+    await expectGoldenTouch(page, 'phone', 'after a send')
   })
 })
 
@@ -366,7 +365,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     await expect(flow.actions).toHaveAccessibleName(/^div#target, /)
     await endPick(flow)
-    await expectGoldenTouch(appWithTestProject, page, 'phone', 'after the pick from the page menu')
+    await expectGoldenTouch(page, 'phone', 'after the pick from the page menu')
   })
 
   test('at Phone Ctrl/Cmd+R reloads and the first-script and load values still equal the golden', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
@@ -391,9 +390,7 @@ test.describe('#499 the preset menu, the page menu, layouts and zoom at Phone', 
     expect(documents[0]!.headers['user-agent']).toBe(await presetUserAgent(appWithTestProject, 'phone'))
     // Over plain http there are no client hints: the golden's userAgentData row is the https one.
     const withoutHints = (r: DeviceProbeReading): DeviceProbeReading => ({ ...r, userAgentData: null }) as DeviceProbeReading
-    const touch = await emulatesTouch(appWithTestProject, page.tabId)
-    const recorded = readGolden().devices.phone.probe
-    const golden = { first: goldenWithTouch(recorded.first, touch), load: goldenWithTouch(recorded.load, touch) }
+    const golden = readGolden().devices.phone.probe
     const probe = await page.readProbe()
     expectGoldenReading('first script after Ctrl/Cmd+R', withoutHints(probe.first), withoutHints(golden.first), platform)
     expectGoldenReading('load after Ctrl/Cmd+R', withoutHints(probe.load), withoutHints(golden.load), platform)

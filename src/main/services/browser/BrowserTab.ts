@@ -178,8 +178,7 @@ export class BrowserTab {
       reloadForPreset: (outcome) => this.reloadForPreset(outcome),
       hasDocument: () => this.committedUrl !== null,
       erfanaPage: () => this.erfanaPage() !== null,
-      stateChanged: () => this.changed(),
-      touchEmulation: this.surface.engine === 'view' // off on <webview> until fix 5 is measured (engine plan A5)
+      stateChanged: () => this.changed()
     })
     this.firstDocument = new TabFirstDocument({ contents: this.contents, deviceMode: this.deviceMode, isClosed: () => this.closed, startsBlank: this.surface.engine === 'webview' && this.contents.isLoading() })
     this.contents.setWindowOpenHandler(() => ({ action: 'deny' }))

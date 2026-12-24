@@ -47,11 +47,6 @@ export interface PageDeviceModeDeps {
    * the tab after its first timeout (#499, owner decision 2026-12-13).
    */
   readonly platform?: NodeJS.Platform
-  /**
-   * `false`: no touch emulation at Phone and Tablet – the `<webview>` engine until Erfana's touch patch (fix 5)
-   * is measured (engine plan A5, `03-app-migration.md` § P5). Omitted: touch as Chrome's device mode has it.
-   */
-  readonly touchEmulation?: boolean
 }
 
 /** The page features' side (`BrowserTabPage`): pick end, the site's zoom reset, and its load-error and crashed pages. */
@@ -86,8 +81,6 @@ export interface DeviceModeSnapshot {
   readonly devToolsOpen: boolean
   /** Touch is off while pick mode runs (#499 plan § 1.9). */
   readonly touchSuspended: boolean
-  /** Whether the tab emulates touch at Phone and Tablet at all (`PageDeviceModeDeps.touchEmulation`). */
-  readonly touchEmulation: boolean
   /** The last capture's facts did not show the profile; the preset is set again when the pick ends. */
   readonly captureMismatch: boolean
   /** How many metrics overrides were sent (`Emulation.setDeviceMetricsOverride`), for the e2e checks. */

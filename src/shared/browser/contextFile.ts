@@ -48,8 +48,6 @@ export type CaptureDevice =
       readonly width: number
       readonly height: number
       readonly pixelRatio: number
-      /** `false`: no touch emulation (the `<webview>` engine until its touch patch is measured, engine plan A5). */
-      readonly touch?: false
     }
   | { readonly kind: 'desktop' }
   | { readonly kind: 'widthOnly' }
@@ -242,7 +240,7 @@ export function isCleanProjectRelativePath(path: string): boolean {
 function deviceText(device: CaptureDevice): string {
   switch (device.kind) {
     case 'device':
-      return `${device.name}, ${device.orientation}, ${px(device.width)} × ${px(device.height)}, pixel ratio ${px(device.pixelRatio)}, mobile user agent, ${device.touch === false ? 'no touch' : 'touch'}`
+      return `${device.name}, ${device.orientation}, ${px(device.width)} × ${px(device.height)}, pixel ratio ${px(device.pixelRatio)}, mobile user agent, touch`
     case 'desktop':
       return 'desktop, no device emulation'
     case 'widthOnly':

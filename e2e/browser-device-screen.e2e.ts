@@ -354,7 +354,9 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
       // The lines 6 DIP inside the top and left edges: the middle ones run into the Select menu drawn over the page.
       const lines = 'nearEdges'
       const before = (await placement(appWithTestProject, page.tabId))!
-      expectNear(await magentaExtent(appWithTestProject, page.tabId, before, lines), before.view, 'the live page fills its view')
+      const extent = await magentaExtent(appWithTestProject, page.tabId, before, lines)
+      const element = await windowWithTestProject.locator('#erf-page-host [data-shown="true"] webview').evaluate((e) => `${JSON.stringify(e.getBoundingClientRect())}, style "${e.getAttribute('style')}"`)
+      expectNear(extent, before.view, `the live page fills its view (element ${element}; main ${JSON.stringify(before)})`)
       await flow.pickKey()
       await flow.waitForActive(true)
       // Select mode's row above the page makes the page area shorter, so the device page is placed again, smaller:

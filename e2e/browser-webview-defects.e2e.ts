@@ -229,6 +229,7 @@ const takePage = (app: ElectronApplication): Promise<string[]> => inPage<string[
 const takeWindow = (window: Page): Promise<string[]> => window.evaluate(() => { const w = window as unknown as { __a10?: string[] }; const r = w.__a10 ?? []; w.__a10 = []; return r })
 const touchFacts = "({ points: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window, coarse: matchMedia('(any-pointer: coarse)').matches })"
 const NO_TOUCH = { points: 0, ontouchstart: false, coarse: false }
+const TOUCH = { points: 1, ontouchstart: true, coarse: true }
 
 /** A real click on the page: the page records a press (the first click may only focus it). */
 async function clickPage(app: ElectronApplication, window: Page): Promise<string[]> {
@@ -286,7 +287,7 @@ async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
 }
 
 test.describe('A10 spike defects on the <webview> engine', () => {
-  test('touch: at every device preset the page takes no touch, and Erfana\'s window none either – real clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('touch: at every device preset a real click in the page is a tap, and Erfana\'s own window takes no touch – its clicks stay mouse clicks', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
     const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     await window.evaluate(RECORD)
@@ -305,11 +306,11 @@ test.describe('A10 spike defects on the <webview> engine', () => {
       await expect.poll(() => window.evaluate(() => (window as unknown as { __a10: string[] }).__a10.length), { timeout: WAIT_MS }).toBeGreaterThan(1)
       const own = await takeWindow(window)
       console.log(`[A10 touch] ${preset}: page ${JSON.stringify(page)}, window ${JSON.stringify(own)}`)
-      expect(page.every((e) => e === 'pointerdown:mouse'), `${preset}: page events ${JSON.stringify(page)}`).toBe(true)
+      const wanted = preset === 'full' ? ['pointerdown:mouse'] : ['pointerdown:touch', 'touchstart:']
+      expect([...new Set(page)], `${preset}: page events`).toEqual(wanted)
       expect(own.every((e) => e === 'pointerdown:mouse'), `${preset}: Erfana's window events ${JSON.stringify(own)}`).toBe(true)
-      expect(await inPage(app, touchFacts), `${preset}: the page`).toEqual(NO_TOUCH)
+      expect(await inPage(app, touchFacts), `${preset}: the page`).toEqual(preset === 'full' ? NO_TOUCH : TOUCH)
       expect(await window.evaluate(touchFacts), `${preset}: Erfana's window`).toEqual(NO_TOUCH)
-      if (preset !== 'full') expect((await deviceState(app, tabId)).touchEmulation, `${preset}: touch emulation`).toBe(false)
     }
   })
 

@@ -85,9 +85,7 @@ export async function applyPreset(tabs: BrowserTabPage, page: BrowserPagePage, p
   const state = await deviceState(tabs.app, page.tabId)
   if (state.mechanism !== 'device' || state.devToolsOpen || state.touchSuspended) return
   const shown = await page.eval<{ maxTouchPoints: number; ontouchstart: boolean }>("({ maxTouchPoints: navigator.maxTouchPoints, ontouchstart: 'ontouchstart' in window })")
-  // Touch is off on the `<webview>` page host until fix 5 is measured (engine plan A5, A10 Q3): no touch there.
-  const touch = state.touchEmulation !== false
-  expect(shown, `the page at ${preset}: touch points and touch events`).toEqual(touch ? { maxTouchPoints: 1, ontouchstart: true } : { maxTouchPoints: 0, ontouchstart: false })
+  expect(shown, `the page at ${preset}: touch points and touch events`).toEqual({ maxTouchPoints: 1, ontouchstart: true })
 }
 
 /**
@@ -158,27 +156,11 @@ export function touchValues(page: BrowserPagePage): Promise<TouchValues> {
   })()`)
 }
 
-/** What a page reports without touch emulation, on a computer with a mouse and no touch screen. */
-const NO_TOUCH = { maxTouchPoints: 0, ontouchstart: false, pointer: { pointer: 'fine', anyPointer: 'fine', hover: 'hover', anyHover: 'hover' } } as const
-
-/** Whether the tab emulates touch at Phone and Tablet: not on the `<webview>` page host until fix 5 is measured (engine plan A5). */
-export async function emulatesTouch(app: ElectronApplication, tabId: string): Promise<boolean> {
-  return (await deviceState(app, tabId)).touchEmulation
-}
-
-/** `golden` as a tab with (`touch`) or without touch emulation reports it: every other value stays the golden's. */
-export function goldenWithTouch<T extends TouchValues>(golden: T, touch: boolean): T {
-  if (touch) return golden
-  const { pointer, ...points } = NO_TOUCH
-  return { ...golden, ...points, media: { ...golden.media, ...pointer } }
-}
-
-/** The page's touch values equal the golden's for `preset` (pick mode off), or no touch where the tab emulates none. */
-export async function expectGoldenTouch(app: ElectronApplication, page: BrowserPagePage, preset: DevicePreset, where: string): Promise<void> {
+/** The page's touch values equal the golden's for `preset` (pick mode off). */
+export async function expectGoldenTouch(page: BrowserPagePage, preset: DevicePreset, where: string): Promise<void> {
   const golden = readGolden().devices[preset].probe.load
   const recorded: TouchValues = { maxTouchPoints: golden.maxTouchPoints, ontouchstart: golden.ontouchstart, media: golden.media }
-  const want = goldenWithTouch(recorded, await emulatesTouch(app, page.tabId))
-  await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(want)
+  await expect.poll(() => touchValues(page), { timeout: WAIT_MS, message: `${where}: the golden's touch values` }).toEqual(recorded)
 }
 
 let chromeMajorRead: number | null = null
