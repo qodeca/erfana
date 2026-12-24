@@ -59,7 +59,7 @@ export type ElectronPermission = Parameters<PermissionRequestHandler>[1]
 export type PermissionClass = 'allow' | 'allowWithNotice' | 'ask' | 'deny'
 
 /**
- * Every Electron 44 permission name and its class. Typed as a full `Record`, so
+ * Every Electron permission name and its class. Typed as a full `Record`, so
  * an Electron upgrade that adds a name fails the typecheck until the name is
  * classed here; `browserSessionPolicy.test.ts` also reads the names from
  * Electron's own typings and fails when the two drift.

@@ -34,7 +34,7 @@ describe('webviewMode', () => {
   })
 
   it('the webview engine without the installed guard fails closed and logs', async () => {
-    engine.choice = { engine: 'webview', reason: 'ERFANA_BROWSER_ENGINE (unpackaged app)' }
+    engine.choice = { engine: 'webview', reason: 'own engine' }
     const mode = await load()
     expect(mode.webviewTagEnabled()).toBe(false)
     expect(mode.browserEngineArgs()).toEqual([])
@@ -42,7 +42,7 @@ describe('webviewMode', () => {
   })
 
   it('the webview engine with the guard installed: the tag and the argument are on, the guard installs once', async () => {
-    engine.choice = { engine: 'webview', reason: 'ERFANA_BROWSER_ENGINE (unpackaged app)' }
+    engine.choice = { engine: 'webview', reason: 'own engine' }
     const mode = await load()
     const tickets = mode.installWebviewHost()
     expect(tickets).toBeDefined()

@@ -275,6 +275,10 @@ test.describe('A9 <webview> page behaviour', () => {
     }
 
     expect(await osFullscreen()).toBe(false)
+    // Without a click or a key press the page is refused (the `automatic-fullscreen` check stays denied, row 46-11).
+    expect(await page.eval<boolean>('navigator.userActivation.isActive'), 'no gesture yet').toBe(false)
+    expect(await page.eval<string>(`document.documentElement.requestFullscreen().then(() => 'entered', (e) => 'refused ' + e.name)`)).toMatch(/^refused/)
+    expect(await osFullscreen()).toBe(false)
     await enter()
     const area = await app.evaluate(({ BrowserWindow, screen }) => {
       const w = BrowserWindow.getAllWindows()[0]

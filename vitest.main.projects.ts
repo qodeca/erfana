@@ -46,7 +46,7 @@ function mainProcessProject(test: ProjectTestOptions): TestProjectInlineConfigur
     // …and its design-token values, resolved from design-tokens.css the same way.
     define: {
       __ERFANA_TEST_HOOKS__: 'false',
-      // A stock build record, as a default install gives (engine plan S3); tests stub the global for others.
+      // A stock build record: unit tests run without the engine (engine plan S3); tests stub the global for others.
       __ERFANA_ENGINE_BUILD__: JSON.stringify({ engine: 'stock', tag: null, sha256: null, electronVersion: null, reason: 'unit tests' }),
       ...mainDesignTokenDefines()
     },

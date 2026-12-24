@@ -13,9 +13,8 @@
  * No setting, environment variable or switch can change it.
  *
  * The version match is not an identity proof: a stock binary of the same version
- * passes it. TODO(engine plan P3): packaging must ship the engine the record names
- * (`electronDist`) and check it; until then a package built with ERFANA_ENGINE=own
- * carries an own record on stock Electron. See docs/engine/identity.md.
+ * passes it. Packaging ships the installed build (`electronDist` in
+ * electron-builder.yml). See docs/engine/identity.md.
  */
 import type { App } from 'electron'
 import { logger } from '../LoggingService'
