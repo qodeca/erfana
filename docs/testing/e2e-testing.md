@@ -245,7 +245,8 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 - It starts the VM headless (no window) when it is not running, and stops it at the end only if it started it.
 - Nothing on the host is shared into the VM. The script streams in only the files git tracks or would add (`git ls-files --cached --others --exclude-standard`), so ignored files such as `signing-secrets.local` and `.env` never reach it, and it streams the reports back into `.local/e2e-macos-vm/` (git-ignored).
 - `node_modules` and `out/` stay in the VM between runs. `npm ci` runs again only when `package-lock.json` or `electron-engine.lock.json` changes.
-- One run at a time per Mac: every clone shares the one VM, so the script takes a machine-wide lock (`~/.erfana-e2e-vm.lock`, override with `ERFANA_E2E_VM_LOCK`). A second run prints "Another macOS VM run … waiting" and starts when the first ends. A lock whose process is gone is taken over.
+- One run at a time per VM: by default every clone shares the one VM, so the script takes a machine-wide lock (`~/.erfana-e2e-vm.lock`, override with `ERFANA_E2E_VM_LOCK`). A second run prints "Another macOS VM run … waiting" and starts when the first ends. A lock whose process is gone is taken over.
+- To run two at once, use a second VM with its own lock. Make it with `tart clone erfana-e2e erfana-e2e-b` while the first VM is stopped, and run `ERFANA_E2E_VM=erfana-e2e-b ERFANA_E2E_VM_LOCK=$HOME/.erfana-e2e-vm-b.lock npm run test:e2e:macos-vm -- <specs>`. Name the lock after the VM, so that every clone waits for it. Two runs from one folder both write `.local/e2e-macos-vm/`, and the later one empties it first: copy the first reports away before the second run ends. Remove the VM with `tart delete erfana-e2e-b`.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
 - It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps` after `npm run build:e2e`.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):
@@ -256,7 +257,7 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 
 **What the first VM run found** (2026-11-10): 25 tests failed because the VM has only macOS's own `openssl` (LibreSSL 3.3), and `e2e/fixtures/browser/certs/generate.sh` then wrote EC keys with explicit curve parameters (Chromium and Node refuse them: "Certificate public key has explicit ECC parameters") and a CA named `placeholder` (LibreSSL ignores `-subj` when the config sets `prompt = no`). The script now asks for named curves and keeps the CA name in its config, so both OpenSSL and LibreSSL write the same certificates. Any Mac without Homebrew's OpenSSL had the same failures.
 
-Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IMAGE` (base image). Tart's licence is FSL-1.1-ALv2: any use except a product that competes with Tart.
+Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`), `ERFANA_E2E_VM_LOCK` (lock path) and `ERFANA_E2E_VM_IMAGE` (base image). Tart's licence is FSL-1.1-ALv2: any use except a product that competes with Tart.
 
 ### Windows in a virtual machine (Hyper-V)
 
@@ -282,6 +283,10 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`) and `ERFANA_E2E_VM_IM
 **Where a browser page is drawn.** A tab the user opens is a `<webview>` in Erfana's window. A tab a page opens itself (`_blank`, `window.open` with `noopener`) and a popup window are native page views; `BrowserTabUiPage.openFromPage()` opens such a tab, and `e2e/menu-layer.e2e.ts` runs on it.
 
 Page helpers that locate the page must handle both kinds: `pageViewBox()` (`e2e/pages/pageViewBox.ts`) finds a native view in the window's view tree and a guest by its `<webview>` element (a guest's `hostWebContents` is undefined on Electron 46).
+
+**The "No keyring" row on Linux** shows once per project and run, in the project's first browser tab. So call `dismissHostRows()` on that first tab only, after a load: on a later tab it waits for a row that never comes. `openFromPage()` already calls it on the opener.
+
+**Window zoom outlives a test.** The engine keeps it in the worker's `userDataDir`, so a test that zooms Erfana's window sets it back in an `afterEach` (as `e2e/browser-webview-defects.e2e.ts` does). Otherwise the next test in that worker starts zoomed, and pages and clicks land in the wrong place.
 
 Visual project settings: `snapshotDir: './e2e/screenshots'`, `snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`, `maxDiffPixelRatio: 0.01`, `animations: 'disabled'`.
 

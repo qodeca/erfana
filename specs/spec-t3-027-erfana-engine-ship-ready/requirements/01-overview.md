@@ -40,7 +40,7 @@ Files, branches and issues named here are in `qodeca/erfana-engine`, unless the 
 
 | Criterion | Metric | Target |
 |---|---|---|
-| Engine part done | Checks with status `passed`, without the 3 that wait for Erfana | 24 of 24 |
+| Engine part done | Checks with status `passed`, without the 3 that run in Erfana | 24 of 24 |
 | Released | Checks with status `passed` | 27 of 27 |
 
 A check is `passed` when all its rows in the results table are `passed`.
@@ -48,14 +48,14 @@ A check is `passed` when all its rows in the results table are `passed`.
 ### Two end states
 
 1. **Engine part done.** All engine checks pass, and the build is out as a test build for all 3 systems.
-2. **Released.** The 3 checks that wait for Erfana pass too, and the build is the normal release.
+2. **Released.** The 3 checks that run in Erfana pass too, and the build is the normal release.
 
-**Dependency:** AC-002, AC-020 and AC-021 wait for Erfana's move to 46.0.0-beta.7 (qodeca/erfana#670). That work is not in this spec.
+**Dependency:** AC-002, AC-020 and AC-021 need Erfana on 46.0.0-beta.7. That is done: it is on Erfana's `develop` (qodeca/erfana#675, commit `7ff9aac1`). They still run in Erfana, on a commit that pins `<TAG>`, so the end state "engine part done" does not need them.
 
 ## Context
 
 - **Version (owner decision, 2026-12-22):** Erfana ships the current Electron 46, which is 46.0.0-beta.7. We do not wait for a later stable version.
-- **Today:** the newest builds are test builds of beta.6: `v46.0.0-beta.6-erfana.2` (macOS) and `v46.0.0-beta.6-erfana.1` (Windows, Linux). The commit behind the macOS build is not on the main branch.
+- **On 2026-12-22** the newest builds were test builds of beta.6: `v46.0.0-beta.6-erfana.2` (macOS) and `v46.0.0-beta.6-erfana.1` (Windows, Linux). The commit behind the macOS build was not on the main branch. Since 2026-12-24 Erfana pins `v46.0.0-beta.7-erfana.1` for all 3 systems (`electron-engine.lock.json` in qodeca/erfana).
 - **The test results for the outline, race20 and the engine tests come from one Linux machine.** Nobody has repeated them. Repeat a result before you build on it.
 - **Code places in this spec** were read in Chromium 160.0.8195.45 (the beta.6 tree). Line numbers can move in beta.7, so search for the function name.
 

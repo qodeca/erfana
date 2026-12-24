@@ -122,6 +122,6 @@ A crash report holds numbers. The crash files (Chromium calls them "symbols") tu
   1. The workflow `E2E (Linux, xvfb)`. It runs on our engine since 2026-12-24; `E2E (Linux, Own Engine)` was removed.
   2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
   3. A dry run of Erfana's `release.yml` with our engine (`docs/build/release.md` in qodeca/erfana, § 1).
-- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. The work in qodeca/erfana#670 moves Erfana to 46.0.0-beta.7 on the branch `feature/engine-beta7`, which is not merged yet. Until it is merged FR-022 and AC-002 are `blocked`, and `<TAG>` stays a test build. The end state "engine part done" does not need them.
+- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. Erfana's `develop` is on 46.0.0-beta.7 since qodeca/erfana#675 (commit `7ff9aac1`), so FR-022 and AC-002 no longer wait for a merge. `<TAG>` stays a test build until Erfana's checks pass and the owner says yes. The end state "engine part done" does not need FR-022, AC-002, AC-020 or AC-021.
 
 **Stop and ask** before you promote the release. Only the owner decides this. Never replace or delete a file of a published release. A bad build gets a new number.
