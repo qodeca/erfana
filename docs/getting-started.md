@@ -11,8 +11,8 @@ Quick onboarding guide for new developers working on Erfana.
 
 ## Prerequisites
 
-- **Node.js**: 24+ – pinned in [`.nvmrc`](../.nvmrc), so `nvm use` in the repo root selects it (Electron 44.9.3 bundles Node.js 24.22.0)
-- **Python**: needed to build native modules – `npm ci` runs `electron-builder install-app-deps`, which rebuilds `node-pty` for Electron. Reported by contributors, not checked by any script: the `node-pty` build fails on Python 3.13; 3.12 and 3.14.3 work (see [Troubleshooting](./troubleshooting.md#node-pty-build-failure))
+- **Node.js**: 24+ – pinned in [`.nvmrc`](../.nvmrc), so `nvm use` in the repo root selects it (Electron 46.0.0-beta.7 bundles Node.js 26.15.1; the engine is Erfana's own build of it)
+- **Python**: needed to build native modules – `npm ci` runs `scripts/install-app-deps.mjs`, which rebuilds `node-pty` for the engine. Reported by contributors, not checked by any script: the `node-pty` build fails on Python 3.13; 3.12 and 3.14.3 work (see [Troubleshooting](./troubleshooting.md#node-pty-build-failure))
 - **Git**: for version control
 - **On Windows**: a C++ build toolchain for the `node-pty` rebuild, and Developer Mode so tests can create symlinks. Full setup: [`docs/build/windows.md`](./build/windows.md).
 

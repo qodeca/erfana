@@ -502,8 +502,8 @@ Prefix `browser-tab:` (the older `browser:` domain above is "Open in default bro
 | Channel | Purpose |
 |---------|---------|
 | `browser-tab:create` | Create the main-side tab for a browser panel (`{ panelId, ticket? }`; `ticket` names the panel's attached `<webview>` guest, engine plan A3); answers `{ tabId }` or `{ error }` (`browser-tab-handlers.ts`) |
-| `browser-tab:claimFocus` | `{}` (engine plan A4, own engine only): focus moved from a page to one of Erfana's own controls; the sender's window's `<webview>` pages get no keys until a real click in one, Erfana focusing one, or a Tab into one (`input/keyGuard.ts`). Sender-gated, main-kind window only; nothing on a window without `<webview>` pages (`browser-tab-handlers.ts`) |
-| `browser-tab:prepareWebview` | Step 1 of a `<webview>` tab (engine plan A3, own engine only): opens the profile and answers `{ ticket }` for the page host element's `src`, or `{ error }` (`browser-tab-handlers.ts`) |
+| `browser-tab:claimFocus` | `{}` (engine plan A4, `<webview>` tabs only): focus moved from a page to one of Erfana's own controls; the sender's window's `<webview>` pages get no keys until a real click in one, Erfana focusing one, or a Tab into one (`input/keyGuard.ts`). Sender-gated, main-kind window only; nothing on a window without `<webview>` pages (`browser-tab-handlers.ts`) |
+| `browser-tab:prepareWebview` | Step 1 of a `<webview>` tab (engine plan A3): opens the profile and answers `{ ticket }` for the page host element's `src`, or `{ error }` (`browser-tab-handlers.ts`) |
 | `browser-tab:close` | Close a tab; `byUser: false` when the editor tab is already gone, so no leave-page prompt (S-31) |
 | `browser-tab:navigate` | Load `{ input, source }` from the address bar, history or a user-clicked link; main re-runs the address classifier and answers `{ ok }` or `{ refused }` with the 025-FR-005 rule (`scheme`, `network-path`, `app-entry`, `local-file`) |
 | `browser-tab:openLocalFile` | **Open in browser tab** for a project file (025-FR-010), served from its folder's loopback server (ADR 0012) |

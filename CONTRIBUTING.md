@@ -17,7 +17,7 @@ By participating you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Prerequisites
 
-- **Node.js 24+** (Electron 44 bundles Node.js 24.22.0; the build toolchain needs 24+). The major is pinned in
+- **Node.js 24+** (Electron 46 bundles Node.js 26.15.1; the build toolchain needs 24+). The major is pinned in
   [`.nvmrc`](.nvmrc), so `nvm use` in the repo root selects it, and CI reads the same file
   (`.github/actions/setup-node-with-retry/action.yml`, `node-version-file`), and the release build legs
   (`build_mac.yml`, `build_win.yml`) pin the exact patch, 24.22.1 – a local check and a CI check are
@@ -145,8 +145,7 @@ npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the s
 
 The macOS e2e workflow is disabled. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
 required on `develop`, and runs on pull requests, in the merge queue and on every push to `develop`; for a
-docs-only pull request or queue entry it passes without running the tests. `E2E (Linux, Own Engine)` (advisory) and a
-nightly run also exist. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
+docs-only pull request or queue entry it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
 disabled](docs/ci.md#e2e-tests-e2eyml-disabled).
 
 ### Changelog fragments

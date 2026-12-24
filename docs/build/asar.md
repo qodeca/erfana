@@ -63,7 +63,7 @@ Electron keeps a packaged app's `require` lookups inside `process.resourcesPath`
 `src/main/bootstrap/confineModulePaths.cjs` narrows both for callers inside the three bundles:
 
 - it narrows every CommonJS search path list to `app.asar/`, including the entry bundle's own `module.paths` – Node computed that list before any code in the file ran, so the intro is handed the real `module` (`(function(m){…})(module)`) and filters it too;
-- it registers a synchronous resolve hook (`module.registerHooks`, available in Electron 44's Node 24.22) that refuses any `require` or `import` resolution landing outside `app.asar/` – the layer that covers ESM and absolute paths. A refused `require` gets `MODULE_NOT_FOUND` (so an optional-dependency probe sees "absent"), a refused `import` `ERR_MODULE_NOT_FOUND`.
+- it registers a synchronous resolve hook (`module.registerHooks`, available in the engine's Node.js 26.15) that refuses any `require` or `import` resolution landing outside `app.asar/` – the layer that covers ESM and absolute paths. A refused `require` gets `MODULE_NOT_FOUND` (so an optional-dependency probe sees "absent"), a refused `import` `ERR_MODULE_NOT_FOUND`.
 
 Scope: this covers code in the three bundles that carry the intro; third-party worker threads (node-pty's ConPTY output worker), resolvers rooted outside the archive and `process.dlopen` are not covered – none takes an outside path today.
 

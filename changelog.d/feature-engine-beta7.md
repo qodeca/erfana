@@ -1,11 +1,20 @@
+### Changed
+
+- **Erfana now runs on its own engine.** It is Erfana's own build of Electron 46, and a browser tab is drawn inside the
+  window, so menus and messages sit over a live page. (#670)
+- **A web page can go full screen only after you click it or press a key in it.** (#670)
+
 ### Fixed
 
+- **Menus and the find bar show above the page in a tab that a page opened by itself.** (#670)
+- **Your first click on the page after Esc closes the Select menu is no longer lost.** (#670)
 - **A click on the page that closes the Select menu no longer leaves the page paused.** The page stayed frozen and
   silent until Esc; it now runs on as soon as the menu closes. (#670)
 
 ### Internal
 
-- **Erfana's own engine is pinned to `v46.0.0-beta.7-erfana.1`.** Released apps still use stock Electron. (#670)
+- **`npm ci`, the tests and the packages use only Erfana's own engine, `v46.0.0-beta.7-erfana.1`.** The
+  `ERFANA_ENGINE` and `ERFANA_BROWSER_ENGINE` switches and the test lanes for stock Electron are gone. (#670)
 - **The `<webview>` page host behaves as the native page view in more places:** page focus comes from the window, the
   first click in Select mode selects, the page menu acts on the clicked spot, Back never leads to the blank start page,
   and the Select menu stays open when it takes the keyboard. A page's full screen stays in the page area, "Leave this

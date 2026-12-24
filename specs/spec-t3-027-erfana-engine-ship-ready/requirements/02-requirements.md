@@ -119,9 +119,9 @@ A crash report holds numbers. The crash files (Chromium calls them "symbols") tu
 - **Linux folder:** the last build folder on Linux has test-only edits in `content/`, `third_party/blink/` and `src/electron`. `BUILD-INFO` records a hash of the Electron source only. It does **not** show edits in the Chromium source, so check that part by itself.
 - **Source code:** the build script publishes the source tag only when `ERFANA_SOURCE_GIT` is set. When it is empty, the script makes the tag on that machine and goes on. On 2026-12-22, `qodeca/electron` had no tag with "erfana" in its name.
 - **Erfana's checks** for FR-022 are these three, on an Erfana commit that pins `<TAG>` for all 3 systems:
-  1. The workflow `E2E (Linux, Own Engine)`.
+  1. The workflow `E2E (Linux, xvfb)`. It runs on our engine since 2026-12-24; `E2E (Linux, Own Engine)` was removed.
   2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
   3. A dry run of Erfana's `release.yml` with our engine (`docs/build/release.md` in qodeca/erfana, § 1).
-- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. Erfana is on Electron 44.9.3 today, so the check fails until the work in qodeca/erfana#670 moves Erfana to 46.0.0-beta.7. Until then FR-022 and AC-002 are `blocked`, and `<TAG>` stays a test build. The end state "engine part done" does not need them.
+- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. The work in qodeca/erfana#670 moves Erfana to 46.0.0-beta.7 on the branch `feature/engine-beta7`, which is not merged yet. Until it is merged FR-022 and AC-002 are `blocked`, and `<TAG>` stays a test build. The end state "engine part done" does not need them.
 
 **Stop and ask** before you promote the release. Only the owner decides this. Never replace or delete a file of a published release. A bad build gets a new number.

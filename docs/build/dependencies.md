@@ -55,10 +55,10 @@ The app is packed into `app.asar`; native addons and executables are listed file
 `node-pty` ships prebuilt binaries. The rebuild happens at install time, not at package time:
 
 ```json
-"postinstall": "patch-package && install-electron && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs"
+"postinstall": "patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs"
 ```
 
-`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures), `install-electron` downloads the Electron binary, `scripts/install-engine.mjs` does nothing unless `ERFANA_ENGINE=own` is set ([own Electron build](#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` runs `electron-builder install-app-deps`, which rebuilds native modules against Electron's bundled Node.js. With Erfana's own build installed it runs electron-builder's rebuild step itself, for the own build's version and ABI ([own Electron build](#erfanas-own-electron-build-engine-lock)).
+`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures), `scripts/install-engine.mjs` downloads the engine build that `electron-engine.lock.json` pins for this platform and checks its hash ([own Electron build](#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` rebuilds native modules for that build's version and ABI ([own Electron build](#erfanas-own-electron-build-engine-lock)).
 
 Because `electron-builder.yml` sets **`npmRebuild: false`**, the packager does *not* rebuild from source during packaging. Two consequences fall out of that, both handled in the `afterPack` hook:
 
@@ -156,15 +156,16 @@ Run `npm run test:e2e -- e2e/html-preview-comments*.e2e.ts` on every platform yo
 
 ## Erfana's own Electron build (engine lock)
 
-Erfana can run on its own Electron build from [qodeca/erfana-engine](https://github.com/qodeca/erfana-engine) instead of the stock binary. The `electron` npm package stays stock (types, `require('electron')`); only `node_modules/electron/dist` changes. For now this is opt-in: a default `npm ci` installs stock Electron as before.
+Erfana runs on its own Electron build from [qodeca/erfana-engine](https://github.com/qodeca/erfana-engine), and on nothing else (owner decision 2026-12-24). The `electron` npm package supplies the types and `require('electron')`; `node_modules/electron/dist` holds the engine build.
 
 - **`electron-engine.lock.json`** pins the binary per platform (`darwin-arm64`, `darwin-x64`, `linux-x64`, `win32-x64`): `{ "engine": "stock" }`, or `{ "engine": "own", "tag", "asset", "sha256", "size" }` for a release asset. The format and its checks live in `scripts/lib/engine-lock.mjs`; `scripts/engine-lock.test.mjs` fails on an invalid committed lock.
 - **Tags** are `v<Electron version>-erfana.<n>`. Only the Electron part decides whether a build is a pre-release: `v46.0.1-erfana.1` is a stable 46.0.1, `v46.0.0-beta.6-erfana.0` is a beta.
 - **Update a pin** with `node scripts/engine-lock.mjs pin <platform> <tag>`. It reads the release by tag (never "latest"), takes the SHA-256 from that platform's `SHASUMS256-<os>-<arch>.txt` and checks it against GitHub's digest. `node scripts/engine-lock.mjs stock <platform>` goes back to stock, and `node scripts/engine-lock.mjs check` validates the file. Only the named platform's lines change, so a Windows-only update leaves the macOS lines byte-identical.
-- **Install** with `ERFANA_ENGINE=own npm ci`, or `ERFANA_ENGINE=own node scripts/install-engine.mjs` after an install. `postinstall` runs `scripts/install-engine.mjs` after the stock `install-electron`; without `ERFANA_ENGINE=own` it does nothing. With it, the script downloads the pinned asset and checks its size and SHA-256 before it unpacks anything: a mismatch fails and unpacks nothing. It then swaps the build in as `node_modules/electron/dist` and writes `node_modules/electron/path.txt`. A `stock` entry runs the normal Electron download.
-- **Native modules** (node-pty): the last `postinstall` step, `scripts/install-app-deps.mjs`, sees the own build (`ERFANA_ENGINE=own` and the marker) and rebuilds for its `dist/version` and the ABI the build reports (`process.versions.modules`), passed to @electron/rebuild as `forceABI`. Plain `electron-builder install-app-deps` would build for the stock package's version, and `node-abi`'s table lags new majors (it maps 46.0.0-beta.6 to ABI 150; the build's real ABI is 154), so `scripts/native-smoke.cjs` would fail. After an own install by hand, run `ERFANA_ENGINE=own node scripts/install-app-deps.mjs`.
+- **Install** with `npm ci`; `postinstall` runs `scripts/install-engine.mjs`. The script downloads the pinned asset and checks its size and SHA-256 before it unpacks anything: a mismatch fails and unpacks nothing. It then swaps the build in as `node_modules/electron/dist` and writes `node_modules/electron/path.txt`. A platform with a `stock` entry (`darwin-x64`) or no entry gets the normal Electron download, so lint and unit tests run there, but the browser tab has no `<webview>` host; Erfana ships for neither.
+- **Native modules** (node-pty): the last `postinstall` step, `scripts/install-app-deps.mjs`, sees the own build's marker and rebuilds for its `dist/version` and the ABI the build reports (`process.versions.modules`), passed to @electron/rebuild as `forceABI`. Plain `electron-builder install-app-deps` would build for the stock package's version, and `node-abi`'s table lags new majors (it maps 46.0.0-beta.6 to ABI 150; the build's real ABI is 154), so `scripts/native-smoke.cjs` would fail. After an engine install by hand, run `node scripts/install-app-deps.mjs`.
 - **Trap:** the own build's `dist/version` differs from the stock package version, so a later plain `npx install-electron` replaces it with stock Electron. Run the install script again afterwards.
-- **Not done yet:** the script does not check the minisign signature, CI and packaging (`electronDist`) still use stock Electron, and the default is still stock.
+- **Packaging:** `electron-builder.yml` sets `electronDist: node_modules/electron/dist`, so a package holds the installed build, and the release workflows set `ERFANA_REQUIRE_ENGINE=own`, which stops a build without it.
+- **Not done yet:** the script does not check the minisign signature.
 
 ## Verification
 

@@ -107,3 +107,7 @@ Former IDs D-06, D-10, D-11, D-16, D-21, D-26, D-27, D-36 and D-38 are now Q-1 �
 - Q-5 (classic engine user setting): **No.** Owner: "it's my decision to go with the edge solution so we can bring to users more new functionality without being limited by off-the-shelf engines." No user-facing engine switch.
 - Q-6 (report Chromium bugs upstream): **No, keep it private.**
 - Q-7 (delete the 172 GB beta.5 build root): **Yes, after the new 46 build passes its checks.**
+
+## 2026-12-24 – the switch
+
+Owner: "I completely switch to the new engine. completely drop the old one and focus on making Erfana with new engine robust as that was the goal." So Erfana installs, tests and packages only its own build, every browser tab the user opens runs in a `<webview>`, and the test lanes for stock Electron and for native page views are gone. Open: "no beta Electron in a published release" above still stands, and the pinned build is a beta – decide it at the next release.
