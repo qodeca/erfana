@@ -413,6 +413,15 @@ test.describe('origin spoofing – attacker pass (issue #448)', () => {
     await expect(panel.addressBar).toBeVisible()
     await expect(panel.navigation).toBeVisible()
     await expect(panel.strip).toContainText('Press Esc to exit', { timeout: WAIT_MS })
+    // `toBeVisible()` does not see a page painted over the window: ask what is on top.
+    for (const [name, row] of [['address bar', panel.addressBar], ['strip', panel.strip]] as const) {
+      const onTop = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return hit !== null && (el.contains(hit) || hit.contains(el)) && document.fullscreenElement === null
+      })
+      expect(onTop, `${name} is on top`).toBe(true)
+    }
     const bar = await panel.addressBar.boundingBox()
     const area = await panel.placeholder.boundingBox()
     expect(bar).not.toBeNull()

@@ -166,8 +166,10 @@ async function prepare(app: ElectronApplication, window: Page): Promise<void> {
  */
 async function onScreen(app: ElectronApplication, p: Point): Promise<Point> {
   return app.evaluate(({ BrowserWindow, screen }, q) => {
-    const origin = BrowserWindow.getAllWindows()[0]!.getContentBounds()
-    const pt = { x: Math.round(origin.x + q.x), y: Math.round(origin.y + q.y) }
+    const win = BrowserWindow.getAllWindows()[0]!
+    const origin = win.getContentBounds()
+    const zoom = win.webContents.getZoomFactor()
+    const pt = { x: Math.round(origin.x + q.x * zoom), y: Math.round(origin.y + q.y * zoom) }
     const on = screen.getAllDisplays().some(({ bounds: b }) => pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height)
     if (!on) throw new Error(`point ${JSON.stringify(pt)} is off every display`)
     if (process.platform !== 'win32') return pt
@@ -338,6 +340,49 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
       }
     }
+  })
+
+  test(`Erfana zoomed: the right-click menu opens where the click was, and a tree drag let go over the page ends there`, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await prepare(app, window)
+    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    // One step of View > Zoom In.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.setZoomLevel(1))
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => Math.round(BrowserWindow.getAllWindows()[0]!.webContents.getZoomFactor() * 10)), { timeout: WAIT_MS }).toBe(12)
+    await inPage(app, RECORD)
+    await clickPage(app, window)
+
+    const menu = window.getByRole('menu', { name: 'Page actions' })
+    const page = await rectOf(pageElement(window))
+    const at = { x: Math.round(page.x + page.width * 0.3), y: Math.round(page.y + page.height * 0.3) }
+    await expect(async () => {
+      if ((await menu.count()) === 0) await click(app, at, 'right')
+      await expect(menu).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: WAIT_MS })
+    const box = await rectOf(menu)
+    console.log(`[A10 zoom] right-click at ${at.x},${at.y}; menu at ${box.x},${box.y}`)
+    expect.soft(Math.abs(box.x - at.x), `menu x ${box.x} for a click at ${at.x}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    expect.soft(Math.abs(box.y - at.y), `menu y ${box.y} for a click at ${at.y}`).toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    await real.key('Escape')
+    await expect(menu).toHaveCount(0, { timeout: WAIT_MS })
+
+    // Main hands the release to the window (`strayRelease.ts`): at the point where the pointer let go.
+    await window.evaluate(() => {
+      const w = globalThis as unknown as { __a10Up: { x: number; y: number }[] }
+      w.__a10Up = []
+      globalThis.addEventListener('pointerup', (e) => w.__a10Up.push({ x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }), { capture: true })
+    })
+    const item = window.locator('[role="treeitem"][data-path]').first()
+    const dragged = window.locator('[data-dragging="true"]:not(#erf-page-host)')
+    const to = centre(await rectOf(pageElement(window)))
+    await drag(app, centre(await rectOf(item)), to, async () => {
+      await expect(dragged).not.toHaveCount(0, { timeout: WAIT_MS })
+    })
+    await expect(dragged, 'the tree drag ended').toHaveCount(0, { timeout: WAIT_MS })
+    const ups = await window.evaluate(() => (globalThis as unknown as { __a10Up: { x: number; y: number }[] }).__a10Up)
+    console.log(`[A10 zoom] let go at ${to.x + 3},${to.y + 3}; the window saw ${JSON.stringify(ups)}`)
+    expect(ups).toHaveLength(1)
+    expect.soft(Math.abs(ups[0]!.x - (to.x + 3)), 'release x').toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+    expect.soft(Math.abs(ups[0]!.y - (to.y + 3)), 'release y').toBeLessThanOrEqual(MENU_TOLERANCE_PX)
   })
 
   test('tab drag: pressing the page\'s own tab and moving onto the page leaves it live – the next click is the page\'s', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {

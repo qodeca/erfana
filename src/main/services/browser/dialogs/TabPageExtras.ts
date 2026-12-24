@@ -34,7 +34,7 @@ export interface ExtrasTab {
   readonly id: string
   readonly projectRoot: string
   readonly contents: WebContents
-  readonly surface: Pick<BrowserSurface, 'engine' | 'placement'>
+  readonly surface: Pick<BrowserSurface, 'engine' | 'placement' | 'windowZoom'>
   history(step: 'back' | 'forward' | 'reload'): void
   devTools(inspectAt?: { x: number; y: number }): void
 }
@@ -101,6 +101,7 @@ export class TabPageExtras {
       blocked: () => outlet.blocked(),
       emit: (e) => outlet.contextMenu(e),
       pageOrigin: tab.surface.engine === 'webview' ? () => tab.surface.placement()?.view ?? null : undefined,
+      windowZoom: () => tab.surface.windowZoom?.() ?? 1,
       newId: setup.newRowId,
       actions: {
         openInSystemBrowser: (url) => setup.menuActions.openInSystemBrowser(url),

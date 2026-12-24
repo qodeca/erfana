@@ -112,9 +112,11 @@ const ownListeners = new WeakSet<object>()
 
 /**
  * The page events Electron may still copy to the window (L7 allow-list): the element's own lifecycle
- * (`did-attach`, `destroyed`, `close`, `render-process-gone`, focus, fullscreen entry) and the
+ * (`did-attach`, `destroyed`, `close`, `render-process-gone`, focus) and the
  * loading steps, none of which carries page data. Not `load-commit` or `did-fail-load`: they carry
- * sub-frame URLs (an OAuth code, threat T6). `focus` and `blur` are not forwarded by Electron; the
+ * sub-frame URLs (an OAuth code, threat T6). Not `-will-enter-html-full-screen`: on it the element makes itself the
+ * window's full-screen element, and a page would cover Erfana's address bar and notices (OD-4, 025-FR-019, threat
+ * T24). Without it a page in full screen fills its own box. `focus` and `blur` are not forwarded by Electron; the
  * app's own hooks use them (`pageClipboardMarks`).
  */
 export const FORWARDED_EVENT_ALLOW_LIST: ReadonlySet<string> = new Set([
@@ -123,7 +125,6 @@ export const FORWARDED_EVENT_ALLOW_LIST: ReadonlySet<string> = new Set([
   'close',
   'render-process-gone',
   '-focus-change',
-  '-will-enter-html-full-screen',
   'did-start-loading',
   'did-stop-loading',
   'dom-ready',

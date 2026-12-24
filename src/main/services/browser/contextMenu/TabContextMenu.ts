@@ -89,6 +89,8 @@ export interface TabContextMenuDeps {
    * (`PageContextMenu.menuPointInWindow`), while the actions take the page's own.
    */
   readonly pageOrigin?: () => { readonly x: number; readonly y: number } | null
+  /** The window's zoom: the engine gives the point in DIP, the window places its menu in CSS px. 1 when not given. */
+  readonly windowZoom?: () => number
   readonly newId?: () => string
 }
 
@@ -158,7 +160,7 @@ export class TabContextMenu {
     this.menu = { id, params, at: inPage, items }
     const link = params.linkURL === '' ? null : originParts(params.linkURL, this.deps.resolveDomain)
     try {
-      this.deps.emit({ tabId: this.deps.tabId, menuId: id, items, linkOrigin: link, at: inWindow })
+      this.deps.emit({ tabId: this.deps.tabId, menuId: id, items, linkOrigin: link, at: this.toWindowCss(inWindow) })
     } catch (error) {
       logger.warn('A browser context menu could not be sent', { error: String(error) })
     }
@@ -175,6 +177,11 @@ export class TabContextMenu {
     const origin = this.deps.pageOrigin?.() ?? { x: 0, y: 0 }
     if (press !== null && samePlace(press, { x, y })) return { inWindow: { x: x + origin.x, y: y + origin.y }, inPage: { x, y } }
     return { inWindow: { x, y }, inPage: { x: x - origin.x, y: y - origin.y } }
+  }
+
+  private toWindowCss({ x, y }: Point): Point {
+    const zoom = this.deps.windowZoom?.() ?? 1
+    return zoom === 1 ? { x, y } : { x: Math.round(x / zoom), y: Math.round(y / zoom) }
   }
 
   private perform(action: ContextAction, params: ContextMenuParams, at: LiveMenu['at']): void {

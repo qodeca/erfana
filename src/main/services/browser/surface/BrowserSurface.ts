@@ -42,6 +42,8 @@ export interface BrowserSurface {
   isAttached(): boolean
   /** Where the page is placed now (window DIP), or `null` while it is out. */
   placement(): PagePlacement | null
+  /** The window's own zoom (View > Zoom), on the `<webview>` host only: what turns a placement (DIP) into window CSS px. */
+  windowZoom?(): number
   /** Told on every change of {@link placement}; returns what stops it. */
   watchPlacement(listener: () => void): () => void
   /** Keep the page out of its window until the returned release is called (holds stack). */

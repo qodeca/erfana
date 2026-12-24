@@ -29,7 +29,7 @@ class FakeContents extends EventEmitter {
 const resolveDomain = (host: string): string => host
 const PARAMS: ContextMenuParams = { x: 10.6, y: 20.2, linkURL: '', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false }
 
-function setup(options: { blocked?: boolean; pick?: boolean; pageOrigin?: () => { x: number; y: number } } = {}) {
+function setup(options: { blocked?: boolean; pick?: boolean; pageOrigin?: () => { x: number; y: number }; windowZoom?: number } = {}) {
   const contents = new FakeContents()
   const events: ContextMenuEvent[] = []
   let n = 0
@@ -49,6 +49,7 @@ function setup(options: { blocked?: boolean; pick?: boolean; pageOrigin?: () => 
     resolveDomain,
     blocked: () => options.blocked === true,
     pageOrigin: options.pageOrigin,
+    windowZoom: () => options.windowZoom ?? 1,
     emit: (e) => events.push(e),
     newId: () => `m${++n}`
   })
@@ -192,6 +193,15 @@ describe('TabContextMenu', () => {
     expect(actions.inspect).toHaveBeenCalledWith({ x: 287, y: 191 })
     menu.act(open({ ...at, mediaType: 'image', srcURL: 'https://app.test/i.png' }).menuId, 'copyImage')
     expect(contents.copyImageAt).toHaveBeenCalledWith(287, 191)
+  })
+
+  // Measured on Electron 46 in a window at one Zoom In step (1.2): the menu opened 110 px right of the click.
+  it('on the <webview> host in a zoomed window the menu is placed in the window\'s CSS px, and the action still gets the page\'s point', () => {
+    const { actions, menu, open } = setup({ pick: true, pageOrigin: () => ({ x: 600, y: 120 }), windowZoom: 1.2 })
+    const picked = open({ x: 660, y: 360 })
+    expect(picked.at).toEqual({ x: 550, y: 300 })
+    menu.act(picked.menuId, 'pickThisElement')
+    expect(actions.pickAt).toHaveBeenCalledWith({ x: 60, y: 240 })
   })
 
   // Measured on Electron 46: just after a page is laid out the engine gives the point in the page, not in the window.
