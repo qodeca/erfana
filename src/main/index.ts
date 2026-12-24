@@ -48,7 +48,7 @@ import { globalSettingsService } from './services/GlobalSettingsService'
 import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
 import { announceEngineIdentity } from './services/engine/engineIdentity'
-import { browserEngineArgs, webviewTagEnabled } from './services/browser/webview/webviewMode'
+import { browserEngineArgs, webviewTagEnabled, webviewWindowPreferences } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
 import { disposeWithin } from './utils/disposeWithin'
 import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
@@ -214,7 +214,7 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       ...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14); <webview> only on Erfana's own engine (A2/S3, G-15)
-      webviewTag,
+      ...webviewWindowPreferences(webviewTag),
       webgl: true,
       additionalArguments: buildAdditionalArguments()
     }
