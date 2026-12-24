@@ -19,6 +19,7 @@
 
 import { expect, type Locator, type Page } from '@playwright/test'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import { fillIdentityName } from '../utils/identity-name'
 import { EditorPanelPage } from './editor-panel.page'
 
 /** How long a list, a write or a re-render may take on a cold Windows runner. */
@@ -318,7 +319,7 @@ export class MarkdownCommentsPage {
     const win = this.window()
     await expect(win).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: MD_COMMENT_BUDGET_MS })
     if ((await win.getAttribute('data-view')) === 'identity') {
-      await this.page.getByTestId('comment-identity-name').fill(name)
+      await fillIdentityName(this.page, name)
       await this.page.getByTestId('comment-identity-continue').click()
     }
     await expect(win).toHaveAttribute('data-view', 'new', { timeout: MD_COMMENT_BUDGET_MS })

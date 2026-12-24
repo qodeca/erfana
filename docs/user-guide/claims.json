@@ -24156,7 +24156,7 @@
       "quote": "| `e2e/html-preview-comments.e2e.ts:644` (E-004",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/html-preview-comments.e2e.ts:730",
+      "source": "e2e/html-preview-comments.e2e.ts:731",
       "match": "test('E-004 the whole cycle on a CRLF + BOM file",
       "note": "said :631"
     },
@@ -46195,7 +46195,7 @@
       "quote": "| `html-preview.comments-ui.ts` | HTML Preview comments – the reviewer's journeys (P7)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/pages/html-preview.comments-ui.ts:168",
+      "source": "e2e/pages/html-preview.comments-ui.ts:169",
       "match": "export class CommentChrome {",
       "note": "The POM table omitted e2e/pages/html-preview.comments-ui.ts; added a row listing its exports (elementBox, mouseAt, clickPin, pressInPage, pinCoverage, accentInStill, CommentChrome, singleBlockInsert, setGlobalSetting, resetCommentSettings)"
     },

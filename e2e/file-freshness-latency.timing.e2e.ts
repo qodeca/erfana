@@ -127,9 +127,9 @@ function css(marker: string): string {
   return `:root { --marker: ${marker}; }\n`
 }
 
-/** Commit the run was taken on. */
+/** Commit the run was taken on. The macOS VM has the files without git's data: `scripts/e2e-macos-vm.sh` names it. */
 function commit(): string {
-  return runGit(join(__dirname, '..'), 'rev-parse', '--short', 'HEAD')
+  return process.env.ERFANA_E2E_COMMIT || runGit(join(__dirname, '..'), 'rev-parse', '--short', 'HEAD')
 }
 
 /** Records the run, then returns its summary. */

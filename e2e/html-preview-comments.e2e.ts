@@ -101,6 +101,7 @@ import { commentedPage } from '../src/main/services/preview/comments/__test-help
 import { htmlOutline } from './pages/select-mode.page'
 import { PIN_BOX_PX, PIN_EDGE_INSET_PX } from '../src/preload/previewPageComments/constants'
 import { fullWidthCommentPage } from './fixtures/html-preview-comments-pages'
+import { fillIdentityName } from './utils/identity-name'
 import {
   OVERLAY_HOST_EXPR,
   OVERLAY_HOSTS_EXPR,
@@ -282,7 +283,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     const commentWindow = page.getByTestId('comment-window')
     await expect(commentWindow).toHaveAttribute('data-view', 'identity', { timeout: PREVIEW_BUDGET_MS })
     await expect(page.getByRole('dialog', { name: 'Before your first comment' })).toBeVisible()
-    await page.getByTestId('comment-identity-name').fill(NAME)
+    await fillIdentityName(page, NAME)
     await page.getByTestId('comment-identity-continue').click()
 
     // Then the comment itself, about the element that was picked.
@@ -490,7 +491,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
         // The identity is unset on the first comment only.
         await expect(commentWindow).toHaveAttribute('data-view', /identity|new/)
         if ((await commentWindow.getAttribute('data-view')) === 'identity') {
-          await page.getByTestId('comment-identity-name').fill(NAME)
+          await fillIdentityName(page, NAME)
           await page.getByTestId('comment-identity-continue').click()
         }
         await expect(commentWindow).toHaveAttribute('data-view', 'new')
@@ -610,7 +611,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await page.getByTestId('comment-reply-field').fill(REPLY)
     await page.getByTestId('comment-reply').click()
     await expect(win).toHaveAttribute('data-view', 'identity')
-    await page.getByTestId('comment-identity-name').fill(NAME_A)
+    await fillIdentityName(page, NAME_A)
     await page.getByTestId('comment-identity-continue').click()
     await expect(win.getByTestId('comment-message')).toHaveCount(2, { timeout: PREVIEW_BUDGET_MS })
     expect(await fsp.readFile(file, 'utf-8')).toContain(REPLY)
