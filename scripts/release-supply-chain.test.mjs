@@ -69,7 +69,7 @@ describe('checkOwnPlatform', () => {
     expect(checkOwnPlatform(good({ zip: { sha256: SHA('f'), size: 100 } }))).toEqual([`darwin-arm64: ${ASSET} has SHA-256 ${SHA('f')}, the lock pins ${SHA('a')}`])
     expect(checkOwnPlatform(good({ zip: { sha256: SHA('a'), size: 101 } }))).toEqual([`darwin-arm64: ${ASSET} is 101 bytes, the lock pins 100`])
   })
-  it('refuses a lock hash the signed SHASUMS list does not name', () => {
+  it('refuses a lock hash the SHASUMS list does not name', () => {
     expect(checkOwnPlatform(good({ shasumsText: `${SHA('e')} *${ASSET}\n` })).join('\n')).toMatch(/SHASUMS256-macos-arm64\.txt lists e{64}/)
     expect(checkOwnPlatform(good({ shasumsText: null })).join('\n')).toMatch(/lists no hash/)
   })
