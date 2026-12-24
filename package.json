@@ -170,6 +170,9 @@
     "zod-v0.23.1": "npm:zod@4.6.7"
   },
   "overrides": {
+    "@electron-toolkit/utils": {
+      "electron": "$electron"
+    },
     "chokidar": "5.0.0",
     "lodash": "4.18.1",
     "lodash-es": "4.18.1",
