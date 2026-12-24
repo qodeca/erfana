@@ -388,6 +388,8 @@ export class BrowserTabUiPage {
     await opener.waitForState({ committedUrl: openerUrl, loading: false })
     const page = await opener.page()
     await page.waitForLoaded(openerUrl)
+    // Linux without a keyring says so once per project, in its first tab: this one, not the tab it opens.
+    await opener.dismissHostRows()
     const before = await this.panels.count()
     await page.clickSelector('#blank-link')
     await expect(this.panels).toHaveCount(before + 1, { timeout: UI_WAIT_MS })

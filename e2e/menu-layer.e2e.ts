@@ -126,9 +126,6 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     expect(await layer.isOn()).toBe(true)
     const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
-    // Linux without a keyring adds a notice row between the toolbar and the page, which drops the page below a
-    // short dropdown (Clear data's two items) – that one then crosses nothing and is rightly drawn in the DOM.
-    await flow.panel.dismissHostRows()
     await expectPageLive(flow.panel)
 
     await flow.ui.widthButton.click()
@@ -164,7 +161,6 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     expect(await layer.isOn()).toBe(true)
     const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
-    await flow.panel.dismissHostRows()
     await expectPageLive(flow.panel)
 
     await flow.ui.widthButton.click()
@@ -196,7 +192,6 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     expect(await layer.isOn()).toBe(true)
     const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
-    await flow.panel.dismissHostRows()
     // The design's #browser-narrow tab: row 2 moves actions into "…".
     await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).setPanelWidth(flow.panel, NARROW_TAB_PX)
     const more = flow.panel.overflowButton
