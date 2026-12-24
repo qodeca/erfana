@@ -234,11 +234,20 @@ test.describe('built-in browser tab UI', () => {
     await panel.waitForState({ committedUrl: url, loading: false })
     await panel.waitForAttached(true)
 
-    // Settings: the guard hides the page, so the overlay is not painted over.
+    // Settings: the guard hides the page, so the overlay is not painted over. A `<webview>` page stays, under the
+    // overlay in the same document (engine plan A7).
+    const pageInDom = await panel.pageInDom()
+    const area = (await panel.placeholder.boundingBox())!
+    /** Whether `x`, `y` in the window shows a `<webview>` page. */
+    const showsPage = (x: number, y: number): Promise<boolean> =>
+      windowWithTestProject.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName === 'WEBVIEW', [x, y] as const)
+    const middle = [area.x + area.width / 2, area.y + area.height / 2] as const
+    if (pageInDom) await expect.poll(() => showsPage(...middle), { message: 'the page shows before Settings' }).toBe(true)
     const tree = new ProjectTreePage(windowWithTestProject)
     await tree.openSettings()
-    await panel.waitForAttached(false)
+    if (!pageInDom) await panel.waitForAttached(false)
     await expect(windowWithTestProject.getByTestId(TEST_IDS.SETTINGS_OVERLAY)).toBeVisible()
+    if (pageInDom) expect(await showsPage(...middle), 'Settings lies over the page').toBe(false)
     await tree.closeSettings()
     await panel.waitForAttached(true)
 
@@ -267,6 +276,7 @@ test.describe('built-in browser tab UI', () => {
           page.x < box.x + box.width &&
           box.y < page.y + page.height &&
           page.y < box.y + box.height
+        if (pageInDom) return !(await showsPage(box.x + box.width / 2, box.y + box.height / 2))
         return !overlaps || !hook.attached
       })
       .toBe(true)

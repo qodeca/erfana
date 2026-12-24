@@ -138,7 +138,9 @@ async function closeMenu(window: Page, tree: ProjectTreePage): Promise<void> {
   await expect(tree.contextMenu()).toHaveCount(0, { timeout: WAIT_MS })
 }
 
-test.describe('a menu over a browser tab (#530 UAT 6)', () => {
+// Native page views only: over a `<webview>` page every menu is DOM above the live page, so no still is taken and the
+// page never leaves the window (engine plan A7; `browser-webview-overlays.e2e.ts`).
+test.describe('a menu over a browser tab (#530 UAT 6)', { tag: '@engine:view-only' }, () => {
   // The still-picture path (no menu layer – Windows, `ERFANA_MENU_LAYER=0`): a menu crossing the page shows the page's
   // still, and fails closed without one. Where the layer runs the same menu is drawn in the layer over the live page,
   // which `menu-layer.e2e.ts` covers ("a project-tree menu that crosses the page is drawn in the layer").

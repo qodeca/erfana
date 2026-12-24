@@ -136,6 +136,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.waitForFrozen(false)
     await flow.pickButton.click()
     await flow.waitForActive(false)
+    await flow.keysBackInPage()
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
@@ -171,6 +172,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await expect(flow.actions).toHaveCount(0)
     await flow.pickButton.click()
     await flow.waitForActive(false)
+    await flow.keysBackInPage()
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.

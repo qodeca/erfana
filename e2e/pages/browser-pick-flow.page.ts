@@ -377,6 +377,18 @@ export class PickFlow {
   }
 
   /**
+   * The keyboard in the page after a Playwright click on Erfana's own controls: such a click leaves a native page
+   * view its keys, while a `<webview>` page's element loses the window's focus to the control – give it back.
+   */
+  async keysBackInPage(): Promise<void> {
+    const tabId = await this.tabId()
+    await this.window.evaluate((id) => document.querySelector<HTMLElement>(`[data-tab-id="${id}"] webview`)?.focus(), tabId)
+    await this.waitForPageFocus()
+    // The page's own process hears of it a moment later, and drops keys until then.
+    await (await this.panel.page()).waitFor('document.hasFocus()', 'the page has the keyboard')
+  }
+
+  /**
    * Move main's test clock past the click guard and the double-click window
    * of the last confirming click (025-FR-047, 025-FR-049), so the next page
    * click counts – instead of waiting them out.

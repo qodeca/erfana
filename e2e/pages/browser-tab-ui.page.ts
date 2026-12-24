@@ -160,6 +160,18 @@ export class BrowserPanelUi {
     return this.rowTwo.getByRole('button', { name: /% zoom, reset to 100%$/ })
   }
 
+  /** The page is a `<webview>` in the window's own document (the own engine's page host), not a native view. */
+  async pageInDom(): Promise<boolean> {
+    const { webContentsId } = await this.hookTab()
+    return this.tabs.app.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', webContentsId)
+  }
+
+  /** The address suggestions: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage.tsx`). */
+  get suggestions(): Locator {
+    const list = { name: 'Suggestions' }
+    return this.root.getByRole('listbox', list).or(this.window.locator('[data-over-page="true"]').getByRole('listbox', list).visible())
+  }
+
   /** The find bar: in the panel, or – above a `<webview>` page – in the window's portal (`OverPage.tsx`). */
   get findRow(): Locator {
     const bar = { name: 'Find in page', exact: true }
@@ -242,10 +254,13 @@ export class BrowserPanelUi {
 
   /**
    * Wait until a press on an open {@link menu} counts: in the menu layer, until its pointer guard ended (QG SEC-6 –
-   * a press inside it is dropped); at once without the layer.
+   * a press inside it is dropped); the DOM menu's own over a `<webview>` page.
+   *
+   * @param item - An item of the menu
    */
-  async waitOutMenuGuard(): Promise<void> {
+  async waitOutMenuGuard(item: Locator): Promise<void> {
     if (layerMenuPage(this.tabs.app) !== null) await new MenuLayerPage(this.tabs.app).waitOutPointerGuard()
+    else await waitOutDomMenuGuard(item)
   }
 
   /**

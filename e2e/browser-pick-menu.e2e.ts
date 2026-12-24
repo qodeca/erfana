@@ -720,8 +720,8 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     // The page is frozen under the menu on both paths (ADR 0008, amended 2026-12-13): it runs no script, so its
     // animation clock cannot be read now.
     expect((await flow.state()).frozen, 'the page is frozen under the menu').toBe(true)
-    if (flow.ui.menuInLayer) {
-      // The menu layer (#530 D14, ADR 0011 amended 2026-12-14): the page is not swapped for a picture, and a
+    if (await flow.ui.pageStaysOnScreen()) {
+      // The menu layer (#530 D14, ADR 0011 amended 2026-12-14) and the `<webview>` host: the page is not swapped for a picture, and a
       // frozen page's CSS animations keep running (ADR 0008 consequences) – the square is on the live page and moves.
       const row = mover.y + mover.height / 2
       const squareAt = async (): Promise<number | null> => {

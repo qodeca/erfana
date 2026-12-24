@@ -275,8 +275,7 @@ export class BrowserPickUi {
   /** Whether the page itself, not its still picture, is what shows under an open menu (see {@link expectPageAreaUnderMenu}). */
   async pageStaysOnScreen(): Promise<boolean> {
     if (this.menuInLayer || layerMenuPage(this.app) !== null) return true
-    const { webContentsId } = await this.panel.hookTab()
-    return this.app.evaluate(({ webContents }, id) => webContents.fromId(id)?.getType() === 'webview', webContentsId)
+    return this.panel.pageInDom()
   }
 
   /**
@@ -304,6 +303,8 @@ export class BrowserPickUi {
    */
   async clickPageWhileHeld(x: number, y: number): Promise<void> {
     if (!this.menuInLayer) {
+      // The live page of the `<webview>` host takes the click itself, as in the layer: past the double-click window.
+      if (await this.pageStaysOnScreen()) await this.passClickWindows()
       const area = await this.panel.placeholder.boundingBox()
       expect(area, 'the page area is laid out').not.toBeNull()
       await this.panel.window.mouse.click(area!.x + x, area!.y + y)
