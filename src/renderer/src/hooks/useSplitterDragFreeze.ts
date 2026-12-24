@@ -32,7 +32,7 @@ import { usePreviewCollapsedStore } from '../stores/usePreviewCollapsedStore'
 import { usePreviewStore } from '../stores/usePreviewStore'
 import { logger } from '../utils/logger'
 import { browserViewBounds } from '../services/browser/browserViewBounds'
-import { browserPagesInDom } from '../services/browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../services/browser/pageHost/pagesInDom'
 import { previewGateway } from '../services/previewGateway'
 
 /**
@@ -136,7 +136,8 @@ function readVisiblePreviewPanel(): string | null {
   if (usePreviewCollapsedStore.getState().isCollapsed(panelId)) return null
   // A DOM browser page (the `<webview>` engine, engine plan A7) is placed in the same frame as the layout and
   // the guard never hides it: holding the sash for a hide that never comes would freeze the drag.
-  if (browserPagesInDom() && browserViewBounds.tabOf(panelId) !== null) return null
+  const tabId = browserViewBounds.tabOf(panelId)
+  if (tabId !== null && browserPageInDom(tabId)) return null
   return panelId
 }
 

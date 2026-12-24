@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserPagesInDom, setBrowserPagesInDomForTests } from './pagesInDom'
+import { browserPageInDom, browserPagesInDom, setBrowserPagesInDomForTests } from './pagesInDom'
+import { pageHostLayer } from './pageHostLayer'
 
 type Api = { api?: unknown }
 
@@ -43,5 +44,19 @@ describe('browserPagesInDom (engine plan A7)', () => {
     browserPagesInDom()
     browserPagesInDom()
     expect(engine).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('browserPageInDom: one tab', () => {
+  it('a tab a page opened is a native view in a <webview> window; a hosted tab and a panel with no tab yet are DOM', () => {
+    setEngine(() => 'webview')
+    const hosts = vi.spyOn(pageHostLayer, 'hosts').mockImplementation((tabId) => tabId === 'hosted')
+    expect([browserPageInDom('hosted'), browserPageInDom('opened-by-page'), browserPageInDom(null)]).toEqual([true, false, true])
+    hosts.mockRestore()
+  })
+
+  it('no tab is DOM in a native-view window', () => {
+    setEngine(() => 'view')
+    expect([browserPageInDom('hosted'), browserPageInDom(null)]).toEqual([false, false])
   })
 })

@@ -41,7 +41,7 @@ function makeGuard(pagesInDom: boolean) {
     subscribeGate: () => () => {},
     setVisibility: (_viewId, visible) => browserSent.push(visible),
     occlusionStill: { stateOf, subscribe: () => () => {} },
-    pagesInDom: () => pagesInDom
+    pageInDom: () => pagesInDom
   }
   const guard = createOverlayGuard({
     isOccluded: () => world.occluders.length > 0,

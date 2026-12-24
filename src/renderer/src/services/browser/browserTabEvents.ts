@@ -40,7 +40,7 @@ import { browserTabClosedByMain } from './browserTabLifecycle'
 import { showDownloadNotice } from './browserDownloadNotices'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER, PICK_STILL_HOLDER } from './browserStill'
 import { ensureMenuLayerStatus, menuLayerReady } from '../menuLayer/menuLayerStatus'
-import { browserPagesInDom } from './pageHost/pagesInDom'
+import { browserPageInDom } from './pageHost/pagesInDom'
 
 /** Mirror one pick event, and move the still image with the capture. */
 function applyPick(event: PickEvent): void {
@@ -48,7 +48,7 @@ function applyPick(event: PickEvent): void {
   if (event.kind === 'captured') {
     // The Select menu is drawn above the paused page in the menu layer, or in the DOM above a `<webview>`
     // page (engine plan A7): no picture to put up.
-    if (menuLayerReady() || browserPagesInDom()) return
+    if (menuLayerReady() || browserPageInDom(event.tabId)) return
     const image = { data: event.still, width: event.stillWidth, height: event.stillHeight }
     void browserStill.showPick(event.tabId, PICK_STILL_HOLDER, image)
   } else if (event.kind === 'captureFailed') {
@@ -112,7 +112,7 @@ export function mountBrowserTabEvents(deps: BrowserTabEventDeps): () => void {
     browserTabGateway.onContextMenu(event => {
       // Drawn in the menu layer above the live page, or in the DOM above a `<webview>` page (engine plan A7),
       // the menu opens at once.
-      if (menuLayerReady() || browserPagesInDom()) {
+      if (menuLayerReady() || browserPageInDom(event.tabId)) {
         useBrowserChromeStore.getState().openMenu(event)
         return
       }

@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { browserStill } from '../../../services/browser/browserStill'
 import { useLatestRef } from '../../../hooks/useLatestRef'
 import { ensureMenuLayerStatus, menuLayerReady } from '../../../services/menuLayer/menuLayerStatus'
-import { browserPagesInDom } from '../../../services/browser/pageHost/pagesInDom'
+import { browserPageInDom } from '../../../services/browser/pageHost/pagesInDom'
 
 /** Open and close one surface over the page's picture. */
 export interface StillSurface {
@@ -66,7 +66,7 @@ export function useStillSurface(tabId: string | null, holder: string, options: {
       const tab = tabRef.current
       const attempt = ++attemptRef.current
       // A DOM page (the `<webview>` engine, engine plan A7) is under every surface: no picture, open at once.
-      if (tab === null || browserPagesInDom() || (menu && menuLayerReady())) {
+      if (tab === null || browserPageInDom(tab) || (menu && menuLayerReady())) {
         show()
         return
       }

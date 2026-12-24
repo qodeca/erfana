@@ -70,6 +70,8 @@ export interface PageHostLayer {
    * only, and the window's own focus would stay on Erfana's control. `false` for an unknown or hidden tab.
    */
   focus(tabId: string): boolean
+  /** Whether tab `tabId`'s page is one of the layer's elements; a tab a page opened is a native view and is not. */
+  hosts(tabId: string): boolean
   /** How many elements the layer holds (tests and diagnostics). */
   size(): number
   /** Where every shown page is now (CSS px in the window): what an Erfana surface over a page crosses (engine plan A7). */
@@ -320,6 +322,7 @@ export function createPageHostLayer(
 
     focus,
 
+    hosts: (tabId) => panelOfTab.has(tabId),
     size: () => byPanel.size,
 
     shownRects: () => [...byPanel.values()].flatMap((entry) => (entry.shownAt === null ? [] : [entry.shownAt]))

@@ -10,6 +10,9 @@
  * It is built for macOS and Linux (plan addendum: both GO); Windows keeps the
  * DOM path over the still picture and is not run here.
  *
+ * Only a native page view needs the layer: an HTML preview, and a browser tab a page opened (every other browser
+ * page is a `<webview>` under Erfana's own DOM). So every tab here is opened by a page.
+ *
  * The layer views have no Playwright page: they are read and driven through
  * main's `menuLayer` test hook (`MenuLayerPage`). Condition-based waits only.
  */
@@ -85,7 +88,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     expect(await layer.isOn(), 'the layer is on for this file').toBe(true)
     const ui = new BrowserTabUiPage(appWithTestProject, windowWithTestProject)
     const tree = new ProjectTreePage(windowWithTestProject)
-    const panel = await ui.openWithButton()
+    const panel = await ui.openFromPage(browserServers.sites.static.url('/popups.html'))
     await loadPage(panel, browserServers.sites.static.url('/animation.html'))
     await expectPageLive(panel)
     const page = await boxOf(panel.placeholder)
@@ -121,7 +124,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
     // Linux without a keyring adds a notice row between the toolbar and the page, which drops the page below a
     // short dropdown (Clear data's two items) – that one then crosses nothing and is rightly drawn in the DOM.
@@ -159,7 +162,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
     await flow.panel.dismissHostRows()
     await expectPageLive(flow.panel)
@@ -191,7 +194,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
     await flow.panel.dismissHostRows()
     // The design's #browser-narrow tab: row 2 moves actions into "…".
@@ -226,7 +229,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
     const box = await flow.rect('#target-button')
     const at = await flow.aim(box)
@@ -248,7 +251,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/events.html'))
     const before = await boxOf(flow.panel.placeholder)
     const tabId = await flow.tabId()
@@ -285,7 +288,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
+    const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     // A bare shell in front of the target terminal: Explain is refused with the "Prompt not sent" toast.
     await send.startShell()
     const flow = new PickFlow(appWithTestProject, windowWithTestProject, send.panel)
@@ -333,7 +336,7 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
   }) => {
     const layer = new MenuLayerPage(appWithTestProject)
     expect(await layer.isOn()).toBe(true)
-    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    const flow = new PickFlow(appWithTestProject, windowWithTestProject, await new BrowserTabUiPage(appWithTestProject, windowWithTestProject).openFromPage(browserServers.sites.static.url('/popups.html')))
     await flow.load(browserServers.sites.static.url('/animation.html'))
     // The first Select-mode turn-on in a project offers the deny rule as a toast (plan D24).
     await flow.waitForPageFocus()

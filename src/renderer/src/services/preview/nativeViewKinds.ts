@@ -122,11 +122,11 @@ export interface NativeViewKind {
    */
   occlusionStill?: OcclusionStillSource
   /**
-   * This kind's pages are DOM in this window (the browser on the `<webview>` engine, engine plan A7):
-   * Erfana's overlays paint above them, so an overlay never hides one and no still picture is taken.
+   * The view's page is DOM (a browser tab in a `<webview>`, engine plan A7):
+   * Erfana's overlays paint above it, so an overlay never hides it and no still picture is taken.
    * The gate (collapsed, covered) still applies. Absent: the kind's views are native and occludable.
    */
-  pagesInDom?: () => boolean
+  pageInDom?: (viewId: string) => boolean
 }
 
 /** The gate reads a browser view takes: its panel's collapsed flag, and whether Erfana's DOM covers its page area. */

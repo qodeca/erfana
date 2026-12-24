@@ -377,6 +377,26 @@ export class BrowserTabUiPage {
     return panel
   }
 
+  /**
+   * The tab a page opens itself: load `openerUrl` (`popups.html`) in a new tab and click its `_blank` link. Such a tab
+   * adopts Chromium's own page, so it is the one native page view among a window's `<webview>` tabs.
+   */
+  async openFromPage(openerUrl: string): Promise<BrowserPanelUi> {
+    const opener = await this.openWithButton()
+    const openerTab = await opener.tabId()
+    await opener.load(openerUrl)
+    await opener.waitForState({ committedUrl: openerUrl, loading: false })
+    const page = await opener.page()
+    await page.waitForLoaded(openerUrl)
+    const before = await this.panels.count()
+    await page.clickSelector('#blank-link')
+    await expect(this.panels).toHaveCount(before + 1, { timeout: UI_WAIT_MS })
+    const panel = this.visiblePanel()
+    await expect.poll(() => panel.tabId(), { timeout: UI_WAIT_MS }).not.toBe(openerTab)
+    expect(await panel.pageInDom(), 'a page-opened tab is a native view').toBe(false)
+    return panel
+  }
+
   /** Run File › New browser tab from the application menu, as a mouse user would. */
   async openFromAppMenu(): Promise<BrowserPanelUi> {
     await this.tabs.installRecorder()
