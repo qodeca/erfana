@@ -38,6 +38,8 @@ export interface TabEntry {
 export interface TabServiceHooks {
   /** One browser-keys listener per window, shared by its tabs (`input/appWindowBrowserKeys.ts`). */
   readonly windowKeys: Map<number, AppWindowBrowserKeys>
+  /** Erfana moves keyboard focus into the page: the window's key guard lets go (`input/keyGuard.ts`). */
+  readonly releaseKeys: () => void
   /** The tab's CDP link, whose hang events the page features take; null without a session. */
   readonly hang: TabCdpLink | null
   readonly sendState: () => void
@@ -62,7 +64,7 @@ function attachInput(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabSer
     if (open) tab.cancelPendingFocus()
     entry.site?.holdRequests(open)
   }
-  const input = newTabInput(tab, host, setup, (step) => entry.page?.zoom(step), onSurface)
+  const input = newTabInput(tab, host, setup, (step) => entry.page?.zoom(step), onSurface, hooks.releaseKeys)
   entry.input = input
   entry.features.add({
     name: 'input',

@@ -127,6 +127,10 @@ export interface BrowserTabBridge {
   focusOrigin(tabId: string, from: FocusOrigin): Promise<void>
   /** Whether the tab's toolbar (or another Erfana surface of the tab) has keyboard focus (fire-and-forget). */
   toolbarFocus(tabId: string, focused: boolean): void
+  /** `<webview>` engine: whether the tab's page element has the window's focus – what main takes page focus from (fire-and-forget). */
+  elementFocus(tabId: string, focused: boolean): void
+  /** `<webview>` engine: main moved focus into the tab's page; its element must take the window's focus too. */
+  onFocusElement(callback: (event: { readonly tabId: string }) => void): () => void
   /** The page gained or lost keyboard focus. */
   onFocus(callback: (event: FocusEvent) => void): () => void
   /** A browser or reserved key main took from page or toolbar focus, as a named action (ADR 0011 decision 14). */

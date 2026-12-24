@@ -39,6 +39,7 @@ import {
   OpenLocalFileRequestSchema,
   ShowDownloadRequestSchema,
   ToolbarFocusRequestSchema,
+  ElementFocusRequestSchema,
   type AnswerStripResponse,
   type CreateResponse,
   type PrepareWebviewResponse,
@@ -66,6 +67,7 @@ type TabServiceSurface = Pick<
   | 'showDownload'
   | 'focusOrigin'
   | 'toolbarFocus'
+  | 'inputFor'
   | 'openLocalFile'
 >
 
@@ -113,6 +115,7 @@ export const BROWSER_TAB_HANDLED_CHANNELS = [
   C.focusPage,
   C.focusOrigin,
   C.toolbarFocus,
+  C.elementFocus,
   C.devTools,
   C.answerStrip,
   C.showDownload,
@@ -256,6 +259,12 @@ export function registerBrowserTabHandlers(deps: BrowserTabHandlerDeps): () => v
   }
   registerOn(C.toolbarFocus, onToolbarFocus)
 
+  const onElementFocus = (event: IpcMainEvent, arg: unknown): void => {
+    const target = acceptTab(C.elementFocus, event, ElementFocusRequestSchema, arg)
+    if (target !== null) guarded(C.elementFocus, undefined, () => service.inputFor(target.tab)?.reportElementFocus(target.data.focused))
+  }
+  registerOn(C.elementFocus, onElementFocus)
+
   registerHandle(C.devTools, (event, arg: unknown): void => {
     const target = acceptTab(C.devTools, event, DevToolsRequestSchema, arg)
     if (target !== null) guarded(C.devTools, undefined, () => target.tab.devTools(target.data.inspectAt))
@@ -296,6 +305,7 @@ export function registerBrowserTabHandlers(deps: BrowserTabHandlerDeps): () => v
     for (const channel of BROWSER_TAB_HANDLED_CHANNELS) {
       if (channel === C.bounds) unregisterOn(channel, onBounds)
       else if (channel === C.toolbarFocus) unregisterOn(channel, onToolbarFocus)
+      else if (channel === C.elementFocus) unregisterOn(channel, onElementFocus)
       else unregisterHandle(channel)
     }
   }

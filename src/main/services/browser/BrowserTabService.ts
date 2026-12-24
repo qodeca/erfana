@@ -449,6 +449,7 @@ export class BrowserTabService {
     if (guest !== undefined) entry.features.add(guestInputFeature(this.keyGuards, host, guest))
     attachTabFeatures(tab, entry, this.deps, {
       windowKeys: this.windowKeys,
+      releaseKeys: () => this.keyGuards.release(host.id, 'app focus'),
       hang: cdp.link,
       sendState: () => this.sendState(tab),
       openTab: (url, background, adopt) => this.createFromPage(tab.id, url, background, adopt) !== null,

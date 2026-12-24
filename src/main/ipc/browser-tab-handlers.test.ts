@@ -30,6 +30,7 @@ const tab = {
   devTools: vi.fn(),
   windowId: 3
 }
+const reportElementFocus = vi.fn<(focused: boolean) => void>()
 const service = {
   create: vi.fn(async () => ({ tabId: TAB })),
   prepareWebview: vi.fn(async () => ({ ticket: '0b7c1d4e-2f3a-4b5c-8d6e-7f8091a2b3c4' })),
@@ -41,6 +42,7 @@ const service = {
   showDownload: vi.fn(() => true),
   focusOrigin: vi.fn(),
   toolbarFocus: vi.fn(),
+  inputFor: vi.fn((): { reportElementFocus: typeof reportElementFocus } | null => ({ reportElementFocus })),
   openLocalFile: vi.fn(async () => ({ ok: true }))
 }
 let trusted = true
@@ -313,15 +315,21 @@ describe('registerBrowserTabHandlers', () => {
     expect(service.focusOrigin).toHaveBeenCalledWith(3, TAB, 'toolbar')
     ons.get('browser-tab:toolbarFocus')!(EVENT, { tabId: TAB, focused: true })
     expect(service.toolbarFocus).toHaveBeenCalledWith(3, TAB, true)
+    ons.get('browser-tab:elementFocus')!(EVENT, { tabId: TAB, focused: true })
+    expect(service.inputFor).toHaveBeenCalledWith(tab)
+    expect(reportElementFocus).toHaveBeenCalledWith(true)
   })
 
   it('refuses a focus report from an untrusted sender or with fields that do not parse, and logs instead of throwing', () => {
     trusted = false
     invoke('browser-tab:focusOrigin', { tabId: TAB, from: 'outside' })
     ons.get('browser-tab:toolbarFocus')!(EVENT, { tabId: TAB, focused: true })
+    ons.get('browser-tab:elementFocus')!(EVENT, { tabId: TAB, focused: true })
     trusted = true
     invoke('browser-tab:focusOrigin', { tabId: TAB, from: 'page' })
     ons.get('browser-tab:toolbarFocus')!(EVENT, { tabId: TAB, focused: 'yes' })
+    ons.get('browser-tab:elementFocus')!(EVENT, { tabId: TAB, focused: 'yes' })
+    expect(reportElementFocus).not.toHaveBeenCalled()
     expect(service.focusOrigin).not.toHaveBeenCalled()
     expect(service.toolbarFocus).not.toHaveBeenCalled()
     service.toolbarFocus.mockImplementationOnce(() => {

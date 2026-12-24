@@ -22,6 +22,7 @@ vi.mock('./BrowserTabInput', () => ({
 vi.mock('../tabEventSend', () => ({ sendTabEvent: send }))
 
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
+import { FocusElementEventSchema } from '../../../../shared/ipc/browser-tab-schema'
 import type { TabHost } from '../BrowserTab'
 import { newTabInput } from './tabInputFactory'
 
@@ -30,7 +31,8 @@ let attached: boolean
 let engine: 'view' | 'webview'
 const focus = vi.fn()
 const focusPage = vi.fn()
-const host = { isDestroyed: () => destroyed, webContents: { focus } } as unknown as TabHost
+let windowHasKeys: boolean
+const host = { isDestroyed: () => destroyed, webContents: { focus, isFocused: () => windowHasKeys } } as unknown as TabHost
 const macAppKeys = { quit: vi.fn(), hide: vi.fn(), hideOthers: vi.fn(), minimize: vi.fn() }
 
 function deps(): Record<string, unknown> {
@@ -48,6 +50,7 @@ beforeEach(() => {
   destroyed = false
   attached = true
   engine = 'view'
+  windowHasKeys = true
 })
 
 describe('newTabInput', () => {
@@ -67,11 +70,36 @@ describe('newTabInput', () => {
     expect(pageInWindow()).toBe(false)
   })
 
-  it('surfacesInDom is true for a tab on the <webview> host only, whose menus are DOM over the page', () => {
-    const inDom = (): boolean => (deps() as { surfacesInDom: () => boolean }).surfacesInDom()
-    expect(inDom()).toBe(false)
+  it('pageElement is given on the <webview> host only: it lets the page have keys, then asks the window to focus the element', () => {
+    expect((deps() as { pageElement?: unknown }).pageElement).toBeUndefined()
     engine = 'webview'
-    expect(inDom()).toBe(true)
+    const order: string[] = []
+    send.mockImplementationOnce(() => order.push('send'))
+    newTabInput(
+      { id: 'browser-tab-1', contents: {}, isAttached: () => attached, focusPage, surface: { engine } } as never,
+      host,
+      { platform: 'darwin', clock: { now: () => 0 }, macAppKeys: () => macAppKeys },
+      vi.fn(),
+      undefined,
+      () => order.push('release')
+    )
+    ;(captured.deps as { pageElement: { focus: () => void } }).pageElement.focus()
+    expect(order).toEqual(['release', 'send'])
+    expect(send).toHaveBeenCalledWith(host, BROWSER_TAB_EVENTS.focusElement, FocusElementEventSchema, { tabId: 'browser-tab-1' })
+    // The window has the keyboard already: focusing it again would make it lose and regain focus.
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('pageElement takes the keyboard to the window first when another view on it has it, and does nothing once the window is gone', () => {
+    engine = 'webview'
+    windowHasKeys = false
+    const { pageElement } = deps() as { pageElement: { focus: () => void } }
+    pageElement.focus()
+    expect(focus).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledTimes(1)
+    destroyed = true
+    pageElement.focus()
+    expect(focus).toHaveBeenCalledTimes(1)
   })
 
   it('refocusWhenShown asks the tab to focus its page, which waits until the page is shown again', () => {
