@@ -644,8 +644,16 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
       if (still === null) throw new Error('The page area is not drawn')
       // The page view's DIP are the page's CSS px at zoom 100%, as the still image draws them.
       const onStill = { x: still.x + bubble.x, y: still.y + bubble.y }
-      await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
-      await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
+      if (inDom) {
+        // The window's own input, which finds the page's process under the pointer as the real mouse does
+        // (`sendInputEvent` on the window would hand the press to Erfana's document).
+        await send.window.mouse.move(onStill.x, onStill.y)
+        await send.window.mouse.down({ clickCount: 2 })
+        await send.window.mouse.up({ clickCount: 2 })
+      } else {
+        await mouse(send, 'windowMouse', 'mouseDown', onStill, 2)
+        await mouse(send, 'windowMouse', 'mouseUp', onStill, 2)
+      }
     }
 
     // Sentinel: Down after the clicks is handled by the same menu, on the same capture. The bubble click gave the page

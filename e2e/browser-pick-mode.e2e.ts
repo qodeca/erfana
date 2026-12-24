@@ -140,8 +140,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
-    const logged = (await flow.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type))
-    expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
+    expect(await flow.pageKeyLog()).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
   test('before the mouse reaches a page with nothing to select, Up, Enter and Ctrl/Cmd+E pick nothing and the violet label asks for the mouse for 4 s', async ({
@@ -176,8 +175,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.key('x')
     await expect.poll(() => flow.pageLog(), { timeout: WAIT_MS }).toContainEqual({ type: 'keydown', detail: 'x KeyX' })
     // Focus changes are Erfana moving focus, not input; everything else the page logged is the sentinel alone.
-    const logged = (await flow.pageLog()).filter((e) => !['focusin', 'window-focus', 'window-blur'].includes(e.type))
-    expect(logged).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
+    expect(await flow.pageKeyLog()).toEqual([{ type: 'keydown', detail: 'x KeyX' }])
   })
 
   test('on an empty tab, the certificate page and the load-error page Pick element is disabled, its tooltip says to load a page and a press turns nothing on; while a page loads it is not', async ({
