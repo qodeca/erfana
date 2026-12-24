@@ -14,6 +14,7 @@
  * long or look-alike host is just another name for the same loopback server.
  * Condition-based waits only.
  */
+import { OS_FOCUS_TAG } from './fixtures/osFocusLock'
 import type { ElectronApplication, Locator } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import { BrowserTabUiPage, type BrowserPanelUi } from './pages/browser-tab-ui.page'
@@ -396,7 +397,8 @@ test.describe('origin spoofing – attacker pass (issue #448)', () => {
     await panel.waitForState({ committedUrl: target, loading: false })
   })
 
-  test('P5 page full screen keeps the navigation row and the strip in view', async ({
+  // The engine refuses full screen in a window without the keyboard (027-FR-021).
+  test('P5 page full screen keeps the navigation row and the strip in view', { tag: OS_FOCUS_TAG }, async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

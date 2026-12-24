@@ -57,7 +57,9 @@ const WAIT_MS = 15_000
 
 test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 // Windows real input (G-27's drag) goes to the OS foreground window: no other e2e app may show or focus a window meanwhile.
-test.use({ needsOsFocus: process.platform === 'win32' })
+// Everywhere: the engine refuses full screen in a window without the keyboard (027-FR-021), and the View menu's
+// zoom acts on the focused window – another worker's app launching mid-test took both away.
+test.use({ needsOsFocus: true })
 
 const dock = (window: Page, op: DockTestOp): Promise<string | number | boolean | null> =>
   window.evaluate((o) => (window as unknown as { __erfanaTest: { dock(op: unknown): string | number | boolean | null } }).__erfanaTest.dock(o), op)
