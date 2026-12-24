@@ -40,7 +40,8 @@
  * - **When the menu closes the page runs again and sees the pointer again**,
  *   as it always did (spec 025, ADR 0008: every close and every send resumes
  *   the page) – the capture's unfreeze ends this hold too
- *   ({@link PickSelectHold.forget}). What is selected stays selected; the
+ *   ({@link PickSelectHold.forget}), also when a press on the page closed it
+ *   ({@link PickSelectHold.letGo}). What is selected stays selected; the
  *   next select – a click on that element too – holds the page again.
  * - **The hold ends** ({@link PickSelectHold.release}) when nothing is
  *   selected any more (Esc, a navigation, the end of Select mode). It is
@@ -99,6 +100,10 @@ export class PickSelectHold {
   private last: Promise<void> = Promise.resolve()
   /** The hold was lifted for a press or an arrow, and goes back when that changed nothing. */
   private lifted = false
+  /** The hold was ended for a menu that closed in this very event: the press that closed it is about to be heard of. */
+  private justEnded = false
+  /** The left button is down, or was let go last, for a press that ended the hold: its release holds nothing. */
+  private pressEnded = false
   /** Arrow moves in flight: the page is held again only after the last of them. */
   private walks = 0
   /** An arrow move in flight drew a new selection. */
@@ -152,6 +157,16 @@ export class PickSelectHold {
     const drew = this.walkDrew
     this.walkDrew = false
     void (drew ? this.hold() : this.restore())
+  }
+
+  /** The left button went down in the page. The router heard it first: it may have closed the menu with it. */
+  pressed(): void {
+    this.pressEnded = this.justEnded
+  }
+
+  /** The left button was let go: hold the page for what is selected, unless its press closed the menu. */
+  letGo(): Promise<void> {
+    return this.pressEnded ? this.last : this.hold()
   }
 
   /** Hold the page for what is selected, when it may be held. Never rejects. */
@@ -219,6 +234,9 @@ export class PickSelectHold {
 
   /** The page was resumed by someone else (a capture's unfreeze, the end of Select mode): this hold is over. */
   forget(): void {
+    this.pressEnded = true
+    this.justEnded = true
+    queueMicrotask(() => (this.justEnded = false))
     this.turn++
     this.cancelRetry()
     this.frozen = false

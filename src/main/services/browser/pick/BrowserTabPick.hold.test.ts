@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
+import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 import { settle } from './__test-helpers__/pickHarness'
 import { click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
 
@@ -79,6 +80,20 @@ describe('BrowserTabPick – the selected element holds the page (owner decision
     expect(r.h.pick.selected.target).toBe(selected)
     expect(frozen()).toBe(true)
     expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  // The release of the press that closed the menu held the page again: it stayed paused and silent until Esc.
+  it('a click on the page closes the menu: the page runs again and stays running after the button is let go', async () => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    expect(r.h.state().surface).toBe('menu')
+    r.h.clock.advance(DEFAULT_DOUBLE_CLICK_MS + 1)
+    await click(r.h, ELSEWHERE)
+    expect(r.h.state().surface).toBe('none')
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(moveKept(ELSEWHERE)).toBe(false)
   })
 
   it('an arrow at the end of the tree changes nothing and leaves the page frozen', async () => {
