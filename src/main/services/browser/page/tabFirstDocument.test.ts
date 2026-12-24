@@ -11,7 +11,7 @@ vi.mock('../../LoggingService', () => ({ logger: { trace: vi.fn(), info: vi.fn()
 
 import { FakeContents } from '../__test-helpers__/fakeBrowserView'
 import { WEBVIEW_SRC_PREFIX } from '../webview/attachTickets'
-import { PRIME_URL, TabFirstDocument, type TabFirstDocumentDeps } from './tabFirstDocument'
+import { PRIME_TIMEOUT_MS, PRIME_URL, TabFirstDocument, type TabFirstDocumentDeps } from './tabFirstDocument'
 
 function setup() {
   let finishBlank: () => void = () => undefined
@@ -19,6 +19,7 @@ function setup() {
   const contents = {
     loadURL: vi.fn((url: string) => (url === PRIME_URL ? new Promise<void>((resolve) => (finishBlank = resolve)) : Promise.resolve())),
     isDestroyed: () => false,
+    once: vi.fn(),
     navigationHistory: { getAllEntries: () => [], getActiveIndex: () => 0, removeEntryAtIndex: vi.fn() }
   }
   const deviceMode = { needsBlankFirst: () => blankFirst, primeFirstDocument: vi.fn(async () => undefined) }
@@ -51,6 +52,59 @@ describe('TabFirstDocument', () => {
     h.finishBlank()
     await vi.waitFor(() => expect(loaded).toEqual(['https://a.test/']))
     expect(h.first.isPriming).toBe(false)
+  })
+
+  // The blank document could commit after the page asked for, and stay: the tab showed nothing. And an empty tab let
+  // Select mode start on it.
+  describe('while the guest still loads the blank document it starts on (the <webview> host)', () => {
+    const starting = () => {
+      let settle: () => void = () => undefined
+      const contents = {
+        loadURL: vi.fn(async () => undefined),
+        isDestroyed: () => false,
+        once: vi.fn((_event: string, listener: () => void) => (settle = listener)),
+        navigationHistory: { getAllEntries: () => [], getActiveIndex: () => 0, removeEntryAtIndex: vi.fn() }
+      }
+      const deviceMode = { needsBlankFirst: () => false, primeFirstDocument: async () => undefined }
+      const first = new TabFirstDocument({ contents, deviceMode, isClosed: () => false, startsBlank: true })
+      return { first, settle: () => settle() }
+    }
+
+    it('the blank document is no page, until it has loaded', async () => {
+      const { first, settle } = starting()
+      expect(first.isPriming).toBe(true)
+      expect(first.isPrime(PRIME_URL)).toBe(true)
+      expect(first.isPrime('https://a.test/')).toBe(false)
+      settle()
+      // The event's other listeners still see it as no page's.
+      expect(first.isPriming).toBe(true)
+      await vi.waitFor(() => expect(first.isPriming).toBe(false))
+      expect(first.isPrime(PRIME_URL)).toBe(false)
+    })
+
+    it('a page waits for it, and only the last one asked for loads', async () => {
+      const { first, settle } = starting()
+      const loaded: string[] = []
+      first.load('https://a.test/', (url) => loaded.push(url))
+      first.load('https://b.test/', (url) => loaded.push(url))
+      await Promise.resolve()
+      expect(loaded).toEqual([])
+      settle()
+      await vi.waitFor(() => expect(loaded).toEqual(['https://b.test/']))
+    })
+
+    it('a blank document that never settles holds the page no longer than the limit', async () => {
+      vi.useFakeTimers()
+      try {
+        const { first } = starting()
+        const loaded: string[] = []
+        first.load('https://a.test/', (url) => loaded.push(url))
+        await vi.advanceTimersByTimeAsync(PRIME_TIMEOUT_MS)
+        expect(loaded).toEqual(['https://a.test/'])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   describe('a tab whose guest starts on a blank document (the <webview> host)', () => {

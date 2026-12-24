@@ -38,7 +38,7 @@ export interface TabMenuLayer {
 
 /** The routers of `tab` in `host`; `zoom` reaches the tab's page features, `releaseKeys` the window's key guard. */
 export function newTabInput(
-  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage'> & { readonly surface: Pick<BrowserTab['surface'], 'engine'> },
+  tab: Pick<BrowserTab, 'id' | 'contents' | 'isAttached' | 'focusPage' | 'firstDocument'> & { readonly surface: Pick<BrowserTab['surface'], 'engine'> },
   host: TabHost,
   setup: TabInputSetup,
   zoom: (step: 'in' | 'out' | 'reset') => void,
@@ -59,6 +59,7 @@ export function newTabInput(
     focusWindow: () => {
       if (!host.isDestroyed()) host.webContents.focus()
     },
+    isBlankStart: (url) => tab.firstDocument.isPrime(url),
     pageInWindow: () => tab.isAttached(),
     refocusWhenShown: () => tab.focusPage(),
     layerMenuPress: setup.menuLayer === undefined ? undefined : () => layer()?.pagePress() ?? false,

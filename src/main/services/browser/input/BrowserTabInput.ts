@@ -123,6 +123,8 @@ export interface BrowserTabInputDeps {
    * keys to the page view; this pulls them back (025-AC-071).
    */
   readonly focusWindow?: () => void
+  /** Whether `url`, just committed, is the blank document before the tab's first page: there is nothing to select in it. */
+  readonly isBlankStart?: (url: string) => boolean
   /**
    * Whether the page view is in its window now (`BrowserTab.isAttached`). Without it every page blur is read
    * as the page's own: see {@link BrowserTabInput} `onPageBlur`.
@@ -237,7 +239,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
     })
     this.listen('did-navigate', (_event: unknown, url: string) => {
       this.focusDocument = this.mainDocument()
-      this.dispatch({ type: 'pageLoaded', loaded: url !== '' })
+      this.dispatch({ type: 'pageLoaded', loaded: url !== '' && this.deps.isBlankStart?.(url) !== true })
     })
   }
 
