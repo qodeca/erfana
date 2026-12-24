@@ -23,7 +23,7 @@ import { expect, type ElectronApplication, type Locator, type Page } from '@play
 import { BROWSER_TEST_IDS } from '../../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { BrowserTabPage } from './browser-tab.page'
 import { BrowserPagePage, testHook, type HookTab } from './browser-page.page'
-import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
+import { layerMenuPage, MenuLayerPage, waitOutDomMenuGuard } from './menu-layer.page'
 
 const UI_WAIT_MS = 15_000
 
@@ -255,8 +255,10 @@ export class BrowserPanelUi {
    */
   async chooseMenuItem(item: Locator): Promise<void> {
     // Decided by where the item is drawn: a menu that does not cross the page stays in the window's DOM.
-    if (item.page() !== layerMenuPage(this.tabs.app)) await item.click()
-    else await new MenuLayerPage(this.tabs.app).chooseItem(item, item.toString())
+    if (item.page() !== layerMenuPage(this.tabs.app)) {
+      await waitOutDomMenuGuard(item)
+      await item.click()
+    } else await new MenuLayerPage(this.tabs.app).chooseItem(item, item.toString())
   }
 
   /**

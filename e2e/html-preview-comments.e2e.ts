@@ -896,7 +896,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expectPin(app, 'cta', true, target)
   })
 
-  test('E-016 keyboard only: the shortcut → Tab picks an element → Enter → type → Ctrl/Cmd+Enter saves', async ({
+  test('E-016 keyboard only: the shortcut → Tab picks an element → Enter → type → Ctrl/Cmd+Enter saves', { tag: OS_FOCUS_TAG }, async ({
     windowWithTestProject,
     appWithTestProject,
     testProject
@@ -919,6 +919,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect.poll(async () => (await commentPanelState(app, panelId))?.commentableFrames ?? 0, { timeout: PREVIEW_BUDGET_MS }).toBeGreaterThan(0)
     await waitForOverlay(preview, app, STATIC_TARGET)
     // A keyboard entry hands native focus to the page, where the picker starts: wait for it before the first key.
+    // Native focus is only there while this app is the OS key window, hence the tag: another worker's launch takes it.
     await expect.poll(async () => (await focusState(app, STATIC_TARGET))?.preview, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
 
     // The picker starts under the pointer (else at the viewport's centre), and a

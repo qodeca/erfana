@@ -438,9 +438,26 @@ export class PickFlow {
     return (await this.driver()).rect(selector)
   }
 
-  /** Hover the centre of `selector` and wait until the highlight label starts with `prefix`. */
+  /**
+   * Hover the centre of `selector` and wait until the highlight label starts with `prefix`. The box is read again on
+   * each try (as `PickDriver.hoverSelector` does): a page still being laid out – a tab just made narrower, the label's
+   * row arriving – would leave the pointer where the element was. Returns the box the outline was drawn for.
+   */
   async hover(selector: string, prefix: string): Promise<Box> {
-    return this.hoverBox(await (await this.driver()).rect(selector), prefix)
+    let box = await this.rect(selector)
+    let step = 0
+    await expect
+      .poll(
+        async () => {
+          box = await this.rect(selector)
+          const { x, y } = await this.aim(box)
+          await this.move(x + (step++ % 2), y)
+          return (await this.highlightLabel()) ?? ''
+        },
+        { timeout: PICK_WAIT_MS, message: `highlight ${prefix}` }
+      )
+      .toMatch(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+    return box
   }
 
   /**

@@ -133,6 +133,13 @@ test.describe('engine plan T9: engine switch round trip', () => {
     expect(await seen(first, page), 'C1 before the switch').toEqual(written)
 
     // Signed files only with a signing key; without one (Linux basic_text) both last until quit, whatever the engine.
+    // macOS and Windows always have a key, and each file lands a moment after its value changed: wait for both, or a
+    // read before the write takes a saved value for a lost one.
+    if (process.platform !== 'linux') {
+      await expect
+        .poll(() => ['zoom.json', 'permissions.json'].filter((name) => !fs.existsSync(erfanaFile(testProject.path, name))), { timeout: WAIT_MS })
+        .toEqual([])
+    }
     const saved = { zoom: fs.existsSync(erfanaFile(testProject.path, 'zoom.json')), permissions: fs.existsSync(erfanaFile(testProject.path, 'permissions.json')) }
     test.info().annotations.push({ type: 'signed files', description: JSON.stringify(saved) })
     const expected: Seen = {

@@ -23,7 +23,7 @@ import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { CONTEXT_BOX_TEST_ID } from '../../src/renderer/src/components/Dialog/dialogTestIds'
 import type { BrowserPanelUi } from './browser-tab-ui.page'
 import { mainHook, PickDriver, PICK_WAIT_MS, settleSelectMode, type Box } from './browser-pick.page'
-import { layerMenuPage, MenuLayerPage } from './menu-layer.page'
+import { layerMenuPage, MenuLayerPage, waitOutDomMenuGuard } from './menu-layer.page'
 import { browserHook, testHook } from './browser-page.page'
 import { PickBubble, type PageView, type ViewPoint } from './browser-pick-bubble.page'
 
@@ -176,6 +176,7 @@ export class BrowserPickUi {
   async chooseAction(name: string): Promise<void> {
     const item = this.action(name)
     if (!this.menuInLayer) {
+      await waitOutDomMenuGuard(item)
       await item.click()
       return
     }
@@ -202,7 +203,7 @@ export class BrowserPickUi {
     if (this.menuInLayer) {
       await expect(item).toBeVisible({ timeout: PICK_WAIT_MS })
       await new MenuLayerPage(this.app).passPointerGuard()
-    }
+    } else await waitOutDomMenuGuard(item)
     await item.dblclick()
   }
 
