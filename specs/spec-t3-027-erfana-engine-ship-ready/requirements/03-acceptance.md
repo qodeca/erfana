@@ -22,7 +22,7 @@ The final answer to the owner first names the end state: not done, engine part d
 | ID | Check | Requirement | System | Status |
 |---|---|---|---|---|
 | 027-AC-001 | Outline follows and is cut, in a probe | 027-FR-001 | Any one | ⬜ |
-| 027-AC-002 | Outline follows, in Erfana (waits for Erfana) | 027-FR-001 | Any one | ⬜ |
+| 027-AC-002 | Outline follows, in Erfana (runs in Erfana) | 027-FR-001 | Any one | ⬜ |
 | 027-AC-003 | 13 outline tests pass, none weakened | 027-FR-002 | Linux | ⬜ |
 | 027-AC-004 | New scroll test notices the old fault | 027-FR-003 | Linux | ⬜ |
 | 027-AC-005 | Full screen works after a click or key press | 027-FR-004 | Each system | ⬜ |
@@ -40,8 +40,8 @@ The final answer to the owner first names the end state: not done, engine part d
 | 027-AC-017 | Same clean source on all systems | 027-FR-016 | Each system | ⬜ |
 | 027-AC-018 | Checksums and signatures are correct | 027-FR-017 | Each system | ⬜ |
 | 027-AC-019 | Public source equals the built source | 027-FR-018 | Any one | ⬜ |
-| 027-AC-020 | Erfana's checks and the owner's yes come first (waits for Erfana) | 027-FR-022 | – | ⬜ |
-| 027-AC-021 | A failed Erfana check keeps it a test build (waits for Erfana) | 027-FR-022 | – | ⬜ |
+| 027-AC-020 | Erfana's checks and the owner's yes come first (runs in Erfana) | 027-FR-022 | – | ⬜ |
+| 027-AC-021 | A failed Erfana check keeps it a test build (runs in Erfana) | 027-FR-022 | – | ⬜ |
 | 027-AC-022 | Finished build is checked before publishing | 027-FR-020 | Each system | ⬜ |
 | 027-AC-023 | Full screen patch is small | 027-NFR-001 | Any one | ⬜ |
 | 027-AC-024 | Series applies, script tests pass | 027-NFR-002 | Any one | ⬜ |
@@ -206,7 +206,7 @@ The final answer to the owner first names the end state: not done, engine part d
 
 **027-AC-025** (NFR-003)
 - **When** you read `verification/results.md`,
-- **Then** each of the 27 checks has all its rows, and no row has an empty cell. A check that waits for Erfana can have the status `blocked` in the end state "engine part done". Repeat 3 rows of your choice, but no one-time check. The results are the same.
+- **Then** each of the 27 checks has all its rows, and no row has an empty cell. A check that runs in Erfana can have the status `blocked` in the end state "engine part done". Repeat 3 rows of your choice, but no one-time check. The results are the same.
 
 ## Definition of Done
 
@@ -214,7 +214,7 @@ The final answer to the owner first names the end state: not done, engine part d
 
 - [ ] All checks except AC-002, AC-020 and AC-021 have the status `passed` in `verification/results.md`.
 - [ ] `<TAG>` is out as a test build for all 3 systems.
-- [ ] Engine issue #1 has its results. Its last criterion, the switch back to "deny", stays with qodeca/erfana#670.
+- [ ] Engine issue #1 has its results. Its last criterion, the switch back to "deny", was part of qodeca/erfana#670 and is on Erfana's `develop` (`'automatic-fullscreen': 'deny'` in `src/main/services/browser/browserSessionPolicy.ts`, qodeca/erfana).
 - [ ] Nothing in the work was left as a stub or TODO, or the final answer lists it.
 
 **Released:**
