@@ -437,6 +437,9 @@ jobs:
   # required checks until proven stable. Split over runners: one runner took 12-17 minutes, the
   # longest wait of a push. Same tests as one `npm run test:main`: four shards of `main`, and
   # `main-perf` (the timing-budget suites) on a runner of its own with nothing beside it.
+  # Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it
+  # and runs every test file that reaches node-pty a second time, on that build; the shards load
+  # node-pty's prebuilt binary. A new test file that starts a real terminal belongs in TERMINAL.
   windows-part:
     name: Windows checks (${{ matrix.part }})
     runs-on: windows-latest
@@ -444,12 +447,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: static, postinstall: 'false', run: 'npm run typecheck && npm run design -- --check' }
-          - { part: tests 1/4, postinstall: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=1/4' }
-          - { part: tests 2/4, postinstall: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=2/4' }
-          - { part: tests 3/4, postinstall: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=3/4' }
-          - { part: tests 4/4, postinstall: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=4/4' }
-          - { part: timing budgets, postinstall: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main-perf' }
+          - { part: static, postinstall: 'false', rebuild: 'false', run: 'npm run typecheck && npm run design -- --check' }
+          - { part: tests 1/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=1/4' }
+          - { part: tests 2/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=2/4' }
+          - { part: tests 3/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=3/4' }
+          - { part: tests 4/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=4/4' }
+          - { part: terminal, postinstall: 'true', rebuild: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main $TERMINAL' }
+          - { part: timing budgets, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main-perf' }
+    env:
+      TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths
     timeout-minutes: 25
     if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
     steps:
@@ -459,6 +465,7 @@ jobs:
         with:
           # The tests import the electron binary and node-pty's native binding.
           run-postinstall: ${{ matrix.postinstall }}
+          rebuild-native: ${{ matrix.rebuild }}
       # The design sync check runs here too: two generated files once came out of a Windows
       # checkout as CRLF (#104). bash, for parity with the other jobs (the default is PowerShell).
       - name: Run this part

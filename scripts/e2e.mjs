@@ -4,7 +4,8 @@
  * `npm run test:e2e [-- <playwright args>]` – the Playwright Electron suite, headless by default.
  *
  *   Linux    scripts/e2e-linux.sh      (Docker, xvfb)
- *   macOS    scripts/e2e-macos-vm.sh   (Tart VM; Apple Silicon only, an Intel Mac runs on the desktop)
+ *   macOS    scripts/e2e-macos-vm.sh   (Tart VM; Apple Silicon only, an Intel Mac runs on the desktop);
+ *            with no arguments on a large Mac, scripts/e2e-macos-vms.mjs (two such VMs)
  *   Windows  scripts/e2e-windows-vm.ps1 (Hyper-V VM) while WINDOWS_VM_READY is true; when it
  *            is false it prints one line and runs on the desktop
  *
@@ -17,8 +18,10 @@
  * CI does not use this file: the workflows call scripts/e2e-linux.sh or `npx playwright test`.
  */
 import { spawn } from 'node:child_process'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { canRunTwo } from './e2e-macos-vms.mjs'
 
 export const SHOW_FLAG = '--show'
 export const DEFAULT_PROJECTS = ['electron', 'timing', 'perf']
@@ -68,7 +71,7 @@ export function nativeSteps(args, { platform, execPath, root }) {
  * Decide what to run. Returns `{ mode: 'vm' | 'native', notice?, steps }`, where each step
  * is `{ command, args, shell }` and the steps run in order until one fails.
  */
-export function planRun(argv, { platform, arch, execPath = process.execPath, root, windowsVmReady = WINDOWS_VM_READY }) {
+export function planRun(argv, { platform, arch, execPath = process.execPath, root, windowsVmReady = WINDOWS_VM_READY, host = { cpus: 0, memoryMb: 0 } }) {
   const { show, rest } = splitShow(argv)
   const native = (notice) => ({ mode: 'native', notice, steps: nativeSteps(rest, { platform, execPath, root }) })
   if (show) return native()
@@ -78,6 +81,10 @@ export function planRun(argv, { platform, arch, execPath = process.execPath, roo
   }
   if (platform === 'darwin') {
     if (arch !== 'arm64') return native(INTEL_MAC_FALLBACK_NOTICE)
+    // Any argument picks tests or settings for one Playwright run, so only the plain full run is split.
+    if (rest.length === 0 && canRunTwo(host)) {
+      return { mode: 'vm', steps: [{ command: execPath, args: [path.join(root, 'scripts', 'e2e-macos-vms.mjs')], shell: false }] }
+    }
     return { mode: 'vm', steps: [{ command: 'bash', args: [path.join(root, 'scripts', 'e2e-macos-vm.sh'), ...rest], shell: false }] }
   }
   if (platform === 'win32') {
@@ -104,8 +111,8 @@ export function runStep(step, { cwd, spawnFn = spawn, log = console } = {}) {
   })
 }
 
-export async function main(argv, { platform, arch, root, execPath = process.execPath, run = runStep, log = console }) {
-  const plan = planRun(argv, { platform, arch, execPath, root })
+export async function main(argv, { platform, arch, root, execPath = process.execPath, host, run = runStep, log = console }) {
+  const plan = planRun(argv, { platform, arch, execPath, root, host })
   if (plan.notice) log.log(plan.notice)
   for (const step of plan.steps) {
     const code = await run(step, { cwd: root, log })
@@ -118,5 +125,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   // Ctrl-C reaches the child too (same process group); stay alive to report its exit code.
   process.on('SIGINT', () => {})
-  process.exitCode = await main(process.argv.slice(2), { platform: process.platform, arch: process.arch, root })
+  process.exitCode = await main(process.argv.slice(2), { platform: process.platform, arch: process.arch, root, host: { cpus: os.cpus().length, memoryMb: os.totalmem() / 1024 ** 2 } })
 }

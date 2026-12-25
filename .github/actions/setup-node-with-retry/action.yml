@@ -22,6 +22,12 @@ inputs:
     description: Run allowlisted postinstall for electron, node-pty, node-addon-api.
     required: false
     default: "false"
+  rebuild-native:
+    description: |
+      With run-postinstall, also rebuild node-pty and node-addon-api. "false" leaves node-pty on the prebuilt binary of
+      its npm package: only for a Windows part whose terminal tests also run in a part that rebuilds (about 2.5 minutes).
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -61,6 +67,8 @@ runs:
     - name: Run allowlisted postinstall (electron, node-pty, node-addon-api)
       if: ${{ inputs.run-postinstall == 'true' }}
       shell: bash
+      env:
+        REBUILD_NATIVE: ${{ inputs.rebuild-native }}
       run: |
         set -euo pipefail
         # Apply committed patches before rebuilding. `npm ci --ignore-scripts`
@@ -80,6 +88,7 @@ runs:
         # Only rebuild native modules we explicitly trust. Any other package
         # with a postinstall script was blocked by --ignore-scripts above and
         # stays blocked.
+        if [ "$REBUILD_NATIVE" != "true" ]; then exit 0; fi
         for pkg in node-pty node-addon-api; do
           if [ -d "node_modules/$pkg" ]; then
             echo "Rebuilding $pkg"
