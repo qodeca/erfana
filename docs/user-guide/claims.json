@@ -12669,7 +12669,7 @@
       "quote": "i.e. `EXPECTED_ASSETS=4`",
       "status": "verified",
       "evidence": "source",
-      "source": ".claude/skills/releasing-erfana/SKILL.md:185",
+      "source": ".claude/skills/releasing-erfana/SKILL.md:190",
       "match": "EXPECTED_ASSETS=4"
     },
     {
@@ -48395,7 +48395,7 @@
       "quote": "**No PR review requirement** (`required_pull_request_reviews: null`)",
       "status": "verified",
       "evidence": "app",
-      "source": ".claude/skills/releasing-erfana/SKILL.md:255",
+      "source": ".claude/skills/releasing-erfana/SKILL.md:260",
       "match": "jq -r '.required_pull_request_reviews",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main protection has no required_pull_request_reviews key"
     },

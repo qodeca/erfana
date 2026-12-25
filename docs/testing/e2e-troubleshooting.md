@@ -140,7 +140,7 @@ Common causes and fixes:
 | Intermittent timeout | Async operation | Add explicit wait |
 | Element not visible | Animation | Wait for animation end |
 | Wrong element clicked | Multiple matches | Use more specific selector |
-| State not reset | Test pollution | Use fresh app instance per test |
+| State not reset | Test pollution | Use fresh app instance per test. Window zoom survives that: set it back in `afterEach` ([e2e-testing.md](e2e-testing.md)) |
 
 ```typescript
 // Fix: Explicit wait for element state

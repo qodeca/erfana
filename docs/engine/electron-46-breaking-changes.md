@@ -1,8 +1,8 @@
 # Electron 45 and 46 breaking changes – what they mean for Erfana
 
-Checklist for engine plan task A1 ("Electron 46 app changes"): every entry in Electron's breaking-changes list for 45.0 and 46.0, whether it affects Erfana, and the evidence. Written 2026-12-20 against `develop` at `4018e6bb` on Electron 44.9.3; the pin to 46 is a later task.
+Checklist for engine plan task A1 ("Electron 46 app changes"): every entry in Electron's breaking-changes list for 45.0 and 46.0, whether it affects Erfana, and the evidence. Written 2026-12-20 against `develop` at `4018e6bb` on Electron 44.9.3. Since 2026-12-24 `develop` runs on 46.0.0-beta.7 (PR #675); that step changed rows 45-9, 46-7 and 46-11.
 
-**Result:** 5 of 20 entries affect Erfana. The code changes for 3 of them (the sync `safeStorage` deprecation and removal, and the `utilityProcess` `kill()` change) ship with this checklist and also work on Electron 44. The other 2 (`capturePage` sizes and the inspector's busy-thread wait) need a measurement on stock 46 – engine plan task T0.5. Node 26 / ABI 154 needs no node-pty upgrade (see [Node 26 and native modules](#node-26-and-native-modules)).
+**Result:** 6 of 20 entries affect Erfana. One of them, 46-7 (a permission name and `enableWebSQL`), was fixed with the move to 46. The code changes for 3 others (the sync `safeStorage` deprecation and removal, and the `utilityProcess` `kill()` change) ship with this checklist and also work on Electron 44. The other 2 (`capturePage` sizes and the inspector's busy-thread wait) need a measurement on stock 46 – engine plan task T0.5. Node 26 / ABI 154 needs no node-pty upgrade (see [Node 26 and native modules](#node-26-and-native-modules)).
 
 ## Sources
 
@@ -25,7 +25,7 @@ Quotes below are verbatim from those pages (shortened with "…" only at the end
 | 45-6 | Removed: `contentTracing.enableHeapProfiling()` | No | `contentTracing` – no match in `src/`, `e2e/`, `scripts/`. |
 | 45-7 | `contentTracing` recordings use the Perfetto protobuf format | No | Same – Erfana records no traces. |
 | 45-8 | Screen capture requests are reported as `display-capture` in `setPermissionRequestHandler` | No (already handled) | The browser tab classes `display-capture` as "ask" (`browserSessionPolicy.ts:76`) and maps it to the screen permission (`sitePermissions.ts:62`). The default session allows only `media` for the camera (`defaultSessionPermissions.ts:40`) and Erfana's own windows never capture the screen. |
-| 45-9 | `document.requestStorageAccessFor` is disabled by default | No | The browser tab already denies `storage-access` and `top-level-storage-access` (`browserSessionPolicy.ts:108`, `:110`); nothing enables the `RequestStorageAccessFor` Blink feature. |
+| 45-9 | `document.requestStorageAccessFor` is disabled by default | No | The browser tab denies `storage-access` (`browserSessionPolicy.ts:109`), and Electron 46 has no `top-level-storage-access` permission any more (46-7); nothing enables the `RequestStorageAccessFor` Blink feature. |
 | 45-10 | File descriptors for files inside ASAR archives are only usable through `fs` | No | Only native files and executables are opened outside JavaScript, and all of them are unpacked (`electron-builder.yml:102-112`, `asarUnpack`). The one `fs.open` in main reads user transcripts outside the archive (`ClaudeTranscriptParser.ts:296`). |
 | 45-11 | `window.open()` children of unsandboxed windows get their own sandboxed process | No | Every window is sandboxed (main window: default sandbox with a preload, `src/main/index.ts:214`) and every `setWindowOpenHandler` denies (`src/main/index.ts:283`, `webContentsBaseline.ts:35`, `BrowserTab.ts:185`). |
 | 45-12 | Deprecated: `safeStorage.isEncryptionAvailable()`, `safeStorage.encryptString()` and `safeStorage.decryptString()` | **Yes – fixed** | See 46-5. |
