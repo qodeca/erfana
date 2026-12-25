@@ -1,0 +1,266 @@
+[
+  {
+    "id": "M01",
+    "area": "main",
+    "file": "src/main/services/terminal/promptSend.ts",
+    "find": "if (guardOf(after) !== null || !sameTarget(before, after)) {",
+    "replace": "if (guardOf(after) !== null && !sameTarget(before, after)) {",
+    "defect": "If another program takes over the terminal after a prompt is pasted, Enter is still pressed and the text is submitted to the wrong program."
+  },
+  {
+    "id": "M02",
+    "area": "main",
+    "file": "src/main/services/watcher/EventCoalescer.ts",
+    "find": "normalizedChild.startsWith(normalizedParent + path.sep) ||",
+    "replace": "normalizedChild.startsWith(normalizedParent) ||",
+    "defect": "When a folder such as src is deleted, changes in the same burst to siblings such as src-old are dropped, so the project tree shows stale entries."
+  },
+  {
+    "id": "M03",
+    "area": "main",
+    "file": "src/main/services/LockStalenessPolicy.ts",
+    "find": "const heartbeatStr = lockInfo.lastHeartbeat ?? lockInfo.timestamp",
+    "replace": "const heartbeatStr = lockInfo.timestamp",
+    "defect": "A project open for more than 30 seconds looks abandoned, so a second Erfana can take its lock and both edit the same project."
+  },
+  {
+    "id": "M04",
+    "area": "main",
+    "file": "src/main/services/PdfService.ts",
+    "find": "      await this.savePdfToFile(savePath, pdfBuffer)",
+    "replace": "      this.savePdfToFile(savePath, pdfBuffer)",
+    "defect": "PDF export reports success before the file is written, so a failed write (full disk, no permission) is shown to the user as a successful export."
+  },
+  {
+    "id": "M05",
+    "area": "main",
+    "file": "src/main/services/GitPollingService.ts",
+    "find": "if (indexStat.mtimeMs !== this.lastIndexMtime || indexStat.size !== this.lastIndexSize) {",
+    "replace": "if (indexStat.mtimeMs !== this.lastIndexMtime && indexStat.size !== this.lastIndexSize) {",
+    "defect": "The fallback git poll misses index changes that keep the file size, such as staging an edit to a tracked file, so git badges stay stale."
+  },
+  {
+    "id": "M06",
+    "area": "main",
+    "file": "src/main/services/preview/PreviewReloadPolicy.ts",
+    "find": "    changedPaths.length === 1 &&",
+    "replace": "    changedPaths.length >= 1 &&",
+    "defect": "When a stylesheet and other files are saved together, the preview only swaps the stylesheet and keeps showing the old page content."
+  },
+  {
+    "id": "M07",
+    "area": "main",
+    "file": "src/main/services/browser/downloads/BrowserDownloads.ts",
+    "find": "if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {",
+    "replace": "if ((error as NodeJS.ErrnoException).code === 'EXDEV') {",
+    "defect": "A browser download saved to a different drive or volume always fails with a wrong 'folder not writable' error and the file is lost."
+  },
+  {
+    "id": "M08",
+    "area": "main",
+    "file": "src/main/services/comments/CommentParseWorkerAdapter.ts",
+    "find": "    this.pendingBytes -= entry.bytes\n",
+    "replace": "",
+    "defect": "Finished comment jobs are never taken off the queued-bytes count, so after 64 MB of pages in a session every comment list, pick and save is refused as busy."
+  },
+  {
+    "id": "I01",
+    "area": "ipc",
+    "file": "src/main/ipc/senderValidation.ts",
+    "find": "if (!frame || frame.parent !== null) return false",
+    "replace": "if (!frame) return false",
+    "defect": "A frame embedded inside an Erfana window is trusted like the window itself and can call privileged actions such as clipboard and screenshots."
+  },
+  {
+    "id": "I02",
+    "area": "ipc",
+    "file": "src/shared/ipc/global-settings-schema.ts",
+    "find": "return settings.htmlPreview.comments?.enabled !== false",
+    "replace": "return settings.htmlPreview.comments?.enabled === true",
+    "defect": "HTML preview comments are off for everyone who never touched the setting, although the default is on."
+  },
+  {
+    "id": "I03",
+    "area": "ipc",
+    "file": "src/shared/ipc/file-comment-schema.ts",
+    "find": ".refine(target => target.lineEnd >= target.lineStart,",
+    "replace": ".refine(target => target.lineEnd > target.lineStart,",
+    "defect": "A comment on anything that fits on one source line, such as a heading or a short paragraph, is refused in the Markdown preview."
+  },
+  {
+    "id": "I04",
+    "area": "ipc",
+    "file": "src/main/ipc/confinement/resolveConfinedPath.ts",
+    "find": "if (!isInsideRoot(realProbe, session.realRoot, session.caseSensitive, deps)) {",
+    "replace": "if (!isInsideRoot(lexical, session.root, session.caseSensitive, deps)) {",
+    "defect": "A link inside the project that points outside it is accepted, so files outside the project can be read, changed or deleted through it."
+  },
+  {
+    "id": "I05",
+    "area": "ipc",
+    "file": "src/main/ipc/directory-watcher-handlers.ts",
+    "find": "      await directoryWatcherService.watchDirectory(dirPath, webContents)",
+    "replace": "      directoryWatcherService.watchDirectory(dirPath, webContents)",
+    "defect": "Starting a folder watch always reports success even when it fails, so the project tree silently stops following changes on disk."
+  },
+  {
+    "id": "R01",
+    "area": "renderer",
+    "file": "src/renderer/src/hooks/useAutoSave.ts",
+    "find": "if (!enabledRef.current || !isModifiedRef.current || heldRef.current) return",
+    "replace": "if (!enabledRef.current || !isModifiedRef.current) return",
+    "defect": "Typing while autosave is on hold (a comment is being written to the same file) starts autosave again, so it can overwrite the comment."
+  },
+  {
+    "id": "R02",
+    "area": "renderer",
+    "file": "src/renderer/src/services/textClipboard.ts",
+    "find": "return this.retry(() => clipboardGateway.readText(), '')",
+    "replace": "return this.retry(() => clipboardGateway.readText(), '', (v) => v === '')",
+    "defect": "Pasting with an empty clipboard is treated as a failure and shows a false clipboard error."
+  },
+  {
+    "id": "R03",
+    "area": "renderer",
+    "file": "src/renderer/src/stores/useSearchStore.ts",
+    "find": "(state.currentIndex - 1 + state.matches.length) % state.matches.length",
+    "replace": "(state.currentIndex - 1) % state.matches.length",
+    "defect": "Going to the previous match from the first match does not wrap to the last one; the search position becomes invalid."
+  },
+  {
+    "id": "R04",
+    "area": "renderer",
+    "file": "src/renderer/src/components/ProjectTree/useLazyFolderChildren.ts",
+    "find": "store.setStatus(path, 'failed')",
+    "replace": "store.setStatus(path, null)",
+    "defect": "A folder in the project tree that could not be read looks empty instead of showing that reading failed."
+  },
+  {
+    "id": "R05",
+    "area": "renderer",
+    "file": "src/renderer/src/components/Comments/commentPendingWrites.ts",
+    "find": "if (event.ok && draftKey !== undefined) commentDrafts.clear(draftKey)",
+    "replace": "if (draftKey !== undefined) commentDrafts.clear(draftKey)",
+    "defect": "When a slow comment save ends in failure, the text the user typed is deleted instead of being kept as a draft."
+  },
+  {
+    "id": "R06",
+    "area": "renderer",
+    "file": "src/renderer/src/components/Editor/MarkdownPreview.tsx",
+    "find": "if (e.type === 'auxclick' && e.button !== 1) return",
+    "replace": "if (e.type === 'auxclick' && e.button === 1) return",
+    "defect": "In the Markdown preview a right click on a link opens it, and a middle click skips the app's own link handling."
+  },
+  {
+    "id": "R07",
+    "area": "renderer",
+    "file": "src/renderer/src/utils/gitStatus.logic.ts",
+    "find": "      const existingPriority = existingStatus ? STATUS_PRIORITY[existingStatus] : 0\n\n      // Higher priority wins\n      if (filePriority > existingPriority) {",
+    "replace": "      // The folder has no status yet\n      if (!existingStatus) {",
+    "defect": "A folder's git badge shows the first changed file's status, so a conflict or deletion inside it can be hidden behind a lesser status."
+  },
+  {
+    "id": "P01",
+    "area": "preload",
+    "file": "src/preload/terminalBridge.ts",
+    "find": "sendPrompt: ({ terminalId, text, submit }) => ipcRenderer.invoke(TERMINAL_CHANNELS.sendPrompt, { terminalId, text, submit }),",
+    "replace": "sendPrompt: ({ terminalId, text }) => ipcRenderer.invoke(TERMINAL_CHANNELS.sendPrompt, { terminalId, text }),",
+    "defect": "The choice whether to press Enter is not passed on with a prompt, so the main process refuses it and prompts sent from the app never reach the terminal."
+  },
+  {
+    "id": "P02",
+    "area": "preload",
+    "file": "src/preload/previewPage.ts",
+    "find": "      target.pathname === current.pathname &&\n      target.search === current.search\n",
+    "replace": "      target.pathname === current.pathname\n",
+    "defect": "In the HTML preview, links to the same file with a different query (such as ?lang=en) are no longer reported to the app, so they do nothing."
+  },
+  {
+    "id": "P03",
+    "area": "preload",
+    "file": "src/preload/previewPageComments/scheduling.ts",
+    "find": "      this.sheet = sheet\n      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]",
+    "replace": "      this.sheet = sheet\n      doc.adoptedStyleSheets = [sheet]",
+    "defect": "Turning on Select mode for comments removes the previewed page's own script-added styles."
+  },
+  {
+    "id": "P04",
+    "area": "preload",
+    "file": "src/preload/screenshotOverlay.ts",
+    "find": "ipcRenderer.send(SCREENSHOT_CHANNELS.AREA_CANCELLED, { token: overlayToken })",
+    "replace": "ipcRenderer.send(SCREENSHOT_CHANNELS.AREA_CANCELLED)",
+    "defect": "Pressing Escape during area screenshot selection is ignored because the cancel message has no token, so the overlay stays on screen."
+  },
+  {
+    "id": "E01",
+    "area": "e2e",
+    "file": "src/renderer/src/index.css",
+    "find": "animation-iteration-count: 1 !important;",
+    "replace": "animation-iteration-count: infinite !important;",
+    "defect": "With reduced motion on, spinners and other animations loop at 1 ms speed and flicker instead of ending at once.",
+    "expectedSpec": "e2e/reduced-motion.e2e.ts"
+  },
+  {
+    "id": "E02",
+    "area": "e2e",
+    "file": "src/renderer/src/components/Panels/BrowserPanel/OverPage.css",
+    "find": "z-index: var(--z-dropdown);",
+    "replace": "z-index: var(--z-base);",
+    "defect": "The browser tab's find bar and address suggestions are painted behind the web page, so the user cannot see or click them.",
+    "expectedSpec": "e2e/browser-webview-overlays.e2e.ts"
+  },
+  {
+    "id": "E03",
+    "area": "e2e",
+    "file": "src/renderer/src/services/browser/pageHost/pageHostLayer.css",
+    "find": ".erf-page-host__page {\n  display: flex;",
+    "replace": ".erf-page-host__page {\n  display: block;",
+    "defect": "A web page in a browser tab is laid out in a short strip at the top instead of filling the tab.",
+    "expectedSpec": "e2e/browser-webview-behaviour.e2e.ts"
+  },
+  {
+    "id": "E04",
+    "area": "e2e",
+    "file": "src/renderer/src/components/Tabs/EditorTab.css",
+    "find": "  height: var(--btn-height-sm);",
+    "replace": "  height: var(--space-8);",
+    "defect": "The close button of an editor tab is only 16 px tall, below the 24 px minimum target, so clicks near its edge miss it.",
+    "expectedSpec": "e2e/target-size.e2e.ts"
+  },
+  {
+    "id": "E05",
+    "area": "e2e",
+    "file": "src/renderer/index.html",
+    "find": "img-src 'self' https: data:;",
+    "replace": "img-src 'self' https:;",
+    "defect": "The window's security policy blocks project images, so local pictures in the Markdown preview show as broken.",
+    "expectedSpec": "e2e/preview-images.e2e.ts"
+  },
+  {
+    "id": "E06",
+    "area": "e2e",
+    "file": "src/main/services/watcher/directoryWatchBuilders.ts",
+    "find": "    depth, // Optional cap for performance",
+    "replace": "    depth: depth ?? 0, // Optional cap for performance",
+    "defect": "On Linux, files created outside the app in any subfolder never appear in the project tree, because only the top folder is watched.",
+    "expectedSpec": "e2e/directory-watcher.e2e.ts"
+  },
+  {
+    "id": "E07",
+    "area": "e2e",
+    "file": "src/renderer/src/components/Panels/TerminalPanel.css",
+    "find": "  opacity: 0 !important;",
+    "replace": "  visibility: hidden !important;",
+    "defect": "The terminal cannot take keyboard focus, so nothing the user types reaches the shell.",
+    "expectedSpec": "e2e/terminal-expand.e2e.ts"
+  },
+  {
+    "id": "E08",
+    "area": "e2e",
+    "file": "src/main/index.ts",
+    "find": "    mainWindow.show()",
+    "replace": "    mainWindow.focus()",
+    "defect": "The main window is created hidden and never shown, so the app starts with nothing on screen.",
+    "expectedSpec": "e2e/browser-origin-spoofing.e2e.ts"
+  }
+]
