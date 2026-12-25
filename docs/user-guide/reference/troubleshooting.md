@@ -64,7 +64,7 @@ Related issues: [#404](https://github.com/qodeca/erfana/issues/404).
 
 **What it does:** A **LibreOffice required** message appears when you import a Word, PowerPoint, Excel or OpenDocument file and LibreOffice was not found; **LibreOffice in an unsafe location** appears when the only copy Erfana found is one it will not run. **How to reach it:** Select **Open import tools** in the message, or open **Settings > Import tools**. Follow the install hint there, then choose **Check again**. PDF and image imports never need LibreOffice. See [Import tools](settings.md#import-tools).
 
-An import that takes longer than 60 seconds fails with "Document conversion timed out" and the file name. Erfana stops waiting at that point, but it does not stop the conversion itself, so LibreOffice can keep working for a while. Wait before you try again, or split a large document into smaller files.
+An import that takes longer than 60 seconds fails with "Document conversion timed out" and the file name. Erfana stops waiting at that point, but on macOS and Windows it does not stop the conversion itself, so LibreOffice can keep working for a while. On Linux it stops LibreOffice too. Wait before you try again, or split a large document into smaller files.
 
 Related issues: [#388](https://github.com/qodeca/erfana/issues/388).
 

@@ -166,7 +166,7 @@ Thin dispatcher over an `IScreenshotCapturer` strategy: `MacScreenshotCapturer` 
 The capturer is **injected** into the constructor; platform routing lives in the exported factory pair, which is also the DI seam the tests use:
 
 ```typescript
-export function pickCapturer(platform: NodeJS.Platform): IScreenshotCapturer
+export function pickCapturer(platform: NodeJS.Platform, env: SessionEnv = process.env): IScreenshotCapturer
 export function createScreenshotService(
   capturer?: IScreenshotCapturer,
   platform: NodeJS.Platform = process.platform
@@ -176,7 +176,7 @@ export function createScreenshotService(
 Production calls `createScreenshotService()` and lets it pick; tests pass a stub capturer (and optionally a fake platform) without mocking `process`. This replaced a module-eval singleton that froze the platform choice at import time (#164 F[8]).
 
 ### Key features
-- Three capture modes — screen, window, area — across macOS + Windows (#164)
+- Three capture modes — screen, window, area — on macOS, Windows (#164) and Linux
 - Multi-monitor support via `screen.getAllDisplays()` and `display_id` matching
 - Captures saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`)
 - Native screencapture: 30 s timeout; cross-platform overlay: 60 s timeout
@@ -215,6 +215,7 @@ All four variants are `.strict()`, so unknown keys fail validation rather than b
 - `src/main/services/screenshot/types.ts` — the `IScreenshotCapturer` interface, with exactly three members: `getCapabilities()`, `enumerateWindowsRaw()`, and `capture(request)`. The earlier three-method capture surface (`captureScreen` / `captureWindow` / `captureArea`) was **deliberately removed**: its argument requirements differed per platform (macOS ignored `windowId`, Windows required it), which the lens review flagged as an ISP/OCP violation (F[10]). Collapsing to one `capture(request)` that switches on the union's `mode` makes the contract enforceable by TypeScript. See the file's header comment for the full rationale.
 - `src/main/services/screenshot/MacScreenshotCapturer.ts`
 - `src/main/services/screenshot/DesktopCapturerScreenshotCapturer.ts`
+- `src/main/services/screenshot/PortalScreenshotCapturer.ts` — Linux under Wayland, through the desktop's screenshot portal (`screenshot/portal/`: a small D-Bus client, no dependency). An X11 session uses `DesktopCapturerScreenshotCapturer`
 - `src/main/services/screenshot/ScreenshotOverlayWindow.ts` — area-select BrowserWindow lifecycle
 - `src/main/services/screenshot/sharedHelpers.ts` — temp-file generation, file-exists, display resolution
 - `src/renderer/src/components/Screenshot/ScreenshotOverlay.tsx` — the overlay's drag-to-select renderer (mounted via hash route in `src/renderer/src/main.tsx`)

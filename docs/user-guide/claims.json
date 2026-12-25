@@ -349,7 +349,7 @@
       "quote": "`win32` → `DesktopCapturerScreenshotCapturer`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:150",
+      "source": "src/main/services/ScreenshotService.ts:164",
       "match": "if (platform === 'win32') return new DesktopCapturerScreenshotCapturer()"
     },
     {
@@ -359,7 +359,7 @@
       "quote": "`createScreenshotService(capturer?, platform?)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:161",
+      "source": "src/main/services/ScreenshotService.ts:178",
       "match": "export function createScreenshotService("
     },
     {
@@ -1594,11 +1594,12 @@
       "id": "docs-api-services-features/22",
       "audience": "developer",
       "doc": "docs/api-services-features.md",
-      "quote": "export function pickCapturer(platform: NodeJS.Platform): IScreenshotCapturer",
-      "status": "verified",
+      "quote": "export function pickCapturer(platform: NodeJS.Platform, env: SessionEnv = process.env): IScreenshotCapturer",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:148",
-      "match": "export function pickCapturer(platform: NodeJS.Platform): IScreenshotCapturer {"
+      "source": "src/main/services/ScreenshotService.ts:162",
+      "match": "export function pickCapturer(platform: NodeJS.Platform, env: SessionEnv = process.env): IScreenshotCapturer {",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "docs-api-services-features/23",
@@ -1627,7 +1628,7 @@
       "quote": "Non-macOS platforms always report `'unknown'`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:107",
+      "source": "src/main/services/ScreenshotService.ts:111",
       "match": "if (this.platform !== 'darwin') return 'unknown'"
     },
     {
@@ -1637,7 +1638,7 @@
       "quote": "the service applies the `maxSources` cap (default `WINDOW_PICKER.MAX_SOURCES`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:127",
+      "source": "src/main/services/ScreenshotService.ts:131",
       "match": "const cap = options?.maxSources ?? WINDOW_PICKER.MAX_SOURCES"
     },
     {
@@ -1667,7 +1668,7 @@
       "quote": "Window picker dialog (`WindowPickerDialog`) on Windows; native picker on macOS",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:123",
+      "source": "src/main/services/ScreenshotService.ts:127",
       "match": "return { availability: 'native-picker', sources: [], truncated: false }"
     },
     {
@@ -1950,7 +1951,7 @@
       "quote": "Platform-native encryption via `safeStorage.encryptStringAsync()`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:97",
+      "source": "src/main/services/ApiKeyService.ts:98",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Doc named safeStorage.encryptString(); the service uses encryptStringAsync()"
     },
@@ -1961,7 +1962,7 @@
       "quote": "`storeKey` throws `ApiKeyEncryptionUnavailableError`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:94",
+      "source": "src/main/services/ApiKeyService.ts:95",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -1971,7 +1972,7 @@
       "quote": "Keys stored as binary files in `~/.erfana/{serviceName}-api-key.enc`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:245",
+      "source": "src/main/services/ApiKeyService.ts:250",
       "match": "return join(KEYS_DIR, `${serviceName}-api-key.enc`)"
     },
     {
@@ -1981,7 +1982,7 @@
       "quote": "Path traversal protection (validates service name format: `[a-z0-9-]+`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:242",
+      "source": "src/main/services/ApiKeyService.ts:247",
       "match": "if (!/^[a-z0-9-]+$/.test(serviceName)) {"
     },
     {
@@ -2001,7 +2002,7 @@
       "quote": "`initializeCache(serviceNames)` – Populate `hasKey()` cache from filesystem",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:207",
+      "source": "src/main/services/ApiKeyService.ts:212",
       "match": "async initializeCache(serviceNames: string[]): Promise<void> {"
     },
     {
@@ -2081,7 +2082,7 @@
       "quote": "60-second conversion timeout via `Promise.race` (NFR-005); 1000-page document limit (`MAX_PARSE_PAGES`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "const MAX_PARSE_PAGES = 1000"
     },
     {
@@ -2111,7 +2112,7 @@
       "quote": "`dpi?: number` – Screenshot resolution (default: 150)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:159",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:161",
       "match": "const dpi = this.options.dpi ?? 150"
     },
     {
@@ -2151,7 +2152,7 @@
       "quote": "`resources/tessdata/eng.traineddata` – Pre-bundled English OCR data",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:10",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:12",
       "match": "import { isoToTessLang } from '../isoToTessLang'"
     },
     {
@@ -2161,7 +2162,7 @@
       "quote": "LiteParse (pinned at 2.15.1; this was read from 2.14.7)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:79",
+      "source": "package.json:81",
       "match": "\"@llamaindex/liteparse\": \"2.15.1\","
     },
     {
@@ -2352,7 +2353,7 @@
       "quote": "Uses the `@turbodocx/html-to-docx` npm package",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:82",
+      "source": "package.json:84",
       "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\","
     },
     {
@@ -2432,7 +2433,7 @@
       "quote": "`app.getApplicationInfoForProtocol('https://example.com')` (3 s bound)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:37",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:40",
       "match": "export const BROWSER_LOOKUP_TIMEOUT_MS = 3_000"
     },
     {
@@ -2442,7 +2443,7 @@
       "quote": "Each launch is bounded at 10 s.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:40",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:43",
       "match": "export const BROWSER_LAUNCH_TIMEOUT_MS = 10_000"
     },
     {
@@ -2612,7 +2613,7 @@
       "quote": "`pickCapturer()` returns `UnsupportedCapturer`, whose every method short-circuits with this code",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:64",
+      "source": "src/main/services/ScreenshotService.ts:68",
       "match": "errorCode: ErrorCode.SCREENSHOT_NOT_SUPPORTED"
     },
     {
@@ -2783,7 +2784,7 @@
       "quote": "a 10 s timeout (`BROWSER_LAUNCH_TIMEOUT_MS`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:40",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:43",
       "match": "export const BROWSER_LAUNCH_TIMEOUT_MS = 10_000"
     },
     {
@@ -2973,7 +2974,7 @@
       "quote": "Quit application (Cmd+Q on macOS; File → Quit on Windows and Linux)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }",
       "note": "Ctrl+Q is not guaranteed: on Windows Electron's quit role has no accelerator; the non-mac Quit item lives in the File menu"
     },
@@ -3585,7 +3586,7 @@
       "quote": "the token discipline that `npm run lint:css` now enforces",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:20",
+      "source": "package.json:21",
       "match": "\"lint:css\": \"stylelint"
     },
     {
@@ -4218,7 +4219,7 @@
       "quote": "**Tech**: xterm.js v6.0.0, node-pty v1.0.0, WebglAddon, FitAddon, WebLinksAddon",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:127",
+      "source": "package.json:129",
       "match": "\"@xterm/xterm\": \"^6.0.0\","
     },
     {
@@ -5032,7 +5033,7 @@
       "quote": "npm run design && open docs/design-system/index.html",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:54",
+      "source": "package.json:55",
       "match": "\"design\": \"node scripts/design-sync.mjs\","
     },
     {
@@ -6479,7 +6480,7 @@
       "quote": "the demo project and `npm run docs:screenshots` (implemented)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\"",
       "note": "Listed as proposed; the guide, capture script and npm script ship."
     },
@@ -6490,7 +6491,7 @@
       "quote": "- **Implementation:** shipped",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\"",
       "note": "Page read as an unshipped plan; added a line that the tooling and guide now exist."
     },
@@ -6501,7 +6502,7 @@
       "quote": "`\"docs:screenshots\": \"node scripts/capture/run.mjs\"`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\""
     },
     {
@@ -6511,7 +6512,7 @@
       "quote": "`\"check:links\": \"node scripts/check-links.mjs\"`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:39",
+      "source": "package.json:40",
       "match": "\"check:links\": \"node scripts/check-links.mjs\""
     },
     {
@@ -7064,7 +7065,7 @@
       "quote": "npm run test:renderer -- useTerminalStore.autoExecute",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:33",
+      "source": "package.json:34",
       "match": "\"test:renderer\": \"vitest --run --config vitest.renderer.config.ts --project renderer\""
     },
     {
@@ -7074,7 +7075,7 @@
       "quote": "npm run test:cov",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:34",
+      "source": "package.json:35",
       "match": "\"test:cov\": \"node scripts/test-cov.mjs\""
     },
     {
@@ -7194,7 +7195,7 @@
       "quote": "generated by `npm run design` from the folders and the screens' `@card` markers",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:54",
+      "source": "package.json:55",
       "match": "\"design\": \"node scripts/design-sync.mjs\""
     },
     {
@@ -7393,7 +7394,7 @@
       "quote": "Native Edit menu (`src/main/menu.ts` role-based cut/copy/paste/selectAll) stays as-is",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:148",
+      "source": "src/main/menu.ts:163",
       "match": "{ role: 'cut' },"
     },
     {
@@ -7850,7 +7851,7 @@
       "quote": "**Windows added via #217**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:39",
+      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:40",
       "match": "if (platform === 'win32') return new WinClaudeProcessDetector()"
     },
     {
@@ -7961,7 +7962,7 @@
       "quote": "`npm run docs:brand` screenshots its artwork into `docs/assets/readme/`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:53",
+      "source": "package.json:54",
       "match": "\"docs:brand\": \"node scripts/capture/brand.mjs\""
     },
     {
@@ -8083,7 +8084,7 @@
       "quote": "the seam is armed by `ERFANA_E2E_BROWSER_SEAM=1` plus `globalThis.__erfanaE2eBrowserLaunch`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:46",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:49",
       "match": "E2E_BROWSER_SEAM_ENV = 'ERFANA_E2E_BROWSER_SEAM'"
     },
     {
@@ -8113,7 +8114,7 @@
       "quote": "Status: **implemented** – the guide is in `docs/user-guide/` and the capture script ships as",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\"",
       "note": "Status said \"proposed\"; the guide and the capture script shipped (#138)."
     },
@@ -8124,7 +8125,7 @@
       "quote": "**Entry point:** `npm run docs:screenshots` → `node scripts/capture/run.mjs`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\""
     },
     {
@@ -8257,7 +8258,7 @@
       "quote": "(`npm run check:headers` checks",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:38",
+      "source": "package.json:39",
       "match": "\"check:headers\": \"node scripts/check-spdx-headers.mjs\""
     },
     {
@@ -8267,7 +8268,7 @@
       "quote": "`scripts/check-links.mjs` runs in the local checks (`npm run check:links`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:39",
+      "source": "package.json:40",
       "match": "\"check:links\": \"node scripts/check-links.mjs\""
     },
     {
@@ -8277,7 +8278,7 @@
       "quote": "It was not in `package.json` then; it is a direct",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:163",
+      "source": "package.json:165",
       "match": "\"tesseract.js\": \"^7.0.0\"",
       "note": "Said tesseract.js is not in package.json; it is now a devDependency."
     },
@@ -8370,7 +8371,7 @@
       "quote": "An npm script (`docs:brand`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:53",
+      "source": "package.json:54",
       "match": "\"docs:brand\": \"node scripts/capture/brand.mjs\""
     },
     {
@@ -8380,7 +8381,7 @@
       "quote": "| F-64 | 96 | `npm run dev` |",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\""
     },
     {
@@ -8390,7 +8391,7 @@
       "quote": "`npm run build`, `npm run build:mac`, `npm run build:win`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:64",
+      "source": "package.json:66",
       "match": "\"build:mac\": \"npm run build && electron-builder --mac\""
     },
     {
@@ -8422,7 +8423,7 @@
       "quote": "uses chokidar, which is now 5.0.0",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:84",
+      "source": "package.json:86",
       "match": "\"chokidar\": \"5.0.0\"",
       "note": "Body pins chokidar 3.6.0; package.json has 5.0.0. Recorded in the \"Changed since\" line."
     },
@@ -8543,7 +8544,7 @@
       "quote": "shipped under the name `assertResourcesDestNoRepoLeak` (`scripts/fuses.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1932",
+      "source": "scripts/fuses.js:1946",
       "match": "function assertResourcesDestNoRepoLeak("
     },
     {
@@ -8553,7 +8554,7 @@
       "quote": "because `ALLOWED_EXTRA_FILES_DESTS` is empty",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:581",
+      "source": "scripts/fuses.js:595",
       "match": "const ALLOWED_EXTRA_FILES_DESTS = Object.freeze([]);"
     },
     {
@@ -8563,7 +8564,7 @@
       "quote": "config-originated slots** (`tessdata`, `LICENSE`, `THIRD-PARTY-LICENSES.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:552",
+      "source": "scripts/fuses.js:566",
       "match": "'tessdata', 'LICENSE', 'THIRD-PARTY-LICENSES.md',"
     },
     {
@@ -8573,7 +8574,7 @@
       "quote": "It includes `package.json`, `package-lock.json`, `.git`, `node_modules`, `src`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:630",
+      "source": "scripts/fuses.js:644",
       "match": "'package.json', 'package-lock.json', '.git', 'node_modules', 'src', 'specs',"
     },
     {
@@ -8684,7 +8685,7 @@
       "quote": "The lookup is bounded by `withTimeout` (`src/main/utils/withTimeout.ts`, 3 s)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:37",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:40",
       "match": "export const BROWSER_LOOKUP_TIMEOUT_MS = 3_000"
     },
     {
@@ -8694,7 +8695,7 @@
       "quote": "**Every launch step has a 10 s limit** (`BROWSER_LAUNCH_TIMEOUT_MS`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:40",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:43",
       "match": "export const BROWSER_LAUNCH_TIMEOUT_MS = 10_000"
     },
     {
@@ -8704,7 +8705,7 @@
       "quote": "process.env.ERFANA_E2E_BROWSER_SEAM === '1'",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:46",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:49",
       "match": "export const E2E_BROWSER_SEAM_ENV = 'ERFANA_E2E_BROWSER_SEAM'"
     },
     {
@@ -8883,7 +8884,7 @@
       "quote": "the seam refuses unless `ERFANA_E2E_BROWSER_SEAM=1` and unpackaged",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:46",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:49",
       "match": "export const E2E_BROWSER_SEAM_ENV = 'ERFANA_E2E_BROWSER_SEAM'"
     },
     {
@@ -8913,7 +8914,7 @@
       "quote": "- Zustand stores for settings/state",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:98",
+      "source": "package.json:100",
       "match": "\"zustand\": \"^5.0.15\""
     },
     {
@@ -8945,7 +8946,7 @@
       "quote": "4. **better-sqlite3 Packaging**: Requires careful electron-vite configuration",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:133",
+      "source": "package.json:135",
       "match": "\"electron-vite\": \"^5.0.0\"",
       "note": "electron-vite is the build tool; better-sqlite3 is not yet a dependency (proposal)"
     },
@@ -8967,7 +8968,7 @@
       "quote": "npm run dev",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\""
     },
     {
@@ -9040,7 +9041,7 @@
       "quote": "| `packedPayloadDir()` in `scripts/fuses.js` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:757",
+      "source": "scripts/fuses.js:771",
       "match": "function packedPayloadDir(resourcesDir)"
     },
     {
@@ -9050,7 +9051,7 @@
       "quote": "| `assertPackagedAsarContents()` in `scripts/fuses.js` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1381",
+      "source": "scripts/fuses.js:1395",
       "match": "function assertPackagedAsarContents("
     },
     {
@@ -9060,7 +9061,7 @@
       "quote": "| `buildFuseConfig()` + `applyAndVerifyFuses()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:690",
+      "source": "scripts/fuses.js:704",
       "match": "function buildFuseConfig(electronPlatformName"
     },
     {
@@ -9070,7 +9071,7 @@
       "quote": "All nine pinned, `strictlyRequireAllFuses: true`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:696",
+      "source": "scripts/fuses.js:710",
       "match": "strictlyRequireAllFuses: true,"
     },
     {
@@ -9080,7 +9081,7 @@
       "quote": "`GrantFileProtocolExtraPrivileges` stays on until a custom-protocol move",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:737",
+      "source": "scripts/fuses.js:751",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true,"
     },
     {
@@ -9090,7 +9091,7 @@
       "quote": "Unpack patterns name binaries only (`assertUnpackPatternsBinaryOnly`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1623",
+      "source": "scripts/fuses.js:1637",
       "match": "function assertUnpackPatternsBinaryOnly(patterns)"
     },
     {
@@ -9110,7 +9111,7 @@
       "quote": "`assertEffectiveAsarConfig` compares the effective config",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1666",
+      "source": "scripts/fuses.js:1680",
       "match": "function assertEffectiveAsarConfig(config"
     },
     {
@@ -9170,7 +9171,7 @@
       "quote": "**Method:** `npm run build:mac:test`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "\"build:mac:test\": \"npm run build && ERFANA_TEST_BUILD=true"
     },
     {
@@ -9202,7 +9203,7 @@
       "quote": "the app moved to Electron 44, then to Electron 46, and to chokidar 5.0.0 (`package.json`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:130",
+      "source": "package.json:132",
       "match": "\"electron\": \"46.0.0-beta.7\"",
       "note": "Page said the libuv abort \"is not live in the shipped app\" for Electron 39 and called chokidar 3.6.0 \"today's\"; both are now stale – status line added"
     },
@@ -9213,7 +9214,7 @@
       "quote": "the Electron 39 and chokidar 3.6.0 figures below describe the build tested on that date",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:84",
+      "source": "package.json:86",
       "match": "\"chokidar\": \"5.0.0\"",
       "note": "chokidar is 5.0.0 now, not 3.6.0"
     },
@@ -9234,7 +9235,7 @@
       "quote": "validation failed: Cannot open system or sensitive directories as projects",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:184",
+      "source": "src/main/utils/pathSecurity.ts:205",
       "match": "throw new AppError('Cannot open system or sensitive directories as projects'"
     },
     {
@@ -9510,7 +9511,7 @@
       "quote": "npm run build:mac",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:64",
+      "source": "package.json:66",
       "match": "\"build:mac\": \"npm run build && electron-builder --mac\""
     },
     {
@@ -9520,18 +9521,19 @@
       "quote": "npm run build:win",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:63",
+      "source": "package.json:64",
       "match": "\"build:win\": \"npm run build && electron-builder --win\""
     },
     {
       "id": "docs-future-graph-engine-packaging/03",
       "audience": "developer",
       "doc": "docs/future/graph-engine/packaging.md",
-      "quote": "# No Linux build exists today (see README.md); this is what one would run",
-      "status": "verified",
+      "quote": "`npm run build:linux` makes a `.deb` and an `.rpm` for x64 in a container",
+      "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:193",
-      "match": "# Linux distribution target removed"
+      "source": "package.json:65",
+      "match": "\"build:linux\": \"bash scripts/linux-package/build.sh\"",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "docs-future-graph-engine-packaging/04",
@@ -9594,7 +9596,7 @@
       "quote": "npm run build:mac",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:64",
+      "source": "package.json:66",
       "match": "\"build:mac\": \"npm run build && electron-builder --mac\""
     },
     {
@@ -9712,7 +9714,7 @@
       "quote": "| **Extends** | Import pipeline (`src/main/services/import/`) |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:63",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:65",
       "match": "export class LiteParseConverter"
     },
     {
@@ -9784,7 +9786,7 @@
       "quote": "LiteParse (shipped in erfana's import system)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:79",
+      "source": "package.json:81",
       "match": "\"@llamaindex/liteparse\": \"2.15.1\"",
       "note": "Said LiteParse was planned; it ships as LiteParseConverter"
     },
@@ -9795,7 +9797,7 @@
       "quote": "Last Updated**: December 2026 (Electron 46)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:130",
+      "source": "package.json:132",
       "match": "\"electron\": \"46.0.0-beta.7\""
     },
     {
@@ -9805,7 +9807,7 @@
       "quote": "all 9 pinned (`strictlyRequireAllFuses`); 5 hardening fuses on",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:696",
+      "source": "scripts/fuses.js:710",
       "match": "strictlyRequireAllFuses: true"
     },
     {
@@ -9815,7 +9817,7 @@
       "quote": "| `RunAsNode` | `false` | Disables `ELECTRON_RUN_AS_NODE` env var",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:704",
+      "source": "scripts/fuses.js:718",
       "match": "[FuseV1Options.RunAsNode]: false"
     },
     {
@@ -9825,7 +9827,7 @@
       "quote": "| `EnableCookieEncryption` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:711",
+      "source": "scripts/fuses.js:725",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -9835,7 +9837,7 @@
       "quote": "| `EnableNodeOptionsEnvironmentVariable` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:715",
+      "source": "scripts/fuses.js:729",
       "match": "[FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false"
     },
     {
@@ -9845,7 +9847,7 @@
       "quote": "| `EnableNodeCliInspectArguments` | `isTestBuild` – `false` on every production build",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:720",
+      "source": "scripts/fuses.js:734",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild"
     },
     {
@@ -9855,7 +9857,7 @@
       "quote": "| `EnableEmbeddedAsarIntegrityValidation` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:725",
+      "source": "scripts/fuses.js:739",
       "match": "[FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true"
     },
     {
@@ -9865,7 +9867,7 @@
       "quote": "| `OnlyLoadAppFromAsar` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:729",
+      "source": "scripts/fuses.js:743",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true"
     },
     {
@@ -9875,7 +9877,7 @@
       "quote": "| `LoadBrowserProcessSpecificV8Snapshot` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:733",
+      "source": "scripts/fuses.js:747",
       "match": "[FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false"
     },
     {
@@ -9885,7 +9887,7 @@
       "quote": "| `GrantFileProtocolExtraPrivileges` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:737",
+      "source": "scripts/fuses.js:751",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true"
     },
     {
@@ -9895,7 +9897,7 @@
       "quote": "| `WasmTrapHandlers` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:740",
+      "source": "scripts/fuses.js:754",
       "match": "[FuseV1Options.WasmTrapHandlers]: true"
     },
     {
@@ -9915,7 +9917,7 @@
       "quote": "🔒 PRODUCTION BUILD: All security fuses enabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2215",
+      "source": "scripts/fuses.js:2229",
       "match": "PRODUCTION BUILD: All security fuses enabled"
     },
     {
@@ -9925,7 +9927,7 @@
       "quote": "- Fuse wire read back and matches (all 9 fuses pinned)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2293",
+      "source": "scripts/fuses.js:2307",
       "match": "Fuse wire read back and matches (all 9 fuses pinned)"
     },
     {
@@ -9955,7 +9957,7 @@
       "quote": "npm run build:mac:test",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "\"build:mac:test\": \"npm run build && ERFANA_TEST_BUILD=true electron-builder --mac"
     },
     {
@@ -9965,7 +9967,7 @@
       "quote": "**App Name**: Includes \"(TEST BUILD)\" suffix",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "-c.productName=\\\"Erfana (TEST BUILD)\\\""
     },
     {
@@ -9975,7 +9977,7 @@
       "quote": "Placed in `release/test/{version}/` instead of `release/{version}/`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "-c.directories.output=release/test/${npm_package_version}"
     },
     {
@@ -10075,7 +10077,7 @@
       "quote": "The `dompurify` override in `package.json` (`^3.4.17`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:179",
+      "source": "package.json:181",
       "match": "\"dompurify\": \"^3.4.17\""
     },
     {
@@ -10105,7 +10107,7 @@
       "quote": "`assertEffectiveAsarConfig` compares the build",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1666",
+      "source": "scripts/fuses.js:1680",
       "match": "function assertEffectiveAsarConfig(config, platformOptions = {}) {"
     },
     {
@@ -10115,7 +10117,7 @@
       "quote": "`assertUnpackPatternsBinaryOnly` refuses an unpack pattern",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1623",
+      "source": "scripts/fuses.js:1637",
       "match": "function assertUnpackPatternsBinaryOnly(patterns) {"
     },
     {
@@ -10125,7 +10127,7 @@
       "quote": "`assertPackagedAsarContents` reads the archive header",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1381",
+      "source": "scripts/fuses.js:1395",
       "match": "function assertPackagedAsarContents("
     },
     {
@@ -10135,7 +10137,7 @@
       "quote": "It reads the exe's resources with resedit's `ignoreCert: true` option",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1735",
+      "source": "scripts/fuses.js:1749",
       "match": "{ ignoreCert: true }"
     },
     {
@@ -10215,7 +10217,7 @@
       "quote": "`validateProjectPath` and `assertAcceptableProjectRoot` (`src/main/utils/pathSecurity.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:179",
+      "source": "src/main/utils/pathSecurity.ts:200",
       "match": "export function assertAcceptableProjectRoot(realRoot: string): void {"
     },
     {
@@ -10225,7 +10227,7 @@
       "quote": "**Current**: 26.18.0 (`package.json` devDependency, exact pin)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:131",
+      "source": "package.json:133",
       "match": "\"electron-builder\": \"26.18.0\""
     },
     {
@@ -10235,7 +10237,7 @@
       "quote": "Full support for Electron 46.x (`46.0.0-beta.7` in `package.json`, pinned exactly, 46.0.0-beta.7 in the lockfile)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:130",
+      "source": "package.json:132",
       "match": "\"electron\": \"46.0.0-beta.7\""
     },
     {
@@ -10455,7 +10457,7 @@
       "quote": "| `lodash`, `lodash-es` | **exact** `4.18.1` |",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:178",
+      "source": "package.json:180",
       "match": "\"lodash-es\": \"4.18.1\""
     },
     {
@@ -10465,7 +10467,7 @@
       "quote": "| `chokidar` | **exact** `5.0.0` |",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:84",
+      "source": "package.json:86",
       "match": "\"chokidar\": \"5.0.0\""
     },
     {
@@ -10485,7 +10487,7 @@
       "quote": "enforces 1000-page limit and 60s timeout",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "const MAX_PARSE_PAGES = 1000"
     },
     {
@@ -10575,7 +10577,7 @@
       "quote": "`~/.erfana/lock-hmac-secret.enc` (`src/main/utils/lockHmac.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:56",
+      "source": "src/main/utils/lockHmac.ts:58",
       "match": "const SECRET_FILE_NAME = 'lock-hmac-secret.enc'"
     },
     {
@@ -10756,7 +10758,7 @@
       "quote": "Run `npm run test` for unit tests, `npm run test:e2e` for E2E tests",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:66",
+      "source": "package.json:68",
       "match": "\"test:e2e\": \"node scripts/e2e.mjs\","
     },
     {
@@ -11136,7 +11138,7 @@
       "quote": "`npm run build` runs `npm run typecheck` before `electron-vite build`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:58",
+      "source": "package.json:59",
       "match": "\"build\": \"npm run typecheck && electron-vite build\","
     },
     {
@@ -11146,7 +11148,7 @@
       "quote": "`npm run dev` (`electron-vite dev`) does not type-check",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\","
     },
     {
@@ -11236,7 +11238,7 @@
       "quote": "**View > Toggle Developer Tools**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:160",
+      "source": "src/main/menu.ts:175",
       "match": "{ role: 'toggleDevTools' },"
     },
     {
@@ -11488,7 +11490,7 @@
       "quote": "`check:claims` (`scripts/check-claims.mjs`) checks the documentation claim ledger",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:40",
+      "source": "package.json:41",
       "match": "\"check:claims\": \"node scripts/check-claims.mjs\"",
       "note": "new Lint step was undocumented"
     },
@@ -11499,7 +11501,7 @@
       "quote": "Next, `lint:tracked-dirs` (`scripts/check-tracked-dirs.mjs`) fails when a tracked file under `.vale/` or `.codex/` is missing from the working tree",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:15",
+      "source": "package.json:16",
       "match": "&& npm run lint:shebang && npm run lint:tracked-dirs && npm run lint:max-lines\","
     },
     {
@@ -11519,7 +11521,7 @@
       "quote": "`tsconfig.node.test.json` (main, preload, shared tests), `tsconfig.web.test.json`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:23",
+      "source": "package.json:24",
       "match": "\"typecheck:test:node\": \"tsc --noEmit -p tsconfig.node.test.json\""
     },
     {
@@ -11841,7 +11843,7 @@
       "quote": "the `typecheck` script is split into `typecheck:node`, `typecheck:web`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:27",
+      "source": "package.json:28",
       "match": "\"typecheck\": \"npm run typecheck:node && npm run typecheck:web && npm run typecheck:test\""
     },
     {
@@ -11851,7 +11853,7 @@
       "quote": "`npm run lint:check` runs the same checks without fixing",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:16",
+      "source": "package.json:17",
       "match": "\"lint:check\": \"eslint . --ext"
     },
     {
@@ -11892,7 +11894,7 @@
       "quote": "runs automatically via the `prebuild` npm script (`node scripts/prebuild.mjs`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:61",
+      "source": "package.json:62",
       "match": "\"prebuild\": \"node scripts/prebuild.mjs\""
     },
     {
@@ -11912,7 +11914,7 @@
       "quote": "The `postinstall` script is `patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron left with the switch to the own engine"
     },
@@ -12007,7 +12009,7 @@
       "quote": "also require the patched source-built `conpty.node` and delete the prebuild's unpatched copy (#305)",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:440",
+      "source": "scripts/fuses.js:454",
       "match": "function ensurePatchedConptyBuild(resourcesDir, platform",
       "note": "ensurePatchedConptyBuild step was undocumented"
     },
@@ -12068,7 +12070,7 @@
       "quote": "`scripts/fuses.js` flips `EnableEmbeddedAsarIntegrityValidation` and `OnlyLoadAppFromAsar` on",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:729",
+      "source": "scripts/fuses.js:743",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true,"
     },
     {
@@ -12078,7 +12080,7 @@
       "quote": "The list is pinned in three places that must change together: `ASAR_OPTIONS` / `ASAR_UNPACK` in `scripts/fuses.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1574",
+      "source": "scripts/fuses.js:1588",
       "match": "const ASAR_OPTIONS = Object.freeze({ smartUnpack: false });"
     },
     {
@@ -12118,7 +12120,7 @@
       "quote": "flips all nine fuses (`strictlyRequireAllFuses`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:696",
+      "source": "scripts/fuses.js:710",
       "match": "strictlyRequireAllFuses: true,"
     },
     {
@@ -12128,7 +12130,7 @@
       "quote": "`readEmbeddedAsarIntegrity` opens the `.exe` with `{ ignoreCert: true }`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1735",
+      "source": "scripts/fuses.js:1749",
       "match": "{ ignoreCert: true }"
     },
     {
@@ -12158,7 +12160,7 @@
       "quote": "`jsdom: ^25.0.1` in `devDependencies`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:140",
+      "source": "package.json:142",
       "match": "\"jsdom\": \"^25.0.1\","
     },
     {
@@ -12178,7 +12180,7 @@
       "quote": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron left with the switch to the own engine"
     },
@@ -12199,7 +12201,7 @@
       "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:79",
+      "source": "package.json:81",
       "match": "\"@llamaindex/liteparse\": \"2.15.1\","
     },
     {
@@ -12209,7 +12211,7 @@
       "quote": "\"overrides\":    { \"chokidar\": \"5.0.0\" }",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:176",
+      "source": "package.json:178",
       "match": "\"chokidar\": \"5.0.0\""
     },
     {
@@ -12219,7 +12221,7 @@
       "quote": "\"overrides\": { \"lodash\": \"4.18.1\", \"lodash-es\": \"4.18.1\" }",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:178",
+      "source": "package.json:180",
       "match": "\"lodash-es\": \"4.18.1\""
     },
     {
@@ -12229,7 +12231,7 @@
       "quote": "`dompurify` is floored at `^3.4.17`, forced through the tree.",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:179",
+      "source": "package.json:181",
       "match": "\"dompurify\": \"^3.4.17\""
     },
     {
@@ -12259,7 +12261,7 @@
       "quote": "\"electron-builder\": \"26.18.0\"",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:131",
+      "source": "package.json:133",
       "match": "\"electron-builder\": \"26.18.0\","
     },
     {
@@ -12269,7 +12271,7 @@
       "quote": "(`electron: 46.0.0-beta.7` in `package.json`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:130",
+      "source": "package.json:132",
       "match": "\"electron\": \"46.0.0-beta.7\","
     },
     {
@@ -12289,7 +12291,7 @@
       "quote": "On a test build, refuses a product name without the `(TEST BUILD)` suffix",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2213",
+      "source": "scripts/fuses.js:2227",
       "match": "assertTestBuildName(productFilename);",
       "note": "said afterPack renames the bundle; it only asserts the name"
     },
@@ -12307,11 +12309,11 @@
       "id": "docs-build-electron-builder/06",
       "audience": "developer",
       "doc": "docs/build/electron-builder.md",
-      "quote": "# platform and debug-file exclusions (LiteParse's Linux binaries, node-pty's",
+      "quote": "# platform and debug-file exclusions (the Linux binaries inside the LiteParse base package",
       "status": "fixed",
       "evidence": "source",
       "source": "electron-builder.yml:75",
-      "match": "- '!**/liteparse.linux-x64-gnu.node'",
+      "match": "- '!**/@llamaindex/liteparse/liteparse.linux-x64-gnu.node'",
       "note": "snippet omitted the platform/debug exclusions"
     },
     {
@@ -12321,7 +12323,7 @@
       "quote": "`ALLOWED_APP_ENTRIES` in `scripts/fuses.js`, and",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:516",
+      "source": "scripts/fuses.js:530",
       "match": "const ALLOWED_APP_ENTRIES = Object.freeze(['node_modules', 'out', 'package.json']);"
     },
     {
@@ -12331,7 +12333,7 @@
       "quote": "its allowlist `ALLOWED_EXTRA_FILES_DESTS` is empty",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:581",
+      "source": "scripts/fuses.js:595",
       "match": "const ALLOWED_EXTRA_FILES_DESTS = Object.freeze([]);"
     },
     {
@@ -12381,7 +12383,7 @@
       "quote": "refuses a test build whose product name lacks the `(TEST BUILD)` suffix",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2213",
+      "source": "scripts/fuses.js:2227",
       "match": "assertTestBuildName(productFilename);",
       "note": "said afterPack renames the bundle for test builds"
     },
@@ -12402,7 +12404,7 @@
       "quote": "[FuseV1Options.EnableCookieEncryption]: true,",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:711",
+      "source": "scripts/fuses.js:725",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -12412,7 +12414,7 @@
       "quote": "On `win32`, `ensurePatchedConptyBuild` (#305) then requires the source-built",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:2244",
+      "source": "scripts/fuses.js:2258",
       "match": "ensurePatchedConptyBuild(packedResourcesDir, context.electronPlatformName, { requireMatch });",
       "note": "afterPack step was undocumented"
     },
@@ -12423,7 +12425,7 @@
       "quote": "whose product name makes electron-builder name the bundle `Erfana (TEST BUILD).app`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "-c.productName=\\\"Erfana (TEST BUILD)\\\"",
       "note": "said the bundle is renamed"
     },
@@ -12444,7 +12446,7 @@
       "quote": "the closing summary reads `NodeCliInspect: ENABLED (test build)`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2290",
+      "source": "scripts/fuses.js:2304",
       "match": "NodeCliInspect: ${isTestBuild ? 'ENABLED (test build)' : 'disabled'}"
     },
     {
@@ -12464,7 +12466,7 @@
       "quote": "(overridable via `ERFANA_MEDIA_CACHE`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/ensure-media-binaries.js:39",
+      "source": "scripts/ensure-media-binaries.js:40",
       "match": "process.env.ERFANA_MEDIA_CACHE"
     },
     {
@@ -12474,7 +12476,7 @@
       "quote": "`ALLOWED_EXTRA_RESOURCES_DESTS` is `tessdata` / `LICENSE` / `THIRD-PARTY-LICENSES.md`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:551",
+      "source": "scripts/fuses.js:565",
       "match": "const ALLOWED_EXTRA_RESOURCES_DESTS = Object.freeze(["
     },
     {
@@ -12812,7 +12814,7 @@
       "quote": "`package.json` declares `typescript: ^6.0.3`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:164",
+      "source": "package.json:166",
       "match": "\"typescript\": \"^6.0.3\","
     },
     {
@@ -12822,7 +12824,7 @@
       "quote": "Keep `{ ignoreCert: true }` on the `resedit.NtExecutable.from` call",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1735",
+      "source": "scripts/fuses.js:1749",
       "match": "resedit.NtExecutable.from(fs.readFileSync(electronBinaryPath), { ignoreCert: true })"
     },
     {
@@ -12832,7 +12834,7 @@
       "quote": "npm run test:preload",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:32",
+      "source": "package.json:33",
       "match": "\"test:preload\": \"vitest --run --config vitest.preload.config.ts --project preload\","
     },
     {
@@ -13033,7 +13035,7 @@
       "quote": "which is `patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "note": "install-electron left with the switch to the own engine"
     },
@@ -13293,7 +13295,7 @@
       "quote": "`LiteParseConverter` calls `findUntrustedConversionTool` before each Office conversion",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:139",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:141",
       "match": "const untrusted = findUntrustedConversionTool(ext, currentUntrustedRoots())"
     },
     {
@@ -13565,7 +13567,7 @@
       "quote": "`npm run test:main` — main process tests",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:31",
+      "source": "package.json:32",
       "match": "\"test:main\": \"vitest --run --config vitest.main.config.ts --project main --project main-perf\","
     },
     {
@@ -13575,7 +13577,7 @@
       "quote": "`npm run test:preload` — preload tests",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:32",
+      "source": "package.json:33",
       "match": "\"test:preload\": \"vitest --run --config vitest.preload.config.ts --project preload\","
     },
     {
@@ -13769,7 +13771,7 @@
       "quote": "a function at `globalThis.__erfanaE2eBrowserLaunch` in the main process replaces the real browser launch",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:87",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:92",
       "match": "__erfanaE2eBrowserLaunch?: unknown"
     },
     {
@@ -13789,7 +13791,7 @@
       "quote": "afterPack (`scripts/fuses.js`) leaves `EnableNodeCliInspectArguments` **on**",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:720",
+      "source": "scripts/fuses.js:734",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -13921,7 +13923,7 @@
       "quote": "`npm run test:e2e -- --show` (or its alias `npm run test:e2e:headed`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:72",
+      "source": "package.json:74",
       "match": "\"test:e2e:headed\": \"node scripts/e2e.mjs --show\","
     },
     {
@@ -14386,7 +14388,7 @@
       "quote": "npm run build:mac:test",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "\"build:mac:test\": \"npm run build && ERFANA_TEST_BUILD=true",
       "note": "Used `ERFANA_TEST_BUILD=true npm run build:mac`; the project script is build:mac:test, which also renames the app."
     },
@@ -14397,7 +14399,7 @@
       "quote": "leaves the `EnableNodeCliInspectArguments` fuse on",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:720",
+      "source": "scripts/fuses.js:734",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,",
       "note": "Said \"enables the --inspect flag\" without naming the fuse."
     },
@@ -14782,7 +14784,7 @@
       "quote": "# Test build (inspector enabled - for Playwright debugging); sets ERFANA_TEST_BUILD=true",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:65",
+      "source": "package.json:67",
       "match": "\"build:mac:test\": \"npm run build && ERFANA_TEST_BUILD=true",
       "note": "Used `ERFANA_TEST_BUILD=true npm run build:mac`; the project script is build:mac:test."
     },
@@ -14978,7 +14980,7 @@
       "quote": "receives `{ via, appPath, filePath }` (`browserLauncher.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:50",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:53",
       "match": "via: 'browser' | 'fallback'"
     },
     {
@@ -15008,7 +15010,7 @@
       "quote": "`tsconfig.e2e.json` covers `e2e/**/*.ts` and `playwright.config.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:25",
+      "source": "package.json:26",
       "match": "\"typecheck:test:e2e\": \"tsc --noEmit -p tsconfig.e2e.json\","
     },
     {
@@ -15189,7 +15191,7 @@
       "quote": "- **xterm.js v6.0.0** - Modern terminal emulator for web",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:127",
+      "source": "package.json:129",
       "match": "\"@xterm/xterm\": \"^6.0.0\""
     },
     {
@@ -15199,7 +15201,7 @@
       "quote": "(`^1.0.0` in `package.json`, 1.1.0 in the lock file)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:93",
+      "source": "package.json:95",
       "match": "\"node-pty\": \"^1.0.0\""
     },
     {
@@ -15299,7 +15301,7 @@
       "quote": "on Linux the process detector is a no-op so the bar never appears there",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:40",
+      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:42",
       "match": "return new NoopClaudeProcessDetector()"
     },
     {
@@ -15319,7 +15321,7 @@
       "quote": "There is no File > Open menu item; the File menu contains only New Window (`src/main/menu.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:120",
+      "source": "src/main/menu.ts:134",
       "match": "label: 'New Window'"
     },
     {
@@ -16091,7 +16093,7 @@
       "quote": "The app now runs Electron 46 (Chromium 160)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:130",
+      "source": "package.json:132",
       "match": "\"electron\": \"46.0.0-beta.7\""
     },
     {
@@ -16616,7 +16618,7 @@
       "quote": "`DocxService.ts` - DOCX generation via `@turbodocx/html-to-docx`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:82",
+      "source": "package.json:84",
       "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\""
     },
     {
@@ -16732,7 +16734,7 @@
       "quote": "Cmd/Ctrl+Shift+N: New Window – the only `accelerator` declared in `src/main/menu.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N',"
     },
     {
@@ -17168,7 +17170,7 @@
       "quote": "and filters nothing, so any type the bundled Mermaid version (`mermaid` `^12.2.0` in",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:143",
+      "source": "package.json:145",
       "match": "\"mermaid\": \"^12.2.0\",",
       "note": "Version now traced to package.json instead of an untraceable keyword list."
     },
@@ -17526,7 +17528,7 @@
       "quote": "remark-gfm for GitHub features",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:156",
+      "source": "package.json:158",
       "match": "\"remark-gfm\": \"^4.0.1\","
     },
     {
@@ -17536,7 +17538,7 @@
       "quote": "rehype-raw for HTML parsing",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:153",
+      "source": "package.json:155",
       "match": "\"rehype-raw\": \"^7.0.0\","
     },
     {
@@ -17546,7 +17548,7 @@
       "quote": "rehype-sanitize for security",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:154",
+      "source": "package.json:156",
       "match": "\"rehype-sanitize\": \"^6.0.0\","
     },
     {
@@ -17556,7 +17558,7 @@
       "quote": "react-markdown for AST generation",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:152",
+      "source": "package.json:154",
       "match": "\"react-markdown\": \"^10.1.0\","
     },
     {
@@ -19491,7 +19493,7 @@
       "quote": "Chokidar is pinned to exact `5.0.0`.",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:84",
+      "source": "package.json:86",
       "match": "\"chokidar\": \"5.0.0\","
     },
     {
@@ -20782,7 +20784,7 @@
       "quote": "`@tanstack/react-virtual` draws only the rows on screen",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:110",
+      "source": "package.json:112",
       "match": "\"@tanstack/react-virtual\": \"3.14.21\","
     },
     {
@@ -20883,7 +20885,7 @@
       "quote": "Both `npm run build:win` and `npm run build:unpack` stop with",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:62",
+      "source": "package.json:63",
       "match": "\"build:unpack\": \"npm run build && electron-builder --dir\""
     },
     {
@@ -21085,7 +21087,7 @@
       "quote": "`pickCapturer()` picks `MacScreenshotCapturer` on `darwin`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:149",
+      "source": "src/main/services/ScreenshotService.ts:163",
       "match": "if (platform === 'darwin') return new MacScreenshotCapturer()"
     },
     {
@@ -21095,7 +21097,7 @@
       "quote": "`DesktopCapturerScreenshotCapturer` on `win32`; every other platform gets `UnsupportedCapturer`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:151",
+      "source": "src/main/services/ScreenshotService.ts:168",
       "match": "return new UnsupportedCapturer()"
     },
     {
@@ -21206,7 +21208,7 @@
       "quote": "npm run test:e2e:visual                   # Visual regression suite",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:73",
+      "source": "package.json:75",
       "match": "\"test:e2e:visual\": \"electron-vite build --mode e2e && playwright test --project=visual\""
     },
     {
@@ -21216,7 +21218,7 @@
       "quote": "npm run test:e2e:update-screenshots       # Update visual baselines",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:74",
+      "source": "package.json:76",
       "match": "\"test:e2e:update-screenshots\": \"electron-vite build --mode e2e && playwright test --project=visual --update-snapshots\""
     },
     {
@@ -21397,7 +21399,7 @@
       "quote": "committed `patches/node-pty+1.1.0.patch`, applied via `patch-package` in the `postinstall` hook",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\""
     },
     {
@@ -21448,7 +21450,7 @@
       "quote": "an `E2E (Linux, xvfb)` job (`.github/workflows/e2e-linux.yml`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:68",
+      "source": "package.json:70",
       "match": "\"test:e2e:linux\": \"bash scripts/e2e-linux.sh\""
     },
     {
@@ -21562,7 +21564,7 @@
       "quote": "`scripts/fuses.js` is 2,370 lines against",
       "status": "verified",
       "evidence": "app",
-      "source": "scripts/fuses.js:2335",
+      "source": "scripts/fuses.js:2349",
       "match": "module.exports",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -21573,7 +21575,7 @@
       "quote": "currently at `^4.3.1`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:91",
+      "source": "package.json:93",
       "match": "\"js-yaml\": \"^4.3.1\""
     },
     {
@@ -21603,7 +21605,7 @@
       "quote": "**Files**: `scripts/fuses.js` (`assertResourcesSiblingsAllowlist`, `EXPECTED_RESOURCES_ENTRIES`), `scripts/fuses.test.mjs`.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1988",
+      "source": "scripts/fuses.js:2002",
       "match": "function assertResourcesSiblingsAllowlist("
     },
     {
@@ -21613,7 +21615,7 @@
       "quote": "`resolvePackedResourcesDir` sits inside that block",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:769",
+      "source": "scripts/fuses.js:783",
       "match": "function resolvePackedResourcesDir(electronPlatformName, appOutDir, electronBinaryPath) {"
     },
     {
@@ -21675,7 +21677,7 @@
       "quote": "`npm run typecheck` runs it as `typecheck:test:e2e`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:25",
+      "source": "package.json:26",
       "match": "\"typecheck:test:e2e\": \"tsc --noEmit -p tsconfig.e2e.json\""
     },
     {
@@ -21736,7 +21738,7 @@
       "quote": "`scripts/check-max-lines.mjs`, the last step of `npm run lint`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:15",
+      "source": "package.json:16",
       "match": "&& npm run lint:tracked-dirs && npm run lint:max-lines"
     },
     {
@@ -21941,7 +21943,7 @@
       "quote": "`package.json` now pins `vitest` and `@vitest/coverage-v8` at `^5.0.5`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:168",
+      "source": "package.json:170",
       "match": "\"vitest\": \"^5.0.5\"",
       "note": "The major vitest upgrade the advisory needed has landed"
     },
@@ -21963,7 +21965,7 @@
       "quote": "`package.json` now pins 26.18.0",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:131",
+      "source": "package.json:133",
       "match": "\"electron-builder\": \"26.18.0\"",
       "note": "Said package.json pins 26.16.1"
     },
@@ -22004,7 +22006,7 @@
       "quote": "(\"runs /usr/bin/open on macOS with the real path as one argument\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/BrowserLaunchService.integration.test.ts:211",
+      "source": "src/main/services/browserLaunch/BrowserLaunchService.integration.test.ts:216",
       "match": "('runs /usr/bin/open on macOS with the real path as one argument'"
     },
     {
@@ -22475,7 +22477,7 @@
       "quote": "npm run test:main        # baseline drifts per release",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:31",
+      "source": "package.json:32",
       "match": "\"test:main\": \"vitest --run"
     },
     {
@@ -22485,7 +22487,7 @@
       "quote": "npm run dev              # smoke-test Electron + terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\""
     },
     {
@@ -22495,7 +22497,7 @@
       "quote": "npm run build:mac        # produces .dmg",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:64",
+      "source": "package.json:66",
       "match": "\"build:mac\": \"npm run build && electron-builder --mac\""
     },
     {
@@ -22525,7 +22527,7 @@
       "quote": "the script now reads `node scripts/test-cov.mjs` at `:29`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:34",
+      "source": "package.json:35",
       "match": "\"test:cov\": \"node scripts/test-cov.mjs\"",
       "note": "said :21; the script is on line 29"
     },
@@ -22536,7 +22538,7 @@
       "quote": "the script now reads `node scripts/prebuild.mjs` at `:46`",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:61",
+      "source": "package.json:62",
       "match": "\"prebuild\": \"node scripts/prebuild.mjs\"",
       "note": "said :27; the script is on line 46"
     },
@@ -22645,7 +22647,7 @@
       "quote": "everything else → `UnsupportedCapturer` (`SCREENSHOT_NOT_SUPPORTED`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:53",
+      "source": "src/main/services/ScreenshotService.ts:57",
       "match": "class UnsupportedCapturer implements IScreenshotCapturer"
     },
     {
@@ -22715,7 +22717,7 @@
       "quote": "`menu.ts:103` — `CmdOrCtrl+Shift+N` accelerators",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N'"
     },
     {
@@ -22745,7 +22747,7 @@
       "quote": "`src/main/utils/pathSecurity.ts:62-72` — Windows system-path blocklist",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:62",
+      "source": "src/main/utils/pathSecurity.ts:68",
       "match": "const WINDOWS_SYSTEM_ENV = ["
     },
     {
@@ -22805,7 +22807,7 @@
       "quote": "The committed `patches/node-pty+1.1.0.patch` (applied via `patch-package` in `postinstall`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && "
     },
     {
@@ -22845,7 +22847,7 @@
       "quote": "npm run test:cov         # every unit test once",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:34",
+      "source": "package.json:35",
       "match": "\"test:cov\": \"node scripts/test-cov.mjs\""
     },
     {
@@ -22875,7 +22877,7 @@
       "quote": "the `afterPack` step in `scripts/fuses.js` (`ensurePatchedConptyBuild`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2244",
+      "source": "scripts/fuses.js:2258",
       "match": "ensurePatchedConptyBuild(packedResourcesDir"
     },
     {
@@ -23290,7 +23292,7 @@
       "quote": "`createApplicationMenu` in `menu.ts:76-158`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:94",
+      "source": "src/main/menu.ts:107",
       "match": "export function createApplicationMenu(): Menu {"
     },
     {
@@ -23380,7 +23382,7 @@
       "quote": "`WINDOWS_SYSTEM_ENV` / `WINDOWS_SYSTEM_FALLBACK` in `src/main/utils/pathSecurity.ts:62-72`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:72",
+      "source": "src/main/utils/pathSecurity.ts:78",
       "match": "const WINDOWS_SYSTEM_FALLBACK = ["
     },
     {
@@ -24279,7 +24281,7 @@
       "quote": "| `e2e/html-preview-drag-freeze.e2e.ts:113,140`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/html-preview-drag-freeze.e2e.ts:113",
+      "source": "e2e/html-preview-drag-freeze.e2e.ts:112",
       "match": "when a sash moves more than 3 px"
     },
     {
@@ -24453,7 +24455,7 @@
       "quote": "npm run dev          # Start the app in development mode",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\"",
       "note": "Was 'Start development server'; electron-vite dev launches the Electron app with the dev server. Checker: source line was 38, dev script is line 43."
     },
@@ -24464,7 +24466,7 @@
       "quote": "npm run test         # Run all unit tests (should pass)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:28",
+      "source": "package.json:29",
       "match": "\"test\": \"vitest --run\"",
       "note": "Was 'Run all tests'; it runs Vitest unit tests only, E2E is the separate test:e2e script."
     },
@@ -24475,7 +24477,7 @@
       "quote": "npm run typecheck    # Type checking (should pass)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:27",
+      "source": "package.json:28",
       "match": "\"typecheck\": \"npm run typecheck:node"
     },
     {
@@ -24485,7 +24487,7 @@
       "quote": "npm run lint         # Lint and auto-fix (should pass)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:15",
+      "source": "package.json:16",
       "match": ".cts,.mts --fix",
       "note": "Was 'Linting'; the script runs eslint with --fix, so it rewrites files."
     },
@@ -24546,7 +24548,7 @@
       "quote": "npm run lint:css && npm run design -- --check && npm run test",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:54",
+      "source": "package.json:55",
       "match": "\"design\": \"node scripts/design-sync.mjs\"",
       "note": "Page text right; ledger cited package.json:35, the design script is line 40."
     },
@@ -24782,7 +24784,7 @@
       "quote": "`menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:73",
+      "source": "src/main/menu.ts:86",
       "match": "if (previewZoomHandler !== null && (await previewZoomHandler(step))) {"
     },
     {
@@ -24792,7 +24794,7 @@
       "quote": "**File > New Window** is the one other explicit accelerator (`CmdOrCtrl+Shift+N`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N',",
       "note": "Page said everything other than zoom used standard roles; File > New Window has its own accelerator."
     },
@@ -24803,7 +24805,7 @@
       "quote": "`front` on macOS, and quit/close on Windows and Linux",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:177",
+      "source": "src/main/menu.ts:193",
       "match": ": [{ role: 'close' as const }])",
       "note": "Role list omitted the macOS app-menu roles and front, and implied close exists on every platform; close is Windows/Linux only."
     },
@@ -24844,7 +24846,7 @@
       "quote": "The Window menu's `close` role exists only on Windows and Linux (`menu.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:177",
+      "source": "src/main/menu.ts:193",
       "match": "[{ role: 'close' as const }]",
       "note": "Page said a Cmd+W entry under App and windows is the OS window-close role; the macOS Window menu has no close role and the user reference lists no Cmd+W there."
     },
@@ -25150,7 +25152,7 @@
       "quote": "Toggle DevTools – Electron's `toggleDevTools` role in the View menu (`src/main/menu.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:160",
+      "source": "src/main/menu.ts:175",
       "match": "{ role: 'toggleDevTools' },"
     },
     {
@@ -25171,7 +25173,7 @@
       "quote": "Reload – Electron's `reload` and `forceReload` roles",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:159",
+      "source": "src/main/menu.ts:174",
       "match": "{ role: 'forceReload' },"
     },
     {
@@ -25181,7 +25183,7 @@
       "quote": "`src/` sets no DevTools accelerator of its own and no inspect-element binding",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:160",
+      "source": "src/main/menu.ts:175",
       "match": "{ role: 'toggleDevTools' },",
       "note": "Page said there is no Cmd/Ctrl+Shift+I DevTools binding; src sets none, but the toggleDevTools role takes Electron's default accelerator (Ctrl+Shift+I on Windows/Linux per Electron's role defaults), so the absolute claim was removed."
     },
@@ -25376,7 +25378,7 @@
       "quote": "The three zoom items are explicit accelerators, not Electron zoom roles",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:162",
+      "source": "src/main/menu.ts:177",
       "match": "zoomItem('Actual Size', 'CommandOrControl+0', 0),"
     },
     {
@@ -25386,7 +25388,7 @@
       "quote": "otherwise the focused window's own web contents is zoomed",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:76",
+      "source": "src/main/menu.ts:89",
       "match": "zoomFocusedWindow(step)"
     },
     {
@@ -25438,7 +25440,7 @@
       "quote": "npm run dev              # Start dev server",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:57",
+      "source": "package.json:58",
       "match": "\"dev\": \"electron-vite dev\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25449,7 +25451,7 @@
       "quote": "npm run build            # Production build",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:58",
+      "source": "package.json:59",
       "match": "\"build\": \"npm run typecheck && electron-vite build\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25481,7 +25483,7 @@
       "quote": "# Type checking (node + web, and their tests + e2e)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:27",
+      "source": "package.json:28",
       "match": "\"typecheck\": \"npm run typecheck:node && npm run typecheck:web && npm run typecheck:test\""
     },
     {
@@ -25501,7 +25503,7 @@
       "quote": "stylelint: src/ CSS + the docs/design-system/ cards and docs/designs/ screens",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:20",
+      "source": "package.json:21",
       "match": "\"lint:css\": \"stylelint \\\"src/**/*.css\\\" \\\"docs/design-system/**/*.css\\\""
     },
     {
@@ -25561,7 +25563,7 @@
       "quote": "vitest.preload.config.ts config: preload tests",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:32",
+      "source": "package.json:33",
       "match": "\"test:preload\": \"vitest --run --config vitest.preload.config.ts --project preload\""
     },
     {
@@ -25581,7 +25583,7 @@
       "quote": "# E2E tests (Playwright + Electron)",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:66",
+      "source": "package.json:68",
       "match": "\"test:e2e\": \"node scripts/e2e.mjs\",",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25592,7 +25594,7 @@
       "quote": "npm run test:e2e:visual            # Visual regression baselines",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:73",
+      "source": "package.json:75",
       "match": "\"test:e2e:visual\": \"electron-vite build --mode e2e && playwright test --project=visual\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25603,7 +25605,7 @@
       "quote": "npm run test:e2e:update-screenshots # Refresh visual baselines",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:74",
+      "source": "package.json:76",
       "match": "playwright test --project=visual --update-snapshots",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25781,7 +25783,7 @@
       "quote": "├── stores/            # Zustand state",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:98",
+      "source": "package.json:100",
       "match": "\"zustand\": \"^5.0.15\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
@@ -25943,7 +25945,7 @@
       "quote": "npm run design           # Bake values into the cards",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:54",
+      "source": "package.json:55",
       "match": "\"design\": \"node scripts/design-sync.mjs\""
     },
     {
@@ -25953,7 +25955,7 @@
       "quote": "npm run check:links          # Relative links",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:39",
+      "source": "package.json:40",
       "match": "\"check:links\": \"node scripts/check-links.mjs\""
     },
     {
@@ -25963,7 +25965,7 @@
       "quote": "npm run check:version-drift  # Docs that state",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:48",
+      "source": "package.json:49",
       "match": "\"check:version-drift\": \"node scripts/check-version-drift.mjs\""
     },
     {
@@ -25973,7 +25975,7 @@
       "quote": "npm run lint             # eslint (JS/TS)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:15",
+      "source": "package.json:16",
       "match": "npm run lint:tracked-dirs && npm run lint:max-lines"
     },
     {
@@ -25983,7 +25985,7 @@
       "quote": "npm run test             # All tests",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:28",
+      "source": "package.json:29",
       "match": "\"test\": \"vitest --run\""
     },
     {
@@ -26083,7 +26085,7 @@
       "quote": "| Services | `src/main/services/` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:76",
+      "source": "src/main/services/ApiKeyService.ts:77",
       "match": "class ApiKeyService implements IApiKeyService"
     },
     {
@@ -26129,7 +26131,7 @@
       "id": "readme/01",
       "audience": "user",
       "doc": "README.md",
-      "quote": "macOS (Apple silicon) · Windows · no Linux build",
+      "quote": "macOS (Apple silicon) · Windows · Linux x64",
       "status": "fixed",
       "evidence": "source",
       "source": "electron-builder.yml:190",
@@ -26140,11 +26142,12 @@
       "id": "readme/02",
       "audience": "user",
       "doc": "README.md",
-      "quote": "no Linux build",
-      "status": "verified",
+      "quote": "build a .deb or .rpm",
+      "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:193",
-      "match": "Erfana ships on macOS + Windows only"
+      "source": "electron-builder.yml:216",
+      "match": "- target: deb",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "readme/03",
@@ -26278,7 +26281,7 @@
       "quote": "import 50+ formats with local OCR (LiteParse)",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:157",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:159",
       "match": "const ocrEnabled = this.options.ocr !== false",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "Real-app test: Import a file opens the picker with an All Importable Files filter of 50+ distinct extensions (on this machine, with the tools present; formats whose tool is missing are left out); importing a scanned PDF with no text layer yields its recognised text, using the bundled resources/tessdata."
@@ -26539,10 +26542,11 @@
       "audience": "user",
       "doc": "README.md",
       "quote": "Badge: Download Erfana for macOS or Windows",
-      "status": "verified",
+      "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:193",
-      "match": "Erfana ships on macOS + Windows only"
+      "source": "scripts/linux-package/build.sh:24",
+      "match": "npx electron-builder --linux deb rpm --x64 --publish never",
+      "note": "The badge names the systems with a download. The Linux packages are built locally and never published."
     },
     {
       "id": "readme/41",
@@ -26663,7 +26667,7 @@
       "quote": "Keys are encrypted with Electron `safeStorage`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:97",
+      "source": "src/main/services/ApiKeyService.ts:98",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Named the keychain backends per platform, which no source line states; reworded to safeStorage."
     },
@@ -26674,7 +26678,7 @@
       "quote": "written as key files in `~/.erfana/`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:29",
+      "source": "src/main/services/ApiKeyService.ts:30",
       "match": "const KEYS_DIR = join(homedir(), '.erfana')",
       "note": "Added where key files are written."
     },
@@ -26695,7 +26699,7 @@
       "quote": "Linux without a keyring, which falls back to `basic_text`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:47",
+      "source": "src/main/services/ApiKeyService.ts:48",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'",
       "note": "Added the basic_text backend that is also refused."
     },
@@ -26706,7 +26710,7 @@
       "quote": "`ApiKeyService.storeKey` throws `ApiKeyEncryptionUnavailableError`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:94",
+      "source": "src/main/services/ApiKeyService.ts:95",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -27986,7 +27990,7 @@
       "quote": "electron-store v11+ is ES Module only",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:86",
+      "source": "package.json:88",
       "match": "\"electron-store\": \"^11.0.2\""
     },
     {
@@ -28401,7 +28405,7 @@
       "quote": "Drive roots, network-share roots, system and credential folders refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:158",
+      "source": "src/main/utils/pathSecurity.ts:179",
       "match": "Whether a path is the top of a volume or share"
     },
     {
@@ -28411,7 +28415,7 @@
       "quote": "system and credential folders refused as projects",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:98",
+      "source": "src/main/utils/pathSecurity.ts:117",
       "match": "join(ctx.home, '.ssh'),"
     },
     {
@@ -29034,7 +29038,7 @@
       "quote": "| HP-09 | Page zoom (View menu",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:163",
+      "source": "src/main/menu.ts:178",
       "match": "zoomItem('Zoom In', 'CommandOrControl+Plus', 1),"
     },
     {
@@ -29413,7 +29417,7 @@
       "quote": "parse at most 1,000 pages",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "const MAX_PARSE_PAGES = 1000"
     },
     {
@@ -29423,7 +29427,7 @@
       "quote": "screenshot first 100; options kept for the session",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:27",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:29",
       "match": "const MAX_SCREENSHOT_PAGES = 100"
     },
     {
@@ -29443,7 +29447,7 @@
       "quote": "Supported formats: PDF, images and Office documents (LiteParse; Office needs LibreOffice), text and code files, audio and video",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:89",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:91",
       "match": "if (this.deps.libreOffice === 'found') {",
       "note": "Was a placeholder (the 50+ list to confirm while writing); now names the converter groups in the code. Checker added: Office formats are offered only once LibreOffice is found."
     },
@@ -30016,7 +30020,7 @@
       "quote": "| KEY-23 | <kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd> | New Window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N',"
     },
     {
@@ -30026,7 +30030,7 @@
       "quote": "| Actual size, zoom in, zoom out | menu |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:162",
+      "source": "src/main/menu.ts:177",
       "match": "zoomItem('Actual Size', 'CommandOrControl+0', 0),"
     },
     {
@@ -30036,7 +30040,7 @@
       "quote": "| Window management | OS |",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/menu.ts:173",
+      "source": "src/main/menu.ts:188",
       "match": "{ role: 'minimize' },",
       "note": "Electron role defaults and OS keys. Real-app test reads the app menu: minimize, hide, quit and togglefullscreen roles carry the OS-default accelerators (macOS run; Windows keys unverified on this host).",
       "test": "e2e/guide-tasks/claims-user-1.guide.ts"
@@ -30079,7 +30083,7 @@
       "quote": "Erfana menu: About, Hide, Hide Others, Show All, Quit",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:107",
+      "source": "src/main/menu.ts:121",
       "match": "{ role: 'hideOthers' as const },"
     },
     {
@@ -30089,7 +30093,7 @@
       "quote": "File: New Window; Exit (Windows)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:120",
+      "source": "src/main/menu.ts:134",
       "match": "label: 'New Window',"
     },
     {
@@ -30099,7 +30103,7 @@
       "quote": "Edit: Undo, Redo, Cut, Copy, Paste, Select All",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:151",
+      "source": "src/main/menu.ts:166",
       "match": "{ role: 'selectAll' }"
     },
     {
@@ -30109,7 +30113,7 @@
       "quote": "View: Reload, Force Reload, Toggle DevTools, zoom, full screen",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:160",
+      "source": "src/main/menu.ts:175",
       "match": "{ role: 'toggleDevTools' },"
     },
     {
@@ -30119,7 +30123,7 @@
       "quote": "Window: Minimize, Zoom, Bring All to Front (macOS) / Close (Windows)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:176",
+      "source": "src/main/menu.ts:192",
       "match": "? [{ type: 'separator' as const }, { role: 'front' as const }]"
     },
     {
@@ -30484,7 +30488,7 @@
       "quote": "Supported formats: PDF, images and Office documents (LiteParse; Office needs LibreOffice)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:89",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:91",
       "match": "this.deps.libreOffice === 'found'",
       "note": "Said Office documents with no condition; LiteParse adds Office formats only once LibreOffice is found."
     },
@@ -31349,7 +31353,7 @@
       "quote": "Parsing covers at most 1,000 pages.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "const MAX_PARSE_PAGES = 1000"
     },
     {
@@ -31359,7 +31363,7 @@
       "quote": "Screenshots cover the first 100 pages only.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:27",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:29",
       "match": "const MAX_SCREENSHOT_PAGES = 100"
     },
     {
@@ -31443,7 +31447,7 @@
       "quote": "PDF and image files need nothing extra.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:88",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:90",
       "match": "const exts = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS]"
     },
     {
@@ -31713,7 +31717,7 @@
       "quote": "Erfana refuses the top of a drive, volume or network share",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:169",
+      "source": "src/main/utils/pathSecurity.ts:190",
       "match": "Cannot open the top of a drive, volume or network share as a project",
       "note": "Page read as refusing any network share; only the top of a drive, volume or share is refused."
     },
@@ -31724,7 +31728,7 @@
       "quote": "or a system folder, as a project",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:184",
+      "source": "src/main/utils/pathSecurity.ts:205",
       "match": "Cannot open system or sensitive directories as projects"
     },
     {
@@ -32698,12 +32702,12 @@
       "id": "user-guide-how-to-send-a-screenshot-or-photo-to-the-agent/12",
       "audience": "user",
       "doc": "docs/user-guide/how-to/send-a-screenshot-or-photo-to-the-agent.md",
-      "quote": "Screen, window and area capture work on macOS and Windows.",
+      "quote": "Screen, window and area capture work on macOS, Windows and Linux.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:150",
-      "match": "if (platform === 'win32') return new DesktopCapturerScreenshotCapturer()",
-      "note": "Added the platform scope: screenshot buttons appear only where capture is supported (macOS and Windows); the photo button is cross-platform."
+      "source": "src/main/services/ScreenshotService.ts:165",
+      "match": "if (platform === 'linux') {",
+      "note": "The buttons appear only where capture is supported."
     },
     {
       "id": "user-guide-how-to-send-a-screenshot-or-photo-to-the-agent/13",
@@ -32720,11 +32724,12 @@
       "id": "user-guide-how-to-send-a-screenshot-or-photo-to-the-agent/14",
       "audience": "user",
       "doc": "docs/user-guide/how-to/send-a-screenshot-or-photo-to-the-agent.md",
-      "quote": "On Windows, Erfana shows its own window picker and area overlay.",
-      "status": "verified",
+      "quote": "On Windows, and on Linux with X11, Erfana shows its own window picker and area overlay.",
+      "status": "fixed",
       "evidence": "source",
       "source": "src/main/services/screenshot/DesktopCapturerScreenshotCapturer.ts:56",
-      "match": "hasNativeWindowPicker: false, areaCaptureMode: 'overlay'"
+      "match": "hasNativeWindowPicker: false, areaCaptureMode: 'overlay'",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "user-guide-how-to-send-a-screenshot-or-photo-to-the-agent/15",
@@ -33526,7 +33531,7 @@
       "quote": "Select **File > New Window** (<kbd>⇧⌘N</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:120",
+      "source": "src/main/menu.ts:134",
       "match": "label: 'New Window'"
     },
     {
@@ -33536,7 +33541,7 @@
       "quote": "(<kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd>) to open another window",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N'",
       "note": "Added the existing New Window shortcut, which the page did not mention."
     },
@@ -33588,7 +33593,7 @@
       "quote": "1. Select **File > New Window** or press <kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd>.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N'",
       "note": "Added the shortcut to the step."
     },
@@ -33610,7 +33615,7 @@
       "quote": "or with **File > Exit** on Windows, closes Erfana without a confirmation",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }",
       "test": "e2e/quit-shutdown.e2e.ts",
       "note": "Moved from step 3: File > Exit (Electron's Windows label for the quit role in the File menu) goes through app.quit(), which skips the confirmation."
@@ -33962,7 +33967,7 @@
       "quote": "A full `npm run docs:screenshots` regenerates",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:52",
+      "source": "package.json:53",
       "match": "\"docs:screenshots\": \"node scripts/capture/run.mjs\"",
       "note": "Ledger cited package.json:33 for the script; it is on line 38. Page text was already right."
     },
@@ -34025,7 +34030,7 @@
       "quote": "npm run check:links",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:39",
+      "source": "package.json:40",
       "match": "\"check:links\": \"node scripts/check-links.mjs\""
     },
     {
@@ -34035,7 +34040,7 @@
       "quote": "npm run check:headers",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:38",
+      "source": "package.json:39",
       "match": "\"check:headers\": \"node scripts/check-spdx-headers.mjs\""
     },
     {
@@ -34120,7 +34125,7 @@
       "quote": "[work in several windows](how-to/work-in-several-windows.md)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:120",
+      "source": "src/main/menu.ts:134",
       "match": "label: 'New Window',",
       "note": "Link text 'work in windows' read like the Windows OS; changed to 'work in several windows' to match the target page and the New Window command."
     },
@@ -34348,12 +34353,12 @@
       "id": "user-guide-reference-claude-code-status-bar/13",
       "audience": "user",
       "doc": "docs/user-guide/reference/claude-code-status-bar.md",
-      "quote": "The meter works on macOS and Windows only; on Linux it never appears.",
+      "quote": "The meter works on macOS, Windows and Linux.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:40",
-      "match": "return new NoopClaudeProcessDetector()",
-      "note": "Added missing platform note: non-macOS/Windows platforms get a no-op detector that always reports not running."
+      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:41",
+      "match": "if (platform === 'linux') return new LinuxClaudeProcessDetector()",
+      "note": "Linux got its own detector."
     },
     {
       "id": "user-guide-reference-claude-code-status-bar/14",
@@ -34453,7 +34458,7 @@
       "quote": "Monaco's built-in editing commands work, such as multiple cursors, undo and redo, and line operations",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:144",
+      "source": "package.json:146",
       "match": "\"monaco-editor\": \"^0.55.1\"",
       "note": "Specific Monaco default shortcuts (F1 palette, Alt+Up/Down, Cmd+D, Alt+click) are Monaco built-ins not defined in Erfana source; removed and kept a general statement."
     },
@@ -35067,7 +35072,7 @@
       "quote": "The OpenAI API key is stored separately and always encrypted by the system's secure storage",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:94",
+      "source": "src/main/services/ApiKeyService.ts:95",
       "match": "throw new ApiKeyEncryptionUnavailableError()"
     },
     {
@@ -35558,7 +35563,7 @@
       "quote": "**View > Actual Size / Zoom In / Zoom Out** apply to the focused page.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:162",
+      "source": "src/main/menu.ts:177",
       "match": "zoomItem('Actual Size', 'CommandOrControl+0', 0),"
     },
     {
@@ -35568,7 +35573,7 @@
       "quote": "Their shortcuts are <kbd>⌘0</kbd>, <kbd>⌘+</kbd> and <kbd>⌘-</kbd>",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:163",
+      "source": "src/main/menu.ts:178",
       "match": "zoomItem('Zoom In', 'CommandOrControl+Plus', 1),",
       "note": "Zoom shortcuts were not stated; added from the View menu accelerators (menu.ts lines 137-139)."
     },
@@ -35733,7 +35738,7 @@
       "quote": "and <kbd>⌘-</kbd> / <kbd>Ctrl+0</kbd>, <kbd>Ctrl++</kbd> and <kbd>Ctrl+-</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:164",
+      "source": "src/main/menu.ts:179",
       "match": "zoomItem('Zoom Out', 'CommandOrControl+-', -1),"
     },
     {
@@ -36208,7 +36213,7 @@
       "quote": "Parsing reads at most 1,000 pages.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "MAX_PARSE_PAGES = 1000"
     },
     {
@@ -36218,7 +36223,7 @@
       "quote": "Screenshots cover only the first 100 pages.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:27",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:29",
       "match": "MAX_SCREENSHOT_PAGES = 100"
     },
     {
@@ -36269,7 +36274,7 @@
       "quote": "PDF and the image formats",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:88",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:90",
       "match": "const exts = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS]"
     },
     {
@@ -36279,7 +36284,7 @@
       "quote": "The built-in converter reads images and recognises their text, without ImageMagick.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:43",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:45",
       "match": "no external tool needed (#250)"
     },
     {
@@ -36299,7 +36304,7 @@
       "quote": "are added when LibreOffice is detected",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:89",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:91",
       "match": "if (this.deps.libreOffice === 'found')"
     },
     {
@@ -36691,7 +36696,7 @@
       "quote": "| New Window | <kbd>⇧⌘N</kbd> | <kbd>Ctrl+Shift+N</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N'"
     },
     {
@@ -36701,7 +36706,7 @@
       "quote": "| Actual size; zoom in; zoom out |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:163",
+      "source": "src/main/menu.ts:178",
       "match": "zoomItem('Zoom In', 'CommandOrControl+Plus', 1)"
     },
     {
@@ -36711,7 +36716,7 @@
       "quote": "The View zoom commands zoom a focused HTML page first; otherwise they zoom the Erfana window.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:73",
+      "source": "src/main/menu.ts:86",
       "match": "if (previewZoomHandler !== null && (await previewZoomHandler(step)))"
     },
     {
@@ -36721,7 +36726,7 @@
       "quote": "| Minimize; hide; quit |",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/menu.ts:173",
+      "source": "src/main/menu.ts:188",
       "match": "{ role: 'minimize' }",
       "note": "Electron role defaults: minimize Cmd/Ctrl+M, hide only in the macOS app menu, quit is File > Exit on Windows (no accelerator).",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -36733,7 +36738,7 @@
       "quote": "<kbd>Ctrl+M</kbd>; none; **File > Exit**",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }",
       "note": "Test reads the installed menu: Window > Minimize has CommandOrControl+M on every system; its win32 branch asserts no hide role and the quit role labelled Exit under File. Run here on macOS, so only the macOS branch executed; the Windows column is proven when the guide project runs on Windows.",
       "test": "e2e/guide-tasks/claims-user-3.guide.ts"
@@ -36745,7 +36750,7 @@
       "quote": "| Close window; full screen |",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/menu.ts:166",
+      "source": "src/main/menu.ts:181",
       "match": "{ role: 'togglefullscreen' }",
       "note": "Test reads the installed menu: on macOS no close role (no Cmd+W, so the window close control) and Toggle Full Screen = Control+Command+F (executed here); its win32 branch asserts F11. Alt+F4 is the Windows system close, not asserted.",
       "test": "e2e/guide-tasks/claims-user-3.guide.ts"
@@ -36991,7 +36996,7 @@
       "quote": "| Undo; redo; toggle comment |",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:144",
+      "source": "package.json:146",
       "match": "\"monaco-editor\": \"^0.55.1\"",
       "test": "e2e/editor-outside-change.e2e.ts",
       "note": "Monaco built-in keys; source moved from an updateOptions call that does not bind them to the monaco-editor dependency."
@@ -37003,7 +37008,7 @@
       "quote": "| Move line; select next match; add cursor |",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:144",
+      "source": "package.json:146",
       "match": "\"monaco-editor\": \"^0.55.1\"",
       "note": "Monaco built-in keys; source moved from an updateOptions call that does not bind them to the monaco-editor dependency."
     },
@@ -37014,7 +37019,7 @@
       "quote": "| Command palette | <kbd>F1</kbd> | <kbd>F1</kbd> |",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:144",
+      "source": "package.json:146",
       "match": "\"monaco-editor\": \"^0.55.1\"",
       "note": "Monaco built-in key; source moved from an e2e page object (not src) to the monaco-editor dependency."
     },
@@ -37920,7 +37925,7 @@
       "quote": "**Hide**, **Hide Others** and **Show All** use macOS window management, and **Quit** quits the app",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:104",
+      "source": "src/main/menu.ts:118",
       "match": "{ role: 'about' as const },",
       "note": "Quit was grouped under macOS window management; it quits the app (role quit), so the sentence now says so."
     },
@@ -37931,7 +37936,7 @@
       "quote": "**How to reach it:** the **Erfana** menu in the system menu bar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:102",
+      "source": "src/main/menu.ts:116",
       "match": "label: app.name,"
     },
     {
@@ -37941,7 +37946,7 @@
       "quote": "**Limits:** macOS only; Windows puts **Exit** in **File**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }"
     },
     {
@@ -37951,7 +37956,7 @@
       "quote": "**File > New Window**, <kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:121",
+      "source": "src/main/menu.ts:135",
       "match": "accelerator: 'CmdOrCtrl+Shift+N',"
     },
     {
@@ -37961,7 +37966,7 @@
       "quote": "**New Window** opens another Erfana window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:123",
+      "source": "src/main/menu.ts:137",
       "match": "spawnNewInstance()"
     },
     {
@@ -37982,7 +37987,7 @@
       "quote": "**Undo**, **Redo**, **Cut**, **Copy**, **Paste**, and **Select All** act on the focused editable control",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:151",
+      "source": "src/main/menu.ts:166",
       "match": "{ role: 'selectAll' }"
     },
     {
@@ -37992,7 +37997,7 @@
       "quote": "**Reload** and **Force Reload** redraw the app; **Toggle Developer Tools** opens or closes developer tools",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:160",
+      "source": "src/main/menu.ts:175",
       "match": "{ role: 'toggleDevTools' },"
     },
     {
@@ -38002,7 +38007,7 @@
       "quote": "**Toggle Full Screen** changes the window display",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:166",
+      "source": "src/main/menu.ts:181",
       "match": "{ role: 'togglefullscreen' }"
     },
     {
@@ -38012,7 +38017,7 @@
       "quote": "Zoom keys are <kbd>⌘0</kbd>, <kbd>⌘+</kbd>, <kbd>⌘-</kbd> / <kbd>Ctrl+0</kbd>, <kbd>Ctrl++</kbd>, <kbd>Ctrl+-</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:163",
+      "source": "src/main/menu.ts:178",
       "match": "zoomItem('Zoom In', 'CommandOrControl+Plus', 1),"
     },
     {
@@ -38022,7 +38027,7 @@
       "quote": "**Actual Size**, **Zoom In**, **Zoom Out** change zoom",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:162",
+      "source": "src/main/menu.ts:177",
       "match": "zoomItem('Actual Size', 'CommandOrControl+0', 0),"
     },
     {
@@ -38032,7 +38037,7 @@
       "quote": "When an HTML page has focus, zoom applies to that page first.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:73",
+      "source": "src/main/menu.ts:86",
       "match": "if (previewZoomHandler !== null && (await previewZoomHandler(step))) {"
     },
     {
@@ -38051,7 +38056,7 @@
       "quote": "macOS also has **Bring All to Front**, while Windows has **Close**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:176",
+      "source": "src/main/menu.ts:192",
       "match": "[{ type: 'separator' as const }, { role: 'front' as const }]"
     },
     {
@@ -38061,7 +38066,7 @@
       "quote": "**Minimize** and **Zoom** manage the window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:173",
+      "source": "src/main/menu.ts:188",
       "match": "{ role: 'minimize' },"
     },
     {
@@ -38278,7 +38283,7 @@
       "quote": "on Windows, **Exit** quits the app",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }"
     },
     {
@@ -38288,7 +38293,7 @@
       "quote": "The actions are Electron's platform roles, so their available accelerators follow the operating system.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:145",
+      "source": "src/main/menu.ts:160",
       "match": "{ role: 'undo' },"
     },
     {
@@ -38298,7 +38303,7 @@
       "quote": "Platform window-management keys follow the operating system.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:173",
+      "source": "src/main/menu.ts:188",
       "match": "{ role: 'minimize' },"
     },
     {
@@ -39470,7 +39475,7 @@
       "quote": "if the system cannot encrypt it (for example Linux without a keyring), Erfana says so and does not save it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:47",
+      "source": "src/main/services/ApiKeyService.ts:48",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'"
     },
     {
@@ -41197,7 +41202,7 @@
       "quote": "The top of a drive or volume (such as `/` or `C:\\`), the top of a network share",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:169",
+      "source": "src/main/utils/pathSecurity.ts:190",
       "match": "Cannot open the top of a drive, volume or network share as a project"
     },
     {
@@ -41207,7 +41212,7 @@
       "quote": "on Windows the Windows, Program Files and ProgramData folders",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:72",
+      "source": "src/main/utils/pathSecurity.ts:78",
       "match": "'C:\\\\Windows', 'C:\\\\Program Files', 'C:\\\\ProgramData'"
     },
     {
@@ -41217,7 +41222,7 @@
       "quote": "folders such as `.ssh` or `.aws` are refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:98",
+      "source": "src/main/utils/pathSecurity.ts:117",
       "match": "join(ctx.home, '.ssh')"
     },
     {
@@ -41227,7 +41232,7 @@
       "quote": "and so is a link (a symlink or junction) that leads to one",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:173",
+      "source": "src/main/utils/pathSecurity.ts:194",
       "match": "a link or junction can lead a harmless typed path to a volume",
       "note": "Said \"link or shortcut\"; the check follows symlinks and junctions via realpath, not Windows .lnk shortcut files."
     },
@@ -41568,7 +41573,7 @@
       "quote": "PDF and image imports never need LibreOffice.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:88",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:90",
       "match": "const exts = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS]"
     },
     {
@@ -41663,7 +41668,7 @@
       "quote": "and says why in plain words",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:184",
+      "source": "src/main/utils/pathSecurity.ts:205",
       "match": "Cannot open system or sensitive directories as projects"
     },
     {
@@ -41673,7 +41678,7 @@
       "quote": "or `.aws` are refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:100",
+      "source": "src/main/utils/pathSecurity.ts:119",
       "match": "join(ctx.home, '.aws')"
     },
     {
@@ -41884,7 +41889,7 @@
       "quote": "**File > Exit** replaces the macOS app-menu Quit",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:136",
+      "source": "src/main/menu.ts:151",
       "match": "{ role: 'quit' as const }",
       "note": "Electron's quit role is labelled Exit on Windows; it sits in the File menu only when not macOS"
     },
@@ -41895,7 +41900,7 @@
       "quote": "and **Window > Close** closes the window.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/menu.ts:177",
+      "source": "src/main/menu.ts:193",
       "match": ": [{ role: 'close' as const }])",
       "note": "Alt+F4 (OS-level, not defined by Erfana) and F11 claims removed; Window > Close kept"
     },
@@ -42008,7 +42013,7 @@
       "quote": "The macOS Screen Recording permission dialog does not apply.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:107",
+      "source": "src/main/services/ScreenshotService.ts:111",
       "match": "if (this.platform !== 'darwin') return 'unknown'"
     },
     {
@@ -43336,7 +43341,7 @@
       "quote": "are built into the Monaco editor component, not defined by Erfana",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:144",
+      "source": "package.json:146",
       "match": "\"monaco-editor\": \"^0.55.1\"",
       "note": "Added: these keys are Monaco defaults, with no binding in Erfana src (cross-page note); proven by the monaco-editor dependency."
     },
@@ -43573,7 +43578,7 @@
       "quote": "A folder inside a network share still opens.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:166",
+      "source": "src/main/utils/pathSecurity.ts:187",
       "match": "return normalized === flavour.parse(normalized).root"
     },
     {
@@ -43613,7 +43618,7 @@
       "quote": "An import that takes longer than 60 seconds fails",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:33",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:35",
       "match": "const CONVERSION_TIMEOUT_MS = 60_000"
     },
     {
@@ -43623,19 +43628,19 @@
       "quote": "fails with \"Document conversion timed out\" and the file name",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:329",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:330",
       "match": "error: `Document conversion timed out: ${fileName}`"
     },
     {
       "id": "user-guide-reference-troubleshooting/g07",
       "audience": "user",
       "doc": "docs/user-guide/reference/troubleshooting.md",
-      "quote": "Erfana stops waiting at that point, but it does not stop the conversion itself",
-      "status": "verified",
+      "quote": "on macOS and Windows it does not stop the conversion itself",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:182",
-      "match": "result = await Promise.race([parser.parse(filePath), timeoutPromise])",
-      "note": "Inferred from Promise.race: the timer rejects but parser.parse is not cancelled."
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:184",
+      "match": "process.platform === 'linux') await stopOfficeConversions()",
+      "note": "Only Linux stops LibreOffice after the timeout."
     },
     {
       "id": "user-guide-reference-troubleshooting/g08",
@@ -44921,7 +44926,7 @@
       "quote": "`IMPORT_UNTRUSTED_TOOL` (#250, v0.22.0) is raised by `LiteParseConverter` before an Office conversion",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:149",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:151",
       "match": "errorCode: ErrorCode.IMPORT_UNTRUSTED_TOOL"
     },
     {
@@ -45302,7 +45307,7 @@
       "quote": "Document import converter for 50+ formats via `@llamaindex/liteparse` with local OCR.",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:79",
+      "source": "package.json:81",
       "match": "\"@llamaindex/liteparse\": \"2.15.1\""
     },
     {
@@ -45312,7 +45317,7 @@
       "quote": "60-second conversion timeout via `Promise.race` (NFR-005)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:33",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:35",
       "match": "const CONVERSION_TIMEOUT_MS = 60_000"
     },
     {
@@ -45322,7 +45327,7 @@
       "quote": "1000-page document limit (`MAX_PARSE_PAGES`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:30",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:32",
       "match": "const MAX_PARSE_PAGES = 1000"
     },
     {
@@ -45352,7 +45357,7 @@
       "quote": "- `validate(filePath)` – Delegates to `validateFileForImport()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:108",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:110",
       "match": "return validateFileForImport(filePath)"
     },
     {
@@ -45362,7 +45367,7 @@
       "quote": "- `createConfigured(options: ImportOptions)` – Factory returning new instance with baked-in options",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:99",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:101",
       "match": "createConfigured(options: ImportOptions): LiteParseConverter {"
     },
     {
@@ -45372,7 +45377,7 @@
       "quote": "- `ocr?: boolean` – Enable OCR (default: true)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:157",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:159",
       "match": "const ocrEnabled = this.options.ocr !== false"
     },
     {
@@ -45382,7 +45387,7 @@
       "quote": "- `dpi?: number` – Screenshot resolution (default: 150)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:159",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:161",
       "match": "const dpi = this.options.dpi ?? 150"
     },
     {
@@ -45402,7 +45407,7 @@
       "quote": "- `src/main/services/import/` – `isoToTessLang.ts`, `extensions.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:158",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:160",
       "match": "isoToTessLang(this.options.ocrLanguage)"
     },
     {
@@ -45523,7 +45528,7 @@
       "quote": "refuse it via `assertTestBuildName` unless the product name ends in `(TEST BUILD)`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2213",
+      "source": "scripts/fuses.js:2227",
       "match": "assertTestBuildName(productFilename);"
     },
     {
@@ -45533,7 +45538,7 @@
       "quote": "then `assertEffectiveAsarConfig`: the build's effective `asar`/`asarUnpack`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2221",
+      "source": "scripts/fuses.js:2235",
       "match": "assertEffectiveAsarConfig(context.packager.config, context.packager.platformSpecificBuildOptions);"
     },
     {
@@ -45543,7 +45548,7 @@
       "quote": "On `win32`, `ensurePatchedConptyBuild` (#305) then requires the source-built, patched `build/Release/conpty.node`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2244",
+      "source": "scripts/fuses.js:2258",
       "match": "ensurePatchedConptyBuild(packedResourcesDir, context.electronPlatformName, { requireMatch });"
     },
     {
@@ -45553,7 +45558,7 @@
       "quote": "3. Restore the `node-pty` `spawn-helper` execute bit (`0755`, Unix only).",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2259",
+      "source": "scripts/fuses.js:2273",
       "match": "chmodNodePtySpawnHelper(spawnHelperResources, { requireMatch });"
     },
     {
@@ -45563,7 +45568,7 @@
       "quote": "4. `ensurePackedMediaBinaries` – copy this pack's cached `ffmpeg` into the bundle",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2267",
+      "source": "scripts/fuses.js:2281",
       "match": "ensurePackedMediaBinaries("
     },
     {
@@ -45573,7 +45578,7 @@
       "quote": "5. `applyAndVerifyFuses` – flip the Electron fuses",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2279",
+      "source": "scripts/fuses.js:2293",
       "match": "const { integrity } = await applyAndVerifyFuses({"
     },
     {
@@ -45583,7 +45588,7 @@
       "quote": "6. `assertConfigMatchesAllowlist` + `assertPackagedAppContents` – verify the packed app against the `files:` allowlist",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2324",
+      "source": "scripts/fuses.js:2338",
       "match": "assertPackagedAppContents(bundleResources, { platform: context.electronPlatformName });"
     },
     {
@@ -45593,7 +45598,7 @@
       "quote": "a merged-config shape check (`assertExtraContentAllowlist`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:845",
+      "source": "scripts/fuses.js:859",
       "match": "function assertExtraContentAllowlist(extraContent, { kind, allowedDests, allowedFrom = null }) {"
     },
     {
@@ -45623,7 +45628,7 @@
       "quote": "`pruneForeignFfprobeBinaries` keeps only the build target's `<plat>/<arch>`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2242",
+      "source": "scripts/fuses.js:2256",
       "match": "pruneForeignFfprobeBinaries(packedResourcesDir, context.electronPlatformName, context.arch, { requireMatch });"
     },
     {
@@ -45633,7 +45638,7 @@
       "quote": "`pruneForeignNodePtyPrebuilds` keeps only the target prebuild",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:349",
+      "source": "scripts/fuses.js:350",
       "match": "function pruneForeignNodePtyPrebuilds(resourcesDir, platform, archEnum, { requireMatch = false } = "
     },
     {
@@ -45643,7 +45648,7 @@
       "quote": "into a build cache at `release/.media-cache/<platform>-<arch>/` (overridable via `ERFANA_MEDIA_CACHE`)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/ensure-media-binaries.js:39",
+      "source": "scripts/ensure-media-binaries.js:40",
       "match": "const CACHE_ROOT = process.env.ERFANA_MEDIA_CACHE || path.join(process.cwd(), 'release', '.media-cache')"
     },
     {
@@ -45660,11 +45665,12 @@
       "id": "docs-build-fuses/m18",
       "audience": "developer",
       "doc": "docs/build/fuses.md",
-      "quote": "**Pin coverage – macOS only.** `FFMPEG_SHA256` pins `darwin-x64` and `darwin-arm64`",
-      "status": "verified",
+      "quote": "`FFMPEG_SHA256` pins `darwin-x64`, `darwin-arm64` and `linux-x64`",
+      "status": "fixed",
       "evidence": "source",
       "source": "scripts/ensure-media-binaries.js:35",
-      "match": "// 'win32-x64': '…', 'linux-x64': '…'  — add when those legs are built/pinned"
+      "match": "'linux-x64': 'e7e7fb",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "docs-build-fuses/m19",
@@ -45673,7 +45679,7 @@
       "quote": "asserts equality with the hardcoded `ALLOWED_APP_ENTRIES`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:516",
+      "source": "scripts/fuses.js:530",
       "match": "const ALLOWED_APP_ENTRIES = Object.freeze(['node_modules', 'out', 'package.json']);"
     },
     {
@@ -45683,7 +45689,7 @@
       "quote": "the only statement after it is `verifyExtraContent()`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2332",
+      "source": "scripts/fuses.js:2346",
       "match": "verifyExtraContent(context, { bundleResources, extraFilesDir });"
     },
     {
@@ -45693,7 +45699,7 @@
       "quote": "| `RunAsNode` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:704",
+      "source": "scripts/fuses.js:718",
       "match": "[FuseV1Options.RunAsNode]: false,"
     },
     {
@@ -45703,7 +45709,7 @@
       "quote": "| `EnableCookieEncryption` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:711",
+      "source": "scripts/fuses.js:725",
       "match": "[FuseV1Options.EnableCookieEncryption]: true,"
     },
     {
@@ -45713,7 +45719,7 @@
       "quote": "| `EnableNodeOptionsEnvironmentVariable` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:715",
+      "source": "scripts/fuses.js:729",
       "match": "[FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,"
     },
     {
@@ -45723,7 +45729,7 @@
       "quote": "| `EnableEmbeddedAsarIntegrityValidation` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:725",
+      "source": "scripts/fuses.js:739",
       "match": "[FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,"
     },
     {
@@ -45733,7 +45739,7 @@
       "quote": "| `OnlyLoadAppFromAsar` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:729",
+      "source": "scripts/fuses.js:743",
       "match": "[FuseV1Options.OnlyLoadAppFromAsar]: true,"
     },
     {
@@ -45743,7 +45749,7 @@
       "quote": "| `LoadBrowserProcessSpecificV8Snapshot` | `false` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:733",
+      "source": "scripts/fuses.js:747",
       "match": "[FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,"
     },
     {
@@ -45753,7 +45759,7 @@
       "quote": "| `GrantFileProtocolExtraPrivileges` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:737",
+      "source": "scripts/fuses.js:751",
       "match": "[FuseV1Options.GrantFileProtocolExtraPrivileges]: true,"
     },
     {
@@ -45763,7 +45769,7 @@
       "quote": "| `WasmTrapHandlers` | `true` |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:740",
+      "source": "scripts/fuses.js:754",
       "match": "[FuseV1Options.WasmTrapHandlers]: true,"
     },
     {
@@ -45773,7 +45779,7 @@
       "quote": "| `EnableNodeCliInspectArguments` | `isTestBuild` – `false` on every production build |",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:720",
+      "source": "scripts/fuses.js:734",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -45883,7 +45889,7 @@
       "quote": "Erfana has no full-text index, vector store or MCP server today",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:76",
+      "source": "package.json:78",
       "match": "\"dependencies\": {",
       "note": "Added a status note: the gap table's 'What's specified' rows read as current state. package.json dependencies carry no SQLite, sqlite-vec, ONNX or MCP SDK package, and search_notes appears in no spec (spec 004 names erfana_graph_search)"
     },
@@ -46557,7 +46563,7 @@
       "quote": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\"",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "\"postinstall\": \"patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs\""
     },
     {
@@ -46567,7 +46573,7 @@
       "quote": "`patch-package` applies the committed `patches/node-pty+1.1.0.patch`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:60",
+      "source": "package.json:61",
       "match": "patch-package"
     },
     {
@@ -46587,7 +46593,7 @@
       "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`).",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:79",
+      "source": "package.json:81",
       "match": "\"@llamaindex/liteparse\": \"2.15.1\""
     },
     {
@@ -46607,7 +46613,7 @@
       "quote": "`sharp` and `tesseract.js`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:163",
+      "source": "package.json:165",
       "match": "\"tesseract.js\": \"^7.0.0\","
     },
     {
@@ -46627,7 +46633,7 @@
       "quote": "\"dependencies\": { \"chokidar\": \"5.0.0\" },",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:84",
+      "source": "package.json:86",
       "match": "\"chokidar\": \"5.0.0\","
     },
     {
@@ -46637,7 +46643,7 @@
       "quote": "\"overrides\":    { \"chokidar\": \"5.0.0\" }",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:176",
+      "source": "package.json:178",
       "match": "\"chokidar\": \"5.0.0\","
     },
     {
@@ -46667,7 +46673,7 @@
       "quote": "\"overrides\": { \"lodash\": \"4.18.1\", \"lodash-es\": \"4.18.1\" }",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:178",
+      "source": "package.json:180",
       "match": "\"lodash-es\": \"4.18.1\","
     },
     {
@@ -46677,7 +46683,7 @@
       "quote": "`dompurify` is floored at `^3.4.17`, forced through the tree.",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:179",
+      "source": "package.json:181",
       "match": "\"dompurify\": \"^3.4.17\""
     },
     {
@@ -47327,7 +47333,7 @@
       "quote": "Import PDF, Office and image documents via LiteParse",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:52",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:54",
       "match": "Converts PDF, Office, and image files to spatial text using @llamaindex/liteparse",
       "note": "Was \"50+ document formats\"; the converter registers PDF, 8 image and 13 Office extensions (22), Office only after LibreOffice is detected."
     },
@@ -47338,7 +47344,7 @@
       "quote": "(Office formats only once LibreOffice is found)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:57",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:59",
       "match": "Office extensions, when LibreOffice is `found`",
       "note": "Added the LibreOffice condition while fixing the format count."
     },
@@ -47380,7 +47386,7 @@
       "quote": "two-phase extension registration",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:55",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:57",
       "match": "Extension registration is two-phase"
     },
     {
@@ -47677,11 +47683,12 @@
       "id": "docs-features-README/t74",
       "audience": "developer",
       "doc": "docs/features/README.md",
-      "quote": "(macOS + Windows; never on Linux)",
-      "status": "verified",
+      "quote": "(macOS, Windows, Linux)",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:40",
-      "match": "return new NoopClaudeProcessDetector()"
+      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:41",
+      "match": "if (platform === 'linux') return new LinuxClaudeProcessDetector()",
+      "note": "The page said the bar never shows on Linux; it does now."
     },
     {
       "id": "docs-features-README/t75",
@@ -50066,11 +50073,12 @@
       "id": "docs-html-preview-README/t51",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "On **Linux**, Erfana does not look up the default browser at all",
-      "status": "verified",
+      "quote": "On **Linux**, Erfana asks `xdg-settings` for the default browser and starts it with `gtk-launch`",
+      "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:138",
-      "match": "if (deps.platform !== 'darwin' && deps.platform !== 'win32') {"
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:152",
+      "match": "deps.platform === 'linux'",
+      "note": "The page said Linux was not supported here; it is now."
     },
     {
       "id": "docs-html-preview-README/t52",
@@ -50079,7 +50087,7 @@
       "quote": "If the browser was found but did not start, nothing else is tried",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:190",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:198",
       "match": "// No fallback here: the lookup found a browser, so the `.html` app would"
     },
     {
@@ -50503,7 +50511,7 @@
       "quote": "Loads the app only from `app.asar`, never from an `app/` folder beside it",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:727",
+      "source": "scripts/fuses.js:741",
       "match": "Load the app only from app.asar - never from an app/ folder beside it"
     },
     {
@@ -50513,7 +50521,7 @@
       "quote": "Follow-up: move the app to a custom protocol, then turn it off",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:736",
+      "source": "scripts/fuses.js:750",
       "match": "protocol, then turn this off."
     },
     {
@@ -50523,7 +50531,7 @@
       "quote": "applyAndVerifyFuses() refuses a bundle without app.asar",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1776",
+      "source": "scripts/fuses.js:1790",
       "match": "Refusing to ship a bundle that cannot start."
     },
     {
@@ -50533,7 +50541,7 @@
       "quote": "resetAdHocDarwinSignature: context.electronPlatformName === 'darwin',",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:700",
+      "source": "scripts/fuses.js:714",
       "match": "resetAdHocDarwinSignature: electronPlatformName === 'darwin',"
     },
     {
@@ -50543,7 +50551,7 @@
       "quote": "✅ Electron fuses applied successfully",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2286",
+      "source": "scripts/fuses.js:2300",
       "match": "✅ Electron fuses applied successfully"
     },
     {
@@ -50553,7 +50561,7 @@
       "quote": "   - NodeCliInspect: disabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2290",
+      "source": "scripts/fuses.js:2304",
       "match": "NodeCliInspect: ${isTestBuild ? 'ENABLED (test build)' : 'disabled'}"
     },
     {
@@ -50563,7 +50571,7 @@
       "quote": "   - OnlyLoadAppFromAsar: enabled",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:2292",
+      "source": "scripts/fuses.js:2306",
       "match": "- OnlyLoadAppFromAsar: enabled"
     },
     {
@@ -50573,7 +50581,7 @@
       "quote": "Playwright's Electron launcher starts the app with `--inspect=0` and `--remote-debugging-port=0`",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/fuses.js:719",
+      "source": "scripts/fuses.js:733",
       "match": "Test builds: Required for Playwright E2E testing via CDP",
       "note": "Said Playwright needs --remote-debugging-port and that the fuse blocks it; the fuse blocks --inspect, and Playwright passes both (playwright-core coreBundle.js: electronArguments = [\"--inspect=0\", \"--remote-debugging-port=0\", ...])."
     },
@@ -50584,7 +50592,7 @@
       "quote": "Every other fuse has the same value in both builds.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:720",
+      "source": "scripts/fuses.js:734",
       "match": "[FuseV1Options.EnableNodeCliInspectArguments]: testBuild,"
     },
     {
@@ -50656,7 +50664,7 @@
       "quote": "(`ElectronAsarIntegrity` in `Info.plist` on macOS, an `INTEGRITY`/`ELECTRONASAR` resource in `Erfana.exe` on Windows)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:723",
+      "source": "scripts/fuses.js:737",
       "match": "Info.plist ElectronAsarIntegrity on macOS, an INTEGRITY/ELECTRONASAR"
     },
     {
@@ -50716,7 +50724,7 @@
       "quote": "`applyAndVerifyFuses` reads the fuse wire back after the flip",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1785",
+      "source": "scripts/fuses.js:1799",
       "match": "assertFuseWireMatches(await readWire(electronBinaryPath), config);"
     },
     {
@@ -50726,7 +50734,7 @@
       "quote": "A stray `app/` folder beside `app.asar` is refused.",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1370",
+      "source": "scripts/fuses.js:1384",
       "match": "A stray `app/` folder beside `app.asar` is refused outright"
     },
     {
@@ -50736,7 +50744,7 @@
       "quote": "refuses `electronFuses` and `disableAsarIntegrity`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1682",
+      "source": "scripts/fuses.js:1696",
       "match": "electronFuses is set; the fuses are owned by this hook"
     },
     {
@@ -50839,7 +50847,7 @@
       "quote": "API keys and the project-lock secret still use `safeStorage` directly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:97",
+      "source": "src/main/services/ApiKeyService.ts:98",
       "match": "await safeStorage.encryptStringAsync(key)"
     },
     {
@@ -51213,7 +51221,7 @@
       "quote": "sensitive folders in the home folder such as `.ssh`, `.gnupg` and `.aws`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:98",
+      "source": "src/main/utils/pathSecurity.ts:117",
       "match": "join(ctx.home, '.ssh'),"
     },
     {
@@ -51223,7 +51231,7 @@
       "quote": "the Windows, Program Files and ProgramData folders",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:72",
+      "source": "src/main/utils/pathSecurity.ts:78",
       "match": "'C:\\\\Windows', 'C:\\\\Program Files', 'C:\\\\ProgramData'"
     },
     {
@@ -51233,7 +51241,7 @@
       "quote": "`assertAcceptableProjectRoot` runs on the canonical path",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:179",
+      "source": "src/main/utils/pathSecurity.ts:200",
       "match": "export function assertAcceptableProjectRoot(realRoot: string): void {"
     },
     {
@@ -51243,7 +51251,7 @@
       "quote": "the top of a network share",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:158",
+      "source": "src/main/utils/pathSecurity.ts:179",
       "match": "Whether a path is the top of a volume or share"
     },
     {
@@ -51283,7 +51291,7 @@
       "quote": "SHA-256 header hash that electron-builder embeds at build time",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:1833",
+      "source": "scripts/fuses.js:1847",
       "match": "!== 'SHA256' || integrity.hash !== actual"
     },
     {
@@ -51303,7 +51311,7 @@
       "quote": "`npm run build` runs the `prebuild` script (`node scripts/prebuild.mjs`) first",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:61",
+      "source": "package.json:62",
       "match": "\"prebuild\": \"node scripts/prebuild.mjs\"",
       "note": "Told the reader to create the aproba stub by hand before build:mac; the npm prebuild hook (scripts/prebuild.mjs) now writes it automatically on every build"
     },
@@ -51314,7 +51322,7 @@
       "quote": "`canvas` is no longer in the lockfile, so this chain no longer resolves today",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:140",
+      "source": "package.json:142",
       "match": "\"jsdom\": \"^25.0.1\"",
       "note": "Presented the jsdom → canvas → aproba chain as current; canvas is absent from package-lock.json, so it is now marked as the 26.0.0 record"
     },
@@ -51644,7 +51652,7 @@
       "quote": "now extracts with `yauzl` 3.4.0 directly",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:96",
+      "source": "package.json:98",
       "match": "\"yauzl\""
     },
     {
@@ -51654,7 +51662,7 @@
       "quote": "`sharp` stays a `devDependency` for the documentation-capture scripts only",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:160",
+      "source": "package.json:162",
       "match": "\"sharp\": \"^0.35.4\""
     },
     {
@@ -51664,7 +51672,7 @@
       "quote": "| `dompurify` | `^3.4.17` |",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:179",
+      "source": "package.json:181",
       "match": "\"dompurify\": \"^3.4.17\""
     },
     {
@@ -51684,7 +51692,7 @@
       "quote": "run `npm run test:cov`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:34",
+      "source": "package.json:35",
       "match": "\"test:cov\": \"node scripts/test-cov.mjs\""
     },
     {
@@ -51694,7 +51702,7 @@
       "quote": "resets the ad-hoc signature on the main binary",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/fuses.js:698",
+      "source": "scripts/fuses.js:712",
       "match": "Reset ad-hoc signature on macOS"
     },
     {
@@ -52177,7 +52185,7 @@
       "quote": "macOS runs `/usr/bin/open` by absolute path",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:43",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:46",
       "match": "export const MACOS_OPEN_BIN = '/usr/bin/open'"
     },
     {
@@ -52187,7 +52195,7 @@
       "quote": "Only an unpackaged build with `ERFANA_E2E_BROWSER_SEAM=1`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/browserLauncher.ts:46",
+      "source": "src/main/services/browserLaunch/browserLauncher.ts:49",
       "match": "export const E2E_BROWSER_SEAM_ENV = 'ERFANA_E2E_BROWSER_SEAM'"
     },
     {
@@ -52277,7 +52285,7 @@
       "quote": "a random 32-byte secret generated once",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:55",
+      "source": "src/main/utils/lockHmac.ts:57",
       "match": "const SECRET_BYTES = 32"
     },
     {
@@ -52287,7 +52295,7 @@
       "quote": "Every lock body is HMAC-SHA-256 signed with a per-user key",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:253",
+      "source": "src/main/utils/lockHmac.ts:261",
       "match": "createHmac('sha256', key)"
     },
     {
@@ -52297,7 +52305,7 @@
       "quote": "The file is published by hard-linking a fully written temp file",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:110",
+      "source": "src/main/utils/lockHmac.ts:118",
       "match": "linkSync(tempPath, secretPath())"
     },
     {
@@ -52307,17 +52315,17 @@
       "quote": "Earlier builds used the ciphertext of `encryptString('erfana-lock-hmac-v1')` itself as the key.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:54",
+      "source": "src/main/utils/lockHmac.ts:56",
       "match": "const LEGACY_KEY_LABEL = 'erfana-lock-hmac-v1'"
     },
     {
       "id": "docs-security/t102",
       "audience": "developer",
       "doc": "docs/security.md",
-      "quote": "safeStorage unavailable, or Linux's `basic_text` backend",
+      "quote": "safeStorage unavailable, or Linux without a running keyring",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/lockHmac.ts:145",
+      "source": "src/main/utils/lockHmac.ts:153",
       "match": "safeStorage.getSelectedStorageBackend() === 'basic_text'"
     },
     {
@@ -53825,7 +53833,7 @@
       "quote": "`npm run build:unpack` (`electron-builder --dir`)",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:62",
+      "source": "package.json:63",
       "match": "\"build:unpack\": \"npm run build && electron-builder --dir\","
     },
     {
@@ -53846,7 +53854,7 @@
       "quote": "The build runs `prebuild` (the aproba shim) and `electron-builder --win` automatically.",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:61",
+      "source": "package.json:62",
       "match": "\"prebuild\": \"node scripts/prebuild.mjs\","
     },
     {
@@ -54088,7 +54096,7 @@
       "quote": "1. Build: `npm run build`",
       "status": "verified",
       "evidence": "source",
-      "source": "package.json:58",
+      "source": "package.json:59",
       "match": "\"build\": \"npm run typecheck && electron-vite build\""
     },
     {
@@ -54263,7 +54271,7 @@
       "quote": "that one case; the other 18 run.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browserLaunch/BrowserLaunchService.integration.test.ts:211",
+      "source": "src/main/services/browserLaunch/BrowserLaunchService.integration.test.ts:216",
       "match": "it.skipIf(process.platform === 'win32')"
     },
     {
@@ -54665,7 +54673,7 @@
       "quote": "Windows menubar has File/Edit/View/Window only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:171",
+      "source": "src/main/menu.ts:186",
       "match": "label: 'Window',"
     },
     {
@@ -55424,7 +55432,7 @@
       "quote": "**File > New browser tab**, or <kbd>⌘T</kbd> / <kbd>Ctrl+T</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:127",
+      "source": "src/main/menu.ts:141",
       "match": "label: 'New browser tab', // spec-fixed"
     },
     {

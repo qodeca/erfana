@@ -1017,7 +1017,7 @@ Earlier builds used the ciphertext of `encryptString('erfana-lock-hmac-v1')` its
 | `valid`   | HMAC present and matches                        | Accept the lock as-is                                               |
 | `missing` | HMAC absent (legacy lock from older build)      | Accept for backward compat; lock gets re-signed on next write       |
 | `invalid` | HMAC present but doesn't match                  | **Treat as absent** – log warn at info level; next acquire proceeds |
-| `no-key`  | safeStorage unavailable, or Linux's `basic_text` backend | Accept; log warn once per process; HMAC disabled in this session    |
+| `no-key`  | safeStorage unavailable, or Linux without a running keyring | Accept; log warn once per process; HMAC disabled in this session    |
 
 ### Backward compat
 
@@ -1027,7 +1027,7 @@ The `hmac` field is `z.string().optional()` on `LockInfoSchema`. Existing lock f
 
 - An attacker with **read access to the running Erfana process memory** (debugger attached, malware injected into the process) can extract the cached key and forge locks.
 - A process running as a **different user** is already excluded by filesystem permissions on `%APPDATA%\Erfana\locks\` (the locks directory inherits user-private inheritance from `%APPDATA%`). The HMAC is defense-in-depth for the same-user attacker.
-- On **Linux without secret-service**, safeStorage falls back to the `basic_text` backend, which has no real protection, so signing is turned off there (`no-key`). On Windows and Linux with secret-service, treat the HMAC as best-effort against a same-user program (see above).
+- On **Linux without secret-service**, Chromium encrypts with a public password, which has no real protection, so signing is turned off there (`no-key`). Electron can still name a keyring as the backend in that case, so Erfana looks at the encrypted data itself: the `v10` mark means the public password (`src/main/utils/linuxKeyring.ts`). API keys and browser sign-ins are not saved then either. On Windows and Linux with secret-service, treat the HMAC as best-effort against a same-user program (see above).
 
 ### Residual risk: honest-challenger stale-steal race
 

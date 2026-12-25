@@ -32,7 +32,8 @@ npm run build:mac
 
 **Operating System**:
 - macOS 13+ (Ventura or newer) - Required for building macOS apps. The engine (Electron 46) needs macOS 13 or newer (`LSMinimumSystemVersion`), so the built app (and its tests) cannot start there
-- Linux or Windows can build for those platforms, but not for macOS
+- Linux x64 builds the `.deb` and the `.rpm` in a container: [linux.md](linux.md)
+- Windows builds for Windows: [windows.md](windows.md). Neither can build for macOS
 
 **Development Tools**:
 - Node.js 24+ — `.nvmrc` pins the major, so `nvm use` in the repo root selects it. CI installs the same major

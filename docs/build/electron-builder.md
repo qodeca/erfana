@@ -166,7 +166,7 @@ files:
   - '!node_modules/jsdom/**'
   - '!node_modules/canvas/**'
   - '!node_modules/@mapbox/node-pre-gyp/**'
-  # platform and debug-file exclusions (LiteParse's Linux binaries, node-pty's
+  # platform and debug-file exclusions (the Linux binaries inside the LiteParse base package, node-pty's
   # .pdb files and conpty/ folder, build/Release link files) – see the YAML
 ```
 
