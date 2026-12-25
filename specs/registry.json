@@ -463,10 +463,10 @@
       "name": "erfana-engine ready to ship in Erfana",
       "status": "active",
       "scope": "module",
-      "description": "What erfana-engine (our Electron 46 build) still needs before Erfana ships on it, and how an agent proves each part: Select outline, full screen only after a click, the race20 failure, engine tests, crash files, and one final signed 46.0.0-beta.7 build for macOS, Windows and Linux.",
+      "description": "What erfana-engine (our Electron 46 build) still needs before Erfana ships on it, and how an agent proves each part: Select outline, full screen only after a click, the race20 failure, engine tests, crash files, and one final signed 46.0.0-beta.8 build for macOS, Windows and Linux.",
       "created": "2026-12-22T15:53:00.000Z",
       "path": "spec-t3-027-erfana-engine-ship-ready",
-      "last_modified": "2026-12-22T16:07:26.000Z",
+      "last_modified": "2026-12-25T16:45:00.000Z",
       "sections_count": 3,
       "requirements_count": 25,
       "documents": {
