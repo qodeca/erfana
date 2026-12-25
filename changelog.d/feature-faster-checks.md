@@ -8,3 +8,5 @@
   pass of their own, and fails when a VM did not run all of its tests.
 - **A set of planted bugs proves what the checks catch.** `scripts/planted-bugs/run.mjs` plants 32 bugs one at a time
   in a throw-away clone and records which check catches each.
+- **A unit test of the comment parse worker no longer fails at random on a busy machine** (#567). Its worker now stays
+  alive until the test ends it.
