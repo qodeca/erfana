@@ -329,7 +329,7 @@
       "quote": "(`useIdleDebouncedValue` plus React `useDeferredValue` in `MarkdownPreview.tsx`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:43",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:45",
       "match": "import { useIdleDebouncedValue }"
     },
     {
@@ -4417,7 +4417,7 @@
       "quote": "- **Context menu**: Close, Close Others, Close All",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:131",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:124",
       "match": "label: 'Close Others',"
     },
     {
@@ -8734,7 +8734,7 @@
       "quote": "(`MarkdownPreview.tsx`, the `shell.openExternal(href)` call)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:468",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:447",
       "match": "window.electron.shell.openExternal(href)",
       "note": "Cited MarkdownPreview.tsx:450; the call has moved to :483. Line number replaced by the call."
     },
@@ -14324,7 +14324,7 @@
       "quote": "`MarkdownEditorPanel` mounts `useKeyboardShortcuts`, which registers on `window`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:474",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:458",
       "match": "enabled: isActivePanel"
     },
     {
@@ -14487,7 +14487,7 @@
       "quote": "Auto-save after 2000 ms (the `useAutoSave` debounce",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }"
     },
     {
@@ -14508,7 +14508,7 @@
       "quote": "Stats appear in the `DocumentStatsBar` footer of the editor panel",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:703",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:687",
       "match": "<DocumentStatsBar stats={documentStats} selectedText={selectedText} />",
       "note": "Said the stats appear in the editor header; they are a footer bar."
     },
@@ -16503,7 +16503,7 @@
       "quote": "Keyboard navigation: `Enter`/`Shift+Enter` for next/prev match, `Escape` to close",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:413",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:417",
       "match": "aria-label=\"Previous match (Shift+Enter)\""
     },
     {
@@ -16633,7 +16633,7 @@
       "quote": "wires to `useDockviewValue(props.api, DOCKVIEW_PANEL_ACTIVE)` (which follows `onDidActiveChange`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:138",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:139",
       "match": "const isActivePanel = useDockviewValue(props.api, DOCKVIEW_PANEL_ACTIVE)",
       "note": "Said it reads props.api.isActive directly; it goes through useDockviewValue."
     },
@@ -16739,7 +16739,7 @@
       "quote": "Cmd/Ctrl+S: save, and Cmd/Ctrl+W: close the tab (`useKeyboardShortcuts.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:133",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:134",
       "match": "if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -17124,7 +17124,7 @@
       "quote": "`rehypeRaw` → `rehypeSanitize` → Erfana's own `rehypeHeadingIds`, `rehypeShiftLines` and",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:237",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:228",
       "match": "[rehypeShiftLines, { offset: lineOffset }],",
       "note": "The pipeline ended at rehypeSanitize; three of Erfana's own plugins run after it."
     },
@@ -17176,7 +17176,7 @@
       "quote": "`look: 'classic'` and `layout: 'dagre'` in `src/renderer/src/utils/mermaidThemes.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/mermaidThemes.ts:41",
+      "source": "src/renderer/src/utils/mermaidThemes.ts:44",
       "match": "layout: 'dagre',"
     },
     {
@@ -17362,7 +17362,7 @@
       "quote": "`<picture>`:** a `<source>` is never rendered",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:525",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:504",
       "match": "source(_props: { node?: unknown } & Record<string, unknown>): JSX.Element | null {"
     },
     {
@@ -17502,7 +17502,7 @@
       "quote": "`data-line` - Legacy start line",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:200",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:191",
       "match": "data-line={range?.start} // Legacy attribute for backwards compatibility"
     },
     {
@@ -17512,7 +17512,7 @@
       "quote": "HTML support: `sanitizationSchema`, `buildRehypePlugins()` and the `components` map",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:230",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:221",
       "match": "function buildRehypePlugins(lineOffset: number, linkSink: Set<string>): PluggableList {",
       "note": "Named a rehypePlugins list; the plugins are built by buildRehypePlugins()."
     },
@@ -17563,7 +17563,7 @@
       "quote": "rehypeHeadingIds, rehypeShiftLines, rehypeCollectLinks (previewRehypePlugins.ts",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:238",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:229",
       "match": "[rehypeCollectLinks, { sink: linkSink }]",
       "note": "The pipeline diagram left out the three plugins that run after the sanitizer."
     },
@@ -17574,7 +17574,7 @@
       "quote": "Image handling through `MarkdownImage.tsx`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:509",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:488",
       "match": "<MarkdownImage",
       "note": "Described a plain attribute-preserving img; images now go through MarkdownImage."
     },
@@ -17595,7 +17595,7 @@
       "quote": "(`mark`, `figure`, `figcaption`, `article`, `aside`, `main`, `time`, `address`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:568",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:547",
       "match": "figcaption: withRange('figcaption')"
     },
     {
@@ -17634,7 +17634,7 @@
       "quote": "DOM clobbering attacks",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:142",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:133",
       "match": "DOM clobbering via id/name attributes → PREFIXED with 'user-content-'"
     },
     {
@@ -17654,7 +17654,7 @@
       "quote": "// buildRehypePlugins(lineOffset, linkSink) – memoised per frontmatter height",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:230",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:221",
       "match": "function buildRehypePlugins(lineOffset: number, linkSink: Set<string>): PluggableList {",
       "note": "Snippet showed a two-plugin rehypePlugins constant; the list is built per frontmatter height with five plugins."
     },
@@ -17665,7 +17665,7 @@
       "quote": "source() { return null },  // <picture><source> never rendered",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:525",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:504",
       "match": "source(_props: { node?: unknown } & Record<string, unknown>): JSX.Element | null {",
       "note": "Added the source override next to img."
     },
@@ -17676,7 +17676,7 @@
       "quote": "<MarkdownImage",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:509",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:488",
       "match": "<MarkdownImage",
       "note": "The img snippet rendered a plain <img>; the handler renders MarkdownImage."
     },
@@ -17696,7 +17696,7 @@
       "quote": "div: withRange('div'),  // withRange is withLineRange",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:539",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:518",
       "match": "div: withRange('div'),"
     },
     {
@@ -21493,11 +21493,11 @@
       "id": "docs-technical-debt/08",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "`MarkdownPreview.tsx` has since shrunk to 1,184",
+      "quote": "`MarkdownPreview.tsx` has since shrunk to 1,097",
       "status": "fixed",
       "evidence": "source",
       "source": "scripts/max-lines-baseline.json:25",
-      "match": "\"src/renderer/src/components/Editor/MarkdownPreview.tsx\": 1184,",
+      "match": "\"src/renderer/src/components/Editor/MarkdownPreview.tsx\": 1097,",
       "note": "#530 lowered the ratchet again"
     },
     {
@@ -24256,7 +24256,7 @@
       "quote": "| `src/renderer/src/components/Search/SearchBar.test.tsx:975` (`advances the \"N of M\" label`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.test.tsx:975",
+      "source": "src/renderer/src/components/Search/SearchBar.test.tsx:1015",
       "match": "advances the \"N of M\" label while stepping"
     },
     {
@@ -24729,7 +24729,7 @@
       "quote": "`Cmd/Ctrl+S` and `Cmd/Ctrl+W` are panel shortcuts from `useKeyboardShortcuts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:133",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:134",
       "match": "if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -24739,7 +24739,7 @@
       "quote": "The handler matches physical `KeyC` and `KeyW`, consumes key repeats",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:233",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -24749,7 +24749,7 @@
       "quote": "leaves `AltGr` text entry alone on Windows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:226",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:230",
       "match": ": e.altKey && !e.metaKey && !e.ctrlKey"
     },
     {
@@ -24759,7 +24759,7 @@
       "quote": "records the macOS `Cmd+Option+C/W` and Windows `Alt+C/W` bindings",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey"
     },
     {
@@ -24769,7 +24769,7 @@
       "quote": "Whole word does nothing where a view does not support it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:236",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:240",
       "match": "if (option === 'wholeWord' && !capabilities.wholeWord) return true"
     },
     {
@@ -24811,7 +24811,7 @@
       "quote": "**Only the foreground tab acts.** The hook registers its listener on `window`,",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:160",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:153",
       "match": "window.addEventListener('keydown', handleKeyDown)"
     },
     {
@@ -24821,7 +24821,7 @@
       "quote": "therefore takes an `enabled` flag, and `MarkdownEditorPanel` wires it to the",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:474",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:458",
       "match": "enabled: isActivePanel"
     },
     {
@@ -25413,7 +25413,7 @@
       "quote": "`Cmd/Ctrl+W` closed *every* tab and a single `Cmd/Ctrl+S` wrote *every* open",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:472",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:456",
       "match": "Without this, one ⌘W closed every open tab and one ⌘S wrote every open"
     },
     {
@@ -26568,7 +26568,7 @@
       "quote": "Monaco with live preview, scroll sync",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:406",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:388",
       "match": "} = useScrollSync({"
     },
     {
@@ -27879,7 +27879,7 @@
       "quote": "key={`editor-${viewMode}`}  // Forces remount on view-mode change",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:189",
+      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:192",
       "match": "key={`editor-${viewMode}`}"
     },
     {
@@ -27889,7 +27889,7 @@
       "quote": "filePath={currentFile.path}",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:193",
+      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:196",
       "match": "filePath={currentFile.path}"
     },
     {
@@ -27909,7 +27909,7 @@
       "quote": "<p data-line-start=\"42\" data-line-end=\"42\">...</p>",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:198",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:189",
       "match": "data-line-start={range?.start}",
       "note": "Entry pointed at the reader of the attribute; repointed to the preview line that writes it. Page text unchanged"
     },
@@ -28054,7 +28054,7 @@
       "quote": "Ensure `MonacoMarkdownEditor` is keyed by the view mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:188",
+      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:191",
       "match": "<MonacoMarkdownEditor"
     },
     {
@@ -28237,7 +28237,7 @@
       "quote": "Autosave: 2 s after typing stops, at least every 30 s; not a setting",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }"
     },
     {
@@ -28328,7 +28328,7 @@
       "quote": "Tabs: close, middle-click close",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:102",
+      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:99",
       "match": "if (e.button === 1) {"
     },
     {
@@ -28635,7 +28635,7 @@
       "quote": "new tabs open in Preview",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:124",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:125",
       "match": "useState<ViewMode>('preview')"
     },
     {
@@ -28656,7 +28656,7 @@
       "quote": "Find bar: next/previous, case sensitive, whole word",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:378",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:382",
       "match": "title={`Case sensitive (${caseShortcutLabel})`}",
       "test": "e2e/search-bar.e2e.ts"
     },
@@ -28694,12 +28694,12 @@
       "id": "user-guide-feature-inventory/58",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "Unsaved-changes prompt on closing a tab | all | R/components/Tabs/EditorTab.tsx",
+      "quote": "Unsaved-changes prompt on closing a tab | all | R/utils/closeUnsavedTab.ts",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:82",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:31",
       "match": "has unsaved changes. Close anyway?",
-      "note": "Source named Dialog/UnsavedChangesDialog.tsx; the tab close prompt is raised in Tabs/EditorTab.tsx."
+      "note": "The question has one place, utils/closeUnsavedTab.ts; the tab, its menu, the shortcut and the deleted notice use it."
     },
     {
       "id": "user-guide-feature-inventory/59",
@@ -28738,7 +28738,7 @@
       "quote": "external links to the OS, unsafe links blocked",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:399",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:390",
       "match": "This link has been blocked for security reasons"
     },
     {
@@ -29838,7 +29838,7 @@
       "quote": "| Save; in an HTML preview, export PDF | active tab |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:127",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:128",
       "match": "if (modKey && e.key === 's' && !e.shiftKey && !e.altKey) {",
       "test": "e2e/editor-save.e2e.ts"
     },
@@ -29849,7 +29849,7 @@
       "quote": "| KEY-08 | <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> | Close tab",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:133",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:134",
       "match": "if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -29879,7 +29879,7 @@
       "quote": "<kbd>⌥⌘C</kbd> <kbd>⌥⌘W</kbd> / <kbd>Alt+C</kbd> <kbd>Alt+W</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:219",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:223",
       "match": "const caseShortcutLabel = formatShortcut('C', { mod: isMac, alt: true })"
     },
     {
@@ -30126,7 +30126,7 @@
       "quote": "Tab right-click: Close, Close Others, Close All",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:131",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:124",
       "match": "label: 'Close Others',",
       "test": "e2e/tab-lifecycle.e2e.ts"
     },
@@ -30179,7 +30179,7 @@
       "quote": "now handles the",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:233",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -30335,7 +30335,7 @@
       "quote": "Links: anchors, project files inside the app",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:416",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:407",
       "match": "linkClass = 'anchor-link'"
     },
     {
@@ -30439,7 +30439,7 @@
       "quote": "Next, previous, close, case-sensitive and whole-word toggles in the find bar",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:254",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:258",
       "match": "} else if (e.key === 'Enter') {"
     },
     {
@@ -30555,7 +30555,7 @@
       "quote": "Erfana autosaves your editor changes",
       "status": "verified",
       "evidence": "app",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }",
       "test": "e2e/editor-save.e2e.ts"
     },
@@ -30878,7 +30878,7 @@
       "quote": "Erfana autosaves 2 seconds after you stop typing.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }",
       "note": "Added the actual 2000 ms debounce; previous text was vague ('after typing stops')."
     },
@@ -31017,7 +31017,7 @@
       "quote": "(<kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:57",
+      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:61",
       "match": "const modifierKey = isMac ? e.metaKey : e.ctrlKey",
       "test": "e2e/search-bar.e2e.ts",
       "note": "Ledger repair: cited MonacoMarkdownEditor.tsx:238 is a no-op override; the shortcut is handled by the window-level capture listener (Cmd on macOS, Ctrl elsewhere, key f at line 60). Page text was already correct."
@@ -31029,7 +31029,7 @@
       "quote": "Select **Close Without Saving** to discard them.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:83",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:32",
       "match": "confirmLabel: 'Close Without Saving',",
       "note": "Replaced jargon 'The close prompt protects an unsaved buffer' with the actual dialog button label."
     },
@@ -31040,7 +31040,7 @@
       "quote": "If you close a tab with unsaved changes, Erfana asks first.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:81",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:30",
       "match": "title: 'Unsaved Changes',"
     },
     {
@@ -31050,7 +31050,7 @@
       "quote": "select a Markdown file in the project tree",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:698",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:682",
       "match": "Select a markdown file from the project panel to start editing"
     },
     {
@@ -33280,7 +33280,7 @@
       "quote": "outside it, a right-click in the preview offers only **Copy** and **Select all**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:648",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:627",
       "match": "Outside Select mode the preview's right-click is the basic menu",
       "note": "#530 A6: prompts moved to Select mode"
     },
@@ -33727,7 +33727,7 @@
       "quote": "Add a Mermaid code block to the document.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:318",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:309",
       "match": "match[1] === 'mermaid'"
     },
     {
@@ -34440,7 +34440,7 @@
       "quote": "New Markdown tabs open in Preview mode",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:124",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:125",
       "match": "useState<ViewMode>('preview')"
     },
     {
@@ -34575,7 +34575,7 @@
       "quote": "**Case sensitive**, and **Whole word**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:378",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:382",
       "match": "title={`Case sensitive (${caseShortcutLabel})`}",
       "test": "e2e/search-bar.e2e.ts"
     },
@@ -34586,7 +34586,7 @@
       "quote": "**How to reach it:** <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:60",
+      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:64",
       "match": "if (modifierKey && e.key.toLowerCase() === 'f')"
     },
     {
@@ -34596,7 +34596,7 @@
       "quote": "<kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:251",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:255",
       "match": "if (e.key === 'Escape') {",
       "note": "Ledger fix: previously cited a doc comment (line 66); now the handler. Enter/Shift+Enter branch on lines 244-247."
     },
@@ -34607,7 +34607,7 @@
       "quote": "<kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey",
       "note": "Windows/Linux branch on line 216; keys C and W on line 219."
     },
@@ -34638,7 +34638,7 @@
       "quote": "Autosave writes after two seconds idle and during continued editing at least every 30 seconds",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }",
       "test": "e2e/editor-save.e2e.ts"
     },
@@ -34649,7 +34649,7 @@
       "quote": "<kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves the active buffer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:127",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:128",
       "match": "if (modKey && e.key === 's' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -34659,7 +34659,7 @@
       "quote": "<kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> closes the active tab",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:133",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:134",
       "match": "if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey)"
     },
     {
@@ -34669,7 +34669,7 @@
       "quote": "An unsaved tab asks before closing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:146",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:30",
       "match": "title: 'Unsaved Changes'"
     },
     {
@@ -34712,10 +34712,10 @@
       "id": "user-guide-reference-editor/27",
       "audience": "user",
       "doc": "docs/user-guide/reference/editor.md",
-      "quote": "Searches the open document; use next and previous controls",
+      "quote": "use next and previous controls",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:424",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:428",
       "match": "aria-label=\"Next match (Enter)\"",
       "test": "e2e/search-bar.e2e.ts",
       "note": "Previous match button on line 371."
@@ -34958,7 +34958,7 @@
       "quote": "Markdown edits are saved two seconds after typing stops and at least every 30 seconds",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "{ delay: 2000, enabled: true, maxInterval: 30000 }"
     },
     {
@@ -34990,7 +34990,7 @@
       "quote": "Autosave waits while a tab shows the file-changed-on-disk notice",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:252",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:234",
       "match": "if (!shouldAutosave(autosaveGate)) return",
       "note": "Re-anchored by #478 (S12-S16 legacy watch API)"
     },
@@ -35001,7 +35001,7 @@
       "quote": "a save that failed is tried again on your next edit",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:253",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:235",
       "match": "makes autosave back off until the next edit"
     },
     {
@@ -35011,7 +35011,7 @@
       "quote": "There is no autosave setting.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:256",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:238",
       "match": "enabled: true"
     },
     {
@@ -35021,7 +35021,7 @@
       "quote": "Closing a tab with unsaved changes asks before it closes.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:82",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:31",
       "match": "has unsaved changes. Close anyway?",
       "note": "Was the vague 'A close prompt protects an unsaved buffer'; reworded to what the tab-close confirm does."
     },
@@ -35659,7 +35659,7 @@
       "quote": "<kbd>Esc</kbd> closes the menu first, then clears the selection, then leaves Select mode.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/pageChoice.ts:16",
+      "source": "src/preload/previewPageComments/pageChoice.ts:18",
       "match": "Esc clears the selection before it leaves the mode.",
       "note": "#530 D4: Esc closes the menu, then clears the selection, then leaves"
     },
@@ -36947,7 +36947,7 @@
       "quote": "| Save active document; close active tab |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:127",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:128",
       "match": "if (modKey && e.key === 's' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -37034,7 +37034,7 @@
       "quote": "In the find bar, <kbd>Enter</kbd> moves to the next match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:254",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:258",
       "match": "} else if (e.key === 'Enter') {"
     },
     {
@@ -37044,7 +37044,7 @@
       "quote": "| Toggle **Case sensitive** | <kbd>⌥⌘C</kbd> | <kbd>Alt+C</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:225",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
       "match": "? e.metaKey && e.altKey && !e.ctrlKey"
     },
     {
@@ -37054,7 +37054,7 @@
       "quote": "| Toggle **Whole word** | <kbd>⌥⌘W</kbd> | <kbd>Alt+W</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:229",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:233",
       "match": "e.code === 'KeyC' ? 'caseSensitive' : e.code === 'KeyW' ? 'wholeWord' : null"
     },
     {
@@ -37064,7 +37064,7 @@
       "quote": "**Whole word** does nothing in a view that does not support it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:236",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:240",
       "match": "if (option === 'wholeWord' && !capabilities.wholeWord) return true"
     },
     {
@@ -37376,7 +37376,7 @@
       "quote": "an editor command acts on the foreground tab",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:120",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:121",
       "match": "if (optionsRef.current.enabled === false) return"
     },
     {
@@ -37407,7 +37407,7 @@
       "quote": "| Find; next; previous | <kbd>⌘F</kbd>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:60",
+      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:64",
       "match": "if (modifierKey && e.key.toLowerCase() === 'f') {"
     },
     {
@@ -37417,7 +37417,7 @@
       "quote": "<kbd>⌘S</kbd>; <kbd>⌘W</kbd> | <kbd>Ctrl+S</kbd>; <kbd>Ctrl+W</kbd> |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:133",
+      "source": "src/renderer/src/hooks/useKeyboardShortcuts.ts:134",
       "match": "if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey) {"
     },
     {
@@ -37438,7 +37438,7 @@
       "quote": "<kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> to the previous match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:256",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:260",
       "match": "if (e.shiftKey) {"
     },
     {
@@ -37448,7 +37448,7 @@
       "quote": "and <kbd>Esc</kbd> closes it. These option keys work",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.tsx:251",
+      "source": "src/renderer/src/components/Search/SearchBar.tsx:255",
       "match": "if (e.key === 'Escape') {"
     },
     {
@@ -37583,7 +37583,7 @@
       "quote": "YAML frontmatter at the top becomes a table rather than document prose",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1139",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1052",
       "match": "<FrontmatterTable"
     },
     {
@@ -37633,8 +37633,8 @@
       "quote": "Heading anchors move within the document",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:458",
-      "match": "targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+      "source": "src/renderer/src/components/Editor/previewAnchor.ts:29",
+      "match": "target.scrollIntoView({ behavior: 'smooth', block: 'start' })"
     },
     {
       "id": "user-guide-reference-markdown-preview/09",
@@ -37643,7 +37643,7 @@
       "quote": "links to project files open in Erfana",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:479",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:458",
       "match": "await handleInternalLink(href)"
     },
     {
@@ -37653,7 +37653,7 @@
       "quote": "external URLs go to the operating system's browser",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:468",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:447",
       "match": "await window.electron.shell.openExternal(href)"
     },
     {
@@ -37663,7 +37663,7 @@
       "quote": "Unsafe destinations are blocked.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:399",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:390",
       "match": "This link has been blocked for security reasons"
     },
     {
@@ -37833,7 +37833,7 @@
       "quote": "Fenced Mermaid code renders as a diagram",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:318",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:309",
       "match": "if (match && match[1] === 'mermaid') {"
     },
     {
@@ -37873,7 +37873,7 @@
       "quote": "Outside Select mode, the right-click menu offers",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:648",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:627",
       "match": "Outside Select mode the preview's right-click is the basic menu",
       "note": "#530 A6"
     },
@@ -38068,7 +38068,7 @@
       "quote": "**Close** closes this tab, **Close Others** closes the other tabs, and **Close All** closes all tabs",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:131",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:124",
       "match": "label: 'Close Others',"
     },
     {
@@ -38078,7 +38078,7 @@
       "quote": "Tabs with unsaved changes show a confirmation before closing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:107",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:100",
       "match": "title: 'Unsaved Changes',"
     },
     {
@@ -38326,7 +38326,7 @@
       "quote": "a right-click in the Markdown preview or the HTML preview offers only",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1094",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1007",
       "match": "setContextMenu({ x: e.clientX, y: e.clientY, items: domPreviewMenuItems(previewRef.current) })",
       "note": "#530 A6"
     },
@@ -40918,7 +40918,7 @@
       "quote": "editor and image tabs show **(deleted)** when their files disappear from disk",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:604",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:586",
       "match": "formatTabTitle(fileName, titleModified, isFileDeleted)",
       "test": "e2e/deleted-folder-tabs.e2e.ts",
       "note": "Page claimed HTML-preview tabs show (deleted); HtmlPreviewPanel sets a plain basename title and shows a banner instead. Only the Markdown editor and image viewer use formatTabTitle with the deleted flag."
@@ -40930,7 +40930,7 @@
       "quote": "select its close control or middle-select it to close",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:102",
+      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:99",
       "match": "if (e.button === 1) {"
     },
     {
@@ -40940,7 +40940,7 @@
       "quote": "Right-click for **Close**, **Close Others**, or **Close All**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:131",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:124",
       "match": "label: 'Close Others',"
     },
     {
@@ -40950,7 +40950,7 @@
       "quote": "**Close Others**, or **Close All**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:142",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:135",
       "match": "label: 'Close All',"
     },
     {
@@ -40960,7 +40960,7 @@
       "quote": "A tab with unsaved changes asks before closing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:82",
+      "source": "src/renderer/src/utils/closeUnsavedTab.ts:31",
       "match": "has unsaved changes. Close anyway?",
       "test": "e2e/tab-lifecycle.e2e.ts"
     },
@@ -41011,7 +41011,7 @@
       "quote": "Screenshot of the tab context menu with Close, Close Others, and Close All.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:126",
+      "source": "src/renderer/src/components/Tabs/useTabContextMenu.tsx:119",
       "match": "label: 'Close',",
       "note": "Alt text did not name the menu items; now lists them (image matches the code)."
     },
@@ -41083,7 +41083,7 @@
       "quote": "Open a Markdown file, the project tree, or a Claude Code terminal session respectively",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:703",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:687",
       "match": "<DocumentStatsBar stats={documentStats} selectedText={selectedText} />"
     },
     {
@@ -41093,7 +41093,7 @@
       "quote": "select its close control or middle-select it to close",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:160",
+      "source": "src/renderer/src/components/Tabs/EditorTab.tsx:157",
       "match": "title=\"Close\""
     },
     {
@@ -41494,7 +41494,7 @@
       "quote": "autosave waits for your choice instead of writing over the newer file",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:252",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:234",
       "match": "if (!shouldAutosave(autosaveGate)) return",
       "note": "Re-anchored by #478 (S12-S16 legacy watch API)"
     },
@@ -43080,7 +43080,7 @@
       "quote": "A Markdown preview is static: its sanitizer removes scripts, event handlers and iframes.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:226",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:217",
       "match": "The sanitizer removes: scripts, event handlers, javascript: URLs, iframes",
       "note": "Gap #74: added the Markdown (sanitised, static) vs HTML (runs scripts) contrast."
     },
@@ -43391,11 +43391,11 @@
       "id": "user-guide-reference-menus/g06",
       "audience": "user",
       "doc": "docs/user-guide/reference/menus.md",
-      "quote": "A right-click does nothing there.",
+      "quote": "So does a right-click on what is selected; anywhere else in Select mode a right-click does nothing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:341",
-      "match": "in Select mode a right-click does nothing at all",
+      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:342",
+      "match": "opens the Select menu of what is selected, and does nothing anywhere else",
       "note": "#530 D4"
     },
     {
@@ -46394,7 +46394,7 @@
       "quote": "`MarkdownPreview.tsx` registers line-tracking component overrides for several of these",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:559",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:538",
       "match": "mark: withRange('mark'),"
     },
     {
@@ -46404,7 +46404,7 @@
       "quote": "(`mark`, `figure`, `figcaption`, `article`, `aside`, `main`, `time`, `address`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:568",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:547",
       "match": "figcaption: withRange('figcaption')"
     },
     {
@@ -46945,7 +46945,7 @@
       "quote": "Monaco with live preview, scroll sync",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:92",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:93",
       "match": "Bidirectional scroll synchronization"
     },
     {
@@ -46985,8 +46985,8 @@
       "quote": "unified in-file search (Cmd/Ctrl+F)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:176",
-      "match": "Global keyboard shortcuts for search (Cmd/Ctrl+F)"
+      "source": "src/renderer/src/hooks/useSearchKeyboard.ts:63",
+      "match": "Check for Cmd/Ctrl+F"
     },
     {
       "id": "docs-features-README/t06",
@@ -49145,7 +49145,7 @@
       "quote": "`.markdown-preview` has no tabindex (MarkdownPreview.tsx:1273-1278)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1125",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:1038",
       "match": "className={`markdown-preview ${className}`}"
     },
     {
@@ -49164,7 +49164,7 @@
       "quote": "The preview renders the editor buffer (EditorContentLayout.tsx:156-159)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:166",
+      "source": "src/renderer/src/components/Panels/EditorContentLayout.tsx:171",
       "match": "content={currentFile.content}"
     },
     {
@@ -49174,7 +49174,7 @@
       "quote": "the 'changed on disk' conflict (MarkdownEditorPanel.tsx:654-660)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:654",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:636",
       "match": "<FreshnessNotice",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -49234,7 +49234,7 @@
       "quote": "after a coordinate hit test (controller.ts:229-231, verified)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:248",
+      "source": "src/preload/previewPageComments/controller.ts:250",
       "match": "event.detail > 0"
     },
     {
@@ -53660,7 +53660,7 @@
       "quote": "The parent draws a transparent click-shield over every non-commentable",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/overlayHits.ts:48",
+      "source": "src/preload/previewPageComments/overlayHits.ts:51",
       "match": "| { readonly kind: 'shield'; readonly iframe: FrameElement }"
     },
     {
@@ -53711,7 +53711,7 @@
       "quote": "The block elements `MarkdownPreview.tsx` overrides (paragraphs, lists, headings, tables, `div`, `details`, …) carry line-range attributes for:",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:299",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:290",
       "match": "// Inject line range on all block elements for scroll synchronization",
       "note": "It said \"All elements\" carry line attributes; only the block elements with a `withRange` override do (inline elements such as `strong` or `code` spans do not)."
     },
@@ -53722,7 +53722,7 @@
       "quote": "- `data-line-end` - End line",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:199",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:190",
       "match": "data-line-end={range?.end}"
     },
     {
@@ -53732,7 +53732,7 @@
       "quote": "- `data-line` - Legacy support",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:200",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:191",
       "match": "data-line={range?.start} // Legacy attribute for backwards compatibility"
     },
     {
@@ -53742,7 +53742,7 @@
       "quote": "rehypeRaw (Parse embedded HTML, preserve line info)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:220",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:211",
       "match": "1. rehypeRaw: Parses raw HTML in markdown (with position preservation for line tracking)"
     },
     {
@@ -53762,7 +53762,7 @@
       "quote": "- Image handling through `MarkdownImage.tsx`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:509",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:488",
       "match": "<MarkdownImage"
     },
     {
@@ -53772,7 +53772,7 @@
       "quote": "- Interactive HTML5 elements",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:550",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:529",
       "match": "details: withRange('details'),"
     },
     {
@@ -53782,7 +53782,7 @@
       "quote": "`details`, `summary`, `input` (checkbox only – GFM task lists)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:376",
+      "source": "src/renderer/src/components/Editor/MarkdownPreview.tsx:367",
       "match": "return <input type=\"checkbox\" checked={checked} readOnly {...props} />"
     },
     {
@@ -54310,7 +54310,7 @@
       "quote": "815 ms timeout on \"auto-focuses input on mount\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Search/SearchBar.test.tsx:851",
+      "source": "src/renderer/src/components/Search/SearchBar.test.tsx:891",
       "match": "auto-focuses input on mount"
     },
     {
@@ -56056,7 +56056,7 @@
       "quote": "and scrolls it into view",
       "status": "verified",
       "evidence": "source",
-      "source": "src/preload/previewPageComments/controller.ts:329",
+      "source": "src/preload/previewPageComments/controller.ts:332",
       "match": "element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })",
       "note": "#530 D8"
     },
@@ -56229,7 +56229,7 @@
       "quote": "If the file is deleted on disk, the tab says so and autosave waits.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:252",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:234",
       "match": "if (!shouldAutosave(autosaveGate)) return",
       "note": "#450: autosave holds while the tab shows its file as deleted."
     },
@@ -56262,7 +56262,7 @@
       "quote": "To write your version back while the file is gone, press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:310",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:292",
       "match": "...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})",
       "note": "#450: the tab's own save writes the file back (and recreates its folder) while it is deleted; autosave does not."
     },
@@ -56273,7 +56273,7 @@
       "quote": "While a tab shows its file as deleted, autosave waits;",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:252",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:234",
       "match": "if (!shouldAutosave(autosaveGate)) return",
       "note": "#450: autosave is skipped while the tab is in the deleted state."
     },
@@ -56284,7 +56284,7 @@
       "quote": "<kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> still writes the file back.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:310",
+      "source": "src/renderer/src/components/Panels/MarkdownEditorPanel.tsx:292",
       "match": "...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})",
       "note": "#450: the tab's own save writes a deleted file back."
     },

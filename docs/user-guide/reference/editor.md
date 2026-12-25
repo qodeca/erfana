@@ -34,7 +34,7 @@ Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, 
 
 ## Find bar
 
-**What it does:** Searches the open document; use next and previous controls, **Case sensitive**, and **Whole word**. **How to reach it:** <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>. <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it. With the find bar focused, <kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word. See the [find-bar shortcut table](keyboard-shortcuts.md#editor-and-markdown-preview).
+**What it does:** Searches the open document, and closes when you go to another tab; use next and previous controls, **Case sensitive**, and **Whole word**. **How to reach it:** <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>. <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it. With the find bar focused, <kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word. See the [find-bar shortcut table](keyboard-shortcuts.md#editor-and-markdown-preview).
 
 ## Statistics bar
 

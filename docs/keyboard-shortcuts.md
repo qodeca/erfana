@@ -17,6 +17,8 @@ The complete user list is the [keyboard shortcuts reference](./user-guide/refere
 
 `SearchBar.tsx` handles its option chords on the find-bar input. The handler matches physical `KeyC` and `KeyW`, consumes key repeats, and leaves `AltGr` text entry alone on Windows. The [user shortcut table](./user-guide/reference/keyboard-shortcuts.md#editor-and-markdown-preview) records the macOS `Cmd+Option+C/W` and Windows `Alt+C/W` bindings; Whole word does nothing where a view does not support it.
 
+The search store is one for the window. `useActivePanelSearch` therefore opens Find only in the active tab and closes it when that tab is left.
+
 ## Application menu
 
 The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** is another explicit accelerator (`CmdOrCtrl+Shift+N`). Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
