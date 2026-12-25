@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** 5 were too many for 9 virtual CPUs (25 Dec 2026): four tests that race the app failed, and none of them with 2. */
@@ -101,6 +102,31 @@ function vmRun(root, label, args, env, kept = []) {
   })
 }
 
+/**
+ * Take a VM lock of scripts/e2e-macos-vm.sh (a folder with the owner's pid) and return the function that frees it.
+ * Waits while its owner lives.
+ */
+export async function takeLock(dir, { pid = process.pid, wait = 10_000 } = {}) {
+  const pidFile = path.join(dir, 'pid')
+  const owner = () => (fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : null)
+  const alive = (id) => spawnSync('kill', ['-0', String(id)], { stdio: 'ignore' }).status === 0
+  for (;;) {
+    try {
+      fs.mkdirSync(dir)
+      break
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      const id = owner()
+      if (id && !alive(id)) fs.rmSync(dir, { recursive: true, force: true })
+      else await sleep(wait)
+    }
+  }
+  fs.writeFileSync(pidFile, `${pid}\n`)
+  return () => {
+    if (owner() === pid) fs.rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 export async function main(root) {
   const first = process.env.ERFANA_E2E_VM || 'erfana-e2e'
   const second = `${first}-2`
@@ -140,12 +166,18 @@ export async function main(root) {
     return 1
   }
   // --no-deps drops the order between the two projects, so one worker in all: a timing test must never run beside a perf test.
-  return vmRun(root, 'timing', ['--project=timing', '--project=perf', '--no-deps', '--workers=1'], {
-    ...size,
-    ERFANA_E2E_VM: first,
-    ERFANA_E2E_VM_LOCK: lock,
-    ERFANA_E2E_VM_REPORT_DIR: `${REPORTS}/timing`,
-  })
+  // The second VM's lock is held meanwhile, or another run on this Mac could start its tests there beside the timing tests.
+  const release = await takeLock(`${lock}-2`)
+  try {
+    return await vmRun(root, 'timing', ['--project=timing', '--project=perf', '--no-deps', '--workers=1'], {
+      ...size,
+      ERFANA_E2E_VM: first,
+      ERFANA_E2E_VM_LOCK: lock,
+      ERFANA_E2E_VM_REPORT_DIR: `${REPORTS}/timing`,
+    })
+  } finally {
+    release()
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

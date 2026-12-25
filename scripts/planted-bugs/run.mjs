@@ -54,12 +54,14 @@ if (unknown.length > 0 || !Number.isInteger(lanes) || lanes < 1) {
 }
 const outDir = path.resolve(opts.out)
 fs.mkdirSync(outDir, { recursive: true })
-// One results directory holds one commit in one mode: finished bugs are kept, and mixed ones would prove nothing.
+// One results directory holds one commit, bug set and mode: finished bugs are kept, and mixed ones would prove nothing.
 const commit = execFileSync('git', ['-C', root, 'rev-parse', opts.ref]).toString().trim()
-const setup = `${commit} ${['e2e', 'e2e-only', 'vm-spec', 'docker-spec'].filter((mode) => opts[mode]).join(' ') || 'unit'}\n`
+const bugSet = createHash('sha256').update(fs.readFileSync(opts.bugs)).digest('hex')
+const setup = `${commit} ${bugSet} ${['e2e', 'e2e-only', 'vm-spec', 'docker-spec'].filter((mode) => opts[mode]).join(' ') || 'unit'}\n`
 const setupFile = path.join(outDir, 'setup.txt')
-if (fs.existsSync(setupFile) && fs.readFileSync(setupFile, 'utf8') !== setup) {
-  console.error(`${outDir} holds results of another commit or mode: ${fs.readFileSync(setupFile, 'utf8').trim()}`)
+const found = fs.existsSync(setupFile) ? fs.readFileSync(setupFile, 'utf8') : fs.readdirSync(outDir).length > 0 ? 'unknown' : setup
+if (found !== setup) {
+  console.error(`${outDir} holds results of another commit, bug set or mode: ${found.trim()}`)
   process.exit(2)
 }
 fs.writeFileSync(setupFile, setup)
@@ -81,8 +83,9 @@ function run(command, args, cwd, logFile, env = {}) {
 
 function makeClone(lane) {
   const dir = path.join(root, '.local', 'planted-bugs', `clone-${process.pid}-${lane}`)
-  clones.push(dir) // before it exists, so a clone that fails half-way is removed too
   fs.mkdirSync(path.dirname(dir), { recursive: true })
+  fs.mkdirSync(dir) // fails when it exists: only a folder this run made may be deleted at the end
+  clones.push(dir)
   execFileSync('git', ['clone', '--quiet', '--shared', '--no-checkout', root, dir])
   execFileSync('git', ['-C', dir, 'checkout', '--quiet', '--detach', commit])
   // Some tests read the origin address to recognise an Erfana checkout; a clone's origin is a local path.
@@ -109,10 +112,12 @@ function plant(dir, bug) {
   fs.writeFileSync(target, before.replace(bug.find, () => bug.replace))
 }
 
-/** Failing tests of a vitest JSON report, as "file > test". A missing report is an unusable run, never "no failures". */
+/** Failing tests of a vitest JSON report, as "file > test". A missing report, or one with no test, is an unusable run, never "no failures". */
 function vitestFailures(file, dir) {
   if (!fs.existsSync(file)) return null
-  return JSON.parse(fs.readFileSync(file, 'utf8')).testResults.flatMap((suite) => {
+  const suites = JSON.parse(fs.readFileSync(file, 'utf8')).testResults
+  if (!suites.some((suite) => suite.assertionResults.length > 0)) return null
+  return suites.flatMap((suite) => {
     const name = path.relative(fs.realpathSync(dir), suite.name)
     const failed = suite.assertionResults.filter((test) => test.status === 'failed').map((test) => `${name} > ${test.fullName}`)
     return failed.length === 0 && suite.status === 'failed' ? [`${name} > (file did not load)`] : failed

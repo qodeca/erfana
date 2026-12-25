@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { FOCUS_WORKERS, FREE_WORKERS, MIN_HOST, canRunTwo, dealtProblem, passesFor, splitByFocus } from './e2e-macos-vms.mjs'
+import { FOCUS_WORKERS, FREE_WORKERS, MIN_HOST, canRunTwo, dealtProblem, passesFor, splitByFocus, takeLock } from './e2e-macos-vms.mjs'
 
 const files = [
   { name: 'browser-keys.e2e.ts', text: "test.use({ needsOsFocus: true })" },
@@ -46,6 +48,36 @@ describe('the two-VM e2e run', () => {
     const allowed = (dir) => new RegExp(pattern).test(dir)
     expect(['.local/e2e-macos-vm', '.local/e2e-macos-vm/1', '.local/e2e-macos-vm/timing'].every(allowed)).toBe(true)
     expect(['', '.', '..', '.local', '.local/e2e-macos-vm/..', '.local/e2e-macos-vm/../..', '/Users'].some(allowed)).toBe(false)
+  })
+
+  it('waits for a VM lock whose owner lives, takes over one whose owner is gone, and frees only its own', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'erfana-vm-lock-'))
+    const lock = path.join(dir, 'lock')
+    const ownedBy = (pid) => {
+      mkdirSync(lock, { recursive: true })
+      writeFileSync(path.join(lock, 'pid'), `${pid}\n`)
+    }
+    try {
+      ownedBy(process.pid)
+      let taken = false
+      const waiting = takeLock(lock, { pid: 1, wait: 5 }).then((release) => {
+        taken = true
+        return release
+      })
+      await sleep(100)
+      expect(taken).toBe(false)
+      ownedBy(2 ** 30) // above every pid macOS and Linux give out
+      const release = await waiting
+      expect(readFileSync(path.join(lock, 'pid'), 'utf8')).toBe('1\n')
+      ownedBy(process.pid)
+      release()
+      expect(existsSync(lock)).toBe(true)
+      ownedBy(1)
+      release()
+      expect(existsSync(lock)).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('needs a Mac with room for two VMs', () => {
