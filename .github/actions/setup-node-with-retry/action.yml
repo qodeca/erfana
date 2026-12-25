@@ -32,12 +32,20 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
+        # The step below caches the same npm folder; setup-node's own cache restored it a second time.
+        package-manager-cache: false
 
-    - name: Cache ~/.npm (download cache only)
+    - name: Find npm's download cache
+      id: npm-cache
+      shell: bash
+      # Not always ~/.npm: GitHub's Windows image sets C:\npm\cache, so a fixed path never hit there.
+      run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache npm's downloads (download cache only)
       # actions/cache v5.0.5
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
-        path: ~/.npm
+        path: ${{ steps.npm-cache.outputs.dir }}
         key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
         restore-keys: |
           npm-${{ runner.os }}-

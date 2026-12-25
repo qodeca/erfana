@@ -181,7 +181,7 @@ A fresh `git clone && npm ci` on a default-hardened Windows 11 box previously fa
 
 ## Contributor expectations
 
-Windows CI **exists**: `.github/workflows/checks.yml` runs a `windows-checks` job on `windows-latest` for every push, executing `npm run typecheck`, `npm run test:main` and `npm run design -- --check` (the CRLF regression guard for the design-system sync, #104) under `shell: bash`.
+Windows CI **exists**: `.github/workflows/checks.yml` runs the `windows-checks` job for every push: six parts on `windows-latest` that together execute `npm run typecheck`, the tests of `npm run test:main` (four shards, and the timing-budget suites alone) and `npm run design -- --check` (the CRLF regression guard for the design-system sync, #104) under `shell: bash`.
 
 It is deliberately **advisory** — excluded from the branch-protection required-checks set until it proves stable, mirroring how `e2e` is kept out. A red `windows-checks` job therefore blocks nothing automatically, so **contributors are still responsible for running the main-process tests locally before merging any PR that touches `src/main/` or test configuration**:
 
@@ -189,7 +189,7 @@ It is deliberately **advisory** — excluded from the branch-protection required
 npm run test:main
 ```
 
-This is the same command the CI job runs. It catches the common regression class of hardcoded Unix paths (`/tmp/...`, `/path/to/...`) that the project's `PATH_TRAVERSAL` validator rejects on Windows — the original incident was issue #157 (link no longer resolves; closed 2026-04-20).
+The CI job runs the same tests, split over five runners. It catches the common regression class of hardcoded Unix paths (`/tmp/...`, `/path/to/...`) that the project's `PATH_TRAVERSAL` validator rejects on Windows — the original incident was issue #157 (link no longer resolves; closed 2026-04-20).
 
 ---
 

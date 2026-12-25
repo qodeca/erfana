@@ -52,10 +52,10 @@ The owner must see all work in the folders they opened, and each push costs a CI
 Run from the repository root, in the foreground, before you push:
 
 ```bash
-npm run lint:check && npm run lint:css && npm run design -- --check && npm run check:claims && npm run typecheck && npm run test:cov && npm run check:headers && npm run check:links && npx electron-vite build
+npm run check
 ```
 
-- `test:cov` runs every unit test and the coverage floors; `test:ci` as well only repeats the suite (#170).
+- `check` runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks, the build, every unit test and the coverage floors, side by side; the timing-budget suites run last, with nothing beside them (`scripts/check-all.mjs`). `test:ci` as well only repeats the suite (#170).
 - A check that could not run counts as failed. A quick partial check is not a check result.
 - CI also runs `reuse lint` and gitleaks over every ref, so a green local run is not a green pull request.
 - Electron-specific changes also need `npm run test:e2e` locally, with the result in the pull request.

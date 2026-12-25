@@ -226,7 +226,8 @@ jobs:
           ERFANA_E2E_SHARD: ${{ matrix.shard }}/6
           # Loaded instead of built when present; missing, the script builds.
           ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
-        run: bash scripts/e2e-linux.sh --project=electron
+        # 3 workers, each on an X display of its own: the measured trial of docs/testing/e2e-worker-audit.md.
+        run: bash scripts/e2e-linux.sh --project=electron --workers=3
       - name: Upload report and test results
         if: always()
         # actions/upload-artifact v7.0.2
