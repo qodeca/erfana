@@ -34,7 +34,7 @@ You test Erfana on a real screen, with screenshots, the mouse and the keyboard. 
 **Stop and ask a person** when:
 
 - a password, keychain or permission box shows and the case is not for a **Person**;
-- another Erfana runs that you did not start. It can hold unsaved work;
+- another Erfana runs that you did not start, and the case changes settings, or crashes or quits Erfana (`SET`, `SYS`, `APP-S6`, `APP-S9`). For other cases go on, and never click in that copy or close it: it can hold unsaved work, and you may run inside it;
 - the project on the screen is not one of the test projects;
 - a window with private content is on the screen;
 - something outside the base folder changed;
@@ -68,6 +68,7 @@ A **scenario** (`TREE-S3`) is one job of a user. A **case** (`TREE-S3.2`) is one
 | **Click** | One left click. In a menu or list, choose that item |
 | **Highlight** | Select text, by a double-click, a drag, or <kbd>Shift</kbd> and the arrow keys |
 | **Mark** | Turn Select mode on (<kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>), then click that part of the page. An outline and the button **…** show |
+| **Type in** a file | A Markdown file opens in **Preview Only**, where you cannot type. If you see no line numbers, click **Editor Only** in the toolbar first. The same is true for "click the end of the text" and for a highlight that a case makes in the editor |
 | **Shell:** | Your own command tool. Never the screen. Start each command with the full folder: `cd ~/erfana-manual/tree-test && …` |
 | **Terminal:** | Type it in the terminal panel inside Erfana |
 | **Echo agent** | A stand-in for an AI agent. Terminal: `tee ../prompt.log`. It is a running program, so Erfana sends prompts to it, and you read them in the file `prompt.log` beside the project. The screen shows each prompt two times; count only in the file. <kbd>Ctrl+C</kbd> stops it |
@@ -80,7 +81,7 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 ## How to work
 
-**The window.** Use one display of 1920 × 1080 or a scaled size near it, and an Erfana window of 1400 × 900. Small text: zoom into the picture before you read a file name, a tab, a badge or the status bar.
+**The window.** Use one display of 1920 × 1080 or a scaled size near it, and an Erfana window of 1400 × 900. A scaled screen can give a little less: about 1370 points is enough. When the project panel and the terminal are wide, the middle is narrow and its buttons move into **More actions** (…). If a case does not test that, drag a border until the buttons are back. Small text: zoom into the picture before you read a file name, a tab, a badge or the status bar.
 
 **One step, one look.** After each action take a screenshot, say in one sentence what it shows, and only then go on. If a row has several objects ("in each of these menus"), check after each one. The row passes only when all pass; name the one that failed.
 
@@ -92,7 +93,8 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 |---|---|
 | Read a tooltip | Move the pointer on the control, wait 1 second, zoom with the pointer still there. Then move it to an empty place, because the tooltip covers other things |
 | Read a message (toast) | Information and success messages close after 3 seconds, warnings after 8, errors stay. Put the action and the screenshot in one batch. Missed it: repeat the action one time |
-| Choose a file or folder in a system dialog | macOS: <kbd>⇧⌘G</kbd>, type the full path, <kbd>Enter</kbd>, look, <kbd>Enter</kbd>. Windows: type the full path in the name field, <kbd>Enter</kbd>. Quicker for a project: its row on **Home** |
+| Choose a file or folder in a system dialog | macOS: <kbd>⇧⌘G</kbd>, type the full path, <kbd>Enter</kbd>, look, <kbd>Enter</kbd>. Windows: type the full path in the name field, <kbd>Enter</kbd>. Look before the last <kbd>Enter</kbd>: if the folder is not chosen yet, the dialog closes and nothing opens. Quicker for a project: its row on **Home** |
+| Save a file in a system dialog | Keep the name. Click the folder in the list, look at the folder name above the list, then click the save button. Some tools refuse <kbd>⇧⌘G</kbd> while a save dialog is open |
 | Drag | Mouse down on the source, move 10 px, move to the target in 3 steps, wait 1 second, look, mouse up. When the expected result is "nothing happens", first prove with another drag that your drag works |
 | Make a panel narrow | Drag its border 100 px, look, and again, until the case shows. Two drags without effect: **NOT RUN** (resize) |
 | Something moves or turns | Two zoomed screenshots, 1 second apart. They must differ |

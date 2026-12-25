@@ -21,7 +21,7 @@ All copies of Erfana on one user account share the folder `~/.erfana`: settings,
 | A separate user account | Everything except `SYS-S1` |
 | Your own account | All chapters except `SYS-S1`, `SET-S5` and `TR-S1` to `TR-S3`. Those need an account with no saved key, and remove or replace the key |
 
-Before the agent starts, close every other Erfana and save your work in it. The agent must not do this for you. If the agent itself runs in a terminal of Erfana, it cannot run the settings, crash and quit cases: start it in another terminal program.
+Before the agent starts, save your work in every other Erfana and close it. The agent must not do this for you. If the agent itself runs in a terminal of Erfana, that copy stays open: then it cannot run the settings, crash and quit cases, and it runs the others in its own copy. For a full round start it in another terminal program.
 
 A virtual machine often has no camera, one display and no real sleep. Run those cases on a real computer.
 
@@ -101,7 +101,7 @@ Never give a password or a key to the agent.
 - Close windows with private content, and programs that change windows, the clipboard or shortcuts.
 - For `SYS-S6` add the input source **Chinese (Pinyin)** or **Japanese**, a Polish keyboard, and a German or French one.
 
-**Tell the agent:** which place of A1 this is, which items of A2 are missing, and that no other Erfana runs.
+**Tell the agent:** which place of A1 this is, which items of A2 are missing, and if another Erfana runs.
 
 ## Part B – the agent
 
@@ -116,6 +116,8 @@ npm run manual -- backup
 ```
 
 It copies the settings and the saved key files to `~/.erfana.before-test` and does not read or print them. A second run changes nothing, so it can never save the changes of a test.
+
+It does not keep the list of recent projects. The list has five places, so the test projects push the tester's own projects out. No project is changed: open it again with **Change project**. Tell the person this before the first case.
 
 ### B2 Test data
 
