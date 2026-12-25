@@ -68,6 +68,9 @@ fi
 gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
   --object-path /org/freedesktop/impl/portal/PermissionStore \
   --method org.freedesktop.impl.portal.PermissionStore.SetPermission screenshot true screenshot "" "['yes']" >/dev/null
+# This desktop has no keyboard of its own. Without a lasting one, a window that opens later can miss the first keys.
+python3 "$ROOT/scripts/linux-package/mutter-keys.py" --hold &
+sleep 2
 # GNOME starts in the overview, where windows get no keys.
 python3 "$ROOT/scripts/linux-package/mutter-keys.py" Escape
 "$@" 2>&1
