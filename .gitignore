@@ -58,6 +58,7 @@ playwright-report/
 *.key
 *.p12
 *.pfx
+.npmrc
 
 # Superpowers visual brainstorm scratch
 .superpowers/

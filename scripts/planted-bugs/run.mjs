@@ -46,6 +46,8 @@ const specOnly = opts['vm-spec'] || opts['docker-spec']
 const usesDocker = opts.e2e || opts['e2e-only'] || opts['docker-spec']
 const only = opts.only ? new Set(opts.only.split(',')) : null
 const all = [{ id: 'CLEAN', area: 'none' }, ...JSON.parse(fs.readFileSync(opts.bugs, 'utf8'))]
+const badId = all.find(({ id }) => !/^[A-Za-z0-9_-]+$/.test(id)) // an id becomes a file name
+if (badId) throw new Error(`Not a usable bug id: ${badId.id}`)
 const lanes = Number(opts.lanes)
 const unknown = [...(only ?? [])].filter((id) => !all.some((bug) => bug.id === id))
 if (unknown.length > 0 || !Number.isInteger(lanes) || lanes < 1) {

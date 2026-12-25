@@ -1,6 +1,6 @@
 name: Setup Node with retry
 description: |
-  Installs Node.js (the major in .nvmrc unless node-version is given), caches ~/.npm (never node_modules), and runs
+  Installs Node.js (the major in .nvmrc unless node-version is given), caches npm's downloads (never node_modules), and runs
   `npm ci --ignore-scripts` with retry on transient ECONNRESET. Optional
   postinstall step runs only allowlisted native-module builds.
 
@@ -10,7 +10,7 @@ description: |
 
   Why no node_modules cache: an install tree cache poisoned by a compromised
   postinstall script would persist indefinitely. Caching the download cache
-  (~/.npm) is supply-chain-safe because a fresh `npm ci --ignore-scripts`
+  (_cacache in npm's cache folder) is supply-chain-safe because a fresh `npm ci --ignore-scripts`
   still runs every time.
 
 inputs:
