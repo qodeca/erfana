@@ -80,6 +80,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostStepKeys.ts` (1) | S (for renderer-hosted previews) | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostCommentMode.ts` (1) | S (for renderer-hosted previews) | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostThreads.ts` (1) | S (for renderer-hosted previews) | – |
+| **Added since** `src/shared/comments/overlayCore/rightClick.ts` (1) | S | Pure rule both overlays run: which `contextmenu` events are a right-click, not a key. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/pointerFollow.ts` (1) | S | Pure rule both overlays run: when the pointer takes the picker over. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/pickerKeys.ts` (1) | S | Pure rule both overlays run: the picker's keys and its tree walk. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/selectionRules.ts` (1) | S | Pure rule both overlays run: the last selected line in view and whether a pointer is on the selected lines (where the "…" bubble goes after selected words, and whether a press is on the selection), and a comment mark's key. The Comment button it once placed is gone (#530); its constants remain. No imports, no DOM |

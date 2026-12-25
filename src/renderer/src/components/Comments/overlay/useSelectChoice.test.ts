@@ -28,7 +28,7 @@ function setup() {
   target.getBoundingClientRect = () => rect(100, 100, 200, 50)
   document.body.append(scroller, target)
   const onMenu = vi.fn<SelectChoiceSource['onMenu']>()
-  const source = { current: { scroller, selectionRect: () => null, selectionTarget: () => null, onMenu } }
+  const source = { current: { scroller, selectionRect: () => null, selectionTarget: () => null, onSelectionAt: () => false, onMenu } }
   const pick = { current: target as HTMLElement | null }
   const { result } = renderHook(() => useSelectChoice(source, () => undefined, pick))
   act(() => void result.current.chooseElement(target))

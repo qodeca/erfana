@@ -10,7 +10,7 @@
  * is the one way to comment on words. In Select mode a drag selects and opens
  * nothing; a click on the selected words changes nothing, and the "…" bubble
  * opens the menu about them; a click off them lets go of them and opens
- * nothing; a right-click does nothing; Enter acts on the words while they
+ * nothing; a right-click opens the menu only on what is selected; Enter acts on the words while they
  * show, and with them out of view selects the outlined target first, so the
  * second Enter opens (owner decisions 2026-12-16). The click rule itself is `overlayCore/gesture` `selectModeClick`;
  * this suite proves each host follows it. Line boxes are the suite's: jsdom
@@ -126,15 +126,12 @@ export function runSelectionSuite(name: string, makeDriver: () => SelectionDrive
     })
 
     describe('the pointer decides the menu (I-22)', () => {
-      // Owner decision 2 (2026-12-16): in Select mode a right-click does nothing; the bubble is the menu's way in.
-      it(`I-22 (${name}) SEL-08 Select mode: a right-click inside the selection opens nothing and keeps the words; the bubble is about them`, async () => {
+      // Owner decision 2026-12-24: a right-click on what is selected opens its menu, as the bubble does.
+      it(`I-22 (${name}) SEL-08 Select mode: a right-click inside the selection opens the menu about the words`, async () => {
         d.selectWords('second', LINE)
         d.modeOn()
         d.rightClick('second')
-        expect(d.picks()).toEqual([])
-        nothingOpened()
-        expect(d.selectedText()).not.toBe('')
-        d.activateBubble()
+        expect(d.picks()).toHaveLength(1)
         expect(await d.menuAboutWords()).toBe(true)
       })
 

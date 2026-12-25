@@ -57,6 +57,7 @@ import { useLatestRef } from '../../../hooks/useLatestRef'
 import { isMacOS } from '../../../utils/platform'
 import { clearPickTabIndex, setPickTabIndex } from './commentContentAttrs'
 import { guardContent } from './contentGuard'
+import { isRightClick } from '../../../../../shared/comments/overlayCore/rightClick'
 import { firstTargetInView, previewTree } from './pickerKeys'
 import type { PreviewCommentAdapter } from './previewAdapter'
 import { useSelectChoice, type SelectChoiceApi } from './useSelectChoice'
@@ -338,10 +339,11 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       paintPicked(target)
     }
     const onContextMenu = (event: MouseEvent): void => {
-      // Owner decision 2: in Select mode a right-click does nothing at all – no Select menu, no native menu.
+      // In Select mode a right-click opens the Select menu of what is selected, and does nothing anywhere else.
       if (latest.current.mode) {
         event.preventDefault()
         event.stopPropagation()
+        if (isRightClick(event)) choiceRef.current.rightClick(event.target as Node | null, { x: event.clientX, y: event.clientY })
         return
       }
       const target = targetOf(event)

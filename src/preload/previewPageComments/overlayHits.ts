@@ -10,6 +10,7 @@
  * last drawn on top), then – in comment mode only – comment marks, then the
  * click-shields over frames.
  */
+import { isRightClick } from '../../shared/comments/overlayCore/rightClick'
 import type { FrameElement, Shield } from './frames'
 import { contains, type Box, type Point } from './geometry'
 import type { MarkPlacement } from './marks'
@@ -27,6 +28,8 @@ export interface OverlayActions {
   element(kind: 'open' | 'menu', element: Element, event: MouseEvent, words?: PageWords, markKey?: string): void
   /** Select mode's "…" bubble: the Select menu for what is selected (owner decisions 2026-12-16). */
   bubble(event: MouseEvent): void
+  /** A right-click on a mark or a shield, which cover `element`: the Select menu, when `element` is what is selected. */
+  menu(element: Element, event: MouseEvent): void
 }
 
 /** What the pointer lights up across pins and marks (C-17 linked hover, I-13). */
@@ -81,19 +84,19 @@ export function linkedHover(hit: OverlayHit | null, marks: readonly MarkPlacemen
 }
 
 /**
- * One trusted primary click on what `hit` is (a context menu does nothing). Marks and shields take clicks only
+ * One trusted primary click or right-click on what `hit` is (a right-click counts on marks and shields only). Marks and shields take clicks only
  * in Select mode, where a left click selects their element (owner decisions 2026-12-16): on commented words it
  * names their mark, so the bubble's menu offers "Open thread" first (M33). The bubble opens the Select menu; a pin
  * opens its threads.
  */
 export function routeOverlayEvent(hit: OverlayHit, event: MouseEvent, act: OverlayActions): void {
   const primaryClick = event.type === 'click' && event.button === 0 && event.detail > 0
-  const menuClick = primaryClick
   if (hit.kind === 'bubble' && primaryClick) act.bubble(event)
   if (hit.kind === 'pin' && primaryClick) act.icon(hit.pin.key, hit.pin.element, event, hit.pin.members)
-  if (hit.kind === 'mark' && menuClick) act.element('menu', hit.mark.element, event, undefined, hit.mark.markKey)
+  if (hit.kind === 'mark' && primaryClick) act.element('menu', hit.mark.element, event, undefined, hit.mark.markKey)
   // A shield exists only in Select mode (`shieldsOf`).
-  if (hit.kind === 'shield' && menuClick) act.element('menu', hit.iframe, event)
+  if (hit.kind === 'shield' && primaryClick) act.element('menu', hit.iframe, event)
+  if ((hit.kind === 'mark' || hit.kind === 'shield') && isRightClick(event)) act.menu(elementOfHit(hit), event)
 }
 
 /** The page element an overlay hit stands for. */

@@ -10,6 +10,8 @@
  * - the bubble's click, Enter on the selected element, Shift+F10 or the Menu
  *   key opens the Select menu – the same items as before – anchored under the
  *   bubble;
+ * - a right-click on what is selected opens the same menu at the pointer, as in
+ *   the browser tab; anywhere else it does nothing;
  * - an arrow (or Tab) moves the selection one element – outline and bubble
  *   go with it; with nothing selected the first one selects what is outlined
  *   (owner decision 2026-12-17);
@@ -34,6 +36,8 @@ export interface SelectChoiceSource {
   /** Every line box of the selection, in order: the bubble sits after the last one in view. Absent: the last line alone. */
   readonly selectionLines?: () => readonly DOMRect[]
   readonly selectionTarget: () => HTMLElement | null
+  /** Whether a viewport point is on the selected words. */
+  readonly onSelectionAt: (x: number, y: number) => boolean
   readonly onMenu: (target: HTMLElement | null, at: { x: number; y: number }, byKey?: boolean, threadKey?: string) => void
 }
 
@@ -45,8 +49,10 @@ export interface SelectChoiceApi {
   readonly chooseElement: (target: HTMLElement, threadKey?: string) => SelectChoice
   /** Where a move key starts from: the selected element, or the target holding the selected words; `null` with nothing selected. */
   readonly anchor: () => HTMLElement | null
-  /** The Select menu for `choice`, under its bubble. */
-  readonly openActions: (choice: SelectChoice) => void
+  /** The Select menu for `choice`, at `at`, else under its bubble. */
+  readonly openActions: (choice: SelectChoice, at?: { x: number; y: number }) => void
+  /** A right-click on `node` at a viewport point: the Select menu there when it is on what is selected, else nothing. */
+  readonly rightClick: (node: Node | null, at: { x: number; y: number }) => void
   /** Esc: clears the selection; `false` when nothing was selected (Esc then leaves the mode). */
   readonly escape: () => boolean
   /** Enter (`open`) or Shift+F10 / the Menu key (`menu`) on `start`, or on held words. `false`: nothing to act on. */
@@ -91,9 +97,9 @@ export function useSelectChoice(
   )
 
   const openActions = useCallback(
-    (choice: SelectChoice) => {
-      const bubble = bubbleOf(choice, avoided.current)
-      const under = bubble === null ? null : { x: Math.round(bubble.left), y: Math.round(bubble.top + bubble.height) }
+    (choice: SelectChoice, at?: { x: number; y: number }) => {
+      const bubble = at === undefined ? bubbleOf(choice, avoided.current) : null
+      const under = bubble === null ? (at ?? null) : { x: Math.round(bubble.left), y: Math.round(bubble.top + bubble.height) }
       if (choice.kind === 'words') {
         const target = source.current.selectionTarget()
         const line = source.current.selectionRect()
@@ -110,6 +116,16 @@ export function useSelectChoice(
       if (!isPick(target)) paintPicked(target)
     },
     [bubbleOf, source, paintPicked, isPick]
+  )
+
+  const rightClick = useCallback(
+    (node: Node | null, at: { x: number; y: number }): void => {
+      const was = chosenRef.current
+      if (was === null) return
+      const onIt = was.kind === 'words' ? source.current.onSelectionAt(at.x, at.y) : was.target.contains(node)
+      if (onIt) openActions(was, at)
+    },
+    [chosenRef, source, openActions]
   )
 
   const chooseElement = useCallback(
@@ -186,7 +202,7 @@ export function useSelectChoice(
   const selected = shown?.kind === 'element' ? shown.target : null
   // Stable between renders: the pointer hook's listeners depend on it.
   return useMemo(
-    () => ({ chosenRef, setChosen: set, chooseElement, anchor, openActions, escape, key, selected, bubble, avoidIcons, onBubble }),
-    [chosenRef, set, chooseElement, anchor, openActions, escape, key, selected, bubble, avoidIcons, onBubble]
+    () => ({ chosenRef, setChosen: set, chooseElement, anchor, openActions, rightClick, escape, key, selected, bubble, avoidIcons, onBubble }),
+    [chosenRef, set, chooseElement, anchor, openActions, rightClick, escape, key, selected, bubble, avoidIcons, onBubble]
   )
 }

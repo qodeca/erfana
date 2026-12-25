@@ -267,12 +267,27 @@ export function runOverlaySuite(
         expect(d.picks()).toEqual([select('inner')])
       })
 
-      // Owner decision 2 (2026-12-16): a right-click in Select mode does nothing – no menu, no selection.
-      caseIt('OVL-G-10 right-click does nothing – no menu, nothing selected – and the page sees nothing', () => {
+      // Owner decisions 2026-12-16 and 2026-12-24: a right-click is about what is selected, and nothing is selected here.
+      caseIt('OVL-G-10 right-click with nothing selected does nothing – no menu, nothing selected – and the page sees nothing', () => {
         d.rightClick('inner')
         expect(d.picks()).toEqual([])
         expect(d.bubbleShown()).toBe(false)
         expect(d.pageSaw()).toEqual([])
+      })
+
+      caseIt('OVL-G-13 right-click on the selected target opens its menu; the page sees nothing', () => {
+        d.click('inner')
+        d.rightClick('inner')
+        expect(d.picks()).toEqual([select('inner')])
+        expect(d.pageSaw()).toEqual([])
+      })
+
+      caseIt('OVL-G-14 right-click on another target does nothing and keeps the selection', () => {
+        d.click('inner')
+        d.rightClick('second')
+        expect(d.picks()).toEqual([])
+        d.activateBubble()
+        expect(d.picks()).toEqual([select('inner')])
       })
 
       caseIt('OVL-G-11 middle click picks nothing and the page sees nothing', () => {
