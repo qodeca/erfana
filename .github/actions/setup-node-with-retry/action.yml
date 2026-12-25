@@ -28,6 +28,12 @@ inputs:
       its npm package: only for a Windows part whose terminal tests also run in a part that rebuilds (about 2.5 minutes).
     required: false
     default: "true"
+  cache-name:
+    description: |
+      First part of the download cache's key. A job that downloads more than `npm ci` does needs its own: the first job
+      to finish saves the cache, and the others never add to it.
+    required: false
+    default: npm
 
 runs:
   using: composite
@@ -60,8 +66,9 @@ runs:
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: ${{ steps.npm-cache.outputs.dir }}
-        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        key: ${{ inputs.cache-name }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
         restore-keys: |
+          ${{ inputs.cache-name }}-${{ runner.os }}-
           npm-${{ runner.os }}-
 
     - name: Install dependencies (npm ci, no scripts, retry x3)

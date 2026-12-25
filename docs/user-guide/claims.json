@@ -8340,7 +8340,7 @@
       "quote": "(`checks.yml` Guard 5 reads `README.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:621",
+      "source": ".github/workflows/checks.yml:625",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -8583,7 +8583,7 @@
       "quote": "| **L3 – static CI guard** (awk/grep) | `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:800",
+      "source": ".github/workflows/checks.yml:804",
       "match": "grep -qE '^[[:space:]]*extraFiles[[:space:]]*:'"
     },
     {
@@ -10626,7 +10626,7 @@
       "quote": "`.github/workflows/checks.yml` **Guard 5** (release-pubkey drift detector)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:621",
+      "source": ".github/workflows/checks.yml:625",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -11437,7 +11437,7 @@
       "quote": "It SHA-pins `actions/setup-node` (v6.4.0) and `actions/cache` (v5.0.5)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:36",
+      "source": ".github/actions/setup-node-with-retry/action.yml:42",
       "match": "# actions/setup-node v6.4.0"
     },
     {
@@ -11447,7 +11447,7 @@
       "quote": "caches **npm's download folder only",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:62",
+      "source": ".github/actions/setup-node-with-retry/action.yml:68",
       "match": "path: ${{ steps.npm-cache.outputs.dir }}"
     },
     {
@@ -11589,7 +11589,7 @@
       "quote": "| `audit-signatures` (npm audit signatures) | `npm audit signatures` | no |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:507",
+      "source": ".github/workflows/checks.yml:511",
       "match": "run: npm audit signatures"
     },
     {
@@ -11902,7 +11902,7 @@
       "quote": "(`node-version-file: .nvmrc` in `.github/actions/setup-node-with-retry`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:40",
+      "source": ".github/actions/setup-node-with-retry/action.yml:46",
       "match": "node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}"
     },
     {
@@ -11923,7 +11923,7 @@
       "quote": "and `node scripts/install-engine.mjs` explicitly before its `npm rebuild` loop",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:95",
+      "source": ".github/actions/setup-node-with-retry/action.yml:102",
       "match": "node scripts/install-engine.mjs",
       "note": "the composite action installs the own engine"
     },
@@ -12689,7 +12689,7 @@
       "quote": "the step named `Guard - no forbidden entitlements` in the `release-guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:566",
+      "source": ".github/workflows/checks.yml:570",
       "match": "- name: Guard - no forbidden entitlements"
     },
     {
@@ -12699,7 +12699,7 @@
       "quote": "`checks.yml` has a guard that fails the build if any workflow references it or `altool`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:599",
+      "source": ".github/workflows/checks.yml:603",
       "match": "'\\bAZ_CLIENT_SECRET\\b|\\baltool\\b'"
     },
     {
@@ -12709,7 +12709,7 @@
       "quote": "Guard 5 has a third leg for `README.md`, but it is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:647",
+      "source": ".github/workflows/checks.yml:651",
       "match": "if [ -n \"$README\" ] && [ \"$CANONICAL\" != \"$README\" ]; then"
     },
     {
@@ -21478,7 +21478,7 @@
       "quote": "the `Guard - release pubkey drift across docs` step (Guard 5) of the `Release readiness guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:629",
+      "source": ".github/workflows/checks.yml:633",
       "match": "- name: Guard - release pubkey drift across docs"
     },
     {
@@ -21488,7 +21488,7 @@
       "quote": "its step name at `:349` (`:418` on 2026-10-29)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:629",
+      "source": ".github/workflows/checks.yml:633",
       "match": "- name: Guard - release pubkey drift across docs",
       "note": "The 'today' line numbers had drifted to :418"
     },
@@ -24610,7 +24610,7 @@
       "quote": "npm ci   # not `npm install` – see CONTRIBUTING.md § Local setup",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:67",
+      "source": ".github/actions/setup-node-with-retry/action.yml:74",
       "match": "Install dependencies (npm ci, no scripts, retry x3)"
     },
     {
@@ -48176,7 +48176,7 @@
       "quote": "`npm audit signatures`, `Release readiness guards`, and `Windows checks` run on every push but are not required to merge",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:529",
+      "source": ".github/workflows/checks.yml:533",
       "match": "name: Release readiness guards",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -52377,7 +52377,7 @@
       "quote": "the leg is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:647",
+      "source": ".github/workflows/checks.yml:651",
       "match": "if [ -n \"$README\" ]"
     },
     {

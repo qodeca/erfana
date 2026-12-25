@@ -499,6 +499,10 @@ jobs:
       # below so the action.yml file can be loaded from the workspace.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-node-with-retry
+        with:
+          # Keeps the signature data it downloads (npm may reuse it for a year). Without it the job asked npm's server for
+          # 193 attestations on every run, and a broken reply for one of them failed 3 of 7 runs on 25 Dec 2026.
+          cache-name: npm-signatures
       - name: Verify npm registry signatures
         # Asserts every package in package-lock.json is signed by npm's
         # registry key. Detects lockfile tampering / sidecar attacks.

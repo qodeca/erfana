@@ -28,6 +28,12 @@ describe('the CI split', () => {
     for (const shards of suites.values()) expect(shards).toEqual(upTo(shards.length).map((shard) => [shard, shards.length]))
   })
 
+  it('gives the signature check a download cache of its own, so it does not ask npm for every attestation on each run', () => {
+    expect(/ {2}audit-signatures:\n[\s\S]*?npm audit signatures\n\n/.exec(workflow('checks.yml'))[0]).toContain('cache-name: npm-signatures')
+    const action = readFileSync(`${root}/.github/actions/setup-node-with-retry/action.yml`, 'utf8')
+    expect(action).toContain("key: ${{ inputs.cache-name }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}")
+  })
+
   it('names only test files that exist in the Windows terminal part', () => {
     const names = /^ +TERMINAL: (.+)$/m.exec(workflow('checks.yml'))[1].split(' ')
     const files = readdirSync(`${root}/src/main`, { recursive: true }).map(String).filter((file) => /\.test\.ts$/.test(file))
