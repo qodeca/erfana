@@ -37,7 +37,7 @@
     "src/renderer/src/hooks/useExternalFileDrop.ts": 529,
     "src/renderer/src/hooks/useImport.ts": 528,
     "src/renderer/src/hooks/useProjectManagement.ts": 513,
-    "src/renderer/src/hooks/useTerminalFileLinks.ts": 643,
+    "src/renderer/src/hooks/useTerminalFileLinks.ts": 604,
     "src/renderer/src/utils/filePathLinks.logic.ts": 683,
     "src/shared/constants.ts": 700,
     "src/shared/errors.ts": 688

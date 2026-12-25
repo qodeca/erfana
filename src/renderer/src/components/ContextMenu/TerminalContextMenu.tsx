@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { Copy, ClipboardPaste } from 'lucide-react'
+import { CLIPBOARD_ICON_NAMES, clipboardIcon } from './clipboardMenuItems'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { terminalPasteShortcut } from '../../utils/terminalClipboard.logic'
@@ -45,7 +45,8 @@ export function TerminalContextMenu({
     {
       label: 'Copy',
       shortcut: copyShortcut,
-      icon: <Copy size={14} />,
+      icon: clipboardIcon('copy'),
+      iconName: CLIPBOARD_ICON_NAMES.copy,
       action: () => {
         // Nothing selected on a link: Copy takes the link itself
         if (hasSelection) onCopy()
@@ -59,7 +60,8 @@ export function TerminalContextMenu({
     {
       label: 'Paste',
       shortcut: pasteShortcut,
-      icon: <ClipboardPaste size={14} />,
+      icon: clipboardIcon('paste'),
+      iconName: CLIPBOARD_ICON_NAMES.paste,
       action: () => {
         onPaste()
         onClose()

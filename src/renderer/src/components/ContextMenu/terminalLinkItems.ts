@@ -38,6 +38,9 @@ function revealLabel(): string {
   return isWindows() ? 'Reveal in Explorer' : 'Reveal in File Manager'
 }
 
+/** Why Reveal is grey: the Menu card asks a disabled item to say it. */
+export const REVEAL_UNCLEAR_REASON = "Erfana doesn't know yet which file this is. Open it first."
+
 const fileMenu: LinkMenu<HoveredFile> = {
   copyText: (link) => link.path ?? link.text,
   items: ({ path, open }, actions) => [
@@ -45,8 +48,9 @@ const fileMenu: LinkMenu<HoveredFile> = {
     {
       label: revealLabel(),
       ...menuIconFields('folder-open'),
-      // Several files match the text: which one is not known yet
+      // Several files match the text, or it is searched for on the click: which one is not known yet
       disabled: path === null,
+      reason: path === null ? REVEAL_UNCLEAR_REASON : undefined,
       action: () => {
         if (path !== null) actions.revealFile(path)
       }

@@ -42,10 +42,21 @@ const START = /(?<=^|[\s([{"'`=,|│])(?:~[\\/]|\/(?!\/)|\.{1,2}[\\/]|[A-Za-z]:[
 /** What no reading goes past: a quote, a table border, or a gap wider than one space. */
 const STOP = /["'`<>|│\t]|\s{2,}/
 
-/** The readings of the text from `start`, longest first. */
-function readings(text: string, start: number): FilePathMatch[] {
+/** Where the joined text goes on in the next row. */
+function rowEnds(segments: readonly JoinSegment[] | null): number[] {
+  let at = 0
+  return (segments ?? []).slice(0, -1).map((segment) => (at += segment.text.length))
+}
+
+/**
+ * The readings of the text from `start`, longest first. One ends at a space, or at the end of a row: the row after a
+ * path may be the next line of text, with nothing between them once the rows are joined.
+ */
+function readings(text: string, start: number, breaks: readonly number[]): FilePathMatch[] {
   const rest = text.slice(start, start + MAX_LENGTH).split(STOP, 1)[0]
-  const ends = [...rest.matchAll(/\s|$/g)].map((m) => m.index).slice(0, MAX_WORDS)
+  const spaces = [...rest.matchAll(/\s|$/g)].map((m) => m.index).slice(0, MAX_WORDS)
+  const rows = breaks.map((at) => at - start).filter((at) => at > 0 && at < rest.length)
+  const ends = [...spaces, ...rows].sort((a, b) => a - b)
   const seen = new Set<string>()
   const found: FilePathMatch[] = []
   for (const end of ends.reverse()) {
@@ -65,11 +76,12 @@ function readings(text: string, start: number): FilePathMatch[] {
  */
 export async function findRealFiles(source: ProbeText, findFile: FindFile): Promise<RealFile[]> {
   const { text, segments, crossingOnly } = source
+  const breaks = rowEnds(segments)
   const files: RealFile[] = []
   let coveredTo = 0
   for (const { index } of [...text.matchAll(START)].slice(0, MAX_STARTS)) {
     if (index < coveredTo) continue
-    for (const match of readings(text, index)) {
+    for (const match of readings(text, index, breaks)) {
       if (crossingOnly && !(segments && crossesBreak(match.startIndex, match.endIndex, segments))) continue
       const absolutePath = await findFile(match.path)
       if (absolutePath === null) continue

@@ -371,6 +371,7 @@ export function useTerminalFileLinks(
           }
 
           // Helper: convert logical text position to buffer coordinates (1-based)
+          // xterm underlines and marks the end cell too: a range ends ON the last character
           const logicalToBuffer = (pos: number, segments: readonly JoinSegment[] | null = cliSegments): { x: number; y: number } => {
             // When CLI-wrap joining is active, delegate to the tested
             // joinedPosToBuffer and convert 0-based output to xterm 1-based
@@ -453,7 +454,7 @@ export function useTerminalFileLinks(
             !links.some((link) => cell(range.start) <= cell(link.range.end) && cell(link.range.start) <= cell(range.end))
 
           for (const { match, absolutePath, segments } of realFiles) {
-            const range = { start: logicalToBuffer(match.startIndex, segments), end: logicalToBuffer(match.endIndex, segments) }
+            const range = { start: logicalToBuffer(match.startIndex, segments), end: logicalToBuffer(match.endIndex - 1, segments) }
             if (!isFree(range)) continue
             links.push(createTerminalFileLink({
               range,
@@ -514,7 +515,7 @@ export function useTerminalFileLinks(
             const searchesOnClick = searchOnly || incomplete
 
             // Map logical positions to buffer coordinates (handles wrapped lines)
-            const range = { start: logicalToBuffer(match.startIndex), end: logicalToBuffer(match.endIndex) }
+            const range = { start: logicalToBuffer(match.startIndex), end: logicalToBuffer(match.endIndex - 1) }
             if (!isFree(range)) continue
 
             // Create the link with optional smart-resolved decoration

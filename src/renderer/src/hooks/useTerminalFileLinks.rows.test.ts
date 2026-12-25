@@ -54,9 +54,22 @@ describe('file paths in the terminal', () => {
     disk.add(`/p/${path}`)
     const links = await linksPerRow(['- family/a-person/finance/2026-11-25-payment-demand/page-', '  1.jpg', '', 'File name only'])
     expect(texts(links)).toEqual([[path], [path], [], []])
-    expect(links[1][0].range).toEqual({ start: { x: 3, y: 1 }, end: { x: 8, y: 2 } })
+    expect(links[1][0].range).toEqual({ start: { x: 3, y: 1 }, end: { x: 7, y: 2 } })
     links[1][0].activate(new MouseEvent('click'), path)
     await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith(`/p/${path}`, undefined, undefined))
+  })
+
+  it('links a broken path with the next line of text directly below it', async () => {
+    disk.add('/t/a-long-folder/some-page-1.md')
+    expect(texts(await linksPerRow(['  /t/a-long-folder/some-page-', '  1.md', 'user@computer life % ']))).toEqual([
+      ['/t/a-long-folder/some-page-1.md'], ['/t/a-long-folder/some-page-1.md'], []
+    ])
+  })
+
+  it('underlines a path to its last character and no further', async () => {
+    disk.add('/p/log/a.md')
+    const [[link]] = await linksPerRow(['see log/a.md now'])
+    expect(link.range).toEqual({ start: { x: 5, y: 1 }, end: { x: 12, y: 1 } })
   })
 
   it('links a path broken over three rows', async () => {

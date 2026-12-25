@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { REVEAL_UNCLEAR_REASON } from './terminalLinkItems'
 import { TerminalContextMenu } from './TerminalContextMenu'
 import { isMacOS, isWindows } from '../../utils/platform'
 
@@ -326,14 +327,21 @@ describe('TerminalContextMenu', () => {
       expect(open).not.toHaveBeenCalled()
     })
 
+    it.each([['web', web], ['file', file]])('every item on a %s link has an icon of the one menu size', (_kind, link) => {
+      show({ link })
+      const icons = screen.getAllByRole('menuitem').map((item) => item.querySelector('.context-menu-icon svg'))
+      expect(icons.map((icon) => [icon?.getAttribute('width'), icon?.getAttribute('stroke-width')])).toEqual(icons.map(() => ['14', '2']))
+    })
+
     it('Open does what a click on the file does', async () => {
       show({ link: file })
       await choose('Open')
       expect(open).toHaveBeenCalledTimes(1)
     })
 
-    it('cannot reveal a file while several match the text', async () => {
+    it('cannot reveal a file while several match the text, and says why', async () => {
       show({ link: { ...file, path: null } })
+      expect(screen.getByRole('menuitem', { name: 'Reveal in Explorer' })).toHaveAccessibleDescription(REVEAL_UNCLEAR_REASON)
       await choose('Reveal in Explorer')
       expect(actions.revealFile).not.toHaveBeenCalled()
     })
