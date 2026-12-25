@@ -45,7 +45,15 @@ runs:
       id: npm-cache
       shell: bash
       # Not always ~/.npm: GitHub's Windows image sets C:\npm\cache, so a fixed path never hit there.
-      run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+      # Only the _cacache subfolder: the downloads, checked against package-lock.json on use. A path inside the
+      # checkout (an .npmrc could set one) is refused, so node_modules can never be cached.
+      run: |
+        set -euo pipefail
+        dir="$(npm config get cache)"
+        case "$dir" in
+          '' | "$GITHUB_WORKSPACE"*) echo "::error::Unexpected npm cache folder: '$dir'"; exit 1 ;;
+        esac
+        echo "dir=$dir/_cacache" >> "$GITHUB_OUTPUT"
 
     - name: Cache npm's downloads (download cache only)
       # actions/cache v5.0.5
@@ -88,7 +96,11 @@ runs:
         # Only rebuild native modules we explicitly trust. Any other package
         # with a postinstall script was blocked by --ignore-scripts above and
         # stays blocked.
-        if [ "$REBUILD_NATIVE" != "true" ]; then exit 0; fi
+        case "$REBUILD_NATIVE" in
+          true) ;;
+          false) exit 0 ;;
+          *) echo "::error::rebuild-native must be 'true' or 'false', not '$REBUILD_NATIVE'"; exit 1 ;;
+        esac
         for pkg in node-pty node-addon-api; do
           if [ -d "node_modules/$pkg" ]; then
             echo "Rebuilding $pkg"

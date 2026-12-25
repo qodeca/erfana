@@ -10736,7 +10736,7 @@
       "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:360",
+      "source": ".github/workflows/e2e-linux.yml:361",
       "match": "name: E2E (Linux, xvfb)"
     },
     {
@@ -11396,7 +11396,7 @@
       "quote": "uploads `.local/e2e-linux/` (7 days)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:248",
+      "source": ".github/workflows/e2e-linux.yml:249",
       "match": "path: .local/e2e-linux/"
     },
     {
@@ -11447,7 +11447,7 @@
       "quote": "caches **npm's download folder only",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:54",
+      "source": ".github/actions/setup-node-with-retry/action.yml:62",
       "match": "path: ${{ steps.npm-cache.outputs.dir }}"
     },
     {
@@ -11923,7 +11923,7 @@
       "quote": "and `node scripts/install-engine.mjs` explicitly before its `npm rebuild` loop",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:87",
+      "source": ".github/actions/setup-node-with-retry/action.yml:95",
       "match": "node scripts/install-engine.mjs",
       "note": "the composite action installs the own engine"
     },
@@ -13707,7 +13707,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:360",
+      "source": ".github/workflows/e2e-linux.yml:361",
       "match": "name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -24610,7 +24610,7 @@
       "quote": "npm ci   # not `npm install` – see CONTRIBUTING.md § Local setup",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/actions/setup-node-with-retry/action.yml:59",
+      "source": ".github/actions/setup-node-with-retry/action.yml:67",
       "match": "Install dependencies (npm ci, no scripts, retry x3)"
     },
     {
@@ -52508,7 +52508,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:228",
+      "source": ".github/workflows/e2e-linux.yml:229",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },

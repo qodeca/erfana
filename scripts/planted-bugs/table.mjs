@@ -32,6 +32,10 @@ for (const bug of bugs) {
     const clean = read(dir, 'CLEAN')
     if (!result) continue
     if (!clean) throw new Error(`${dir} has no CLEAN run, so its failures prove nothing`)
+    for (const [run, id] of [[clean, 'CLEAN'], [result, bug.id]]) {
+      if (run.checks.unit && !run.unitFailures) throw new Error(`${dir}: the unit tests of ${id} gave no report, so they prove nothing`)
+      if (run.checks.e2e && !run.e2eRan && !run.e2eFailures?.length) throw new Error(`${dir}: the e2e run of ${id} ran no test, so it proves nothing`)
+    }
     for (const [check, outcome] of Object.entries(result.checks)) {
       if (!['unit', 'e2e'].includes(check) && outcome === 'fail' && clean.checks[check] === 'pass') by.add(check)
     }

@@ -29,6 +29,11 @@ IMAGE="${ERFANA_E2E_VM_IMAGE:-ghcr.io/cirruslabs/macos-tahoe-base:latest}"
 REPORT_DIR="${ERFANA_E2E_VM_REPORT_DIR:-.local/e2e-macos-vm}"
 VM_LOG=".local/$VM.vm.log"
 GUEST=/Users/admin/erfana
+# This folder is emptied at the end of the run, so it may only be the report folder or a plain name inside it.
+if ! [[ "$REPORT_DIR" =~ ^\.local/e2e-macos-vm(/[A-Za-z0-9_-]+)?$ ]]; then
+  echo "ERFANA_E2E_VM_REPORT_DIR must be .local/e2e-macos-vm or a folder directly inside it, not '$REPORT_DIR'." >&2
+  exit 2
+fi
 
 if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
   echo "test:e2e:macos-vm needs macOS on Apple Silicon (Tart uses Apple's Virtualization framework)." >&2

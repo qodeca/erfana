@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArgs } from 'node:util'
+import { parseArgs, stripVTControlCharacters } from 'node:util'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { values: opts } = parseArgs({
@@ -46,8 +46,23 @@ const specOnly = opts['vm-spec'] || opts['docker-spec']
 const usesDocker = opts.e2e || opts['e2e-only'] || opts['docker-spec']
 const only = opts.only ? new Set(opts.only.split(',')) : null
 const all = [{ id: 'CLEAN', area: 'none' }, ...JSON.parse(fs.readFileSync(opts.bugs, 'utf8'))]
+const lanes = Number(opts.lanes)
+const unknown = [...(only ?? [])].filter((id) => !all.some((bug) => bug.id === id))
+if (unknown.length > 0 || !Number.isInteger(lanes) || lanes < 1) {
+  console.error(unknown.length > 0 ? `No such bug: ${unknown.join(', ')}` : '--lanes must be a whole number of 1 or more')
+  process.exit(2)
+}
 const outDir = path.resolve(opts.out)
 fs.mkdirSync(outDir, { recursive: true })
+// One results directory holds one commit in one mode: finished bugs are kept, and mixed ones would prove nothing.
+const commit = execFileSync('git', ['-C', root, 'rev-parse', opts.ref]).toString().trim()
+const setup = `${commit} ${['e2e', 'e2e-only', 'vm-spec', 'docker-spec'].filter((mode) => opts[mode]).join(' ') || 'unit'}\n`
+const setupFile = path.join(outDir, 'setup.txt')
+if (fs.existsSync(setupFile) && fs.readFileSync(setupFile, 'utf8') !== setup) {
+  console.error(`${outDir} holds results of another commit or mode: ${fs.readFileSync(setupFile, 'utf8').trim()}`)
+  process.exit(2)
+}
+fs.writeFileSync(setupFile, setup)
 const queue = all.filter((bug) => (!only || only.has(bug.id)) && !fs.existsSync(path.join(outDir, `${bug.id}.json`)))
 
 /** Run a command in a clone; the log goes to a file. Resolves to its exit code. */
@@ -66,9 +81,10 @@ function run(command, args, cwd, logFile, env = {}) {
 
 function makeClone(lane) {
   const dir = path.join(root, '.local', 'planted-bugs', `clone-${process.pid}-${lane}`)
+  clones.push(dir) // before it exists, so a clone that fails half-way is removed too
   fs.mkdirSync(path.dirname(dir), { recursive: true })
   execFileSync('git', ['clone', '--quiet', '--shared', '--no-checkout', root, dir])
-  execFileSync('git', ['-C', dir, 'checkout', '--quiet', '--detach', execFileSync('git', ['-C', root, 'rev-parse', opts.ref]).toString().trim()])
+  execFileSync('git', ['-C', dir, 'checkout', '--quiet', '--detach', commit])
   // Some tests read the origin address to recognise an Erfana checkout; a clone's origin is a local path.
   execFileSync('git', ['-C', dir, 'remote', 'set-url', 'origin', execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin']).toString().trim()])
   // Copy-on-write where the disk supports it, so the copy costs neither time nor space.
@@ -87,6 +103,7 @@ function removeVolumes(dir) {
 function plant(dir, bug) {
   if (!bug.file) return
   const target = path.join(dir, bug.file)
+  if (!target.startsWith(dir + path.sep)) throw new Error(`${bug.id}: ${bug.file} is outside the clone`)
   const before = fs.readFileSync(target, 'utf8')
   if (before.split(bug.find).length !== 2) throw new Error(`${bug.id}: the text to replace must occur exactly once in ${bug.file}`)
   fs.writeFileSync(target, before.replace(bug.find, () => bug.replace))
@@ -122,7 +139,7 @@ async function checkBug(dir, bug) {
     if (specOnly) e2eArgs.push(...(bug.expectedSpec ? [bug.expectedSpec] : specs))
     const e2e = await run('bash', e2eArgs, dir, log('e2e'))
     result.checks.e2e = e2e === 0 ? 'pass' : 'fail'
-    const text = fs.readFileSync(log('e2e'), 'utf8')
+    const text = stripVTControlCharacters(fs.readFileSync(log('e2e'), 'utf8'))
     result.e2eRan = /^ +\d+ (passed|failed)/m.test(text)
     result.e2eFailures = [...new Set([...text.matchAll(/^\s+\[electron\] › (.+?)\s*─*$/gm)].map((match) => match[1].trim()))]
   }
@@ -145,12 +162,16 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 
 async function lane(index) {
   const dir = makeClone(index)
-  clones.push(dir)
   for (let bug = queue.shift(); bug; bug = queue.shift()) await checkBug(dir, bug)
 }
 
 try {
-  await Promise.all(Array.from({ length: Math.max(1, Number(opts.lanes)) }, (_, index) => lane(index)))
+  // Every lane ends before a clone is removed, also when another lane failed.
+  const ended = await Promise.allSettled(Array.from({ length: lanes }, (_, index) => lane(index)))
+  for (const { reason } of ended.filter(({ status }) => status === 'rejected')) {
+    console.error(reason)
+    process.exitCode = 1
+  }
 } finally {
   removeClones()
 }

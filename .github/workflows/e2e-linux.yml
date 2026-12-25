@@ -222,7 +222,8 @@ jobs:
         # report to .local/e2e-linux/blob-report/ for the merge job.
         env:
           CI: '1'
-          ERFANA_E2E_SHARD: ${{ matrix.shard }}/20
+          # job-total is the length of the matrix, so a shard cannot be left out by a wrong total.
+          ERFANA_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           # Loaded instead of built when present; missing, the script builds.
           ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
         run: bash scripts/e2e-linux.sh --project=electron

@@ -22,6 +22,7 @@ const vitest = (config, ...args) => ({
   command: process.execPath,
   args: ['node_modules/vitest/vitest.mjs', '--run', '--config', `vitest.${config}.config.ts`, '--coverage', ...args],
 })
+const MAIN_PARTS = ['main', 'main-perf']
 /** A slice of the main pass: its coverage is partial, so the floors are checked on the merged report only. */
 const mainPart = (name) => vitest('main', '--project', name, '--coverage.thresholds=false', '--reporter=dot', '--reporter=blob', `--outputFile.blob=${BLOBS}/${name}.json`, `--coverage.reportsDirectory=coverage/.part-${name}`)
 
@@ -74,6 +75,9 @@ async function main() {
   fs.rmSync(path.join(root, 'coverage'), { recursive: true, force: true })
   const results = await Promise.all(Object.entries(SIDE_BY_SIDE).map(([name, step]) => run(name, step)))
   for (const [name, step] of Object.entries(ALONE)) results.push(await run(name, step))
+  // Vitest merges whatever reports it finds, so a missing one would leave its tests out of the floors unnoticed.
+  const missing = MAIN_PARTS.filter((name) => !fs.existsSync(path.join(root, BLOBS, `${name}.json`)))
+  if (missing.length > 0) results.push({ name: 'coverage main reports', code: 1, output: `no coverage report from: ${missing.join(', ')}` })
   const failed = results.filter((result) => result.code !== 0)
   for (const { name, output } of failed) console.error(`\n===== ${name} =====\n${output}`)
   console.log(`\n${results.length - failed.length} of ${results.length} checks passed in ${((Date.now() - started) / 1000).toFixed(1)} s`)

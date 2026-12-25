@@ -50,7 +50,14 @@ playwright-report/
 
 # Environment variables (API keys)
 .env
-.env.local
+.env.*
+!.env.example
+
+# Keys and certificates: the VM test runs copy in every file that is not ignored
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Superpowers visual brainstorm scratch
 .superpowers/

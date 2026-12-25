@@ -134,6 +134,15 @@ describe('BalancedShardsReporter.preprocess', () => {
     log.mockRestore()
   })
 
+  it('fails a sharded run that found no test, which Playwright would pass', async () => {
+    const run = new BalancedShardsReporter().preprocess({
+      config: { shard: { current: 1, total: 2 } } as never,
+      suite: { suites: [{ allTests: () => [] }] } as unknown as Suite,
+      testRun: { skipSharding: vi.fn(), exclude: vi.fn() } as never
+    })
+    await expect(run).rejects.toThrow(/no tests found/)
+  })
+
   it('leaves a read-only dependency project whole', async () => {
     const exclude = vi.fn(() => {
       throw new Error('TestRun.exclude() cannot be called on a setup or teardown project test; these always run in full.')

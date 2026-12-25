@@ -38,9 +38,12 @@ export function splitByFocus(files) {
   }
 }
 
+/** A file name as a regular expression that matches only itself, with no space: the VM script splits a pass at spaces. */
+const exactly = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s/g, '\\s')
+
 /** The Playwright arguments of one VM's two passes. A file argument is a regular expression for Playwright. */
 export function passesFor(shard, total, { free, focus }) {
-  const pass = (files, workers) => [`--shard=${shard}/${total}`, `--workers=${workers}`, ...files.map((name) => `e2e/${name.replaceAll('.', '\\.')}$`)]
+  const pass = (files, workers) => [`--shard=${shard}/${total}`, `--workers=${workers}`, ...files.map((name) => `e2e/${exactly(name)}$`)]
   return [pass(free, FREE_WORKERS), pass(focus, FOCUS_WORKERS)]
 }
 
@@ -136,7 +139,8 @@ export async function main(root) {
     console.error(`The two VMs did not run the whole electron project: ${problem}.`)
     return 1
   }
-  return vmRun(root, 'timing', ['--project=timing', '--project=perf', '--no-deps'], {
+  // --no-deps drops the order between the two projects, so one worker in all: a timing test must never run beside a perf test.
+  return vmRun(root, 'timing', ['--project=timing', '--project=perf', '--no-deps', '--workers=1'], {
     ...size,
     ERFANA_E2E_VM: first,
     ERFANA_E2E_VM_LOCK: lock,

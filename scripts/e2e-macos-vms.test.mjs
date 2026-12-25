@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { FOCUS_WORKERS, FREE_WORKERS, MIN_HOST, canRunTwo, dealtProblem, passesFor, splitByFocus } from './e2e-macos-vms.mjs'
 
@@ -26,6 +29,23 @@ describe('the two-VM e2e run', () => {
     const focus = passesFor(1, 2, splitByFocus(files))[1]
     const picked = (arg) => files.filter(({ name }) => new RegExp(arg).test(`/x/e2e/${name}`)).map(({ name }) => name)
     expect(focus.slice(2).flatMap(picked)).toEqual(['browser-keys.e2e.ts', 'keys.e2e.ts'])
+  })
+
+  it('keeps a file name with special characters or a space as one argument that matches only that file', () => {
+    const [arg, ...others] = passesFor(1, 2, { free: ['editor[2] (a+b).e2e.ts'], focus: [] })[0].slice(2)
+    expect(others).toEqual([])
+    expect(arg).not.toMatch(/\s/)
+    expect(new RegExp(arg).test('/x/e2e/editor[2] (a+b).e2e.ts')).toBe(true)
+    expect(new RegExp(arg).test('/x/e2e/editor2 (a+b).e2e.ts')).toBe(false)
+  })
+
+  it('empties no folder but its own report folders', () => {
+    // The pattern is read, never tried on the script: a broken guard would delete the folder.
+    const script = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'e2e-macos-vm.sh'), 'utf8')
+    const [, pattern] = /if ! \[\[ "\$REPORT_DIR" =~ (\S+) \]\]; then\n.*\n {2}exit 2/.exec(script)
+    const allowed = (dir) => new RegExp(pattern).test(dir)
+    expect(['.local/e2e-macos-vm', '.local/e2e-macos-vm/1', '.local/e2e-macos-vm/timing'].every(allowed)).toBe(true)
+    expect(['', '.', '..', '.local', '.local/e2e-macos-vm/..', '.local/e2e-macos-vm/../..', '/Users'].some(allowed)).toBe(false)
   })
 
   it('needs a Mac with room for two VMs', () => {
