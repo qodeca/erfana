@@ -692,6 +692,50 @@ describe('isSystemDirectory – Windows rules on any host', () => {
   })
 })
 
+describe('isSystemDirectory – Linux rules on any host', () => {
+  const linux: SystemPathContext = { platform: 'linux', flavour: posix, home: '/home/me', env: {} }
+
+  it.each([
+    ['the keyring files', '/home/me/.local/share/keyrings'],
+    ['the KDE wallet', '/home/me/.local/share/kwalletd/x'],
+    ['the Chrome profile', '/home/me/.config/google-chrome/Default'],
+    ['the Chromium profile', '/home/me/.config/chromium'],
+    ['the Firefox profile', '/home/me/.mozilla/firefox'],
+    ['the Firefox profile in its new place', '/home/me/.config/mozilla/firefox'],
+    ['the boot folder', '/boot/efi'],
+    ['the kernel settings', '/sys/kernel'],
+    ['the home of root', '/root/x'],
+    ['the system libraries', '/lib64'],
+    ['the variable data', '/var/log']
+  ])('refuses %s', (_name, value) => {
+    expect(isSystemDirectory(value, linux)).toBe(true)
+  })
+
+  it.each([
+    ['a project', '/home/me/Projects/x'],
+    ['the settings folder itself', '/home/me/.config'],
+    ['a removable drive', '/run/media/me/USB/notes'],
+    ['a second disk', '/mnt/data/notes']
+  ])('allows %s', (_name, value) => {
+    expect(isSystemDirectory(value, linux)).toBe(false)
+  })
+
+  // Regression: Fedora Silverblue and other image-based systems keep every home below /var/home.
+  it('allows a home below /var/home, and still protects its secrets', () => {
+    const atomic: SystemPathContext = { ...linux, home: '/var/home/me' }
+    expect(isSystemDirectory('/var/home/me/Projects/x', atomic)).toBe(false)
+    expect(isSystemDirectory('/var/home/me/.ssh', atomic)).toBe(true)
+    expect(isSystemDirectory('/var/homes', atomic)).toBe(true)
+  })
+
+  it('leaves macOS as it was', () => {
+    const mac: SystemPathContext = { ...linux, platform: 'darwin', home: '/Users/me' }
+    expect(isSystemDirectory('/Users/me/.config/google-chrome', mac)).toBe(false)
+    expect(isSystemDirectory('/boot', mac)).toBe(false)
+    expect(isSystemDirectory('/var/home/me', mac)).toBe(true)
+  })
+})
+
 describe('isSystemDirectory – this machine\'s own administrative shares', () => {
   const win: SystemPathContext = {
     platform: 'win32',

@@ -55,6 +55,9 @@ vi.mock('fs/promises', () => ({
   constants: { X_OK: 1 }
 }))
 
+vi.mock('../stopOfficeConversions', () => ({ stopOfficeConversions: vi.fn(async () => 0) }))
+
+import { stopOfficeConversions } from '../stopOfficeConversions'
 import { LiteParseConverter, getExtensionsForDependencies, createLiteParseConverter } from './LiteParseConverter'
 import { validateFileForImport } from '../../../utils/fileUtils'
 import type { DependencyStatus } from '../types'
@@ -346,6 +349,40 @@ describe('LiteParseConverter', () => {
 
       expect(result.success).toBe(false)
       expect(result.errorCode).toBe(ErrorCode.IMPORT_CONVERSION_FAILED)
+    })
+
+    // #388: at the time limit Erfana used to stop waiting and leave LibreOffice running.
+    it.each([
+      ['linux', 1],
+      ['darwin', 0],
+      ['win32', 0]
+    ] as const)('stops LibreOffice when the time limit passes on %s', async (platform, times) => {
+      vi.useFakeTimers()
+      const original = process.platform
+      Object.defineProperty(process, 'platform', { value: platform })
+      try {
+        mockParse.mockReturnValueOnce(new Promise(() => {}))
+        const pending = new LiteParseConverter(withLibreOffice).convert('/docs/huge.pdf')
+        await vi.waitFor(() => expect(mockParse).toHaveBeenCalled())
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(await pending).toMatchObject({ success: false, errorCode: ErrorCode.IMPORT_TIMEOUT })
+        expect(stopOfficeConversions).toHaveBeenCalledTimes(times)
+      } finally {
+        Object.defineProperty(process, 'platform', { value: original })
+        vi.useRealTimers()
+      }
+    })
+
+    // #388: the 60 s timer used to stay behind after every conversion.
+    it('leaves no timer behind after a conversion', async () => {
+      vi.useFakeTimers()
+      try {
+        mockParse.mockResolvedValueOnce({ pages: [{ pageNum: 1, text: 'x' }], text: 'x' })
+        expect((await new LiteParseConverter(noDeps).convert('/docs/a.pdf')).success).toBe(true)
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('should map timeout from Promise.race to IMPORT_TIMEOUT', async () => {

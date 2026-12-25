@@ -167,6 +167,22 @@ describe('ApiKeyService', () => {
       }
     )
 
+    // Regression: with no keyring running, Electron still names gnome_libsecret and
+    // encrypts with Chromium's public password – ciphertext that starts with "v10".
+    it.skipIf(process.platform !== 'linux')(
+      'should refuse to store when Linux encrypted with the public password',
+      async () => {
+        mockSafeStorage.encryptStringAsync.mockResolvedValueOnce(Buffer.from('v10public'))
+
+        const { createApiKeyService } = await import('./ApiKeyService')
+        const service = createApiKeyService()
+
+        await expect(service.storeKey('openai', 'sk-test-key')).rejects.toThrow(/not saved/)
+        expect(mockWriteFile).not.toHaveBeenCalled()
+        expect(service.hasKey('openai')).toBe(false)
+      }
+    )
+
     it('should mark key as known after storing', async () => {
       const { createApiKeyService } = await import('./ApiKeyService')
       const service = createApiKeyService()
