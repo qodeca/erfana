@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const workflow = (name) => readFileSync(`${root}/.github/workflows/${name}`, 'utf8')
+// A Windows checkout has CRLF line ends.
+const workflow = (name) => readFileSync(`${root}/.github/workflows/${name}`, 'utf8').replaceAll('\r\n', '\n')
 const upTo = (total) => Array.from({ length: total }, (_, i) => i + 1)
 
 describe('the CI split', () => {

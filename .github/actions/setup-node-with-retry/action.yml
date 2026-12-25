@@ -51,8 +51,8 @@ runs:
       id: npm-cache
       shell: bash
       # Not always ~/.npm: GitHub's Windows image sets C:\npm\cache, so a fixed path never hit there.
-      # Only the _cacache subfolder: the downloads, checked against package-lock.json on use. A path inside the
-      # checkout (an .npmrc could set one) is refused, so node_modules can never be cached.
+      # Only the _cacache subfolder: packages, checked against package-lock.json on use, and signature data, checked against
+      # keys kept elsewhere. A path inside the checkout (an .npmrc could set one) is refused: node_modules is never cached.
       run: |
         set -euo pipefail
         dir="$(npm config get cache)"
