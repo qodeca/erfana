@@ -913,6 +913,9 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await expect(chrome.modeButton()).not.toHaveAttribute('aria-disabled', 'true', { timeout: PREVIEW_BUDGET_MS })
 
+    // A reader presses it in a page they can see. A page not drawn yet refuses the keyboard (`PreviewLiveView.focusPage`),
+    // and nothing asks again: on a fast run the shortcut came 0.15 s after the open, and the focus wait below never ended.
+    await waitForViewShown(app, STATIC_TARGET)
     // The shortcut, typed with focus in the page: main forwards only this key.
     const mods: Array<'control' | 'alt' | 'meta'> = process.platform === 'darwin' ? ['meta', 'alt'] : ['control', 'alt']
     expect(await pressInPage(app, 'M', mods, STATIC_TARGET)).toBe(true)
