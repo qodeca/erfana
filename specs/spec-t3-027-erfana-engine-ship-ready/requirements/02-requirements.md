@@ -92,9 +92,14 @@ All requirements are **Must**, except FR-010, which is dropped. `<TAG>` is the t
 | Select outline | `InspectorPersistentOutlineTest.*` (13), the new scroll test, `overlay-persistent-outline.js`, and the spec file from Linux |
 | Touch stays inside the phone-mode page | `SurfaceEmbedConnectorImplBrowserTest.TouchEmulation*`, `TouchEmulatorTest.*`, and the spec file from Linux |
 | Size of embedded frames in phone mode | `emulation-oopifs.js` (Chromium web test). It does not cover the pixel ratio that the frame reports; that is engine issue #2, which the owner accepted and closed on 2026-12-25 |
-| Page closes when Erfana reloads | "guest lifetime" in `spec/webview.spec.ts` |
-| Full screen, 2 older fixes | No own engine test, by decision. Name the existing test that covers each one |
-| Full screen only after a click or key press | The new test of FR-006 |
+| Page closes when Erfana reloads (fix 3) | "guest lifetime" in `spec/webview.spec.ts` |
+| Full screen, 2 older fixes (fixes 6 and 7) | No own engine test, by decision. Name the existing test that covers each one |
+| Tests for a call that Electron removed (fix 9) | The fix is only tests: "ignores native updates after an externally owned webContents is destroyed" in `spec/api-web-contents-view.spec.ts`, and "releases an attached guest and its embedder after their window is destroyed" and "disposes frame wrappers when an attached guest wrapper is destroyed" in `spec/cpp-heap.spec.ts` |
+| No pointer to a deleted browser context when the app ends (fix 10, the cause of race20) | `surface-embed-pr54314/fixes/5-touch-emulation-scope/probe/race20.sh` on a Testing build: the 20 runs of AC-009. It is a script, not an engine test |
+| Full screen only after a click or key press (fixes 11 and 14) | The new test of FR-006: `spec/erfana-fullscreen-activation.spec.ts` |
+| No wrong stop in a debug check when a page in a `<webview>` goes full screen (fix 12) | "requestFullscreen from webview" in `spec/webview.spec.ts`, on a Testing build. A release build does not have this check |
+| A late full screen request after `Esc` is refused (fix 13) | "when the mirror request is late" in `spec/webview.spec.ts` |
+| An open `alert()` or `confirm()` closes when its page is removed (fix 15) | "with an open JavaScript dialog" in `spec/webview.spec.ts` |
 
 **Stop and ask** when a test can pass only if its check becomes weaker.
 
@@ -118,10 +123,11 @@ A crash report holds numbers. The crash files (Chromium calls them "symbols") tu
 - How to build, check and publish: `build/BUILD.md` and `build/RELEASE.md`.
 - **Linux folder:** the last build folder on Linux has test-only edits in `content/`, `third_party/blink/` and `src/electron`. `BUILD-INFO` records a hash of the Electron source only. It does **not** show edits in the Chromium source, so check that part by itself.
 - **Source code:** the build script publishes the source tag only when `ERFANA_SOURCE_GIT` is set. When it is empty, the script makes the tag on that machine and goes on. On 2026-12-22, `qodeca/electron` had no tag with "erfana" in its name.
-- **Erfana's checks** for FR-022 are these three, on an Erfana commit that pins `<TAG>` for all 3 systems:
+- **Erfana's checks** for FR-022 are these four, on an Erfana commit that pins `<TAG>` for all 3 systems:
   1. The workflow `E2E (Linux, xvfb)`. It runs on our engine since 2026-12-24; `E2E (Linux, Own Engine)` was removed.
   2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
   3. A dry run of Erfana's `release.yml` with our engine (`docs/build/release.md` in qodeca/erfana, § 1).
+  4. A full run of `npm run test:e2e` on macOS and one on Windows, each started by hand (owner decision, 2026-12-25), because check 1 runs only on Linux. Both run in a virtual machine. **Windows rule of the owner (2026-12-25, qodeca/erfana-engine#68):** when a test from `docs/testing/flake-ledger.md` fails, run it again alone. It counts when it then passes 3 times in a row, and the results file names it. Only the owner accepts any other failure, by name and for this build.
 - **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. Erfana's `develop` is on 46.0.0-beta.7 since qodeca/erfana#675 (commit `7ff9aac1`), so FR-022 and AC-002 wait until qodeca/erfana-engine#67 moves it to 46.0.0-beta.8. `<TAG>` stays a test build until Erfana's checks pass and the owner says yes. The end state "engine part done" does not need FR-022, AC-002, AC-020 or AC-021.
 
 **Stop and ask** before you promote the release. Only the owner decides this. Never replace or delete a file of a published release. A bad build gets a new number.
