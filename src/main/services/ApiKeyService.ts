@@ -9,7 +9,7 @@
  * Security:
  * - Uses safeStorage.encryptStringAsync() for platform-native encryption
  * - Refuses to store a key (never writes plaintext) when encryption is
- *   unavailable or Linux falls back to the `basic_text` backend
+ *   unavailable or Linux falls back to a public password (`utils/linuxKeyring.ts`)
  * - Key files written by older versions in plaintext are still read once and
  *   rewritten encrypted when encryption is available
  * - Never logs API key values
@@ -23,6 +23,7 @@ import { join } from 'path'
 import { logger } from './LoggingService'
 import { atomicWriteBytes } from '../utils/atomicWrite'
 import { ApiKeyEncryptionUnavailableError } from './apiKeyErrors'
+import { isPubliclyReadable } from '../utils/linuxKeyring'
 import { syncSafeStorage } from '../utils/legacySafeStorage'
 
 /** Directory for storing encrypted keys */
@@ -95,6 +96,10 @@ class ApiKeyService implements IApiKeyService {
     }
 
     const encrypted = await safeStorage.encryptStringAsync(key)
+    if (isPubliclyReadable(encrypted)) {
+      logger.warn('No keyring answered, refusing to store API key', { serviceName })
+      throw new ApiKeyEncryptionUnavailableError()
+    }
     await atomicWriteBytes(filePath, encrypted)
     logger.debug('API key stored with encryption', { serviceName })
 

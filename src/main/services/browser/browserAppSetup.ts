@@ -40,6 +40,7 @@ import { registerBrowserTabHandlers } from '../../ipc/browser-tab-handlers'
 import { RENDERER_FILE_URL } from '../../ipc/senderValidation'
 import { registerAppSchemes } from '../appSchemes'
 import { registerWebContentsBaseline } from '../../utils/webContentsBaseline'
+import { detectPublicPassword, linuxStorageBackend } from '../../utils/linuxKeyring'
 import { hasHmacKey, loadLockHmacKey, signForPurpose, verifyForPurpose } from '../../utils/lockHmac'
 import { menuLayerOf } from '../menuLayer/menuLayerWindows'
 import { mainClock } from '../../utils/mainClock'
@@ -94,7 +95,7 @@ import { PageClipboardMarks, watchPageClipboard } from './site/pageClipboardMark
 export const BROWSER_DISK_CACHE_BYTES = 512 * 1024 * 1024
 
 /** `lockHmac`'s purpose-bound functions as a {@link PurposeSigner}. */
-export const lockHmacSigner: PurposeSigner = { ready: loadLockHmacKey, hasKey: hasHmacKey, sign: signForPurpose, verify: verifyForPurpose }
+export const lockHmacSigner: PurposeSigner = { ready: () => detectPublicPassword().then(loadLockHmacKey), hasKey: hasHmacKey, sign: signForPurpose, verify: verifyForPurpose }
 
 /**
  * Must run at module scope of `index.ts`, before `app.whenReady()`.
@@ -260,7 +261,7 @@ export function installBrowserAfterReady(deps: BrowserAfterReadyDeps): BrowserRu
       hardenBrowserSession(ses as Session, { platform: process.platform, chromeVersion: process.versions.chrome, site }),
     signer: lockHmacSigner,
     keyringCrypto: safeStorage,
-    storageBackend: () => storageBackendFor(process.platform, () => safeStorage.getSelectedStorageBackend()),
+    storageBackend: () => storageBackendFor(process.platform, linuxStorageBackend),
     isTrackedByGit: (canonical) => isBrowserFolderTrackedByGit(canonical),
     markIgnoredBySync: (dir) => markIgnoredBySync(dir),
     homeDir: homedir(),
@@ -429,7 +430,7 @@ function createBrowserSite(): BrowserSite {
     signer: lockHmacSigner,
     homeDir: homedir(),
     credentialCrypto: safeStorage,
-    storageBackend: () => storageBackendFor(process.platform, () => safeStorage.getSelectedStorageBackend()),
+    storageBackend: () => storageBackendFor(process.platform, linuxStorageBackend),
     resolveDomain: pinnedRegistrableDomain,
     fromFrame: (frame) => electronWebContents.fromFrame(frame),
     downloads: {
