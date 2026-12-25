@@ -11457,7 +11457,7 @@
       "quote": "`release-guards` gets **3** (checkout-only, awk/grep scripts, no install)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:531",
+      "source": ".github/workflows/checks.yml:535",
       "match": "timeout-minutes: 3"
     },
     {
@@ -11599,7 +11599,7 @@
       "quote": "Its checkout uses `fetch-depth: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:540",
+      "source": ".github/workflows/checks.yml:544",
       "match": "fetch-depth: 0"
     },
     {
@@ -13093,7 +13093,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:733",
+      "source": "eslint.config.mjs:736",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -51020,7 +51020,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:668",
+      "source": "eslint.config.mjs:671",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51355,7 +51355,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:759",
+      "source": "eslint.config.mjs:762",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -52066,7 +52066,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:998",
+      "source": "eslint.config.mjs:1001",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -52848,7 +52848,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:615",
+      "source": "eslint.config.mjs:618",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
