@@ -14,7 +14,9 @@ describe('session process', () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'erfana-proc-'))
   })
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+  // maxRetries: a session's log file may still be opening when its exit is reported, and a file made while
+  // the folder is being deleted fails the delete with ENOTEMPTY (seen on a loaded machine).
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }))
 
   it('passes arguments without a shell, logs output, keeps its tail and reports the exit code', async () => {
     const logPath = path.join(dir, 'out.log')
