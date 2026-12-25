@@ -23,8 +23,12 @@
 import { Buffer } from 'node:buffer'
 import { validateLock, parseTag, shasumsName, parseShasums } from './engine-lock.mjs'
 
-/** Platforms that release.yml packages (build_mac: both Mac arches; build_win: x64). */
-export const RELEASE_PLATFORMS = ['darwin-arm64', 'darwin-x64', 'win32-x64']
+/**
+ * Platforms whose own-engine files a release checks. release.yml packages all but `linux-x64`,
+ * which is here because CI tests Erfana on that engine: a fault in its files stops a release too
+ * (owner's decision, 2026-12-25; #688). What Erfana ships is `SHIPPED_PLATFORMS`.
+ */
+export const RELEASE_PLATFORMS = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64']
 
 /** Fuse sentinel of @electron/fuses; the wire follows as version byte, length byte, then '0'/'1' bytes. */
 export const FUSE_SENTINEL = 'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX'

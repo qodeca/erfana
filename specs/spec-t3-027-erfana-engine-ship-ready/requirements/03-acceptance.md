@@ -13,7 +13,7 @@
 5. **"Each system" and "each script" mean 3 rows:** macOS arm64, Windows x64, Linux x64. The check passes when all 3 pass.
    **One-time checks** are AC-017, AC-020, AC-021 and AC-022. Nobody can repeat them later, so save the full output in `verification/` at that moment.
 6. **Change nothing while you check.** Report a fault, and do not repair the work or the test to make a check pass.
-7. **Run probes and tests in a virtual machine, in Docker or under Xvfb**, never on the owner's own Mac screen.
+7. **Run probes and tests in a virtual machine, in Docker or under Xvfb**, never on the owner's own Mac screen. **Exception (owner decision, 2026-12-25):** the engine tests (G1 in `build/BUILD.md`) and the checks on the finished build may run on that screen, at a time that the owner agrees to.
 
 The final answer to the owner first names the end state: not done, engine part done, or released. Then it has three lists: what is not done yet, what waits for the owner, and what passed. The first list is the clue for the next work, so name the requirement and the next step for each item.
 
@@ -31,7 +31,7 @@ The final answer to the owner first names the end state: not done, engine part d
 | 027-AC-008 | race20 cause is written and proven | 027-FR-007 | Linux | ⬜ |
 | 027-AC-009 | 20 clean runs | 027-FR-008 | Linux | ⬜ |
 | 027-AC-010 | Linux-only work is on main | 027-FR-009 | Linux | ⬜ |
-| 027-AC-011 | Tests build from a fresh copy | 027-FR-010 | Linux | ⬜ |
+| 027-AC-011 | Dropped 2026-12-25: tests build from a fresh copy | 027-FR-010 (dropped) | – | dropped |
 | 027-AC-012 | Every fix has a test result or a reason | 027-FR-011 | Linux | ⬜ |
 | 027-AC-013 | Crash files are kept | 027-FR-012 | Each system | ⬜ |
 | 027-AC-014 | Missing crash files stop the build | 027-FR-013 | Each script | ⬜ |
@@ -123,7 +123,7 @@ The final answer to the owner first names the end state: not done, engine part d
 - **When** you compare the main branch with the Linux branch `test/e4-series-tests`, its changes without a commit, and the helper repairs in the Linux build folder,
 - **Then** each Linux-only change is in the file on main, or the row names the commit that replaced it, or the row gives the reason why it is not needed.
 
-**027-AC-011** (FR-010)
+**027-AC-011** (FR-010) – **dropped (owner decision, 2026-12-25).** Do not run it, and write no row for it. It was:
 - **Given** a new empty folder and a fresh copy of the main branch,
 - **When** you run only the commands from `build/BUILD.md` for the test build,
 - **Then** `electron`, `content_browsertests`, `content_unittests` and `blink_unittests` build with exit code 0, and you changed no file by hand.
@@ -160,13 +160,13 @@ The final answer to the owner first names the end state: not done, engine part d
 
 **027-AC-017** (FR-016)
 - **When** you read the 3 `BUILD-INFO-<platform>.json` files of `<TAG>`,
-- **Then** `electron_version` is `46.0.0-beta.7`, and `series_repo_commit` and `electron_patched_tree` are the same in all 3.
+- **Then** `electron_version` is `46.0.0-beta.8`, and `series_repo_commit` and `electron_patched_tree` are the same in all 3.
 - **Also:** `git merge-base --is-ancestor <series_repo_commit> origin/main` ends with 0.
 - **Also:** on each machine, before the build step, `git status --porcelain` in the Chromium folder and in `src/electron` shows no change that the series did not make, and the list of applied patches has nothing from `series/chromium/testing/`. Save this output, because nobody can check it later.
 
 **027-AC-018** (FR-017)
 - **Given** a fresh download of all release files,
-- **When** you run `minisign -V -p build/keys/<K>.pub -m SHASUMS256-<K>.txt` and `shasum -a 256 -c SHASUMS256-<K>.txt` for `macos-arm64`, `windows-x64` and `linux-x64`,
+- **When** you run `minisign -V -p build/keys/<K>.pub -x SHASUMS256-<K>.txt.minisig -m SHASUMS256-<K>.txt` and `shasum -a 256 -c SHASUMS256-<K>.txt` for `macos-arm64`, `windows-x64` and `linux-x64`,
 - **Then** all 3 signatures are correct and every file is `OK`.
 - **Also:** every release file is in one of the 3 lists. Only the lists and their `.minisig` files are not.
 
@@ -177,7 +177,7 @@ The final answer to the owner first names the end state: not done, engine part d
 **027-AC-020** (FR-022)
 - **Given** `gh release view <TAG> -R qodeca/erfana-engine --json isPrerelease` showed `true` while Erfana's checks ran,
 - **When** the release becomes the normal release,
-- **Then** the results file already holds, with earlier times: the own-engine test run (0 failed, 0 flaky), the supply-chain check with exit code 0 for all 3 systems, the green dry run of `release.yml`, and the owner's yes with its date.
+- **Then** the results file already holds, with earlier times: the own-engine test run (0 failed, 0 flaky), the supply-chain check with exit code 0 and all 3 systems named in its output, the green dry run of `release.yml`, and the owner's yes with its date.
 - **Also:** the same `gh` command now shows `false`.
 - **Not proof:** an own-engine run on an Erfana commit that pins another tag. Read `electron-engine.lock.json` at that commit.
 
@@ -198,26 +198,26 @@ The final answer to the owner first names the end state: not done, engine part d
 
 **027-AC-023** (NFR-001)
 - **When** you run `git apply --numstat <patch>`, leave out the test files, and subtract comment lines and empty lines,
-- **Then** added plus removed lines are at most 30, and all files are in 1 top folder. If there are more, the results file holds the owner's yes with its date.
+- **Then** added plus removed lines are at most 30, and all files are in 1 top folder. If there are more, the results file holds the owner's yes with its date. The owner accepted 64 lines for fixes 11, 13 and 14 together on 2026-12-25; more than 64 needs a new yes.
 
 **027-AC-024** (NFR-002)
-- **When** you run `tools/port-check.sh v46.0.0-beta.7` and `bash build/tests/run.sh` on the commit of `<TAG>`, on a machine with `pwsh` installed,
+- **When** you run `tools/port-check.sh v46.0.0-beta.8` and `bash build/tests/run.sh` on the commit of `<TAG>`, on a machine with `pwsh` installed,
 - **Then** both end with exit code 0. Without `pwsh`, the Windows half does not run, and the check is `not run`.
 
 **027-AC-025** (NFR-003)
 - **When** you read `verification/results.md`,
-- **Then** each of the 27 checks has all its rows, and no row has an empty cell. A check that runs in Erfana can have the status `blocked` in the end state "engine part done". Repeat 3 rows of your choice, but no one-time check. The results are the same.
+- **Then** each of the 26 checks (all but the dropped AC-011) has all its rows, and no row has an empty cell. A check that runs in Erfana can have the status `blocked` in the end state "engine part done". Repeat 3 rows of your choice, but no one-time check. The results are the same.
 
 ## Definition of Done
 
 **Engine part done:**
 
-- [ ] All checks except AC-002, AC-020 and AC-021 have the status `passed` in `verification/results.md`.
+- [ ] The 23 engine checks (all 26 without AC-002, AC-020 and AC-021) have the status `passed` in `verification/results.md`.
 - [ ] `<TAG>` is out as a test build for all 3 systems.
 - [ ] Engine issue #1 has its results. Its last criterion, the switch back to "deny", was part of qodeca/erfana#670 and is on Erfana's `develop` (`'automatic-fullscreen': 'deny'` in `src/main/services/browser/browserSessionPolicy.ts`, qodeca/erfana).
 - [ ] Nothing in the work was left as a stub or TODO, or the final answer lists it.
 
 **Released:**
 
-- [ ] All 27 checks have the status `passed`.
+- [ ] All 26 checks have the status `passed`.
 - [ ] `<TAG>` is the normal release for all 3 systems, and the owner's yes is on record.
