@@ -2,9 +2,9 @@
   "spec_id": 27,
   "slug": "erfana-engine-ship-ready",
   "tier": "T3",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "created": "2026-12-22T15:53:00.000Z",
-  "updated": "2026-12-25T16:45:00.000Z",
+  "updated": "2026-12-25T19:32:00.000Z",
   "application": {
     "name": "erfana-engine ready to ship in Erfana",
     "domain": null,
@@ -41,16 +41,16 @@
       "file": "requirements/02-requirements.md",
       "title": "Requirements",
       "exists": true,
-      "word_count": 2259,
-      "last_updated": "2026-12-25T16:45:00.000Z"
+      "word_count": 2578,
+      "last_updated": "2026-12-25T19:32:00.000Z"
     },
     {
       "id": "03",
       "file": "requirements/03-acceptance.md",
       "title": "Acceptance",
       "exists": true,
-      "word_count": 2851,
-      "last_updated": "2026-12-25T16:45:00.000Z"
+      "word_count": 3021,
+      "last_updated": "2026-12-25T19:32:00.000Z"
     }
   ],
   "requirements_index": {
@@ -343,43 +343,43 @@
     },
     "027-AC-019": {
       "section": "03",
-      "line": 173,
+      "line": 175,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-020": {
       "section": "03",
-      "line": 177,
+      "line": 179,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-021": {
       "section": "03",
-      "line": 184,
+      "line": 186,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-022": {
       "section": "03",
-      "line": 189,
+      "line": 191,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-023": {
       "section": "03",
-      "line": 199,
+      "line": 201,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-024": {
       "section": "03",
-      "line": 203,
+      "line": 205,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
     "027-AC-025": {
       "section": "03",
-      "line": 207,
+      "line": 209,
       "status": "active",
       "created": "2026-12-22T15:53:00.000Z"
     },
@@ -391,7 +391,7 @@
     },
     "027-AC-027": {
       "section": "03",
-      "line": 193,
+      "line": 195,
       "status": "active",
       "created": "2026-12-22T16:07:26.000Z"
     }
@@ -568,7 +568,7 @@
   "statistics": {
     "total_sections": 3,
     "total_requirements": 25,
-    "total_words": 5872,
+    "total_words": 6361,
     "deprecated_count": 2
   },
   "change_history": [
@@ -591,6 +591,13 @@
       "operation": "UPDATE",
       "target": "spec",
       "description": "Owner decisions of 2026-12-25 (qodeca/erfana-engine#59 and #67): the final build is 46.0.0-beta.8; FR-010 and AC-011 dropped (26 checks, 23 for the engine part); 64 changed lines accepted for fixes 11, 13 and 14; engine tests and checks of the finished build may run on the owner's Mac screen; engine issue #2 accepted. AC-018 uses the minisign option -x.",
+      "by": "user"
+    },
+    {
+      "date": "2026-12-25T19:32:00.000Z",
+      "operation": "UPDATE",
+      "target": "spec",
+      "description": "Three gaps closed before the freeze of qodeca/erfana-engine#59: FR-022 and AC-020 ask for the browser tests by hand on macOS and Windows; the list for FR-011 has a row for every fix (9, 10, 12, 13, 14 and 15 were missing or not named); AC-018 takes the keys from the main branch and checks the trusted comment and the tag.",
       "by": "user"
     }
   ]
