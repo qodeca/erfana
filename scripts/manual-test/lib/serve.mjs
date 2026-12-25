@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+// Starts and stops the test servers in the background. A server is stopped only when it says, at
+// /__whoami, that it is ours: never by the port or the program name alone.
+
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, openSync } from 'node:fs'
+import { request as http } from 'node:http'
+import { request as https } from 'node:https'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { SERVERS, makeServer } from './servers.mjs'
+import { programPath } from './build.mjs'
+
+const SELF = fileURLToPath(import.meta.url)
+
+/** Who answers on the port: our server, `{ name: null }` for a stranger, or null for nobody. */
+export function whoIs(name) {
+  const { port } = SERVERS[name]
+  const secure = name === 'cert'
+  return new Promise((done) => {
+    // The certificate is made for this test and only this computer answers.
+    const req = (secure ? https : http)({ host: '127.0.0.1', port, path: '/__whoami', timeout: 2000, ...(secure && { rejectUnauthorized: false }) }, (res) => {
+      let text = ''
+      res.on('data', (d) => (text += d))
+      res.on('end', () => {
+        try {
+          const who = JSON.parse(text)
+          done(who.name ? who : { name: null })
+        } catch {
+          done({ name: null })
+        }
+      })
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', (e) => done(e.code === 'ECONNREFUSED' ? null : { name: null }))
+    req.end()
+  })
+}
+
+function makeCertificate(base) {
+  const dir = join(base, '.certs')
+  if (existsSync(join(dir, 'cert.pem'))) return
+  mkdirSync(dir, { recursive: true })
+  const openssl = programPath('openssl')
+  if (!openssl) throw new Error('needs openssl')
+  const r = spawnSync(openssl, ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30', '-subj', '/CN=127.0.0.1', '-keyout', 'key.pem', '-out', 'cert.pem'], { cwd: dir, encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`openssl: ${r.stderr.trim().split('\n').pop()}`)
+}
+
+export async function start(base, name) {
+  const { port } = SERVERS[name]
+  const now = await whoIs(name)
+  if (now?.name === name && now.base === base) return `ok       ${name} already runs on port ${port}`
+  if (now) throw new Error(`port ${port} is in use by another program. Close that program; do not stop it by its name.`)
+  if (name === 'cert') makeCertificate(base)
+  mkdirSync(join(base, '.logs'), { recursive: true })
+  const log = join(base, '.logs', `${name}.log`)
+  const out = openSync(log, 'a')
+  spawn(process.execPath, [SELF, name, base], { detached: true, stdio: ['ignore', out, out], windowsHide: true }).unref()
+  for (let i = 0; i < 50; i++) {
+    await sleep(100)
+    if ((await whoIs(name))?.name === name) return `ok       ${name} runs on http${name === 'cert' ? 's' : ''}://127.0.0.1:${port}/ – requests are in ${log}`
+  }
+  throw new Error(`${name} did not start. Read ${log}`)
+}
+
+export async function stop(base, name) {
+  const who = await whoIs(name)
+  if (!who) return `ok       ${name} is not running`
+  if (who.name !== name || who.base !== base) return `LEFT     port ${SERVERS[name].port} belongs to another program; not stopped`
+  process.kill(who.pid)
+  return `ok       ${name} stopped`
+}
+
+if (process.argv[1] === SELF) {
+  const [, , name, base] = process.argv
+  makeServer(name, base).listen(SERVERS[name].port, '127.0.0.1')
+}

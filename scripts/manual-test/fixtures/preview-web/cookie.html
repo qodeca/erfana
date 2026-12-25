@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie page</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 16px; } button, input { font: inherit; margin: 4px; }</style>
+</head>
+<body>
+<h1>Cookie page</h1>
+<p>Visits: <span id="visits"></span></p>
+<script>
+  const n = Number(document.cookie.match(/(?:^|; )n=(\d+)/)?.[1] ?? 0) + 1
+  document.cookie = `n=${n}; max-age=86400; path=/`
+  document.getElementById('visits').textContent = n
+</script>
+</body>
+</html>

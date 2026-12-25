@@ -6,7 +6,7 @@ Complete guide for testing Erfana. This covers both automated tests (Vitest/Play
 
 ## 📚 Documentation Index
 
-**Manual tests of the whole app:** [manual/README.md](./manual/README.md) – every scenario and case, for a person or a computer-use agent.
+**Manual tests of the whole app:** [manual/README.md](./manual/README.md) – every case, written for a computer-use agent, with test data and servers from `npm run manual`. Start with its [smoke set](./manual/smoke.md).
 
 ### Automated Tests (Unit/Integration)
 - Runner: Vitest projects (`main`, `main-perf`, `preload`, `renderer`). `main-perf` holds the main process's timing-budget suites (`*.perf.test.*`), which run last and one at a time – see [ci.md § Quality checks](../ci.md#quality-checks-checksyml), "Timing-budget suites run alone"
@@ -221,14 +221,14 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 
 ### After Making Code Changes
 1. Unit tests: `npm run test`
-2. Run relevant scenarios from [test-scenarios.md](./test-scenarios.md)
+2. Run the [manual smoke set](./manual/smoke.md) and the cases of the part that you changed: `npm run manual -- cases --feature <ID>`
 3. Optionally: build `npm run build` for full-package checks
 
 ### Comprehensive Testing
 1. Run unit/integration tests (Vitest)
 2. Run functional E2E tests: `npm run test:e2e`
 3. Run visual regression tests: `npm run test:e2e:visual`
-4. Run visual scenarios in [test-scenarios.md](./test-scenarios.md)
+4. Run the [manual cases](./manual/README.md#which-cases-to-run) of priority 1 and 2
 
 ### Learning Circuit Electron MCP
 1. Start with simple flows from [test-scenarios.md](./test-scenarios.md)

@@ -60,6 +60,7 @@ Index: [docs/README.md](docs/README.md). Documents go under `docs/` by subject: 
 
 ## Testing
 - E2E: Playwright with Electron, Page Object Model; POM classes, fixtures and wait helpers are in [docs/testing/e2e-testing.md](docs/testing/e2e-testing.md). New tests use condition-based waits only (`waitForPrompt()`, `waitForOutput()`, `waitForIpcComplete`, Playwright auto-waiting) – never `waitForTimeout`; do not add to the few legacy uses.
+- Manual tests on a real screen: [docs/testing/manual/README.md](docs/testing/manual/README.md), its rules first. `npm run manual` makes the test data, starts the test servers and prints the cases of a part. A new feature gets its case there in the same pull request.
 - Windows-host flakes: [`docs/windows/known-flakes.md`](docs/windows/known-flakes.md).
 - Test-file split policy ([`docs/windows/contributing.md`](docs/windows/contributing.md) § Test-file split policy): split when mocks hoist to module scope (reference: `FileService.copyItem.limit.test.ts`, `WhisperModelManager.downgrade.test.ts`); keep in-file for per-describe `vi.useFakeTimers` (reference: `SettingsOverlay.test.tsx`).
 

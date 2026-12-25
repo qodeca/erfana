@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live page</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 16px; } button, input { font: inherit; margin: 4px; }</style>
+</head>
+<body>
+<h1>Live page</h1>
+<p id="clock">00:00:00</p>
+<script>
+  const tick = () => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-GB') }
+  tick()
+  setInterval(tick, 1000)
+</script>
+</body>
+</html>
