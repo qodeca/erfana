@@ -78,6 +78,7 @@ const FILE_METHODS: Record<keyof FileBridge, true> = {
   copyItem: true,
   checkConflict: true,
   validatePath: true,
+  useFromTerminal: true,
   readImage: true,
   validateExternal: true,
   copyFromExternal: true,

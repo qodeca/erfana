@@ -44,7 +44,9 @@ import { terminalGateway } from '../../../../services/terminalGateway'
 import { claudeStatusGateway } from '../../../../services/claudeStatusGateway'
 import { hasBridgeMethod } from '../../../../services/bridgePresence'
 import { createTerminalLinkHandler, ensureTerminalFontLoaded } from '../terminalPanel.logic'
-import { openTerminalLink, warnTerminalLinkNotOpened } from '../terminalLinks'
+import { trackAppSelection } from '../appSelection'
+import { terminalMenuTarget, type TerminalMenuTarget } from '../terminalMenuTarget'
+import { newTerminalLinkOptions, openTerminalLink, terminalWebLinkHover, warnTerminalLinkNotOpened } from '../terminalLinks'
 import { TerminalPasteGuardAddon } from '../terminalPasteGuardAddon'
 import { useTerminalPasteGuard } from '../../../../hooks/useTerminalPasteGuard'
 import { routeTerminalMenuKey, terminalCursorAnchor } from '../terminalMenuKey'
@@ -132,7 +134,7 @@ export interface UseXtermSessionOptions {
   /** Custom wheel handler (scroll lock) */
   wheelEventHandler: (event: WheelEvent) => boolean
   /** Opens the terminal context menu at viewport coordinates */
-  onContextMenu: (x: number, y: number) => void
+  onContextMenu: (x: number, y: number, target?: TerminalMenuTarget) => void
   /** Attaches the external file-drop listeners for this instance and session */
   attachFileDrop: (xterm: Terminal, terminalIdRef: RefObject<string | null>) => void
   /** Detaches the external file-drop listeners */
@@ -496,8 +498,7 @@ export function useXtermSession(options: UseXtermSessionOptions): UseXtermSessio
   /** Attach the panel's handlers to a freshly opened instance */
   const attachHandlers = (xterm: Terminal): void => {
     const handlers = optionsRef.current
-    // After open(), when the parser API exists
-    parserDisposablesRef.current = handlers.registerParserHooks(xterm)
+    parserDisposablesRef.current = handlers.registerParserHooks(xterm) // after open(), when the parser API exists
     xterm.attachCustomKeyEventHandler((event) => {
       // Shift+F10 / the Menu key open the terminal's context menu (#90)
       // instead of reaching the shell, just below the cursor cell (not the
@@ -511,18 +512,17 @@ export function useXtermSession(options: UseXtermSessionOptions): UseXtermSessio
     xterm.loadAddon(new TerminalPasteGuardAddon(pasteGuard))
 
     if (!xterm.element) return
-    // On xterm.element, not the container: xterm captures the event
-    // internally, and the element travels with the terminal when it is portaled
+    trackAppSelection(xterm)
+    // On xterm.element, not the container: xterm captures the event, and the element travels when portaled
     const handleContextMenu = (e: MouseEvent): void => {
       e.preventDefault()
       e.stopPropagation()
-      // Windows also sends a native contextmenu for the Menu key, after
-      // the key handler above already opened the menu at the cursor.
+      // Windows also sends a native contextmenu after the key handler above opened the menu
       if (isKeyboardMenuEcho()) return
       // No xterm.blur() any more: the menu moves focus into itself on open
       // (#90), and it must see the terminal as its opener so that Escape
       // hands focus back to the terminal rather than to <body>.
-      optionsRef.current.onContextMenu(e.clientX, e.clientY)
+      optionsRef.current.onContextMenu(e.clientX, e.clientY, terminalMenuTarget(xterm))
     }
     xterm.element.addEventListener('contextmenu', handleContextMenu)
     contextMenuHandlerRef.current = handleContextMenu
@@ -551,11 +551,11 @@ export function useXtermSession(options: UseXtermSessionOptions): UseXtermSessio
     let inRefs = false
     try {
       // --- create ---
-      const xterm = new Terminal(XTERM_OPTIONS)
+      const xterm = new Terminal({ ...XTERM_OPTIONS, ...newTerminalLinkOptions() })
       started = xterm
       const fitAddon = new FitAddon()
       // A click opens a browser tab, Ctrl/Cmd-click the checked IPC path – never the addon's window.open (025-FR-009)
-      const webLinksAddon = new WebLinksAddon(createTerminalLinkHandler(openTerminalLink, warnTerminalLinkNotOpened))
+      const webLinksAddon = new WebLinksAddon(createTerminalLinkHandler(openTerminalLink, warnTerminalLinkNotOpened), terminalWebLinkHover)
       xterm.loadAddon(fitAddon)
       xterm.loadAddon(webLinksAddon)
 

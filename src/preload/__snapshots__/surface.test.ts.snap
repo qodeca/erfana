@@ -167,6 +167,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
   "rename",
   "revealInFileManager",
   "selectExternalFiles",
+  "useFromTerminal",
   "validateExternal",
   "validatePath",
   "writeFile",

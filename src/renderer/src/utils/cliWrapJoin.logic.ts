@@ -272,6 +272,60 @@ function scanBackward(
   return null
 }
 
+/** Rows one hard-wrapped path may span on either side of the hovered row. */
+const MAX_PATH_WRAP_ROWS = 4
+/** The first word of a row, when it can go on a path: not a lone bullet, dash or dot. */
+const PATH_CONTINUES = /^(?![-.](?:\s|$))[\p{L}\p{N}_./\\@~+-]/u
+/** A row whose last character can be inside a path. */
+const PATH_RUNS_ON = /[\p{L}\p{N}_./\\@~+-]$/u
+
+/**
+ * Rows a program may have broken inside a path, joined with the indentation
+ * dropped. Unlike {@link findCliWrapGroup} it knows no program's wording: any
+ * row that ends in a path character and is followed by one that starts with a
+ * path character may be such a break, so ordinary prose joins too. The caller
+ * must keep only a match that crosses a break AND names a real file.
+ *
+ * @param targetIndex - The buffer index to check (0-based)
+ * @param getLine - Reads a buffer line by index (null if out of bounds)
+ * @param joiner - What the break replaced: nothing, or a space in a file name
+ * @returns The joined rows, or null when neither neighbour can belong
+ */
+export function findPathWrapGroup(
+  targetIndex: number,
+  getLine: (index: number) => string | null,
+  joiner: '' | ' ' = ''
+): CliWrapGroup | null {
+  const breaksAfter = (index: number): boolean =>
+    PATH_RUNS_ON.test(getLine(index) ?? '') && PATH_CONTINUES.test((getLine(index + 1) ?? '').trimStart())
+  // A path goes right through a row only when that row is one word
+  const isOneWord = (index: number): boolean => !/\s/.test((getLine(index) ?? '').trim())
+
+  let start = targetIndex
+  while (targetIndex - start < MAX_PATH_WRAP_ROWS && breaksAfter(start - 1) && (start === targetIndex || isOneWord(start))) start--
+  let end = targetIndex
+  while (end - targetIndex < MAX_PATH_WRAP_ROWS && breaksAfter(end) && (end === targetIndex || isOneWord(end))) end++
+  if (start === end) return null
+
+  const segments: JoinSegment[] = []
+  for (let i = start; i <= end; i++) {
+    const line = getLine(i) ?? ''
+    const kept = i === start ? line : line.trimStart()
+    const text = i === end ? kept : kept + joiner
+    segments.push({ text, bufferIndex: i, strippedPrefix: line.length - kept.length, originalLength: line.length })
+  }
+  return { joinedText: segments.map((s) => s.text).join(''), segments, groupStart: start, groupEnd: end }
+}
+
+/** Whether the span `[startIndex, endIndex)` of the joined text crosses a row break. */
+export function crossesBreak(startIndex: number, endIndex: number, segments: readonly JoinSegment[]): boolean {
+  let at = 0
+  return segments.slice(0, -1).some((segment) => {
+    at += segment.text.length
+    return startIndex < at && at < endIndex
+  })
+}
+
 /**
  * Convert a position in joined text back to buffer coordinates.
  *
@@ -281,7 +335,7 @@ function scanBackward(
  */
 export function joinedPosToBuffer(
   pos: number,
-  segments: JoinSegment[]
+  segments: readonly JoinSegment[]
 ): { bufferIndex: number; columnOffset: number } {
   let remaining = pos
   for (let i = 0; i < segments.length; i++) {

@@ -16,10 +16,14 @@
  *
  * @module TerminalPanel/terminalLinks
  */
+import type { ITerminalOptions } from '@xterm/xterm'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { openBrowserTabAt } from '../../../utils/openBrowserTabAt'
 import { isMacOS } from '../../../utils/platform'
 import { logger } from '../../../utils/logger'
+import { terminalHover, type HoveredWebLink } from '../../../services/terminalHover'
+import { createConfirmOnce } from './confirmOnce'
+import { createTerminalLinkHandler } from './terminalPanel.logic'
 
 /** What {@link openTerminalLink} uses; the defaults are the app's. */
 export interface TerminalLinkDeps {
@@ -64,11 +68,73 @@ function isWebLink(url: string): boolean {
  * @throws Whatever the external-open path throws (the caller reports it)
  */
 export async function openTerminalLink(url: string, event: MouseEvent, deps: TerminalLinkDeps = APP_DEPS): Promise<void> {
-  if (!wantsSystemBrowser(event, deps.isMac()) && isWebLink(url) && (await deps.openInTab(url))) return
+  await openLinkIn(url, wantsSystemBrowser(event, deps.isMac()) ? 'system' : 'tab', deps)
+}
+
+async function openLinkIn(url: string, where: 'tab' | 'system', deps: TerminalLinkDeps): Promise<void> {
+  if (where === 'tab' && isWebLink(url) && (await deps.openInTab(url))) return
   await deps.openExternal(url)
+}
+
+/** The link warning, in the words xterm's own handler uses. */
+const hyperlinkAccepted = createConfirmOnce((url) =>
+  window.confirm(`Do you want to navigate to ${url}?\n\nWARNING: This link could potentially be dangerous`)
+)
+
+/**
+ * Open a hyperlink a program printed with OSC 8. The web-links addon does not
+ * see these; without a handler xterm asks on every click and then calls
+ * `window.open()`, which main refuses.
+ *
+ * The visible text of such a link can differ from where it goes, so the first
+ * one asks and names the destination ({@link createConfirmOnce}).
+ *
+ * @param url - The link's destination (xterm passes `http` and `https` only)
+ * @param event - The click
+ * @param accepted - Whether the link may open
+ * @param deps - {@link TerminalLinkDeps}
+ */
+export async function openTerminalHyperlink(
+  url: string,
+  event: MouseEvent,
+  accepted: (url: string) => boolean = hyperlinkAccepted,
+  deps: TerminalLinkDeps = APP_DEPS
+): Promise<void> {
+  if (accepted(url)) await openTerminalLink(url, event, deps)
+}
+
+/**
+ * Open a web link chosen in the right-click menu; an OSC 8 one asks first, like
+ * a click on it does.
+ *
+ * @param link - The link the menu was opened on
+ * @param where - A new browser tab, or the system's default browser
+ */
+export async function openWebLinkIn(link: HoveredWebLink, where: 'tab' | 'system'): Promise<void> {
+  if (link.hyperlink && !hyperlinkAccepted(link.url)) return
+  await openLinkIn(link.url, where, APP_DEPS)
 }
 
 /** The link handler's error report: no URL in the log. */
 export function warnTerminalLinkNotOpened(error: unknown): void {
   logger.warn('Terminal link not opened', { error: error instanceof Error ? error.message : String(error) })
+}
+
+const reportHover = (hyperlink: boolean): { hover: (event: MouseEvent, url: string) => void; leave: () => void } => ({
+  hover: (_event, url) => terminalHover.enter({ kind: 'web', url, hyperlink }),
+  leave: () => terminalHover.leave()
+})
+
+/** The web-links addon's options: report the hovered link. */
+export const terminalWebLinkHover = reportHover(false)
+
+/** The link options of a new terminal; a link hovered in the previous one is forgotten. */
+export function newTerminalLinkOptions(): Pick<ITerminalOptions, 'linkHandler'> {
+  terminalHover.leave()
+  return {
+    linkHandler: {
+      activate: createTerminalLinkHandler((url, event) => openTerminalHyperlink(url, event), warnTerminalLinkNotOpened),
+      ...reportHover(true)
+    }
+  }
 }

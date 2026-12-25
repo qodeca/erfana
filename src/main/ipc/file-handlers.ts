@@ -39,6 +39,7 @@ import { fileExists } from '../utils/fileUtils'
 import { redactPath, redactedLogError } from '../utils/redactUserInput'
 import { isInsideRoot, isSamePath } from '../utils/pathCompare'
 import { isSystemPath } from '../utils/systemPathBlock'
+import { expandHome } from '../utils/expandHome'
 import { restoreParentDirectory } from '../services/file/restoreParentDirectory'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
 import { ConfinementError } from './confinement/ConfinementError'
@@ -263,7 +264,7 @@ export function registerFileHandlers(): void {
     FILE_CHANNELS.readFile,
     {
       schema: payloadArgs(PathRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', kind: 'file' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', kind: 'file', outside: 'opened' } },
       handler: async (_ctx, _args, { filePath }) => {
         try {
           return await fileService.readFile(filePath.real)
@@ -287,7 +288,7 @@ export function registerFileHandlers(): void {
     FILE_CHANNELS.writeFile,
     {
       schema: payloadArgs(WriteFileRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change', outside: 'opened' } },
       // The tab was opened under one project; a write after a switch must not land in the next one
       expectedGeneration: ([request]) => request.generation,
       handler: async (_ctx, [{ content, createParentDirs }], { filePath }) => {
@@ -592,7 +593,7 @@ export function registerFileHandlers(): void {
     FILE_CHANNELS.readImage,
     {
       schema: payloadArgs(ImageReadRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', outside: 'opened' } },
       handler: async (_ctx, [{ knownVersion }], { filePath }): Promise<ImageReadResponse> => {
         try {
           const parsed = ImageReadRequestSchema.safeParse({ filePath: filePath.real, knownVersion })
@@ -672,13 +673,12 @@ export function registerFileHandlers(): void {
   // The request carries no project root; the answer says whether the file lies
   // inside the project the main process has open (`insideProject`).
   // This is acceptable because:
-  // 1. Terminal output comes from user-initiated commands (not external input)
-  // 2. The user can already see and access any file path shown in their terminal
-  // 3. This handler only checks existence, it doesn't read or modify files
+  // 1. The user can already see and access any file path shown in their terminal
+  // 2. This handler only checks existence, it doesn't read or modify files
   registerConfinedHandle(
     FILE_CHANNELS.validatePath,
     {
-      schema: payloadArgs(ValidatePathRequestSchema),
+      schema: payloadArgs(ValidatePathRequestSchema.transform(({ filePath }) => ({ filePath: expandHome(filePath) }))),
       paths: { filePath: { arg: 0, key: 'filePath', mode: 'external', check: 'none' } },
       onRefusal: (error): ValidatePathResult => ({ exists: false, error: error.message }),
       handler: async ({ session: snapshot }, [{ filePath: trimmedPath }], { filePath }): Promise<ValidatePathResult> => {

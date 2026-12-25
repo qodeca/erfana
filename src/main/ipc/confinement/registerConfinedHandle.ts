@@ -122,6 +122,12 @@ export function getConfinedChannelDeps(): ReadonlyMap<string, ConfinementDeps> {
   return channelDeps
 }
 
+/** Whether `value` names a file outside the project that this policy lets in because the user opened it. */
+function isOpenedOutside(value: unknown, policy: PathPolicy, deps: ConfinementDeps): boolean {
+  if (policy.mode !== 'project' || policy.outside !== 'opened' || typeof value !== 'string') return false
+  return deps.openedOutside?.(deps.path.resolve(value)) === true
+}
+
 /** The paths of one call, checked in the order they were listed. */
 async function resolveAll<TPaths extends string>(
   paths: Record<TPaths, PathBinding>,
@@ -137,7 +143,7 @@ async function resolveAll<TPaths extends string>(
     const value = key === undefined ? args[arg] : (args[arg] as Record<string, unknown> | undefined)?.[key]
     if (optionalNames.has(name) && value === undefined) continue
     try {
-      if (options.lexicalPrecheck && policy.mode === 'project') {
+      if (options.lexicalPrecheck && policy.mode === 'project' && !isOpenedOutside(value, policy as PathPolicy, options.deps)) {
         await refuseLexicallyOutside(value, snapshot, options.deps)
       }
       resolved[name] = await resolveConfinedPath(

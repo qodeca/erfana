@@ -101,6 +101,7 @@ describe('channel names', () => {
           "rename": "file:rename",
           "revealInFileManager": "file:revealInFileManager",
           "selectExternalFiles": "file:selectExternalFiles",
+          "useFromTerminal": "file:useFromTerminal",
           "validateExternal": "file:validateExternal",
           "validatePath": "file:validatePath",
           "writeFile": "file:writeFile",
@@ -179,6 +180,7 @@ describe('file bridge', () => {
       args: [{ targetParentPath: 't', itemName: 'n' }]
     },
     { method: 'validatePath', channel: FILE_CHANNELS.validatePath, args: [{ filePath: 'f' }] },
+    { method: 'useFromTerminal', channel: FILE_CHANNELS.useFromTerminal, args: [{ filePath: 'f', action: 'open' }] },
     { method: 'readImage', channel: FILE_CHANNELS.readImage, args: [{ filePath: 'f', knownVersion: 'v' }] },
     { method: 'validateExternal', channel: FILE_CHANNELS.validateExternal, args: [{ sourcePath: 's' }] },
     {

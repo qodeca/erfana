@@ -21,6 +21,7 @@
 import type { FSWatcher } from 'chokidar'
 import { realpath as fsRealpath, stat as fsStat } from 'fs/promises'
 import { isInsideRoot } from '../../utils/pathCompare'
+import { outsideFiles } from '../outsideFiles'
 import type { ProjectSessionSnapshot } from '../session/ProjectSession'
 import type { ArmOutcome, WatchEntry, WatchIdentity } from './watchTypes'
 
@@ -135,7 +136,8 @@ export async function checkTarget(
 export async function inspectTarget(
   filePath: string,
   session: ProjectSessionSnapshot | null,
-  fs: ArmFs = defaultFs
+  fs: ArmFs = defaultFs,
+  openedOutside: (real: string) => boolean = (real) => outsideFiles.has(real)
 ): Promise<RecheckAnswer> {
   let real: string
   try {
@@ -143,7 +145,7 @@ export async function inspectTarget(
   } catch (error) {
     return errnoOf(error) === 'ENOENT' ? 'missing' : 'unresolved'
   }
-  if (session && !isInsideRoot(real, session.realRoot, session.caseSensitive)) return 'outside-project'
+  if (session && !isInsideRoot(real, session.realRoot, session.caseSensitive) && !openedOutside(real)) return 'outside-project'
   try {
     const stats = await fs.stat(real)
     if (!stats.isFile()) return 'unsupported'

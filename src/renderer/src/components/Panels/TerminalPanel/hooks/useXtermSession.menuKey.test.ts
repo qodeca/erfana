@@ -144,7 +144,7 @@ describe('useXtermSession menu key (#90)', () => {
     const options = await startSession()
 
     contextMenuListener!(new MouseEvent('contextmenu', { cancelable: true, clientX: 12, clientY: 34 }))
-    expect(options.onContextMenu).toHaveBeenCalledWith(12, 34)
+    expect(options.onContextMenu).toHaveBeenCalledWith(12, 34, { link: null, appSelection: null })
     const xterm = options.xtermRef.current as unknown as { blur: Mock }
     expect(xterm.blur).not.toHaveBeenCalled()
   })

@@ -38,6 +38,7 @@ import {
 } from '../../utils/pathCompare'
 import { ConfinementError, PROJECT_FOLDER_GONE_MESSAGE } from './ConfinementError'
 import { isPermissionDeniedFile } from './permissionDeniedFile'
+import { outsideFiles } from '../../services/outsideFiles'
 
 /** Longest path accepted, matching the Windows extended-length limit. */
 export { isInsideRoot, isSamePath, normaliseResolved }
@@ -50,6 +51,8 @@ export type PathPolicy =
       mustExist?: boolean
       kind?: 'file' | 'directory'
       allowRoot?: boolean
+      /** `'opened'`: also a file outside the project that the user opened (`services/outsideFiles`) */
+      outside?: 'opened'
     }
   | { mode: 'project-entry'; mustExist?: boolean }
   | { mode: 'external'; check?: 'none' | 'escape' }
@@ -69,6 +72,8 @@ export interface ConfinementFs {
 
 export interface ConfinementDeps extends PathFlavour {
   fs: ConfinementFs
+  /** Whether the user opened exactly this file outside the project; none when left out */
+  openedOutside?: (filePath: string) => boolean
 }
 
 /** The part of the session snapshot the check reads. */
@@ -95,6 +100,7 @@ export interface ResolvedPath {
 }
 
 export const defaultConfinementDeps: ConfinementDeps = {
+  openedOutside: (filePath) => outsideFiles.has(filePath),
   // Lazy, so a test that mocks `fs/promises` only fails when a check reaches the disk
   fs: {
     lstat: (target) => lstat(target),
@@ -261,7 +267,8 @@ async function locateInProject(
   session: ConfinementSession,
   entry: boolean,
   expectExists: boolean,
-  deps: ConfinementDeps
+  deps: ConfinementDeps,
+  allowOpened = false
 ): Promise<Located> {
   const { path, fs } = deps
   const start = entry ? path.dirname(lexical) : lexical
@@ -273,7 +280,7 @@ async function locateInProject(
   const below = [...tail, ...(last === null ? [] : [last])]
   const real = below.length > 0 ? path.join(realProbe, ...below) : realProbe
 
-  if (!isInsideRoot(realProbe, session.realRoot, session.caseSensitive, deps)) {
+  if (!isInsideRoot(realProbe, session.realRoot, session.caseSensitive, deps) && !(allowOpened && deps.openedOutside?.(real))) {
     // The walk stopped above the root: the project folder itself is gone
     if (tail.length > 0 && isInsideRoot(real, session.realRoot, session.caseSensitive, deps)) {
       throw new ConfinementError('NOT_FOUND', PROJECT_FOLDER_GONE_MESSAGE)
@@ -367,7 +374,7 @@ export async function resolveConfinedPath(
     entry || (policy.mode === 'project' && (policy.mustExist === true || policy.kind !== undefined))
   let located: Located
   try {
-    located = await locateInProject(lexical, session, entry, expectExists, deps)
+    located = await locateInProject(lexical, session, entry, expectExists, deps, policy.mode === 'project' && policy.outside === 'opened')
   } catch (error) {
     // Still refused; only the reason changes. A regular in-project file that
     // the file system will not resolve (Windows "Deny Read") says

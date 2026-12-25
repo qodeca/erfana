@@ -19,6 +19,8 @@
  * - File picker dialog when multiple matches exist
  * - CLI-wrap joining: Detects multi-line tool output (Write(, Saved to, etc.)
  *   and joins split paths before detection
+ * - Hard-wrapped paths: a path any program broke over rows is one link, when
+ *   the joined path names a real file
  */
 
 import { useEffect, useRef, useMemo, useCallback, useState } from 'react'
@@ -26,85 +28,34 @@ import type { Terminal, ILinkProvider, ILink, ILinkDecorations } from '@xterm/xt
 import type React from 'react'
 import type { FileNode } from '../../../preload/index'
 import {
-  detectFilePaths,
   createPathCache,
   resolvePath,
   normalizePath,
   isSearchableBareName
 } from '../utils/filePathLinks.logic'
+import { detectTerminalFiles } from '../utils/fileUrlLinks.logic'
+import { findRealFiles, type ProbeText } from '../utils/pathProbe.logic'
+import { createTerminalFileLink } from './terminalFileLink'
 import { useFilenameIndex } from './useFilenameIndex'
 import { useLatestRef } from './useLatestRef'
 import {
   extractFilenameFromPath,
   mergeNameSearch,
   resolvePathSmart,
-  type NameSearchResult,
   type SmartResolutionResult
 } from '../utils/smartPathResolver.logic'
 import type { PathScore } from '../utils/pathScoring'
-import { findCliWrapGroup, joinedPosToBuffer, type JoinSegment } from '../utils/cliWrapJoin.logic'
+import { findCliWrapGroup, findPathWrapGroup, joinedPosToBuffer, type JoinSegment } from '../utils/cliWrapJoin.logic'
 import { logger } from '../utils/logger'
 import { fileGateway } from '../services/fileGateway'
 import { terminalGateway } from '../services/terminalGateway'
-import { getLastSeenProjectGeneration } from '../services/projectGeneration'
+import { NOTHING_FOUND, searchProjectByName } from './projectNameSearch'
+
+export { clearNameSearchCache, searchProjectByName } from './projectNameSearch'
 
 // Create a module-level cache shared across hook instances
 // This ensures cache hits across terminal restarts and multiple terminals
 const pathCache = createPathCache(100, 30000)
-
-/**
- * Name searches on a truncated tree, by project session generation + project
- * + lower-case name, so a reopened project never reuses an older answer; same
- * lifetime as `pathCache`
- */
-const NAME_SEARCH_TTL_MS = 30_000
-const NAME_SEARCH_CACHE_MAX = 100
-const nameSearchCache = new Map<string, { result: NameSearchResult; at: number }>()
-/** Searches in flight by the same key: every line and terminal asking shares one */
-const nameSearchInFlight = new Map<string, Promise<NameSearchResult>>()
-const NOTHING_FOUND: NameSearchResult = { paths: [], truncated: false }
-/** A search that failed: nothing found, and the search did not finish */
-const SEARCH_FAILED: NameSearchResult = { paths: [], truncated: true }
-
-/**
- * Files named `filename` in the project, from main's bounded search. One
- * search per key is in flight at a time, and an answer is cached for
- * {@link NAME_SEARCH_TTL_MS} so hovering a line does not repeat it – except a
- * failure, or a cut-short search that found nothing (main may have been busy),
- * which the next hover asks again. A failure answers nothing, `truncated`:
- * the search did not finish.
- */
-export function searchProjectByName(projectRoot: string, filename: string): Promise<NameSearchResult> {
-  const key = `${getLastSeenProjectGeneration() ?? ''}\0${projectRoot}\0${filename.toLowerCase()}`
-  const cached = nameSearchCache.get(key)
-  if (cached && Date.now() - cached.at < NAME_SEARCH_TTL_MS) return Promise.resolve(cached.result)
-  const running = nameSearchInFlight.get(key)
-  if (running) return running
-  const search = (async (): Promise<NameSearchResult> => {
-    try {
-      const { paths, truncated } = await fileGateway.findByName({ dirPath: projectRoot, name: filename })
-      const result = { paths, truncated }
-      if (paths.length > 0 || !truncated) {
-        if (nameSearchCache.size >= NAME_SEARCH_CACHE_MAX) nameSearchCache.clear()
-        nameSearchCache.set(key, { result, at: Date.now() })
-      }
-      return result
-    } catch (e) {
-      logger.warn('[FileLinks] Name search failed', { error: e instanceof Error ? e.name : typeof e })
-      return SEARCH_FAILED
-    } finally {
-      nameSearchInFlight.delete(key)
-    }
-  })()
-  nameSearchInFlight.set(key, search)
-  return search
-}
-
-/** Forget cached name searches (tests). */
-export function clearNameSearchCache(): void {
-  nameSearchCache.clear()
-  nameSearchInFlight.clear()
-}
 
 export interface UseTerminalFileLinksOptions {
   /** Reference to xterm Terminal instance */
@@ -195,18 +146,6 @@ export interface UseTerminalFileLinksReturn {
 const SMART_LINK_DECORATIONS: ILinkDecorations = {
   underline: true,
   pointerCursor: true
-}
-
-/**
- * Whether a validated path can be a terminal link. With a project open, only a
- * file inside it is: the main process answers for every readable file and says
- * where it lies. An answer without `insideProject` counts as inside.
- */
-export function isLinkableFile(
-  result: { exists: boolean; insideProject?: boolean },
-  projectRoot: string | null | undefined
-): boolean {
-  return result.exists && !(projectRoot && result.insideProject === false)
 }
 
 export function useTerminalFileLinks(
@@ -306,9 +245,8 @@ export function useTerminalFileLinks(
       try {
         const result = await fileGateway.validatePath({ filePath: path })
 
-        // With a project open, only files inside it are links (the main process
-        // answers for every readable path and says where it lies)
-        const exists = isLinkableFile(result, projectRoot)
+        // Inside the project or not: main warns before the first one outside opens
+        const { exists } = result
 
         // Cache the result
         pathCache.set(path, {
@@ -327,7 +265,7 @@ export function useTerminalFileLinks(
         return { exists: false }
       }
     },
-    [projectRoot]
+    []
   )
 
   // Create ILinkProvider
@@ -406,18 +344,38 @@ export function useTerminalFileLinks(
           }
 
           // Detect file paths in the full logical line
-          const matches = detectFilePaths(logicalText)
-          if (matches.length === 0) {
+          const matches = detectTerminalFiles(logicalText)
+
+          // Get CWD for relative path resolution
+          const cwd = await fetchCwd()
+
+          // Paths that are real files, whatever their spelling; one a program
+          // broke over rows comes first, so its half never becomes a link
+          const findFile = async (path: string): Promise<string | null> => {
+            const isAbsolute = /^(?:[\\/]|~[\\/]|[A-Za-z]:)/.test(path)
+            const asked = isAbsolute ? path : normalizePath(resolvePath(path, cwd || '', projectRoot || ''))
+            const answer = await validatePath(asked)
+            return answer.exists ? (answer.absolutePath ?? asked) : null
+          }
+          const broken = logicalStart === logicalEnd
+            ? [findPathWrapGroup(bufferIndex, getBufferLine), findPathWrapGroup(bufferIndex, getBufferLine, ' ')]
+            : []
+          const texts: ProbeText[] = [
+            ...broken.flatMap((g) => (g ? [{ text: g.joinedText, segments: g.segments, crossingOnly: true }] : [])),
+            { text: logicalText, segments: cliSegments, crossingOnly: false }
+          ]
+          const realFiles = (await Promise.all(texts.map((text) => findRealFiles(text, findFile)))).flat()
+          if (matches.length === 0 && realFiles.length === 0) {
             callback(undefined)
             return
           }
 
           // Helper: convert logical text position to buffer coordinates (1-based)
-          const logicalToBuffer = (pos: number): { x: number; y: number } => {
+          const logicalToBuffer = (pos: number, segments: readonly JoinSegment[] | null = cliSegments): { x: number; y: number } => {
             // When CLI-wrap joining is active, delegate to the tested
             // joinedPosToBuffer and convert 0-based output to xterm 1-based
-            if (cliSegments) {
-              const mapped = joinedPosToBuffer(pos, cliSegments)
+            if (segments) {
+              const mapped = joinedPosToBuffer(pos, segments)
               return {
                 x: mapped.columnOffset + 1,
                 y: mapped.bufferIndex + 1
@@ -434,9 +392,6 @@ export function useTerminalFileLinks(
             const lastIdx = lineWidths.length - 1
             return { x: lineWidths[lastIdx] + 1, y: logicalStart + lastIdx + 1 }
           }
-
-          // Get CWD for relative path resolution
-          const cwd = await fetchCwd()
 
           // Resolve a candidate path via smart resolution (with file tree) or simple validation
           const tryResolveCandidate = async (
@@ -490,6 +445,24 @@ export function useTerminalFileLinks(
           // Convert matches to ILinks
           const links: ILink[] = []
 
+          const cell = ({ x, y }: { x: number; y: number }): number => y * terminal.cols + x
+          // On the asked row, and not a part of a link already there
+          const isFree = (range: ILink['range']): boolean =>
+            range.start.y <= bufferLineNumber &&
+            range.end.y >= bufferLineNumber &&
+            !links.some((link) => cell(range.start) <= cell(link.range.end) && cell(link.range.start) <= cell(range.end))
+
+          for (const { match, absolutePath, segments } of realFiles) {
+            const range = { start: logicalToBuffer(match.startIndex, segments), end: logicalToBuffer(match.endIndex, segments) }
+            if (!isFree(range)) continue
+            links.push(createTerminalFileLink({
+              range,
+              text: match.fullMatch,
+              path: absolutePath,
+              open: () => onFileOpen(absolutePath, match.line, match.column)
+            }))
+          }
+
           for (const match of matches) {
             // Strip @-prefix from file references (e.g., @/path or @src/path from Claude Code CLI)
             // Keep original path for fallback (e.g., @types/node/index.d.ts is a valid npm scope)
@@ -541,21 +514,16 @@ export function useTerminalFileLinks(
             const searchesOnClick = searchOnly || incomplete
 
             // Map logical positions to buffer coordinates (handles wrapped lines)
-            const rangeStart = logicalToBuffer(match.startIndex)
-            const rangeEnd = logicalToBuffer(match.endIndex)
-
-            // Only include links that overlap with the requested buffer line
-            if (rangeStart.y > bufferLineNumber || rangeEnd.y < bufferLineNumber) continue
+            const range = { start: logicalToBuffer(match.startIndex), end: logicalToBuffer(match.endIndex) }
+            if (!isFree(range)) continue
 
             // Create the link with optional smart-resolved decoration
-            const link: ILink = {
-              range: {
-                start: rangeStart,
-                end: rangeEnd
-              },
+            links.push(createTerminalFileLink({
+              range,
               text: match.fullMatch, // includes @ prefix intentionally – shows CLI tool reference context
+              path: searchesOnClick || pendingCandidates ? null : absolutePath,
               decorations: wasSmartResolved || searchOnly ? SMART_LINK_DECORATIONS : undefined,
-              activate: async () => {
+              open: async () => {
                 if (searchesOnClick) {
                   // The search runs on the click, never on hover (review of #320)
                   const name = extractFilenameFromPath(strippedPath)
@@ -583,16 +551,8 @@ export function useTerminalFileLinks(
                 } else {
                   onFileOpen(absolutePath, match.line, match.column)
                 }
-              },
-              hover: () => {
-                // Could show tooltip here in future
-              },
-              leave: () => {
-                // Cleanup on hover leave
               }
-            }
-
-            links.push(link)
+            }))
           }
 
           callback(links.length > 0 ? links : undefined)

@@ -23,6 +23,9 @@ vi.mock('../../utils/platform', () => ({
   isWindows: vi.fn()
 }))
 
+// The app's own actions reach the clipboard and main; every test passes fakes
+vi.mock('../Panels/TerminalPanel/terminalMenuActions', () => ({ terminalMenuActions: {} }))
+
 const mockIsMacOS = vi.mocked(isMacOS)
 const mockIsWindows = vi.mocked(isWindows)
 
@@ -275,6 +278,76 @@ describe('TerminalContextMenu', () => {
 
       expect(screen.getByText('Ctrl+C')).toBeInTheDocument()
       expect(screen.getByText('Ctrl+V')).toBeInTheDocument()
+    })
+  })
+
+  describe('on what the pointer is on', () => {
+    const web = { kind: 'web', url: 'https://a.test/', hyperlink: false } as const
+    const open = vi.fn()
+    const file = { kind: 'file', text: 'log/a.md', path: '/p/log/a.md', open } as const
+    const actions = { copyText: vi.fn(), copyAppSelection: vi.fn(), openWebLink: vi.fn(), revealFile: vi.fn() }
+    const show = (props: Partial<Parameters<typeof TerminalContextMenu>[0]>) =>
+      render(<TerminalContextMenu {...defaultProps} actions={actions} {...props} />)
+    const labels = (): (string | null)[] => screen.getAllByRole('menuitem').map((item) => item.textContent).slice(2)
+    const choose = (label: string): Promise<void> => userEvent.click(screen.getByText(label))
+
+    it('adds nothing without a link', () => {
+      show({})
+      expect(labels()).toEqual([])
+    })
+
+    it('offers the web link items', () => {
+      show({ link: web })
+      expect(labels()).toEqual(['Open link in new tab', 'Open link in system browser', 'Copy link address'])
+    })
+
+    it.each([
+      ['Open link in new tab', () => expect(actions.openWebLink).toHaveBeenCalledWith(web, 'tab')],
+      ['Open link in system browser', () => expect(actions.openWebLink).toHaveBeenCalledWith(web, 'system')],
+      ['Copy link address', () => expect(actions.copyText).toHaveBeenCalledWith(web.url)]
+    ])('%s does its work and closes the menu', async (label, check) => {
+      show({ link: web })
+      await choose(label)
+      check()
+      expect(defaultProps.onClose).toHaveBeenCalled()
+    })
+
+    it.each([
+      ['macOS', true, false, 'Reveal in Finder'],
+      ['Windows', false, true, 'Reveal in Explorer'],
+      ['Linux', false, false, 'Reveal in File Manager']
+    ])('offers Open and Reveal for a file on %s', async (_os, mac, windows, reveal) => {
+      mockIsMacOS.mockReturnValue(mac)
+      mockIsWindows.mockReturnValue(windows)
+      show({ link: file })
+      expect(labels()).toEqual(['Open', reveal])
+      await choose(reveal)
+      expect(actions.revealFile).toHaveBeenCalledWith('/p/log/a.md')
+      expect(open).not.toHaveBeenCalled()
+    })
+
+    it('Open does what a click on the file does', async () => {
+      show({ link: file })
+      await choose('Open')
+      expect(open).toHaveBeenCalledTimes(1)
+    })
+
+    it('cannot reveal a file while several match the text', async () => {
+      show({ link: { ...file, path: null } })
+      await choose('Reveal in Explorer')
+      expect(actions.revealFile).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['the terminal selection first', { hasSelection: true, appSelection: 'picked', link: web }, () => expect(defaultProps.onCopy).toHaveBeenCalledTimes(1)],
+      ["then the running program's selection", { hasSelection: false, appSelection: 'picked', link: web }, () => expect(actions.copyAppSelection).toHaveBeenCalledWith('picked')],
+      ['then the web link', { hasSelection: false, link: web }, () => expect(actions.copyText).toHaveBeenCalledWith(web.url)],
+      ['or the full path of the file', { hasSelection: false, link: file }, () => expect(actions.copyText).toHaveBeenCalledWith('/p/log/a.md')],
+      ['or its text while several match', { hasSelection: false, link: { ...file, path: null } }, () => expect(actions.copyText).toHaveBeenCalledWith('log/a.md')]
+    ])('Copy takes %s', async (_name, props, check) => {
+      show(props)
+      await choose('Copy')
+      check()
     })
   })
 })

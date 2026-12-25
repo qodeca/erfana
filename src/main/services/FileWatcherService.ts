@@ -21,6 +21,7 @@ import { resolve } from 'path'
 import { logger } from './LoggingService'
 import { redactedLogError } from '../utils/redactUserInput'
 import { isInsideRoot } from '../utils/pathCompare'
+import { outsideFiles } from './outsideFiles'
 import type { ProjectSessionSnapshot } from './session/ProjectSession'
 import type { WatchBucketName } from '../../shared/freshness/timingProfiles'
 import type { FileStamp, SubscribeRefusalCode, SubscribeReply, WatchEndReason } from '../../shared/freshness/freshnessTypes'
@@ -402,6 +403,7 @@ export class FileWatcherService extends FileWatchCore {
 function isLexicallyInSession(filePath: string, session: ProjectSessionSnapshot): boolean {
   const resolved = resolve(filePath)
   return (
+    outsideFiles.has(resolved) ||
     isInsideRoot(resolved, session.root, session.caseSensitive) ||
     isInsideRoot(resolved, session.realRoot, session.caseSensitive)
   )

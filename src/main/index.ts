@@ -26,7 +26,7 @@ import { registerGlobalSettingsHandlers } from './ipc/global-settings-handlers'
 import { registerLoggingHandlers } from './ipc/logging-handlers'
 import { registerQuitHandlers } from './ipc/quit-handlers'
 import { registerProjectLockHandlers } from './ipc/project-lock-handlers'
-import { registerExternalFileHandlers } from './ipc/external-file-handlers'
+import { registerBeyondProjectHandlers } from './ipc/beyond-project-handlers'
 import { registerTranscriptionHandlers } from './ipc/transcription-handlers'
 import { whisperModelManager } from './services/WhisperModelManager'
 import { registerClipboardHandlers } from './ipc/clipboard-handlers'
@@ -516,7 +516,7 @@ app.whenReady().then(async () => {
   registerGlobalSettingsHandlers()
   registerLoggingHandlers()
   registerProjectLockHandlers()
-  registerExternalFileHandlers(projectService.session)
+  registerBeyondProjectHandlers(projectService.session)
   registerTranscriptionHandlers()
   registerClipboardHandlers()
   registerImageExportHandlers()

@@ -36,6 +36,8 @@ import { useMergedProjectFiles } from '../../hooks/useMergedProjectFiles'
 import type { FileNode } from '../../../../shared/ipc/file-schema'
 import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { TerminalContextMenu } from '../ContextMenu/TerminalContextMenu'
+import { mayOpenTerminalFile } from '../../utils/terminalFileAccess'
+import type { TerminalMenuTarget } from './TerminalPanel/terminalMenuTarget'
 import { ToolbarOverflow, type ToolbarAction } from '../ToolbarOverflow/ToolbarOverflow'
 import { FilePickerDialog } from '../Dialog/FilePickerDialog'
 import {
@@ -169,7 +171,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
 
   const openTerminalContextMenu = portalContext?.openTerminalContextMenu
   const onContextMenu = useCallback(
-    (x: number, y: number) => openTerminalContextMenu?.(x, y),
+    (x: number, y: number, target?: TerminalMenuTarget) => openTerminalContextMenu?.(x, y, target),
     [openTerminalContextMenu]
   )
 
@@ -240,15 +242,14 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     // the user is typing in (QG-4a finding L-1). A newly created panel still
     // takes focus, exactly as before.
     //
-    // Behaviour change, intended: an image path now opens the image viewer
-    // instead of Monaco on binary bytes, and an eligible `.html` link opens the
-    // running preview. The `dockviewApi` readiness toast above stays synchronous
-    // so a link click on a not-ready editor still fails fast; only the kind
-    // resolution (which may await `preview:checkEligibility`) is async.
+    // An image opens in the image viewer, an eligible `.html` as the running
+    // preview. The readiness toast above stays synchronous.
     //
     // TODO(#26): position the cursor on an already-open panel once the editor
     // API can accept a line/column after activation.
-    void resolvePanelKind(filePath).then((kind) => {
+    void mayOpenTerminalFile(filePath).then(async (allowed) => {
+      if (!allowed) return
+      const kind = await resolvePanelKind(filePath)
       if (kind === 'preview') {
         openFileInPanel(dockviewApi, filePath, { kind: 'preview', renderer: 'always' })
       } else {
@@ -922,8 +923,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
         {terminalId && <ClaudeStatusBar terminalId={terminalId} />}
         {portalContext?.terminalContextMenuPosition && (
           <TerminalContextMenu
-            x={portalContext.terminalContextMenuPosition.x}
-            y={portalContext.terminalContextMenuPosition.y}
+            {...portalContext.terminalContextMenuPosition}
             hasSelection={hasSelection}
             onCopy={copy}
             onPaste={paste}

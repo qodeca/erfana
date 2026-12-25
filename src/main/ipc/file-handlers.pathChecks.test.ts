@@ -91,6 +91,7 @@ import { getConfinedChannelDeps, getConfinedChannels } from './confinement/regis
 import { defaultConfinementDeps } from './confinement/resolveConfinedPath'
 import { fileService } from '../services/FileService'
 import { logger } from '../services/LoggingService'
+import { outsideFiles } from '../services/outsideFiles'
 import { openTestProject } from './__test-helpers__/openTestProject'
 
 const event = { sender: { id: 1 } }
@@ -311,6 +312,41 @@ describe('file:* path checks', () => {
       expect(readFileSync(path.join(outside, 'secret.txt'), 'utf8')).toBe('secret')
       expect(readdirSync(path.join(outside, 'folder'))).toEqual(['keep.txt'])
       expect(readFileSync(path.join(root, 'a.md'), 'utf8')).toBe('inside')
+    })
+
+    it('a file the user opened can be read and saved, and nothing else can be done to it', async () => {
+      const opened = path.join(outside, 'secret.txt')
+      const picture = path.join(outside, 'pic.png')
+      outsideFiles.allow(opened, opened)
+      outsideFiles.allow(picture, picture)
+      try {
+        await expect(invoke('file:readFile', opened)).resolves.toBe('secret')
+        await expect(invoke('file:readImage', picture)).resolves.toBeDefined()
+        await invoke('file:writeFile', opened, 'edited')
+        expect(readFileSync(opened, 'utf8')).toBe('edited')
+        for (const [channel, args] of [
+          ['file:deleteFile', [opened]],
+          ['file:rename', [opened, 'n']],
+          ['file:moveItem', [opened, path.join(root, 'sub')]],
+          ['file:copyItem', [opened, path.join(root, 'sub')]],
+          ['file:readDirectory', [outside]],
+          ['file:createFile', [outside, 'n']],
+          ['file:readFile', [path.join(outside, 'folder', 'keep.txt')]]
+        ] as Array<[string, unknown[]]>) {
+          await expect(invoke(channel, ...args), channel).rejects.toThrow('outside the project directory')
+        }
+        expect(listOutside()).toEqual(['folder', 'pic.png', 'secret.txt'])
+      } finally {
+        outsideFiles.clear()
+      }
+    })
+
+    it.skipIf(process.platform === 'win32')('file:validatePath reads ~/ as the home folder', async () => {
+      vi.stubEnv('HOME', '/etc')
+      await expect(invoke('file:validatePath', '~/hosts')).resolves.toMatchObject({
+        error: 'Access to system paths not allowed'
+      })
+      vi.unstubAllEnvs()
     })
 
     it('read channels keep the read wording; channels that change things name a link as a reason', async () => {

@@ -34,6 +34,7 @@ export const fileBridge: FileBridge = {
   copyItem: (request) => ipcRenderer.invoke(FILE_CHANNELS.copyItem, request),
   checkConflict: (request) => ipcRenderer.invoke(FILE_CHANNELS.checkConflict, request),
   validatePath: (request) => ipcRenderer.invoke(FILE_CHANNELS.validatePath, request),
+  useFromTerminal: (request) => ipcRenderer.invoke(FILE_CHANNELS.useFromTerminal, request),
 
   /**
    * Read an image, or learn that it has not changed.

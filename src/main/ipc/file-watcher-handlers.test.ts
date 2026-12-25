@@ -9,7 +9,7 @@
  * the sender check are faked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import path, { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -266,6 +266,31 @@ describe('file-watch:* handlers', () => {
       await expect(call('writeText', { filePath: file, content: 'x' })).rejects.toThrow('Untrusted sender')
       await expect(call('unsubscribe', { watchId: randomUUID() })).resolves.toMatchObject({ success: false })
       expect(readFileSync(file, 'utf8')).toBe('# A\r\n\r\nstart\r\n')
+    })
+
+    it('a file outside the project works on every channel once the user opened it, and only that file', async () => {
+      const opened = join(outside, 'secret.md')
+      const neighbour = join(outside, 'other.md')
+      writeFileSync(neighbour, 'other')
+      await register()
+      const subscribe = (filePath: string) => call('subscribe', { watchId: randomUUID(), filePath, profile: 'editor' })
+      await expect(subscribe(opened)).resolves.toEqual({ status: 'refused', code: 'OUTSIDE_PROJECT' })
+
+      const { outsideFiles } = await import('../services/outsideFiles')
+      outsideFiles.allow(opened, realpathSync.native(opened))
+
+      await expect(subscribe(opened)).resolves.toMatchObject({ status: 'started' })
+      const read = await call('readText', { filePath: opened })
+      expect(read).toMatchObject({ status: 'ok', text: 'secret' })
+      await expect(call('probe', { filePath: opened, knownHash: read.stamp.hash })).resolves.toMatchObject({ status: 'same' })
+      const written = await call('writeText', { filePath: opened, content: 'mine', expectedStamp: read.stamp })
+      expect(written.status).toBe('written')
+      expect(readFileSync(opened, 'utf8')).toBe('mine')
+
+      await expect(subscribe(neighbour)).resolves.toEqual({ status: 'refused', code: 'OUTSIDE_PROJECT' })
+      await expect(call('readText', { filePath: neighbour })).resolves.toEqual({ status: 'outside-project' })
+      await expect(call('writeText', { filePath: neighbour, content: 'x' })).rejects.toThrow()
+      expect(readFileSync(neighbour, 'utf8')).toBe('other')
     })
 
     it('F5: outside and UNC paths are refused with zero file-system calls', async () => {

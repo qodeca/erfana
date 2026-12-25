@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+/**
+ * The rows as a program prints them, and the links they get: paths of any
+ * spelling, whole or broken over rows, and only for a file that exists.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import type { ILink, Terminal } from '@xterm/xterm'
+
+const disk = vi.hoisted(() => new Set<string>())
+vi.mock('../services/fileGateway', () => ({
+  fileGateway: {
+    validatePath: vi.fn(async ({ filePath }: { filePath: string }) =>
+      disk.has(filePath) ? { exists: true, absolutePath: filePath, insideProject: true } : { exists: false })
+  }
+}))
+vi.mock('../services/terminalGateway', () => ({
+  terminalGateway: { getInfo: vi.fn(async () => ({ success: true, info: { cwd: '/p' } })) }
+}))
+vi.mock('../services/projectGeneration', () => ({ getLastSeenProjectGeneration: () => 1 }))
+vi.mock('../utils/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+
+import { useTerminalFileLinks } from './useTerminalFileLinks'
+
+const onFileOpen = vi.fn()
+
+/** The links xterm would get for each row of `rows`. */
+async function linksPerRow(rows: string[]): Promise<ILink[][]> {
+  const getLine = (i: number) => (i in rows ? { isWrapped: false, translateToString: () => rows[i] } : undefined)
+  const terminal = {
+    cols: 90,
+    buffer: { active: { getLine } },
+    registerLinkProvider: () => ({ dispose: () => undefined })
+  } as unknown as Terminal
+  const { result } = renderHook(() =>
+    useTerminalFileLinks({ terminalRef: { current: terminal }, terminalId: 't', projectRoot: '/p', onFileOpen })
+  )
+  await waitFor(() => expect(result.current.linkProvider).not.toBeNull())
+  return Promise.all(
+    rows.map((_, i) => new Promise<ILink[]>((done) => result.current.linkProvider!.provideLinks(i + 1, (l) => done(l ?? []))))
+  )
+}
+const texts = (links: ILink[][]): string[][] => links.map((row) => row.map((link) => link.text))
+
+describe('file paths in the terminal', () => {
+  beforeEach(() => {
+    disk.clear()
+    onFileOpen.mockClear()
+  })
+
+  it('links a list item broken after a hyphen, on both rows', async () => {
+    const path = 'family/a-person/finance/2026-11-25-payment-demand/page-1.jpg'
+    disk.add(`/p/${path}`)
+    const links = await linksPerRow(['- family/a-person/finance/2026-11-25-payment-demand/page-', '  1.jpg', '', 'File name only'])
+    expect(texts(links)).toEqual([[path], [path], [], []])
+    expect(links[1][0].range).toEqual({ start: { x: 3, y: 1 }, end: { x: 8, y: 2 } })
+    links[1][0].activate(new MouseEvent('click'), path)
+    await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith(`/p/${path}`, undefined, undefined))
+  })
+
+  it('links a path broken over three rows', async () => {
+    disk.add('/p/one/two/three/four.md')
+    expect(texts(await linksPerRow(['see one/tw', '    o/three/fo', '    ur.md:12 there']))).toEqual(
+      Array(3).fill([ 'one/two/three/four.md:12' ])
+    )
+  })
+
+  it('links a name with spaces broken at a space', async () => {
+    disk.add('/t/links/file with spaces.md')
+    expect(texts(await linksPerRow(['- Spaces: /t/links/file with', '  spaces.md', '- Next one']))).toEqual([
+      ['/t/links/file with spaces.md'], ['/t/links/file with spaces.md'], []
+    ])
+  })
+
+  it.each(['~/.claude/CLAUDE.md', '/t/zażółć/gęś.md', '/t/file(1).md', '/t/no-extension', '~/.claude/docs/architecture.md:89'])(
+    'links %s, outside the project too', async (path) => {
+      disk.add(path.replace(':89', ''))
+      expect(texts(await linksPerRow([`- ${path}`]))).toEqual([[path]])
+    }
+  )
+
+  it('opens a path at its line', async () => {
+    disk.add('/p/log/a.md')
+    const [[link]] = await linksPerRow(['log/a.md:20:5'])
+    link.activate(new MouseEvent('click'), link.text)
+    await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith('/p/log/a.md', 20, 5))
+  })
+
+  it('keeps two whole paths on neighbouring rows apart', async () => {
+    disk.add('/p/log/first.md')
+    disk.add('/p/log/second.md')
+    expect(texts(await linksPerRow(['log/first.md', 'log/second.md']))).toEqual([['log/first.md'], ['log/second.md']])
+  })
+
+  it('links a file:// address, in brackets too', async () => {
+    disk.add('/p/log/README.md')
+    expect(texts(await linksPerRow(['- guide (file:///p/log/README.md)', '- file:///p/log/README.md']))).toEqual([
+      ['file:///p/log/README.md'],
+      ['file:///p/log/README.md']
+    ])
+  })
+
+  it('links nothing when the joined path is no file', async () => {
+    expect(texts(await linksPerRow(['- none/such/page-', '  9.jpg']))).toEqual([[], []])
+  })
+})

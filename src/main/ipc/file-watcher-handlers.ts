@@ -147,7 +147,7 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
     {
       ...common,
       schema: payloadArgs(SubscribeRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file', outside: 'opened' } },
       senderGate: { allow: allowSender, denied: (): SubscribeReply => ({ status: 'refused', code: 'WATCH_FAILED' }) },
       onRefusal: (error) => subscribeRefusal(error),
       handler: async (ctx, [{ watchId, profile }], { filePath }): Promise<SubscribeReply> => {
@@ -163,7 +163,7 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
     {
       ...common,
       schema: payloadArgs(ProbeRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file', outside: 'opened' } },
       staleCheck: 'after',
       senderGate: { allow: allowSender, denied: (): ProbeReply => ({ status: 'unreadable', code: 'UNTRUSTED_SENDER' }) },
       onRefusal: (error) => probeRefusal(error),
@@ -177,7 +177,7 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
     {
       ...common,
       schema: payloadArgs(ReadTextRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', mustExist: true, kind: 'file', outside: 'opened' } },
       staleCheck: 'after',
       senderGate: { allow: allowSender, denied: (): TextReadReply => ({ status: 'unreadable' }) },
       onRefusal: (error) => readTextRefusal(error),
@@ -193,7 +193,7 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
     {
       ...common,
       schema: payloadArgs(WriteTextRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change', outside: 'opened' } },
       expectedGeneration: ([request]) => request.generation,
       senderGate: {
         allow: allowSender,
