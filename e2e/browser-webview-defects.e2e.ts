@@ -242,6 +242,25 @@ async function clickPage(app: ElectronApplication, window: Page): Promise<string
 }
 
 /**
+ * Wait until a real click lands in the page where the window shows the page. Right after a new preset the window has
+ * already moved the page's box, but the engine still places input by the old one for a moment: on a CI runner a
+ * right-click then opened its menu 123 px off, the exact distance between the two boxes.
+ */
+async function waitForClicksToLand(app: ElectronApplication, window: Page): Promise<void> {
+  const page = await rectOf(pageElement(window))
+  const at = { x: Math.round(page.x + page.width * 0.2), y: Math.round(page.y + page.height * 0.2) }
+  // As a share of the width: a phone page is drawn scaled. `click`, not `pointerdown`: the engine sends a tap's click a
+  // little later, and one still on its way would close the menu the test opens next.
+  await inPage(app, "addEventListener('click', (e) => { window.__a10At = e.clientX / innerWidth }, true); true")
+  await expect(async () => {
+    await click(app, at)
+    await expect
+      .poll(async () => Math.abs((await inPage<number>(app, 'window.__a10At ?? -1')) * page.width - (at.x - page.x)), { timeout: 2_000 })
+      .toBeLessThanOrEqual(MENU_TOLERANCE_PX)
+  }, 'a click lands where the page is shown').toPass({ timeout: WAIT_MS })
+}
+
+/**
  * The dialog check on Windows: the box is a new visible top-level window of Erfana's main process, owned by its
  * window (GW_OWNER) and with an area; the page waits while it is shown; real keys answer it once a real click on
  * its title bar has brought it to the front.
@@ -328,6 +347,7 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         await browserTabs.choosePreset(tabId, preset)
         await expect.poll(async () => { const s = await deviceState(app, tabId); return s.applied === preset && s.pending === null }, { timeout: WAIT_MS }).toBe(true)
         await expect.poll(() => inPage(app, 'document.readyState'), { timeout: WAIT_MS }).toBe('complete')
+        await waitForClicksToLand(app, window)
       }
       const page = await rectOf(pageElement(window))
       for (const [fx, fy] of [[0.2, 0.2], [0.45, 0.45], [0.3, 0.65]] as const) {
