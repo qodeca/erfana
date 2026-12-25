@@ -36,6 +36,7 @@
  * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
+import sharp from 'sharp'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
@@ -242,22 +243,23 @@ async function clickPage(app: ElectronApplication, window: Page): Promise<string
 }
 
 /**
- * Wait until a real click lands in the page where the window shows the page. Right after a new preset the window has
- * already moved the page's box, but the engine still places input by the old one for a moment: on a CI runner a
- * right-click then opened its menu 123 px off, the exact distance between the two boxes.
+ * Wait until the window has drawn the page at its new place, as a reader sees it before they can click: the page's
+ * colour inside its box, and no longer to the left of it. Right after a preset change the DOM already has the new box
+ * while the screen may still show the old one; on a CI runner a right-click then opened its menu 123 px off, the
+ * distance between the two boxes. It only looks: the test's right-click stays the first input after the change.
  */
-async function waitForClicksToLand(app: ElectronApplication, window: Page): Promise<void> {
+async function waitForPageDrawn(app: ElectronApplication, window: Page): Promise<void> {
+  await inPage(app, "document.documentElement.style.background = 'rgb(0, 160, 0)'; true")
   const page = await rectOf(pageElement(window))
-  const at = { x: Math.round(page.x + page.width * 0.2), y: Math.round(page.y + page.height * 0.2) }
-  // As a share of the width: a phone page is drawn scaled. `click`, not `pointerdown`: the engine sends a tap's click a
-  // little later, and one still on its way would close the menu the test opens next.
-  await inPage(app, "addEventListener('click', (e) => { window.__a10At = e.clientX / innerWidth }, true); true")
-  await expect(async () => {
-    await click(app, at)
-    await expect
-      .poll(async () => Math.abs((await inPage<number>(app, 'window.__a10At ?? -1')) * page.width - (at.x - page.x)), { timeout: 2_000 })
-      .toBeLessThanOrEqual(MENU_TOLERANCE_PX)
-  }, 'a click lands where the page is shown').toPass({ timeout: WAIT_MS })
+  const isPage = async (x: number): Promise<boolean> => {
+    const [r = 0, g = 0, b = 0] = await sharp(await window.screenshot({ scale: 'css' }))
+      .extract({ left: Math.round(x), top: Math.round(page.y + page.height / 2), width: 1, height: 1 })
+      .removeAlpha().raw().toBuffer()
+    return g > 120 && r < 60 && b < 60
+  }
+  await expect
+    .poll(async () => ({ inside: await isPage(page.x + page.width / 2), left: await isPage(page.x - 20) }), { timeout: WAIT_MS, message: 'the page is drawn at its new place' })
+    .toEqual({ inside: true, left: false })
 }
 
 /**
@@ -347,7 +349,7 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         await browserTabs.choosePreset(tabId, preset)
         await expect.poll(async () => { const s = await deviceState(app, tabId); return s.applied === preset && s.pending === null }, { timeout: WAIT_MS }).toBe(true)
         await expect.poll(() => inPage(app, 'document.readyState'), { timeout: WAIT_MS }).toBe('complete')
-        await waitForClicksToLand(app, window)
+        await waitForPageDrawn(app, window)
       }
       const page = await rectOf(pageElement(window))
       for (const [fx, fy] of [[0.2, 0.2], [0.45, 0.45], [0.3, 0.65]] as const) {
