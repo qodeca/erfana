@@ -24,6 +24,7 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
       │                    │         if: github.repository == 'qodeca/erfana'
       │                    ├──────────────────────────► prepare
       │                    │                            │
+      │                    │                            ├── engine check
       │                    │                            ├── assert release-notes file
       │                    │                            ├── assert checks.yml green for SHA
       │                    │                            ├── assert package-lock.json is
@@ -81,6 +82,22 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
 ## Release scope
 
 What goes into a release is tracked by a `release-<version>` issue label (for example `release-0.24.1`), not by a GitHub milestone – the repo has none. List the scope with `gh issue list --repo qodeca/erfana --label 'release-<version>' --state all`. Label conventions: [GitHub issues protocol § Release scope](../claude-code/github-issues-protocol.md#release-scope-no-milestones).
+
+## Engine check
+
+Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for each release platform (macOS and Windows, not Linux) and checks the hash, size, build record and fuses. Three rules depend on `qodeca/erfana-engine`:
+
+- **The engine release must not be a GitHub pre-release.** The owner promotes it first; the rules are in [spec 027](../../specs/spec-t3-027-erfana-engine-ship-ready/requirements/02-requirements.md) (FR-022).
+- **The engine must be built on a stable or beta Electron**, not on an alpha or nightly.
+- **The engine must be built from a commit on the `main` branch** of `erfana-engine`.
+
+A dry run skips the first two rules, so a green dry run proves neither. Run the full check before you tag (it needs a signed-in `gh`):
+
+```bash
+node scripts/release-supply-chain.mjs --engine own
+```
+
+If the check fails after the tag is pushed, see [Failure recovery](#failure-recovery).
 
 ## Sequence
 
@@ -163,7 +180,7 @@ Owner: release engineer on rotation (currently documented under repo owner email
 
 Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`), so **every release pauses for a human approval after `prepare` and before any signing credential is attached**. This is the single manual step inside an otherwise unattended pipeline, and it is the most common reason a release run looks stalled.
 
-What it looks like: `prepare` completes in seconds, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. Nothing further happens until someone approves.
+What it looks like: `prepare` completes, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. Nothing further happens until someone approves.
 
 Approve either way:
 
@@ -383,6 +400,7 @@ First-time Windows installs will see a SmartScreen warning on a newly provisione
 | State | Remediation |
 |---|---|
 | Tag pushed; `prepare` failed on a repo-content assertion (e.g., release-notes file missing) | **Bump to the next patch version.** The tag ruleset carries a `deletion` rule with no bypass actors, so `git push --delete origin v${version}` is rejected (`push declined due to repository rule violations`) — the version cannot be reused. `gh run rerun` does not help either: it replays the same tagged commit, which still lacks the fix. No draft to clean. |
+| Tag pushed; `prepare` failed on the [engine check](#engine-check) | **`… is still a GitHub pre-release`:** ask the owner to promote the engine release, then `gh run rerun <id>`. The check reads that state live and nothing is drafted yet, so the tag should not be burned (read from the code, not yet done). **Any other line** (hash, size, version, build record, fuses, wrong engine): the fault is in the tagged lock or in the engine build – fix it and bump to the next patch version. |
 | Tag pushed; `prepare` failed on `No green checks.yml run for <sha>` | **Not a red build — a race.** `checks.yml` had not yet reached `completed`/`success` for the tagged SHA when `prepare` queried it. Wait until `gh api "repos/qodeca/erfana/actions/workflows/checks.yml/runs?head_sha=$SHA&status=success"` reports `total_count ≥ 1`, then `gh run rerun <id>` — the same run id, no new tag. **The tag is not burned**: nothing was built, signed, or drafted. If instead the run for that SHA finished `failure` only in an advisory job (`Windows checks`), no wait helps: run `gh run rerun <checks-run-id> --failed`, wait for it to go green, then `gh run rerun <release-run-id>` ([Lessons from v0.24.1](#lessons-from-v0241)). Prevention: poll the *workflow run* to completion before tagging, not just the seven required check contexts (the advisory `windows-checks` job keeps the run `in_progress` for ~3 min after they go green). See [`docs/release-incidents/v0.17.0-attempt-1.md`](../release-incidents/v0.17.0-attempt-1.md). |
 | Run sits in `waiting`, both build legs unstarted | The `production-signing` environment approval is pending. Approve via **Review deployments** in the Actions UI, or the CLI recipe in [Approval gate](#approval-gate-production-signing) (send the body as JSON via `--input -`; the `-F "environment_ids[]=…"` form returns HTTP 422 `not an integer`, and omitting `comment` returns 422 too). Not a failure; the tag is not burned. |
 | Tag pushed; `prepare` succeeded; any matrix leg failed | `cleanup` deletes the draft and exits red. Bump to the next patch — any signed artifact, even in a draft, burns the version. The tag itself cannot be deleted (ruleset `deletion` rule, no bypass actors); `git tag -d v${version}` clears only the local copy. |
@@ -407,7 +425,7 @@ gh workflow run release.yml --ref main -f dry-run=true
 gh run list --workflow release.yml --limit 1   # note the run id, then approve the signing gate
 ```
 
-A dry-run still stops at the [approval gate](#approval-gate-production-signing) and still signs and notarizes, but it skips the release-notes check, the green-`checks.yml` and lockfile-digest checks, the draft and every upload; the build legs keep their output as `mac-dry-run` / `win-dry-run` workflow artifacts instead.
+A dry-run still stops at the [approval gate](#approval-gate-production-signing) and still signs and notarizes, but it skips the release-notes check, the green-`checks.yml` and lockfile-digest checks, two rules of the [engine check](#engine-check), the draft and every upload; the build legs keep their output as `mac-dry-run` / `win-dry-run` workflow artifacts instead.
 
 On v0.22.0 the first dry-run (run `40172951976`) failed in **Build Windows**. After Azure signed `Erfana.exe`, the `afterSign` hook (`scripts/resign.js`) read the embedded asar integrity back with `resedit`, which refuses a signed binary by default:
 
@@ -417,7 +435,7 @@ Parsing signed executable binary is not allowed by default.
 
 The asar check had never run on a signed Windows build, because only the release pipeline signs. PR #407 made `readEmbeddedAsarIntegrity` (`scripts/fuses.js`) open the `.exe` with `{ ignoreCert: true }` – it only reads a resource, so the signature is untouched – and the next dry-run (run `40176922524`) and the tag run (`40177624416`) were green. Without the dry-run, the tag `v0.22.0` would have been burned. Background: [asar.md § Limits](./asar.md#limits).
 
-**Rule:** after any change to `electron-builder.yml`, `scripts/fuses.js`, `scripts/resign.js`, the signing setup or the Electron / electron-builder version, run a dry-run on `main` and wait for it to go green before pushing the tag.
+**Rule:** after any change to `electron-builder.yml`, `scripts/fuses.js`, `scripts/resign.js`, the signing setup or the Electron / electron-builder version, run a dry-run on `main` and wait for it to go green before pushing the tag. Also run the [engine check](#engine-check), which a dry-run covers only in part.
 
 ### 2. Draft release notes with an explicit `git cliff` range
 

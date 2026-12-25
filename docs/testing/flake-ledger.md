@@ -5,7 +5,7 @@ The list of end-to-end and unit tests that fail at random – sometimes pass, so
 ## Rules
 
 - **No retries.** Playwright runs with `retries: 0` everywhere, CI included (decision 10 in [ai-agent-operating-model-decisions.md](ai-agent-operating-model-decisions.md)). A test that passes only on a second try counts as a failure.
-- **Every random failure gets a row here** with the run that showed it, before anyone works around it.
+- **Every random failure gets a row here** with the run that showed it, before anyone works around it. One exception: when the failure dropped a PR from the merge queue, record the run in the test's GitHub issue (file one if there is none); the row can follow in the next PR ([ci.md § Merge queue](../ci.md#merge-queue-develop)).
 - **A row is closed only by a fix,** with the commit and the clean runs that prove it. For a before/after count, run the commits one after the other ([e2e-testing.md § Comparing two commits](e2e-testing.md#headless-on-linux-in-docker)). A test is never deleted, skipped or given a longer timeout to close a row.
 - **A core test that fails at random stops merges on its platform** until it is fixed (decision 10). Only a PR that fixes that test or its cause may merge while the stop lasts (decision 34).
 - **Timing tests run nightly** (`e2e-nightly.yml`, decision 26), not on every PR. A red night is triaged here or filed as a `regression` issue.
