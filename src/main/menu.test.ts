@@ -146,6 +146,30 @@ describe('Application Menu Creation', () => {
     })
 
     describe('Linux', () => {
+      it('offers About, which macOS has in its app menu', async () => {
+        const file = findMenu(getTemplate(await importMenuWithPlatform('linux')), 'File')
+
+        expect(hasRole(file.submenu, 'about')).toBe(true)
+      })
+
+      it('maximizes and restores the window, as macOS "Zoom" does: that role does nothing here', async () => {
+        const windowMenu = findMenu(getTemplate(await importMenuWithPlatform('linux')), 'Window')
+        expect(hasRole(windowMenu.submenu, 'zoom')).toBe(false)
+        const item = windowMenu.submenu.find((entry: any) => entry.label === 'Maximize')
+        let maximized = false
+        const window = {
+          isMaximized: () => maximized,
+          maximize: vi.fn(() => (maximized = true)),
+          unmaximize: vi.fn(() => (maximized = false))
+        }
+
+        item.click({}, window)
+        expect(window.maximize).toHaveBeenCalledOnce()
+        item.click({}, window)
+        expect(window.unmaximize).toHaveBeenCalledOnce()
+        expect(() => item.click({}, undefined)).not.toThrow()
+      })
+
       it('should NOT include app menu on Linux', async () => {
         const menu = await importMenuWithPlatform('linux')
         const template = getTemplate(menu)
