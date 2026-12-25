@@ -3,19 +3,18 @@
 /**
  * Visual regression of the built-in browser's Erfana surfaces (spec 025,
  * issue #448): the toolbar (navigation row + pick row), the pick panel over
- * the page's still image, the prompt-actions panel, the instruction dialog
- * and the three warning pages (certificate, load error, crashed).
+ * the page, the prompt-actions panel, the instruction dialog and the three
+ * warning pages (certificate, load error, crashed).
  *
  * Same rules as `visual-regression.e2e.ts`: the `visualTest` fixtures (pinned
  * window content size, 1× DPR), no retries, the baseline-exists guard, and
  * `toHaveScreenshot`'s two-pass stability check as the only wait for paint.
  *
  * What is in these pictures, and what is made deterministic:
- * - The page itself is a native view drawn outside Erfana's DOM, so it is
- *   never in a window screenshot. The pick surfaces draw over the page's
- *   still image – a canvas in Erfana's DOM painted from a capture of the
- *   committed `elements.html` fixture – so that picture *is* captured, as the
- *   user sees it under the panel.
+ * - The page under the pick surfaces is the committed `elements.html` fixture.
+ *   On Erfana's own engine it is a `<webview>` that stays on screen under the
+ *   panel (engine plan A7); where the page is a native view, its still image
+ *   shows instead. {@link pickSaveLabel} checks which one is due.
  * - The target terminal runs `cat` (the browser tests' stub agent,
  *   {@link AgentTerminal}). With the bare shell the pick row, the panel and
  *   the dialog name the host's login shell (`zsh`, `bash`) and the panel adds
@@ -37,6 +36,7 @@ import { visualTest, expect } from './fixtures/index'
 import { BROWSER_CHROMIUM_ARGS, startBrowserFixtureServers, type BrowserFixtureServers } from './fixtures/browser/serve'
 import { AgentTerminal, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { ECHO_AGENT } from './fixtures/browser/echoAgent'
+import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { assertBaselineExists } from './utils/visual-baseline'
 
 /**
@@ -172,14 +172,17 @@ async function openElementsPage(
   return flow
 }
 
-/** Turn pick mode on and pick {@link PICK_SELECTOR} with Ctrl/Cmd+E: the panel opens over the frozen page's still image. */
+/** Turn pick mode on and pick {@link PICK_SELECTOR} with Ctrl/Cmd+E: the panel opens over the frozen page. */
 async function pickSaveLabel(flow: PickFlow): Promise<void> {
   await flow.pickButton.click()
   await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
   await flow.pickByShortcut(PICK_SELECTOR, PICK_LABEL)
-  await expect(flow.still).toBeVisible()
+  await flow.ui.expectPageAreaUnderMenu()
   await expect(flow.actions).toHaveAccessibleName(/^span#save-label/)
   await expect(flow.action('Explain')).toBeFocused()
+  // Off the Select mode button: its tooltip would cover the navigation row in the picture.
+  await flow.panel.window.mouse.move(0, 0)
+  await expect(flow.panel.window.getByRole('tooltip')).toHaveCount(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +206,7 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     await expect(visualWindowWithProject).toHaveScreenshot('browser-toolbar.png', { clip: await toolbarClip(flow) })
   })
 
-  browserVisualTest('should draw the pick panel and the outline over the still image when an element is picked', async (
+  browserVisualTest('should draw the Select menu over the page when an element is picked', async (
     { visualAppWithProject, visualWindowWithProject, browserServers },
     testInfo
   ) => {
@@ -212,7 +215,8 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     await pickSaveLabel(flow)
     await pinPortText(flow, browserServers.sites.static.httpPort)
 
-    // The whole panel: toolbar, pick row in its picked state, and the page area with the still, the outline and the panel.
+    // The whole panel: toolbar, pick row in its picked state, and the page area with the page and the menu. The engine's
+    // outline of the element stays hidden under the menu (browser-select-outline-engine.e2e.ts), so it is not drawn here.
     await expect(flow.panel.root).toHaveScreenshot('browser-pick-over-still.png')
   })
 
@@ -239,7 +243,8 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     await expect(flow.actions).toHaveCount(0)
     await expect(flow.dialog.getByRole('textbox', { name: 'Your question' })).toBeFocused()
 
-    await expect(flow.dialog).toHaveScreenshot('browser-instruction-dialog.png')
+    // The dialog's whole box: `flow.dialog` is its content, without the padding and the border.
+    await expect(visualWindowWithProject.getByTestId(TEST_IDS.DIALOG_CONTAINER)).toHaveScreenshot('browser-instruction-dialog.png')
   })
 })
 

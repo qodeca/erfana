@@ -304,9 +304,10 @@ size. A missing baseline is not skipped — `assertBaselineExists` throws, and `
 `npm run test:e2e:update-screenshots` and commit it.
 
 **Built-in browser surfaces** (`e2e/visual-regression.browser.e2e.ts`, issue #448): seven element-level or clipped captures – the toolbar
-(navigation row + pick row, clipped to the two rows), the pick panel and outline over the page's still image (the whole browser panel), the
-prompt-actions panel, the instruction dialog, and the certificate, load-error and crashed pages (the whole panel). The page itself is a
-native view and never appears in a window screenshot; the still image is a canvas in Erfana's DOM, so it does. Three things keep them
+(navigation row + pick row, clipped to the two rows), the Select menu over the page (the whole browser panel), the
+Select menu alone, the instruction dialog, and the certificate, load-error and crashed pages (the whole panel). On Erfana's own engine the
+page is a `<webview>` in the window, so it is in the picture; the engine's outline of the picked element is hidden while the menu is open.
+CI does not run this project, so run it after a change to these surfaces. Three things keep them
 deterministic, and each is needed:
 
 - **The target terminal runs the stub agent (`ECHO_AGENT`).** It is `cat`, or `node` on Windows, so the drawn name differs per platform. With the bare shell the row, panel and dialog name the host's login shell and the panel adds a
@@ -320,8 +321,8 @@ deterministic, and each is needed:
 
 The two visual option fixtures on `visualTest` (`e2e/fixtures/index.ts`) default to the old behaviour, so the six core baselines launch exactly as before:
 `visualExtraLaunchArgs` (extra Chromium switches for both visual apps; the browser cases pass `BROWSER_CHROMIUM_ARGS`) and `visualResetRendererStorage`.
-Both visual specs share `assertBaselineExists` from `e2e/utils/visual-baseline.ts`. The browser baselines exist in both sets: darwin (generated
-2026-11-03) and win32 (2026-11-08). To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
+Both visual specs share `assertBaselineExists` from `e2e/utils/visual-baseline.ts`. The browser baselines exist in both sets: darwin (regenerated
+2026-12-25 in the macOS VM) and win32 (2026-11-08, so older than the present toolbar and Select menu: regenerate them on Windows). To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
 `npx playwright test --project=visual --update-snapshots=missing` writes only absent baselines and never rewrites an existing one;
 `=changed` also rewrites every existing baseline that fails. Look at every written PNG before committing it.
 
@@ -949,8 +950,8 @@ All 76 specs in `e2e/` (`ls e2e/*.e2e.ts | wc -l`, counted 2026-11-01). The thre
 - `tree-keyboard.e2e.ts` – #87 / #88 / #89 and [33]: the tree is one Tab stop operated by arrows, Home / End, Enter, type-ahead and Shift+F10, shows the focus ring, mounts only a screenful of rows for a big folder, and still supports drag-and-drop with auto-scroll
 - `visual-regression.e2e.ts` – Visual regression for 6 UI states (welcome, editor, terminal, settings, confirm dialog, image viewer toolbar in a narrow
   panel). State (f) uses its own extended test object so the image fixtures it seeds do not change the project tree in states (a)–(e)
-- `visual-regression.browser.e2e.ts` – #448: visual regression for the built-in browser's Erfana surfaces – the toolbar, the pick panel over the still
-  image, the prompt-actions panel, the instruction dialog and the certificate, load-error and crashed pages (`visual` project; see
+- `visual-regression.browser.e2e.ts` – #448: visual regression for the built-in browser's Erfana surfaces – the toolbar, the Select menu over the
+  page, the Select menu alone, the instruction dialog and the certificate, load-error and crashed pages (`visual` project; see
   [Playwright configuration](#playwright-configuration) for what keeps them deterministic)
 
 > **Why the PDF geometry tolerance is one CSS pixel (#73).** Chromium's `printToPDF` quantizes a CSS `@page` size onto a 1/300 in grid, and for any
