@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Visual regression of the built-in browser's Erfana surfaces (spec 025,
- * issue #448): the toolbar (navigation row + pick row), the pick panel over
- * the page, the prompt-actions panel, the instruction dialog and the three
+ * issue #448): the toolbar (navigation row + pick row), the Select menu over
+ * the page, the Select menu alone, the instruction dialog and the three
  * warning pages (certificate, load error, crashed).
  *
  * Same rules as `visual-regression.e2e.ts`: the `visualTest` fixtures (pinned
@@ -13,12 +13,11 @@
  * What is in these pictures, and what is made deterministic:
  * - The page under the pick surfaces is the committed `elements.html` fixture.
  *   On Erfana's own engine it is a `<webview>` that stays on screen under the
- *   panel (engine plan A7); where the page is a native view, its still image
- *   shows instead. {@link pickSaveLabel} checks which one is due.
+ *   menu (engine plan A7); a native view without the menu layer shows its still
+ *   image instead. {@link pickSaveLabel} checks which one is due.
  * - The target terminal runs `cat` (the browser tests' stub agent,
- *   {@link AgentTerminal}). With the bare shell the pick row, the panel and
- *   the dialog name the host's login shell (`zsh`, `bash`) and the panel adds
- *   a shell-guard banner that wraps by that name – a picture of the machine,
+ *   {@link AgentTerminal}). With the bare shell the dialog names the host's
+ *   login shell (`zsh`, `bash`) and warns about it – a picture of the machine,
  *   not of Erfana.
  * - The fixture servers listen on OS-assigned ports. Every port number the
  *   panel draws (the address bar, the warning pages' host and address lines)
@@ -69,7 +68,7 @@ const browserVisualTest = visualTest.extend<object, { browserServers: BrowserFix
   ]
 })
 
-/** The element the pick panel and the dialog are opened on (`elements.html`). */
+/** The element the Select menu and the dialog are opened on (`elements.html`). */
 const PICK_SELECTOR = '#save-label'
 const PICK_LABEL = 'span#save-label '
 
@@ -137,7 +136,7 @@ async function toolbarClip(flow: PickFlow): Promise<{ x: number; y: number; widt
 
 /**
  * A new browser tab whose target terminal runs the stub agent (`cat`), so the
- * target reads the same on every host and no shell-guard banner shows.
+ * target reads the same on every host and the dialog shows no shell warning.
  *
  * A tab reads its target as it opens (and again when its panel opens), so the
  * agent is started from a first tab and the tab under test is opened after
@@ -172,7 +171,7 @@ async function openElementsPage(
   return flow
 }
 
-/** Turn pick mode on and pick {@link PICK_SELECTOR} with Ctrl/Cmd+E: the panel opens over the frozen page. */
+/** Turn pick mode on and pick {@link PICK_SELECTOR} with Ctrl/Cmd+E: the Select menu opens over the frozen page. */
 async function pickSaveLabel(flow: PickFlow): Promise<void> {
   await flow.pickButton.click()
   await expect(flow.pickButton).toHaveAttribute('aria-pressed', 'true')
@@ -220,7 +219,7 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     await expect(flow.panel.root).toHaveScreenshot('browser-pick-over-still.png')
   })
 
-  browserVisualTest('should draw the prompt-actions panel when an element is picked', async (
+  browserVisualTest('should draw the Select menu alone when an element is picked', async (
     { visualAppWithProject, visualWindowWithProject, browserServers },
     testInfo
   ) => {
@@ -231,7 +230,7 @@ browserVisualTest.describe('Visual regression – built-in browser, toolbar and 
     await expect(flow.actions).toHaveScreenshot('browser-prompt-actions.png')
   })
 
-  browserVisualTest('should draw the instruction dialog when Ask is chosen from the prompt-actions panel', async (
+  browserVisualTest('should draw the instruction dialog when Ask is chosen from the Select menu', async (
     { visualAppWithProject, visualWindowWithProject, browserServers },
     testInfo
   ) => {
