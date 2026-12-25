@@ -301,7 +301,7 @@ the host you are sitting at** — the clip landed with only the win32 set regene
 a clip change is finished when every platform has been visited. The two element-level baselines were not regenerated and still carry each host's own window
 size. A missing baseline is not skipped — `assertBaselineExists` throws, and `playwright.config.ts` sets
 `updateSnapshots: 'none'`, so the auto-write-on-first-run path stays closed. Generate a new platform's set with
-`npm run test:e2e:update-screenshots` and commit it.
+`npm run test:e2e:update-screenshots` and commit it. On a Mac, see [Replacing macOS baselines from the VM](#replacing-macos-baselines-from-the-vm).
 
 **Built-in browser surfaces** (`e2e/visual-regression.browser.e2e.ts`, issue #448): seven element-level or clipped captures – the toolbar
 (navigation row + pick row, clipped to the two rows), the Select menu over the page (the whole browser panel), the
@@ -331,6 +331,23 @@ pixels change per run and per machine – within the 1 % `maxDiffPixelRatio`. A 
 every platform (on 2026-11-08 the darwin one still lacked the **Project tree** section).
 
 See `playwright.config.ts` for the full configuration.
+
+### Replacing macOS baselines from the VM
+
+Use these steps on a Mac rather than `npm run test:e2e:update-screenshots`, which needs the Mac's own screen. In the VM that option does not help: the
+VM sends back only its reports, so a picture that `--update-snapshots` writes there never reaches the checkout. Take the pictures from the failing tests:
+
+1. Run `npm run test:e2e:macos-vm -- --project=visual`. Each failing comparison leaves `<name>-actual.png`, `-expected.png` and `-diff.png` in
+   `.local/e2e-macos-vm/test-results/`. Copy them out: the next run empties that folder.
+2. Compare the three. Copy the actual picture over `e2e/screenshots/<name>-darwin.png` only when a change you know explains every difference. Any other
+   difference may be a real defect: leave the baseline alone and look into it.
+3. A test whose picture changed but still passed, or a new test with no baseline, leaves no actual picture. Put any PNG of another size at
+   `e2e/screenshots/<name>-darwin.png`, run again, then do step 2 for it – against the old baseline from git, if there is one. Do not leave the
+   placeholder behind.
+4. Run the project once more: every test must pass. Name the replaced baselines in the pull request.
+
+Passing does not prove that a baseline is current: on 2026-12-25 `browser-page-crashed` still passed with the old toolbar in it, because less than 1 % of
+the panel had changed. So after a change to a part that several pictures share, such as the browser toolbar, check each picture that shows it.
 
 ---
 
