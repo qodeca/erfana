@@ -6,7 +6,6 @@ import type { Session } from 'electron'
 
 import {
   BROWSER_WEB_PREFERENCES,
-  BROWSER_WEB_PREFERENCES_LINUX,
   adoptedBrowserViewOptions,
   buildBrowserWebPreferences
 } from './browserWebPreferences'
@@ -40,20 +39,12 @@ describe('BROWSER_WEB_PREFERENCES', () => {
   it('is the 025-NFR-001 literal with the S-3 keys, frozen', () => {
     expect(BROWSER_WEB_PREFERENCES).toEqual(EXPECTED)
     expect(Object.isFrozen(BROWSER_WEB_PREFERENCES)).toBe(true)
-    expect(Object.isFrozen(BROWSER_WEB_PREFERENCES_LINUX)).toBe(true)
   })
 
-  it.each(['darwin', 'win32'] as const)('constructs exactly the literal plus the session on %s', (platform) => {
+  it.each(['darwin', 'win32', 'linux'] as const)('constructs exactly the literal plus the session on %s', (platform) => {
     const { session, ...rest } = buildBrowserWebPreferences(SESSION, platform)
     expect(session).toBe(SESSION)
     expect(rest).toEqual(BROWSER_WEB_PREFERENCES)
-  })
-
-  it('constructs the Linux literal, spell check off, on Linux (S-4)', () => {
-    const { session, ...rest } = buildBrowserWebPreferences(SESSION, 'linux')
-    expect(session).toBe(SESSION)
-    expect(rest).toEqual({ ...EXPECTED, spellcheck: false })
-    expect(BROWSER_WEB_PREFERENCES_LINUX).toEqual({ ...EXPECTED, spellcheck: false })
   })
 
   it('has no preload and no Blink feature switch', () => {
@@ -69,17 +60,16 @@ describe('BROWSER_WEB_PREFERENCES', () => {
 describe('adoptedBrowserViewOptions', () => {
   const CONTENTS = { id: 7 }
 
-  it.each(['darwin', 'win32'] as const)('wraps a page-opened webContents with the whole literal again, and no session, on %s', (platform) => {
+  it.each(['darwin', 'win32', 'linux'] as const)('wraps a page-opened webContents with the whole literal again, and no session, on %s', (platform) => {
     const options = adoptedBrowserViewOptions(CONTENTS, platform)
     expect(options.webContents).toBe(CONTENTS)
     expect(options.webPreferences).toEqual(EXPECTED)
     expect('session' in options.webPreferences).toBe(false)
   })
 
-  it('gives the Linux literal on Linux, as a fresh copy each time', () => {
+  it('gives a fresh copy each time', () => {
     const first = adoptedBrowserViewOptions(CONTENTS, 'linux')
-    expect(first.webPreferences).toEqual({ ...EXPECTED, spellcheck: false })
-    expect(first.webPreferences).not.toBe(BROWSER_WEB_PREFERENCES_LINUX)
+    expect(first.webPreferences).not.toBe(BROWSER_WEB_PREFERENCES)
     expect(adoptedBrowserViewOptions(CONTENTS, 'linux').webPreferences).not.toBe(first.webPreferences)
   })
 })

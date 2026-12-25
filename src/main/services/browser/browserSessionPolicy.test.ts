@@ -166,15 +166,15 @@ describe('hardenBrowserSession', () => {
     expect(preventDefault).toHaveBeenCalled()
   })
 
-  it('sets the user agent and keeps spell check on outside Linux', () => {
+  it('sets the user agent', () => {
     expect(fake.session.setUserAgent).toHaveBeenCalledWith(browserUserAgent('darwin', OPTIONS.chromeVersion))
-    expect(fake.session.setSpellCheckerEnabled).toHaveBeenCalledWith(true)
   })
 
-  it('turns spell check off on Linux (S-4)', () => {
-    const linux = fakeSession()
-    hardenBrowserSession(linux.asSession, { ...OPTIONS, platform: 'linux' })
-    expect(linux.session.setSpellCheckerEnabled).toHaveBeenCalledWith(false)
+  // S-4 had it off on Linux; the owner turned it on for every system on 2026-12-25.
+  it.each(['darwin', 'win32', 'linux'] as const)('keeps spell check on on %s', (platform) => {
+    const own = fakeSession()
+    hardenBrowserSession(own.asSession, { ...OPTIONS, platform })
+    expect(own.session.setSpellCheckerEnabled).toHaveBeenCalledWith(true)
   })
 
   it('hardens a session once', () => {

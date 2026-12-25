@@ -8,7 +8,7 @@ vi.mock('../../LoggingService', () => ({ logger: mockLogger }))
 
 import { FORWARDED_EVENT_ALLOW_LIST, holdGuest, installWebviewAttachGuard, shieldGuest, snapshotListeners, stripForwarders, onDidAttach, onGuestCreated, onWillAttach, type AttachGuardDeps, type GuardedContents, type HeldGuest, type StrippableGuest } from './attachGuard'
 import { AttachTickets, WEBVIEW_SRC_PREFIX } from './attachTickets'
-import { BROWSER_WEB_PREFERENCES_LINUX } from '../browserWebPreferences'
+import { BROWSER_WEB_PREFERENCES } from '../browserWebPreferences'
 
 const session = { name: 'browser' }
 /** What Electron's element sends for a `<webview>` with only `src` set (`web-view-impl.ts` buildParams). */
@@ -47,7 +47,7 @@ describe('the A3 <webview> attach guard', () => {
     expect(ok).toBe(true)
     expect(event.preventDefault).not.toHaveBeenCalled()
     // disablePopups is false by name: a page's open reaches the tab's window-open handler (owner decision A8-Q2).
-    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES_LINUX, session, plugins: false, disablePopups: false })
+    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES, session, plugins: false, disablePopups: false })
     expect(prefs).not.toHaveProperty('preload')
     expect(params.src).toBe('about:blank')
     for (const key of ['partition', 'useragent', 'httpreferrer']) expect(params).not.toHaveProperty(key)
