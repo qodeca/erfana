@@ -59,7 +59,9 @@ import { createPreviewLiveVisibility, type PreviewLiveVisibility } from './previ
 import { createPreviewLivePipeline, type PreviewLivePipeline } from './previewLivePipeline'
 import { createPreviewLiveBackdrop } from './previewLiveBackdrop'
 import { forwardWithHostFocus } from './previewHostFocus'
-import { errorFieldsOf, unwindConstruction } from './previewLiveTeardown'
+import { errorFieldsOf } from './previewErrorFields'
+import { createPreviewHangRecovery } from './previewHangRecovery'
+import { unwindConstruction } from './previewLiveTeardown'
 import {
   attachStillFrameFreshness,
   type PreviewStillFrameFreshness
@@ -82,6 +84,8 @@ export interface PreviewLiveWiringOwner {
   readonly markDestroyed: () => void
   /** `render-process-gone` / `unresponsive`, with Electron's reason. */
   readonly onCrash: (reason: string) => void
+  /** A hung page answers again: it may be shown. */
+  readonly onHangEnded: () => void
   /** A page `console-message` already classified into a failure input. */
   readonly onConsoleMessage: (input: PreviewFailureInput) => void
   /** The page on screen was unlinked (or renamed away). */
@@ -185,6 +189,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     if (late.comments === undefined) reloadPolicy.record(path)
     else late.comments.filterChange(path, () => reloadPolicy.record(path))
   }
+  const hang = createPreviewHangRecovery(wc)
   const pipeline = createPreviewLivePipeline({
     ...core,
     now: () => deps.now(),
@@ -198,12 +203,13 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     recordChange,
     // How this view reloads; the pipeline decides when, and guards it. A reload
     // is a page load like any other, so it goes through `startPageLoad` (WI-29).
-    reloadPage: (ignoreCache) => {
-      late.comments?.reloadStarting()
-      void page.startPageLoad(page.currentPage(), 'reload', () =>
-        ignoreCache ? wc.reloadIgnoringCache() : wc.reload()
-      )
-    },
+    reloadPage: (ignoreCache) =>
+      hang.reload(() => {
+        late.comments?.reloadStarting()
+        void page.startPageLoad(page.currentPage(), 'reload', () =>
+          ignoreCache ? wc.reloadIgnoringCache() : wc.reload()
+        )
+      }),
     isWanted: () => visibility.isWanted(),
     captureWhileVisible: () => visibility.captureWhileVisible(),
     // The latch AND the contents' own state (#120): a contents that died outside
@@ -343,9 +349,15 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
       {
         onRenderProcessGone: (reason) => {
           backdrop.move('crashed')
-          owner.onCrash(reason ?? 'crashed')
+          if (!hang.processGone()) owner.onCrash(reason ?? 'crashed')
         },
-        onUnresponsive: () => owner.onCrash('unresponsive'),
+        onUnresponsive: () => {
+          hang.unresponsive()
+          owner.onCrash('unresponsive')
+        },
+        onResponsive: () => {
+          if (hang.responsive()) owner.onHangEnded()
+        },
         onDidFinishLoad: () => {
           pipeline.schedule()
           late.comments?.didFinishLoad()

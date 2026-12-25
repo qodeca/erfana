@@ -41,6 +41,7 @@
  * renderer-supplied path (the project path is resolved main-side by the caller).
  */
 
+import { errorFieldsOf } from './previewErrorFields'
 import { WebContentsView, session as electronSession, type Session, type WebContents } from 'electron'
 import { PREVIEW } from '../../../shared/constants'
 import { logger } from '../LoggingService'
@@ -69,18 +70,6 @@ import {
 } from './previewSessionFilterContext'
 
 export type { PreviewSessionPageScopes } from './previewSessionFilterContext'
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
-}
 
 /**
  * The slice of an electron `Session` the preview needs. Structural so tests
@@ -116,6 +105,8 @@ export interface PreviewWebContentsHandle {
   getURL(): string
   reload(): void
   reloadIgnoringCache(): void
+  /** Ends a hung page's process (`previewHangRecovery.ts`). Optional like `ipc`. */
+  forcefullyCrashRenderer?(): void
   destroy(): void
   close(): void
   isDestroyed(): boolean
@@ -133,9 +124,10 @@ export interface PreviewWebContentsHandle {
   setZoomLevel(level: number): void
   getZoomLevel(): number
   isFocused(): boolean
-  /** Take keyboard focus (#124, QG-8 U1); copy the page's selection (#463). Optional like `ipc`. */
+  /** Take keyboard focus (#124, QG-8 U1); the page's own Copy (#463) and Select all. Optional like `ipc`. */
   focus?(): void
   copy?(): void
+  selectAll?(): void
   // Event surface: `on`, `once` and `removeListener` are intentionally loose
   // because the wired events (`render-process-gone`, `unresponsive`,
   // `will-navigate`, `did-finish-load`, `destroyed`, `before-input-event`) carry

@@ -11,15 +11,18 @@
  * written to the file; the note goes on Dismiss, on another file, or with
  * the session (a restart).
  *
- * A thread that was resolved, or is still listed as not found, was not
- * removed. Keys are stable for one view session (`commentKeyStore.ts`), so
+ * A thread that was resolved, or is still listed as not found or as a damaged
+ * block, was not removed; a damaged one stays remembered, so it is noted if it
+ * goes later. Keys are stable for one view session (`commentKeyStore.ts`), so
  * the same thread keeps its key from list to list.
  *
  * @module components/Comments/commentRemovedOutside
  */
 import { useCallback, useState } from 'react'
 import type { CommentFileView } from '../../../../shared/ipc/comment-common-schema'
+import type { CommentSaveRequest } from '../../../../shared/ipc/preview-comment-schema'
 import type { CommentListState } from '../../stores/usePreviewCommentStore'
+import { blockThreadsOf, type BlockThreads } from './commentFollow'
 import type { CommentWords } from './commentCopyWords'
 
 /** One comment that was removed outside Erfana, as the note lists it. */
@@ -64,7 +67,7 @@ export function openThreadsOf(files: readonly CommentFileView[], words: CommentW
  * out the ones Erfana deleted itself.
  *
  * @param before - The previous list's open threads.
- * @param after - Every thread key the new list holds, open or resolved.
+ * @param after - Every thread key the new list holds: open, resolved or damaged.
  * @param own - Thread keys Erfana deleted in this session.
  * @returns The removed threads, in the order the previous list had them.
  */
@@ -83,17 +86,25 @@ interface Tracked {
   readonly open: OpenThreads
   readonly removed: readonly RemovedComment[]
   readonly own: ReadonlySet<string>
+  /** The thread each damaged block of the last list is. */
+  readonly blockThreads: BlockThreads
 }
 
-const EMPTY: Tracked = { generation: undefined, fileKey: undefined, open: new Map(), removed: [], own: new Set() }
+const EMPTY: Tracked = { generation: undefined, fileKey: undefined, open: new Map(), removed: [], own: new Set(), blockThreads: new Map() }
+
+/** The thread a write deletes – all of it, its last message, or its damaged block – or `undefined`. */
+function deletedThreadOf(save: CommentSaveRequest, blockThreads: BlockThreads): string | undefined {
+  if (save.op === 'deleteBlock') return blockThreads.get(save.blockKey)
+  return save.op === 'deleteThread' || save.op === 'deleteMessage' ? save.threadKey : undefined
+}
 
 /** What the host hands the drawer. */
 export interface RemovedOutside {
   /** Removed since the note was last dismissed; empty when there is no note. */
   readonly removed: readonly RemovedComment[]
   readonly dismiss: () => void
-  /** Erfana is deleting this thread itself: its absence is not "removed outside". */
-  readonly ownDelete: (threadKey: string) => void
+  /** Erfana is sending this write: a comment it deletes is not "removed outside". Other writes change nothing. */
+  readonly ownDelete: (save: CommentSaveRequest) => void
 }
 
 /**
@@ -109,21 +120,30 @@ export function useRemovedOutside(list: CommentListState, words: CommentWords): 
   // lists make, not a mirror of one of them.
   if (list.status === 'ready' && list.generation !== tracked.generation) {
     const fileKey = list.files[0]?.fileKey
-    const open = openThreadsOf(list.files, words)
     const sameFile = fileKey !== undefined && fileKey === tracked.fileKey
-    const listed = new Set(list.files.flatMap(file => file.threads.map(thread => thread.threadKey)))
+    const blockThreads = blockThreadsOf(list.files.flatMap(file => file.damaged))
+    const damaged = new Set(blockThreads.values())
+    const listed = new Set([...list.files.flatMap(file => file.threads.map(thread => thread.threadKey)), ...damaged])
+    // A damaged block's text is not read, so what the thread said is carried over from the last list.
+    const carried = sameFile ? [...tracked.open].filter(([threadKey]) => damaged.has(threadKey)) : []
+    const open = new Map([...carried, ...openThreadsOf(list.files, words)])
     const gone = sameFile ? removedOutside(tracked.open, listed, tracked.own) : []
     setTracked({
       generation: list.generation,
       fileKey,
       open,
       removed: sameFile ? [...tracked.removed, ...gone] : [],
-      own: sameFile ? tracked.own : new Set()
+      own: sameFile ? tracked.own : new Set(),
+      blockThreads
     })
   }
   const dismiss = useCallback(() => setTracked(current => ({ ...current, removed: [] })), [])
   const ownDelete = useCallback(
-    (threadKey: string) => setTracked(current => ({ ...current, own: new Set([...current.own, threadKey]) })),
+    (save: CommentSaveRequest) =>
+      setTracked(current => {
+        const threadKey = deletedThreadOf(save, current.blockThreads)
+        return threadKey === undefined ? current : { ...current, own: new Set([...current.own, threadKey]) }
+      }),
     []
   )
   return { removed: tracked.removed, dismiss, ownDelete }

@@ -111,6 +111,8 @@ export interface PreviewPanelActions {
   openingInBrowser: boolean
   /** Open the page the tab shows now in a built-in browser tab (spec 025, 025-FR-010); the preview stays. */
   openInBrowserTab: () => void
+  /** Load the page again: the failed banner's Reload, and Cmd/Ctrl+R in the panel's chrome. */
+  reload: () => void
   /** This file is previewed in another window: the text, and "Open as source". */
   limitReachedBanner: PreviewBannerProps
   /**
@@ -289,6 +291,7 @@ export function usePreviewPanelActions({
     openInBrowser,
     openingInBrowser,
     openInBrowserTab,
+    reload,
     limitReachedBanner: {
       message: COPY.limitReached,
       actionLabel: COPY.openAsSource,

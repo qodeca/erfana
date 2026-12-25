@@ -18,11 +18,14 @@
  * @see openFileInPanel.ts (PANEL_KIND_DESCRIPTORS)
  */
 
+import type { ComponentType } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
-import { render } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import type { ISplitviewPanelProps } from 'dockview'
 
 import { DialogProvider } from '../../Dialog/DialogContext'
+import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
+import { useOverlayOccluderStore } from '../../../stores/useOverlayOccluderStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 
 /** The props the mocked DockviewReact received. */
@@ -41,7 +44,8 @@ vi.mock('dockview', () => ({
     captured.components = props.components
     captured.tabComponents = props.tabComponents
     captured.leftHeaderActionsComponent = props.leftHeaderActionsComponent
-    return null
+    // Where the real one opens its list of tabs that do not fit.
+    return <div className="dv-popover-anchor" />
   }
 }))
 
@@ -143,6 +147,32 @@ describe('EditorAreaSplitPanel registration', () => {
     expect(browserEvents.mounted).toBe(1)
     unmount()
     expect(browserEvents.disposed).toBe(1)
+  })
+})
+
+describe('EditorAreaSplitPanel – what it wires around a live preview', () => {
+  afterEach(() => {
+    // Unmounted first: with the settings gone the tab would run its page.
+    cleanup()
+    useGlobalSettingsStore.setState({ settings: null })
+    useOverlayOccluderStore.getState().reset()
+  })
+
+  it('a preview tab says so when "Run HTML files" is off, instead of staying an empty white page', () => {
+    renderInApp()
+    useGlobalSettingsStore.setState({ settings: { htmlPreview: { enabled: false } } as never })
+    const Preview = captured.components!.htmlPreview as ComponentType<Record<string, unknown>>
+    render(<Preview params={{ filePath: '/project/a.html' }} api={{ id: 'preview-1' }} containerApi={{}} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('“Run HTML files” is off in settings.')
+  })
+
+  it('the open list of tabs that do not fit covers a live page', async () => {
+    const { container } = renderInApp()
+    await act(async () => {
+      container.querySelector('.dv-popover-anchor')!.append(document.createElement('div'))
+      await Promise.resolve()
+    })
+    expect(useOverlayOccluderStore.getState().isOccluded()).toBe(true)
   })
 })
 

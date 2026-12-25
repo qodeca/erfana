@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `preview:copySelection` through the whole service (#463): the HTML preview
+ * `preview:copySelection` (#463), `preview:selectAll` and View > Reload through the whole service: the HTML preview
  * menu's Copy selection runs the page's own Copy command, on the right page,
  * and never on a page that is gone or belongs to another window.
  *
@@ -86,5 +86,56 @@ describe('PreviewViewService.copySelection', () => {
 
     expect(h.service.copySelection('panel-A', h.window.id)).toBe(false)
     expect(page.contents.copy).not.toHaveBeenCalled()
+  })
+})
+
+describe('PreviewViewService.selectAll', () => {
+  it("runs Select all in the live page of the asking window's panel only", async () => {
+    const h = makeHarness()
+    const first = await h.openCommitted('a.html')
+    const second = await h.openCommitted('b.html', 'panel-B')
+
+    expect(h.service.selectAll('panel-B', h.window.id)).toBe(true)
+    expect(second.contents.selectAll).toHaveBeenCalledTimes(1)
+    expect(first.contents.selectAll).not.toHaveBeenCalled()
+    expect(h.service.selectAll('panel-A', h.window.id + 1)).toBe(false)
+    expect(first.contents.selectAll).not.toHaveBeenCalled()
+  })
+
+  it('refuses a closed panel', async () => {
+    const h = makeHarness()
+    const page = await h.openCommitted('a.html')
+    await h.service.close('panel-A')
+    expect(h.service.selectAll('panel-A', h.window.id)).toBe(false)
+    expect(page.contents.selectAll).not.toHaveBeenCalled()
+  })
+})
+
+describe('PreviewViewService.reloadShown', () => {
+  it('takes the reload while the page is on screen, and not once its tab is behind another', async () => {
+    const h = makeHarness()
+    await h.openCommitted('a.html')
+    await h.service.setVisibility('panel-A', true, 'active-tab')
+    expect(h.service.reloadShown(h.window.id, false)).toBe(true)
+
+    await h.service.setVisibility('panel-A', false, 'active-tab')
+    expect(h.service.reloadShown(h.window.id, false)).toBe(false)
+  })
+
+  it('takes the reload for a hidden page that has the focus', async () => {
+    const h = makeHarness()
+    const page = await h.openCommitted('a.html')
+    await h.service.setVisibility('panel-A', false, 'dialog')
+    page.contents.isFocused.mockReturnValue(true)
+    expect(h.service.reloadShown(h.window.id, false)).toBe(true)
+  })
+
+  it('takes nothing for another window, or once the panel is closed', async () => {
+    const h = makeHarness()
+    await h.openCommitted('a.html')
+    await h.service.setVisibility('panel-A', true, 'active-tab')
+    expect(h.service.reloadShown(h.window.id + 1, false)).toBe(false)
+    await h.service.close('panel-A')
+    expect(h.service.reloadShown(h.window.id, false)).toBe(false)
   })
 })

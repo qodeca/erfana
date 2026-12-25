@@ -19,7 +19,7 @@ The complete user list is the [keyboard shortcuts reference](./user-guide/refere
 
 ## Application menu
 
-The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **File > New Window** is the one other explicit accelerator (`CmdOrCtrl+Shift+N`). Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, reload/force-reload, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
+The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** is another explicit accelerator (`CmdOrCtrl+Shift+N`). Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
 
 ## Active-panel gate
 
@@ -104,7 +104,7 @@ The tree's Cut, Copy and Paste keys act on the focused row – a file row too �
 |----------|--------|
 | platform default for `toggleDevTools` | Toggle DevTools – Electron's `toggleDevTools` role in the View menu (`src/main/menu.ts`) |
 | `F12` (development builds only) | Toggle DevTools (undocked) – `optimizer.watchWindowShortcuts` from `@electron-toolkit/utils`, attached to every window in `src/main/index.ts`. In a packaged build the same helper binds no `F12` and blocks `Cmd/Ctrl+R` |
-| platform default for `reload` / `forceReload` | Reload – Electron's `reload` and `forceReload` roles |
+| `CmdOrCtrl+R` / `CmdOrCtrl+Shift+R` | Reload and Force Reload – the HTML preview on screen, else the window (`reloadItem()` and `setPreviewReloadHandler` in `menu.ts`) |
 
 `src/` sets no DevTools accelerator of its own and no inspect-element binding; the `toggleDevTools` role takes Electron's default. In `src/`, `Cmd/Ctrl+Shift+I` is the project tree's import-into-folder shortcut (see [project tree shortcuts](./user-guide/reference/keyboard-shortcuts.md#project-tree)).
 

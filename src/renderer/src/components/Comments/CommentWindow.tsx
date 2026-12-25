@@ -287,7 +287,11 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
 
   // A write answered "still saving" settled: landed clears the banner (main
   // re-lists); refused says why.
-  const shownKeys = request.kind === 'threads' ? (selection?.threads.map(t => t.threadKey) ?? []).join('\n') : ''
+  // The blocks it opened on too: a repaired one may be listed as its thread before the settle arrives (OD-05).
+  const shownKeys =
+    request.kind === 'threads'
+      ? [...(selection?.threads.map(t => t.threadKey) ?? []), ...(selection?.damaged.map(b => b.blockKey) ?? []), ...request.blockKeys].join('\n')
+      : ''
   useEffect(() => {
     if (shownKeys === '') return undefined
     const keys = new Set(shownKeys.split('\n'))
@@ -316,6 +320,14 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
   useEffect(() => {
     if (stepped > 0) firstFocusRef.current?.focus()
   }, [stepped, firstFocusRef])
+  // OD-05: a comment repaired, or damaged, while shown swaps its whole view: focus that went with the old one lands where opening would.
+  const showsDamaged = (selection?.damaged.length ?? 0) > 0
+  const showedDamaged = useRef(showsDamaged)
+  useEffect(() => {
+    if (showedDamaged.current === showsDamaged) return
+    showedDamaged.current = showsDamaged
+    if (document.activeElement === document.body) firstFocusRef.current?.focus()
+  }, [showsDamaged, firstFocusRef])
   // W-11: Cancel takes focus once every comment is resolved (T6 says so as a toast).
   useEffect(() => {
     if (session.allDone) leadRef.current?.focus()

@@ -112,6 +112,9 @@ export const previewBridge: PreviewBridge = {
   copySelection: (panelId: string): Promise<PreviewCopySelectionResult> =>
     ipcRenderer.invoke(PreviewChannels.COPY_SELECTION, { panelId }),
 
+  selectAll: (panelId: string): Promise<PreviewCopySelectionResult> =>
+    ipcRenderer.invoke(PreviewChannels.SELECT_ALL, { panelId }),
+
   onFailuresChanged: (callback: (payload: PreviewFailureListPayload) => void): (() => void) =>
     subscribe(PreviewEvents.FAILURES_CHANGED, callback),
 

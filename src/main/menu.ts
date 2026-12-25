@@ -50,6 +50,42 @@ export function setPreviewZoomHandler(
   previewZoomHandler = handler
 }
 
+/**
+ * Reloads the previewed page on screen in a window, when there is one.
+ * Late-bound for the same reasons as {@link previewZoomHandler}. Returns
+ * `true` when a preview took it.
+ */
+let previewReloadHandler: ((windowId: number, ignoreCache: boolean) => boolean) | null = null
+
+/**
+ * Register (or clear, with `null`) the preview reload route.
+ *
+ * WHY THE MENU CANNOT KEEP `role: 'reload'`. The role reloads Erfana's own
+ * window, whatever is on screen. With an HTML preview open, Cmd/Ctrl+R means
+ * "reload this page" – as it does in a browser tab – and the role closed the
+ * project and every tab instead.
+ */
+export function setPreviewReloadHandler(
+  handler: ((windowId: number, ignoreCache: boolean) => boolean) | null
+): void {
+  previewReloadHandler = handler
+}
+
+/** A View-menu reload item that prefers the preview on screen over the window. */
+function reloadItem(label: string, accelerator: string, ignoreCache: boolean): MenuItemConstructorOptions {
+  return {
+    label,
+    accelerator,
+    click: () => {
+      const window = BrowserWindow.getFocusedWindow()
+      if (window === null || window.isDestroyed()) return
+      if (previewReloadHandler?.(window.id, ignoreCache) === true) return
+      if (ignoreCache) window.webContents.reloadIgnoringCache()
+      else window.webContents.reload()
+    }
+  }
+}
+
 /** Apply a zoom step to the focused window's own web contents. */
 function zoomFocusedWindow(step: number): void {
   const wc = BrowserWindow.getFocusedWindow()?.webContents
@@ -155,8 +191,8 @@ export function createApplicationMenu(): Menu {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' },
-        { role: 'forceReload' },
+        reloadItem('Reload', 'CommandOrControl+R', false),
+        reloadItem('Force Reload', 'CommandOrControl+Shift+R', true),
         { role: 'toggleDevTools' },
         { type: 'separator' },
         zoomItem('Actual Size', 'CommandOrControl+0', 0),

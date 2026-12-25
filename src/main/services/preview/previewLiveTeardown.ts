@@ -9,6 +9,7 @@
  * still runs, and the page is destroyed whatever happened before it.
  */
 
+import { errorFieldsOf } from './previewErrorFields'
 import { windowViewStack } from '../windowViews/WindowViewStack'
 import { PREVIEW } from '../../../shared/constants'
 import { stablePathDigest } from '../../../shared/stablePathDigest'
@@ -46,18 +47,6 @@ export interface PreviewLiveTeardownParts {
   readonly detach: () => void
   /** Hand the partition back for reuse; called only after a clean detach. */
   readonly release: () => Promise<void>
-}
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-export function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
 }
 
 /**

@@ -26,6 +26,7 @@
  * (failure strings, still frames, find counts) is bounded, coalesced DATA.
  */
 
+import { errorFieldsOf } from './previewErrorFields'
 import { basename, dirname, resolve } from 'node:path'
 
 import { ErrorCode } from '../../../shared/errors'
@@ -62,18 +63,6 @@ export type {
   PreviewLiveViewParams,
   PreviewWindowLike
 } from './previewLiveTypes'
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
-}
 
 export class PreviewLiveView {
   readonly panelId: string
@@ -125,6 +114,7 @@ export class PreviewLiveView {
         this.destroyed = true
       },
       onCrash: (reason) => this.onCrash(reason),
+      onHangEnded: () => this.deps.emit.loadStateChanged(this.panelId, 'ready', 0),
       onConsoleMessage: (input) => this.onConsoleMessage(input),
       onEntryDeleted: () => this.onEntryDeleted(),
       onMoveLanded: (failed) => this.onMoveLanded(failed)
@@ -245,6 +235,11 @@ export class PreviewLiveView {
     return !this.isDefunct && this.wc.isFocused()
   }
 
+  /** Whether the page is on screen now: its tab is active and nothing hides it. */
+  isDrawn(): boolean {
+    return this.parts.visibility.isDrawn()
+  }
+
   /**
    * Give the previewed page keyboard focus (issue #124, QG-8 U1).
    *
@@ -285,6 +280,15 @@ export class PreviewLiveView {
       return false
     }
     this.wc.copy()
+    return true
+  }
+
+  /** Select all of the page, as Ctrl+A / ⌘A does; `true` when a live page was told to. */
+  selectAll(): boolean {
+    if (this.isDefunct || typeof this.wc.selectAll !== 'function') {
+      return false
+    }
+    this.wc.selectAll()
     return true
   }
 

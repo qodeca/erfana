@@ -32,7 +32,7 @@ import { OutsideMode } from './outsideMode'
 import { SelectMenuFrame } from './selectMenuFrame'
 import { PageChoiceState } from './pageChoice'
 import { PageMenu } from './pageMenu'
-import { onSelection, SelectionHold, selectionEnd, selectionInView } from './selectionHold'
+import { onSelection, SelectionHold, selectionEnd, selectionInView, textSelected } from './selectionHold'
 import { readSelection, type PageWords } from './words'
 import { placePins, type PinInput, type PinPlacement } from './pins'
 import { CursorSheet, PageWatch, RenderScheduler, ScrollRestore } from './scheduling'
@@ -116,7 +116,7 @@ export class CommentController {
     this.hellos = new HelloRepeater(now, deps.send)
     this.selectMenuFrame = new SelectMenuFrame(deps.isTop)
     const open = (): boolean => !this.state.mode && this.state.commentable
-    this.menu = new PageMenu({ win: deps.win, tokens: this.tokens, now, open, words: () => this.selectionWords(), wordsAt: point => this.wordsAt(point), wordsPoint: () => selectionEnd(deps.win), keyTarget: () => this.menuKeyTarget(), send: payload => this.sendPick(payload) })
+    this.menu = new PageMenu({ win: deps.win, tokens: this.tokens, now, open, words: () => this.selectionWords(), wordsAt: point => this.wordsAt(point), selectedAt: point => textSelected(deps.win, point), wordsPoint: () => selectionEnd(deps.win), keyTarget: () => this.menuKeyTarget(), send: payload => this.sendPick(payload) })
     this.outside = new OutsideMode({ win: deps.win, doc, open, markAt: (point, path) => this.marks.find(mark => contains(mark.box, point) && path.includes(mark.element)) ?? null, pageVersion: () => this.watch.version, openMark: (mark, event) => this.pickIcon(mark.markKey, mark.element, event) })
   }
 

@@ -95,6 +95,8 @@ export interface PreviewBridge {
    * the flag: `{ ok: false }` means no live page of this window was there.
    */
   copySelection(panelId: string): Promise<PreviewCopySelectionResult>
+  /** Select all of a panel's page; `{ ok: false }` as for {@link copySelection}. */
+  selectAll(panelId: string): Promise<PreviewCopySelectionResult>
   /** Subscribe to failure-log changes; returns an unsubscribe. */
   onFailuresChanged(callback: (payload: PreviewFailureListPayload) => void): () => void
   /** Subscribe to host-block events; returns an unsubscribe. */

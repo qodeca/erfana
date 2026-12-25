@@ -152,8 +152,11 @@ describe('usePreviewPanelActions – open as source after a same-tab move', () =
   })
 })
 
-describe('usePreviewPanelActions – the failed banner\'s Reload (QG-9 F7)', () => {
-  it('ends Select mode first, then reloads the page', () => {
+describe('usePreviewPanelActions – Reload (QG-9 F7)', () => {
+  it.each([
+    ["the failed banner's Reload", (actions: ReturnType<typeof usePreviewPanelActions>) => actions.failedBanner.onAction()],
+    ['the reload key', (actions: ReturnType<typeof usePreviewPanelActions>) => actions.reload()]
+  ])('%s ends Select mode first, then reloads the page', (_name, press) => {
     const order: string[] = []
     const reload = vi.fn(async (_panelId: string) => void order.push('reload'))
     ;(window as unknown as { api: unknown }).api = {
@@ -171,7 +174,7 @@ describe('usePreviewPanelActions – the failed banner\'s Reload (QG-9 F7)', () 
         onReload
       })
     )
-    act(() => result.current.failedBanner.onAction())
+    act(() => press(result.current))
     expect(order).toEqual(['endSelectMode', 'reload'])
     expect(reload).toHaveBeenCalledTimes(1)
     expect(reload.mock.calls[0]?.[0]).toBe('preview-1')

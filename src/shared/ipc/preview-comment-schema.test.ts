@@ -192,6 +192,12 @@ describe('I-003 page signals: enums and bounded finite numbers only', () => {
     }
   })
 
+  it('only a context pick says that text is selected, with or without words for a comment', () => {
+    expect(pick({ kind: 'context', selected: true })).toBe(true)
+    expect(pick({ kind: 'context', selected: false })).toBe(false)
+    for (const kind of ['menu', 'open', 'icon', 'parent', 'exit']) expect(pick({ kind, key: 'p1', selected: true }), kind).toBe(false)
+  })
+
   it('caps an anchors report', () => {
     const keys = Array.from({ length: COMMENT_ANCHOR_KEYS_MAX + 1 }, (_, i) => `p${i}`)
     expect(CommentAnchorsSchema.safeParse({ visible: keys, hidden: [] }).success).toBe(false)

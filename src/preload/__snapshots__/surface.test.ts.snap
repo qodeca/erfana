@@ -337,6 +337,7 @@ exports[`preload surface > window.api.preview exposes the expected members 1`] =
   "onVisibilityApplied",
   "open",
   "reload",
+  "selectAll",
   "setBounds",
   "setVisibility",
   "stopFind",

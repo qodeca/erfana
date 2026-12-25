@@ -94,6 +94,8 @@ export interface PreviewHandlerDeps {
 export interface PreviewHandlerBundle {
   /** Zoom a focused previewed page; `false` when none is focused. */
   zoomFocused(step: number): Promise<boolean>
+  /** Reload the preview on screen in a window; `false` when it shows none. */
+  reloadShown(windowId: number, ignoreCache: boolean): boolean
   /** Tear down every preview hosted by a window that is closing. */
   closeWindow(windowId: number): Promise<void>
   /**
@@ -197,6 +199,7 @@ export function registerPreviewHandlers(deps: PreviewHandlerDeps): PreviewHandle
     // must not reach up into the app shell, and doing so also dragged the real
     // `electron` module into every test that loads this file.
     zoomFocused: (step: number): Promise<boolean> => graph.service.zoomFocused(step),
+    reloadShown: (windowId: number, ignoreCache: boolean): boolean => graph.service.reloadShown(windowId, ignoreCache),
 
     commentAccess: comments === undefined ? null : { unsaved: comments.unsaved, identity: comments.identity, isEnabled: comments.isEnabled },
 

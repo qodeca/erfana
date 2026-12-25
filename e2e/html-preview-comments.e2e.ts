@@ -1067,7 +1067,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     // #530 A6: outside Select mode the menu is the basic one – Copy, no comment item.
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
-    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/, /^Select all/])
     await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
   })

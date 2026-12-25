@@ -165,7 +165,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     expect(await mouseAt(app, outside, 'right', TARGET), 'no preview to right-click').toBe(true)
     await expect(chrome.menu()).toBeVisible({ timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
-    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/, /^Select all/])
     await expect(chrome.menu().getByTestId(TEST_IDS.CONTEXT_MENU_ITEM_COPY)).not.toHaveAttribute('aria-disabled', 'true')
     await chrome.pressInMenu('Escape')
     await expect(chrome.menu()).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })

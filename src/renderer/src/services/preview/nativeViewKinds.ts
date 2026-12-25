@@ -21,12 +21,13 @@ import type { BrowserViewBounds } from '../browser/browserViewBounds'
 /**
  * Why one panel's page must stay hidden: a chrome-gate reason from the
  * preview's permission band, `'collapsed'` while the page area is clipped away
- * by a collapsed ancestor (issue #124 C2), or `'covered'` while the preview's
- * comments drawer is a full-width sheet over it. A browser view uses
+ * by a collapsed ancestor (issue #124 C2), `'covered'` while the preview's
+ * comments drawer is a full-width sheet over it, or `'failed'` while the panel
+ * shows its failed banner (and Reload) where the page was. A browser view uses
  * `'collapsed'` and `'covered'` – the latter while Erfana's own DOM fills its
  * page area (an Erfana page, or the editor tab closing; ADR 0011 decision 5).
  */
-export type NativeViewGate = PreviewChromeGateReason | 'collapsed' | 'covered'
+export type NativeViewGate = PreviewChromeGateReason | 'collapsed' | 'covered' | 'failed'
 
 /**
  * Reason strings sent with a visibility change (design §5(d)): a bounded free
@@ -46,14 +47,17 @@ export const VISIBILITY_REASON = {
   /** Hidden because the panel's page area is clipped away (issue #124 C2). */
   collapsed: 'collapsed',
   /** Hidden because the panel's own comments drawer covers its page area. */
-  covered: 'covered'
+  covered: 'covered',
+  /** Hidden because the page failed and the panel's banner with Reload is in its place. */
+  failed: 'failed'
 } as const
 
 const GATE_REASON: Record<NativeViewGate, string> = {
   unconfirmed: VISIBILITY_REASON.chromeUnconfirmed,
   'too-short': VISIBILITY_REASON.chromeTooShort,
   collapsed: VISIBILITY_REASON.collapsed,
-  covered: VISIBILITY_REASON.covered
+  covered: VISIBILITY_REASON.covered,
+  failed: VISIBILITY_REASON.failed
 }
 
 /**

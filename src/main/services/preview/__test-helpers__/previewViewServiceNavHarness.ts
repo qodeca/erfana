@@ -119,6 +119,8 @@ function makePage() {
     getURL: () => shown,
     reload: vi.fn<() => void>(),
     reloadIgnoringCache: vi.fn<() => void>(),
+    /** A Reload of a hung page ends its process with this. */
+    forcefullyCrashRenderer: vi.fn<() => void>(),
     destroy: vi.fn<() => void>(() => {
       destroyed = true
     }),
@@ -141,6 +143,8 @@ function makePage() {
     focus: vi.fn<() => void>(),
     /** `preview:copySelection` (#463) calls this on the live page. */
     copy: vi.fn<() => void>(),
+    /** `preview:selectAll` calls this on the live page. */
+    selectAll: vi.fn<() => void>(),
     on: (event: string, listener: Listener) => add(listeners, event, listener),
     once: (event: string, listener: Listener) => add(listeners, event, listener),
     removeListener: (event: string, listener: Listener) => remove(listeners, event, listener)

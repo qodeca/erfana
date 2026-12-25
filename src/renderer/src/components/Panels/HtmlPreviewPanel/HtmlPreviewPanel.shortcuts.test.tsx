@@ -168,6 +168,28 @@ describe('HtmlPreviewPanel – keys on the dockview group element', () => {
     })
   })
 
+  // The key used to reach the menu's own Reload, which reloaded Erfana and closed the project.
+  it('reloads the page on Ctrl+R, wherever focus is, and keeps the key from the app', async () => {
+    const { group, element } = renderInGroup()
+    act(() => listeners.loadState?.({ panelId: 'preview-1', state: 'ready', dropped: 0 }))
+    const modeButton = await within(element).findByTestId('preview-band-comment-mode')
+
+    expect(fireEvent.keyDown(group, { key: 'r', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(modeButton, { key: 'r', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })).toBe(false)
+
+    expect(preview.reload).toHaveBeenCalledTimes(3)
+    expect(preview.reload).toHaveBeenCalledWith('preview-1')
+  })
+
+  // Seen in the app: focus is on nothing when a page fails, and the key closed the project.
+  it('reloads a failed page on Ctrl+R with focus on nothing', async () => {
+    renderInGroup()
+    act(() => listeners.loadState?.({ panelId: 'preview-1', state: 'failed', dropped: 0 }))
+    fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })
+    expect(preview.reload).toHaveBeenCalledExactlyOnceWith('preview-1')
+  })
+
   it('leaves the chord alone while the tab is not the active one', async () => {
     const { group, props } = renderInGroup()
     act(() => listeners.loadState?.({ panelId: 'preview-1', state: 'ready', dropped: 0 }))

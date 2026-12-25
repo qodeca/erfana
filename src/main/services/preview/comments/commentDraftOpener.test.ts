@@ -218,6 +218,16 @@ describe('commentDraftOpener', () => {
     expect(CommentDraftOpenedSchema.safeParse(selected).success).toBe(true)
   })
 
+  it('a right-click on selected text no comment can go on is still a menu with something to copy', async () => {
+    const s = await setup(commentedPage().text)
+    await s.opener.element(s.top, s.record, undefined, pick({ kind: 'context', selected: true, screen: { x: 1, y: 2 } }))
+    await s.opener.element(s.top, s.record, undefined, pick({ kind: 'context', screen: { x: 1, y: 2 } }))
+    expect(s.emitted[0]).toMatchObject({ kind: 'menu', copyable: true })
+    expect(s.emitted[0]).not.toHaveProperty('selection')
+    expect(CommentDraftOpenedSchema.safeParse(s.emitted[0]).success).toBe(true)
+    expect(s.emitted[1]).not.toHaveProperty('copyable')
+  })
+
   it('C-22 (HTML) a comment-mode click on an element with open threads opens its threads, not a new comment', async () => {
     const s = await setup(commentedPage().text)
     const [key, pin] = [...s.record.pins][0]

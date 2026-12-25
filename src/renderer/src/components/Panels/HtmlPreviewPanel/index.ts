@@ -12,4 +12,5 @@
  */
 
 export { HtmlPreviewPanel } from './HtmlPreviewPanel'
+export { SwitchableHtmlPreviewPanel } from './SwitchableHtmlPreviewPanel'
 export type { HtmlPreviewPanelParams } from './HtmlPreviewPanel'

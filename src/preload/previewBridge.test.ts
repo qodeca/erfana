@@ -417,6 +417,12 @@ describe.each([
     call: () => previewBridge.copySelection(PANEL_ID),
     channel: PreviewChannels.COPY_SELECTION,
     payload: { panelId: PANEL_ID }
+  },
+  {
+    name: 'selectAll',
+    call: () => previewBridge.selectAll(PANEL_ID),
+    channel: PreviewChannels.SELECT_ALL,
+    payload: { panelId: PANEL_ID }
   }
 ])('previewBridge.$name', ({ call, channel, payload }) => {
   it(`invokes ${channel} with the payload the handler expects`, async () => {
@@ -478,6 +484,7 @@ const BRIDGE_MEMBERS: Record<keyof PreviewBridge, true> = {
   navigate: true,
   focusPage: true,
   copySelection: true,
+  selectAll: true,
   onFailuresChanged: true,
   onHostBlocked: true,
   onVisibilityApplied: true,

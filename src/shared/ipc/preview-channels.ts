@@ -58,7 +58,9 @@ export const PreviewChannels = {
    * (#463): the right-click menu's Copy selection. Main runs the page's own
    * Copy command; the text never travels to the renderer.
    */
-  COPY_SELECTION: 'preview:copySelection'
+  COPY_SELECTION: 'preview:copySelection',
+  /** Select all of the previewed page: the same menu's Select all. Nothing but a flag comes back. */
+  SELECT_ALL: 'preview:selectAll'
 } as const
 
 /**

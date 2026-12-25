@@ -247,7 +247,8 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
       // scripted is a refusal, so focus never lands anywhere by accident.
       focusPage: vi.fn().mockResolvedValue({ ok: false }),
       // #463: the menu's Copy selection. Unscripted, it is a refusal.
-      copySelection: vi.fn().mockResolvedValue({ ok: false })
+      copySelection: vi.fn().mockResolvedValue({ ok: false }),
+      selectAll: vi.fn().mockResolvedValue({ ok: false })
     } satisfies MockPreview & PreviewBridge)
 
     ;(window as unknown as { api: unknown }).api = { preview }

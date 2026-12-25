@@ -290,20 +290,15 @@ describe('Application Menu Creation', () => {
   // ============================================================================
 
   describe('View menu', () => {
-    it('should include reload role', async () => {
+    // The roles reload Erfana's own window even while an HTML preview is on screen: the project closed.
+    it('has Reload and Force Reload as Erfana items, never the built-in roles', async () => {
       const menu = await importMenuWithPlatform('darwin')
-      const template = getTemplate(menu)
-      const viewMenu = findMenu(template, 'View')
+      const view = findMenu(getTemplate(menu), 'View')
 
-      expect(hasRole(viewMenu.submenu, 'reload')).toBe(true)
-    })
-
-    it('should include forceReload role', async () => {
-      const menu = await importMenuWithPlatform('darwin')
-      const template = getTemplate(menu)
-      const viewMenu = findMenu(template, 'View')
-
-      expect(hasRole(viewMenu.submenu, 'forceReload')).toBe(true)
+      expect(hasRole(view.submenu, 'reload')).toBe(false)
+      expect(hasRole(view.submenu, 'forceReload')).toBe(false)
+      expect(view.submenu.find((i: any) => i.label === 'Reload')?.accelerator).toBe('CommandOrControl+R')
+      expect(view.submenu.find((i: any) => i.label === 'Force Reload')?.accelerator).toBe('CommandOrControl+Shift+R')
     })
 
     it('should include toggleDevTools role', async () => {
@@ -464,5 +459,78 @@ describe('View menu zoom — what the item actually does', () => {
     await vi.waitFor(() => expect(setZoomLevel).toHaveBeenCalledWith(PREVIEW.MAX_ZOOM_LEVEL))
     item('Actual Size').click()
     await vi.waitFor(() => expect(setZoomLevel).toHaveBeenCalledWith(0))
+  })
+})
+
+describe('View menu reload – the page on screen, else the window', () => {
+  /** The View menu over one focused window (or none), with spies for both reloads. */
+  async function loadMenu(options: { focused?: boolean; destroyed?: boolean } = {}) {
+    vi.resetModules()
+    const reload = vi.fn()
+    const reloadIgnoringCache = vi.fn()
+    const window = { id: 7, isDestroyed: () => options.destroyed === true, webContents: { reload, reloadIgnoringCache } }
+    vi.doMock('electron', () => ({
+      Menu: { buildFromTemplate: vi.fn((template) => ({ _template: template })) },
+      app: { name: 'ERFANA' },
+      BrowserWindow: { getFocusedWindow: () => (options.focused === false ? null : window) }
+    }))
+    const mod = await import('./menu')
+    const menu = mod.createApplicationMenu() as unknown as { _template: Array<Record<string, unknown>> }
+    const view = menu._template.find((m) => m.label === 'View') as { submenu: Array<{ label?: string; click: () => void }> }
+    const click = (label: string): void => view.submenu.find((i) => i.label === label)!.click()
+    return { mod, click, reload, reloadIgnoringCache }
+  }
+
+  afterEach(() => {
+    vi.resetModules()
+  })
+
+  it.each([
+    ['Reload', false],
+    ['Force Reload', true]
+  ])('%s goes to the preview of the focused window, and Erfana keeps its project', async (label, ignoreCache) => {
+    const h = await loadMenu()
+    const preview = vi.fn(() => true)
+    h.mod.setPreviewReloadHandler(preview)
+
+    h.click(label)
+
+    expect(preview).toHaveBeenCalledExactlyOnceWith(7, ignoreCache)
+    expect(h.reload).not.toHaveBeenCalled()
+    expect(h.reloadIgnoringCache).not.toHaveBeenCalled()
+  })
+
+  it('reloads the window when it shows no preview, each item its own way', async () => {
+    const h = await loadMenu()
+    h.mod.setPreviewReloadHandler(() => false)
+
+    h.click('Reload')
+    expect(h.reload).toHaveBeenCalledTimes(1)
+    expect(h.reloadIgnoringCache).not.toHaveBeenCalled()
+
+    h.click('Force Reload')
+    expect(h.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+    expect(h.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads the window before the preview graph exists, and after it is gone', async () => {
+    const h = await loadMenu()
+    h.click('Reload')
+    h.mod.setPreviewReloadHandler(() => true)
+    h.mod.setPreviewReloadHandler(null)
+    h.click('Reload')
+    expect(h.reload).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['no window has focus', { focused: false }],
+    ['the window is destroyed', { destroyed: true }]
+  ])('does nothing when %s', async (_name, options) => {
+    const h = await loadMenu(options)
+    const preview = vi.fn(() => true)
+    h.mod.setPreviewReloadHandler(preview)
+    expect(() => h.click('Reload')).not.toThrow()
+    expect(preview).not.toHaveBeenCalled()
+    expect(h.reload).not.toHaveBeenCalled()
   })
 })

@@ -14,7 +14,8 @@
  * - **Removed while open** (W-04): the threads it showed are gone from a
  *   newer list, and not by a delete from this window – it keeps the last
  *   thread it showed, read-only, instead of closing silently. A delete made
- *   here still closes it, as before.
+ *   here still closes it, as before. A comment that turned damaged, or was
+ *   repaired, only changed keys: the window follows it (`commentFollow`).
  * - **All done** (W-11): the stepper was offered, and now no open comment is
  *   left in the file.
  *
@@ -27,16 +28,11 @@
 import { useCallback, useState } from 'react'
 import type { CommentSaveRequest } from '../../../../shared/ipc/preview-comment-schema'
 import type { CommentListState } from '../../stores/usePreviewCommentStore'
+import { blockThreadsOf, followKeys, type BlockThreads, type ShownKeys } from './commentFollow'
 import type { DrawerFilter } from './commentRows'
 import { allResolved, stepPosition, type StepPosition } from './commentWindowStates'
 import type { CommentWindowRequest } from './commentWindowTypes'
 import { selectThreads, type ThreadsSelection } from './ThreadsView'
-
-/** The keys a thread window shows. */
-interface ShownKeys {
-  readonly threadKeys: readonly string[]
-  readonly blockKeys: readonly string[]
-}
 
 /** What the session carries from one render to the next. */
 interface Track {
@@ -50,6 +46,8 @@ interface Track {
   readonly own: ReadonlySet<string>
   /** Threads this window deleted. */
   readonly deleted: ReadonlySet<string>
+  /** The thread each damaged block it showed is. */
+  readonly blockThreads: BlockThreads
   readonly updated: boolean
   readonly everStepper: boolean
 }
@@ -62,6 +60,7 @@ const EMPTY_TRACK: Track = {
   seen: new Map(),
   own: new Set(),
   deleted: new Set(),
+  blockThreads: new Map(),
   updated: false,
   everStepper: false
 }
@@ -96,6 +95,10 @@ export interface ThreadSession {
 const isEmpty = (selection: ThreadsSelection | null): boolean =>
   selection === null || selection.threads.length + selection.damaged.length + selection.newer.length === 0
 
+/** The thread a write goes to, when it is known: a repair names a damaged block, and becomes that block's thread. */
+const threadOfWrite = (save: Exclude<CommentSaveRequest, { op: 'add' | 'deleteBlock' }>, blockThreads: BlockThreads): string | undefined =>
+  save.op === 'rebuildBlock' ? blockThreads.get(save.blockKey) : save.threadKey
+
 /** The track after a new list (or new keys): baseline, seen messages and the updated flag. */
 function observe(track: Track, list: CommentListState, keys: string, live: ThreadsSelection | null): Track {
   const baseline = new Map(track.baseline)
@@ -106,10 +109,12 @@ function observe(track: Track, list: CommentListState, keys: string, live: Threa
     const ids = new Set(thread.messages.map(message => message.id))
     const before = baseline.get(thread.threadKey)
     baseline.set(thread.threadKey, thread.rawHash)
-    if (before === undefined || own.delete(thread.threadKey)) seen.set(thread.threadKey, ids)
+    const mine = own.delete(thread.threadKey)
+    if (before === undefined || mine) seen.set(thread.threadKey, ids)
     else if (before !== thread.rawHash) updated = true
   }
-  return { ...track, list, keys, baseline, seen, own, updated, snapshot: isEmpty(live) ? track.snapshot : live }
+  const blockThreads = new Map([...track.blockThreads, ...blockThreadsOf(live?.damaged ?? [])])
+  return { ...track, list, keys, baseline, seen, own, blockThreads, updated, snapshot: isEmpty(live) ? track.snapshot : live }
 }
 
 /**
@@ -124,10 +129,11 @@ export function useThreadSession(request: CommentWindowRequest, list: CommentLis
   const opened: ShownKeys | null =
     request.kind === 'threads' ? { threadKeys: request.threadKeys, blockKeys: request.blockKeys } : null
   const [moved, setMoved] = useState<ShownKeys | null>(null)
-  const keys = moved ?? opened
-  const fileKey = request.kind === 'threads' ? request.fileKey : ''
-  const live = keys === null ? null : selectThreads(list.files, fileKey, keys.threadKeys, keys.blockKeys)
   const [track, setTrack] = useState<Track>(EMPTY_TRACK)
+  const keys = moved ?? opened
+  const listed = request.kind === 'threads' ? list.files.find(file => file.fileKey === request.fileKey) : undefined
+  const now = keys === null || listed === undefined ? null : followKeys(listed, keys, track.blockThreads, track.deleted)
+  const live = now === null || listed === undefined ? null : selectThreads([listed], listed.fileKey, now.threadKeys, now.blockKeys)
   const signature = keys === null ? '' : `${keys.threadKeys.join(',')}|${keys.blockKeys.join(',')}`
   let current = track
   if (keys !== null && (track.list !== list || track.keys !== signature)) {
@@ -137,7 +143,8 @@ export function useThreadSession(request: CommentWindowRequest, list: CommentLis
   const fresh = request.kind === 'threads' && list.status === 'ready' && (list.generation ?? 0) > request.listAfter
   const empty = isEmpty(live)
   // A thread or a damaged block this window deleted itself is gone, never "removed outside Erfana".
-  const ownDelete = keys !== null && [...keys.threadKeys, ...keys.blockKeys].some(key => current.deleted.has(key))
+  const lastBlocks = current.snapshot?.damaged.map(block => block.blockKey) ?? []
+  const ownDelete = keys !== null && [...keys.threadKeys, ...keys.blockKeys, ...lastBlocks].some(key => current.deleted.has(key))
   const removed = fresh && empty && current.snapshot !== null && !ownDelete
   const gone = fresh && empty && !removed
   const selection = removed ? current.snapshot : live
@@ -157,22 +164,24 @@ export function useThreadSession(request: CommentWindowRequest, list: CommentLis
       setTrack(t => ({ ...t, deleted: new Set([...t.deleted, save.blockKey]) }))
       return
     }
-    if (save.op === 'add' || save.op === 'rebuildBlock') return
-    const key = save.threadKey
-    setTrack(t => ({
-      ...t,
-      own: new Set([...t.own, key]),
-      deleted: save.op === 'deleteThread' || save.op === 'deleteMessage' ? new Set([...t.deleted, key]) : t.deleted
-    }))
+    if (save.op === 'add') return
+    const deletes = save.op === 'deleteThread' || save.op === 'deleteMessage'
+    setTrack(t => {
+      const key = threadOfWrite(save, t.blockThreads)
+      if (key === undefined) return t
+      return { ...t, own: new Set([...t.own, key]), deleted: deletes ? new Set([...t.deleted, key]) : t.deleted }
+    })
   }, [])
   const noteRefused = useCallback((save: CommentSaveRequest) => {
     if (save.op === 'deleteBlock') {
       setTrack(t => ({ ...t, deleted: new Set([...t.deleted].filter(k => k !== save.blockKey)) }))
       return
     }
-    if (save.op === 'add' || save.op === 'rebuildBlock') return
-    const key = save.threadKey
-    setTrack(t => ({ ...t, own: new Set([...t.own].filter(k => k !== key)), deleted: new Set([...t.deleted].filter(k => k !== key)) }))
+    if (save.op === 'add') return
+    setTrack(t => {
+      const key = threadOfWrite(save, t.blockThreads)
+      return { ...t, own: new Set([...t.own].filter(k => k !== key)), deleted: new Set([...t.deleted].filter(k => k !== key)) }
+    })
   }, [])
 
   return {

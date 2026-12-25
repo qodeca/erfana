@@ -54,6 +54,7 @@ import {
   usePreviewBounds,
   usePreviewEvents,
   usePreviewGroupKeys,
+  usePreviewReloadKey,
   usePreviewLifecycle,
   usePreviewNavigation,
   usePreviewOccluded,
@@ -279,22 +280,6 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     // The window belongs to this tab: it is not drawn while another tab is shown.
     visible: isVisible
   })
-  // The panel's key chain, comments first: the mode toggle claims its chord
-  // before navigation reads the same event. Shared by both key routes below.
-  const onPanelKey = (event: PreviewKeyEventLike): void => {
-    comments.onRootKeyDown(event)
-    if (!event.defaultPrevented) navigation.onRootKeyDown(event)
-  }
-  // Keys from a portalled overlay (the comment window, a menu) bubble through
-  // React to this root; only keys typed in the panel's own DOM are its.
-  const onRootKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
-    onPanelKey(event)
-  }
-  // A tab switch leaves focus on dockview's group element, outside this root
-  // (the panel renders in the overlay layer), so neither the root nor main's
-  // page forwarder hears a key there. The active panel takes it from the group.
-  usePreviewGroupKeys({ api, rootRef: panelRootRef, onKey: onPanelKey })
 
   // ========================================
   // Find provider (X15b: memoised on panelId)
@@ -319,6 +304,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     openInBrowser,
     openingInBrowser,
     openInBrowserTab,
+    reload,
     limitReachedBanner,
     failedBanner,
     leavePage
@@ -334,6 +320,24 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     bandCollapseRef,
     onReload: comments.endSelectMode
   })
+
+  // The panel's key chain, comments first: the mode toggle claims its chord
+  // before navigation reads the same event. Shared by both key routes below.
+  const onPanelKey = (event: PreviewKeyEventLike): void => {
+    comments.onRootKeyDown(event)
+    if (!event.defaultPrevented) navigation.onRootKeyDown(event)
+  }
+  // Keys from a portalled overlay (the comment window, a menu) bubble through
+  // React to this root; only keys typed in the panel's own DOM are its.
+  const onRootKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
+    onPanelKey(event)
+  }
+  // A tab switch leaves focus on dockview's group element, outside this root
+  // (the panel renders in the overlay layer), so neither the root nor main's
+  // page forwarder hears a key there. The active panel takes it from the group.
+  usePreviewGroupKeys({ api, rootRef: panelRootRef, onKey: onPanelKey })
+  usePreviewReloadKey(api, reload)
 
   usePreviewEvents(panelId, {
     api,

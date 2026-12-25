@@ -294,6 +294,7 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   navigate: true,
   focusPage: true,
   copySelection: true,
+  selectAll: true,
   onFailuresChanged: true,
   onHostBlocked: true,
   onVisibilityApplied: true,

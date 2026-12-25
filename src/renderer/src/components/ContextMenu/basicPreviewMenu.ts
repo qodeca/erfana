@@ -31,8 +31,7 @@ export interface BasicPreviewMenuSpec {
   /** Text is selected: Copy is enabled. Without it Copy stays, greyed out. */
   readonly canCopy: boolean
   /**
-   * Selects the whole preview. Absent: no Select all item – the HTML preview's
-   * page runs in its own process and has no route for it yet.
+   * Selects the whole preview. Absent: no Select all item.
    */
   readonly selectAll?: () => void
 }

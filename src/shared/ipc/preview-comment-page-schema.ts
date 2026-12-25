@@ -153,6 +153,8 @@ export const CommentPickSchema = z
     runtime: CommentPickRuntimeSchema.optional(),
     /** A `menu`, `open` or `context` pick made on a text selection: the words, cut to their first 200 code points. */
     sel: CommentPickSelSchema.optional(),
+    /** A `context` pick on selected text, whether or not a comment can go on it: the menu's Copy is on. */
+    selected: z.literal(true).optional(),
     /** The selection was longer than 200 code points and `sel.exact` is its start. */
     long: z.literal(true).optional(),
     /** The selection ran past the target and was cut to the element it started in (024-FR-004). */
@@ -170,6 +172,7 @@ export const CommentPickSchema = z
   .refine(pick => pick.sel !== undefined || (pick.long === undefined && pick.crossed === undefined), {
     message: 'only words are long or crossed'
   })
+  .refine(pick => pick.selected === undefined || pick.kind === 'context', { message: 'only a context pick says that text is selected' })
   .refine(pick => pick.kind !== 'icon' || pick.key !== undefined, { message: 'a pin pick names its key' })
   .refine(pick => pick.stack === undefined || pick.kind === 'icon', { message: 'only a pin pick names a stack' })
   .refine(pick => pick.runtime === undefined || pick.token !== undefined, { message: 'a runtime element is described below a tokened ancestor' })

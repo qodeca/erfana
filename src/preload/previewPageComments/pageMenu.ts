@@ -36,6 +36,8 @@ export interface PageMenuDeps {
   readonly words: () => PageWords | null
   /** The selected words the pointer at this point is on, if any: only those are what a right-click is about (I-22). */
   readonly wordsAt: (point: Point) => PageWords | null
+  /** Text is selected in the page – and, with a point, the pointer is on it: Copy has something to copy. */
+  readonly selectedAt: (point?: Point) => boolean
   /** The selection's last line, for a keyboard menu on the words. */
   readonly wordsPoint: () => Point | null
   /** What a keyboard menu with no words is about (menu matrix § 4). */
@@ -61,7 +63,7 @@ export class PageMenu {
     this.keyAt = deps.now()
     this.echo = null
     const point = (words === null ? null : deps.wordsPoint()) ?? elementPoint(element)
-    const payload = contextKeyPayload(deps.tokens, element, words, point, deps.win)
+    const payload = contextKeyPayload(deps.tokens, element, { words, selected: deps.selectedAt() }, point, deps.win)
     setTimeout(() => {
       if (!event.defaultPrevented && this.echo?.defaultPrevented !== true) deps.send(payload)
     }, 0)
@@ -75,8 +77,9 @@ export class PageMenu {
       this.echo = event
       return
     }
-    const words = deps.wordsAt({ x: event.clientX, y: event.clientY })
-    const payload = contextPayload(deps.tokens, event.target, event, words, deps.win)
+    const at = { x: event.clientX, y: event.clientY }
+    const selection = { words: deps.wordsAt(at), selected: deps.selectedAt(at) }
+    const payload = contextPayload(deps.tokens, event.target, event, selection, deps.win)
     setTimeout(() => {
       if (!event.defaultPrevented) deps.send(payload)
     }, 0)

@@ -771,7 +771,7 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 
 (all under `src/renderer/src/components/Panels/HtmlPreviewPanel/`)
 
-**Re-measured 2026-10-29**: five files have grown since the tables above – `PreviewViewService.pageScope.test.ts` is 504 lines, `PreviewSessionFactory.ts` 500, `PreviewViewService.ts` 472 (475 after #463), `PreviewChromeBand.css` 509 and `HtmlPreviewPanel.tsx` 477 (491 after #507). `usePreviewStillStore.ts` has not been split out.
+**Re-measured 2026-10-29**: five files have grown since the tables above – `PreviewViewService.pageScope.test.ts` is 504 lines, `PreviewSessionFactory.ts` 492, `PreviewViewService.ts` 472 (475 after #463), `PreviewChromeBand.css` 509 and `HtmlPreviewPanel.tsx` 477 (491 after #507). `usePreviewStillStore.ts` has not been split out.
 
 **Recommended Solution**: split on the next behaviour change, as planned above; do not grow the band stylesheet further without moving a block (the nav controls already live in `PreviewNavControls.css`).
 
@@ -797,7 +797,7 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 
 **Severity**: Low
 
-**Impact**: The rule "log an error's name and code, never its message" (a Node error quotes the path or URL it failed on) is correct at every site #124 touched, but each module writes its own helper: local `nameOf` / `codeOf` / `messageOf` / `errorFieldsOf`-style functions in `externalLinkConsent.ts`, `previewLivePipeline.ts`, `previewFrameEvents.ts`, `previewLiveTeardown.ts`, `PreviewLiveView.ts`, `previewLivePage.ts`, `previewViewEviction.ts`, `PreviewStillFrameCache.ts`, `PreviewSessionFactory.ts` and `previewEntryWatch.ts` (main), plus inline `error.name` reads in `previewTabMove.ts` (renderer). A new site copies whichever neighbour it lands next to.
+**Impact**: The rule "log an error's name and code, never its message" (a Node error quotes the path or URL it failed on) is correct at every site #124 touched, but each module writes its own helper: local `nameOf` / `codeOf` / `messageOf` / `errorFieldsOf`-style functions in `externalLinkConsent.ts`, `previewLivePipeline.ts`, `previewFrameEvents.ts`, `previewLivePage.ts`, `previewViewEviction.ts`, `PreviewStillFrameCache.ts` and `previewEntryWatch.ts` (main), plus inline `error.name` reads in `previewTabMove.ts` (renderer). A new site copies whichever neighbour it lands next to. The shared one is `previewErrorFields.ts`, used by `PreviewSessionFactory.ts`, `PreviewLiveView.ts`, `previewLiveTeardown.ts` and `previewLiveWiring.ts`; move the others to it.
 
 **Problem**: `redactedLogError` (`src/main/utils/redactUserInput.ts`) is not the shared answer as it stands: it rewrites only `INVALID_FILENAME` app errors and syscall-shaped errors with a quoted absolute path, and leaves a plain `Error` message untouched.
 

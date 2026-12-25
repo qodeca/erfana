@@ -37,7 +37,7 @@ import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
 import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
-import { createApplicationMenu, setPreviewZoomHandler } from './menu'
+import { createApplicationMenu, setPreviewReloadHandler, setPreviewZoomHandler } from './menu'
 import { fileService } from './services/FileService'
 import { redactedLogError } from './utils/redactUserInput'
 import { fileWatcherService } from './services/FileWatcherService'
@@ -539,12 +539,12 @@ app.whenReady().then(async () => {
     globalSettings: globalSettingsService
   })
 
-  // Route View-menu zoom to a focused previewed page. A menu accelerator is
-  // global to the app, so with a preview focused Cmd/Ctrl-+ would otherwise fire
-  // the menu AND be forwarded to the page — zooming the window and the page at
-  // once. The menu holds a late-bound handler because it is installed before this
-  // graph exists.
+  // Route View-menu zoom to a focused previewed page: with one focused, Cmd/Ctrl-+
+  // would otherwise zoom the window and the page at once. Late-bound, because the
+  // menu is installed before this graph exists.
   setPreviewZoomHandler((step) => previewHandlers?.zoomFocused(step) ?? Promise.resolve(false))
+  // Reload, likewise: the page on screen, not Erfana with its project and tabs.
+  setPreviewReloadHandler((windowId, ignoreCache) => previewHandlers?.reloadShown(windowId, ignoreCache) ?? false)
   // Built-in browser (spec 025): profiles, project-switch teardown, erfana-local refused here
   installBrowserAfterReady({ defaultSession: session.defaultSession, projectSession: projectService.session, lockService: projectLockService, terminalOutput: terminalService, commentAccess: previewHandlers.commentAccess })
 

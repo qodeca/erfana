@@ -246,6 +246,17 @@ describe('registerPreviewHandlers', () => {
     expect(`${logged.message}${logged.stack ?? ''}`).not.toContain('jane')
   })
 
+  it("hands the menu's Reload to the view service, and its answer back", () => {
+    const { graph } = makeGraph()
+    const reloadShown = vi.fn((windowId: number) => windowId === 1)
+    Object.assign(graph.service, { reloadShown })
+    const { bundle } = setup({ graph })
+
+    expect(bundle.reloadShown(1, true)).toBe(true)
+    expect(reloadShown).toHaveBeenLastCalledWith(1, true)
+    expect(bundle.reloadShown(2, false)).toBe(false)
+  })
+
   it('tolerates an absent project-change source (no subscribeProjectChanged)', () => {
     const { graph } = makeGraph()
     const bundle = registerPreviewHandlers({

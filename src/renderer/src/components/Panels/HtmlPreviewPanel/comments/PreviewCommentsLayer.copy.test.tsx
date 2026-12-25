@@ -22,6 +22,8 @@ import { PreviewCommentsLayer, type PreviewCommentsLayerProps } from './PreviewC
 vi.mock('../../../../utils/platform', () => ({ isMacOS: vi.fn(), isWindows: vi.fn() }))
 
 const WORDS = { text: 'We ship the beta to ten customers', start: 20, end: 33, cut: false }
+/** A right-click on selected words a comment could go on. */
+const ON_WORDS = { selection: true as const, copyable: true as const, words: WORDS }
 
 function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
   const props: PreviewCommentsLayerProps = {
@@ -33,6 +35,7 @@ function setup(patch: Partial<PreviewCommentsLayerProps> = {}) {
     onMenuClose: vi.fn(),
     onAddComment: vi.fn(),
     onCopySelection: vi.fn(),
+    onSelectAll: vi.fn(),
     mode: false,
     onCloseWindow: vi.fn(),
     onSaveIdentity: vi.fn(async () => true),
@@ -61,10 +64,10 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
   })
   afterEach(() => portalRoot.remove())
 
-  it('M-02 outside Select mode on a selection: Copy only – no comment item, no prompt, no separator – with the Markdown Preview test id (#530 A6)', () => {
-    setup({ menu: menuDraft({ selection: true, words: WORDS }) })
+  it('M-02 outside Select mode on a selection: Copy and Select all – no comment item, no prompt, no separator – with the Markdown Preview test id (#530 A6)', () => {
+    setup({ menu: menuDraft(ON_WORDS) })
     const items = screen.getAllByRole('menuitem')
-    expect(items.map(item => item.querySelector('.context-menu-label')?.textContent)).toEqual(['Copy'])
+    expect(items.map(item => item.querySelector('.context-menu-label')?.textContent)).toEqual(['Copy', 'Select all'])
     expect(screen.getByRole('menu')).toHaveAccessibleName('Preview actions')
     expect(copyItem()).not.toHaveAttribute('aria-disabled')
     expect(copyItem()).toHaveAttribute('data-testid', TEST_IDS.CONTEXT_MENU_ITEM_COPY)
@@ -72,13 +75,13 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
   })
 
   it('shows Ctrl+C on Windows and Linux', () => {
-    setup({ menu: menuDraft({ selection: true, words: WORDS }) })
+    setup({ menu: menuDraft(ON_WORDS) })
     expect(copyItem()).toHaveTextContent('CopyCtrl+C')
   })
 
   it('shows ⌘C on macOS', () => {
     vi.mocked(isMacOS).mockReturnValue(true)
-    setup({ menu: menuDraft({ selection: true, words: WORDS }) })
+    setup({ menu: menuDraft(ON_WORDS) })
     expect(copyItem()).toHaveTextContent('Copy⌘C')
   })
 
@@ -92,7 +95,7 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
 
   it('on a selection: a click copies once, and the menu closes with focus back to the page', async () => {
     const user = userEvent.setup()
-    const { props } = setup({ menu: menuDraft({ selection: true, words: WORDS }) })
+    const { props } = setup({ menu: menuDraft(ON_WORDS) })
     await user.click(copyItem())
     expect(props.onCopySelection).toHaveBeenCalledTimes(1)
     expect(props.onAddComment).not.toHaveBeenCalled()
@@ -102,7 +105,7 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
 
   it('from the keyboard: Copy takes focus on open, and Enter copies', async () => {
     const user = userEvent.setup()
-    const { props } = setup({ menu: menuDraft({ selection: true, words: WORDS }) })
+    const { props } = setup({ menu: menuDraft(ON_WORDS) })
     expect(copyItem()).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(props.onCopySelection).toHaveBeenCalledTimes(1)
@@ -111,19 +114,36 @@ describe('PreviewCommentsLayer – the basic menu outside Select mode (#463, #53
 
   it('stays enabled when comments are unavailable for the file: copying does not depend on them (M-10)', () => {
     const NO_DRAFT = { draftToken: undefined, draftKey: undefined, target: undefined }
-    setup({ menu: menuDraft({ ...NO_DRAFT, selection: true, reason: 'encoding' }), unavailable: 'too-large' })
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
+    setup({ menu: menuDraft({ ...NO_DRAFT, copyable: true, reason: 'encoding' }), unavailable: 'too-large' })
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
     expect(copyItem()).not.toHaveAttribute('aria-disabled')
     expect(copyItem()).not.toHaveAttribute('aria-describedby')
   })
 
+  // The comment part of a pick says nothing for a whole element's text, or for text no comment can go on.
+  it('is on for selected text that no comment can go on', async () => {
+    const user = userEvent.setup()
+    const { props } = setup({ menu: menuDraft({ copyable: true }) })
+    await user.click(copyItem())
+    expect(props.onCopySelection).toHaveBeenCalledTimes(1)
+  })
+
+  it('Select all works with nothing selected, and gives focus back to the page', async () => {
+    const user = userEvent.setup()
+    const { props } = setup({ menu: menuDraft() })
+    await user.click(screen.getByRole('menuitem', { name: 'Select all' }))
+    expect(props.onSelectAll).toHaveBeenCalledTimes(1)
+    expect(props.onCopySelection).not.toHaveBeenCalled()
+    expect(props.onMenuClose).toHaveBeenCalledWith(false)
+  })
+
   it('is disabled when the host gave no copy action', () => {
-    setup({ menu: menuDraft({ selection: true, words: WORDS }), onCopySelection: undefined })
+    setup({ menu: menuDraft(ON_WORDS), onCopySelection: undefined })
     expect(copyItem()).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('in Select mode the menu has no Copy', () => {
-    setup({ menu: menuDraft({ selection: true, words: WORDS }), mode: true })
+    setup({ menu: menuDraft(ON_WORDS), mode: true })
     expect(screen.queryByRole('menuitem', { name: 'Copy' })).not.toBeInTheDocument()
   })
 })

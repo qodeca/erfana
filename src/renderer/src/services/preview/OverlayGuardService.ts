@@ -39,7 +39,9 @@
  * `gate` is per panel ({@link PreviewPanelGate}): the permission band's chrome
  * gate, else `'collapsed'` while the panel's page area is clipped away (issue
  * #124 C2 – the terminal expanded over the editor), else `'covered'` while the
- * panel's comments drawer is a full-width sheet over its page area.
+ * panel's comments drawer is a full-width sheet over its page area, else
+ * `'failed'` while the page is hung, gone or deleted: the panel then shows a
+ * banner with Reload, which a page left on top would cover.
  *
  * **This is the ONLY file in `src/renderer/**` allowed to call
  * `setVisibility` (on `previewGateway`, the preview bridge's gateway).** An
@@ -318,7 +320,8 @@ export function createOverlayGuard(deps: OverlayGuardDeps): IOverlayGuard {
 
 /**
  * The production gate read: the permission band's chrome gate first, then the
- * bounds hook's collapsed flag, then the comments drawer's covered flag.
+ * bounds hook's collapsed flag, then the comments drawer's covered flag, then
+ * the page's own failed state.
  *
  * @param panelId - The live preview panel to ask about
  * @returns Why the panel's page must stay hidden, or `null`
@@ -327,7 +330,8 @@ function readPanelGate(panelId: string): PreviewPanelGate | null {
   const chromeGate = usePreviewChromeGateStore.getState().getGate(panelId)
   if (chromeGate !== null) return chromeGate
   if (usePreviewCollapsedStore.getState().isCollapsed(panelId)) return 'collapsed'
-  return usePreviewCoveredStore.getState().isCovered(panelId) ? 'covered' : null
+  if (usePreviewCoveredStore.getState().isCovered(panelId)) return 'covered'
+  return usePreviewStore.getState().getLoadState(panelId) === 'failed' ? 'failed' : null
 }
 
 /**
@@ -340,7 +344,8 @@ function subscribePanelGate(listener: () => void): () => void {
   const unsubscribers = [
     usePreviewChromeGateStore.subscribe(listener),
     usePreviewCollapsedStore.subscribe(listener),
-    usePreviewCoveredStore.subscribe(listener)
+    usePreviewCoveredStore.subscribe(listener),
+    usePreviewStore.subscribe(listener)
   ]
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe()

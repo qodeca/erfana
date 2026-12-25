@@ -118,6 +118,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **Added since** `usePreviewSelectMode`, `htmlPreviewPromptItems` (2) | stay in `HtmlPreviewPanel/comments/` | H | #507/#509: the second Cmd/Ctrl+E reaches the native page only through main's `select-menu` command and the forwarded `select-mode` key, and the prompts send the DOM path and outer HTML only the page's preload can read; the Markdown host builds its Select menu in the renderer |
 | **Added since** `commentDrawerFilter`, `commentStepKeys` (2) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `commentTargetNoun` (1) | `src/renderer/src/components/Comments/` | S | – |
+| **Added since** `commentFollow` (1) | `src/renderer/src/components/Comments/` | S | One comment under its two keys: the thread key it has when it can be read, the block key while it is damaged (OD-05, OD-06) |
 | **Added since** `commentBulk`, `useDrawerBulk`, `CommentDrawerBulk` (3) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `CommentWindowHead`, `ThreadReplyDialog`, `useThreadReply` (3) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `usePageCommentStepKeys` (1) | stays in `HtmlPreviewPanel/comments/` | H | The page's Alt+F9 / Alt+Shift+F9 reach the renderer only as keys main forwards from another process (C-13) |

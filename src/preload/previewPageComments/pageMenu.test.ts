@@ -171,3 +171,53 @@ describe('K-1 the menu key outside comment mode', () => {
 function cancel(event: Event): void {
   event.preventDefault()
 }
+
+describe('a context pick says that text is selected, so the menu can copy it', () => {
+  /** Select characters `from`–`to` of an element's text; the line box under the pointer is `LINE`. */
+  function select(id: string, from: number, to: number): void {
+    const node = byId(id).firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, from)
+    range.setEnd(node, to)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+  }
+  const ON_LINE = { x: 200, y: 110 }
+  /** A trusted right-click on `#ship`. */
+  async function rightClick(at: { x: number; y: number }): Promise<Record<string, unknown>> {
+    userMouse(byId('ship'), 'contextmenu', { button: 2, ...at })
+    await afterDispatch()
+    return picks()[0]
+  }
+
+  it('on some words: the words and the flag', async () => {
+    select('ship', 20, 33)
+    expect(await rightClick(ON_LINE)).toMatchObject({ kind: 'context', sel: WORDS, selected: true })
+  })
+
+  it("on a whole paragraph's text: no words for a comment, but the flag – Copy was grey here", async () => {
+    select('ship', 0, byId('ship').textContent!.length)
+    const pick = await rightClick(ON_LINE)
+    expect(pick).toMatchObject({ kind: 'context', selected: true })
+    expect(pick).not.toHaveProperty('sel')
+  })
+
+  it('off the selected words, or with nothing or only a space selected: no flag', async () => {
+    select('ship', 20, 33)
+    expect(await rightClick({ x: 500, y: 110 })).not.toHaveProperty('selected')
+    window.getSelection()!.removeAllRanges()
+    userMouse(byId('ship'), 'contextmenu', { button: 2, ...ON_LINE })
+    select('ship', 2, 3)
+    userMouse(byId('ship'), 'contextmenu', { button: 2, ...ON_LINE })
+    await afterDispatch()
+    expect(picks()).toHaveLength(3)
+    for (const pick of picks()) expect(pick).not.toHaveProperty('selected')
+  })
+
+  it('from the keyboard: the flag wherever the pointer is', async () => {
+    select('ship', 0, byId('ship').textContent!.length)
+    userKey(SHIFT_F10)
+    await afterDispatch()
+    expect(picks()[0]).toMatchObject({ kind: 'context', via: 'keyboard', selected: true })
+  })
+})

@@ -33,6 +33,9 @@ const reaperMock = (): Record<string, unknown> => ({
 })
 vi.mock('./services/conptyHostReaper', () => reaperMock())
 
+/** The View menu's Reload, as the entry point wires it. */
+const mockSetPreviewReloadHandler = vi.fn()
+
 /** The built-in browser wiring (spec 025); its own suite is browserAppSetup.test.ts. */
 const mockBrowserAppSetup = {
   installBrowserBeforeReady: vi.fn(),
@@ -204,7 +207,8 @@ describe('Main Process - Window Creation', () => {
     // Mock menu module
     vi.doMock('./menu', () => ({
       createApplicationMenu: vi.fn(() => ({})),
-      setPreviewZoomHandler: vi.fn()
+      setPreviewZoomHandler: vi.fn(),
+      setPreviewReloadHandler: mockSetPreviewReloadHandler
     }))
 
     // Mock @electron-toolkit/utils
@@ -721,7 +725,8 @@ describe('Main Process - Window Creation', () => {
 
         vi.doMock('./menu', () => ({
           createApplicationMenu: vi.fn(() => ({})),
-          setPreviewZoomHandler: vi.fn()
+          setPreviewZoomHandler: vi.fn(),
+          setPreviewReloadHandler: vi.fn()
         }))
 
         vi.doMock('@electron-toolkit/utils', () => ({
@@ -1350,6 +1355,19 @@ describe('Main Process - Window Creation', () => {
       expect(deps).toHaveProperty('defaultSession')
       expect(deps).toHaveProperty('projectSession')
       expect(deps).toHaveProperty('lockService')
+    })
+  })
+
+  describe('View menu Reload', () => {
+    it('is wired to the previews, and falls back to the window when none is on screen', async () => {
+      mockSetPreviewReloadHandler.mockClear()
+      mockIs.dev = false
+
+      await import('./index')
+
+      await vi.waitFor(() => expect(mockSetPreviewReloadHandler).toHaveBeenCalledTimes(1))
+      const reload = mockSetPreviewReloadHandler.mock.calls[0][0] as (windowId: number, ignoreCache: boolean) => boolean
+      expect(reload(1, false)).toBe(false)
     })
   })
 

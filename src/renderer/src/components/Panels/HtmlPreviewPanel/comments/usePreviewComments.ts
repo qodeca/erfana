@@ -27,7 +27,7 @@ import type { CommentSaveRequest } from '../../../../../../shared/ipc/preview-co
 import { commentGateway } from '../../../../services/preview/commentGateway'
 import { useSaveCommentIdentity } from '../../../Comments/useIdentityGate'
 import { previewGateway } from '../../../../services/previewGateway'
-import { copyPageSelection } from '../copyPageSelection'
+import { copyPageSelection, selectAllOfPage } from '../copyPageSelection'
 import { textClipboard } from '../../../../services/textClipboard'
 import { useGlobalSettingsStore } from '../../../../stores/useGlobalSettingsStore'
 import { usePanelCommentState, usePreviewCommentStore } from '../../../../stores/usePreviewCommentStore'
@@ -398,6 +398,7 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
         if (!chosen) focusPageSoon(panelId)
       },
       onCopySelection: () => void copyPageSelection(panelId),
+      onSelectAll: () => void selectAllOfPage(panelId),
       // Select mode (#509 S8c): the prompts, the label over the still, focus back after a prompt, "Open thread" (M33).
       prompts: true, onPromptDialog: selectMode.onPromptDialog, onReturnToPage: () => focusPageSoon(panelId),
       onOpenThreads: (draft: ElementDraft) => setRequest(current => openThreadsRequest(panelId, draft, listAfter(), latestRef.current.mode) ?? current),
@@ -411,8 +412,8 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
       onCloseWindow: closeWindow,
       onSaveIdentity: saveCommentIdentity,
       onSave: (save, sel) => {
-        // OD-06: a thread Erfana removes itself is never "removed outside Erfana".
-        if (save.op === 'deleteThread' || save.op === 'deleteMessage') ownDelete(save.threadKey)
+        // OD-06: a comment Erfana removes itself is never "removed outside Erfana".
+        ownDelete(save)
         return keepDraft(save).then(() => commentGateway.save(withWords(save, sel)))
       },
       onWritten,

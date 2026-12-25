@@ -29,7 +29,7 @@ import { positionTargetOf } from '../../../shared/markdownComments/mdLocate'
 import { placeOf, type MdTargetPlace } from '../../../shared/markdownComments/mdPlace'
 import { attachedCarrierOf, threadWordsReader } from './commentEditWords'
 import { changeOf, nowWordsOf, type ListedChange } from './commentListChange'
-import { rebuildViewOf } from './commentRebuild'
+import { damagedThreadIdOf, rebuildViewOf } from './commentRebuild'
 import { addRefusal, type JobDocument } from './commentJobDocs'
 import type { CommentRefusal } from './commentRefusals'
 
@@ -65,8 +65,12 @@ export interface ListedPlacement {
 /** A thread as listed, before main gives it a key and its "not visible now" flag. */
 export type ListedThread = Omit<CommentThreadView, 'threadKey' | 'notVisible'> & { readonly threadId: string }
 
-/** A damaged block as listed, before its key. */
-export type ListedDamaged = Omit<CommentFileView['damaged'][number], 'blockKey'> & { readonly start: number }
+/** A damaged block as listed, before its keys. */
+export type ListedDamaged = Omit<CommentFileView['damaged'][number], 'blockKey' | 'threadKey'> & {
+  readonly start: number
+  /** The thread it is, when its id can be read. */
+  readonly threadId?: string
+}
 
 /** A newer-version block as listed, before its key. */
 export type ListedNewer = Omit<CommentFileView['newer'][number], 'blockKey'> & {
@@ -293,11 +297,13 @@ function summaryOf(doc: KindDocument, job: ListJob | undefined, kind: CommentFil
     } else if (block.kind === 'damaged') {
       const raw = doc.text.slice(start, block.nodeRange[1])
       const cut = cutText(raw, COMMENT_RAW_PREVIEW_MAX_CHARS)
+      const threadId = damagedThreadIdOf(raw, block)
       // OD-05: a hand-damaged block with valid @data can be rebuilt from it – offered, never done here.
       const rebuild = doc.state.writable ? rebuildViewOf(raw, block.reason) : undefined
       damaged.push({
         rawHash: block.rawHash,
         start,
+        ...(threadId === undefined ? {} : { threadId }),
         reason: block.reason,
         line: at,
         raw: cut,
