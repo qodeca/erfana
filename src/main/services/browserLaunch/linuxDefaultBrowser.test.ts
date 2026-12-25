@@ -19,6 +19,7 @@ vi.mock('node:child_process', async importOriginal => ({
 vi.mock('node:fs', async importOriginal => ({ ...(await importOriginal<typeof import('node:fs')>()), existsSync }))
 vi.mock('electron', () => ({ app: { isPackaged: true, getApplicationInfoForProtocol: vi.fn() }, shell: { openPath } }))
 
+import { app } from 'electron'
 import { createBrowserLauncher } from './browserLauncher'
 import { findLinuxBrowser } from './linuxDefaultBrowser'
 
@@ -70,4 +71,12 @@ describe('the launcher on Linux, with the real lookup', () => {
     await expect(createBrowserLauncher({ platform: 'linux' }).open(PAGE)).resolves.toEqual({ ok: true, usedFallback: true })
     expect(openPath).toHaveBeenCalledWith(PAGE)
   })
+})
+
+it('looks nothing up on a system that is not macOS, Windows or Linux, and uses the .html app', async () => {
+  settingsAnswer('firefox.desktop\n')
+  await expect(createBrowserLauncher({ platform: 'freebsd' }).open(PAGE)).resolves.toEqual({ ok: true, usedFallback: true })
+  expect(execFile).not.toHaveBeenCalled()
+  expect(app.getApplicationInfoForProtocol).not.toHaveBeenCalled()
+  expect(openPath).toHaveBeenCalledWith(PAGE)
 })
