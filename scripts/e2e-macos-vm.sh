@@ -152,6 +152,9 @@ fi
 # The VM gets the files without git's data, so it is told which commit they are.
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)" || exit 1
 
+# Quoted for the VM's shell: a value with a quote in it stays one value.
+guest_env="$(printf '%s=%q ' CI "${CI:-}" ERFANA_E2E_COMMIT "$COMMIT" ERFANA_E2E_MENU_LAYER "${ERFANA_E2E_MENU_LAYER:-}" ERFANA_E2E_BENCH "${ERFANA_E2E_BENCH:-}" ERFANA_BENCH_LABEL "${ERFANA_BENCH_LABEL:-}")"
+
 # In the VM: npm ci when the lock changed, the e2e build, then Playwright.
 tart exec "$VM" /bin/bash -c "
   export PATH='$GUEST_PATH'
@@ -165,7 +168,7 @@ tart exec "$VM" /bin/bash -c "
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
   # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
-  export CI='${CI:-}' ERFANA_E2E_COMMIT='$COMMIT' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1
+  export $guest_env ERFANA_E2E_MACOS_VM=1
   $playwright_runs
 "
 status=$?

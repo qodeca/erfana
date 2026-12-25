@@ -110,6 +110,9 @@ export async function takeLock(dir, { pid = process.pid, wait = 10_000 } = {}) {
   const pidFile = path.join(dir, 'pid')
   const owner = () => (fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : null)
   const alive = (id) => spawnSync('kill', ['-0', String(id)], { stdio: 'ignore' }).status === 0
+  // The run ignores Ctrl-C while its VM scripts stop their VMs; here nothing runs yet, so it may just end.
+  const quit = () => process.exit(130)
+  process.on('SIGINT', quit)
   for (;;) {
     try {
       fs.mkdirSync(dir)
@@ -122,6 +125,7 @@ export async function takeLock(dir, { pid = process.pid, wait = 10_000 } = {}) {
     }
   }
   fs.writeFileSync(pidFile, `${pid}\n`)
+  process.off('SIGINT', quit)
   return () => {
     if (owner() === pid) fs.rmSync(dir, { recursive: true, force: true })
   }
