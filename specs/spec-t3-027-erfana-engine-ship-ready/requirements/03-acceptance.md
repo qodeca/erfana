@@ -169,7 +169,7 @@ The final answer to the owner first names the end state: not done, engine part d
 - **When** you save each public key from the main branch of `qodeca/erfana-engine` with `git fetch origin main` and `git show origin/main:build/keys/<K>.pub > <K>.pub`, and run `minisign -V -p <K>.pub -x SHASUMS256-<K>.txt.minisig -m SHASUMS256-<K>.txt` and `shasum -a 256 -c SHASUMS256-<K>.txt` for `macos-arm64`, `windows-x64` and `linux-x64`,
 - **Then** all 3 signatures are correct and every file is `OK`.
 - **Also:** the trusted comment that `minisign` prints is `erfana-engine <TAG> <K>` for each list, and `tag` in each `BUILD-INFO-<platform>.json` is `<TAG>`. An older signed list passes the signature check too, so the signature alone is not enough.
-- **Also:** every release file is in one of the 3 lists. Only the lists and their `.minisig` files are not.
+- **Also:** every release file is in one of the 3 lists. Only the lists and their `.minisig` files are not. Each file of a platform, its `BUILD-INFO-<platform>.json` too, is in the list of that platform's own key: `darwin-arm64` in `macos-arm64`, `win32-x64` in `windows-x64`, `linux-x64` in `linux-x64`. A file that is only in the list of another platform makes the check `failed`.
 - **Not proof:** a key file from the branch that is checked out, or from the release.
 
 **027-AC-019** (FR-018)
@@ -184,7 +184,7 @@ The final answer to the owner first names the end state: not done, engine part d
 - **Not proof:** an own-engine run, on any system, on an Erfana commit that pins another tag. Read `electron-engine.lock.json` at that commit.
 
 **027-AC-021** (FR-022)
-- **Given** one of Erfana's checks failed or did not run,
+- **Given** one of Erfana's checks failed or did not run (for the browser tests on macOS and Windows, check 4 in [02-requirements.md](02-requirements.md#final-build-fr-016-to-fr-020-fr-022) says which failures count as passed),
 - **When** you read the release,
 - **Then** it is still a test build (`isPrerelease` is `true`), and a repair has a new number `<n>`. If no check failed, write "did not happen" and the status `passed`.
 

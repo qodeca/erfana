@@ -41,7 +41,7 @@
       "file": "requirements/02-requirements.md",
       "title": "Requirements",
       "exists": true,
-      "word_count": 2527,
+      "word_count": 2578,
       "last_updated": "2026-12-25T19:32:00.000Z"
     },
     {
@@ -49,7 +49,7 @@
       "file": "requirements/03-acceptance.md",
       "title": "Acceptance",
       "exists": true,
-      "word_count": 2962,
+      "word_count": 3021,
       "last_updated": "2026-12-25T19:32:00.000Z"
     }
   ],
@@ -568,7 +568,7 @@
   "statistics": {
     "total_sections": 3,
     "total_requirements": 25,
-    "total_words": 6251,
+    "total_words": 6361,
     "deprecated_count": 2
   },
   "change_history": [
