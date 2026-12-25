@@ -48,7 +48,7 @@ npm run test:e2e
 
 # macOS, on the Mac itself: the timing gate (024-AC-024 is enforced only on bare metal)
 npm run build:e2e
-caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1
 ```
 
 ```bash
@@ -213,7 +213,7 @@ npm run test:e2e:macos-vm -- e2e/foo.e2e.ts:42   # any Playwright arguments pass
 
 # On the Mac itself, after the VM run: the timing gate only
 npm run build:e2e
-caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1
 ```
 
 Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, which macOS gives to no window while the screen is locked or asleep, and the page geometry tests need a fixed screen size. Measured failures on the bare Mac:
@@ -248,7 +248,7 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 - One run at a time per VM: by default every clone shares the one VM, so the script takes a machine-wide lock (`~/.erfana-e2e-vm.lock`, override with `ERFANA_E2E_VM_LOCK`). A second run prints "Another macOS VM run … waiting" and starts when the first ends. A lock whose process is gone is taken over.
 - To run two at once, use a second VM with its own lock. Make it with `tart clone erfana-e2e erfana-e2e-b` while the first VM is stopped, and run `ERFANA_E2E_VM=erfana-e2e-b ERFANA_E2E_VM_LOCK=$HOME/.erfana-e2e-vm-b.lock npm run test:e2e:macos-vm -- <specs>`. Name the lock after the VM, so that every clone waits for it. Two runs from one folder both write `.local/e2e-macos-vm/`, and the later one empties it first: copy the first reports away before the second run ends. Remove the VM with `tart delete erfana-e2e-b`.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
-- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps` after `npm run build:e2e`.
+- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1` after `npm run build:e2e`.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):
   - `browser-certificates-auth.e2e.ts` 025-AC-021 – an app race, not a test fault. The refused load's own `did-fail-load` (and with it its history entry) could arrive after **Proceed anyway** or **Back to safety**: the tab then showed the load-error page over the loaded page or the empty tab, or did not step back. `BrowserTabPage` never turns a certificate error code into the load-error page (the same race on Windows, fixed there first – `isCertificateError` in `netErrorMessages.ts`), and `TabCertificates` steps back once the refused load's failure arrives. Reproduced 2 in 96 and 1 in 96 before, 0 in 96 after (8 repeats, 2 workers).
   - `browser-send.e2e.ts` 025-AC-070 (the send notice) – 45–48 s alone in the VM, over the 60 s limit under load; it now has 120 s.
