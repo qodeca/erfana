@@ -19,13 +19,7 @@ npm run test:e2e:no-build
 
 A headless run builds inside Docker or the VM; its reports are in `.local/e2e-linux/` or `.local/e2e-macos-vm/`.
 
-Or raise the per-test timeout in `playwright.config.ts` (it is `timeout: 60000`, one minute, today):
-
-```typescript
-export default defineConfig({
-  timeout: 120000,  // 2 minutes
-})
-```
+If many unrelated tests time out in one run on a Mac, it may be overloaded: see [macOS](#macos). Do not raise the timeout in `playwright.config.ts` to make a test pass ([SDLC.md § The checks](../../SDLC.md#the-checks)).
 
 ---
 
@@ -129,6 +123,12 @@ const wrongTestId = getDynamicTestId(TEST_IDS.PROJECT_TREE_NODE, './src/main/ind
 
 ---
 
+## A `✘` line, but the test is not in the failures
+
+A test marked `test.fail` (expected to fail, such as the G-20 context-menu test) prints `✘` and counts as passed. Read the summary at the end of the run: `failed`, and also `skipped` and `did not run`, because a failure in `electron` stops `timing` and `perf`. A run with no summary did not finish.
+
+---
+
 ## Flaky tests
 
 A test that failed on CI carries the app's own logs: see [Reading the whole log of a CI failure](e2e-testing.md#test-data-isolation-user-data-home-and-environment). Random failures are tracked in the [flake ledger](flake-ledger.md).
@@ -185,6 +185,7 @@ await window.keyboard.press('Meta+A')  // Fails on Windows/Linux
 - A locked screen makes keyboard-focus tests fail with "the OS would not make Erfana the key window". That is the machine, not the code. Check with `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked`: any output means the screen is locked (the key is absent while it is unlocked). Unlock it, or run the tests in the macOS VM (`npm run test:e2e:macos-vm`, see [macOS in a virtual machine](./e2e-testing.md#macos-in-a-virtual-machine-tart)) or on Linux (`npm run test:e2e:linux`, see [Headless on Linux in Docker](./e2e-testing.md#headless-on-linux-in-docker)).
 - **Symptom:** many tests fail at once with "the OS would not make Erfana the key window", or a `browser-device-geometry.e2e.ts` test reads a page height that is off (763 instead of 844). **Cause:** the display changed under the run – on a headless Mac the Screen Sharing virtual display takes the connecting client's resolution, and display sleep (after 10 minutes) leaves no key window. **Fix:** run the suite in the VM (`npm run test:e2e:macos-vm`, the macOS default); on the Mac itself, keep the screen at 1920×1080 or larger and run under `caffeinate -dimsu`.
 - **Symptom:** one VM run (`npm run test:e2e:macos-vm`) fails dozens of window tests at once – the device and page-fit tests read a page area far too small (704 × 568 where 860 × 620 is expected, as from a window about 1024 × 648). **Cause:** unknown. Measured 2026-12-19: a rerun on the same commit (7106f300) had no window failures (1,040 passed, 1 failed); screen size (1920 × 1200 the whole run, logged every 20 s), all 6 CPUs kept busy, the pointer position and display sleep were each ruled out. The 1 failure of the rerun is the `browser-pick-ui.e2e.ts:45` row in the [flake ledger](./flake-ledger.md). **Fix:** run the suite again – this is the VM, not a test, so it has no ledger row. If it comes back, keep the failing tests' attachments and record the app window's bounds (`BrowserWindow.getBounds()`) during the run: the guest screen was already ruled out, so the window is the next suspect.
+- **Symptom:** one run fails many unrelated tests, most of them on timeouts ("Test timeout of 60000ms exceeded", or the project tree or the activity bar never visible). **Cause:** possibly an overloaded Mac. Read `uptime` on the Mac, not in the VM, during the run or right after it. On 2026-12-25 a load average of up to 340 on 18 CPUs went with 21 failures, and the same tests passed at about 27–70; no exact limit was measured. The last open row of the [flake ledger](./flake-ledger.md#open-rows) has the evidence. **Fix:** let the other work end, then run the failed tests once more: `npm run test:e2e:macos-vm -- --project=electron e2e/<file>.e2e.ts:<line>`. If the load was normal, or a test fails again, treat the failure as real. A pass on the second try does not make the first run green: record it in the ledger. A failure in `electron` also stops `timing` and `perf`, so run them afterwards with nothing else beside them, on the Mac's own screen: `npm run build:e2e`, then `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1`. Without `--workers=1` the two projects run side by side.
 - Guide tasks that use the real agent need Qwen Code at `~/.local/bin/qwen` and your setup in `~/.qwen` (`e2e/guide-tasks/guideAgent.ts`). `ERFANA_GUIDE_QWEN_BIN` overrides the binary path.
 - Use `Meta` key for keyboard shortcuts (Cmd)
 - DMG builds are signed and notarized in production (`notarize: true` in `electron-builder.yml`)

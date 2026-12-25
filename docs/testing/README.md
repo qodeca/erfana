@@ -79,7 +79,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 **[e2e-testing.md](./e2e-testing.md)** – Comprehensive E2E testing guide
 
-- Playwright setup and configuration for Electron (four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression)
+- Playwright setup and configuration for Electron (the projects in `playwright.config.ts` are listed in its [§ Playwright configuration](./e2e-testing.md#playwright-configuration))
 - Testing patterns for third-party components (Monaco, xterm.js, Mermaid)
 - Complete selector catalog (419 testids) – see [e2e-selectors.md](./e2e-selectors.md)
 - Test helper utilities documentation
@@ -91,7 +91,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 ```bash
 npm run test:e2e                   # electron, timing and perf; headless by default (Docker on Linux, Tart VM on Apple Silicon, Hyper-V VM on Windows)
 npm run test:e2e:visual            # Visual regression tests (visual project) – local-only
-npm run test:e2e:update-screenshots  # Update visual baselines
+npm run test:e2e:update-screenshots  # Update visual baselines (on a Mac: e2e-testing.md § Replacing macOS baselines from the VM)
 ```
 
 **E2E test files** (a selection of the 84 specs in `e2e/`, counted 2026-11-05 – the full list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
@@ -166,7 +166,7 @@ See Spec #011 (archived) for the specification.
 
 ### Visual regression (Spec #019, archived)
 
-Screenshot-based comparison for 6 core UI states:
+No CI workflow runs this project, so run it yourself after a change to a screen below or to the built-in browser. Screenshot-based comparison for 6 core UI states:
 - **(a)** Welcome panel – empty project
 - **(b)** Editor loaded – tree + editor + preview
 - **(c)** Terminal open – split view with terminal
@@ -175,7 +175,7 @@ Screenshot-based comparison for 6 core UI states:
 - **(f)** Image viewer toolbar – narrow panel (#73); the only case about a single row rather than a whole window, and it seeds its image fixtures through its own extended test object so states (a)–(e) keep byte-identical baselines
 
 **Key details**:
-- Baselines in `e2e/screenshots/` with platform suffix (e.g., `welcome-empty-darwin.png`). Both the `darwin` and the `win32` set are committed for all six states; the `win32` set was regenerated on 2026-09-04 after page-level captures were clipped. The seven built-in browser captures (`visual-regression.browser.e2e.ts`, #448) have both sets – see [e2e-testing.md § Playwright configuration](./e2e-testing.md#playwright-configuration)
+- Baselines in `e2e/screenshots/` with platform suffix (e.g., `welcome-empty-darwin.png`). Both the `darwin` and the `win32` set are committed for all six states; the `win32` set was regenerated on 2026-09-04 after page-level captures were clipped. The seven built-in browser captures (`visual-regression.browser.e2e.ts`, #448) have both sets, but their `win32` set is out of date ([#681](https://github.com/qodeca/erfana/issues/681)) – see [e2e-testing.md § Playwright configuration](./e2e-testing.md#playwright-configuration)
 - Deterministic rendering: the fixture pins the window's content size (`VISUAL_CONTENT_SIZE` in `e2e/fixtures/index.ts`: 1384x861 on Windows, 1400x868 on macOS – the content area of the app's default window, which the baselines were captured at) and checks the size was granted; 1x DPR (`--force-device-scale-factor=1`); page-level captures (a)–(c) pass `clip: PAGE_CLIP`, a 1280x800 rectangle. Before #267 the resize ran before the window existed and usually did nothing, so a slow run that let it land failed all five cases. Element-level captures (d)–(f) need no clip
 - Monaco cursor blink disabled; minimap and scrollbar masked
 - A missing baseline does **not** skip: `assertBaselineExists()` throws, and `playwright.config.ts` sets `updateSnapshots: 'none'`, so nothing is auto-written on a first run. Generate a new platform's set with `npm run test:e2e:update-screenshots` and commit it

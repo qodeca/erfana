@@ -48,7 +48,7 @@ npm run test:e2e
 
 # macOS, on the Mac itself: the timing gate (024-AC-024 is enforced only on bare metal)
 npm run build:e2e
-caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1
 ```
 
 ```bash
@@ -213,7 +213,7 @@ npm run test:e2e:macos-vm -- e2e/foo.e2e.ts:42   # any Playwright arguments pass
 
 # On the Mac itself, after the VM run: the timing gate only
 npm run build:e2e
-caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps
+caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1
 ```
 
 Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) need Erfana to be the OS key window, which macOS gives to no window while the screen is locked or asleep, and the page geometry tests need a fixed screen size. Measured failures on the bare Mac:
@@ -255,7 +255,7 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 - One run at a time per VM: by default every clone shares the one VM, so the script takes a machine-wide lock (`~/.erfana-e2e-vm.lock`, override with `ERFANA_E2E_VM_LOCK`). A second run prints "Another macOS VM run … waiting" and starts when the first ends. A lock whose process is gone is taken over.
 - To run two at once, use a second VM with its own lock. Make it with `tart clone erfana-e2e erfana-e2e-b` while the first VM is stopped, and run `ERFANA_E2E_VM=erfana-e2e-b ERFANA_E2E_VM_LOCK=$HOME/.erfana-e2e-vm-b.lock npm run test:e2e:macos-vm -- <specs>`. Name the lock after the VM, so that every clone waits for it. Do not do this during a two-VM run (`npm run test:e2e` on a large Mac, above): that run holds only the locks of its own two VMs, so a third VM does not start, or its load spoils the timing tests. Two runs from one folder both write `.local/e2e-macos-vm/`, and the later one empties it first: copy the first reports away before the second run ends. Remove the VM with `tart delete erfana-e2e-b`.
 - Commands run through `tart exec` (the Tart guest agent), which runs them in the logged-in desktop session, so the app's windows can take focus.
-- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps` after `npm run build:e2e`.
+- It sets `ERFANA_E2E_MACOS_VM=1`. The `timing` project then records 024-AC-024's numbers without gating them, as on Windows: a VM is not the reference hardware (save P50 1,256 ms in the VM against about 780 ms on the host, 2026-11-10). Gate the timing budget on the Mac itself with `caffeinate -dimsu npx playwright test --project=timing --project=perf --no-deps --workers=1` after `npm run build:e2e`.
 - Full-run failures the VM found (2026-11-10 to 2026-11-13), all fixed; the full run after the fixes passed 800 of 800 (1 skipped):
   - `browser-certificates-auth.e2e.ts` 025-AC-021 – an app race, not a test fault. The refused load's own `did-fail-load` (and with it its history entry) could arrive after **Proceed anyway** or **Back to safety**: the tab then showed the load-error page over the loaded page or the empty tab, or did not step back. `BrowserTabPage` never turns a certificate error code into the load-error page (the same race on Windows, fixed there first – `isCertificateError` in `netErrorMessages.ts`), and `TabCertificates` steps back once the refused load's failure arrives. Reproduced 2 in 96 and 1 in 96 before, 0 in 96 after (8 repeats, 2 workers).
   - `browser-send.e2e.ts` 025-AC-070 (the send notice) – 45–48 s alone in the VM, over the 60 s limit under load; it now has 120 s.
@@ -308,7 +308,7 @@ the host you are sitting at** — the clip landed with only the win32 set regene
 a clip change is finished when every platform has been visited. The two element-level baselines were not regenerated and still carry each host's own window
 size. A missing baseline is not skipped — `assertBaselineExists` throws, and `playwright.config.ts` sets
 `updateSnapshots: 'none'`, so the auto-write-on-first-run path stays closed. Generate a new platform's set with
-`npm run test:e2e:update-screenshots` and commit it.
+`npm run test:e2e:update-screenshots` and commit it. On a Mac, see [Replacing macOS baselines from the VM](#replacing-macos-baselines-from-the-vm).
 
 **Built-in browser surfaces** (`e2e/visual-regression.browser.e2e.ts`, issue #448): seven element-level or clipped captures – the toolbar
 (navigation row + pick row, clipped to the two rows), the Select menu over the page (the whole browser panel), the
@@ -338,6 +338,25 @@ pixels change per run and per machine – within the 1 % `maxDiffPixelRatio`. A 
 every platform (on 2026-11-08 the darwin one still lacked the **Project tree** section).
 
 See `playwright.config.ts` for the full configuration.
+
+### Replacing macOS baselines from the VM
+
+Use these steps on a Mac rather than `npm run test:e2e:update-screenshots`, which needs the Mac's own screen. Running it in the VM does not help: the
+VM sends back only its reports, so a picture that `--update-snapshots` writes there never reaches the checkout. Take the pictures from the failing tests:
+
+1. Run `npm run test:e2e:macos-vm -- --project=visual`. Each failing comparison leaves `<name>-actual.png`, `-expected.png` and `-diff.png` in
+   `.local/e2e-macos-vm/test-results/`. Copy them out: the next run empties that folder.
+2. Compare the three. Copy the actual picture over `e2e/screenshots/<name>-darwin.png` only when a change you know explains every difference. Any other
+   difference may be a real defect: leave the baseline alone and look into it.
+3. A test whose picture changed but still passed, or a new test with no baseline, leaves no actual picture. Put any PNG of another size at
+   `e2e/screenshots/<name>-darwin.png`, run again, then do step 2 for it, against the old baseline from git. A new test has nothing to compare
+   with: check its whole picture against the design before you save it. If you save no picture, remove the placeholder: `git restore` the old
+   baseline, or delete the file of a new test.
+4. Run the project once more. Every test must pass, except one that you left failing in step 2: report that one, and do not save its picture to get
+   a pass. Name the replaced baselines in the pull request.
+
+Passing does not prove that a baseline is current: on 2026-12-25 `browser-page-crashed` still passed with the old toolbar in it, because less than 1 % of
+the panel had changed. So after a change to a part that several pictures share, such as the browser toolbar, check each picture that shows it.
 
 ---
 

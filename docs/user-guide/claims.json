@@ -13684,10 +13684,9 @@
       "audience": "developer",
       "doc": "docs/testing/README.md",
       "quote": "four projects in `playwright.config.ts`: `electron` functional, `transcription` env-gated, `bench` env-gated benchmarks, `visual` regression",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "playwright.config.ts:154",
-      "match": "name: 'bench',"
+      "note": "Removed 2026-12-25 – the count was out of date (the config has eight projects); the page now links to the project table in e2e-testing.md."
     },
     {
       "id": "testing-README/15",
@@ -14373,11 +14372,9 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-troubleshooting.md",
       "quote": "(it is `timeout: 60000`, one minute, today)",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": "playwright.config.ts:31",
-      "match": "timeout: 60000,",
-      "note": "Did not state the current per-test timeout."
+      "note": "Removed 2026-12-25 – the advice to raise the per-test timeout conflicts with SDLC.md § The checks."
     },
     {
       "id": "testing-e2e-troubleshooting/03",
