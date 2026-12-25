@@ -10,7 +10,8 @@
  * - macOS: `/usr/bin/xattr -w` for `com.dropbox.ignored` and
  *   `com.apple.fileprovider.ignore#P` (absolute binary, no shell);
  * - Windows: the `com.dropbox.ignored` NTFS stream on the folder;
- * - Linux: nothing – the attribute tool (`setfattr`) is often missing.
+ * - Linux: `/usr/bin/setfattr` for Dropbox's `user.com.dropbox.ignored`. The tool
+ *   (package `attr`) is missing on some systems; that is logged like any failure.
  *
  * A failure is logged and never stops the browser.
  */
@@ -22,6 +23,7 @@ import { logger } from '../LoggingService'
 const execFileAsync = promisify(execFile)
 
 const XATTR_BINARY = '/usr/bin/xattr'
+const SETFATTR_BINARY = '/usr/bin/setfattr'
 const DROPBOX_IGNORE = 'com.dropbox.ignored'
 const FILE_PROVIDER_IGNORE = 'com.apple.fileprovider.ignore#P'
 const XATTR_TIMEOUT_MS = 5_000
@@ -34,7 +36,7 @@ export interface SyncIgnoreDeps {
 
 const defaultDeps: SyncIgnoreDeps = {
   platform: process.platform,
-  runXattr: (args) => execFileAsync(XATTR_BINARY, args, { timeout: XATTR_TIMEOUT_MS, shell: false }),
+  runXattr: (args) => execFileAsync(process.platform === 'linux' ? SETFATTR_BINARY : XATTR_BINARY, args, { timeout: XATTR_TIMEOUT_MS, shell: false }),
   writeStream: (path, data) => writeFile(path, data, 'utf8')
 }
 
@@ -56,5 +58,8 @@ export async function markIgnoredBySync(browserDir: string, deps: SyncIgnoreDeps
     await attempt(FILE_PROVIDER_IGNORE, () => deps.runXattr(['-w', FILE_PROVIDER_IGNORE, '1', browserDir]))
   } else if (deps.platform === 'win32') {
     await attempt(DROPBOX_IGNORE, () => deps.writeStream(`${browserDir}:${DROPBOX_IGNORE}`, '1'))
+  } else if (deps.platform === 'linux') {
+    // Linux lets a program set attributes in the `user.` namespace only.
+    await attempt(DROPBOX_IGNORE, () => deps.runXattr(['-n', `user.${DROPBOX_IGNORE}`, '-v', '1', browserDir]))
   }
 }

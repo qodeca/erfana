@@ -8,7 +8,7 @@
  * |---|---|---|
  * | macOS | `app.getApplicationInfoForProtocol('https://example.com')` → the `.app` bundle (spike S7; a `file://` lookup throws) | `/usr/bin/open -a <app> <file>` |
  * | Windows | the same lookup → the browser's executable (unverified: manual QA with Edge as default) | `<exe> <file>` |
- * | Linux | not attempted (out of scope) | – |
+ * | Linux | `xdg-settings get default-web-browser` → its desktop id (`linuxDefaultBrowser.ts`; Electron has no lookup here) | `/usr/bin/gtk-launch <id> <file>` |
  *
  * **Fallback (RX7).** Only when the lookup errors, times out, or returns an
  * empty or unusable path – or the platform has no lookup – does the file go to
@@ -29,6 +29,9 @@ import { execFile as nodeExecFile, spawn } from 'node:child_process'
 import { app, shell } from 'electron'
 import { logger } from '../LoggingService'
 import { TimeoutError, withTimeout } from '../../utils/withTimeout'
+import { GTK_LAUNCH_BIN, findLinuxBrowser, isDesktopId } from './linuxDefaultBrowser'
+
+export { GTK_LAUNCH_BIN }
 
 /** The address whose handler is the default browser (S7: a `file://` lookup throws). */
 export const DEFAULT_BROWSER_PROBE_URL = 'https://example.com'
@@ -48,7 +51,7 @@ export const E2E_BROWSER_SEAM_ENV = 'ERFANA_E2E_BROWSER_SEAM'
 /** What the e2e seam receives – and all it receives (RX6). */
 export interface E2eBrowserLaunch {
   via: 'browser' | 'fallback'
-  /** The default browser the lookup found; `null` on the fallback. */
+  /** The default browser the lookup found (its desktop id on Linux); `null` on the fallback. */
   appPath: string | null
   /** The confined real path. */
   filePath: string
@@ -61,6 +64,8 @@ export interface E2eBrowserLaunch {
  */
 export interface BrowserLauncherDeps {
   getApplicationInfoForProtocol: (url: string) => Promise<{ path: string }>
+  /** Linux's default browser as a desktop id (`firefox.desktop`), or `''` when there is none to start. */
+  findLinuxBrowser: () => Promise<string>
   /** Run a program with an argument array, never a shell; rejects on a spawn error or a non-zero exit. */
   execFile: (file: string, args: readonly string[]) => Promise<void>
   /** `shell.openPath`: resolves `''` on success, otherwise an error text. */
@@ -115,8 +120,9 @@ function isAbsoluteArgument(platform: NodeJS.Platform, candidate: string): boole
   return candidate.startsWith('/')
 }
 
-/** A lookup answer worth running: absolute, and on Windows an `.exe`. */
+/** A lookup answer worth running: absolute, and on Windows an `.exe`; on Linux a plain desktop id. */
 function isUsableBrowserPath(platform: NodeJS.Platform, appPath: string): boolean {
+  if (platform === 'linux') return isDesktopId(appPath)
   if (!isAbsoluteArgument(platform, appPath)) return false
   return platform !== 'win32' || appPath.toLowerCase().endsWith('.exe')
 }
@@ -135,7 +141,7 @@ function describeCause(error: unknown): string {
 
 /** The default browser's path, or `null` when the fallback must run instead. */
 async function findDefaultBrowser(deps: BrowserLauncherDeps): Promise<string | null> {
-  if (deps.platform !== 'darwin' && deps.platform !== 'win32') {
+  if (deps.platform !== 'darwin' && deps.platform !== 'win32' && deps.platform !== 'linux') {
     logger.info('Default-browser lookup is not attempted here; using the .html app', {
       platform: deps.platform
     })
@@ -143,7 +149,9 @@ async function findDefaultBrowser(deps: BrowserLauncherDeps): Promise<string | n
   }
   try {
     const info = await withTimeout(
-      deps.getApplicationInfoForProtocol(DEFAULT_BROWSER_PROBE_URL),
+      deps.platform === 'linux'
+        ? deps.findLinuxBrowser().then((path) => ({ path }))
+        : deps.getApplicationInfoForProtocol(DEFAULT_BROWSER_PROBE_URL),
       BROWSER_LOOKUP_TIMEOUT_MS,
       'Default browser lookup'
     )
@@ -229,6 +237,7 @@ function withDefaults(overrides: Partial<BrowserLauncherDeps>): BrowserLauncherD
   const platform = overrides.platform ?? process.platform
   return {
     getApplicationInfoForProtocol: url => app.getApplicationInfoForProtocol(url),
+    findLinuxBrowser: () => findLinuxBrowser(),
     execFile: (file, args) => runLaunchCommand(platform, file, args),
     openPath: filePath => shell.openPath(filePath),
     ...overrides,
@@ -238,10 +247,11 @@ function withDefaults(overrides: Partial<BrowserLauncherDeps>): BrowserLauncherD
 
 function realActions(deps: BrowserLauncherDeps): LaunchActions {
   return {
-    viaBrowser: (appPath, filePath) =>
-      deps.platform === 'darwin'
-        ? deps.execFile(MACOS_OPEN_BIN, ['-a', appPath, filePath])
-        : deps.execFile(appPath, [filePath]),
+    viaBrowser: (appPath, filePath) => {
+      if (deps.platform === 'darwin') return deps.execFile(MACOS_OPEN_BIN, ['-a', appPath, filePath])
+      if (deps.platform === 'linux') return deps.execFile(GTK_LAUNCH_BIN, [appPath, filePath])
+      return deps.execFile(appPath, [filePath])
+    },
     viaFallback: filePath => deps.openPath(filePath)
   }
 }

@@ -63,6 +63,19 @@ function zoomFocusedWindow(step: number): void {
   wc.setZoomLevel(next)
 }
 
+/** Linux's counterpart of the macOS "Zoom" window item: maximize, or restore. */
+function maximizeItem(): MenuItemConstructorOptions {
+  return {
+    label: 'Maximize',
+    click: (_item, window): void => {
+      if (!(window instanceof Object) || !('isMaximized' in window)) return
+      const target = window as BrowserWindow
+      if (target.isMaximized()) target.unmaximize()
+      else target.maximize()
+    }
+  }
+}
+
 /** A View-menu zoom item that prefers a focused preview over the window. */
 function zoomItem(label: string, accelerator: string, step: number): MenuItemConstructorOptions {
   return {
@@ -93,6 +106,7 @@ function zoomItem(label: string, accelerator: string, step: number): MenuItemCon
  */
 export function createApplicationMenu(): Menu {
   const isMac = process.platform === 'darwin'
+  const isLinux = process.platform === 'linux'
 
   const template: MenuItemConstructorOptions[] = [
     // macOS app menu
@@ -133,6 +147,7 @@ export function createApplicationMenu(): Menu {
         ...(!isMac
           ? [
               { type: 'separator' as const },
+              ...(isLinux ? [{ role: 'about' as const }] : []),
               { role: 'quit' as const }
             ]
           : [])
@@ -171,7 +186,8 @@ export function createApplicationMenu(): Menu {
       label: 'Window',
       submenu: [
         { role: 'minimize' },
-        { role: 'zoom' },
+        // The `zoom` role does nothing on Linux.
+        isLinux ? maximizeItem() : { role: 'zoom' },
         ...(isMac
           ? [{ type: 'separator' as const }, { role: 'front' as const }]
           : [{ role: 'close' as const }])

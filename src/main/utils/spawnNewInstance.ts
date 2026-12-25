@@ -123,7 +123,7 @@ export function getSpawnConfig(): SpawnConfig {
     }
   }
 
-  // Other platforms (dev only — Erfana ships macOS + Windows): spawn the
+  // Linux (and any other platform in development): spawn the
   // executable directly with the --new-window flag.
   return {
     command: exePath,
