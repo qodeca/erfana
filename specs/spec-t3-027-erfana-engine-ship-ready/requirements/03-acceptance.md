@@ -177,7 +177,7 @@ The final answer to the owner first names the end state: not done, engine part d
 **027-AC-020** (FR-022)
 - **Given** `gh release view <TAG> -R qodeca/erfana-engine --json isPrerelease` showed `true` while Erfana's checks ran,
 - **When** the release becomes the normal release,
-- **Then** the results file already holds, with earlier times: the own-engine test run (0 failed, 0 flaky), the supply-chain check with exit code 0 for all 3 systems, the green dry run of `release.yml`, and the owner's yes with its date.
+- **Then** the results file already holds, with earlier times: the own-engine test run (0 failed, 0 flaky), the supply-chain check with exit code 0 and all 3 systems named in its output, the green dry run of `release.yml`, and the owner's yes with its date.
 - **Also:** the same `gh` command now shows `false`.
 - **Not proof:** an own-engine run on an Erfana commit that pins another tag. Read `electron-engine.lock.json` at that commit.
 

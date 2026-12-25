@@ -49,7 +49,7 @@
       "file": "requirements/03-acceptance.md",
       "title": "Acceptance",
       "exists": true,
-      "word_count": 2847,
+      "word_count": 2851,
       "last_updated": "2026-12-25T16:45:00.000Z"
     }
   ],
@@ -568,7 +568,7 @@
   "statistics": {
     "total_sections": 3,
     "total_requirements": 25,
-    "total_words": 5868,
+    "total_words": 5872,
     "deprecated_count": 2
   },
   "change_history": [

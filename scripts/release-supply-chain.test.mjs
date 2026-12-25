@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { checkElectronPin, readFuseWire, checkOwnPlatform, planChecks, FUSE_SENTINEL, PINNED_FUSE_WIRE, FUSE_BINARY, RELEASE_PLATFORMS, SHIPPED_PLATFORMS } from './lib/release-supply-chain.mjs'
+import { checkElectronPin, readFuseWire, checkOwnPlatform, planChecks, FUSE_SENTINEL, PINNED_FUSE_WIRE, FUSE_BINARY, SHIPPED_PLATFORMS } from './lib/release-supply-chain.mjs'
 import { main, checkPlatform } from './release-supply-chain.mjs'
 
 const SHA = (c) => c.repeat(64)
@@ -113,7 +113,6 @@ describe('planChecks', () => {
   it('checks every platform on the own engine, Linux included, and only when the release packages the own engine', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'stock' }).ownPlatforms).toEqual([])
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'own' }).ownPlatforms).toEqual(['darwin-arm64', 'linux-x64'])
-    expect(RELEASE_PLATFORMS).toContain('linux-x64')
   })
   it('does not ship for Linux: a stock Linux entry is no error and is not checked', () => {
     const stockLinux = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64') } } }
@@ -239,6 +238,9 @@ describe('the Linux engine files (qodeca/erfana#688)', () => {
     }
   })
 
+  it('reads the fuses from the program at the root of the Linux zip', () => {
+    expect(FUSE_BINARY['linux-x64']).toBe('electron')
+  })
   it('passes good files and names Linux in the output', async () => {
     expect(await run()).toBe(0)
     expect(logs.out).toEqual(['supply-chain: PASS (Electron 46.0.1 pinned; own engine on darwin-arm64, linux-x64, win32-x64, dry run)'])
