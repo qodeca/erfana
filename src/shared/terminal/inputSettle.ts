@@ -37,10 +37,20 @@ export const ENTER_MIN_QUIET_MS = 400
 export const ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE = 1000
 /** A paste longer than this reaches a Windows program in more than ConPTY's first piece. */
 export const CONPTY_FIRST_PIECE_CHARS = 1000
+/**
+ * Quiet time for each KiB of a long paste on Windows (#692). ConPTY passes on
+ * almost no output while it still hands the paste over, so the terminal is
+ * silent for as long as the rest of the paste takes: about 130 ms per KiB
+ * (Windows 11 VM, 10 of 10 runs, 2026-12-25). At 13.7 KB that silence is 1.4 s,
+ * longer than the fixed 1000 ms, and Enter joined the paste's last read. 200 ms
+ * per KiB leaves room for a slower machine.
+ */
+export const ENTER_QUIET_MS_PER_CONPTY_KIB = 200
 
 /** The quiet time {@link waitForInputToSettle} needs for a paste of `pasteChars` on `platform`. */
 export function minQuietFor(platform: NodeJS.Platform, pasteChars: number): number {
-  return platform === 'win32' && pasteChars > CONPTY_FIRST_PIECE_CHARS ? ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE : ENTER_MIN_QUIET_MS
+  if (platform !== 'win32' || pasteChars <= CONPTY_FIRST_PIECE_CHARS) return ENTER_MIN_QUIET_MS
+  return Math.max(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE, Math.ceil(pasteChars / 1024) * ENTER_QUIET_MS_PER_CONPTY_KIB)
 }
 /**
  * With no output at all after the paste, press Enter after this long. Generous

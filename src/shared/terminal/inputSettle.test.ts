@@ -115,6 +115,20 @@ describe('waitForInputToSettle (#449)', () => {
     })
   })
 
+  describe('a paste of 13,700 characters through Windows ConPTY (#692)', () => {
+    // Measured in the Windows e2e VM, 10 of 10 runs: ConPTY hands over 1 KiB every ~130 ms, the last piece ~1960 ms
+    // after the write, and passes on the program's first output at ~570 ms and nothing more until the paste is in.
+    const LAST_PIECE_MS = 2000
+
+    it('does not press Enter before the last piece, although the terminal is silent from 550 ms on', async () => {
+      const wait = startWait(minQuietFor('win32', 13_700))
+      await wait.at(550)
+      wait.output()
+      await wait.at(LAST_PIECE_MS)
+      expect(wait.reason()).toBeUndefined()
+    })
+  })
+
   describe('quiet rule', () => {
     it('resolves "settled" once a single echo has been quiet for exactly ENTER_MIN_QUIET_MS', async () => {
       const wait = startWait()

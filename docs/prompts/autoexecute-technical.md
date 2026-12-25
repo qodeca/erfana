@@ -134,6 +134,7 @@ A fixed delay was not sufficient for long prompts. The program in the terminal r
 | Case | Enter goes |
 |------|-----------|
 | The program redraws as the paste arrives | quiet for max(400 ms, 2 × longest pause) after its last output |
+| Windows, a paste longer than 1000 characters | quiet for at least 1 s, or 200 ms per KiB when that is more (#692): ConPTY takes about 130 ms per KiB and passes on almost no output meanwhile |
 | No output at all after the paste | after 3 s |
 | Output that never pauses longer than 400 ms (a spinner) | after 8 s |
 | Long pauses that never end (a very slow paste) | after 60 s at most |
