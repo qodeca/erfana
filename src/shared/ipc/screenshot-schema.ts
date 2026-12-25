@@ -127,10 +127,10 @@ export type EnumerateWindowsRequest = z.infer<typeof EnumerateWindowsRequestSche
  * `sources.length === 0`:
  *
  * - `'enumerable'`: the desktopCapturer backend returned a usable list.
- * - `'native-picker'`: macOS — `sources` is intentionally empty because the
- *   OS native picker handles selection inside the binary call.
- * - `'unsupported'`: this platform has no capturer (Linux per D1, or any
- *   future unsupported platform).
+ * - `'native-picker'`: macOS, and Linux under Wayland — `sources` is
+ *   intentionally empty because the system's own picker handles selection
+ *   inside the capture call.
+ * - `'unsupported'`: this platform has no capturer.
  *
  * `truncated` is `true` when the source set exceeded `maxSources` (or
  * `WINDOW_PICKER.MAX_SOURCES` by default) and was clipped to fit.
@@ -255,8 +255,7 @@ export type ScreenshotCaptureRequest = z.infer<typeof ScreenshotCaptureRequestSc
  * (#164 lens-review F[31]).
  *
  * - `supported`: `true` if the platform has any working capturer
- *   (`darwin` or `win32`; everything else returns `false` per D1 — Erfana
- *   no longer ships on Linux).
+ *   (`darwin`, `win32` or `linux`; everything else returns `false`).
  * - `hasNativeWindowPicker`: `true` on macOS, where the native
  *   `screencapture -iw` provides its own picker. Renderer-side picker
  *   dialog stays hidden in this case.
@@ -326,8 +325,8 @@ export type ScreenshotCaptureResponse = z.infer<typeof ScreenshotCaptureResponse
  * Shared contract for the preload screenshot bridge (`window.api.screenshot`).
  *
  * Cross-platform as of #164: macOS uses the native screencapture binary,
- * Windows and the Linux fallback use Electron's desktopCapturer and an in-app
- * area-select overlay window. The overlay-only verbs (`areaSelected` /
+ * Windows and Linux under X11 use Electron's desktopCapturer and an in-app
+ * area-select overlay window, Linux under Wayland the desktop's portal. The overlay-only verbs (`areaSelected` /
  * `areaCancelled`) are deliberately not part of it: they live in
  * `src/preload/screenshotOverlay.ts`, loaded only by the overlay windows
  * (#164 lens-review F[6]).
@@ -337,8 +336,8 @@ export interface ScreenshotBridge {
   getDisplays(): Promise<GetDisplaysResponse>
   /**
    * Capturable windows for the in-app picker dialog. Empty on macOS
-   * (`screencapture -iw` handles the picker natively); one entry per visible
-   * window, with a thumbnail data URL, on Windows and Linux.
+   * (`screencapture -iw` handles the picker natively) and Linux under Wayland; one entry per visible
+   * window, with a thumbnail data URL, on Windows and Linux under X11.
    */
   enumerateWindows(request?: EnumerateWindowsRequest): Promise<EnumerateWindowsResponse>
   /** Capture a screenshot (`{ mode, displayId?, windowId? }`) into the temp directory. */
