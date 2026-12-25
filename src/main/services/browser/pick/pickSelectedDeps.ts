@@ -58,6 +58,9 @@ export interface SelectedElement extends SelectedTarget {
   box: Box | null
 }
 
+/** Idle reads on the band between tries to draw the mark in the page again (a page that was busy answers later). */
+export const PAGE_RETRY_READS = 10
+
 export const sameBox = (a: Box | null, b: Box | null): boolean =>
   a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height)
 

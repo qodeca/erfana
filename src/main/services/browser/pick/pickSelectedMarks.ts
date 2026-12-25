@@ -27,6 +27,13 @@ export interface SelectedMarks {
   readonly pageMark: Pick<PickPageMark, 'show' | 'read' | 'hover' | 'conceal' | 'remove'>
   /** Whether the page has put the in-page mark on the screen (`PickPageMark.painted`); true when there is none. */
   painted(): Promise<boolean>
+  /**
+   * The page draws the held element's line and bubble under the open Select menu or its dialog (true,
+   * `pickHeldBubble.ts`), or they closed (false). The band's bubble goes meanwhile: nothing is read under a menu, so
+   * it would stay behind when the user scrolls, and the band's window lies above the menu. Closed: what is selected
+   * is drawn again.
+   */
+  menu(open: boolean): void
 }
 
 /**
@@ -53,14 +60,16 @@ export function selectedMarks(
     remove: () => page.remove()
   }
   let latest: BandMark | null = null
+  let menuOpen = false
   const draw = (mark: BandMark | null): void => {
     latest = mark
+    if (menuOpen) return
     if (band === undefined || band === null) return
     band.mark(engineMark(engine, mark, target()))
     // Not asked yet (a selection made before any hover, and none through the page): ask, then draw again.
     if (engine !== undefined && engine.state.support === null && mark !== null) {
       void engine.available().then((present) => {
-        if (present && latest === mark) band.mark(engineMark(engine, mark, target()))
+        if (present && latest === mark && !menuOpen) band.mark(engineMark(engine, mark, target()))
       })
     }
   }
@@ -78,7 +87,13 @@ export function selectedMarks(
         }
   // The engine's selected outline is painted by the page's process: a page paused before its next frame would hold
   // the selection without it (D9), so the hold waits for two frames, as for the in-page mark.
-  return { band: drawn, pageMark, painted: () => page.painted(engine !== undefined && engine.state.selected !== null) }
+  const menu = (open: boolean): void => {
+    if (open === menuOpen) return
+    menuOpen = open
+    if (open) band?.mark(null)
+    else draw(latest)
+  }
+  return { band: drawn, pageMark, menu, painted: () => page.painted(engine !== undefined && engine.state.selected !== null) }
 }
 
 /** Set or clear the engine's `selected` outline for `mark`, and give the band what is left for it to draw. */

@@ -100,6 +100,75 @@ describe('BrowserMouseRouter', () => {
     expect(replayPress).not.toHaveBeenCalled()
   })
 
+  describe('a right press on what is selected opens its menu (owner decision 2026-12-25)', () => {
+    const OPEN = { type: 'openMenu', now: 1234, doubleClickMs: 400 }
+    const over = { enabled: true, bubble: 'none' as 'none' | 'element' | 'words', element: false }
+    beforeEach(() => {
+      Object.assign(over, { enabled: true, bubble: 'none', element: false })
+      state = PICK
+      effects = [{ type: 'startCapture', forSelected: true }]
+      const selected = { get enabled() { return over.enabled }, bubbleAt: () => over.bubble, onElement: () => over.element }
+      router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => 1234, doubleClickMs: 400, focusPage, replayPress, selection: () => selection, selected: () => selected })
+    })
+
+    it('on the selected element: at the press, once, and the page sees none of it', () => {
+      over.element = true
+      expect(send('mouseDown', 'right')).toBe(true)
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+      expect(focusPage).toHaveBeenCalledTimes(1)
+      expect(send('contextMenu')).toBe(true)
+      expect(send('mouseUp', 'right')).toBe(true)
+      expect(dispatch).toHaveBeenCalledTimes(1)
+      expect(selection.calls).toEqual([])
+    })
+
+    it('on its bubble too', () => {
+      over.bubble = 'element'
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+    })
+
+    it.each([['the selected words', 'none' as const, 'on' as const], ['their bubble', 'words' as const, 'off' as const]])('on %s: the menu is for the words', (_name, bubble, hit) => {
+      over.bubble = bubble
+      selection.hit = hit
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+      expect(selection.calls).toEqual(['arm'])
+    })
+
+    it('words armed for a menu that did not open are let go', () => {
+      over.bubble = 'words'
+      effects = [{ type: 'note', note: 'pageMoved' }]
+      send('mouseDown', 'right')
+      expect(selection.calls).toEqual(['arm', 'takeArmed'])
+    })
+
+    it('from outside the tab: the page gets the focus first, then the menu opens', () => {
+      state = { ...PICK, focus: 'out' }
+      over.element = true
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[CLICK], [OPEN]])
+    })
+
+    it.each([
+      ['another element', () => undefined],
+      ['a tab that cannot draw the bubble', () => Object.assign(over, { enabled: false, element: true })],
+      ['an open menu', () => (Object.assign(over, { element: true }), (state = { ...PICK, surface: 'menu' }))]
+    ])('does nothing on %s', (_name, arrange) => {
+      arrange()
+      expect(send('mouseDown', 'right')).toBe(true)
+      expect(send('mouseUp', 'right')).toBe(true)
+      expect(dispatch).not.toHaveBeenCalled()
+      expect(focusPage).not.toHaveBeenCalled()
+    })
+
+    it('a middle press on the selected element does nothing', () => {
+      over.element = true
+      expect(send('mouseDown', 'middle')).toBe(true)
+      expect(dispatch).not.toHaveBeenCalled()
+    })
+  })
+
   it('#530 a left press in Select mode is held from the page and confirms at its release, not at the press', () => {
     state = PICK
     expect(send('mouseDown', 'left', { x: 10, y: 10 })).toBe(true)

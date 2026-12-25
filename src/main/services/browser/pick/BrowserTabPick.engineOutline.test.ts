@@ -116,6 +116,68 @@ describe('BrowserTabPick on an engine with the outline patch (engine plan A6)', 
   })
 })
 
+describe('the menu is open over a live page (the <webview> engine)', () => {
+  let r: Rig
+  const engine = () => r.h.pick.highlight.engine?.state
+  const openMenu = async (): Promise<string> => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error('no capture')
+    return captured.captureId
+  }
+  beforeEach(async () => {
+    r = rig({ heldInPage: true })
+    patchEngine(r)
+    await selectModeOn(r.h)
+  })
+
+  it('the engine paints the element’s line again after the picture; the band, a window above the menu, draws no line', async () => {
+    let hiddenAtPicture: boolean | undefined
+    const take = r.h.contents.capturePage.bind(r.h.contents)
+    vi.spyOn(r.h.contents, 'capturePage').mockImplementation(() => {
+      hiddenAtPicture ??= engine()?.hidden
+      return take()
+    })
+    await openMenu()
+    expect(hiddenAtPicture).toBe(true)
+    expect(engine()).toMatchObject({ hidden: false, hover: { node: { backendNodeId: 4 } } })
+    expect(r.band.state).toBeNull()
+  })
+
+  it('the bubble stays while the menu is open: the page draws it where the band had it, and the closed menu gives it back', async () => {
+    const id = await openMenu()
+    // From the button's corner (20, 20) to where the band drew it.
+    expect(engine()?.hover?.bubble).toMatchObject({ offsetX: BUBBLE.x - 20, offsetY: BUBBLE.y - 20, size: BUBBLE.width })
+    expect(r.band.bubble).toBeNull()
+    // The menu still opened just below it: its place was read first.
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    expect(captured).toMatchObject({ pickPoint: { x: BUBBLE.x } })
+
+    r.h.pick.close(id, 'esc')
+    await settle()
+    expect(r.band.bubble).toEqual(BUBBLE)
+    expect(engine()?.selected?.node.backendNodeId).toBe(4)
+    expect(engine()?.hover?.bubble ?? null).toBeNull()
+  })
+
+  it('an engine that cannot draw it leaves the bubble on the band', async () => {
+    r.h.page.cdp.handle('Overlay.setPersistentOutline', () => {
+      throw new Error('refused')
+    })
+    await openMenu()
+    expect(r.band.bubble).toEqual(BUBBLE)
+  })
+
+  it('a scroll under the open menu asks the page nothing: a paused page would never answer', async () => {
+    await openMenu()
+    vi.spyOn(r.h.pick.selection, 'text', 'get').mockReturnValue('selected words')
+    const read = vi.spyOn(r.h.pick.selection, 'read')
+    r.h.contents.scroll('gestureScrollUpdate')
+    expect(read).not.toHaveBeenCalled()
+  })
+})
+
 describe('BrowserTabPick on stock Electron (no outline patch): the fallback', () => {
   it('asks once, then keeps the band for the hover and the in-page mark for the selection', async () => {
     const r = rig()

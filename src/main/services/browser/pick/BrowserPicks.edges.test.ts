@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { logger } = vi.hoisted(() => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('../../LoggingService', () => ({ logger }))
 
+import { TabZoomSignal } from '../page/TabZoomSignal'
 import { createManualClock } from '../../../../shared/clock'
 import { INITIAL_ROUTING_STATE, reduceRouting, type RoutingState } from '../../../../shared/browser/routingState'
 import type { BrowserTab, TabHost } from '../BrowserTab'
@@ -95,7 +96,7 @@ describe('BrowserPicks edges', () => {
       windowId: 1,
       documentAddress: { current: () => 'http://127.0.0.1:4100/tok/page.html' },
       deviceMode: deviceMode(contents),
-      surface: { placement, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
+      zoomSignal: new TabZoomSignal(), surface: { placement, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
     } as unknown as BrowserTab
     const host = { id: 1, isDestroyed: () => false, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost
     const clock = createManualClock(Date.UTC(2026, 10, 2, 21, 5, 9))
@@ -183,7 +184,7 @@ describe('BrowserPicks edges', () => {
         projectRoot: root,
         windowId: 7,
         deviceMode: deviceMode(contents),
-        surface: { placement: () => placed, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
+        zoomSignal: new TabZoomSignal(), surface: { placement: () => placed, placedScale: 1, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface>
       } as unknown as BrowserTab
       let destroyed = false
       const host = { id: 7, isDestroyed: () => destroyed, getContentBounds: () => ({ x: 100, y: 200, width: 800, height: 600 }) } as unknown as TabHost

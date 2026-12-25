@@ -35,6 +35,7 @@ import { useBrowserPickStore, type PickTabView } from '../../../stores/useBrowse
 import { useSelectLabelFit } from '../../../hooks/useSelectLabelFit'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { browserLabelForms, noteDuration, PAUSED_NOTE_MS, type PickPlace } from './pickRow.logic'
+import { useCoveredByOverlay } from './useCoveredByOverlay'
 import './SelectLabelRow.css'
 
 /** Props for {@link SelectLabelRow}. */
@@ -104,8 +105,10 @@ export function SelectLabelRow({ tabId, pick, place }: SelectLabelRowProps): JSX
   const text = useSelectLabelFit(forms, label)
   const shown = pick.on || pick.capture !== null
 
-  // Over the page: main draws the words; `null` takes the label away (mode off, a dialog, the panel going).
-  const sent = overPage && shown && tabId !== null ? text : null
+  // Over the page: main draws the words; `null` takes the label away (mode off, a dialog, the panel going, or a menu
+  // open in the label's place – the label's window lies above every menu, so it would hide the menu's items).
+  const covered = useCoveredByOverlay(label)
+  const sent = overPage && shown && tabId !== null && !covered ? text : null
   useEffect(() => {
     if (!overPage || tabId === null) return
     browserTabGateway.selectLabel(tabId, sent)

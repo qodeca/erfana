@@ -82,6 +82,8 @@ export interface PageTab {
   readonly contents: PageContents
   /** The width preset's owner (`PageDeviceMode`, #499). */
   readonly deviceMode: { choose(preset: WidthPresetId): void; connectPage(page: DevicePageLink): void; erfanaPageMayShow(): void }
+  /** Told of each new zoom of the page (`TabZoomSignal`). */
+  readonly zoomSignal: { changed(): void }
   hasPendingUserNavigation(): boolean
   history(step: 'reload'): void
   state(): Pick<TabStateEvent, 'committedUrl' | 'erfanaPage'>
@@ -217,7 +219,10 @@ export class BrowserTabPage {
   applyZoom(percent: number): void {
     const contents = this.deps.tab.contents
     if (contents.isDestroyed()) return
-    if (zoomPercentOf(contents.getZoomFactor()) !== percent) contents.setZoomFactor(zoomFactorOf(percent))
+    if (zoomPercentOf(contents.getZoomFactor()) !== percent) {
+      contents.setZoomFactor(zoomFactorOf(percent))
+      this.deps.tab.zoomSignal.changed()
+    }
     this.deps.outlet.stateChanged()
   }
 

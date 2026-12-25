@@ -8,6 +8,7 @@
 import { vi } from 'vitest'
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../../shared/comments/overlayCore/actionBubble'
 import { BrowserMouseRouter, type RoutedMouseInput } from '../../input/browserMouseRouter'
+import type { BrowserTabPickDeps } from '../browserTabPickDeps'
 import { OutlineBand, type BandStrip } from '../pickBand'
 import { pickHarness, settle, type PickHarness } from './pickHarness'
 
@@ -25,11 +26,11 @@ export interface SelectRig {
   readonly prevented: string[]
 }
 
-export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void } = {}): SelectRig {
+export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; heldInPage?: boolean; watchZoom?: BrowserTabPickDeps['watchZoom'] } = {}): SelectRig {
   const draws: BandStrip[][] = []
   const surface = { draw: vi.fn((_bounds: unknown, strips: readonly BandStrip[]) => void draws.push([...strips])), hide: vi.fn(), destroy: vi.fn() }
   const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
-  const h = pickHarness({ band, deviceFrozen: options.deviceFrozen })
+  const h = pickHarness({ band, deviceFrozen: options.deviceFrozen, heldInPage: options.heldInPage, watchZoom: options.watchZoom })
   const prevented: string[] = []
   const router = new BrowserMouseRouter({
     state: () => h.state(),

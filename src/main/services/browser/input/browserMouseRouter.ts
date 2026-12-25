@@ -112,6 +112,8 @@ export interface RouterSelected {
   readonly enabled: boolean
   /** What a press at `point` lands on: the bubble of the selected element, of the selected words, or nothing. */
   bubbleAt(point: RoutedClickPoint): 'none' | 'element' | 'words'
+  /** Whether `point` is on the selected element. */
+  onElement(point: RoutedClickPoint): boolean
 }
 
 export interface BrowserMouseRouterDeps {
@@ -242,8 +244,10 @@ export class BrowserMouseRouter {
       this.deps.focusPage()
       return
     }
-    // Only a left press is a page click for the reducer; a right or middle press does nothing in Select mode.
+    // Only a left press is a page click for the reducer. In Select mode a right press on what is selected opens its
+    // menu; any other, and a middle one, does nothing.
     if (button !== 'left') {
+      if (button === 'right' && before.pick && before.surface === 'none') this.openSelectedMenu(mouse, before)
       if (this.blocksPage(before)) this.drop(event, button)
       return
     }
@@ -252,6 +256,24 @@ export class BrowserMouseRouter {
     if (!guarded && !this.blocksPage(before)) return
     this.drop(event, button)
     this.deps.focusPage()
+  }
+
+  /** A right press on what is selected – the element, the words or the "…" bubble – opens the Select menu for it. */
+  private openSelectedMenu(mouse: RoutedMouseInput, state: RoutingState): void {
+    const selected = this.deps.selected?.() ?? null
+    if (selected?.enabled !== true) return
+    const at = clickPointOf(mouse)
+    const selection = this.deps.selection?.() ?? null
+    const bubble = selected.bubbleAt(at)
+    const onWords = bubble === 'words' || (bubble === 'none' && selection?.at(at) === 'on')
+    if (bubble === 'none' && !onWords && !selected.onElement(at)) return
+    const click = { now: this.deps.now(), doubleClickMs: this.deps.doubleClickMs }
+    // From outside the tab, the press gives the page focus first, as a left press does, and the menu still opens.
+    if (state.focus === 'out') this.deps.dispatch({ type: 'pageClick', ...click })
+    this.deps.focusPage()
+    if (onWords) selection?.arm()
+    const started = this.deps.dispatch({ type: 'openMenu', ...click }).some((effect) => effect.type === 'startCapture')
+    if (onWords && !started) selection?.takeArmed()
   }
 
   private release(event: PreventableEvent, mouse: RoutedMouseInput): void {

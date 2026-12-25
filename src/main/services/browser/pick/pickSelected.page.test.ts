@@ -18,7 +18,8 @@ import type { PickNode } from './pickCdp'
 import { boxInView } from './pickElement'
 import type { Box } from './pickGeometry'
 import { pagePath, type PageMarkRead } from './pickPageMark'
-import { FOLLOW_MS, PAGE_RETRY_READS, PickSelected, REVEAL_MS, TRACK_MS, type PickSelectedDeps } from './pickSelected'
+import { PAGE_RETRY_READS } from './pickSelectedDeps'
+import { FOLLOW_MS, PickSelected, REVEAL_MS, TRACK_MS, type PickSelectedDeps } from './pickSelected'
 
 const NODE: PickNode = { sessionKey: '', backendNodeId: 4, frameId: 'F0' }
 const OTHER: PickNode = { sessionKey: '', backendNodeId: 5, frameId: 'F0' }

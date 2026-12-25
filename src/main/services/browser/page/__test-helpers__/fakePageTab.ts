@@ -68,6 +68,7 @@ export function fakePageTab(projectRoot = '/p', committedUrl: string | null = 'h
       }),
       erfanaPageMayShow: vi.fn<() => void>()
     },
+    zoomSignal: { changed: vi.fn<() => void>() },
     hasPendingUserNavigation: () => tab.pending,
     state: () => ({ committedUrl: tab.committedUrl, erfanaPage: tab.erfanaPage })
   }

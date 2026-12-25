@@ -42,20 +42,22 @@ import { PickFreeze } from './pickFreeze'
 import type { Box, Point, PointerReport } from './pickGeometry'
 import { PickHighlight } from './pickHighlight'
 import { PickHitTest } from './pickHitTest'
-import { layoutBoxToView, PageViewportCache, viewPerCss } from './pageGeometry'
+import { drawnScale, layoutBoxToView, PageViewportCache, viewPerCss } from './pageGeometry'
 import { PickHover, type RefineMove } from './pickHover'
 import { PickWalkQueue } from './pickWalk'
 import { PickSelection } from './pickSelection'
 import { PickSelected, type SelectedTarget } from './pickSelected'
-import { selectedMarks } from './pickSelectedMarks'
-import { PickPointers, type PickMouse } from './pickPointers'
-import { routePickMouse, type PickMouseEvent } from './pickMouse'
+import { selectedMarks, type SelectedMarks } from './pickSelectedMarks'
+import { PickPointers } from './pickPointers'
+import { heldBubble } from './pickHeldBubble'
+import { keepSelected } from './pickKeep'
+import { listenPickMouse, rightClickPoint } from './pickMouse'
 import { PickSelectHold } from './pickSelectHold'
 import { closeEvent, navigationKind } from './pickMenu'
 import { freezeAfterReads } from './pickFreezeGate'
 import { PickModeSwitch } from './pickModeSwitch'
 import { findStartTarget } from './pickStartTarget'
-import type { BrowserTabPickDeps, Listener } from './browserTabPickDeps'
+import type { BrowserTabPickDeps, DistributiveOmit, Listener } from './browserTabPickDeps'
 
 /** The still image's longest side; 4096² × 4 bytes is the event's 64 MiB cap. */
 export const STILL_MAX_EDGE_PX = 4096
@@ -93,6 +95,7 @@ export class BrowserTabPick {
   private navigating = false
   private disposed = false
   private readonly walks = new PickWalkQueue()
+  private readonly marks: SelectedMarks
   /** The arrow moves pressed so far while one still runs, else null: a confirm key waits for them (`BrowserTabInput`). */
   readonly walking = (): Promise<void> | null => this.walks.pending()
 
@@ -100,9 +103,11 @@ export class BrowserTabPick {
     this.reader = new PickReader(deps.cdp)
     this.viewport = new PageViewportCache(this.reader, deps.clock)
     this.frames = new PickFrames(deps.cdp, this.reader, () => this.viewport.get())
+    const toView = (box: Box): Box => layoutBoxToView(box, this.pageScale(), this.viewport.latest())
     this.highlight = new PickHighlight(this.reader, this.frames, {
       testColours: () => deps.faults?.highlightColours() ?? null,
-      band: deps.band, forcedHighlight: deps.forcedHighlight, engineOutline: true,
+      band: deps.band, forcedHighlight: deps.forcedHighlight, engineOutline: true, heldInPage: deps.heldInPage, paint: deps,
+      heldBubble: (node) => heldBubble({ reader: this.reader, frames: this.frames, bubble: () => deps.band?.bubble ?? null, refreshViewport: () => this.viewport.get(), toView, body: () => this.highlight.lineColour() }, node),
       refreshViewport: () => this.viewport.get(), revealable: () => this.held === null && !deps.routing.state().capturing
     })
     this.hovering = new PickHover({
@@ -121,9 +126,8 @@ export class BrowserTabPick {
     this.modeSwitch = new PickModeSwitch(deps.cdp, this.reader, this.frames, deps.contents, deps.suspendTouch)
     // Closed gate: the page is about to freeze, or a call is stuck – the snapshot answers (plan D10).
     this.reads = captureReads(deps, this.reader, this.frames, () => this.freeze.isFrozen || this.reader.gate.isClosed)
-    const toView = (box: Box): Box => layoutBoxToView(box, this.pageScale(), this.viewport.latest())
     this.selection = new PickSelection({ contents: deps.contents, active: () => this.active, toView, changed: () => this.selected.words(this.selection.lastLine(deps.viewSize?.() ?? null)) })
-    const marks = selectedMarks(deps.contents, (call) => this.reader.gate.track(call), deps.band, this.highlight.engine, () => this.selected.target)
+    const marks = (this.marks = selectedMarks(deps.contents, (call) => this.reader.gate.track(call), deps.band, this.highlight.engine, () => this.selected.target))
     this.selected = new PickSelected({
       reader: this.reader, frames: this.frames, band: marks.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
       refreshViewport: () => this.viewport.get(), line: () => this.highlight.lineColour(), live: () => this.active && this.held === null && !deps.routing.state().capturing && !this.hold.isOn,
@@ -145,7 +149,7 @@ export class BrowserTabPick {
       deps.watchPlacement?.(() => this.viewport.invalidate()) ?? (() => undefined)
     )
     const hovers = (): boolean => this.active && this.held === null && !this.modeSwitch.starting && deps.routing.state().surface === 'none'
-    this.listen('before-mouse-event', (event: PickMouseEvent, mouse: PickMouse) => routePickMouse({ pointers: this.pointers, selected: this.selected, selection: this.selection, hovering: this.hovering, viewport: this.viewport, hold: this.hold, hovers }, event, mouse))
+    this.offs.push(listenPickMouse((event, listener) => this.listen(event, listener), () => this.active && this.held === null, { pointers: this.pointers, selected: this.selected, selection: this.selection, hovering: this.hovering, viewport: this.viewport, hold: this.hold, hovers }, deps.watchZoom))
     // A navigation starts under a page held for its selection (D9): it must run to leave.
     this.listen('did-start-navigation', (details: { isMainFrame?: boolean; isSameDocument?: boolean }) => void (details.isMainFrame === true && details.isSameDocument !== true && this.hold.release()))
     this.listen('did-navigate', (_event: unknown, url?: string) => this.onNavigated(url))
@@ -211,8 +215,8 @@ export class BrowserTabPick {
 
   /**
    * **Pick this element** from the page's context menu at `at` (page view
-   * px, zoom included): hit-test there, then let the routing pick at once
-   * (`contextMenuPick`, 025-FR-057). Pick mode goes on first (the session refuses DOM while it is off); over
+   * px, zoom included): hit-test there, then let the routing pick at once (`contextMenuPick`, 025-FR-057):
+   * the element is selected and its menu opens. Pick mode goes on first (the session refuses DOM while it is off); over
    * nothing it goes back off. The routing may refuse (a menu or dialog open).
    */
   async pickAt(at: Point): Promise<void> {
@@ -233,9 +237,7 @@ export class BrowserTabPick {
 
   /** View DIP per page CSS px before the pinch: the page's zoom times the shrink-to-fit scale. */
   private pageScale(): number {
-    const zoom = this.deps.contents.getZoomFactor()
-    const scale = this.deps.viewPerCssPx?.() ?? zoom
-    return scale > 0 ? scale : zoom
+    return drawnScale(this.deps)
   }
 
   /**
@@ -303,8 +305,7 @@ export class BrowserTabPick {
     await this.modeSwitch.ready()
     if (!this.active || this.held !== null) return
     const seeded = await this.hovering.seed()
-    // Select mode may have ended, or another confirm taken a capture, while the seed ran (QG-8 F8).
-    if (!this.active || this.held !== null) return
+    if (!this.active || this.held !== null) return // ended, or another confirm took a capture, while the seed ran (QG-8 F8)
     if (!seeded) return this.note('moveTheMouse')
     // Only while the routing sees the element: an `enter` it answers with another seed would loop without end (#530).
     if (this.deps.routing.state().highlighted) this.routing({ type: 'enter', now: this.deps.clock.now(), ...(this.selected.enabled ? { select: true } : {}) })
@@ -319,8 +320,7 @@ export class BrowserTabPick {
     if (!this.active || this.held !== null) return
     // A key with the outline gone meanwhile: outline the keyboard start target, as a key confirm with none does.
     if (target === null) return click === null ? this.seedThenConfirm() : void this.hold.restore()
-    if (this.selection.text !== null) this.selection.clear()
-    await this.selected.select(target.node, target.viewPoint)
+    await keepSelected(this.selection, this.selected, target)
   }
 
   /** Confirm the pick: the capture of 025-FR-053, the still image, then the facts, the hints and the freeze. `forSelected`: for what is selected. */
@@ -335,15 +335,17 @@ export class BrowserTabPick {
     try {
       await this.modeSwitch.ready()
       await this.hold.pause() // D9: the capture's reads need the page running; the pointer stays held, so it shows what it showed
-      const target = fromMenu ?? (await (forSelected ? this.selected.captureTarget(click !== null, selected !== null) : this.confirmTarget(click)))
+      const target = await (fromMenu !== null ? keepSelected(this.selection, this.selected, fromMenu) : forSelected ? this.selected.captureTarget(click !== null, selected !== null) : this.confirmTarget(click))
       if (target === null) throw new CaptureFailure('The element under the pointer could not be read')
       const ctx: CaptureTakeContext = { deps: this.deps, reads: this.reads, reader: this.reader, frames: this.frames, viewport: this.viewport, highlight: this.highlight, mark: this.selected, pageScale: () => this.pageScale(), isFrozen: () => this.freeze.isFrozen }
       const capture = await takeCapture(ctx, target, selected)
       // The menu opens at the bubble; without one a pointer confirm opens it at its point, a key confirm at the outline (plan D12).
-      const at = await menuPoint(ctx, capture, forSelected ? this.selected.anchor() : null, click !== null || fromMenu !== null)
+      const at = await menuPoint(ctx, capture, forSelected ? (rightClickPoint(click, this.deps.viewOrigin()) ?? this.selected.anchor()) : null, click !== null || fromMenu !== null)
       // Still this very capture's turn, or a held capture would open a menu main does not track (025-AC-063).
       if (turn !== this.captureTurn || !this.deps.routing.state().capturing) return this.dropCancelled()
       this.held = capture
+      // The page draws the bubble under the menu from here on; until it does, the band's stays.
+      void this.highlight.heldDrawn().then((inPage) => void (inPage && this.held === capture && this.marks.menu(true)))
       const still = downscaleBitmap(capture.moment.image, STILL_MAX_EDGE_PX, STILL_MAX_EDGE_PX)
       this.emit({ kind: 'captured', captureId: capture.id, still: still.data, stillWidth: still.width, stillHeight: still.height, summary: capture.summary(), ...at })
       this.routing({ type: 'captureReady' })
@@ -373,10 +375,9 @@ export class BrowserTabPick {
   private afterMenu(capture: BrowserCapture): Promise<void> {
     return freezeAfterReads(capture, {
       clock: this.deps.clock,
-      gate: this.reader.gate,
+      gate: this.reader.gate, drawn: () => this.highlight.heldDrawn(),
       holds: () => this.held === capture && this.deps.routing.state().surface !== 'none',
-      // The panel gets the element's text and confirmed source once read; the same element, so no "changed" mark.
-      readsDone: () => (this.held === capture ? this.emit({ kind: 'refined', captureId: capture.id, summary: capture.summary() }) : undefined),
+      readsDone: () => (this.held === capture ? this.emit({ kind: 'refined', captureId: capture.id, summary: capture.summary() }) : undefined), // the same element: no "changed" mark
       freeze: async () => {
         await this.freeze.freeze()
         this.deps.deviceFrozen?.(true)
@@ -407,8 +408,7 @@ export class BrowserTabPick {
     this.selected.clear()
     const state = this.deps.routing.state()
     if (!state.pick && this.held === null) return
-    // A reload keeps the capture for an open dialog; another address marks it, so a send is refused (plan D32).
-    // Either way pick mode's end must not release it.
+    // A reload keeps the capture for an open dialog; another address marks it, so a send is refused (plan D32). Pick mode's end must not release it either way.
     if (this.held !== null) this.held.afterNavigation = navigationKind(this.held.moment.url, url ?? this.deps.contents.getURL())
     this.navigating = true
     try {
@@ -451,6 +451,7 @@ export class BrowserTabPick {
     this.menuClosed?.abort()
     this.menuClosed = null
     this.held = null
+    this.marks.menu(false)
     // A skipped freeze kept the gate closed; a frozen page opens it only once resumed (`unfreeze`).
     if (!this.freeze.isFrozen) this.reader.gate.open()
   }
@@ -475,6 +476,7 @@ export class BrowserTabPick {
   private async outlineAgain(node: PickNode, viewPoint: Point): Promise<void> {
     await this.unfreeze()
     const state = this.deps.routing.state()
+    this.selected.scrolled() // the page may have scrolled under the menu
     if (this.active && state.pick && state.surface === 'none') await this.hovering.outlineAgain(node, viewPoint)
   }
 
@@ -496,5 +498,3 @@ export class BrowserTabPick {
     this.listeners.push([event, listener])
   }
 }
-
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never

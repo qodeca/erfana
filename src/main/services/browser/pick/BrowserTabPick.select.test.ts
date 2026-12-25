@@ -40,7 +40,7 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     expect(r.prevented).toEqual(['mouseDown:left', 'mouseUp:left'])
   })
 
-  it('a right click does nothing at all: no selection, no capture, and the page never sees it', async () => {
+  it('a right click on an element not selected does nothing at all: no selection, no capture, and the page never sees it', async () => {
     await click(r.h, ON_BUTTON, 'right')
     r.h.contents.mouse('contextMenu', ON_BUTTON.x, ON_BUTTON.y, 'right')
     await settle()
@@ -48,6 +48,57 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     expect(r.band.bubble).toBeNull()
     expect(kinds(r.h)).not.toContain('capturing')
     expect(r.prevented).toEqual(['mouseDown:right', 'mouseUp:right', 'contextMenu:right'])
+  })
+
+  it('a right click on the selected element opens its Select menu where the pointer is', async () => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, { x: 100, y: 45 }, 'right')
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error(`no capture: ${JSON.stringify(kinds(r.h))}`)
+    expect(captured.summary.name).toMatch(/^button#save/)
+    expect(captured.pickPoint).toEqual({ x: 100, y: 45 })
+    expect(r.h.state().surface).toBe('menu')
+    expect(r.prevented.slice(-2)).toEqual(['mouseDown:right', 'mouseUp:right'])
+  })
+
+  it('a right click on a child of the selected element opens the menu for the selected one', async () => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, { x: 35, y: 30 }, 'right')
+    expect(r.h.events.find((e) => e.kind === 'captured')).toMatchObject({ summary: { name: expect.stringMatching(/^button#save/) } })
+  })
+
+  describe('Select this element, from the page\'s menu (owner decision 2026-12-25)', () => {
+    const closeMenu = async (): Promise<void> => {
+      const id = r.h.pick.capture?.id
+      if (id === undefined) throw new Error('no menu is open')
+      r.h.pick.close(id, 'esc')
+      await settle()
+    }
+
+    it.each([['on', true], ['off', false]])('opens the menu and keeps the element selected after it closes, with Select mode %s before', async (_name, on) => {
+      if (!on) {
+        r = rig()
+        await settle()
+      }
+      await r.h.pick.pickAt(ON_BUTTON)
+      await settle()
+      expect(r.h.state().surface).toBe('menu')
+      expect(r.h.events.find((e) => e.kind === 'captured')).toMatchObject({ pickPoint: ON_BUTTON, summary: { name: expect.stringMatching(/^button#save/) } })
+      await closeMenu()
+      expect(r.h.state()).toMatchObject({ surface: 'none', pick: true })
+      expect(r.h.pick.selected.target?.node).toBeDefined()
+      expect(r.band.bubble).toEqual(BUBBLE)
+    })
+
+    it('takes the place of what was selected before', async () => {
+      await click(r.h, ON_BUTTON)
+      const button = r.h.pick.selected.target?.node
+      await r.h.pick.pickAt(ON_LABEL)
+      await settle()
+      await closeMenu()
+      expect(r.h.pick.selected.target?.node).toBeDefined()
+      expect(r.h.pick.selected.target?.node).not.toEqual(button)
+    })
   })
 
   it('a click on the bubble opens the Select menu for the selected element, anchored below the bubble', async () => {

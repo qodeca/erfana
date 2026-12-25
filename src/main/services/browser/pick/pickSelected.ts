@@ -44,10 +44,10 @@ import { OUTLINE_COLOUR } from '../capture/accentColour'
 import { onBox } from './pickBubble'
 import { sameNode, type PickNode } from './pickCdp'
 import { boxInView } from './pickElement'
-import { centre, pointerCandidates, type Box, type Point, type PointerReport } from './pickGeometry'
+import { centre, pointInView, type Box, type Point, type PointerReport } from './pickGeometry'
 import { BUBBLE_INK, hexOf } from './pickOutlineColours'
 import { pagePath, type PageMarkLook } from './pickPageMark'
-import { sameBox, sameSize, type PickSelectedDeps, type SelectedElement, type SelectedTarget } from './pickSelectedDeps'
+import { PAGE_RETRY_READS, sameBox, sameSize, type PickSelectedDeps, type SelectedElement, type SelectedTarget } from './pickSelectedDeps'
 
 export type { PickSelectedDeps, SelectedTarget } from './pickSelectedDeps'
 
@@ -65,9 +65,6 @@ export const MAX_TRACK_READS = 240
 
 /** How often a mark taken out of the page for a capture asks whether the page is live again. */
 export const REVEAL_MS = 50
-
-/** Idle reads on the band between tries to draw the mark in the page again (a page that was busy answers later). */
-export const PAGE_RETRY_READS = 10
 
 /** The gap between the bubble and the menu it opens, DIP. */
 const MENU_GAP_PX = 2
@@ -215,11 +212,14 @@ export class PickSelected {
   /** What a press at `report` lands on: the bubble of the selected element, of the selected words, or nothing. */
   bubbleAt(report: PointerReport): 'none' | 'element' | 'words' {
     const bubble = this.bubble()
-    if (bubble === null) return 'none'
-    const candidates = pointerCandidates(report, this.deps.viewOrigin() ?? { x: 0, y: 0 })
-    const point = candidates.kind === 'view' ? candidates.point : candidates.fallback
-    if (!onBox(point, bubble)) return 'none'
+    if (bubble === null || !onBox(pointInView(report, this.deps.viewOrigin()), bubble)) return 'none'
     return this.element !== null ? 'element' : 'words'
+  }
+
+  /** Whether `report` is on the selected element, as last read (selected words: `PickSelection.at`). */
+  onElement(report: PointerReport): boolean {
+    const box = this.element?.box ?? null
+    return box !== null && onBox(pointInView(report, this.deps.viewOrigin()), this.deps.toView(box))
   }
 
   /** The pointer moved to `report`, or left the page (null): the bubble shows its hover colour. Whether it is on the bubble. */

@@ -35,15 +35,17 @@
  * engine's overlay is in the image; the band never is, but the still image
  * replaces it) – {@link PickHighlight.hide}.
  */
+import type { Clock } from '../../../../shared/clock'
 import { elementLabel } from '../../../../shared/browser/elementLabel'
 import { pickOutlineParams } from '../cdp/cdpPinned'
 import type { BandState, OutlineBand } from './pickBand'
 import type { Box } from './pickGeometry'
-import { PickEngineOutline } from './pickEngineOutline'
+import { PickEngineOutline, type EngineOutlineBubble } from './pickEngineOutline'
 import { argbOf, forcedOutline, hexOf, OUTLINE_COLOURS, type OutlineColours } from './pickOutlineColours'
 import type { PickNode, PickReader } from './pickCdp'
 import { boxInView, describeForLabel } from './pickElement'
 import type { PickFrames } from './pickFrames'
+import { pagePainted, type PaintContents } from './pickPainted'
 import type { FaultPair } from './pickSupport'
 
 /** How long the wheel must be still before a pointer move is hit-tested again (`pickHover.ts`). */
@@ -80,6 +82,15 @@ export interface PickHighlightOptions {
    * {@link PickHighlight.show} and {@link PickHighlight.hide} lift a capture's hiding only then.
    */
   readonly revealable?: () => boolean
+  /**
+   * The page stays on screen and live under the Select menu, and the menu is drawn in the window's own document
+   * (the `<webview>` engine): the held element's line is then the engine's too ({@link PickHighlight.showHeld}).
+   */
+  readonly heldInPage?: boolean
+  /** The "…" bubble to paint with the held element's line, so it stays visible under its menu (`pickHeldBubble.ts`); absent or null: none. */
+  readonly heldBubble?: (node: PickNode) => Promise<EngineOutlineBubble | null>
+  /** The page and the clock {@link PickHighlight.heldDrawn} waits for the page's paint with (`pickPainted.ts`); absent: no wait. */
+  readonly paint?: { readonly contents: PaintContents; readonly clock: Pick<Clock, 'setTimeout' | 'clearTimeout'> }
 }
 
 /** What the highlight shows now, for the status-slot echo and the test hook. */
@@ -95,6 +106,8 @@ export class PickHighlight {
   private current: HighlightRecord | null = null
   /** Generation of the latest request; an older one that finishes later is dropped. */
   private generation = 0
+  /** The latest {@link showHeld}, until its line is on screen. */
+  private holding: Promise<boolean> = Promise.resolve(false)
   /** The engine's own outlines (`pickEngineOutline.ts`), when asked for: the selected element's line uses them too. */
   readonly engine: PickEngineOutline | undefined
 
@@ -145,14 +158,57 @@ export class PickHighlight {
   }
 
   /**
-   * Draw the band again around a confirmed element while its Select menu is open (UAT U5): the capture hid it for
-   * the screenshot. Line only, as the owner saw it. The band's window sits above the menu layer, so the band cuts the
+   * Draw the line again around a confirmed element while its Select menu is open (UAT U5): the capture hid it for
+   * the screenshot. Line only, as the owner saw it.
+   *
+   * Where the page stays live under the menu ({@link PickHighlightOptions.heldInPage}) and the engine has its own
+   * outlines, the engine draws it: it moves with the page when the user scrolls, and the menu, in the window's
+   * document, paints over it. The band is a window above both, so there it would cross the menu and stay behind.
+   *
+   * Else the band draws it. The band's window sits above the menu layer, so the band cuts the
    * open menu out of its strips (`OutlineBandDeps.covered`, UAT U12) and never crosses it. The
    * record stays empty, so hover and the frame-gone watch do not act on it; {@link hide} (menu
    * close, pick end) or the next {@link show} takes it down. The band is Erfana's own surface, so a frozen page
    * (ADR 0008) does not block it; the box is read before the freeze. Engine fallback (Wayland): nothing redrawn.
    */
   async showHeld(node: PickNode): Promise<void> {
+    this.holding = this.drawHeld(node)
+    await this.holding
+  }
+
+  /**
+   * Resolves once {@link showHeld} is done: a page paused before that would never paint the line. True: the page
+   * draws it, and the bubble with it. Never rejects.
+   */
+  heldDrawn(): Promise<boolean> {
+    return this.holding
+  }
+
+  private async drawHeld(node: PickNode): Promise<boolean> {
+    const asked = this.generation
+    const engine = this.options.heldInPage === true ? this.engine : undefined
+    const byEngine = engine !== undefined && (await engine.available())
+    if (asked !== this.generation) return false
+    if (byEngine) return this.holdByEngine(engine, node)
+    await this.holdOnBand(node)
+    return false
+  }
+
+  /** The held element's line and bubble painted by the page itself; resolves once they are on screen. */
+  private async holdByEngine(engine: PickEngineOutline, node: PickNode): Promise<boolean> {
+    const asked = this.generation
+    const bubble = (await this.options.heldBubble?.(node)) ?? null
+    if (asked !== this.generation) return false
+    const drawn = engine.show('hover', node, this.colours().line, bubble)
+    engine.reveal()
+    const paint = this.options.paint
+    if (!(await drawn)) return false
+    if (paint !== undefined) await pagePainted(paint.contents, paint.clock)
+    return true
+  }
+
+  /** The held element's line on Erfana's band; nothing where the band cannot be placed. */
+  private async holdOnBand(node: PickNode): Promise<void> {
     const band = this.usableBand()
     if (band === null) return
     const generation = ++this.generation

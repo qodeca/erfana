@@ -12,6 +12,7 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 
 import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 import { settle } from './__test-helpers__/pickHarness'
+import { TabZoomSignal } from '../page/TabZoomSignal'
 import { click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
 
 const ON_BUBBLE = { x: 130, y: 60 }
@@ -163,6 +164,63 @@ describe('BrowserTabPick – the selected element holds the page (owner decision
     expect(gateClosed()).toBe(false)
     expect(r.h.pick.selected.target).not.toBeNull()
     expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it.each(['mouseWheel', 'gestureScrollUpdate', 'gestureScrollEnd'])('own engine: %s, reported on `input-event` only, lets a frozen page run too', async (type) => {
+    await click(r.h, ON_BUTTON)
+    expect(frozen()).toBe(true)
+    r.h.contents.scroll(type)
+    await settle()
+    expect(frozen()).toBe(false)
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  describe('a zoom step', () => {
+    const signal = new TabZoomSignal()
+    const zoomTo = async (zoom: number): Promise<void> => {
+      r.h.contents.zoom = zoom
+      signal.changed()
+      await settle()
+    }
+    beforeEach(async () => {
+      r = rig({ watchZoom: (listener) => signal.watch(listener) })
+      await selectModeOn(r.h)
+    })
+
+    // It stayed frozen: the toolbar said 110 %, the page kept its old picture and the bubble its old place.
+    it('lets a frozen page run, so it draws the new zoom; the element stays selected and the pointer held', async () => {
+      await click(r.h, ON_BUTTON)
+      expect(frozen()).toBe(true)
+      await zoomTo(1.5)
+      expect(frozen()).toBe(false)
+      expect(gateClosed()).toBe(false)
+      expect(r.h.pick.selected.target).not.toBeNull()
+      expect(moveKept(ELSEWHERE)).toBe(true)
+    })
+
+    it('under the open menu leaves the page frozen for its capture', async () => {
+      await click(r.h, ON_BUTTON)
+      await click(r.h, ON_BUBBLE)
+      expect(r.h.state().surface).toBe('menu')
+      await zoomTo(1.5)
+      expect(frozen()).toBe(true)
+    })
+
+    it('is not heard any more once the tab is closed', async () => {
+      await click(r.h, ON_BUTTON)
+      const reads = vi.spyOn(r.h.pick.selected, 'scrolled')
+      r.h.pick.dispose()
+      await zoomTo(1.5)
+      expect(reads).not.toHaveBeenCalled()
+    })
+  })
+
+  it('any other `input-event` leaves the frozen page frozen', async () => {
+    await click(r.h, ON_BUTTON)
+    for (const type of ['mouseMove', 'gestureScrollBegin', 'rawKeyDown']) r.h.contents.scroll(type)
+    await settle()
+    expect(frozen()).toBe(true)
   })
 
   it('a navigation while the selection\'s freeze is still pausing the page: device mode ends told the page runs', async () => {

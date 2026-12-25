@@ -59,6 +59,37 @@ describe('selectedMarks (engine plan A6)', () => {
     await vi.waitFor(() => expect(r.marks.at(-1)).toEqual({ ...MARK, outline: null }))
   })
 
+  it('under an open menu the bubble is off the band and the engine keeps its line; the latest mark is drawn once it closes', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    r.surfaces.menu(true)
+    expect(r.marks.at(-1)).toBeNull()
+    expect(r.engine.state.selected?.node).toEqual(NODE)
+
+    const drawn = r.marks.length
+    const moved = { ...MARK, anchor: { ...MARK.anchor, y: 90 } }
+    r.surfaces.band!.mark(moved)
+    expect(r.marks).toHaveLength(drawn)
+
+    r.surfaces.menu(false)
+    expect(r.marks.at(-1)).toEqual({ ...moved, outline: null })
+    // Closed already: nothing is drawn again.
+    r.surfaces.menu(false)
+    expect(r.marks).toHaveLength(drawn + 1)
+  })
+
+  it('a selection that went under the menu is not brought back', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    r.surfaces.menu(true)
+    r.surfaces.band!.mark(null)
+    r.surfaces.menu(false)
+    expect(r.marks.at(-1)).toBeNull()
+    expect(r.engine.state.selected).toBeNull()
+  })
+
   it('without the patch the in-page mark shows and the band keeps the line (the fallback)', async () => {
     const r = rig(false)
     await r.surfaces.pageMark.show({ path: [0, 1] }, LOOK)

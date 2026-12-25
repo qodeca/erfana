@@ -275,6 +275,28 @@ test.describe('the menu layer over a live page (#530 slice 12, D14)', () => {
     await flow.waitForFrozen(false)
   })
 
+  test('the Select label goes while a menu lies over its place, and comes back when the menu closes', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+    const layer = new MenuLayerPage(appWithTestProject)
+    expect(await layer.isOn()).toBe(true)
+    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    await flow.load(browserServers.sites.static.url('/elements.html'))
+    const tabId = await flow.tabId()
+    await flow.waitForPageFocus()
+    await flow.pickKey()
+    await flow.waitForActive(true)
+    await layer.waitForLabel(tabId, /^Select mode/)
+
+    await flow.ui.widthButton.click()
+    const widths = await flow.panel.openMenu('Page width')
+    flow.ui.follow(widths)
+    await expect(widths).toBeVisible()
+    await layer.waitForLabel(tabId, null)
+
+    await flow.ui.pressInMenu('Escape')
+    await expect(widths).toHaveCount(0)
+    await layer.waitForLabel(tabId, /^Select mode/)
+  })
+
   test('Explain refused on a bare shell: the Select menu in the layer gets the keys back, and Escape closes it (QG-8 #1)', async ({
     appWithTestProject,
     windowWithTestProject,

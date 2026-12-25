@@ -43,6 +43,8 @@ export interface PickRouting {
   dispatch(event: RoutingEvent): readonly RoutingEffect[]
 }
 
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
 export interface BrowserTabPickDeps {
   readonly tabId: string
   readonly contents: PickContents
@@ -63,6 +65,8 @@ export interface BrowserTabPickDeps {
   readonly viewSize?: () => { readonly width: number; readonly height: number } | null
   /** Subscribe to the page view being placed again (resized, rescaled); the viewport cache drops its reads. Returns the unsubscribe. */
   readonly watchPlacement?: (listener: () => void) => () => void
+  /** Subscribe to the page getting another zoom: what is selected is somewhere else then. Returns the unsubscribe. */
+  readonly watchZoom?: (listener: () => void) => () => void
   /** The page froze (true) or unfroze (false) for a pick: device mode queues its scale meanwhile (#499, 025-FR-028). */
   readonly deviceFrozen?: (frozen: boolean) => void
   /**
@@ -98,6 +102,8 @@ export interface BrowserTabPickDeps {
   readonly isGitIgnored?: IsGitIgnored
   /** Erfana's live outline (ADR 0007 decision 6, amended 2026-11-05); without it the engine draws one. */
   readonly band?: OutlineBand | null
+  /** The page stays live in the window under the Select menu (the `<webview>` engine): the engine keeps the held element's line. */
+  readonly heldInPage?: boolean
   /** The system highlight colour while forced colours are on, else null; the outline then takes it, with no fill (issue #507). */
   readonly forcedHighlight?: () => string | null
   /**

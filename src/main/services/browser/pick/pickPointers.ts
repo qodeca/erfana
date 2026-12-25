@@ -17,10 +17,13 @@ import type { PointerReport } from './pickGeometry'
 /** The `before-mouse-event` fields read here. */
 export type PickMouse = PointerReport & { readonly type: string; readonly button?: string }
 
+/** A click point, and the button when it was recorded at a press or release. */
+export type PickClick = PointerReport & { readonly button?: string }
+
 export class PickPointers {
   /** The last pointer report over the page, or null after it left. */
   last: PointerReport | null = null
-  private click: PointerReport | null = null
+  private click: PickClick | null = null
   private press: PointerReport | null = null
   /** Which recorded click the pending expiry belongs to. */
   private clickTurn = 0
@@ -52,7 +55,7 @@ export class PickPointers {
   }
 
   /** The click point of the confirm running now, once; null for a key confirm. */
-  takeClick(): PointerReport | null {
+  takeClick(): PickClick | null {
     const click = this.click
     this.click = null
     return click

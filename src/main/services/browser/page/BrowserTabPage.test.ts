@@ -184,8 +184,10 @@ describe('BrowserTabPage find, zoom and presets', () => {
     page.applyZoom(110)
     expect(tab.contents.setZoomFactor).toHaveBeenCalledWith(1.1)
     expect(page.facts().zoomPercent).toBe(110)
+    expect(tab.zoomSignal.changed).toHaveBeenCalledTimes(1)
     page.applyZoom(110)
     expect(tab.contents.setZoomFactor).toHaveBeenCalledTimes(1)
+    expect(tab.zoomSignal.changed).toHaveBeenCalledTimes(1)
     expect(outlet.stateChanged).toHaveBeenCalledTimes(2)
   })
 

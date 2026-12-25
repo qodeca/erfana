@@ -9,7 +9,8 @@
  * - the engine paints them: they are in the page's own `capturePage` image, where Erfana's band never is;
  * - nothing is added to the page – a MutationObserver installed before Select mode sees no record, and the
  *   document element keeps its children;
- * - a capture hides them (its still image has no line), they stay hidden under the menu, and come back after it;
+ * - a capture hides them for its picture; under the open menu the page draws the element's line again, so it scrolls
+ *   with the page and the menu paints over it, while Erfana's band – a window above both – draws none;
  * - Select mode's end clears them.
  *
  * The second test runs on Linux only, with real X input (`xdotool`) so the pointer reaches the guest as a user's does – the
@@ -22,6 +23,7 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { mainHook } from './pages/browser-pick.page'
+import { MacosRealInput } from './utils/macosRealInput'
 import { ACTION_BUBBLE_SIZE_PX } from '../src/shared/comments/overlayCore/actionBubble'
 
 /** `--color-brand-violet-active`, the outline's line. */
@@ -93,6 +95,25 @@ async function expectLine(app: ElectronApplication, contentsId: number, at: [num
   await expect.poll(async () => near(await pagePixel(app, contentsId, at[0], at[1]), LINE), { timeout: PICK_WAIT_MS, message }).toBe(want)
 }
 
+/** The page's top edge of a box's line, in page CSS px, from its picture; -1 while none shows. */
+async function lineTop(app: ElectronApplication, contentsId: number, x: number): Promise<number> {
+  return app.evaluate(
+    async ({ webContents }, { id, px, line, tolerance }) => {
+      const image = await webContents.fromId(id)!.capturePage()
+      const bitmap = image.toBitmap()
+      const size = image.getSize()
+      const scale = Math.sqrt(bitmap.length / 4 / (size.width * size.height))
+      const width = Math.round(size.width * scale)
+      for (let y = 0; y < size.height; y += 1) {
+        const i = (Math.round(y * scale) * width + Math.round(px * scale)) * 4
+        if (line.every((c, n) => Math.abs(c - bitmap[i + 2 - n]) <= tolerance)) return y
+      }
+      return -1
+    },
+    { id: contentsId, px: x, line: [...LINE], tolerance: TOLERANCE }
+  )
+}
+
 test.use({ needsOsFocus: true })
 
 test.describe('A6: Select mode outlines drawn by the engine', () => {
@@ -106,8 +127,7 @@ test.describe('A6: Select mode outlines drawn by the engine', () => {
     const tabId = await flow.tabId()
     const contentsId = (await flow.panel.hookTab()).webContentsId
     expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
-    const innerWidth = await pageExec<number>(app, contentsId, 'innerWidth')
-    expect(innerWidth).toBeGreaterThan(T.x + T.width)
+    expect(await pageExec<number>(app, contentsId, 'innerWidth')).toBeGreaterThan(T.x + T.width)
     const read = (): Promise<EngineOutlineRead | null> => engineOutline(app, tabId)
 
     await flow.pickButton.click()
@@ -131,11 +151,15 @@ test.describe('A6: Select mode outlines drawn by the engine', () => {
     await expectLine(app, contentsId, onLine(U), true, 'the hover outline is drawn on a held page')
 
     await flow.ui.openBubble(selected)
-    // What the page area shows under the menu never has the line: the page itself, or a native view's still picture.
-    expect((await read())?.hidden).toBe(true)
-    const shown = (await flow.ui.pageStaysOnScreen()) ? await flow.livePaint(innerWidth) : await flow.stillPaint()
-    test.info().annotations.push({ type: 'A6 pixel under the menu', description: JSON.stringify(shown(...onLine(T))) })
-    expect(near(shown(...onLine(T)), LINE), 'the page area under the menu has no outline').toBe(false)
+    // A live page draws the element's line itself under the menu; a native view's still picture never has it.
+    if (await flow.ui.pageStaysOnScreen()) {
+      await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
+      await expectLine(app, contentsId, onLine(T), true, 'the page draws the element’s line under the menu')
+    } else {
+      expect((await read())?.hidden).toBe(true)
+      const shown = await flow.stillPaint()
+      expect(near(shown(...onLine(T)), LINE), 'the still picture has no outline').toBe(false)
+    }
     await flow.ui.pressInMenu('Escape')
     await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
     await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
@@ -150,6 +174,151 @@ test.describe('A6: Select mode outlines drawn by the engine', () => {
     test.info().annotations.push({ type: 'A6 page mutations', description: `${records} records` })
     expect(records, 'nothing was added to or changed in the page').toBe(0)
     expect(childrenKept).toBe(true)
+  })
+})
+
+test.describe('A6: the Select menu open over a live page', () => {
+  test('the element’s line and its "…" bubble follow a real wheel and never cross the menu', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    test.skip(process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
+    const flow = await PickFlow.open(app, window)
+    await flow.load(browserServers.sites.static.url('/probes/page.html'))
+    const tabId = await flow.tabId()
+    const contentsId = (await flow.panel.hookTab()).webContentsId
+    expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
+    await pageExec(app, contentsId, `document.body.style.height = '4000px'; true`)
+    type Band = { strips: Array<{ rect: { x: number; y: number; width: number; height: number } }> } | null
+    const longest = async (): Promise<number> => {
+      const band = await mainHook<Band>(app, 'pick', 'band', tabId)
+      return Math.max(0, ...(band?.strips ?? []).map(({ rect }) => Math.max(rect.width, rect.height)))
+    }
+
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    const { selected } = await flow.selectByClick('#t', 'div#t', { open: false })
+    await flow.ui.waitForBubble(selected)
+    const drawn = (await mainHook<Band>(app, 'pick', 'band', tabId))!.strips.find(({ rect }) => rect.width === ACTION_BUBBLE_SIZE_PX)!.rect
+    await flow.ui.openBubble(selected)
+    /** The top of the bubble the page draws: its body has the line's colour. */
+    const bubbleTop = (): Promise<number> => lineTop(app, contentsId, drawn.x + 2)
+    await expect.poll(bubbleTop, { timeout: PICK_WAIT_MS, message: 'the bubble stays where it was' }).toBe(drawn.y)
+    await expect.poll(() => lineTop(app, contentsId, T.x - 1), { timeout: PICK_WAIT_MS, message: 'the line is in the page under the menu' }).toBe(T.y - 2)
+    await expect.poll(longest, { timeout: PICK_WAIT_MS, message: 'the band, a window above the menu, draws nothing' }).toBe(0)
+    await expect.poll(async () => (await flow.state()).frozen, { timeout: PICK_WAIT_MS, message: 'the page is paused under the menu' }).toBe(true)
+
+    const [x, y] = await screenOf(app, window, 120, 500)
+    MacosRealInput.start().scroll(x, y, 80)
+    await expect.poll(() => lineTop(app, contentsId, T.x - 1), { timeout: PICK_WAIT_MS, message: 'the line moved with the page' }).toBe(T.y - 2 - 80)
+    expect(await bubbleTop(), 'the bubble moved with it').toBe(drawn.y - 80)
+    await expect(flow.ui.actions).toBeVisible()
+
+    await flow.ui.pressInMenu('Escape')
+    await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
+    expect(await pageExec<number>(app, contentsId, 'scrollY')).toBe(80)
+    await expect.poll(longest, { timeout: PICK_WAIT_MS, message: 'the bubble is back at the element' }).toBe(ACTION_BUBBLE_SIZE_PX)
+  })
+})
+
+test.describe('A6: a right-click on the selected element', () => {
+  test('opens the Select menu at the pointer, and the bubble of text on several lines stays where it was', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    test.skip(process.platform !== 'darwin', 'a real right-click: the macOS input helper only')
+    const flow = await PickFlow.open(app, window)
+    await flow.load(browserServers.sites.static.url('/probes/page.html'))
+    const tabId = await flow.tabId()
+    const contentsId = (await flow.panel.hookTab()).webContentsId
+    expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
+    // An inline element that starts in the middle of its first line: its first box is not the corner of the box around it.
+    await pageExec(app, contentsId, `(() => {
+      const p = document.createElement('p')
+      p.style.cssText = 'position:absolute;left:60px;top:200px;width:200px;margin:0;font:20px/20px monospace;background:#fff'
+      p.innerHTML = 'Start <span id="wrapped">of a text that goes on over several lines</span>'
+      document.body.append(p)
+      return true
+    })()`)
+    type Band = { strips: Array<{ rect: { x: number; y: number; width: number } }> } | null
+
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    const { selected } = await flow.selectByClick('#wrapped', 'span#wrapped', { open: false })
+    await flow.ui.waitForBubble(selected)
+    const drawn = (await mainHook<Band>(app, 'pick', 'band', tabId))!.strips.find(({ rect }) => rect.width === ACTION_BUBBLE_SIZE_PX)!.rect
+
+    const press = { x: selected.x + 40, y: selected.y + 45 }
+    await flow.passClickWindows()
+    MacosRealInput.start().rightClick(...(await screenOf(app, window, press.x, press.y)))
+    await expect(flow.ui.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+    await expect(flow.ui.actions).toHaveAccessibleName(/^span#wrapped, /)
+    const [menu, area] = await Promise.all([flow.ui.actions.boundingBox(), window.locator('#erf-page-host [data-tab-id]').first().boundingBox()])
+    expect(Math.abs(menu!.x - area!.x - press.x), 'the menu opens at the pointer').toBeLessThanOrEqual(12)
+    expect(Math.abs(menu!.y - area!.y - press.y), 'the menu opens at the pointer').toBeLessThanOrEqual(12)
+
+    // Near the body's top left corner, clear of its dots.
+    await expect
+      .poll(async () => near(await pagePixel(app, contentsId, drawn.x + 4, drawn.y + 4), LINE), { timeout: PICK_WAIT_MS, message: 'the bubble stays where it was' })
+      .toBe(true)
+    await window.screenshot({ path: test.info().outputPath('right-click-menu.png') })
+    // Still open after the button went up: the release closes nothing.
+    await expect(flow.ui.actions).toBeVisible()
+    await flow.ui.pressInMenu('Escape')
+    await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
+  })
+})
+
+test.describe('A6: a selected element on a scrolled page', () => {
+  test('its "…" bubble follows a real wheel, down and back up, and still opens the menu', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    test.skip(process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
+    const flow = await PickFlow.open(app, window)
+    await flow.load(browserServers.sites.static.url('/probes/page.html'))
+    const tabId = await flow.tabId()
+    const contentsId = (await flow.panel.hookTab()).webContentsId
+    expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
+    await pageExec(app, contentsId, `document.body.style.height = '4000px'; true`)
+    type Band = { strips: Array<{ rect: { x: number; y: number; width: number } }> } | null
+    const bubbleTop = async (): Promise<number> =>
+      (await mainHook<Band>(app, 'pick', 'band', tabId))?.strips.find(({ rect }) => rect.width === ACTION_BUBBLE_SIZE_PX)?.rect.y ?? -1
+
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    await flow.selectByClick('#t', 'div#t', { open: false })
+    await expect.poll(async () => (await flow.state()).held, { timeout: PICK_WAIT_MS, message: 'the page is held for its selection' }).toBe(true)
+    const top = await bubbleTop()
+    expect(top).toBeGreaterThan(0)
+
+    const wheel = MacosRealInput.start()
+    const [x, y] = await screenOf(app, window, 120, 500)
+    for (const [turn, scrolled] of [[80, 80], [60, 140], [-140, 0]] as const) {
+      wheel.scroll(x, y, turn)
+      await expect.poll(() => lineTop(app, contentsId, T.x - 1), { timeout: PICK_WAIT_MS, message: `the line at scroll ${scrolled}` }).toBe(T.y - 2 - scrolled)
+      await expect.poll(bubbleTop, { timeout: PICK_WAIT_MS, message: `the bubble at scroll ${scrolled}` }).toBe(top - scrolled)
+    }
+    wheel.scroll(x, y, 80)
+    await expect.poll(bubbleTop, { timeout: PICK_WAIT_MS }).toBe(top - 80)
+    await flow.ui.openBubble({ ...T, y: T.y - 80 })
+    await expect(flow.ui.actions).toBeVisible()
+  })
+
+  test('a zoom step shows at once, and the line and the bubble go with the element', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    const flow = await PickFlow.open(app, window)
+    await flow.load(browserServers.sites.static.url('/probes/page.html'))
+    const tabId = await flow.tabId()
+    const contentsId = (await flow.panel.hookTab()).webContentsId
+    expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
+    type Band = { strips: Array<{ rect: { y: number; width: number } }> } | null
+    const bubbleTop = async (): Promise<number> =>
+      (await mainHook<Band>(app, 'pick', 'band', tabId))?.strips.find(({ rect }) => rect.width === ACTION_BUBBLE_SIZE_PX)?.rect.y ?? -1
+
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    await flow.selectByClick('#t', 'div#t', { open: false })
+    await expect.poll(async () => (await flow.state()).held, { timeout: PICK_WAIT_MS, message: 'the page is held for its selection' }).toBe(true)
+    const top = await bubbleTop()
+    const line = await lineTop(app, contentsId, T.x + T.width / 2)
+    expect(line).toBeGreaterThan(0)
+
+    await window.getByRole('button', { name: 'Zoom in' }).click()
+    // At 110 % everything in the page is 1.1 times as far from its top; the line's own 2 DIP stay.
+    await expect.poll(() => lineTop(app, contentsId, (T.x + T.width / 2) * 1.1), { timeout: PICK_WAIT_MS, message: 'the page draws the new zoom' }).toBe(Math.round(T.y * 1.1) - 2)
+    await expect.poll(async () => (await bubbleTop()) - top, { timeout: PICK_WAIT_MS, message: 'the bubble moved with the element' }).toBeGreaterThan(0)
+    expect((await engineOutline(app, tabId))?.selected).not.toBeNull()
   })
 })
 
@@ -255,8 +424,8 @@ test.describe('A6: Select mode outlines drawn by the engine (<webview> page host
         { timeout: PICK_WAIT_MS, message: 'a real click on the bubble opens the Select menu' }
       )
       .toBe(true)
-    expect((await read())?.hidden, 'the outlines are hidden while the capture and its menu are up').toBe(true)
-    await expectLine(app, contentsId, onLine(T), false, 'no outline in the guest’s picture under the menu')
+    await expect.poll(async () => (await read())?.hidden, { timeout: PICK_WAIT_MS }).toBe(false)
+    await expectLine(app, contentsId, onLine(T), true, 'the page draws the element’s line under the menu')
     // The menu opens just below the bubble (window coordinates): the guest's point is not shifted by the page origin.
     const origin = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getContentBounds())
     const box = await menu.boundingBox()

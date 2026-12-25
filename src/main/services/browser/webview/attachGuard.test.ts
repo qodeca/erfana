@@ -47,7 +47,8 @@ describe('the A3 <webview> attach guard', () => {
     expect(ok).toBe(true)
     expect(event.preventDefault).not.toHaveBeenCalled()
     // disablePopups is false by name: a page's open reaches the tab's window-open handler (owner decision A8-Q2).
-    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES_LINUX, session, plugins: false, disablePopups: false })
+    // transparent is false by name: a page without a background of its own is white, as in every browser, not Erfana's dark panel.
+    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES_LINUX, session, plugins: false, disablePopups: false, transparent: false })
     expect(prefs).not.toHaveProperty('preload')
     expect(params.src).toBe('about:blank')
     for (const key of ['partition', 'useragent', 'httpreferrer']) expect(params).not.toHaveProperty(key)

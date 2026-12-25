@@ -72,6 +72,13 @@ export function parsePageViewport(metrics: unknown, pinch: boolean): PageViewpor
   }
 }
 
+/** View DIP per page CSS px before the pinch: the page's zoom, times the shrink-to-fit scale when `viewPerCssPx` knows it. */
+export function drawnScale(page: { readonly contents: { getZoomFactor(): number }; readonly viewPerCssPx?: () => number }): number {
+  const zoom = page.contents.getZoomFactor()
+  const scale = page.viewPerCssPx?.() ?? zoom
+  return scale > 0 ? scale : zoom
+}
+
 /** View DIP per layout CSS px: `drawn` (zoom × fit, 1 when not positive) times the pinch scale. */
 export function viewPerCss(drawn: number, viewport: PageViewport): number {
   return (drawn > 0 ? drawn : 1) * viewport.scale

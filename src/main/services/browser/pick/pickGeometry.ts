@@ -164,6 +164,12 @@ export function pointerCandidates(report: PointerReport, origin: Point): Pointer
   return { kind: 'frame', local, frameOrigin: { x: fromGlobals.x - local.x, y: fromGlobals.y - local.y }, fallback: fromGlobals }
 }
 
+/** Where a pointer report is in the view, DIP – over a frame's widget too. `origin`: the view's top-left on the screen, when known. */
+export function pointInView(report: PointerReport, origin: Point | null): Point {
+  const candidates = pointerCandidates(report, origin ?? { x: 0, y: 0 })
+  return candidates.kind === 'view' ? candidates.point : candidates.fallback
+}
+
 export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }

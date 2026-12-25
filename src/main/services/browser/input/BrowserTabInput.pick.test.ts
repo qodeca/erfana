@@ -198,7 +198,7 @@ describe('BrowserTabInput.attachPick', () => {
 
   describe('a click selects, the bubble opens the menu (owner decisions 2026-12-16)', () => {
     function selecting(keyConfirm: 'select' | 'open' | null, dismissed = false) {
-      const selected = { enabled: true, bubbleAt: () => 'none' as const, keyConfirm: vi.fn(() => keyConfirm), dismiss: vi.fn(() => dismissed) }
+      const selected = { enabled: true, bubbleAt: () => 'none' as const, onElement: () => false, keyConfirm: vi.fn(() => keyConfirm), dismiss: vi.fn(() => dismissed) }
       const input = make()
       input.attachPick({ ...pick, selected })
       loadAndFocus()
@@ -226,7 +226,7 @@ describe('BrowserTabInput.attachPick', () => {
     })
 
     it('a confirm key pressed while arrows still move the selection waits for them, then asks what it does', async () => {
-      const selected = { enabled: true, bubbleAt: () => 'none' as const, keyConfirm: vi.fn((): 'select' | 'open' | null => 'open'), dismiss: vi.fn(() => false) }
+      const selected = { enabled: true, bubbleAt: () => 'none' as const, onElement: () => false, keyConfirm: vi.fn((): 'select' | 'open' | null => 'open'), dismiss: vi.fn(() => false) }
       let finish: () => void = () => undefined
       let moving: Promise<void> | null = new Promise<void>((resolve) => (finish = resolve))
       const input = make()

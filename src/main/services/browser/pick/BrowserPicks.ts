@@ -150,6 +150,7 @@ export class BrowserPicks {
       },
       viewSize: () => tab.surface.placement()?.view ?? null,
       watchPlacement: (listener) => tab.surface.watchPlacement(listener),
+      watchZoom: (listener) => tab.zoomSignal.watch(listener),
       viewPerCssPx: () => tab.deviceMode.viewPerCssPx(),
       deviceFrozen: (frozen) => tab.deviceMode.setFrozen(frozen),
       suspendTouch: (suspended) => tab.deviceMode.setTouchSuspended(suspended),
@@ -164,6 +165,7 @@ export class BrowserPicks {
       // One hardened `git check-ignore` for every tab (S-13); it fails open on a project without git.
       isGitIgnored: (root, rel) => this.gitIgnore.isIgnored(root, rel),
       band: this.bandFor(tab, host, () => read.latest()),
+      heldInPage: tab.surface.engine === 'webview',
       forcedHighlight: this.deps.forcedHighlight,
       commentTarget: comments === undefined ? undefined : (input) => comments.target(input),
       documentAddress: tab.documentAddress,

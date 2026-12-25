@@ -14,6 +14,7 @@ import {
   invertAffine,
   mapBox,
   pointerCandidates,
+  pointInView,
   quadBounds,
   quadFrom,
   scaleBox,
@@ -144,6 +145,22 @@ describe('pickGeometry', () => {
     expect(scaleBox({ x: 1, y: 2, width: 3, height: 4 }, 2)).toEqual({ x: 2, y: 4, width: 6, height: 8 })
     expect(cropBox({ x: 10, y: 100, width: 50, height: 20 }, 24, { width: 800, height: 600 })).toEqual({ x: 0, y: 76, width: 84, height: 68 })
     expect(cropBox({ x: 900, y: 100, width: 50, height: 20 }, 24, { width: 800, height: 600 })).toBeNull()
+  })
+})
+
+describe('pointInView', () => {
+  const origin = { x: 500, y: 300 }
+
+  it('is the view point of a report from the page itself', () => {
+    expect(pointInView({ x: 12, y: 34, globalX: 512, globalY: 334 }, origin)).toEqual({ x: 12, y: 34 })
+  })
+
+  it("is the pointer's place in the view, not in the frame, over a frame's widget", () => {
+    expect(pointInView({ x: 20, y: 10, globalX: 640, globalY: 380 }, origin)).toEqual({ x: 140, y: 80 })
+  })
+
+  it('reads the screen point as it is while the view has no known origin', () => {
+    expect(pointInView({ x: 20, y: 10, globalX: 640, globalY: 380 }, null)).toEqual({ x: 640, y: 380 })
   })
 })
 

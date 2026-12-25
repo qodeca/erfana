@@ -689,7 +689,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await driver.hover(box, 'span#save-label ')
     const outlined = (await driver.highlight())?.box ?? null
 
-    // Owner decisions 2026-12-16: in Select mode a right click does nothing – no menu, no selection, no capture.
+    // Owner decisions 2026-12-16: in Select mode a right click on an element not selected does nothing – no menu, no selection, no capture.
     const at = centre(box)
     const view = await browserHook<{ x: number; y: number }>(send.app, 'toView', await send.panel.tabId(), at.x, at.y)
     await rightMouse(send, 'page', 'mouseDown', view)

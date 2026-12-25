@@ -80,6 +80,11 @@ export class MacosRealInput {
     this.run('move', String(x), String(y))
   }
 
+  /** Turn the wheel at global point (`x`, `y`): the page moves down by `px` (up when negative). */
+  scroll(x: number, y: number, px: number): void {
+    this.run('scroll', String(x), String(y), String(px))
+  }
+
   /** A drag's start: move to global point (`x`, `y`) and press the left button there. */
   press(x: number, y: number): void {
     this.run('down', String(x), String(y))

@@ -14,6 +14,7 @@ import { IDLE_PICK, useBrowserPickStore, type BrowserPickTab, type PickSummary }
 import { SelectLabelRow, type SelectLabelRowProps } from './SelectLabelRow'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { useMenuLayerStatus } from '../../../services/menuLayer/menuLayerStatus'
+import { useOverlayOccluderStore } from '../../../stores/useOverlayOccluderStore'
 
 const gateway = vi.hoisted(() => ({ selectLabel: vi.fn() }))
 vi.mock('../../../services/browserTabGateway', () => ({ browserTabGateway: gateway }))
@@ -62,6 +63,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
   useBrowserPickStore.setState({ byTab: new Map() })
+  useOverlayOccluderStore.getState().reset()
 })
 
 describe('SelectLabelRow', () => {
@@ -167,6 +169,37 @@ describe('SelectLabelRow', () => {
   })
 
   describe('over the page (#530 slice 12 step 10, D14)', () => {
+    describe('a menu open in the label\'s place', () => {
+      const LABEL_PLACE = { left: 580, top: 150, width: 200, height: 14 }
+      const WORDS = 'Select mode · Esc to leave'
+      /** Menus register and leave through the store, which tells its readers on the next microtask. */
+      const menus = async (change: (store: ReturnType<typeof useOverlayOccluderStore.getState>) => void): Promise<void> => {
+        await act(async () => change(useOverlayOccluderStore.getState()))
+      }
+      beforeEach(() => {
+        useMenuLayerStatus.setState({ menu: true, toast: true, label: true })
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: LABEL_PLACE.left, y: LABEL_PLACE.top, width: LABEL_PLACE.width, height: LABEL_PLACE.height }))
+        show()
+        expect(gateway.selectLabel).toHaveBeenLastCalledWith(TAB, WORDS)
+      })
+
+      it('takes the label away while the menu lies over it, and puts it back when the menu closes', async () => {
+        let menu = 0
+        await menus((store) => (menu = store.register('menu', { left: 544, top: 145, width: 268, height: 185 })))
+        expect(gateway.selectLabel).toHaveBeenLastCalledWith(TAB, null)
+        await menus((store) => store.release(menu))
+        expect(gateway.selectLabel).toHaveBeenLastCalledWith(TAB, WORDS)
+      })
+
+      it('keeps the label under a menu that opens elsewhere or only touches its edge', async () => {
+        await menus((store) => {
+          store.register('menu', { left: 620, top: 335, width: 140, height: 90 })
+          store.register('menu', { left: 580, top: 164, width: 140, height: 90 })
+        })
+        expect(gateway.selectLabel).toHaveBeenCalledTimes(1)
+      })
+    })
+
     beforeEach(() => {
       useMenuLayerStatus.setState({ menu: true, toast: true, label: true })
     })
