@@ -30,7 +30,17 @@ test.describe('Settings overlay – Logs folder', () => {
     await expect(logsFolderPath).toContainText(`.erfana${sep}logs`)
   })
 
-  test('should display a clickable Open button for logs folder', async ({ window }) => {
+  test('should open the logs folder from the Open button', async ({ app, window }) => {
+    // Record the request instead of opening the folder: a real Explorer or Finder window stays in front of Erfana
+    // for the rest of the run and takes the real mouse clicks of later tests (#693).
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { __openedPaths: string[] }
+      g.__openedPaths = []
+      shell.openPath = async (target: string) => {
+        g.__openedPaths.push(target)
+        return ''
+      }
+    })
     await openSettings(window)
 
     // Verify the Open button exists and is enabled
@@ -38,9 +48,12 @@ test.describe('Settings overlay – Logs folder', () => {
     await expect(openLogsBtn).toBeVisible()
     await expect(openLogsBtn).toBeEnabled()
 
-    // Click the button – verify it does not crash the app
-    // (We cannot verify Finder/Explorer opens; shell.openPath is a system call)
+    // The button asks the system for the folder that the section shows
+    const shown = (await byTestId(window, TEST_IDS.SETTINGS_LOGS_FOLDER_PATH).innerText()).trim()
     await openLogsBtn.click()
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as unknown as { __openedPaths: string[] }).__openedPaths))
+      .toEqual([shown])
 
     // After clicking, the settings overlay should still be visible (no crash, no unexpected close)
     const settingsOverlay = byTestId(window, TEST_IDS.SETTINGS_OVERLAY)
