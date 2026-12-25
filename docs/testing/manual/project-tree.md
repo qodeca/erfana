@@ -93,7 +93,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S4.7 | 1 | Agent | any | **After TREE-S4.6.** Press <kbd>Enter</kbd> as the first key. | The dialog closes. `docs/clash.md` has `clash from docs` and `inbox/clash.md` has `clash from inbox` |
 | TREE-S4.8 | 1 | Agent | any | Cut `docs/clash.md`, paste into `inbox` and click **Replace**. | `inbox/clash.md` has `clash from docs`, and `docs/clash.md` is gone |
 | TREE-S4.9 | 1 | Agent | any | Cut `docs/a.md`, paste into `docs` and click **Replace** in **Replace Item**. | An error message shows, and `cat docs/a.md` still prints `text a` |
-| TREE-S4.10 | 1 | Agent | any | Cut the folder `docs` and paste into `docs/deep`. | An error message shows, and `git status --short` in `tree-test` prints nothing |
+| TREE-S4.10 | 1 | Agent | any | Cut the folder `docs` and paste into `docs/deep`. | The error says **Cannot move a folder into its own subfolder**, and `git status --short` in `tree-test` prints nothing |
 | TREE-S4.11 | 2 | Agent | any | Copy the folder `docs` and paste into `inbox`. Shell: `cd ~/erfana-manual/tree-test && diff -r docs inbox/docs`. | `diff` prints nothing |
 | TREE-S4.12 | 2 | Agent | any | Focus the row `docs/a.md`. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, focus `inbox/clash.md` and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | `inbox/a.md` has `text a`: the copy goes to the folder of the focused file |
 | TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` in **Editor Only**. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
@@ -101,7 +101,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S4.15 | 2 | Agent | any | **Batch.** Copy `link.md` and paste into `inbox`. | The warning **Symlink Copied** shows |
 | TREE-S4.16 | 1 | Agent | any | Cut the folder `pack` and paste into `inbox`, which has another `pack`. Read the dialog and press <kbd>Enter</kbd> as the first key. | The dialog said **A folder named "pack" already exists in the target folder. Do you want to replace it?** `pack/new.md` and `inbox/pack/only-here.md` are both still on the disk |
 | TREE-S4.17 | 1 | Agent | any | Cut the folder `pack`, paste into `inbox` and click **Replace**. Shell: `cd ~/erfana-manual/tree-test && ls inbox/pack`. | It prints only `new.md`. The old folder is replaced, not merged: `only-here.md` is deleted for good and is not in the Trash / Recycle Bin |
-| TREE-S4.18 | 1 | Agent | any | Cut the inner folder `nest/nest`, paste into the project folder's own row and click **Replace**. Shell: `cd ~/erfana-manual/tree-test && find . -name keep.md`. | It prints one path: `keep.md` is never lost, because the folder that would be replaced contains the cut folder |
+| TREE-S4.18 | 1 | Agent | any | Cut the inner folder `nest/nest`, paste into the project folder's own row and click **Replace**. Shell: `cd ~/erfana-manual/tree-test && find . -name keep.md`. | The error says **Cannot replace "nest" because it contains the item you are moving**. The command prints one path: `keep.md` is not lost |
 | TREE-S4.19 | 1 | Agent | any | Copy the folder `pack` and paste into `inbox`. | `inbox/pack (1)/new.md` is on the disk, and `inbox/pack/only-here.md` is still there |
 
 ## TREE-S5 – Drag inside the tree

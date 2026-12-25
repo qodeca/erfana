@@ -26,6 +26,7 @@ import { logger } from './LoggingService'
 import { atomicWriteText, isAtomicTempName } from '../utils/atomicWrite'
 import { IMAGE_EXTENSIONS, readImage } from './file/imageRead'
 import { removeFilePermanently, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
+import { assertNotIntoItself, assertReplaceKeepsSource } from './file/moveGuards'
 import { childPath } from '../utils/childPath'
 import { createConcurrencyLimit, type ConcurrencyLimit } from '../utils/concurrencyLimit'
 import { createFindByNameGate, startFindByName, type FindByNameResult } from './file/findByName'
@@ -982,14 +983,6 @@ export class FileService implements IFileService {
   }
 
   /**
-   * Check if a path is a descendant of another path
-   */
-  private isDescendant(possibleDescendant: string, possibleAncestor: string): boolean {
-    const rel = relative(possibleAncestor, possibleDescendant)
-    return !rel.startsWith('..') && !join(possibleAncestor, rel).startsWith(possibleDescendant)
-  }
-
-  /**
    * Move a file or folder to a new parent directory
    * Uses fs.rename() for same-filesystem moves, falls back to copy+delete for cross-filesystem
    * @param replaceExisting - If true, delete existing item at target before moving
@@ -1022,9 +1015,7 @@ export class FileService implements IFileService {
     }
 
     // Prevent circular move (folder into its own descendant)
-    if (sourceStats.isDirectory() && this.isDescendant(targetParentPath, sourcePath)) {
-      throw new Error('Cannot move a folder into its own subfolder')
-    }
+    if (sourceStats.isDirectory()) await assertNotIntoItself(sourcePath, targetParentPath)
 
     // Check if target already exists (case-insensitive for cross-platform compatibility)
     const conflictExists = await this.checkNameConflict(targetParentPath, finalName)
@@ -1032,6 +1023,7 @@ export class FileService implements IFileService {
       if (replaceExisting) {
         // Delete existing item before move
         const existingItemPath = childPath(targetParentPath, finalName)
+        await assertReplaceKeepsSource(sourcePath, existingItemPath)
         try {
           const existingStats = await stat(existingItemPath)
 

@@ -122,7 +122,6 @@ describe('GitignoreEvaluator', () => {
 
       expect(file).toBe(GIT_PATH)
       expect(args).toEqual([
-        '--literal-pathspecs',
         '--no-pager',
         '--no-optional-locks',
         '-C',
@@ -136,7 +135,7 @@ describe('GitignoreEvaluator', () => {
         'check-ignore',
         '--quiet',
         '--',
-        'src/page.html'
+        './src/page.html'
       ])
 
       // cwd is NOT inside the repo.
