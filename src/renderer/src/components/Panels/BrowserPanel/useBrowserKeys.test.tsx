@@ -40,7 +40,7 @@ import { useBrowserKeys, type UseBrowserKeysOptions } from './useBrowserKeys'
 import { logger } from '../../../utils/logger'
 
 type Overrides = Partial<
-  Pick<UseBrowserKeysOptions, 'tabId' | 'focusAddress' | 'focusPageArea'>
+  Pick<UseBrowserKeysOptions, 'tabId' | 'active' | 'focusAddress' | 'focusPageArea'>
 >
 
 function makeGroup(): {
@@ -75,6 +75,7 @@ function ZonesHarness(
   const keys = useBrowserKeys({
     tabId: props.tabId === undefined ? 'browser-tab-1' : props.tabId,
     panelId: 'browser-panel-1',
+    active: props.active ?? true,
     openFind,
     api: makeGroup().api,
     containerApi: {} as DockviewApi,
@@ -139,6 +140,7 @@ function Harness(props: Overrides & { api: UseBrowserKeysOptions['api'] }): JSX.
   const keys = useBrowserKeys({
     tabId: props.tabId === undefined ? 'browser-tab-1' : props.tabId,
     panelId: 'browser-panel-1',
+    active: props.active ?? true,
     openFind,
     api: props.api,
     containerApi: {} as DockviewApi,
@@ -265,6 +267,32 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
       ['browser-tab-1', true],
       ['browser-tab-1', false]
     ])
+  })
+
+  it('ends the report when another editor tab comes to the front and the focused button was removed', () => {
+    const { api } = makeGroup()
+    const { rerender } = render(<Harness api={api} />)
+    const button = screen.getByRole('button', { name: 'Reload' })
+    act(() => button.focus())
+    // "Allow once" goes with its bar: the engine sends no blur for a removed button
+    const noBlur = (event: Event): void => event.stopImmediatePropagation()
+    window.addEventListener('focusout', noBlur, true)
+    act(() => button.blur())
+    window.removeEventListener('focusout', noBlur, true)
+    expect(gateway.toolbarFocus.mock.calls).toEqual([['browser-tab-1', true]])
+
+    rerender(<Harness api={api} active={false} />)
+    expect(gateway.toolbarFocus.mock.calls.slice(1)).toEqual([['browser-tab-1', false]])
+
+    // Back in front, its toolbar is reported as any other time
+    rerender(<Harness api={api} active />)
+    act(() => screen.getByRole('textbox', { name: 'field' }).focus())
+    expect(gateway.toolbarFocus.mock.calls.at(-1)).toEqual(['browser-tab-1', true])
+  })
+
+  it('reports nothing for a tab that was never in front', () => {
+    render(<Harness api={makeGroup().api} active={false} />)
+    expect(gateway.toolbarFocus).not.toHaveBeenCalled()
   })
 
   it('reports toolbar focus again after main says the page took focus with no blur in the panel (025-AC-065)', () => {

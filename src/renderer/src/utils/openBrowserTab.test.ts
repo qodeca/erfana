@@ -56,6 +56,37 @@ describe('openBrowserTab', () => {
     expect(panel.group.focus).toHaveBeenCalled()
   })
 
+  describe('focus of a page-opened tab', () => {
+    afterEach(() => document.body.replaceChildren())
+
+    /** Opens a page's tab while focus is in a control inside an element of `className`. */
+    function openWithFocusIn(className: string | null): unknown {
+      if (className !== null) {
+        const box = document.createElement('div')
+        box.className = className
+        box.append(document.createElement('button'))
+        document.body.append(box)
+        box.querySelector('button')?.focus()
+      }
+      const { api } = fakeApi()
+      openBrowserTab(api, { tabId: 'browser-tab-4' })
+      const options = vi.mocked(api.addPanel).mock.calls[0][0] as unknown as { params: { focusPage: boolean } }
+      return options.params.focusPage
+    }
+
+    it.each([
+      ['nowhere ("Allow once" went with its bar)', null],
+      ["in a browser tab's own controls", 'erf-brw'],
+      ['in the page that opened it', 'erf-page-host__clip']
+    ])('goes to the new page when focus is %s', (_where, className) => {
+      expect(openWithFocusIn(className)).toBe(true)
+    })
+
+    it('stays in the terminal: the user may be typing there', () => {
+      expect(openWithFocusIn('xterm')).toBe(false)
+    })
+  })
+
   it('hosts a page-opened tab, in the background when asked, and skips ids in use', () => {
     const first = fakeApi()
     openBrowserTab(first.api)
@@ -65,7 +96,7 @@ describe('openBrowserTab', () => {
     openBrowserTab(api, { tabId: 'browser-tab-4', background: true })
     const options = vi.mocked(api.addPanel).mock.calls[0][0] as unknown as Record<string, unknown>
     expect(options.id).toBe(`browser-panel-${next + 1}`)
-    expect(options.params).toEqual({ panelId: `browser-panel-${next + 1}`, tabId: 'browser-tab-4' })
+    expect(options.params).toEqual({ panelId: `browser-panel-${next + 1}`, tabId: 'browser-tab-4', focusPage: false })
     expect(options.inactive).toBe(true)
     expect(panel.api.setActive).not.toHaveBeenCalled()
   })

@@ -190,6 +190,54 @@ describe('navigate (user sources)', () => {
   })
 })
 
+describe('the page name after a load that tells none', () => {
+  /** The engine keeps one history entry for a reload: its name stays, and no title event comes. */
+  const reloadSamePage = (): void => {
+    tab.history('reload')
+    contents.emit('did-navigate', {}, contents.url)
+  }
+
+  it('keeps the name of a page that is reloaded', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Page A'
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    reloadSamePage()
+    expect(tab.state().title).toBe('Page A')
+  })
+
+  it('takes a name that is known only when the load ends', () => {
+    contents.commit('https://a.test/')
+    expect(tab.state().title).toBe('')
+    contents.entries[0].title = 'Late'
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('Late')
+  })
+
+  it('cleans that name as any other one', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Bad\u202etxt.exe'
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('Badtxt.exe')
+  })
+
+  it('a new name told by the page wins', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Old'
+    contents.emit('page-title-updated', {}, 'New', true)
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('New')
+  })
+
+  it('does not carry the name to another page', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Page A'
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    contents.commit('https://b.test/')
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('')
+  })
+})
+
 describe('page-started navigations (the page source, S2)', () => {
   it('cancels a main-frame navigation to a refused scheme or an app address, lets http(s) through', () => {
     for (const url of ['vscode://file/x', 'file:///etc/passwd', 'http://localhost:5173/', 'chrome://gpu']) {

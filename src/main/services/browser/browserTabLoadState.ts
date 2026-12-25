@@ -22,11 +22,23 @@ export interface TabLoadStateHost {
   /** A main-frame address committed: a new document (title cleared) or a same-document change. */
   setCommitted(url: string, newDocument: boolean): void
   setPending(url: string | null, alwaysEmit?: boolean): void
+  title(): string
   setTitle(title: string): void
   changed(): void
 }
 
-type LoadStateContents = Pick<WebContents, 'on'>
+type LoadStateContents = Pick<WebContents, 'on' | 'navigationHistory'>
+
+/**
+ * Take the name the history already has for the page. The engine tells a name only when it changes, so a reload of
+ * the same page tells nothing. A page without a name has '' here, never its address.
+ */
+function takeKnownTitle(contents: LoadStateContents, host: Pick<TabLoadStateHost, 'title' | 'setTitle'>): void {
+  if (host.title() !== '') return
+  const history = contents.navigationHistory
+  const known = history.getEntryAtIndex(history.getActiveIndex())?.title ?? ''
+  if (known !== '') host.setTitle(sanitizePageText(known))
+}
 
 /** Listen on `contents` for the main frame's navigations and loads. */
 export function listenForLoadState(contents: LoadStateContents, host: TabLoadStateHost): void {
@@ -42,6 +54,7 @@ export function listenForLoadState(contents: LoadStateContents, host: TabLoadSta
     host.firstDocument.committed()
     host.localLoad.end()
     host.setCommitted(url, true)
+    takeKnownTitle(contents, host)
     host.setPending(null, true)
     host.deviceMode.committed()
   })
@@ -60,6 +73,7 @@ export function listenForLoadState(contents: LoadStateContents, host: TabLoadSta
   contents.on('did-start-loading', () => host.changed())
   contents.on('did-stop-loading', () => {
     if (host.firstDocument.isPriming) return
+    takeKnownTitle(contents, host)
     host.localLoad.end()
     host.setPending(null, true)
   })

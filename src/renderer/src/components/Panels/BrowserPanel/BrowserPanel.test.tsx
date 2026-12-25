@@ -142,6 +142,15 @@ describe('BrowserPanel', () => {
     expect(screen.getByTestId(BROWSER_TEST_IDS.PANEL)).toHaveAttribute('data-browser-tab-id', TAB)
   })
 
+  it('puts focus in the page of a tab a page opened, not in the address bar', async () => {
+    renderPanel({ tabId: TAB, focusPage: true })
+    expect(focusPage).not.toHaveBeenCalled()
+    host()
+    await act(async () => undefined)
+    expect(focusPage).toHaveBeenCalledExactlyOnceWith(true)
+    expect(screen.getByRole('combobox', { name: 'Address and search' })).not.toHaveFocus()
+  })
+
   describe('the address bar focus of a new tab, one frame after it is drawn', () => {
     const frames = new Map<number, FrameRequestCallback>()
     let nextFrame = 0

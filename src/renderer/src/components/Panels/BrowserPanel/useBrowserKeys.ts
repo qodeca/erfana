@@ -46,6 +46,8 @@ export interface UseBrowserKeysOptions {
   readonly tabId: string | null
   /** The editor panel, for the user's close. */
   readonly panelId: string
+  /** This is the editor tab in front (dockview's `isActive`). */
+  readonly active: boolean
   /** Open the find row (Ctrl/Cmd+F, 025-FR-008). */
   readonly openFind: () => void
   /** The panel's dockview api: closing, and its group for editor-tab switching. */
@@ -134,7 +136,7 @@ function cycleEditorTab(api: Pick<DockviewPanelApi, 'group'>, step: 1 | -1): voi
  * @returns The panel root's key and focus handlers
  */
 export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandlers {
-  const { tabId, rootRef, navRef } = options
+  const { tabId, rootRef, navRef, active } = options
   const latest = useLatestRef(options)
   /**
    * The tab whose toolbar focus was reported, and whether main still routes by
@@ -211,6 +213,12 @@ export function useBrowserKeys(options: UseBrowserKeysOptions): BrowserKeyHandle
 
   // A tab change or unmount ends what was reported.
   useEffect(() => () => report(null, false), [tabId, report])
+
+  // So does another editor tab coming to the front. The pressed button can be gone by then ("Allow once" opens the
+  // blocked pop-up and takes its bar away), and a removed button sends no blur: main went on giving Cmd+W to this tab.
+  useEffect(() => {
+    if (!active) report(null, false)
+  }, [active, report])
 
   // The page took keyboard focus, so main routes keys to the page whatever this root reported last. Focus can
   // reach the page without a blur here – the focused strip button is removed, then the emptied strip focuses the

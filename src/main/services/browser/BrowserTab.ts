@@ -199,6 +199,7 @@ export class BrowserTab {
         if (newDocument) this.title = ''
       },
       setPending: (url, alwaysEmit) => this.setPending(url, alwaysEmit),
+      title: () => this.title,
       setTitle: (title) => (this.title = title),
       changed: () => this.changed()
     })
