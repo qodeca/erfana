@@ -334,7 +334,7 @@ See `playwright.config.ts` for the full configuration.
 
 ### Replacing macOS baselines from the VM
 
-Use these steps on a Mac rather than `npm run test:e2e:update-screenshots`, which needs the Mac's own screen. In the VM that option does not help: the
+Use these steps on a Mac rather than `npm run test:e2e:update-screenshots`, which needs the Mac's own screen. Running it in the VM does not help: the
 VM sends back only its reports, so a picture that `--update-snapshots` writes there never reaches the checkout. Take the pictures from the failing tests:
 
 1. Run `npm run test:e2e:macos-vm -- --project=visual`. Each failing comparison leaves `<name>-actual.png`, `-expected.png` and `-diff.png` in
@@ -342,9 +342,11 @@ VM sends back only its reports, so a picture that `--update-snapshots` writes th
 2. Compare the three. Copy the actual picture over `e2e/screenshots/<name>-darwin.png` only when a change you know explains every difference. Any other
    difference may be a real defect: leave the baseline alone and look into it.
 3. A test whose picture changed but still passed, or a new test with no baseline, leaves no actual picture. Put any PNG of another size at
-   `e2e/screenshots/<name>-darwin.png`, run again, then do step 2 for it – against the old baseline from git, if there is one. Do not leave the
-   placeholder behind.
-4. Run the project once more: every test must pass. Name the replaced baselines in the pull request.
+   `e2e/screenshots/<name>-darwin.png`, run again, then do step 2 for it, against the old baseline from git. A new test has nothing to compare
+   with: check its whole picture against the design before you save it. If you save no picture, remove the placeholder: `git restore` the old
+   baseline, or delete the file of a new test.
+4. Run the project once more. Every test must pass, except one that you left failing in step 2: report that one, and do not save its picture to get
+   a pass. Name the replaced baselines in the pull request.
 
 Passing does not prove that a baseline is current: on 2026-12-25 `browser-page-crashed` still passed with the old toolbar in it, because less than 1 % of
 the panel had changed. So after a change to a part that several pictures share, such as the browser toolbar, check each picture that shows it.
