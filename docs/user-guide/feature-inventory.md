@@ -149,6 +149,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | BRW-05 | Permissions, sign-in box, keyring notices, pop-up blocker, certificate page, not-responding row | all | BrowserPanel/stripRows.logic.ts, M/services/browser/site/keyringStrip.ts | [reference/built-in-browser](./reference/built-in-browser.md#permissions-and-sign-in) |
 | BRW-06 | Clear browsing data and Forget this project's browser data | all | BrowserPanel/ClearDataDialog.tsx, BrowserPanel/ForgetDataDialog.tsx | [reference/built-in-browser](./reference/built-in-browser.md#clear-and-forget-browsing-data) |
 | BRW-07 | What is stored, sent and logged | all | M/services/browser/ | [reference/browser-data-handling](./reference/browser-data-handling.md) |
+| BRW-08 | Downloads from a page: save dialog, warning for a file that can run programs, several-files question, **Show in folder**, no saving in `.erfana` | all | M/services/browser/downloads/BrowserDownloads.ts | [reference/built-in-browser](./reference/built-in-browser.md) |
 
 ## Terminal
 

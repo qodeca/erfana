@@ -137,6 +137,7 @@ Save every export in the folder `../exports`, so that you can check it and delet
 | IMP-S1.15 | 2 | Agent | Import `scan.png` with OCR off | An error starts with "Document has no text content."; **Retry** and **Dismiss** show |
 | IMP-S1.16 | 3 | Agent | Import `pages.pdf` (101 pages) with page screenshots on | The Markdown file has the text of page 101, and there are 100 pictures |
 | IMP-S1.17 | 2 | Agent | Start the import of `pages.pdf` and press <kbd>Esc</kbd> or click **Cancel** at once | The import stops and the dialog shows no result |
+| IMP-S1.20 | 3 | Person | Import an Office document that needs more than 60 seconds | An error says "Document conversion timed out" and the name of the file. No cut file is in `import` |
 | IMP-S1.18 | 2 | Person | Import a PDF with a password | "Document is password protected" shows, with **Retry** and **Dismiss** |
 | IMP-S1.19 | 2 | Agent | Right-click the folder `docs` and choose **Import...**. Import `report.pdf` | The result is in the folder `import`, not in `docs` |
 

@@ -113,6 +113,8 @@ Cases for the window, projects, tabs, messages, app menus, dialogs and the windo
 | APP-S6.7 | 2 | Agent | In the dialog of APP-S6.6 select **Quit**. | The app quits, and `one.md` is not made again on the disk |
 | APP-S6.8 | 1 | Agent | Type a word in `two.md`, wait 3 seconds, then quit with <kbd>⌘Q</kbd> or **File > Exit** (Windows). | The app quits without a question, and the word is on the disk |
 | APP-S6.9 | 1 | Agent | Type a long line in `two.md` and quit at once with <kbd>⌘Q</kbd> or **File > Exit**. Open the file in another program. | The file is whole: the old text or the new text, never empty or cut |
+| APP-S6.11 | 1 | Agent | Make a conflict in `one.md`: type a word, and before autosave change the file outside. While the notice shows, quit with <kbd>⌘Q</kbd> or **File > Exit** (Windows). Read the file. | The app quits without a question: the guide warns about this. The file outside is whole, and your word is lost. Report it if the guide or the app changed |
+| APP-S6.12 | 1 | Person | Run an agent or `sleep 300` in the terminal and quit in the same way. | The app quits without a question, and the program ends with it |
 | APP-S6.10 | 2 | Win | With all files saved, press <kbd>Alt+F4</kbd>. | The window closes |
 
 ## APP-S7 – Tabs

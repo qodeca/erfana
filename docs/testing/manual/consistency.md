@@ -46,7 +46,7 @@ Cases that compare the parts of Erfana. One control must have the same place, ic
 | UX-S3.1 | 1 | Agent | Open the right-click menu in: both previews, the browser page, the editor, the terminal, a text field, the tree, a tab | Each part has a menu of Erfana. No part has the grey menu of the system, and none opens nothing |
 | UX-S3.2 | 2 | Agent | Compare **Copy**, **Paste**, **Cut** and **Select all** in all of them | The same names, icons, order and keys |
 | UX-S3.3 | 2 | Agent | Look for menus where some items have an icon and some have none | None. In one menu all actions have an icon or none has |
-| UX-S3.4 | 2 | Agent | Compare the letters: `Close Others` and `Select all` | Sentence case everywhere |
+| UX-S3.4 | 2 | Agent | Compare the letters: `Close Others` and `Select all` | Sentence case everywhere. Known fault: the tab menu has **Close Others** and **Close All**, and the tree menu has **New File** and **Import...**. Write FAIL until they change |
 | UX-S3.5 | 2 | Agent | Compare a link menu in the browser page and in the terminal | **Open link in new tab**, **Open link in system browser**, **Copy link address**, in this order |
 | UX-S3.6 | 1 | Agent | Open each menu with <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | It opens at the element with the focus. <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Enter</kbd> and <kbd>Esc</kbd> work the same |
 | UX-S3.7 | 2 | Agent | Press the first letter of an item in three different menus | The highlight goes to this item in each |
@@ -82,7 +82,7 @@ Cases that compare the parts of Erfana. One control must have the same place, ic
 
 ## UX-S6 – Find bar
 
-**Start:** `md/second.md`, `long.html`, the long web page, a Markdown file in the editor, a terminal with much text. **Covers:** KEY-09, KEY-11.
+**Start:** `md/second.md`, `long.html`, the long web page, a Markdown file in the editor. The terminal has no find of its own. **Covers:** KEY-09, KEY-11.
 
 | Case | P | Tool | Steps | Expected |
 |---|---|---|---|---|
@@ -138,7 +138,7 @@ Cases that compare the parts of Erfana. One control must have the same place, ic
 | UX-S10.3 | 1 | Agent | Look at the focus in dialogs that delete | It is on **Cancel**, and the button that deletes is named after the action |
 | UX-S10.4 | 2 | Agent | Press <kbd>Tab</kbd> many times in an open dialog | The focus stays in the dialog |
 | UX-S10.5 | 2 | Agent | Close a dialog with <kbd>Esc</kbd> | The focus goes back to the control that opened it |
-| UX-S10.6 | 2 | Agent | Press <kbd>Esc</kbd> in **Settings** and in a full-screen diagram | Both close |
+| UX-S10.6 | 2 | Agent | Press <kbd>Esc</kbd> in **Settings**, in the full-screen image and in a full-screen diagram | **Settings** and the image close. Known difference: the diagram stays open and closes only with its close button |
 | UX-S10.7 | 1 | Agent | Open a dialog over the HTML preview and over the browser tab | The dialog is over the page in both |
 
 ## UX-S11 – Focus, colours and words
@@ -149,7 +149,7 @@ Cases that compare the parts of Erfana. One control must have the same place, ic
 |---|---|---|---|---|
 | UX-S11.1 | 1 | Agent | Press <kbd>Tab</kbd> through toolbars, tree, tabs, terminal header and settings | Each control shows the same focus ring |
 | UX-S11.2 | 2 | Agent | Look at corners of buttons, menus, dialogs and messages | All corners are square |
-| UX-S11.3 | 2 | Agent | Read all labels in the three views and in **Settings** | Sentence case, no long dash (U+2014), no ellipsis at the end of a menu item or a button |
+| UX-S11.3 | 2 | Agent | Read all labels in the three views and in **Settings** | Sentence case, no long dash (U+2014), no ellipsis at the end of a menu item or a button. The known faults of UX-S3.4 count here too |
 | UX-S11.4 | 2 | Agent | Compare the words for one thing in all parts, such as "Select mode", "browser tab", "comment" | One name for one thing |
 | UX-S11.5 | 2 | Agent | Set the system to a light theme | Erfana stays dark. Pages keep their own colours |
 | UX-S11.6 | 2 | Agent | Move the focus to a message and press <kbd>Esc</kbd> | Only this message closes |

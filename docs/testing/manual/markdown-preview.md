@@ -104,6 +104,7 @@ Cases for the rendered view of a Markdown file: text, links, pictures, find, com
 | PV-S6.12 | 2 | Agent | Select the frontmatter box and open its menu | **Add comment** is there, but grey |
 | PV-S6.13 | 2 | Agent | Select a block and scroll with the wheel | The outline and **…** stay on the block |
 | PV-S6.14 | 2 | Agent | Open **Split Vertical (Side by Side)** and look at the toolbar | There is no **Select mode** button and no comment icon |
+| PV-S6.16 | 3 | Agent | In **Preview Only** press <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> two times | The older key turns Select mode on and off too, for one more release |
 | PV-S6.15 | 2 | Agent | In the split view, click into the editor and press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> | Select mode does not turn on |
 
 ## PV-S7 – Write and answer a comment

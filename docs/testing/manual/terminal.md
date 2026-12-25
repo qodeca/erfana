@@ -198,6 +198,28 @@ Read [the rules](./README.md) first. Three notes for this chapter:
 | TERM-S10.5 | 2 | Win | Open a project in a folder named `R&D` | **Terminal error** says `cwd contains unsupported character "&"` |
 | TERM-S10.6 | 2 | Win | From that project open a normal project | The terminal starts in the new project |
 
+## TERM-S11 – The shell ends
+
+**Start:** the terminal shows a shell prompt. **Covers:** TERM-01, TERM-02, PT-10.
+
+| Case | P | Tool | Steps | Expected |
+|---|---|---|---|---|
+| TERM-S11.1 | 1 | Agent | Type `exit` and press <kbd>Enter</kbd>. Type `ls` | You can see that the shell ended. If nothing on the screen says so, report it: the user types into a dead terminal |
+| TERM-S11.2 | 1 | Agent | Click **Restart terminal** | A new shell starts in the project folder |
+| TERM-S11.3 | 1 | Agent | End the shell again, then send **Explain** from the editor | **Prompt not sent** shows. No prompt is lost without a word |
+| TERM-S11.4 | 2 | Agent | Run `python3 -c "import os; os.kill(os.getppid(), 9)"` | The result is as in TERM-S11.1. The app works |
+
+## TERM-S12 – Shells on Windows
+
+**Start:** Windows; Erfana is closed. Set `$env:SHELL` to the shell before each start. **Covers:** TERM-01, TERM-08, TERM-09.
+
+| Case | P | Tool | Steps | Expected |
+|---|---|---|---|---|
+| TERM-S12.1 | 1 | Win | Start Erfana with PowerShell, with Git Bash and with `cmd.exe`, one after the other. Print the current folder in each | Each shell starts in the project folder and shows its prompt |
+| TERM-S12.2 | 1 | Win | In each shell drop a file with a space in its name after a print command (`cat`, `cat`, `type`) and press <kbd>Enter</kbd> | The file prints in each: the path is quoted for this shell |
+| TERM-S12.3 | 2 | Win | In each shell make the panel narrow and wide some times | The text wraps correctly. Known limit: `cmd.exe` can show old start text again |
+| TERM-S12.4 | 2 | Win | In each shell run a program and press <kbd>Ctrl+C</kbd> with nothing selected | The program stops |
+
 ## CC-S1 – See the context meter
 
 **Start:** Claude Code is installed and signed in; a shell prompt in the project folder. These cases use a paid service. **Covers:** CC-01, CC-02, CC-03

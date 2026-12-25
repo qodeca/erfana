@@ -170,6 +170,9 @@ Put the test project back before each scenario: `git -C tree-test restore . && g
 | TREE-S9.4 | 2 | Agent | In the terminal run `git add -A && git commit -m test`. Wait 8 seconds. | The badges go away and the bar says **Clean** |
 | TREE-S9.5 | 2 | Agent | Run `git switch -c other`. | The bar shows `other` |
 | TREE-S9.6 | 2 | Agent | Run `git switch --detach`. | The bar shows **HEAD (detached)** |
+| TREE-S9.9 | 2 | Agent | Delete `docs/b.md` outside Erfana. | The bar shows `D1` |
+| TREE-S9.10 | 2 | Agent | Run `git add docs/new2.md` for a new file, then `git mv docs/a.md docs/moved.md`. | The new file and `moved.md` have the badge **A**, and the bar shows `A2` and `D1`: Erfana shows a move as a deleted and an added file |
+| TREE-S9.11 | 1 | Agent | Make a merge conflict: change the same line of `docs/a.md` on two branches and run `git merge other`. | The file has the badge **!**, its folder has a dot, and the bar shows `!1`. The conflict marks show in the editor |
 | TREE-S9.7 | 3 | Agent | Open `no-md`, which is not a git project. | There is no git bar and no error |
 | TREE-S9.8 | 3 | Agent | Open `git-many` and point at the warning icon in the bar. | It says **Too many changes - showing first 10,000 files** |
 

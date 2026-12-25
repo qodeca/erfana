@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Browser tab
 
-Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permissions, pop-ups, sign-in, certificates, clearing and stored data. The rules come from the guide, [Built-in browser](../../user-guide/reference/built-in-browser.md) and [Browser data handling](../../user-guide/reference/browser-data-handling.md). How to run and report: [Manual test scenarios](./README.md).
+Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permissions, pop-ups, sign-in, certificates, clearing, stored data, downloads and crashes. The rules come from the guide, [Built-in browser](../../user-guide/reference/built-in-browser.md) and [Browser data handling](../../user-guide/reference/browser-data-handling.md). How to run and report: [Manual test scenarios](./README.md).
 
 **Before you start.** Serve the folder `web` of the test project: `python3 -m http.server 8124 --bind 127.0.0.1 --directory web`. The test server of the [HTML preview chapter](./html-preview.md) uses the same port, so stop it first. For the prompt cases type `cat` in the terminal and press <kbd>Enter</kbd>: it is a safe program that only prints what it gets. In this chapter "the test page" is `http://127.0.0.1:8124/`.
 
@@ -22,7 +22,7 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | BRW-S1.5 | 2 | Agent | In a new empty tab, look under **Local servers seen in your terminals** | The address of the server is there. A click opens it |
 | BRW-S1.6 | 2 | Agent | In the HTML preview of `index.html` select **Open index.html in a browser tab** | A browser tab shows the page. Its address starts with `file://` |
 | BRW-S1.7 | 1 | Agent | Click in the page and press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> | Only this tab closes. The window stays open |
-| BRW-S1.8 | 2 | Agent | Close the project and open it again | Browser tabs do not come back. File tabs do |
+| BRW-S1.8 | 2 | Agent | Close the project and open it again | Only **Home** is open. Browser tabs and file tabs do not come back |
 
 ## BRW-S2 – Type an address
 
@@ -98,6 +98,8 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | BRW-S6.4 | 2 | Agent | Right-click **Page two**, select **Copy link address**, paste into a file | The text is `http://127.0.0.1:8124/two.html` |
 | BRW-S6.5 | 1 | Agent | Right-click the field "type here" and select **Paste** | The text of the clipboard is in the field |
 | BRW-S6.6 | 2 | Agent | Right-click the heading and select **Select this element** | Select mode is on and the heading is selected |
+| BRW-S6.8 | 2 | Agent | Right-click the picture in `files.html`, select **Copy image**, paste in another program | The picture is pasted |
+| BRW-S6.9 | 2 | Agent | Right-click the picture and select **Open image in new tab** | The picture opens in a new browser tab |
 | BRW-S6.7 | 2 | Agent | Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> in the page, then <kbd>↓</kbd>, then <kbd>Esc</kbd> | The menu opens, the highlight moves, and the menu closes |
 
 ## BRW-S7 – Select an element
@@ -168,6 +170,12 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | BRW-S11.5 | 2 | Agent | With the question on the screen, select its close button | The page is refused. The question comes again only after a reload |
 | BRW-S11.6 | 1 | Agent | Select **Alert** | A row shows the text of the page with the button **Close**. The rest of Erfana works |
 | BRW-S11.7 | 1 | Agent | Select **Confirm**, then **Decline**; again with **Confirm** | The page says false, then true |
+| BRW-S11.9 | 1 | Person | In `ask.html` select **Camera**, then **Clipboard** (copy a word first) | Rows say "wants to use your camera" with **Allow once**, and "wants to see what you copy" without it. **Block** refuses each |
+| BRW-S11.10 | 1 | Person | Select **Screen** and allow it. Select **Screen** again | "wants to see your screen" shows each time: the answer is never kept |
+| BRW-S11.11 | 2 | Mac | Select **Location** | No question shows and the page says that it failed: Erfana blocks it on macOS |
+| BRW-S11.12 | 2 | Win | Select **Location**, then **Allow** | "wants to know your location" shows with **Block** and **Allow** |
+| BRW-S11.13 | 1 | Agent | Select **Full screen** and read the screen. Press <kbd>Esc</kbd> | For about 4 seconds a notice names the page and says "is now full screen. Press Esc to exit." The app is back after <kbd>Esc</kbd> |
+| BRW-S11.14 | 2 | Agent | Select **Hide pointer** and press <kbd>Esc</kbd> | The notice says "has hidden your pointer. Press Esc to exit." The pointer is back after <kbd>Esc</kbd> |
 | BRW-S11.8 | 2 | Agent | Open `leave.html`, type a letter in the field, then press <kbd>⌘R</kbd> / <kbd>Ctrl+R</kbd> | "Leave this page? Changes may not be saved." **Stay** keeps the page and the letter |
 
 ## BRW-S12 – Pop-ups
@@ -207,6 +215,7 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | BRW-S14.1 | 1 | Agent | Open **Hang page**, press its button, then click in the page and wait 30 seconds | A row says "This page is not responding." with **Wait** and **Reload**. Other tabs and the terminal work |
 | BRW-S14.2 | 2 | Agent | Select **Wait** | The row goes. It comes back while the page still hangs |
 | BRW-S14.3 | 1 | Agent | Select **Reload** | The page is back and can be used |
+| BRW-S14.5 | 1 | Person | Open the test page and end its process in Activity Monitor or Task Manager (an Erfana renderer process) | The tab says "This page crashed" with **Reload**. The window and other tabs work. **Reload** brings the page back |
 | BRW-S14.4 | 1 | Agent | Hang the page again and press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> | The tab closes. The window and the project stay open |
 
 ## BRW-S15 – Clear and forget
@@ -245,6 +254,25 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | BRW-S17.4 | 1 | Agent | Press <kbd>⌃Tab</kbd> / <kbd>Ctrl+Tab</kbd> in the page | The next tab of Erfana is shown |
 | BRW-S17.5 | 2 | Agent | Press <kbd>⌘L</kbd> / <kbd>Ctrl+L</kbd> | The whole address is selected |
 
+## BRW-S18 – Download a file
+
+**Start:** `http://127.0.0.1:8127/` of the download server below is open. **Covers:** BRW-08.
+
+| Case | P | Tool | Steps | Expected |
+|---|---|---|---|---|
+| BRW-S18.1 | 1 | Agent | Select **Text file** | A save dialog opens in the Downloads folder with the name `notes.txt`. After **Save**, a message **Downloaded notes.txt** has the button **Show in folder** |
+| BRW-S18.2 | 2 | Agent | Select **Show in folder** | The file manager shows the file. It has the text of the page |
+| BRW-S18.3 | 1 | Agent | Select **Text file** and cancel the dialog | No file is saved and no error shows |
+| BRW-S18.4 | 1 | Agent | Select **Program** | The dialog warns that `tool.command` can run programs on your computer. Cancel it. The file never runs by itself |
+| BRW-S18.5 | 2 | Agent | Select **Strange name** | The suggested name has no folder in it, and it is not saved outside the folder that you choose |
+| BRW-S18.6 | 1 | Agent | Select **Slow file**, save it, and stop the server while it loads | **Couldn’t download slow.bin** says "The download was interrupted. The partial file was deleted." No partial file stays |
+| BRW-S18.7 | 1 | Agent | Select **Text file** and save it in the `.erfana` folder of the project | "Erfana doesn’t save downloads inside a .erfana folder." No file is there |
+| BRW-S18.8 | 2 | Mac | Save **Text file** in a folder without write permission (`chmod 555`), if the dialog lets you | "Erfana can’t write to that folder." shows, or the dialog of the system refuses it |
+| BRW-S18.9 | 1 | Agent | Select **Many files** and wait 12 seconds without a click | After the first file a row says "This site wants to download several files." **Block** stops the others |
+| BRW-S18.10 | 2 | Agent | Load the page again, select **Many files**, then **Allow** | A save dialog comes for each file |
+| BRW-S18.11 | 2 | Agent | Start **Slow file**, save it and close the tab | The download goes on, and its message shows at the end |
+| BRW-S18.12 | 2 | Agent | Search `~/.erfana/logs/` for `notes.txt` | Nothing is found: names of downloads are not logged |
+
 ## Test data
 
 | File | Content |
@@ -257,6 +285,8 @@ Cases for the browser inside Erfana: addresses, tools, zoom, Select mode, permis
 | `web/leave.html` | A field and `window.onbeforeunload = e => e.preventDefault()` |
 | `web/popup.html` | `setTimeout(() => window.open("two.html"), 7000)` |
 | `web/cookie.html` | A script reads a cookie `n`, adds 1, writes it with `max-age=86400` and shows "Visits: n" |
+| `web/files.html` | A small picture from the same folder |
+| `web/ask.html` | Buttons that show their result in the page: **Camera** (`getUserMedia({ video: true })`), **Clipboard** (`navigator.clipboard.readText()`), **Screen** (`getDisplayMedia()`), **Location** (`geolocation.getCurrentPosition()`), **Full screen** (`documentElement.requestFullscreen()`), **Hide pointer** (`body.requestPointerLock()`) |
 | `comments.html`, `index.html` | See the [HTML preview chapter](./html-preview.md) |
 
 The server for sign-in and slow pages. Save it in the test project as `tools/auth.py`, start it with `python3 tools/auth.py`:
@@ -280,6 +310,42 @@ class H(http.server.BaseHTTPRequestHandler):
         self.wfile.write(b"<h1>Private page</h1>")
 
 http.server.ThreadingHTTPServer(("127.0.0.1", 8125), H).serve_forever()
+```
+
+The download server. Save it as `tools/files.py`, start it with `python3 tools/files.py`:
+
+```python
+import http.server, time
+
+PAGE = b"""<h1>Downloads</h1>
+<a href="/get/notes.txt">Text file</a> <a href="/get/tool.command">Program</a>
+<a href="/get/strange">Strange name</a> <a href="/get/slow.bin">Slow file</a>
+<button onclick="for (let i = 1; i < 4; i++) setTimeout(() => {
+  const a = document.createElement('a'); a.href = '/get/many' + i + '.txt'; a.click() }, 6000 + i * 1500)">Many files</button>"""
+
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        name = self.path.rsplit("/", 1)[-1]
+        self.send_response(200)
+        if not self.path.startswith("/get/"):
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(PAGE)
+            return
+        shown = "../../strange.txt" if name == "strange" else name
+        slow = name == "slow.bin"
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Disposition", f'attachment; filename="{shown}"')
+        self.send_header("Content-Length", str(60000 if slow else 5))
+        self.end_headers()
+        for _ in range(60 if slow else 0):
+            self.wfile.write(b"x" * 1000)
+            self.wfile.flush()
+            time.sleep(1)
+        if not slow:
+            self.wfile.write(b"text\n")
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8127), H).serve_forever()
 ```
 
 The certificate server. Make the files outside git, and delete them after the tests:
