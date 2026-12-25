@@ -1,6 +1,6 @@
 name: Setup Node with retry
 description: |
-  Installs Node.js (the major in .nvmrc unless node-version is given), caches ~/.npm (never node_modules), and runs
+  Installs Node.js (the major in .nvmrc unless node-version is given), caches npm's downloads (never node_modules), and runs
   `npm ci --ignore-scripts` with retry on transient ECONNRESET. Optional
   postinstall step runs only allowlisted native-module builds.
 
@@ -10,7 +10,7 @@ description: |
 
   Why no node_modules cache: an install tree cache poisoned by a compromised
   postinstall script would persist indefinitely. Caching the download cache
-  (~/.npm) is supply-chain-safe because a fresh `npm ci --ignore-scripts`
+  (_cacache in npm's cache folder) is supply-chain-safe because a fresh `npm ci --ignore-scripts`
   still runs every time.
 
 inputs:
@@ -22,6 +22,18 @@ inputs:
     description: Run allowlisted postinstall for electron, node-pty, node-addon-api.
     required: false
     default: "false"
+  rebuild-native:
+    description: |
+      With run-postinstall, also rebuild node-pty and node-addon-api. "false" leaves node-pty on the prebuilt binary of
+      its npm package: only for a Windows part whose terminal tests also run in a part that rebuilds (about 2.5 minutes).
+    required: false
+    default: "true"
+  cache-name:
+    description: |
+      First part of the download cache's key. A job that downloads more than `npm ci` does needs its own: the first job
+      to finish saves the cache, and the others never add to it.
+    required: false
+    default: npm
 
 runs:
   using: composite
@@ -32,14 +44,31 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
+        # The step below caches the same npm folder; setup-node's own cache restored it a second time.
+        package-manager-cache: false
 
-    - name: Cache ~/.npm (download cache only)
+    - name: Find npm's download cache
+      id: npm-cache
+      shell: bash
+      # Not always ~/.npm: GitHub's Windows image sets C:\npm\cache, so a fixed path never hit there.
+      # Only the _cacache subfolder: packages, checked against package-lock.json on use, and signature data, checked against
+      # keys kept elsewhere. A path inside the checkout (an .npmrc could set one) is refused: node_modules is never cached.
+      run: |
+        set -euo pipefail
+        dir="$(npm config get cache)"
+        case "$dir" in
+          '' | "$GITHUB_WORKSPACE"*) echo "::error::Unexpected npm cache folder: '$dir'"; exit 1 ;;
+        esac
+        echo "dir=$dir/_cacache" >> "$GITHUB_OUTPUT"
+
+    - name: Cache npm's downloads (download cache only)
       # actions/cache v5.0.5
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
-        path: ~/.npm
-        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        path: ${{ steps.npm-cache.outputs.dir }}
+        key: ${{ inputs.cache-name }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
         restore-keys: |
+          ${{ inputs.cache-name }}-${{ runner.os }}-
           npm-${{ runner.os }}-
 
     - name: Install dependencies (npm ci, no scripts, retry x3)
@@ -53,6 +82,8 @@ runs:
     - name: Run allowlisted postinstall (electron, node-pty, node-addon-api)
       if: ${{ inputs.run-postinstall == 'true' }}
       shell: bash
+      env:
+        REBUILD_NATIVE: ${{ inputs.rebuild-native }}
       run: |
         set -euo pipefail
         # Apply committed patches before rebuilding. `npm ci --ignore-scripts`
@@ -72,6 +103,11 @@ runs:
         # Only rebuild native modules we explicitly trust. Any other package
         # with a postinstall script was blocked by --ignore-scripts above and
         # stays blocked.
+        case "$REBUILD_NATIVE" in
+          true) ;;
+          false) exit 0 ;;
+          *) echo "::error::rebuild-native must be 'true' or 'false', not '$REBUILD_NATIVE'"; exit 1 ;;
+        esac
         for pkg in node-pty node-addon-api; do
           if [ -d "node_modules/$pkg" ]; then
             echo "Rebuilding $pkg"

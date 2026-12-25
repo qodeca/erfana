@@ -36,6 +36,7 @@
  * pixels from `screen.dipToScreenPoint`, with the OS-focus lock and the window on the work area). Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
+import sharp from 'sharp'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
@@ -242,6 +243,26 @@ async function clickPage(app: ElectronApplication, window: Page): Promise<string
 }
 
 /**
+ * Wait until the window has drawn the page at its new place, as a reader sees it before they can click: the page's
+ * colour inside its box, and no longer to the left of it. Right after a preset change the DOM already has the new box
+ * while the screen may still show the old one; on a CI runner a right-click then opened its menu 123 px off, the
+ * distance between the two boxes. It only looks: the test's right-click stays the first input after the change.
+ */
+async function waitForPageDrawn(app: ElectronApplication, window: Page): Promise<void> {
+  await inPage(app, "document.documentElement.style.background = 'rgb(0, 160, 0)'; true")
+  const page = await rectOf(pageElement(window))
+  const isPage = async (x: number): Promise<boolean> => {
+    const [r = 0, g = 0, b = 0] = await sharp(await window.screenshot({ scale: 'css' }))
+      .extract({ left: Math.round(x), top: Math.round(page.y + page.height / 2), width: 1, height: 1 })
+      .removeAlpha().raw().toBuffer()
+    return g > 120 && r < 60 && b < 60
+  }
+  await expect
+    .poll(async () => ({ inside: await isPage(page.x + page.width / 2), left: await isPage(page.x - 20) }), { timeout: WAIT_MS, message: 'the page is drawn at its new place' })
+    .toEqual({ inside: true, left: false })
+}
+
+/**
  * The dialog check on Windows: the box is a new visible top-level window of Erfana's main process, owned by its
  * window (GW_OWNER) and with an area; the page waits while it is shown; real keys answer it once a real click on
  * its title bar has brought it to the front.
@@ -328,6 +349,7 @@ test.describe('A10 spike defects on the <webview> engine', () => {
         await browserTabs.choosePreset(tabId, preset)
         await expect.poll(async () => { const s = await deviceState(app, tabId); return s.applied === preset && s.pending === null }, { timeout: WAIT_MS }).toBe(true)
         await expect.poll(() => inPage(app, 'document.readyState'), { timeout: WAIT_MS }).toBe('complete')
+        await waitForPageDrawn(app, window)
       }
       const page = await rectOf(pageElement(window))
       for (const [fx, fy] of [[0.2, 0.2], [0.45, 0.45], [0.3, 0.65]] as const) {

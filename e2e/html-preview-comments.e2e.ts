@@ -913,6 +913,9 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     const panelId = await openCommentPage(preview, app, STATIC, STATIC_TITLE)
     await expect(chrome.modeButton()).not.toHaveAttribute('aria-disabled', 'true', { timeout: PREVIEW_BUDGET_MS })
 
+    // The page's first load took the keyboard, and Erfana hands it back 50 ms later (`previewLoadFocusGuard.ts`). A key
+    // pressed inside those 50 ms would lose the page's focus to that hand-back; this test is not about that moment.
+    await expect.poll(async () => (await focusState(app, STATIC_TARGET))?.host, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
     // The shortcut, typed with focus in the page: main forwards only this key.
     const mods: Array<'control' | 'alt' | 'meta'> = process.platform === 'darwin' ? ['meta', 'alt'] : ['control', 'alt']
     expect(await pressInPage(app, 'M', mods, STATIC_TARGET)).toBe(true)

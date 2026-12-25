@@ -61,6 +61,7 @@ import { PREVIEW_LIMITS } from '../../../shared/preview-limits'
 import { sha256Hex } from '../../utils/atomicWriteBytesStrict'
 import {
   benchPage,
+  gateDecided,
   MB,
   measure,
   round,
@@ -194,8 +195,11 @@ function runBytes(page: Uint8Array, label: string, run: number): Buffer {
   return Buffer.concat([page, Buffer.from(`<!-- ${label} run ${run} -->\n`)])
 }
 
-/** Write each run's bytes, prepare the call, measure it; the warm-up runs are not kept. */
-async function profile(label: string, page: Uint8Array, prepare: Prepare, runs = MEASURED_RUNS, warmUps = WARM_UP_RUNS): Promise<Sample[]> {
+/**
+ * Write each run's bytes, prepare the call, measure it; the warm-up runs are not kept. Stops at the
+ * first run within `budgetMs`: the gates take the fastest run, so their answer is then certain.
+ */
+async function profile(label: string, page: Uint8Array, prepare: Prepare, budgetMs: number, runs = MEASURED_RUNS, warmUps = WARM_UP_RUNS): Promise<Sample[]> {
   const path = project.path('index.html')
   const samples: Sample[] = []
   for (let run = 0; run < warmUps + runs; run += 1) {
@@ -204,6 +208,7 @@ async function profile(label: string, page: Uint8Array, prepare: Prepare, runs =
     const call = prepare(bytes, run)
     const sample = await measure(call)
     if (run >= warmUps) samples.push(sample)
+    if (gateDecided(samples, budgetMs, 1)) break
   }
   return samples
 }
@@ -215,9 +220,9 @@ beforeAll(async () => {
   bench = await startBenchWorker('erfana-r312-')
   project = await makeProject('erfana-r312-project-')
   const small = benchPage(WARM_UP_PAGE_BYTES, PAGE_OPTIONS)
-  await profile('warm-list', small, listCall(blocksOf(small)), 0)
-  await profile('warm-pick', small, pickCall(small), 0)
-  await profile('warm-write', small, writeCall(), 0)
+  await profile('warm-list', small, listCall(blocksOf(small)), 0, 0)
+  await profile('warm-pick', small, pickCall(small), 0, 0)
+  await profile('warm-write', small, writeCall(), 0, 0)
 }, 120_000)
 
 afterAll(async () => {
@@ -228,10 +233,10 @@ afterAll(async () => {
 })
 
 /** Profile `prepare` on `page`, record the figures, and return the fastest run's busy time (module comment). */
-async function busyOf(label: string, page: Uint8Array, prepare: Prepare, warmUps = WARM_UP_RUNS): Promise<number> {
-  const samples = await profile(label, page, prepare, MEASURED_RUNS, warmUps)
+async function busyOf(label: string, page: Uint8Array, prepare: Prepare, budgetMs: number, warmUps = WARM_UP_RUNS): Promise<number> {
+  const samples = await profile(label, page, prepare, budgetMs, MEASURED_RUNS, warmUps)
   const fastest = round(Math.min(...samples.map(s => s.busyMs)))
-  recorded[label] = { bytes: page.length, busyMinMs: fastest, ...summarize(samples) }
+  recorded[label] = { bytes: page.length, busyMinMs: fastest, runs: samples.length, ...summarize(samples) }
   return fastest
 }
 
@@ -258,18 +263,18 @@ describe('R3-12 main-thread cost of the comment file jobs', () => {
     const page = benchPage(bytes, PAGE_OPTIONS)
 
     it(`the list: main-thread busy ≤ ${budget} ms`, async () => {
-      expect(await busyOf(`list-${label}`, page, listCall(blocksOf(page)))).toBeLessThanOrEqual(budget)
+      expect(await busyOf(`list-${label}`, page, listCall(blocksOf(page)), budget)).toBeLessThanOrEqual(budget)
     }, 180_000)
 
     it(`a pick: main-thread busy ≤ ${budget} ms`, async () => {
-      expect(await busyOf(`pick-${label}`, page, pickCall(page))).toBeLessThanOrEqual(budget)
+      expect(await busyOf(`pick-${label}`, page, pickCall(page), budget)).toBeLessThanOrEqual(budget)
     }, 180_000)
 
     // The draft is made by the worker, as a pick makes it in the app: `draftFor` would parse the page on the
     // test thread, and collecting that tree inside the measured write charged it a cost the app never pays
     // (owner decision 54, 13 Dec 2026).
     it(`a write: main-thread busy ≤ ${BUDGET_MS.write} ms`, async () => {
-      expect(await busyOf(`write-${label}`, page, await workerDraftWriteCall(page))).toBeLessThanOrEqual(BUDGET_MS.write)
+      expect(await busyOf(`write-${label}`, page, await workerDraftWriteCall(page), BUDGET_MS.write)).toBeLessThanOrEqual(BUDGET_MS.write)
     }, 180_000)
   })
 
@@ -278,15 +283,15 @@ describe('R3-12 main-thread cost of the comment file jobs', () => {
 
     it(`the list: main-thread busy ≤ ${BUDGET_MS.largest.list} ms`, async () => {
       expect(page.length).toBeLessThanOrEqual(PREVIEW_LIMITS.COMMENT_FILE_MAX_BYTES - 1024)
-      expect(await busyOf('list-25MB', page, listCall(blocksOf(page)), LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.list)
+      expect(await busyOf('list-25MB', page, listCall(blocksOf(page)), BUDGET_MS.largest.list, LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.list)
     }, 600_000)
 
     it(`a pick: main-thread busy ≤ ${BUDGET_MS.largest.pick} ms`, async () => {
-      expect(await busyOf('pick-25MB', page, pickCall(page), LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.pick)
+      expect(await busyOf('pick-25MB', page, pickCall(page), BUDGET_MS.largest.pick, LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.pick)
     }, 600_000)
 
     it(`a write: main-thread busy ≤ ${BUDGET_MS.largest.write} ms`, async () => {
-      expect(await busyOf('write-25MB', page, await workerDraftWriteCall(page), LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.write)
+      expect(await busyOf('write-25MB', page, await workerDraftWriteCall(page), BUDGET_MS.largest.write, LARGEST_WARM_UPS)).toBeLessThanOrEqual(BUDGET_MS.largest.write)
     }, 600_000)
   })
 })

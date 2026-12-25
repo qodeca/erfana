@@ -83,6 +83,14 @@ describe('planRun – headless by default', () => {
     ])
   })
 
+  it('macOS on a Mac with room for two VMs: splits the plain full run, and only that', () => {
+    const big = { platform: 'darwin', arch: 'arm64', execPath: '/node', root: ROOT, host: { cpus: 18, memoryMb: 131_072 } }
+    expect(planRun([], big).steps).toEqual([{ command: '/node', args: [path.join(ROOT, 'scripts', 'e2e-macos-vms.mjs')], shell: false }])
+    for (const run of [planRun(['--project=electron'], big), planRun([], { ...big, host: { cpus: 10, memoryMb: 32_768 } })]) {
+      expect(run.steps[0].args[0]).toBe(path.join(ROOT, 'scripts', 'e2e-macos-vm.sh'))
+    }
+  })
+
   it('runs the Tart runner on an Apple Silicon Mac and leaves the defaults to it', () => {
     const p = plan(['e2e/a.e2e.ts', '--repeat-each=3'], 'darwin')
     expect(p.mode).toBe('vm')

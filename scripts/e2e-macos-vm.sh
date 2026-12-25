@@ -26,8 +26,14 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM="${ERFANA_E2E_VM:-erfana-e2e}"
 IMAGE="${ERFANA_E2E_VM_IMAGE:-ghcr.io/cirruslabs/macos-tahoe-base:latest}"
-REPORT_DIR=".local/e2e-macos-vm"
+REPORT_DIR="${ERFANA_E2E_VM_REPORT_DIR:-.local/e2e-macos-vm}"
+VM_LOG=".local/$VM.vm.log"
 GUEST=/Users/admin/erfana
+# This folder is emptied at the end of the run, so it may only be the report folder or a plain name inside it.
+if ! [[ "$REPORT_DIR" =~ ^\.local/e2e-macos-vm(/[A-Za-z0-9_-]+)?$ ]]; then
+  echo "ERFANA_E2E_VM_REPORT_DIR must be .local/e2e-macos-vm or a folder directly inside it, not '$REPORT_DIR'." >&2
+  exit 2
+fi
 
 if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
   echo "test:e2e:macos-vm needs macOS on Apple Silicon (Tart uses Apple's Virtualization framework)." >&2
@@ -74,15 +80,17 @@ if ! tart exec "$VM" true >/dev/null 2>&1; then
   # on a macOS VM as points, and the guest then came up at 1024x768 at 2x (about 55 failures).
   # Set on every cold start, so a VM made by an older copy of this script is corrected too.
   tart set "$VM" --display 1920x1200px || exit 1
+  if [ -n "${ERFANA_E2E_VM_CPU:-}" ]; then tart set "$VM" --cpu "$ERFANA_E2E_VM_CPU" || exit 1; fi
+  if [ -n "${ERFANA_E2E_VM_MEMORY:-}" ]; then tart set "$VM" --memory "$ERFANA_E2E_VM_MEMORY" || exit 1; fi
   mkdir -p "$ROOT/.local"
-  tart run --no-graphics --no-audio "$VM" >"$ROOT/.local/e2e-macos-vm.vm.log" 2>&1 &
+  tart run --no-graphics --no-audio "$VM" >"$ROOT/$VM_LOG" 2>&1 &
   started=1
   for _ in $(seq 1 60); do
     tart exec "$VM" true >/dev/null 2>&1 && break
     sleep 3
   done
   if ! tart exec "$VM" true >/dev/null 2>&1; then
-    echo "The VM '$VM' did not answer within 3 minutes (see .local/e2e-macos-vm.vm.log)." >&2
+    echo "The VM '$VM' did not answer within 3 minutes (see $VM_LOG)." >&2
     exit 2
   fi
 fi
@@ -124,9 +132,28 @@ for arg in "${args[@]+"${args[@]}"}"; do
 done
 if [ "$has_project" -eq 0 ]; then args=("--project=electron" "--project=timing" "--project=perf" "${args[@]+"${args[@]}"}"); fi
 quoted="$(printf '%q ' "${args[@]}")"
+playwright_pass() { # <report folder suffix> <extra arguments, already quoted>
+  printf '%s' "PLAYWRIGHT_HTML_REPORT=playwright-report$1 caffeinate -dimsu npx playwright test --output=test-results$1 $quoted$2"
+}
+# ERFANA_E2E_VM_PASSES holds one line of extra Playwright arguments per pass (scripts/e2e-macos-vms.mjs). The passes run
+# one after the other, each with its own reports; all of them run, and one that fails fails the run. Unset: one pass.
+if [ -z "${ERFANA_E2E_VM_PASSES:-}" ]; then
+  playwright_runs="$(playwright_pass '' '')"
+else
+  playwright_runs='failed=0;'
+  number=0
+  while read -ra words; do
+    number=$((number + 1))
+    playwright_runs+=" $(playwright_pass "/pass-$number" "$(printf '%q ' "${words[@]}")") || failed=1;"
+  done <<< "$ERFANA_E2E_VM_PASSES"
+  playwright_runs+=' exit $failed'
+fi
 
 # The VM gets the files without git's data, so it is told which commit they are.
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)" || exit 1
+
+# Quoted for the VM's shell: a value with a quote in it stays one value.
+guest_env="$(printf '%s=%q ' CI "${CI:-}" ERFANA_E2E_COMMIT "$COMMIT" ERFANA_E2E_MENU_LAYER "${ERFANA_E2E_MENU_LAYER:-}" ERFANA_E2E_BENCH "${ERFANA_E2E_BENCH:-}" ERFANA_BENCH_LABEL "${ERFANA_BENCH_LABEL:-}")"
 
 # In the VM: npm ci when the lock changed, the e2e build, then Playwright.
 tart exec "$VM" /bin/bash -c "
@@ -141,7 +168,8 @@ tart exec "$VM" /bin/bash -c "
   rm -rf test-results playwright-report
   npm run build:e2e || exit 1
   # caffeinate: the guest display must not sleep, or the focus tests lose the key window.
-  CI='${CI:-}' ERFANA_E2E_COMMIT='$COMMIT' ERFANA_E2E_MENU_LAYER='${ERFANA_E2E_MENU_LAYER:-}' ERFANA_E2E_BENCH='${ERFANA_E2E_BENCH:-}' ERFANA_BENCH_LABEL='${ERFANA_BENCH_LABEL:-}' ERFANA_E2E_MACOS_VM=1 PLAYWRIGHT_HTML_REPORT=playwright-report caffeinate -dimsu npx playwright test --output=test-results $quoted
+  export $guest_env ERFANA_E2E_MACOS_VM=1
+  $playwright_runs
 "
 status=$?
 

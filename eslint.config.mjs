@@ -457,6 +457,9 @@ export default [
       'playwright-report/**',
       'test-results/**',
       'coverage/**',
+      // The build writes its compiled config here for a moment. `npm run check` lints beside the build, and ESLint fails on a
+      // file that is gone between its listing and its read.
+      'electron.vite.config.[0-9]*.mjs',
       // Scratch project trees Playwright creates per e2e run. Already in
       // .gitignore, but ESLint reads the working tree, not the index: on
       // Windows a teardown can fail with EBUSY (the app still holds a handle),

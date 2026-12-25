@@ -525,7 +525,9 @@ describe('CommentParseClient – §19 Rev 4 lent bytes and time per megabyte', (
   })
 
   it('starts a real worker with both limits in force, the nursery not rounded away', async () => {
-    const worker = new Worker('', { eval: true, resourceLimits: { ...WORKER_RESOURCE_LIMITS } })
+    // The script keeps the worker alive until terminate(): an empty one exits at once, and on a loaded
+    // machine it was gone – its limits read back as {} – before the line after `online` ran.
+    const worker = new Worker('setInterval(() => {}, 1_000)', { eval: true, resourceLimits: { ...WORKER_RESOURCE_LIMITS } })
     try {
       await once(worker, 'online')
       expect(worker.resourceLimits).toMatchObject(WORKER_RESOURCE_LIMITS)

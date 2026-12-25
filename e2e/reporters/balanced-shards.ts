@@ -104,6 +104,8 @@ export default class BalancedShardsReporter implements Reporter {
       }
       total += projectTotal
     }
+    // Playwright itself fails a run that finds no test, but not a sharded one: every shard would pass with nothing checked.
+    if (total === 0) throw new Error('[balanced-shards] no tests found: a sharded run must not pass without a test')
     console.log(`[balanced-shards] shard ${shard.current}/${shard.total}: ${kept} of ${total} tests`)
   }
 
