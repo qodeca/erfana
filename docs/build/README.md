@@ -180,9 +180,9 @@ open ".local/app-dev/mac-arm64/Erfana dev.app"
 
 - `ERFANA_REQUIRE_ENGINE=own` stops the `electron-vite` step when Erfana's own engine is not installed.
 - The app is signed ad hoc, for this Mac only. It is not the `build:mac:test` build, which turns the Node inspector on ([fuses.md](./fuses.md#test-builds-and-the-node-cli-inspector)).
-- **The two apps are only partly separate.** The test app has its own window state, locks and browser profiles in `~/Library/Application Support/Erfana dev`. Both apps share `~/.erfana/`: the settings, the logs and the saved API keys. Do not change settings, and do not save or clear an API key, in the test app.
+- **The two apps are only partly separate.** The test app has its own window state, locks and browser profiles in `~/Library/Application Support/Erfana dev`. Both apps share `~/.erfana/`, including the settings, the logs and the saved API keys. Do not change settings, and do not save or clear an API key, in the test app.
 - **Do not open one project in both apps.** The project locks are in the separate data folders (`ProjectLockService`), so the apps do not see each other's lock, and both write the project's `.erfana/` folder.
-- To look into the packed app, run `npx @electron/asar extract-file "<absolute path>/Erfana dev.app/Contents/Resources/app.asar" <file>` from an empty folder. It writes the file into the current folder, so in the repository `package.json` would overwrite the real one.
+- To look into the packed app, run `npx @electron/asar extract-file "<absolute path>/Erfana dev.app/Contents/Resources/app.asar" <file>` from an empty folder under `.local/`. It writes the file into the current folder, so in the repository `package.json` would overwrite the real one.
 
 ---
 

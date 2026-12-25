@@ -461,7 +461,7 @@ Summary table:
 | [3.2a](phases/phase-3-watch.md) | On `status=waiting`, surface the pending `production-signing` approval to the operator, then keep polling (re-announcing hourly) without consuming budget | The gate is unbounded (2 h 22 min on v0.17.0); counting it down reports a healthy release as failed |
 | 3.3 | On non-success terminal state, dispatch `release-failure-analyzer` with run id + memo path | Structured incident memo to `docs/release-incidents/`; cookbook-driven fix |
 
-⛔ **Failure aborts.** A failed `release.yml` burns the tag — next attempt requires a patch bump.
+⛔ **Failure aborts.** A failed `release.yml` burns the tag — next attempt requires a patch bump, except for the cases in [release.md § Failure recovery](../../../docs/build/release.md#failure-recovery) that a rerun fixes.
 
 ### Checkpoint 3.A
 
