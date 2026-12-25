@@ -21,8 +21,8 @@ import { createInterface } from 'node:readline'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-/** 5 were too many for 9 virtual CPUs (25 Dec 2026): four tests that race the app failed, and none of them with 2. */
-export const FREE_WORKERS = 3
+/** As in a one-VM run. With 5, and with 3, tests that race the app failed that pass with 2 (25 Dec 2026). */
+export const FREE_WORKERS = 2
 export const FOCUS_WORKERS = 2
 const REPORTS = '.local/e2e-macos-vm'
 /** Below this a second VM would take the first one's CPUs or memory; such a Mac keeps the one-VM run. */

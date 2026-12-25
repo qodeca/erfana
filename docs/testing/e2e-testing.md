@@ -235,7 +235,7 @@ The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-run
 
 **Two VMs on a large Mac** (`scripts/e2e-macos-vms.mjs`, December 2026): the plain `npm run test:e2e`, with no arguments, on a Mac with at least 14 CPUs and about 60 GB of memory runs `electron` over two VMs, `erfana-e2e` and its copy `erfana-e2e-2` (made on the first run; the copy shares its disk blocks). macOS starts no third macOS VM. Any argument, or a smaller Mac, means the one-VM run.
 
-- Each VM gets half of the tests (`--shard=N/2`, dealt out by `e2e/reporters/balanced-shards.ts`), half of the CPUs and up to 32 GB, and makes two passes: the files with no focus test on 3 workers, then the files with one on 2 workers. Focus tests take turns inside a VM ([the focus lock](#os-keyboard-focus-the-focus-lock)); 4 workers in a single pass made tests run out of their 170 s wait for that lock.
+- Each VM gets half of the tests (`--shard=N/2`, dealt out by `e2e/reporters/balanced-shards.ts`), half of the CPUs and up to 32 GB, and makes two passes: the files with no focus test, then the files with one, each on 2 workers. Focus tests take turns inside a VM ([the focus lock](#os-keyboard-focus-the-focus-lock)); 4 workers in a single pass made tests run out of their 170 s wait for that lock.
 - `timing` and `perf` run after both VMs are done, with the second VM stopped, and only when `electron` passed – as in a one-VM run.
 - The run fails when the VMs did not report every test, because Playwright ends a sharded run that found no test with success.
 - Reports: `.local/e2e-macos-vm/1/`, `2/` (each with `pass-1` and `pass-2`) and `timing/`. The second VM's lock is `~/.erfana-e2e-vm.lock-2`.
