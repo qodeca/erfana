@@ -63,6 +63,13 @@ describe('default projects', () => {
     expect(ps1, 'e2e-windows-vm.ps1').toContain(`@(${DEFAULT_PROJECTS.map((p) => `'--project=${p}'`).join(', ')})`)
   })
 
+  // The VMs get the files without git data, so file-freshness-latency.timing.e2e.ts cannot ask git there (#691).
+  it('gives both VMs the commit under test', () => {
+    const script = (name) => readFileSync(path.join(REPO, 'scripts', name), 'utf8')
+    expect(script('e2e-macos-vm.sh')).toContain('ERFANA_E2E_COMMIT "$COMMIT"')
+    expect(script('e2e-windows-vm.ps1')).toContain("$passEnv['ERFANA_E2E_COMMIT'] = \"$commit\"")
+  })
+
   it('matches the projects test:e2e:no-build runs', () => {
     const pkg = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8'))
     expect(pkg.scripts['test:e2e:no-build']).toBe(`playwright test ${DEFAULTS.join(' ')}`)
