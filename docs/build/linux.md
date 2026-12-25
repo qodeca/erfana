@@ -46,3 +46,5 @@ The packages get the same checks as the macOS and Windows builds (`scripts/fuses
 ## Test the packages
 
 `scripts/linux-package/smoke.mjs` drives a packaged app as a user does: it opens a project, runs a terminal command, imports a PDF and exports a PDF, and checks that the sandbox is on. With `--desktop` it also checks window focus, drag and drop, the keyring and the three screenshot buttons. `scripts/linux-package/gnome-session.sh` runs it in a private GNOME Wayland session that does not touch your own desktop.
+
+`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers and runs the same script there. It needs Podman without root. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
