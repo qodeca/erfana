@@ -37,13 +37,13 @@ import type { IDockviewPanelProps } from 'dockview'
 
 import { getBasename } from '../../../utils/fileUtils'
 import { usePreviewDragFreezeTarget } from '../../../hooks/useSplitterDragFreeze'
-import { useSearchKeyboard } from '../../../hooks/useSearchKeyboard'
+import { useActivePanelSearch } from '../../../hooks/useActivePanelSearch'
 import { PreviewPageSearchProvider } from '../../../providers/search'
 import { usePreviewStore } from '../../../stores/usePreviewStore'
 import { usePreviewTabStore, type PreviewLinkMode } from '../../../stores/usePreviewTabStore'
 import { useSearchStore } from '../../../stores/useSearchStore'
 import { usePreviewCoveredStore } from '../../../stores/usePreviewCoveredStore'
-import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
+import { DOCKVIEW_PANEL_ACTIVE, DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
 import { SearchBar } from '../../Search/SearchBar'
 import { usePreviewFindPlace } from './hooks/usePreviewFindPlace'
 import { PreviewChromeBand } from './components/PreviewChromeBand'
@@ -145,6 +145,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // dockview visibility tracks the active tab (the panel uses renderer:'always',
   // so its DOM stays mounted even when inactive — §5(a) X12).
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
+  const isActive = useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)
 
   // This panel's own occlusion, by the guard's per-panel rule (QG-6 M2): a menu
   // elsewhere in the window neither hides its page nor shows its still.
@@ -174,10 +175,6 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   useEffect(() => {
     usePreviewTabStore.getState().seed(panelId, seedLinkMode)
   }, [panelId, seedLinkMode])
-
-  // Renderer-focus Cmd/Ctrl+F (view hidden). The sealed-page case is forwarded
-  // by usePreviewFindShortcuts; both converge on the search store.
-  useSearchKeyboard()
 
   // The find bar floats over the live page (the find layer); only its `band`
   // fallback insets the native view (UX-002). Only meaningful while visible.
@@ -289,6 +286,9 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     () => new PreviewPageSearchProvider(panelId, previewGateway),
     [panelId]
   )
+  // Renderer-focus Cmd/Ctrl+F (view hidden). The sealed-page case is forwarded
+  // by usePreviewFindShortcuts; both converge on the search store.
+  useActivePanelSearch({ active: isActive, clearHighlights: () => searchProvider.clearHighlights() })
   useEffect(() => () => searchProvider.dispose(), [searchProvider])
 
   // ========================================
@@ -436,7 +436,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
                 the normal view: in the failed and limit-reached views it was
                 talking to a WebContentsView that does not exist. */}
             {/* A drawn page covers the DOM bar (the find layer draws it); a still frame or no view leaves it showing. */}
-            {isVisible && (
+            {isVisible && isActive && (
               <SearchBar provider={searchProvider} nativePage={{ pageLive: !isViewHidden && loadState !== 'idle' && loadState !== 'suspended', onPlaceChange: findPlace.onPlaceChange }} />
             )}
             {/* `role="img"` is correct ONLY while the native view is hidden and

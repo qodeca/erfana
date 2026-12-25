@@ -24,6 +24,10 @@ describe('mermaidThemes', () => {
       expect(config.theme).toBe(ACTIVE_THEME)
     })
 
+    it('keeps the library from adding its own error picture to the window', () => {
+      expect(getMermaidConfig(true).suppressErrorRendering).toBe(true)
+    })
+
     it('should pin the classic look and dagre layout (Mermaid 12 defaults to neo and ELK)', () => {
       const config = getMermaidConfig(true)
 

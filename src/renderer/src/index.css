@@ -21,6 +21,13 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* The app window never scrolls as a whole. `hidden` still lets a script scroll it
+   (`scrollIntoView` in a panel moves every scrollable parent), and the user has no
+   way back; `clip` does not. */
+body, #root {
+  overflow: clip;
+}
+
 /* Reduced motion, once for the whole app (#96, docs/design-system/system/foundations/motion.html).
    Every keyframe animation runs once and ends at once: a spinner rests as a still
    ring, the camera flash (which ends at opacity 0) never shows, and a slide-in

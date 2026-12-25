@@ -32,6 +32,9 @@ export function getMermaidConfig(_isDarkMode: boolean): MermaidConfig {
   return {
     startOnLoad: false,
     securityLevel: 'strict',
+    // On a syntax error Mermaid otherwise leaves its own error picture at the end
+    // of <body>, below the app. The preview shows the error in the document.
+    suppressErrorRendering: true,
     theme: ACTIVE_THEME,
     // Mermaid 12 switched the defaults to the `neo` look and the ELK layout.
     // Pin the look and layout Erfana has always rendered, so diagrams in

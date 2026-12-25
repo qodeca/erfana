@@ -228,6 +228,46 @@ describe('SearchBar', () => {
       )
     })
 
+    describe('words that are no longer wanted', () => {
+      const MATCH: SearchMatch = { id: '1', line: 0, startColumn: 0, endColumn: 4, text: 'file' }
+      beforeEach(() => vi.useFakeTimers())
+      afterEach(() => vi.useRealTimers())
+
+      it('drops the waiting search when Find closes before it starts', async () => {
+        useSearchStore.setState({ query: 'file' })
+        render(<SearchBar provider={mockProvider} />)
+        act(() => useSearchStore.getState().closeSearch())
+        await act(() => vi.advanceTimersByTimeAsync(500))
+        expect(mockProvider.search).not.toHaveBeenCalled()
+      })
+
+      it('ignores and unmarks results that come after Find closed', async () => {
+        let answer: (matches: SearchMatch[]) => void = () => {}
+        mockProvider.search = vi.fn(() => new Promise<SearchMatch[]>((resolve) => (answer = resolve)))
+        useSearchStore.setState({ query: 'file' })
+        render(<SearchBar provider={mockProvider} />)
+        await act(() => vi.advanceTimersByTimeAsync(500))
+        act(() => useSearchStore.getState().closeSearch())
+        vi.mocked(mockProvider.clearHighlights).mockClear()
+        await act(async () => answer([MATCH]))
+        expect(useSearchStore.getState().matches).toEqual([])
+        expect(mockProvider.clearHighlights).toHaveBeenCalledOnce()
+      })
+
+      it('ignores results of the words before the ones typed now', async () => {
+        const answers: Array<(matches: SearchMatch[]) => void> = []
+        mockProvider.search = vi.fn(() => new Promise<SearchMatch[]>((resolve) => void answers.push(resolve)))
+        useSearchStore.setState({ query: 'file' })
+        render(<SearchBar provider={mockProvider} />)
+        await act(() => vi.advanceTimersByTimeAsync(500))
+        act(() => useSearchStore.getState().updateQuery('part'))
+        await act(() => vi.advanceTimersByTimeAsync(500))
+        await act(async () => answers[1]([]))
+        await act(async () => answers[0]([MATCH]))
+        expect(useSearchStore.getState().matches).toEqual([])
+      })
+    })
+
     it('debounces search execution', async () => {
       const user = userEvent.setup()
       render(<SearchBar provider={mockProvider} />)

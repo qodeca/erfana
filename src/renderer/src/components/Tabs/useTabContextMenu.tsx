@@ -15,6 +15,7 @@ import { useMemo, useCallback } from 'react'
 import { X, XCircle, Trash2 } from 'lucide-react'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useDialog } from '../Dialog'
+import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu'
 import {
   getOtherPanelIds,
@@ -46,20 +47,12 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
 
     if (!dockviewApi) return
 
-    const isDirty = isPanelDirty(panelId)
-    if (isDirty) {
-      const filename = getFilenameFromPanelId(panelId)
-      const confirmed = await showConfirm({
-        title: 'Unsaved Changes',
-        message: `File "${filename}" has unsaved changes. Close anyway?`,
-        confirmLabel: 'Close Without Saving',
-        danger: true
-      })
-
-      if (!confirmed) return
-    }
-
-    closePanel(dockviewApi, panelId)
+    await closeUnsavedTab({
+      isUnsaved: isPanelDirty(panelId),
+      fileName: getFilenameFromPanelId(panelId),
+      showConfirm,
+      close: () => closePanel(dockviewApi, panelId)
+    })
   }, [dockviewApi, panelId, showConfirm, onMenuClose])
 
   /**
