@@ -257,8 +257,11 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const wantsAddressFocus = useRef(params?.focusAddress === true)
   useEffect(() => {
     if (!wantsAddressFocus.current || !isVisible) return
-    wantsAddressFocus.current = false
-    const frame = requestAnimationFrame(focusAddress)
+    // Spent only once focus moved: a frame cancelled first (the tab hid, or a StrictMode re-run) is asked for again
+    const frame = requestAnimationFrame(() => {
+      wantsAddressFocus.current = false
+      focusAddress()
+    })
     return () => cancelAnimationFrame(frame)
   }, [isVisible, focusAddress])
 

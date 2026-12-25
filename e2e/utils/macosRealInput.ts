@@ -24,6 +24,7 @@ const EXEC_TIMEOUT_MS = 30_000
 /** The key names the real-key specs use, as xdotool spells them, in the helper's names (`ctrl` is Cmd on macOS). */
 const KEYS: Record<string, string> = {
   'ctrl+a': 'cmd+a',
+  'ctrl+c': 'cmd+c',
   'ctrl+f': 'cmd+f',
   Return: 'return',
   Escape: 'escape'

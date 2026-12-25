@@ -98,6 +98,11 @@ const GROUP_OF: Readonly<Record<ContextAction, number>> = {
   inspect: 4
 }
 
+/** Whether the item edits the page as its keys do: the engine does that only for a page that has the window's focus. */
+export function needsPageFocus(action: ContextAction): boolean {
+  return action === 'copy' || action === 'paste' || action === 'selectAll'
+}
+
 /** One entry of the page menu as the component draws it. */
 export type PageMenuEntry = { readonly separator: true } | { readonly separator: false; readonly action: ContextAction }
 

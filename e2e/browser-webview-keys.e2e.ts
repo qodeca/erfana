@@ -24,6 +24,8 @@
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
+import { CLIPBOARD_TAG } from './fixtures/index'
+import { waitOutDomMenuGuard } from './pages/menu-layer.page'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
@@ -347,5 +349,56 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
     test.info().annotations.push({ type: 'K0 address bar focused by code', description: `${process.platform}: window ${erfanaFocused.window - pageFocused.window}, page ${erfanaFocused.page - pageFocused.page} of ${LETTERS.length}` })
     expect({ window: erfanaFocused.window - pageFocused.window, page: erfanaFocused.page - pageFocused.page }).toEqual({ window: LETTERS.length, page: 0 })
     expect(await fieldValue(app)).toBe(LETTERS)
+  })
+
+  test('selected page text is copied with the shortcut and with Copy in the right-click menu', { tag: CLIPBOARD_TAG }, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    test.skip(process.platform !== 'darwin', 'a real right-click: the macOS input helper only')
+    test.setTimeout(120_000)
+    await needWebviewEngine(window)
+    await openFieldPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    await inPage(app, `document.body.innerHTML = '<p id="t" style="position:fixed;left:20px;top:20px;margin:0;font:24px/40px monospace">copy these words</p>'; true`)
+    // Measured on each use: a notice bar above the page can show late and move it.
+    const at = async (x: number): Promise<[number, number]> => {
+      const clip = await window.locator('#erf-page-host [data-tab-id]').first().evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect)
+      return screenPoint(app, { x: clip.x + x, y: clip.y + 40, width: 0, height: 0 })
+    }
+    const selected = (): Promise<unknown> => inPage(app, 'getSelection().toString()')
+    const readClipboard = (): Promise<string> => app.evaluate(({ clipboard }) => clipboard.readText())
+    const clearClipboard = (): Promise<void> => app.evaluate(({ clipboard }) => clipboard.writeText('before'))
+    const input = onMacos()
+
+    // A real click gives the page the keys (the first may only activate the window); the words are selected by code,
+    // as a drag posted by the helper selects nothing in the VM.
+    await expect(async () => {
+      await real.click(...(await at(500)))
+      await expect.poll(() => window.evaluate(() => document.activeElement?.tagName), { timeout: 2_000 }).toBe('WEBVIEW')
+      await inPage(app, `getSelection().selectAllChildren(document.getElementById('t')); true`)
+      await expect.poll(selected, { timeout: 2_000 }).toBe('copy these words')
+    }).toPass({ timeout: WAIT_MS })
+
+    await clearClipboard()
+    await real.key('ctrl+c')
+    await expect.soft.poll(readClipboard, { timeout: 5_000, message: 'the shortcut' }).toBe('copy these words')
+
+    // More than once: the copy must not win only by luck against the page taking the focus back. Every second round
+    // starts with the keys in the terminal, so the menu's opener is not the page.
+    const copy = window.getByRole('menuitem', { name: /^Copy/ })
+    for (let round = 1; round <= 5; round += 1) {
+      await clearClipboard()
+      if (round % 2 === 0) {
+        await clickReal(app, window.locator('.xterm-screen').first())
+        await expect.poll(() => window.evaluate(() => document.activeElement?.tagName), { timeout: 5_000 }).toBe('TEXTAREA')
+      }
+      input.rightClick(...(await at(60)))
+      await waitOutDomMenuGuard(copy)
+      await copy.click({ timeout: 5_000 })
+      await expect.soft.poll(readClipboard, { timeout: 5_000, message: `Copy in the menu, round ${round}` }).toBe('copy these words')
+      await expect(copy).toBeHidden()
+    }
+
+    // The menu gave the keys back to the page.
+    await clearClipboard()
+    await real.key('ctrl+c')
+    await expect.soft.poll(readClipboard, { timeout: 5_000, message: 'the shortcut after the menu' }).toBe('copy these words')
   })
 })

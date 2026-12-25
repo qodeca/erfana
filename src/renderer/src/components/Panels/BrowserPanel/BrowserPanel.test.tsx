@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { IDockviewPanelProps } from 'dockview'
 
@@ -52,7 +53,7 @@ import { tooltipBubbleText } from '../../Tooltip/tooltipShortcut'
 const PANEL = 'browser-panel-1'
 const TAB = 'browser-tab-1'
 
-function renderPanel(params: Partial<BrowserPanelParams> = {}): {
+function renderPanel(params: Partial<BrowserPanelParams> = {}, strict = false): {
   close: ReturnType<typeof vi.fn>
   setVisible: (isVisible: boolean) => void
   setActive: (isActive: boolean) => void
@@ -80,7 +81,7 @@ function renderPanel(params: Partial<BrowserPanelParams> = {}): {
     api,
     containerApi: {}
   } as unknown as IDockviewPanelProps<BrowserPanelParams>
-  render(<BrowserPanel {...props} />)
+  render(<BrowserPanel {...props} />, { wrapper: strict ? StrictMode : undefined })
   const setVisible = (isVisible: boolean): void => {
     api.isVisible = isVisible
     act(() => visibility.forEach(listener => listener({ isVisible })))
@@ -139,6 +140,52 @@ describe('BrowserPanel', () => {
     expect(screen.getByRole('combobox', { name: 'Address and search' })).toHaveFocus()
     expect(screen.getByText(/Load your app, then click/)).toBeInTheDocument()
     expect(screen.getByTestId(BROWSER_TEST_IDS.PANEL)).toHaveAttribute('data-browser-tab-id', TAB)
+  })
+
+  describe('the address bar focus of a new tab, one frame after it is drawn', () => {
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrame = 0
+    const runFrames = (): void => {
+      const due = [...frames.values()]
+      frames.clear()
+      act(() => due.forEach(frame => frame(0)))
+    }
+    const addressField = (): HTMLElement => screen.getByRole('combobox', { name: 'Address and search' })
+
+    beforeEach(() => {
+      frames.clear()
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        frames.set(++nextFrame, cb)
+        return nextFrame
+      })
+      vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    })
+
+    it('comes although StrictMode runs the effect twice', () => {
+      renderPanel({ focusAddress: true }, true)
+      runFrames()
+      expect(addressField()).toHaveFocus()
+    })
+
+    it('comes once the tab is shown again when it hid before the frame', () => {
+      const { setVisible } = renderPanel({ focusAddress: true })
+      setVisible(false)
+      runFrames()
+      expect(addressField()).not.toHaveFocus()
+      setVisible(true)
+      runFrames()
+      expect(addressField()).toHaveFocus()
+    })
+
+    it('comes only once: showing the tab again later leaves focus alone', () => {
+      const { setVisible } = renderPanel({ focusAddress: true })
+      runFrames()
+      act(() => addressField().blur())
+      setVisible(false)
+      setVisible(true)
+      runFrames()
+      expect(addressField()).not.toHaveFocus()
+    })
   })
 
   it('lets go of the address field once the page has focus, so its formatted display shows', async () => {

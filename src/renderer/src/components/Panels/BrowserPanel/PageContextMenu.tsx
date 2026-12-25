@@ -23,10 +23,11 @@ import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER } from '../../../services/browser/browserStill'
 import { isMacOS } from '../../../utils/platform'
+import { pageHostLayer } from '../../../services/browser/pageHost/pageHostLayer'
 import { browserPageInDom } from '../../../services/browser/pageHost/pagesInDom'
 import { logger } from '../../../utils/logger'
 import { ContextMenu, type ContextMenuItem } from '../../ContextMenu/ContextMenu'
-import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkMenuName, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
+import { CONTEXT_ACTION_LABELS, contextActionShortcut, linkMenuName, needsPageFocus, pageMenuEntries, pageViewPointInWindow } from './browserMenus.logic'
 
 /** The page menu's accessible name when it is not about a link. */
 const PAGE_MENU_NAME = 'Page actions'
@@ -94,6 +95,8 @@ export function PageContextMenu({ tabId, pageOrigin, onClosed }: PageContextMenu
           label: CONTEXT_ACTION_LABELS[entry.action],
           shortcut: contextActionShortcut(entry.action, mac),
           action: () => {
+            // Focus went back to what had it before the menu, which may be the terminal.
+            if (needsPageFocus(entry.action)) pageHostLayer.focus(tabId)
             browserTabGateway.contextAction({ tabId, menuId: menu.menuId, action: entry.action }).catch((error: unknown) => {
               logger.warn('Browser page menu action failed', { error: error instanceof Error ? error.message : String(error) })
             })

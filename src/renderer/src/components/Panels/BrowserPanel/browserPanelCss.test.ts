@@ -100,6 +100,12 @@ describe('second row: icons only (#508, #530)', () => {
     for (const css of [PICK_ROW_CSS, CHROME_CSS, PANEL_CSS]) expect(css).not.toContain('erf-status-bar')
   })
 
+  it('the address reads at body size, typed and at rest alike, so the text does not jump on focus', () => {
+    for (const selector of ['.erf-brw-address__input', '.erf-brw-address__display']) {
+      expect(decl(declarationsFor(PANEL_CSS, selector), 'font-size'), selector).toBe('var(--text-base)')
+    }
+  })
+
   it('#448 #530: a narrow tab keeps the registrable domain whole – the badge word goes and the address margins shrink', () => {
     const query = PANEL_CSS.match(/@container erf-brw-nav \(max-width: (\d+)px\) \{([\s\S]*?)\n\}/)
     expect(query, 'the narrow-tab container query').not.toBeNull()
