@@ -20,6 +20,7 @@ import path from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isAlive } from './agents/process.mjs'
 
 /** As in a one-VM run. With 5, and with 3, tests that race the app failed that pass with 2 (25 Dec 2026). */
 export const FREE_WORKERS = 2
@@ -109,7 +110,6 @@ function vmRun(root, label, args, env, kept = []) {
 export async function takeLock(dir, { pid = process.pid, wait = 10_000 } = {}) {
   const pidFile = path.join(dir, 'pid')
   const owner = () => (fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : null)
-  const alive = (id) => spawnSync('kill', ['-0', String(id)], { stdio: 'ignore' }).status === 0
   // The run ignores Ctrl-C while its VM scripts stop their VMs; here nothing runs yet, so it may just end.
   const quit = () => process.exit(130)
   process.on('SIGINT', quit)
@@ -120,7 +120,7 @@ export async function takeLock(dir, { pid = process.pid, wait = 10_000 } = {}) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error
       const id = owner()
-      if (id && !alive(id)) fs.rmSync(dir, { recursive: true, force: true })
+      if (id && !isAlive(id)) fs.rmSync(dir, { recursive: true, force: true })
       else await sleep(wait)
     }
   }

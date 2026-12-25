@@ -114,11 +114,11 @@ function plant(dir, bug) {
   fs.writeFileSync(target, before.replace(bug.find, () => bug.replace))
 }
 
-/** Failing tests of a vitest JSON report, as "file > test". A missing report, or one with no test, is an unusable run, never "no failures". */
+/** Failing tests of a vitest JSON report, as "file > test". A missing report, or one in which no test ran, is an unusable run, never "no failures". */
 function vitestFailures(file, dir) {
   if (!fs.existsSync(file)) return null
   const suites = JSON.parse(fs.readFileSync(file, 'utf8')).testResults
-  if (!suites.some((suite) => suite.assertionResults.length > 0)) return null
+  if (!suites.some((suite) => suite.assertionResults.some(({ status }) => status === 'passed' || status === 'failed'))) return null
   return suites.flatMap((suite) => {
     const name = path.relative(fs.realpathSync(dir), suite.name)
     const failed = suite.assertionResults.filter((test) => test.status === 'failed').map((test) => `${name} > ${test.fullName}`)
