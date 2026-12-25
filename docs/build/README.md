@@ -159,8 +159,30 @@ For detailed information on specific build aspects, see:
 - [ ] Git status indicators show
 - [ ] Project switching works
 - [ ] Settings persist across restarts
-- [ ] No keychain prompts (cookie encryption disabled)
+- [ ] Browser tab opens a page
+- [ ] No Keychain prompt on a signed build (cookie encryption is on, [ADR 0010](../adrs/0010-turn-on-cookie-encryption.md); not yet confirmed with the real Keychain)
 - [ ] App launches without errors (bundled preload works)
+
+### A test app beside your installed Erfana (macOS, Apple Silicon)
+
+To try a build while your own Erfana stays open, package it under another name:
+
+```bash
+node scripts/prebuild.mjs
+ERFANA_REQUIRE_ENGINE=own npx electron-vite build
+npx electron-builder --mac --arm64 --dir \
+  -c.mac.identity=null -c.mac.notarize=false \
+  -c.appId=com.erfana.app.dev "-c.productName=Erfana dev" \
+  -c.extraMetadata.name=erfana-dev "-c.extraMetadata.productName=Erfana dev" \
+  -c.directories.output=.local/app-dev
+open ".local/app-dev/mac-arm64/Erfana dev.app"
+```
+
+- `ERFANA_REQUIRE_ENGINE=own` stops the `electron-vite` step when Erfana's own engine is not installed.
+- The app is signed ad hoc, for this Mac only. It is not the `build:mac:test` build, which turns the Node inspector on ([fuses.md](./fuses.md#test-builds-and-the-node-cli-inspector)).
+- **The two apps are only partly separate.** The test app has its own window state, locks and browser profiles in `~/Library/Application Support/Erfana dev`. Both apps share `~/.erfana/`, including the settings, the logs and the saved API keys. Do not change settings, and do not save or clear an API key, in the test app.
+- **Do not open one project in both apps.** The project locks are in the separate data folders (`ProjectLockService`), so the apps do not see each other's lock, and both write the project's `.erfana/` folder.
+- To look into the packed app, run `npx @electron/asar extract-file "<absolute path>/Erfana dev.app/Contents/Resources/app.asar" <file>` from an empty folder under `.local/`. It writes the file into the current folder, so in the repository `package.json` would overwrite the real one.
 
 ---
 

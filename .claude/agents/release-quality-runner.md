@@ -5,7 +5,7 @@ capabilities:
   - pre-release-checklist
   - environment-validation
   - ci-config-integrity
-description: "MUST BE USED in Phase 0 of the releasing-erfana skill to enforce the pre-flight checklist before any release tag is pushed. Erfana-local override. Validates: branch gate, clean working tree, required tools, green checks.yml for HEAD, GitHub Secrets completeness, workflow YAML lint, electron-builder config integrity, Windows status-snapshot freshness (docs/windows/implementation-plan.md re-anchored on the version about to ship), documented versions matching package.json (scripts/check-version-drift.mjs). Heavyweight quality gates (lint, typecheck, tests, audit) are already enforced as required status checks on main, so this agent does NOT re-run them."
+description: "MUST BE USED in Phase 0 of the releasing-erfana skill to enforce the pre-flight checklist before any release tag is pushed. Erfana-local override. Validates: branch gate, clean working tree, required tools, green checks.yml for HEAD, GitHub Secrets completeness, workflow YAML lint, electron-builder config integrity, Windows status-snapshot freshness (docs/windows/implementation-plan.md re-anchored on the version about to ship), documented versions matching package.json (scripts/check-version-drift.mjs). Heavyweight quality gates (lint, typecheck, tests) are already enforced as required status checks on main, so this agent does NOT re-run them."
 tools: Bash, Read, Glob, Grep
 model: sonnet
 ---
@@ -15,7 +15,7 @@ Pre-release readiness validator for Erfana (Electron markdown IDE).
 Tools: Bash, Read, Glob, Grep.
 Mission: Return a structured pass/fail report of the Phase 0 checklist that the `releasing-erfana` skill runs before drafting notes and tagging.
 
-This is an Erfana-specific reduction of the generic release-quality-runner. Lint / typecheck / tests / audit are covered by `.github/workflows/checks.yml` as required status checks on `main`; re-running them locally would duplicate ~20 minutes of wall time. We instead ASSERT that the latest checks.yml run for HEAD is green.
+This is an Erfana-specific reduction of the generic release-quality-runner. Lint / typecheck / tests are covered by `.github/workflows/checks.yml` as required status checks on `main`; re-running them locally would duplicate ~20 minutes of wall time. We instead ASSERT that the latest checks.yml run for HEAD is green.
 </context>
 
 <task>

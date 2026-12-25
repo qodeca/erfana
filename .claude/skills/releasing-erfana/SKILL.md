@@ -147,6 +147,11 @@ git status --porcelain
 
 **Pre-skill checklist**, in the version-bump commit before the skill is invoked: fold the `changelog.d/` fragments below `## [Unreleased]`, compare the folded section with `git log --oneline <last-app-tag>..HEAD` and add any user-relevant change that had no fragment, such as a dependency security fix under `### Security` ([release.md § Lessons from v0.24.1](../../../docs/build/release.md#lessons-from-v0241)), bump the CLAUDE.md banner, run `npm run check:version-drift`, run `npm run check:claims` (a claim that pins the old version fails – [release.md § Lessons from v0.24.0](../../../docs/build/release.md#lessons-from-v0240)).
 
+Then run two checks that no required status check covers. Stop and ask the owner if either fails – a pushed tag cannot be deleted:
+
+- [ ] `node scripts/release-supply-chain.mjs --engine own` passes, without `--dry-run` ([release.md § Engine check](../../../docs/build/release.md#engine-check))
+- [ ] `npm audit --omit=dev` reports no high or critical advisory, or each one is an accepted exception ([security.md § Known vulnerabilities](../../../docs/security.md#known-vulnerabilities))
+
 Ask the operator (AskUserQuestion) for the **bump type** (patch / minor / major). The skill computes the proposed version from `package.json`. Then:
 
 ```bash
@@ -278,7 +283,7 @@ The app version in the root `CLAUDE.md` and the Electron version that `docs/clau
 ```
 Task(subagent_type: "release-quality-runner",
      prompt: "Run the Phase 0 release-readiness checklist for Erfana at {project_path}
-              on branch main. Do NOT re-run lint / typecheck / test / audit — they are
+              on branch main. Do NOT re-run lint / typecheck / test — they are
               required status checks on main; assert the green checks.yml run instead.
               Return: {
                 status: 'success'|'error',
@@ -456,7 +461,7 @@ Summary table:
 | [3.2a](phases/phase-3-watch.md) | On `status=waiting`, surface the pending `production-signing` approval to the operator, then keep polling (re-announcing hourly) without consuming budget | The gate is unbounded (2 h 22 min on v0.17.0); counting it down reports a healthy release as failed |
 | 3.3 | On non-success terminal state, dispatch `release-failure-analyzer` with run id + memo path | Structured incident memo to `docs/release-incidents/`; cookbook-driven fix |
 
-⛔ **Failure aborts.** A failed `release.yml` burns the tag — next attempt requires a patch bump.
+⛔ **Failure aborts.** A failed `release.yml` burns the tag — next attempt requires a patch bump, except for the cases in [release.md § Failure recovery](../../../docs/build/release.md#failure-recovery) that a rerun fixes.
 
 ### Checkpoint 3.A
 
