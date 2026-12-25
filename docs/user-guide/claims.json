@@ -26145,7 +26145,7 @@
       "quote": "build a .deb or .rpm",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron-builder.yml:216",
+      "source": "electron-builder.yml:218",
       "match": "- target: deb",
       "note": "The page said Linux was not supported here; it is now."
     },

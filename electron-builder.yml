@@ -206,6 +206,8 @@ linux:
     entry:
       Name: Erfana
       Keywords: markdown;editor;terminal;agent;
+      # Names the action groups below; electron-builder writes the groups only.
+      Actions: NewWindow;
       # The window's app id (package.json "desktopName"), so the dock joins window and icon.
       StartupWMClass: erfana
     desktopActions:
