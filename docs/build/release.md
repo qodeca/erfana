@@ -85,7 +85,7 @@ What goes into a release is tracked by a `release-<version>` issue label (for ex
 
 ## Engine check
 
-Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for each release platform (macOS and Windows, not Linux) and checks the hash, size, build record and fuses. Three rules depend on `qodeca/erfana-engine`:
+Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for macOS, Windows and Linux, and checks the hash, size, checksum list, build record and fuses. Erfana does not ship for Linux, but its tests run on that engine, so a fault in the Linux files stops the release too. Three rules depend on `qodeca/erfana-engine`:
 
 - **The engine release must not be a GitHub pre-release.** The owner promotes it first; the rules are in [spec 027](../../specs/spec-t3-027-erfana-engine-ship-ready/requirements/02-requirements.md) (FR-022).
 - **The engine must be built on a stable or beta Electron**, not on an alpha or nightly.
