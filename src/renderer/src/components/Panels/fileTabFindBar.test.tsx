@@ -4,7 +4,7 @@
  * Find in the two file tabs. One file often has both open side by side, and
  * Find has one state for the window: only the tab in front may show the bar.
  */
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { useImperativeHandle } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEST_IDS } from '../../constants/testids'
@@ -43,14 +43,31 @@ describe.each([
     tab.restore()
   })
 
-  it.each([
-    ['shows the bar in front', true, 1],
-    ['shows no bar when another tab is in front', false, 0]
-  ])('%s', async (_case, isActive, bars) => {
-    render(<Panel {...fileTabProps({ filePath: PATH, panelId: 'tab' }, { isActive })} />)
+  it('shows the bar in front', async () => {
+    render(<Panel {...fileTabProps({ filePath: PATH, panelId: 'tab' })} />)
     await loaded()
     act(() => useSearchStore.getState().openSearch())
-    expect(screen.queryAllByTestId(TEST_IDS.SEARCH_BAR)).toHaveLength(bars)
+    // The bar follows the store a moment after the text shows: wait for it
+    expect(await screen.findByTestId(TEST_IDS.SEARCH_BAR)).toBeInTheDocument()
+  })
+
+  it('shows no bar when the other tab of the file is in front', async () => {
+    const Other = Panel === SourceCodePanel ? MarkdownPreviewPanel : SourceCodePanel
+    render(
+      <>
+        <section aria-label="behind">
+          <Panel {...fileTabProps({ filePath: PATH, panelId: 'behind' }, { isActive: false })} />
+        </section>
+        <section aria-label="front">
+          <Other {...fileTabProps({ filePath: PATH, panelId: 'front' })} />
+        </section>
+      </>
+    )
+    await screen.findByRole('textbox', { name: 'Editor' })
+    await screen.findByRole('heading', { name: /Title/ })
+    act(() => useSearchStore.getState().openSearch())
+    expect(await within(screen.getByRole('region', { name: 'front' })).findByTestId(TEST_IDS.SEARCH_BAR)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'behind' })).queryByTestId(TEST_IDS.SEARCH_BAR)).toBeNull()
   })
 
   it('keeps Find open when it is asked for in the moment the text shows', async () => {
