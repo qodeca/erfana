@@ -662,9 +662,24 @@ The HTML preview's diagnostic signals follow the same rule: length-bounded and c
 
 Run `npm audit` to check. **Policy**: zero high/critical production advisories at release. Pre-release: `npm audit --omit=dev --json` and diff against the previous release's table of accepted exceptions (the `### Accepted exceptions for v<version>` heading below). A release with no such table shipped with no accepted exceptions, so every advisory the audit reports is new.
 
-**Current state** (audited 2026-10-28, at the `v0.23.1` tag): `npm audit --omit=dev` reports **0** production advisories, and the full tree (`npm audit`) reports 0 as well. All three v0.22.0 advisories below are cleared: at that tag the tree resolved `electron` 44.9.3, `zod` 4.6.7 and `fast-uri` 3.1.9, each at or past its fixed release.
+**Current state** (audited 2026-12-25, `develop` at `3d31076a`): `npm audit --omit=dev` reports **8** production advisories – **6 high** and **2 moderate**. Under the policy above the 6 high ones block the next release, unless they are fixed or recorded as accepted exceptions. The highest-rated advisories per package:
 
-**Update** (audited 2026-11-01): `npm audit --omit=dev` reports **1** high advisory – `follow-redirects` 1.16.0–1.16.1, GHSA-mrwp-f3q8-3g9p. The full tree (`npm audit`) reports 37 (4 high, 31 moderate, 2 low). A lockfile update is planned as its own change.
+| Package | Severity | Advisory | Fixed in | How it gets in |
+|---|---|---|---|---|
+| `parse5` | high | GHSA-wp8c-jm64-5g84 | 8.1.1 | Direct |
+| `domutils` | high | GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr | after 4.0.2 | Through `htmlparser2` |
+| `htmlparser2` | high | Through `domutils` | – | Through `@turbodocx/html-to-docx` |
+| `@turbodocx/html-to-docx` | high | Through `htmlparser2` | – | Direct |
+| `axios` | high | GHSA-6746-99mh-37fc | 1.21.0 | Through `@turbodocx/html-to-docx` |
+| `probe-image-size` | high | GHSA-gvwc-5hr5-44p8 | after 7.4.0 | Through `@turbodocx/html-to-docx` |
+| `semver` | moderate | GHSA-rfgr-cjwv-66j6 | 7.8.6 | Through `electron-store` and `electron` |
+| `terser` | moderate | GHSA-6jpm-p5cq-9q44 | 5.51.3 | Through `@turbodocx/html-to-docx` |
+
+Whether an attacker can reach any of these flaws through Erfana has not been analysed.
+
+**At v0.23.1** (audited 2026-10-28, at the tag): `npm audit --omit=dev` reports **0** production advisories, and the full tree (`npm audit`) reports 0 as well. All three v0.22.0 advisories below are cleared: at that tag the tree resolved `electron` 44.9.3, `zod` 4.6.7 and `fast-uri` 3.1.9, each at or past its fixed release.
+
+**Later** (audited 2026-11-01): `npm audit --omit=dev` reports **1** high advisory – `follow-redirects` 1.16.0–1.16.1, GHSA-mrwp-f3q8-3g9p. The full tree (`npm audit`) reports 37 (4 high, 31 moderate, 2 low). Fixed in v0.24.1 (`follow-redirects` 1.16.2).
 
 **At v0.22.0** (audited 2026-10-25, at the `v0.22.0` tag): `npm audit --omit=dev` reported **3** production advisories – **2 high** and **1 moderate** – all published before the tag was pushed, so v0.22.0 shipped with them open. No accepted-exception table was recorded for v0.22.0. Each has a fixed release:
 

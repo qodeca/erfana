@@ -267,12 +267,10 @@ The built-in browser (spec 025) keeps one persistent Chromium profile per projec
 
 ## Security summary
 
-**Kept off** (no benefit today):
-- Cookie encryption
-
 **On** (critical fuses):
 - RunAsNode protection
 - NodeOptions protection
+- Cookie encryption (one-way: never turn it off again)
 - Inspect arguments protection (production builds; test builds deliberately opt out)
 - ASAR integrity validation and asar-only loading
 

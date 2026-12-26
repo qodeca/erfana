@@ -63,6 +63,13 @@ describe('default projects', () => {
     expect(ps1, 'e2e-windows-vm.ps1').toContain(`@(${DEFAULT_PROJECTS.map((p) => `'--project=${p}'`).join(', ')})`)
   })
 
+  // The VMs get the files without git data, so file-freshness-latency.timing.e2e.ts cannot ask git there (#691).
+  it('gives both VMs the commit under test', () => {
+    const script = (name) => readFileSync(path.join(REPO, 'scripts', name), 'utf8')
+    expect(script('e2e-macos-vm.sh')).toContain('ERFANA_E2E_COMMIT "$COMMIT"')
+    expect(script('e2e-windows-vm.ps1')).toContain("$passEnv['ERFANA_E2E_COMMIT'] = \"$commit\"")
+  })
+
   it('matches the projects test:e2e:no-build runs', () => {
     const pkg = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8'))
     expect(pkg.scripts['test:e2e:no-build']).toBe(`playwright test ${DEFAULTS.join(' ')}`)
@@ -81,6 +88,14 @@ describe('planRun – headless by default', () => {
         shell: false,
       },
     ])
+  })
+
+  it('macOS on a Mac with room for two VMs: splits the plain full run, and only that', () => {
+    const big = { platform: 'darwin', arch: 'arm64', execPath: '/node', root: ROOT, host: { cpus: 18, memoryMb: 131_072 } }
+    expect(planRun([], big).steps).toEqual([{ command: '/node', args: [path.join(ROOT, 'scripts', 'e2e-macos-vms.mjs')], shell: false }])
+    for (const run of [planRun(['--project=electron'], big), planRun([], { ...big, host: { cpus: 10, memoryMb: 32_768 } })]) {
+      expect(run.steps[0].args[0]).toBe(path.join(ROOT, 'scripts', 'e2e-macos-vm.sh'))
+    }
   })
 
   it('runs the Tart runner on an Apple Silicon Mac and leaves the defaults to it', () => {

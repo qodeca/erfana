@@ -22,11 +22,12 @@ SDLC.md § One folder, one branch, one pull request, and they override any skill
 Run these from the repository root before you hand work back:
 
 ```bash
-npm run lint:check && npm run lint:css && npm run design -- --check && npm run check:claims && npm run typecheck && npm run test:cov && npm run check:headers && npm run check:links && npx electron-vite build
+npm run check
 ```
 
-`npm run test:cov` runs every unit test in the main, main-perf, preload and renderer projects once and checks
-every coverage floor, so there is no separate `npm run test:ci` step (#170). CI still runs
+It runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks and the build side by
+side with every unit test (main, preload and renderer projects), then the timing-budget suites (main-perf) with
+nothing beside them, and checks every coverage floor (`scripts/check-all.mjs`). There is no separate `npm run test:ci` step (#170). CI still runs
 `test:ci` as the required `Unit tests` check.
 
 The GitHub checks that gate a pull request are `Lint`, `Typecheck`, `Unit tests`, `Build`,

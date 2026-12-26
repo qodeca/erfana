@@ -113,6 +113,10 @@ try {
   $envNames = @('CI', 'ERFANA_E2E_MENU_LAYER', 'ERFANA_E2E_BENCH', 'ERFANA_BENCH_LABEL', 'ERFANA_E2E_TRANSCRIPTION')
   $passEnv = @{}
   foreach ($n in $envNames) { $v = [Environment]::GetEnvironmentVariable($n); if ($null -ne $v) { $passEnv[$n] = $v } }
+  # The commit under test, for the timing records: the VM has no git data (as scripts/e2e-macos-vm.sh does).
+  $commit = & git -C $script:RepoRoot rev-parse --short HEAD
+  if ($LASTEXITCODE -ne 0) { throw "git rev-parse failed (exit $LASTEXITCODE)" }
+  $passEnv['ERFANA_E2E_COMMIT'] = "$commit"
   # JSON carries the arguments, so no quoting layer can split or merge them.
   $runJson = @{ args = @($rest); env = $passEnv; nodeMajor = $nodeMajor } | ConvertTo-Json -Depth 4
   Invoke-Command -Session $session -ScriptBlock {

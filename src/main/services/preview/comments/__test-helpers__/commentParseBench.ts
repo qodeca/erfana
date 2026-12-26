@@ -54,6 +54,20 @@ export function summarize(samples: readonly Sample[]): Record<string, number> {
   }
 }
 
+/** Set `ERFANA_PERF_ALL_RUNS=1` to measure every run, for full recorded figures. */
+const ALL_RUNS = process.env.ERFANA_PERF_ALL_RUNS === '1'
+
+/**
+ * True once `needed` runs are within `budgetMs`, when the gate's answer cannot change any more:
+ * a "fastest of n" gate passes exactly when one run is within budget (`needed` 1), and a "median
+ * of n" gate exactly when more than half are. The runs left could only cost
+ * time. A gate that is not yet met always gets all its runs, so nothing passes or fails that did
+ * not before. Values are rounded as the gates round them.
+ */
+export function gateDecided(samples: readonly Sample[], budgetMs: number, needed: number, allRuns = ALL_RUNS): boolean {
+  return !allRuns && samples.filter(sample => round(sample.busyMs) <= budgetMs).length >= needed
+}
+
 /** A real parse worker client over the bundled entry; `dispose` stops it and removes the bundle. */
 export interface BenchWorker {
   readonly client: HtmlCommentParseClient

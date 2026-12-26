@@ -132,25 +132,21 @@ test.describe('built-in browser tab', () => {
     await page.waitForLoaded(counterUrl)
 
     await page.fill('#field', 'half filled')
-    // A wheel event that lands before the view takes input is dropped by Chromium: turn again until the page moves.
+    // A wheel scroll animates, so its end comes from the page (`scrollend`), and the next turn waits for it. A wheel
+    // event that lands before the view takes input is dropped by Chromium: after 1 s without an end, turn again.
     await page.waitForInputReady()
+    let scrollY = 0
     await expect
       .poll(async () => {
+        const ended = page.eval<number>(`new Promise((resolve) => {
+          document.addEventListener('scrollend', () => resolve(window.scrollY), { once: true })
+          setTimeout(() => resolve(0), 1000)
+        })`)
         await page.wheel(PAGE_AREA.width / 2, PAGE_AREA.height / 2, 600)
-        return page.eval<number>('window.scrollY')
+        scrollY = await ended
+        return scrollY
       }, { timeout: 15_000, message: 'scrolled down' })
       .toBeGreaterThan(0)
-    // A wheel scroll animates: wait until two reads agree before taking the position.
-    let last = -1
-    await expect
-      .poll(async () => {
-        const now = await page.eval<number>('window.scrollY')
-        const settled = now === last
-        last = now
-        return settled
-      }, { message: 'scroll settled' })
-      .toBe(true)
-    const scrollY = last
 
     // Another editor tab becomes active: this tab is hidden (detached, not destroyed).
     const other = await browserTabs.open()

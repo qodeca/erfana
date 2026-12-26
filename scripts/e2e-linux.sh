@@ -7,7 +7,7 @@
 # Without a --project argument it runs --project=electron --project=timing --project=perf (the timing gates,
 # then the heavy perf tests, run alone after it).
 # ERFANA_E2E_SHARD=i/n runs one shard (Playwright --shard=i/n) and also writes a blob report to
-# .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 6 shards. Unset: the whole run.
+# .local/e2e-linux/blob-report/ for `playwright merge-reports`; e2e-linux.yml runs 20 shards. Unset: the whole run.
 # ERFANA_E2E_LINUX_WORKERS=N sets the worker count of a local run (default 3 on a Docker VM with
 # 8+ CPUs, else the config's 2; CI always uses the config's 2). --workers / -j in the arguments wins.
 # ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).

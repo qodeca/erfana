@@ -31,6 +31,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   benchPage,
+  gateDecided,
   MB,
   measure,
   median,
@@ -84,7 +85,7 @@ afterAll(async () => {
 async function profile(
   label: string,
   page: Uint8Array,
-  { warmUps, runs }: { readonly warmUps: number; readonly runs: number } = { warmUps: WARM_UP_RUNS, runs: MEASURED_RUNS }
+  { warmUps, runs, fastestWithinMs }: { readonly warmUps: number; readonly runs: number; readonly fastestWithinMs?: number } = { warmUps: WARM_UP_RUNS, runs: MEASURED_RUNS }
 ): Promise<Sample[]> {
   const serving = createPreviewCommentServing({
     isEnabled: () => true,
@@ -99,7 +100,11 @@ async function profile(
   const cold = await load()
   for (let i = 0; i < warmUps; i += 1) await load()
   const samples: Sample[] = []
-  for (let i = 0; i < runs; i += 1) samples.push(await load())
+  for (let i = 0; i < runs; i += 1) {
+    samples.push(await load())
+    // The gate takes the fastest run: once one is within budget, its answer is certain.
+    if (fastestWithinMs !== undefined && gateDecided(samples, fastestWithinMs, 1)) break
+  }
   // Every run really instrumented the page, and every block found its element.
   const [latest] = serving.tokens.views().slice(-1)
   expect(latest.blocks.length).toBeGreaterThan(0)
@@ -131,7 +136,7 @@ describe('F-002 main-thread cost of instrumentation per load', () => {
     // At most 100 blocks, one every 25 sections: a well-reviewed page, not one past the block cap.
     const page = benchPage(LARGEST.bytes, { blockEvery: 25, maxBlocks: 100 })
     expect(page.length).toBeLessThanOrEqual(PREVIEW_LIMITS.COMMENT_FILE_MAX_BYTES)
-    const samples = await profile('25MB', page, LARGEST)
+    const samples = await profile('25MB', page, { ...LARGEST, fastestWithinMs: BUDGET_MS.largest })
     const fastest = round(Math.min(...samples.map(s => s.busyMs)))
     recorded['25MB'] = { ...(recorded['25MB'] as object), busyMinMs: fastest }
     expect(fastest).toBeLessThanOrEqual(BUDGET_MS.largest)
