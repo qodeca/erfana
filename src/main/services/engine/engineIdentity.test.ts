@@ -57,11 +57,11 @@ describe('the About box engine text', () => {
 
 describe('engineIdentity', () => {
   beforeEach(() => vi.mocked(logger.info).mockClear())
-  it('reads the inlined build record (stock in unit tests) and announces it to the log and the About panel', () => {
+  it.each(['darwin', 'win32'] as const)('reads the inlined build record (stock in unit tests) and announces it to the log and, on %s, only as credits to the About panel', (platform) => {
     expect(engineIdentity().engine).toBe('stock')
     expect(engineIdentity()).toBe(engineIdentity())
     const about = { setAboutPanelOptions: vi.fn(), getVersion: () => '1.2.3' }
-    announceEngineIdentity(about, 'darwin')
+    announceEngineIdentity(about, platform)
     expect(logger.info).toHaveBeenCalledWith(expect.stringMatching(/^ENGINE: stock \(Electron .*; unit tests\)$/))
     expect(about.setAboutPanelOptions).toHaveBeenCalledTimes(1)
     expect(about.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron \S+$/) })
