@@ -50,6 +50,7 @@ ADRs are **not** retrofitted for every historical choice — only for decisions 
 | [0012](./0012-local-files-through-a-dedicated-scheme.md) | Local files open through a per-folder loopback server (file name keeps the first plan's `erfana-local:` title) | accepted | 2026-11-03 |
 | [0013](./0013-one-freshness-capability.md) | One freshness capability follows every open file (#478) | accepted | 2026-11-18 |
 | [0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md) | The browser tab runs on Chromium Surface Embed in an Erfana-built Electron | accepted (amended 2026-12-19) | 2026-12-17 |
+| [0015](./0015-files-outside-the-project-opened-from-the-terminal.md) | A file outside the project opens from the terminal, one file at a time | accepted | 2026-12-26 |
 
 ## When to write an ADR
 

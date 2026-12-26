@@ -117,7 +117,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | IMG-04 | Export as PNG, as PDF, copy to clipboard | all | ImageViewerExportControls.tsx | [how-to/view-and-export-images](./how-to/view-and-export-images.md#view-and-export-an-image) |
 | IMG-05 | Live refresh, "Reloaded from disk"; deleted-file banner ("deleted, renamed or moved on disk") with Close tab; 100-file watch cap | all | ImageViewerPanel.tsx, ImageViewerBanner.tsx | [how-to/view-and-export-images](./how-to/view-and-export-images.md#view-and-export-an-image) |
 | IMG-06 | Mouse and keys: wheel, drag, double-click, + = - 0 F arrows Esc | all | imageViewer.logic.ts | [reference/keyboard-shortcuts](./reference/keyboard-shortcuts.md#image-and-diagram-viewers) |
-| IMG-07 | Image paths selected in the terminal open in the viewer | all | R/components/Panels/TerminalPanel.tsx | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
+| IMG-07 | Image paths selected in the terminal open in the viewer | all | R/utils/resolvePanelKind.ts | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
 
 ## HTML preview
 
@@ -161,9 +161,9 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | TERM-04 | macOS Screen Recording permission dialog: Close / Relaunch Erfana / Open Screen Recording settings | M | Dialog/ScreenPermissionDialog.tsx | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
 | TERM-05 | Windows window picker, display picker, area overlay | W | Dialog/WindowPickerDialog.tsx, ScreenSelectDialog.tsx | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
 | TERM-06 | Camera photo: camera picker, Mirror preview (per camera), JPEG path pasted | all | Dialog/CameraDialog.tsx | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
-| TERM-07 | Clickable file paths (incl. `@path`, `:line-line`), picker when several match | all | R/hooks/useTerminalFileLinks.ts, Dialog/FilePickerDialog.tsx | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
+| TERM-07 | Clickable file paths, in the project or outside it (incl. `@path`, `~/path`, `file://`, `:line-line`), picker when several match | all | R/hooks/useTerminalFileLinks.ts, Dialog/FilePickerDialog.tsx | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
 | TERM-08 | Drop files to insert escaped paths | all | useTerminalDragDrop.ts | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
-| TERM-09 | Right-click menu: Copy, Paste | all | ContextMenu/TerminalContextMenu.tsx | [reference/menus](./reference/menus.md#terminal-and-text-box-context-menus) |
+| TERM-09 | Right-click menu: Copy, Paste, and the items of a link or a file path | all | ContextMenu/TerminalContextMenu.tsx | [reference/menus](./reference/menus.md#terminal-and-text-box-context-menus) |
 | TERM-10 | "Terminal not available": Recheck, Copy fix command | all | TerminalStatusContent.tsx | [reference/troubleshooting](./reference/troubleshooting.md#terminal-not-available) |
 | TERM-11 | Clean agent environment: Claude Code runs as a top-level session | all | M/services/TerminalService.ts | [Start your own agent](./how-erfana-works-with-agents.md#start-your-own-agent) |
 | TERM-12 | Restart terminal asks first while Claude Code runs, output follows input, or (macOS) a program runs | all | TerminalPanel/restartGuard.ts | [reference/terminal](./reference/terminal.md#header-controls) |

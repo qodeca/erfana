@@ -8,6 +8,8 @@
 
 > **Amended by #530 (owner decision D8, 2026-12-17).** A key moves the **selection**, not only the outline: with nothing selected the first arrow (or Tab) selects the outlined target, and each later one moves the outline and the "…" bubble – Up selects the parent, Down always the first child (no way back), Left and Right (or Shift+Tab and Tab) the previous and next sibling. So one Enter opens the Select menu after a key move; "Enter again" above means Enter on the selected target. A click inside the selected target selects the target clicked; hover moves only the outline.
 
+> **Amended on 2026-12-25 (owner decision).** In Select mode a right-click on what is selected – the target, or the selected words – opens the Select menu at the pointer, in both previews as in the browser tab. A right-click anywhere else, or with nothing selected, still does nothing and keeps the selection. This replaces "a right-click does nothing" in the D4 note above and in M-08, and the right-click part of M-20.
+
 Approved by the owner on 2026-10-29 (pre-approval given in the session that built spec 024; recorded per the owner's instruction). See [approvals.md](approvals.md).
 
 Requirement: 024-FR-027 (a), with 024-FR-004, 024-FR-006, 024-FR-019 (OD-01) and 024-NFR-006. Acceptance: 024-AC-035 – the overlay tests assert every cell, in both previews.

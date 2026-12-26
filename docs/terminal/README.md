@@ -141,6 +141,7 @@ Clickable file path links in terminal output with intelligent path resolution.
 - Three CLI patterns: tool output (`Write(`, `Read(`, etc.), `Saved to`/`Wrote to`, `@`-prefixed paths
 - Phase 2 replaces Phase 1 data when a CLI group is found (mutually exclusive – CLI-formatted lines are short)
 - Position mapping via `joinedPosToBuffer()` converts joined text positions back to buffer coordinates
+- **Table cells**: a path broken inside a cell is joined with the same cell of the next rows, when both rows have the same borders in the same columns and the file exists; the part in each row is a link to the whole path
 
 **Architecture** (Pure Logic Extraction):
 - `filePathLinks.logic.ts`: Path detection, fallback matchers for paths with spaces
@@ -150,7 +151,12 @@ Clickable file path links in terminal output with intelligent path resolution.
 - `smartPathResolver.logic.ts`: Resolution orchestration
 - `useFilenameIndex.ts`: Lazy index management hook
 - `FilePickerDialog.tsx`: Disambiguation UI component
-- `useTerminalFileLinks.ts`: Hook integrating all detection phases
+- `tableCellJoin.logic.ts`: Paths broken inside a table cell
+- `useTerminalFileLinks.ts`: Hook that registers the links with xterm
+- `terminalRowLinks.ts`: Builds the links of one row from all detection phases
+- `terminalRowText.ts`: Reads the text of a row
+- `terminalPathDisk.ts`: Checks on the disk, with a cache
+- `terminalLinkTarget.ts`: What a path leads to, and what a click does
 
 **Files**:
 - `src/renderer/src/utils/cliWrapJoin.logic.ts` – Pure logic (no React/xterm deps)

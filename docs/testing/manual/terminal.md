@@ -79,6 +79,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S3.12 | 2 | Agent | any | Shell: `pbcopy <<< $'echo out-one\necho out-two'` (Windows: `clip` in place of `pbcopy`). Click the terminal and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | Both lines are typed with no question, because no web page wrote them |
 | TERM-S3.13 | 1 | Agent | any | Shell: `open -e ~/erfana-manual/outside/plain.md` (Windows: `notepad`). In that window highlight all lines and drag them onto the terminal | **Drop text from outside Erfana?** opens with **Cancel** and **Drop**, and nothing is typed. Click **Cancel** and close the text window |
 | TERM-S3.14 | 3 | Agent | any | Terminal: `vim docs/guide.md`, then `:set mouse=a` and <kbd>Enter</kbd>. Drag over some words. Right-click them and choose **Copy**. Press <kbd>Esc</kbd>, type `:q!` and press <kbd>Enter</kbd>. Press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | **Copy** is not greyed out. The words that vim showed as selected are typed at the prompt |
+| TERM-S3.15 | 2 | Agent | mac | Do TERM-S3.14, but press <kbd>⌘C</kbd> in place of the right-click menu | The words that vim showed as selected are typed at the prompt |
+| TERM-S3.16 | 2 | Agent | any | Terminal: `seq 1 300 > ~/erfana-manual/seq.txt; vim ~/erfana-manual/seq.txt`, then `:set mouse=a` and <kbd>Enter</kbd>. Drag from the first row to below the last row and hold until about 10 rows scrolled by. Release. Right-click the highlight and choose **Copy**. Shell: `pbpaste \| head -3; pbpaste \| wc -l` (Windows: `Get-Clipboard`). In vim type `:q!` and press <kbd>Enter</kbd> | The text starts with the row where the drag started, and has the rows that scrolled away. **FAIL** if only the visible rows are there |
 
 ## TERM-S4 – Open web links
 
@@ -93,11 +95,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S4.5 | 2 | Agent | any | Right-click the address in the line `web` and choose **Open link in new tab** | **Terminal test page** opens in a new browser tab of Erfana |
 | TERM-S4.6 | 2 | Agent | any | Right-click the address in the line `web` and choose **Open link in system browser** | The page opens in the default browser of the system. Erfana opens no tab |
 | TERM-S4.7 | 3 | Agent | any | Put the pointer on the last letter of the address in the line `web`, then one letter to the right. Zoom in each time | First the underline covers exactly the address. One letter to the right there is no underline |
-| TERM-S4.8 | 1 | Agent | any | **Restart Erfana**. Terminal: `./print-links.sh`. Click **Open the report** in the line `hyperlink` | A question asks "Do you want to navigate to http://127.0.0.1:8128/target.html?" and warns "This link could potentially be dangerous" |
+| TERM-S4.8 | 1 | Agent | any | **Restart Erfana**. Terminal: `./print-links.sh`. Click **Open the report** in the line `hyperlink` | A system question asks **Open this link?**. It shows the address `http://127.0.0.1:8128/target.html` and "Website: 127.0.0.1:8128", with **Cancel** and **Open** |
 | TERM-S4.9 | 1 | Agent | any | **After TERM-S4.8.** Click **Cancel**. Click **Open the report** again | No page opened, and the question comes again |
-| TERM-S4.10 | 2 | Agent | any | **After TERM-S4.9.** Click **OK**. Close the new tab. Click **Open the report** again | **The report** opens each time; the second click does not ask |
+| TERM-S4.10 | 2 | Agent | any | **After TERM-S4.9.** Click **Open**. Close the new tab. Click **Open the report** again | **The report** opens each time; the second click does not ask |
 | TERM-S4.11 | 2 | Agent | any | Right-click **Open the report**; choose **Copy link address**. Press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | `http://127.0.0.1:8128/target.html` is typed, not the words "Open the report" |
 | TERM-S4.12 | 1 | Agent | any | **Restart Erfana**. Terminal: `./print-links.sh`. Right-click **Open the report** and choose **Open link in new tab** | The question of TERM-S4.8 comes before a page opens. Click **Cancel** |
+| TERM-S4.13 | 2 | Agent | any | Click the terminal. Type `http://127.0.0.1:8128/index.html` and do not press <kbd>Enter</kbd>. Move the pointer out of the terminal. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | The menu has **Open link in new tab**, **Open link in system browser** and **Copy link address**. Press <kbd>Esc</kbd> and delete the typed text |
 
 ## TERM-S5 – Open project files from the output
 
@@ -119,6 +122,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S5.12 | 3 | Agent | any | Right-click the name in the line `same`. Put the pointer on **Reveal in Finder** / **Reveal in Explorer** | The item is greyed out and says "Erfana doesn't know yet which file this is. Open it first." |
 | TERM-S5.13 | 2 | Agent | any | Click the second row of the path in the line `long`. The path is longer than the panel is wide | The underline covers all rows of the path, and `end.md` opens |
 | TERM-S5.14 | 2 | Agent | any | Terminal: `cp docs/guide.md docs/gone.md; echo docs/gone.md`. Put the pointer on the printed path until the underline shows. Shell: `cd ~/erfana-manual/manual-test && rm docs/gone.md`. Click the path. More than 30 seconds between the underline and the click: **NOT RUN** (timing) | The message **File not found** says "The file no longer exists." |
+| TERM-S5.15 | 2 | Agent | any | Click `de.md` in the second table row under `table`. Close the tab. Click `docs/gui` in the first table row | `guide.md` opens each time. The underline does not cover the table borders or the other cell |
 
 ## TERM-S6 – Open files outside the project
 
@@ -142,6 +146,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S6.14 | 2 | Agent | any | Highlight nothing. Right-click the path in the line `spaces` and choose **Copy**. Press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | The full path is typed and ends with `/my notes.md` |
 | TERM-S6.15 | 2 | Agent | any | **Restart Erfana**. Terminal: `./print-links.sh`. Right-click the path in the line `outside` and choose **Reveal in Finder** / **Reveal in Explorer** | The file manager shows `plain.md`, with no question |
 | TERM-S6.16 | 1 | Agent | any | Click the path in the line `outside` and choose **Open** if the question shows. **Restart Erfana**. Terminal: `./print-links.sh`. Click the same path | The question comes again: the answer was only for that session. Click **Cancel** |
+| TERM-S6.17 | 2 | Agent | any | Click **The plain file** in the line `filelink`. If the question shows, choose **Open** | `plain.md` opens in an editor tab, not in a browser |
+| TERM-S6.18 | 2 | Agent | any | Click **The folder** in the line `folderlink`. Then right-click it and choose **Reveal in Finder** / **Reveal in Explorer** | The message **Folder not opened** says "Erfana opens files only. Right-click the link to reveal the folder.". Then the file manager shows the folder |
+| TERM-S6.19 | 1 | Agent | any | Click **The other computer** in the line `otherlink` | A message says that the file did not open. No tab opens |
+| TERM-S6.20 | 1 | Agent | mac | Click the path in the line `outside` and choose **Open** if the question shows. Shell: `cd ~/erfana-manual/manual-test && ln -s ../outside/plain.md sneaky.md`. Click `sneaky.md` in the project tree. **Undo:** Shell: `rm ~/erfana-manual/manual-test/sneaky.md` | The text of `plain.md` does not show: a link in the project does not reach a file outside it, also after that file was opened from the terminal |
 
 ## TERM-S7 – Drop files into the terminal
 

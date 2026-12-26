@@ -29,17 +29,18 @@ if (projection.parentId && isDescendant(projection.parentId, activeId)) {
 **Case-insensitive** comparison for cross-platform compatibility:
 
 ```typescript
-// FileService.ts – checkNameConflict
-async checkNameConflict(targetParentPath: string, itemName: string): Promise<boolean> {
+// file/nameConflict.ts – the real names that conflict; FileService.checkNameConflict asks if there are any
+export async function listNameConflicts(folderPath: string, itemName: string): Promise<string[]> {
   try {
-    const entries = await readdir(targetParentPath)
-    const lowerName = itemName.toLowerCase()
-    return entries.some(entry => entry.toLowerCase() === lowerName)
+    const wanted = itemName.toLowerCase()
+    return (await readdir(folderPath)).filter((entry) => entry.toLowerCase() === wanted)
   } catch {
-    return false
+    return []
   }
 }
 ```
+
+**Replace** removes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. When several items differ only in letter case, the move is refused.
 
 **Move conflicts**: a pasted cut shows the "Replace Item" confirm dialog; a drag-drop move does not ask and fails with an error toast
 **Copy conflicts**: Automatic numbering (file.md → file (1).md → file (2).md)

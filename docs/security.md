@@ -16,7 +16,7 @@ Erfana follows **2025 Electron security best practices** with comprehensive hard
 | ASAR Integrity | ✅ Checked at start-up (`EnableEmbeddedAsarIntegrityValidation` + `OnlyLoadAppFromAsar`); see the limits below | v0.22.0 |
 | Cookie Encryption | ✅ Enabled (the built-in browser keeps per-project sign-in cookies – ADR 0010) | spec 025 |
 | Content Security Policy | ✅ Strict | v0.1.0 |
-| Path confinement in main | ✅ Every `file:*` path argument resolved and checked against the open project | v0.22.0 |
+| Path confinement in main | ✅ Every `file:*` path argument resolved and checked against the open project; the one exception is a file the user opened from the terminal ([ADR 0015](adrs/0015-files-outside-the-project-opened-from-the-terminal.md)) | v0.22.0 |
 
 **Notes**:
 - The app's JavaScript ships inside `app.asar`, and the app refuses to start if a single byte of the archive changes while the embedded hash stays the same – see [ASAR Configuration](#asar-configuration) and its limits: on Windows (per-user install) the check raises the bar and makes tampering visible but does not stop a same-user process, which can change `Erfana.exe` too. Native addons and executables (`node-pty`, `ffmpeg`, `ffprobe`, LiteParse) stay real files in `app.asar.unpacked/`, which the check does **not** cover
@@ -461,11 +461,19 @@ Since v0.22.0 every `file:*` channel that takes a path is registered with `regis
 
 | Mode | Used for | What it checks |
 |---|---|---|
-| `project` | read, write, list, find, create, copy target, reveal, Markdown images, terminal `cwd`, the target of a copy or move from outside | The nearest existing ancestor of the whole path is canonicalised and must lie inside the root. Links are followed, so a **write through a link** that points outside the project is refused, as reads already were |
+| `project` | read, write, list, find, create, copy target, reveal, Markdown images, terminal `cwd`, the target of a copy or move from outside | The nearest existing ancestor of the whole path is canonicalised and must lie inside the root. Links are followed, so a **write through a link** that points outside the project is refused, as reads already were. A read, save or watch may also reach a file outside that the user opened from the terminal (below) |
 | `project-entry` | delete, rename, move source; copy source (alongside a `project` check) | The same walk on the parent folder; the last segment is kept literal, so a link inside the project can be renamed or deleted **as a link** and nothing outside is touched |
-| `external` | open project, `getStats`, `exists`, `validatePath`, `validateExternal`, the source of a copy or move from outside | Form checks only; `getStats`, `exists`, `validateExternal` and the outside sources also refuse a path that looks inside the project but resolves out of it |
+| `external` | open project, `getStats`, `exists`, `validatePath`, `useFromTerminal`, `validateExternal`, the source of a copy or move from outside | Form checks only; `getStats`, `exists`, `validateExternal` and the outside sources also refuse a path that looks inside the project but resolves out of it. `validatePath` and `useFromTerminal` refuse a Windows network path outside the project before the disk is asked, because asking would send the user's credentials to the server the text names |
 
 Every refusal happens before the caller's first `stat`, and an outside path gets the same answer whether or not it exists, so the check does not leak which outside files exist. A file the user may not read (Windows "Deny Read") is refused as "permission denied".
+
+**Files outside the project, opened from the terminal** ([ADR 0015](adrs/0015-files-outside-the-project-opened-from-the-terminal.md)). A click on a printed path goes to `file:useFromTerminal`. Main shows a native warning before the first file outside the project, once per session (one window process), and refuses system folders without a question (`src/main/utils/systemPathBlock.ts`). What it then lets in is narrow (`src/main/services/outsideFiles.ts`):
+
+- one file, never its folder: the pair of the path the user opened and the real path it led to. A link inside a project that leads to the same file stays refused, unless the user opened that link;
+- only while that project session is open: a switch, a close or a window reload ends it;
+- only on the channels that opt in (`outside: 'opened'`): `file:readFile`, `file:readImage` and the `file-watch:` channels `subscribe`, `probe`, `readText` and `writeText` (the last one only with the generation of the project the file was opened in). When the opened name is a link, the question shows the real file too, and a message names it each time. Write through `file:writeFile`, delete, rename, move, copy, create and folder listing stay closed.
+
+Left over: a parent folder swapped for a link between the check and the access can redirect it ([technical debt F19](technical-debt.md)), here also in shared folders such as `/private/tmp`.
 
 The same project check applies to `terminal:create`: its strict `{ cwd?, cols, rows }` request cannot name the shell or its environment, and a `cwd` it sends must be an existing folder inside the open project (with no project open, the terminal starts in the home folder). Each terminal answers only to the window that created it. This keeps the request honest; it does not confine the shell, which runs with the user's rights and can `cd` anywhere afterwards.
 
@@ -580,6 +588,15 @@ The overlay windows have their own, tighter channel path: `screenshot:areaSelect
 A `mailto:` link is rebuilt from its parts and keeps only `to`, `cc`, `bcc`, `subject` and `body`, because mail clients act on extra fields such as `attach`. What was checked is what gets opened: the handler opens the normalised `href`, not the raw input. A refusal is logged by type and length, never by the URL itself.
 
 The fixed `x-apple.systempreferences:` URL that `system:openScreenRecordingSettings` opens is a module constant, not renderer input (see above).
+
+### Links a program marks in the terminal (OSC 8)
+
+A program can mark any text in the terminal as a link (the OSC 8 escape sequence), so the text can differ from where the link goes. Only `http`, `https` and `file` links are followed; any other scheme is dropped: its text stays plain and is not a link.
+
+- **Web links.** Before the first one opens, main shows a native dialog with the address and, on its own line, the website (`terminal:confirmHyperlink`, `src/main/ipc/terminal-link-handlers.ts`). Cancel is the default. It asks once per session (one window process); a Cancel is not remembered. An accepted link opens like any other terminal link.
+- **`file` links.** Main turns the address into a local path (`terminal:resolveFileLink`) and refuses one that names another computer. The path then takes the same way as a printed one, with the question before a file outside the project.
+
+Both channels are gated with `isTrustedSender`, and no address is logged. An address printed as plain text opens without a question: what the user sees is where it goes.
 
 ## Browser permissions and navigation
 

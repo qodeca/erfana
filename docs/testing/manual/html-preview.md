@@ -89,7 +89,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | HP-S4.10 | 1 | Agent | any | Click **Data link**. Click **Preview issues** | No tab opens, and the page still shows **Links**. The list has **Blocked link** |
 | HP-S4.11 | 2 | Agent | any | Click **Download**. Click **Preview issues** | No save dialog and no new file. The list has **Blocked link** |
 | HP-S4.2 | 2 | Agent | any | Click **Dot folder**, **Missing file**, **Data link** and **Download**. Click **Preview issues** | A list **Preview issues** with three groups: **Excluded path**, **Missing local file** and **Blocked link (2)** |
-| HP-S4.3 | 1 | Agent | any | Click **Javascript link**. Click **Preview issues** | The page still says "Said: nothing yet", and not "JS link ran". The list has **Blocked link** |
+| HP-S4.3 | 1 | Agent | any | Click **Javascript link**. Click **Preview issues** | The page says "JS link ran": the link runs inside the page only, like any script of it. No alert opens, no other tab opens, and Erfana stays the same. The list also has **Blocked link** |
 | HP-S4.4 | 1 | Agent | any | Click **Local web page**. Look, then click **Cancel** | A box of the system: "Open this link outside Erfana?" with `http://127.0.0.1:8129` and the buttons **Cancel** and **Open**. After **Cancel** nothing opens |
 | HP-S4.5 | 2 | Agent | any | Click **Local web page** and press <kbd>Enter</kbd> as the first key. Shell: `grep -c external ~/erfana-manual/.logs/remote.log` before and after | The box closes and no browser opens, because **Cancel** is the default. Both commands print the same number |
 | HP-S4.6 | 2 | Person | any | Click **Local web page**, then **Open** | The default browser shows **External page** |

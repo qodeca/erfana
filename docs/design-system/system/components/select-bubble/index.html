@@ -64,15 +64,17 @@
   real button named “Actions”, with the app tooltip “Actions” and a pointer cursor, a
   <code data-token="--btn-height-sm">24px</code> square target that sits just <strong>outside the selected element's
   top-right corner</strong>, <code data-token="--space-2">4px</code> off its outline. Where that corner has no room it
-  moves to the next corner, and it never covers the find bar or an open menu. The same rule in the built-in browser,
-  the Markdown preview and the HTML preview (owner decision, 2026-12-17, #530 D4).
+  moves to the next corner, and it never covers the find bar or an open menu. <strong>A right-click on what is
+  selected</strong> – the element or the words – opens the same menu at the pointer. The same rule in the built-in browser,
+  the Markdown preview and the HTML preview (owner decisions, 2026-12-17, #530 D4, and 2026-12-25).
 </p>
 
 <div class="ds-note">
   <strong>Why a bubble.</strong> When a click opened the menu at once, every click in Select mode was a commitment,
   and a right-click did the same thing as a left click. Splitting “which element” from “what to do with it” lets the
   user look at the selection first, keeps the selection after a send so the next action is one click, and gives the
-  menu one fixed place to open from: just below the bubble. A right-click in Select mode does nothing.
+  menu one fixed place to open from: just below the bubble. A right-click asks for a menu everywhere else in the app, so
+  on what is selected it opens this one, at the pointer. Anywhere else in Select mode it does nothing: it never selects.
 </div>
 
 <h2 id="states">Every state</h2>
@@ -127,6 +129,9 @@ Select mode outline (<a href="../../foundations/focus.html#exceptions">Focus car
     <tr><td>A <code data-token="--btn-height-sm">24px</code> square target with the lucide <code>ellipsis</code> icon at <code data-token="--icon-size-sm">16px</code></td><td>WCAG 2.2 SC 2.5.8 asks for a 24 × 24 target; it is the comment pin's own size.</td></tr>
     <tr><td>Outside the element, never on it: diagonally outside a corner, <code data-token="--space-2">4px</code> off the outline</td><td>It must not cover the outline's corner or the element the user is looking at.</td></tr>
     <tr><td>Moves away from an edge, the find bar and an open menu; always fully inside the view</td><td>A clipped or covered button cannot be pressed.</td></tr>
+    <tr><td>A right-click on the selected element (also on something inside it) or on the selected words opens the Select menu at the pointer; anywhere else it does nothing and the selection stays</td><td>The menu opens where the user asked for it, and a stray right-click never changes what is selected (owner decision, 2026-12-25).</td></tr>
+    <tr><td>Stays visible while its menu is open, and scrolls with the page</td><td>It shows what the open menu is about (owner decision, 2026-12-25). Who paints it in the browser: <a href="../host-drawn-bubble/index.html#painters">Host-drawn bubble</a>.</td></tr>
+    <tr><td><strong>Select this element</strong> in the browser's page menu selects the element and opens the Select menu at once; the element stays selected when the menu closes</td><td>One choice in a menu leads straight to the actions (owner decision, 2026-12-25).</td></tr>
     <tr><td>A press does not move keyboard focus or clear selected words</td><td>The menu is about what is selected, so the selection must survive the press.</td></tr>
     <tr><td>The selection – and its bubble – stays after a send, until another click (one inside the selected element selects the element clicked), an arrow key, <kbd>Esc</kbd>, a navigation or the end of Select mode. Hover moves only the outline</td><td>Repeated actions on one element are common: the next one is one click (#530 D4).</td></tr>
     <tr><td>In forced colours the bubble takes <code>Highlight</code> and <code>HighlightText</code> (the Markdown preview ships this in <code>CommentOverlayLayer.css</code>)</td><td>The violet fill is removed in a contrast theme.</td></tr>
@@ -141,8 +146,9 @@ Select mode outline (<a href="../../foundations/focus.html#exceptions">Focus car
   <tr><td><kbd>Shift+F10</kbd>, <kbd>Menu</kbd></td><td>Opens the Select menu for the outlined element, which becomes the selected one</td><td>The menu's first item</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Closes the menu; then takes the selection and its bubble away; then leaves Select mode</td><td>The page or content</td></tr>
 </tbody></table>
-<p class="ds-muted">Held by <code>BrowserTabPick.select.test.ts</code> (a click selects, a right-click does nothing, the bubble
-opens the menu, Enter then Enter, the Esc order) and <code>actionBubble.test.ts</code> (where the bubble goes). Shipping
+<p class="ds-muted">Held by <code>BrowserTabPick.select.test.ts</code> (a click selects, a right-click opens the menu only on
+what is selected, the bubble opens the menu, Enter then Enter, the Esc order),
+<code>MarkdownComments.selectBubble.test.tsx</code> (the same in the Markdown preview) and <code>actionBubble.test.ts</code> (where the bubble goes). Shipping
 code: <code>src/shared/comments/overlayCore/actionBubble.ts</code> (placement, shared by all three tabs),
 <code>CommentOverlayLayer.tsx</code> and <code>CommentOverlayLayer.css</code> (Markdown preview),
 <code>pickBubble.ts</code> and <code>pickSelected.ts</code> (browser).</p>
@@ -151,8 +157,9 @@ code: <code>src/shared/comments/overlayCore/actionBubble.ts</code> (placement, s
 <h2>Exceptions</h2>
 <p class="ds-muted">The browser's bubble is drawn by main, not as a DOM button, so it has no accessible name and no
 tooltip of its own yet; its keyboard route is <kbd>Enter</kbd> on the selected element. Where Erfana cannot draw the
-bubble (Wayland), a click opens the Select menu at once, as before. How the browser draws the selected mark – inside
-the page or outside it – is not decided (#530 D5).</p>
+bubble (Wayland), a click opens the Select menu at once, as before, and a right-click does nothing. Who draws the
+browser's bubble on Erfana's own engine is on the <a href="../host-drawn-bubble/index.html#painters">Host-drawn
+bubble</a> card.</p>
 </section>
 </main>
 </body>
