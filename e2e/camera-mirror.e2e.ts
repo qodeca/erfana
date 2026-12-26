@@ -184,7 +184,8 @@ test('Enter on the focused Capture button takes a photo — real native activati
   test.setTimeout(90_000)
   const win = windowWithTestProject
   const terminal = new TerminalPage(win)
-  const tempDir = tmpdir()
+  // On Linux the app uses its own folder there (`src/main/utils/privateTempDir.ts`).
+  const tempDir = process.platform === 'linux' ? join(tmpdir(), `erfana-${process.getuid?.()}`) : tmpdir()
   // The fixture launches Electron with `env: { ...process.env }`, so TMPDIR is
   // inherited and the main process's `os.tmpdir()` is this same directory.
   const photosBefore = await listCapturedPhotos(tempDir)

@@ -42,6 +42,11 @@ vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
 vi.unmock('../../ipc/senderValidation')
 const mockLogger = { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }
 vi.mock('../LoggingService', () => ({ logger: mockLogger }))
+// The same stub answers both systems' lookups; the id check stays the real one.
+vi.mock('./linuxDefaultBrowser', async (original) => ({
+  ...(await original<typeof import('./linuxDefaultBrowser')>()),
+  findLinuxBrowser: async () => (await mockLookup('')).path
+}))
 
 const { registerBrowserHandlers } = await import('../../ipc/browser-handlers')
 const { RENDERER_FILE_URL } = await import('../../ipc/senderValidation')
@@ -57,9 +62,9 @@ interface SeamCall {
   filePath: string
 }
 
-const BROWSER_APP = '/Applications/Test Browser.app'
-/** Linux never looks the default browser up: it goes straight to the `.html` app. */
-const LOOKS_UP = process.platform === 'darwin'
+/** macOS names its default browser by its bundle, Linux by its desktop id. */
+const BROWSER_APP = process.platform === 'linux' ? 'test-browser.desktop' : '/Applications/Test Browser.app'
+const LOOKS_UP = process.platform !== 'win32'
 /** The main window: the renderer URL from a registered Erfana `webContents`. */
 const TRUSTED = { senderFrame: { url: RENDERER_FILE_URL, parent: null }, sender: createAppSender() } as unknown as IpcMainInvokeEvent
 
@@ -212,13 +217,13 @@ describe('open in default browser (P4-AC4)', () => {
       const execFile = vi.fn(async (_file: string, _args: readonly string[]) => {})
       const launcher = createBrowserLauncher({
         platform: 'darwin',
-        getApplicationInfoForProtocol: async () => ({ path: BROWSER_APP }),
+        getApplicationInfoForProtocol: async () => ({ path: '/Applications/Test Browser.app' }),
         execFile
       })
       const service = new BrowserLaunchService({ resolveLauncher: () => launcher })
 
       expect(await service.openFile(join(project, 'my page ü.html'), project)).toEqual({ success: true, usedFallback: false })
-      expect(execFile).toHaveBeenCalledExactlyOnceWith('/usr/bin/open', ['-a', BROWSER_APP, join(realSite, 'my page ü.html')])
+      expect(execFile).toHaveBeenCalledExactlyOnceWith('/usr/bin/open', ['-a', '/Applications/Test Browser.app', join(realSite, 'my page ü.html')])
     })
   })
 

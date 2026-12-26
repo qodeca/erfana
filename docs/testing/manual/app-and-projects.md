@@ -22,7 +22,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 - **Busy terminal**: Terminal: `while sleep 2; do echo tick; done`. It prints until <kbd>Ctrl+C</kbd>.
 - **Quiet terminal**: nothing runs, and for 20 seconds nobody typed there and nothing was printed. A project that you just opened is quiet too.
 - **End Erfana hard**: Shell: `kill -9 <number>` (Windows: `taskkill //F //PID <number>`), only with the process number in your `state.md`. Each Erfana window is its own process. macOS: `ps -axo pid,lstart,args | grep -E '(Electron|Erfana[^/]*)[.]app/Contents/MacOS' | grep -v -e --type= -e grep` lists the main processes; yours is the one with the time and the path of your start. If you are not sure, write **NOT RUN**.
-- **Quit from the menu**: <kbd>⌘Q</kbd>, or **File > Exit** on Windows. On Windows <kbd>Alt</kbd> shows the menu bar.
+- **Quit from the menu**: <kbd>⌘Q</kbd>, **File > Exit** on Windows, or **File > Quit** on Linux. On Windows and Linux <kbd>Alt</kbd> shows the menu bar.
 
 **Contents:** [APP-S1 – Start and use the Home tab](#app-s1--start-and-use-the-home-tab) · [APP-S2 – Change and close a project without losing work](#app-s2--change-and-close-a-project-without-losing-work) · [APP-S3 – Folders that cannot be a project](#app-s3--folders-that-cannot-be-a-project) · [APP-S4 – Activity bars and layout](#app-s4--activity-bars-and-layout) · [APP-S5 – Several windows](#app-s5--several-windows) · [APP-S6 – Close the window and quit](#app-s6--close-the-window-and-quit) · [APP-S7 – Tabs](#app-s7--tabs) · [APP-S8 – Messages (toasts)](#app-s8--messages-toasts) · [APP-S9 – When a part of the app fails](#app-s9--when-a-part-of-the-app-fails) · [MENU-S1 – App menus](#menu-s1--app-menus) · [MENU-S2 – Right-click menus of text fields](#menu-s2--right-click-menus-of-text-fields) · [MENU-S3 – Dialogs for new items and names](#menu-s3--dialogs-for-new-items-and-names) · [KEY-S1 – Window-wide keys](#key-s1--window-wide-keys) · [KEY-S2 – Use menus and dialogs with the keyboard only](#key-s2--use-menus-and-dialogs-with-the-keyboard-only) · [Test data](#test-data)
 
@@ -100,7 +100,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## APP-S5 – Several windows
 
-**Start:** a packaged build runs (**Erfana (TEST BUILD)** or an installed release), with one window: window 1 with `proj-a`. Other test windows are closed. The terminal is quiet. Write the process number of each new window in `state.md`. **Covers:** APP-08, APP-09, APP-10, MENU-02, KEY-23.
+**Start:** a packaged build runs (**Erfana (TEST BUILD)**, an installed release, or on Linux the app from `linux-unpacked`), with one window: window 1 with `proj-a`. Other test windows are closed. The terminal is quiet. Write the process number of each new window in `state.md`. **Covers:** APP-08, APP-09, APP-10, MENU-02, KEY-23.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -187,7 +187,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## MENU-S1 – App menus
 
-**Start:** `proj-a` is reset and open with `one.md` in one saved tab in **Editor Only**. The terminal is quiet, and the zoom is 100%. The menus are in the menu bar of macOS; on Windows <kbd>Alt</kbd> shows them. **Covers:** MENU-01, MENU-02, MENU-03, MENU-04, MENU-05, KEY-24, KEY-25.
+**Start:** `proj-a` is reset and open with `one.md` in one saved tab in **Editor Only**. The terminal is quiet, and the zoom is 100%. The menus are in the menu bar of macOS; on Windows and Linux <kbd>Alt</kbd> shows them. **Covers:** MENU-01, MENU-02, MENU-03, MENU-04, MENU-05, KEY-24, KEY-25.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -204,9 +204,11 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MENU-S1.11 | 2 | Agent | any | With a look after each key: press <kbd>⌘+</kbd> / <kbd>Ctrl++</kbd> (1), the same key (2), <kbd>⌘-</kbd> / <kbd>Ctrl+-</kbd> (3), <kbd>⌘0</kbd> / <kbd>Ctrl+0</kbd> (4) | The text is larger after (1), larger again after (2), has the size of (1) after (3), and the size of the start after (4). **Undo:** **View > Actual Size** |
 | MENU-S1.12 | 3 | Agent | any | Click **View > Zoom In** three times. Look at the tree, the editor toolbar, the right-click menu of `one.md` and the dialog **Create New File** | In none of the four a text or a button is cut off, or the button is in **More actions** (…). **Undo:** **View > Actual Size** |
 | MENU-S1.13 | 3 | Agent | any | Press <kbd>⌃⌘F</kbd> / <kbd>F11</kbd> two times, with a look 2 seconds after each | The window fills the screen, then has its old size. The tab `one.md` is still open |
-| MENU-S1.14 | 3 | Agent | any | Click **Window > Minimize** and bring the window back from the Dock or the taskbar. Click **Window > Zoom** | The window hides, comes back, then has another size. **Undo:** make the window 1400 × 900 |
+| MENU-S1.14 | 3 | Agent | any | Click **Window > Minimize** and bring the window back from the Dock or the taskbar. Click **Window > Zoom** (Linux: **Maximize**) | The window hides, comes back, then has another size. **Undo:** make the window 1400 × 900 |
 | MENU-S1.15 | 3 | Agent | mac | Open a window of the file manager over Erfana. Click Erfana in the Dock, then **Window > Bring All to Front** | The Erfana window is in front of the file manager |
 | MENU-S1.16 | 1 | Agent | win | Do **Keep unsaved** with `one.md`. Click **Window > Close** | The dialog **Unsaved changes** says **You have unsaved changes. Discard and quit?** |
+| MENU-S1.17 | 2 | Agent | linux | Open **File**. Click the item that starts with **About** | The menu has **New Window**, **New browser tab**, **About** and **Quit**. The version is the same as on **Home** |
+| MENU-S1.18 | 3 | Agent | linux | Click **Window > Maximize** two times, with a look after each | The window fills the screen, then has its old size |
 
 ## MENU-S2 – Right-click menus of text fields
 

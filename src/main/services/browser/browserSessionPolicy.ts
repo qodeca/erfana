@@ -33,8 +33,8 @@
  *   no Electron or Erfana token (025-FR-024), for the tabs Erfana loads. The
  *   same identity with its client hints reaches every target – popups and
  *   workers included – through the CDP session (`site/browserUserAgent.ts`).
- * - **Spell check** – off on Linux, where there is no OS checker and Chromium
- *   would download dictionaries (S-4); on elsewhere.
+ * - **Spell check** – on (owner decision 2026-12-25, S-4). Linux has no OS
+ *   checker: Chromium downloads the word list of the system's language there.
  */
 import type { DownloadItem, Session, Streams, WebContents, WebFrameMain } from 'electron'
 import { logger } from '../LoggingService'
@@ -245,7 +245,7 @@ export function hardenBrowserSession(session: HardenableSession, options: Harden
     else site.willDownload(event, item, contents)
   })
   session.setUserAgent(browserUserAgent(options.platform, options.chromeVersion))
-  session.setSpellCheckerEnabled(options.platform !== 'linux')
+  session.setSpellCheckerEnabled(true)
   hardened.add(session)
 }
 

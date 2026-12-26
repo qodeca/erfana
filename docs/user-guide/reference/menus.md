@@ -21,11 +21,11 @@ The app menu provides window, editing and view commands. Right-click menus act o
 
 ## Erfana menu (macOS)
 
-**What it does:** **About** shows app information; **Hide**, **Hide Others** and **Show All** use macOS window management, and **Quit** quits the app. **How to reach it:** the **Erfana** menu in the system menu bar. **Limits:** macOS only; Windows puts **Exit** in **File**.
+**What it does:** **About** shows app information; **Hide**, **Hide Others** and **Show All** use macOS window management, and **Quit** quits the app. **How to reach it:** the **Erfana** menu in the system menu bar. **Limits:** macOS only; Windows puts **Exit** in **File**, and Linux puts **About** and **Quit** there.
 
 ## File menu
 
-**What it does:** **New Window** opens another Erfana window; on Windows, **Exit** quits the app. **How to reach it:** **File > New Window**, <kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd>. Opening a project that is already open in another window focuses that window instead.
+**What it does:** **New Window** opens another Erfana window; on Windows, **Exit** quits the app; on Linux, **About** shows app information and **Quit** quits the app. **How to reach it:** **File > New Window**, <kbd>⇧⌘N</kbd> / <kbd>Ctrl+Shift+N</kbd>. Opening a project that is already open in another window focuses that window instead.
 
 ## Edit menu
 
@@ -37,7 +37,7 @@ The app menu provides window, editing and view commands. Right-click menus act o
 
 ## Window menu
 
-**What it does:** **Minimize** and **Zoom** manage the window; macOS also has **Bring All to Front**, while Windows has **Close**. **How to reach it:** **Window** in the app menu. Platform window-management keys follow the operating system.
+**What it does:** **Minimize** and **Zoom** manage the window; macOS also has **Bring All to Front**, while Windows and Linux have **Close**. Linux has **Maximize** in place of **Zoom**; choose it again to get the old size back. **How to reach it:** **Window** in the app menu. Platform window-management keys follow the operating system.
 
 ## Tab context menu
 
@@ -47,7 +47,7 @@ The app menu provides window, editing and view commands. Right-click menus act o
 
 ## Project tree context menus
 
-**What they do:** Folder menus offer **Cut**, **Copy**, **Paste** (when the clipboard has items), **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, and **Reveal in Finder** or **Reveal in Explorer**. File menus offer **Cut**, **Copy**, **Paste** (when the clipboard has items – it pastes into the file's folder), **Rename**, **Delete**, and the same platform-specific **Reveal** action. **Cut**, **Copy**, **Paste** and **Delete** show their shortcuts; the project folder's own row shows none, because those keys do not act on it. The HTML-file menu also offers **Open as source** and **Open in default browser**. **How to reach them:** right-click a file or folder in the tree. **Delete** asks for confirmation, then moves the item to the Recycle Bin on Windows, the Trash on macOS or the trash on Linux, where you can restore it. Deleting a folder also moves everything inside it. When the item cannot go there – a network drive, a WSL path, or no trash – a second prompt asks before **Delete permanently** removes it for good; **Cancel** keeps it. An item in use – a file open in another program, or a folder a terminal is working in – shows an error asking you to close it, and is not offered for permanent delete.
+**What they do:** Folder menus offer **Cut**, **Copy**, **Paste** (when the clipboard has items), **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, and **Reveal in Finder** or **Reveal in Explorer** (Linux: **Reveal in File Manager**). File menus offer **Cut**, **Copy**, **Paste** (when the clipboard has items – it pastes into the file's folder), **Rename**, **Delete**, and the same platform-specific **Reveal** action. **Cut**, **Copy**, **Paste** and **Delete** show their shortcuts; the project folder's own row shows none, because those keys do not act on it. The HTML-file menu also offers **Open as source** and **Open in default browser**. **How to reach them:** right-click a file or folder in the tree. **Delete** asks for confirmation, then moves the item to the Recycle Bin on Windows, the Trash on macOS or the trash on Linux, where you can restore it. Deleting a folder also moves everything inside it. When the item cannot go there – a network drive, a WSL path, or no trash – a second prompt asks before **Delete permanently** removes it for good; **Cancel** keeps it. An item in use – a file open in another program, or a folder a terminal is working in – shows an error asking you to close it, and is not offered for permanent delete.
 
 ![Screenshot of the folder context menu in the project tree, from Cut to Reveal in Finder.](../images/organise-files/folder-menu.png)
 ![Screenshot of the HTML-file context menu with Open as source and Open in default browser.](../images/organise-files/html-file-menu.png)
@@ -64,4 +64,4 @@ In Select mode, in either preview or the built-in browser, a press of the mouse 
 
 ## Terminal and text-box context menus
 
-**What they do:** The terminal menu offers **Copy** and **Paste**; on a web link also **Open link in new tab**, **Open link in system browser** and **Copy link address**, and on a file path **Open** and **Reveal in Finder** (Windows: **Reveal in Explorer**). Opened with the keyboard, it takes the link at the text cursor, else the one under the pointer; every text field – in dialogs, Settings, the search bar and comment boxes – offers **Cut**, **Copy**, **Paste**, and **Delete**, with their shortcuts. **Delete** removes the selected text without copying it. **How to reach them:** right-click in the relevant control, or press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> in a text field. Cut, Copy and Delete require a selection; a read-only field offers only **Copy**, and a password field never offers **Cut** or **Copy**.
+**What they do:** The terminal menu offers **Copy** and **Paste**; on a web link also **Open link in new tab**, **Open link in system browser** and **Copy link address**, and on a file path **Open** and **Reveal in Finder** (Windows: **Reveal in Explorer**; Linux: **Reveal in File Manager**). Opened with the keyboard, it takes the link at the text cursor, else the one under the pointer; every text field – in dialogs, Settings, the search bar and comment boxes – offers **Cut**, **Copy**, **Paste**, and **Delete**, with their shortcuts. **Delete** removes the selected text without copying it. **How to reach them:** right-click in the relevant control, or press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> in a text field. Cut, Copy and Delete require a selection; a read-only field offers only **Copy**, and a password field never offers **Cut** or **Copy**.

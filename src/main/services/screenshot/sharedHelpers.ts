@@ -7,21 +7,22 @@
  */
 
 import { access } from 'fs/promises'
-import { tmpdir } from 'os'
 import { join } from 'path'
 import { SCREENSHOT } from '../../../shared/constants'
 import { screen, type Display } from 'electron'
+import { privateTempDir } from '../../utils/privateTempDir'
 import type { DisplayInfo } from '../../../shared/ipc/screenshot-schema'
 
 /**
  * Generate an absolute temp-file path for a single screenshot.
  *
- * Output paths look like `<os-tmp>/erfana-screenshot-1717420800123.png`.
+ * Output paths look like `<os-tmp>/erfana-screenshot-1717420800123.png`;
+ * on Linux inside this user's own folder there (`privateTempDir`).
  * The timestamp prevents collisions between rapid back-to-back captures.
  */
 export function generateScreenshotPath(): string {
   return join(
-    tmpdir(),
+    privateTempDir(),
     `${SCREENSHOT.TEMP_PREFIX}${Date.now()}${SCREENSHOT.FILE_EXTENSION}`
   )
 }

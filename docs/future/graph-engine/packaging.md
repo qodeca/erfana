@@ -318,23 +318,7 @@ npm run build:mac
 
 ### Linux
 
-**Build:**
-
-```bash
-# No Linux build exists today (see README.md); this is what one would run
-npm run build:linux
-```
-
-**Output:**
-- `dist/erfana-linux-x64.AppImage`
-- `dist/erfana-linux-x64.deb`
-
-**Dependencies:** Install `fpm` for .deb builds:
-
-```bash
-sudo apt-get install ruby ruby-dev
-sudo gem install fpm
-```
+`npm run build:linux` makes a `.deb` and an `.rpm` for x64 in a container. See [Linux packages](../../build/linux.md).
 
 ### Windows
 

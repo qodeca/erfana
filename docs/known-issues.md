@@ -217,7 +217,7 @@ Pipeline contributors on Windows:
 
 ### Screenshot capture on Windows
 
-**Status**: ✅ Resolved by #164 (Phase 3) – `pickCapturer()` picks `MacScreenshotCapturer` on `darwin` and `DesktopCapturerScreenshotCapturer` on `win32`; every other platform gets `UnsupportedCapturer`, which fails each call with `SCREENSHOT_NOT_SUPPORTED`. All three modes (screen / window / area) work on both supported platforms via Electron's `desktopCapturer` and in-app overlay windows. Area selection spawns **one overlay per attached display** (`screen.getAllDisplays()`), so multi-display area-select is shipped – see [`docs/windows/implementation-plan.md`](./windows/implementation-plan.md).
+**Status**: ✅ Resolved by #164 (Phase 3) – `pickCapturer()` picks `MacScreenshotCapturer` on `darwin` and `DesktopCapturerScreenshotCapturer` on `win32`; Linux has its own route ([Linux packages](./build/linux.md#what-differs-from-macos)). All three modes (screen / window / area) work on Windows via Electron's `desktopCapturer` and in-app overlay windows. Area selection spawns **one overlay per attached display** (`screen.getAllDisplays()`), so multi-display area-select is shipped – see [`docs/windows/implementation-plan.md`](./windows/implementation-plan.md).
 
 ---
 

@@ -27,12 +27,13 @@ const MEDIA_BINARY_MIN_BYTES = 1_000_000
  * Recompute with: npm_config_arch=<arch> node node_modules/ffmpeg-static/install.js
  * then `shasum -a 256 node_modules/ffmpeg-static/ffmpeg`. A missing pin falls
  * back to size-only verification (so a newly-targeted arch never silently
- * blocks a build), but every shipped Mac arch is pinned here.
+ * blocks a build), but every shipped Mac and Linux arch is pinned here.
  */
 const FFMPEG_SHA256 = {
   'darwin-x64': 'ebdddc936f61e14049a2d4b549a412b8a40deeff6540e58a9f2a2da9e6b18894',
-  'darwin-arm64': 'a90e3db6a3fd35f6074b013f948b1aa45b31c6375489d39e572bea3f18336584'
-  // 'win32-x64': '…', 'linux-x64': '…'  — add when those legs are built/pinned
+  'darwin-arm64': 'a90e3db6a3fd35f6074b013f948b1aa45b31c6375489d39e572bea3f18336584',
+  'linux-x64': 'e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99'
+  // 'win32-x64': '…'  — add when that leg is pinned
 }
 
 // Overridable via env for tests / CI; defaults under the (gitignored) release dir.

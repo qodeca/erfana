@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import nodePath, { isAbsolute, normalize, resolve, dirname, win32, type PlatformPath } from 'path'
 import { lstat, readlink, access, constants } from 'fs/promises'
+import { realpathSync } from 'fs'
 import { homedir, hostname } from 'os'
 import { AppError, ErrorCode } from '../../shared/errors'
 import { normaliseResolved } from './pathCompare'
@@ -38,6 +39,15 @@ const SYSTEM_DIRECTORIES = [
   '/proc'
 ]
 
+/** The Linux folders the shared list lacks. Not `/run`: removable drives are mounted below it. */
+const LINUX_SYSTEM_DIRECTORIES = ['/boot', '/lib', '/lib32', '/lib64', '/libx32', '/sys']
+
+/** Refused on Linux, unless it is this user's own home, as it often is in a container. */
+const ROOT_HOME = '/root'
+
+/** Where image-based Linux systems (Fedora Silverblue, Bazzite) keep the users' homes, inside the refused `/var`. */
+const LINUX_VAR_HOME = '/var/home'
+
 /**
  * Where "the system" and "the user's home" are, for one platform. Injectable, so
  * the Windows rules run on every host.
@@ -47,6 +57,8 @@ export interface SystemPathContext {
   flavour: PlatformPath
   env: Readonly<Record<string, string | undefined>>
   home: string
+  /** The home folder's real path; Linux only, where `/home` can be a link to `/var/home` */
+  realHome?: string
   /** This machine's name, so `\\<name>\C$\...` is known to be local; defaults to `os.hostname()` */
   hostname?: string
 }
@@ -55,8 +67,17 @@ const hostContext = (): SystemPathContext => ({
   platform: process.platform,
   flavour: nodePath,
   env: process.env,
-  home: homedir()
+  home: homedir(),
+  realHome: process.platform === 'linux' ? realHomeOrUndefined() : undefined
 })
+
+function realHomeOrUndefined(): string | undefined {
+  try {
+    return realpathSync.native(homedir())
+  } catch {
+    return undefined
+  }
+}
 
 /** Environment variables naming the Windows system folders. */
 const WINDOWS_SYSTEM_ENV = [
@@ -78,6 +99,10 @@ const WINDOWS_SYSTEM_FALLBACK = ['C:\\Windows', 'C:\\Program Files', 'C:\\Progra
  * cannot block a whole drive.
  */
 function systemDirectories(ctx: SystemPathContext): string[] {
+  if (ctx.platform === 'linux') {
+    const ownHome = ctx.home === ROOT_HOME || ctx.home.startsWith(`${ROOT_HOME}/`)
+    return [...SYSTEM_DIRECTORIES, ...LINUX_SYSTEM_DIRECTORIES, ...(ownHome ? [] : [ROOT_HOME])]
+  }
   if (ctx.platform !== 'win32') return SYSTEM_DIRECTORIES
   const fromEnv = WINDOWS_SYSTEM_ENV.map((name) => ctx.env[name]).filter(
     (value): value is string =>
@@ -88,13 +113,39 @@ function systemDirectories(ctx: SystemPathContext): string[] {
   return [...fromEnv, ...WINDOWS_SYSTEM_FALLBACK]
 }
 
+/** Browsers installed as a snap or a Flatpak keep their profile below their own folder. Ubuntu's Firefox is a snap. */
+const LINUX_PACKAGED_BROWSERS = [
+  ['snap', 'firefox'],
+  ['snap', 'chromium'],
+  ['.var', 'app', 'org.mozilla.firefox'],
+  ['.var', 'app', 'com.google.Chrome'],
+  ['.var', 'app', 'org.chromium.Chromium'],
+  ['.var', 'app', 'com.brave.Browser'],
+  ['.var', 'app', 'com.microsoft.Edge']
+]
+
 /**
  * List of sensitive user directories that should be protected. Built with the
  * platform's own separator, so they compare equal to a normalised path.
  */
 function getSensitiveUserDirectories(ctx: SystemPathContext): string[] {
   const join = ctx.flavour.join
+  const linux =
+    ctx.platform === 'linux'
+      ? [
+          join(ctx.home, '.local', 'share', 'keyrings'),
+          join(ctx.home, '.local', 'share', 'kwalletd'),
+          join(ctx.home, '.config', 'google-chrome'),
+          join(ctx.home, '.config', 'microsoft-edge'),
+          join(ctx.home, '.config', 'BraveSoftware'),
+          join(ctx.home, '.config', 'chromium'),
+          join(ctx.home, '.config', 'mozilla', 'firefox'),
+          join(ctx.home, '.mozilla', 'firefox'),
+          ...LINUX_PACKAGED_BROWSERS.map((folder) => join(ctx.home, ...folder))
+        ]
+      : []
   return [
+    ...linux,
     join(ctx.home, '.ssh'),
     join(ctx.home, '.gnupg'),
     join(ctx.home, '.aws'),
@@ -147,11 +198,14 @@ export function isSystemDirectory(
   ctx: SystemPathContext = hostContext()
 ): boolean {
   const normalized = comparable(localAdminShareToDrive(path, ctx), ctx)
-  const directories = [...systemDirectories(ctx), ...getSensitiveUserDirectories(ctx)]
-  return directories.some((directory) => {
+  const isIn = (directory: string): boolean => {
     const dir = comparable(directory, ctx)
     return normalized === dir || normalized.startsWith(dir + ctx.flavour.sep)
-  })
+  }
+  if (getSensitiveUserDirectories(ctx).some(isIn)) return true
+  if (ctx.realHome !== undefined && getSensitiveUserDirectories({ ...ctx, home: ctx.realHome }).some(isIn)) return true
+  if (ctx.platform === 'linux' && isIn(LINUX_VAR_HOME)) return false
+  return systemDirectories(ctx).some(isIn)
 }
 
 /**

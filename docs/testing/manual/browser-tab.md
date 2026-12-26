@@ -120,6 +120,7 @@ The echo agent writes `~/erfana-manual/prompt.log`. Each new start of it empties
 | BRW-S6.8 | 2 | Agent | any | Open `files.html`, right-click the blue picture and click **Copy image**. Shell: `osascript -e 'clipboard info'` / `powershell -c "(Get-Clipboard -Format Image).Width"` | macOS: the list names a picture (`PNGf` or `TIFF`; the system can offer either). Windows: `64` |
 | BRW-S6.9 | 2 | Agent | any | Open `files.html`, right-click the blue picture and click **Open image in new tab** | A new browser tab shows the picture. Its address ends with `picture.png` |
 | BRW-S6.7 | 2 | Agent | any | Click an empty place in the page. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, then <kbd>↓</kbd>, then <kbd>Esc</kbd> | The menu opens, the highlight is on another item, the menu closes |
+| BRW-S6.11 | 3 | Person | linux | With the network on (the first time, Erfana gets the word list of the system's language from Google), type `helllo wrld ` in the field "type here" and wait 10 seconds | Red lines show under the two words |
 
 ## BRW-S7 – Select an element
 

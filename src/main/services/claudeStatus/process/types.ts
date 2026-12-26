@@ -9,9 +9,8 @@
  * is per-OS because process inspection differs sharply across platforms; the
  * factory in `createProcessDetector.ts` picks the right strategy at runtime.
  *
- * v1 ships `MacClaudeProcessDetector` only; every other platform gets a no-op
- * detector that reports "not running", so the bar simply never appears
- * (graceful) — Windows is deferred to a follow-up issue (design §10).
+ * macOS, Windows and Linux each have one; every other platform gets a no-op
+ * detector that reports "not running", so the bar simply never appears.
  *
  * @see docs/designs/context-meter/216-claude-status-bar.md §4, §10
  */
@@ -21,7 +20,7 @@
  *
  * `running` — whether a `claude` CLI descendant of the queried PTY pid exists.
  * `cwd` — the *live* working directory of the matched process (absolute path).
- * Per-platform postcondition: macOS resolves it (via lsof) and omits it only on
+ * Per-platform postcondition: macOS (via lsof) and Linux (via `/proc`) resolve it and omit it only on
  * failure; Windows v1 NEVER resolves it (always omitted, design §10). Either way,
  * an absent `cwd` means the caller falls back to the panel's recorded spawn cwd.
  * Check {@link IClaudeProcessDetector.resolvesLiveCwd} to know whether a detector
@@ -44,7 +43,7 @@ export interface ClaudeDetection {
 export interface IClaudeProcessDetector {
   /**
    * Whether this detector resolves the matched process's *live* working directory
-   * ({@link ClaudeDetection.cwd}). `true` on macOS; `false` on Windows v1 and the
+   * ({@link ClaudeDetection.cwd}). `true` on macOS and Linux; `false` on Windows v1 and the
    * no-op detector — callers that need a cwd must use the spawn-cwd fallback. This
    * makes the per-platform postcondition type-expressed rather than implicit.
    */

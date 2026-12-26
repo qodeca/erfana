@@ -40,6 +40,7 @@ const {
   BROWSER_LAUNCH_TIMEOUT_MS,
   BROWSER_LOOKUP_TIMEOUT_MS,
   DEFAULT_BROWSER_PROBE_URL,
+  GTK_LAUNCH_BIN,
   MACOS_OPEN_BIN,
   createBrowserLauncher,
   resolveLauncher,
@@ -58,6 +59,7 @@ type Fakes = {
 function fakes(browserPath = CHROME): Fakes {
   return {
     getApplicationInfoForProtocol: vi.fn(async () => ({ path: browserPath })),
+    findLinuxBrowser: vi.fn(async () => ''),
     execFile: vi.fn(async () => undefined),
     openPath: vi.fn(async () => '')
   }
@@ -139,14 +141,42 @@ describe('Windows', () => {
 })
 
 describe('Linux', () => {
-  it('never looks the browser up and always uses the .html app', async () => {
-    const deps = fakes()
-    const result = await createBrowserLauncher({ ...deps, platform: 'linux' }).open(MAC_FILE)
+  const LINUX_FILE = '/home/a/My Site #2/zażółć page.html'
+
+  // Regression: the .html app is often a code editor, and the user asked for a browser.
+  it('starts the default browser by its desktop id', async () => {
+    const deps = { ...fakes(), findLinuxBrowser: vi.fn(async () => 'google-chrome.desktop') }
+    const result = await createBrowserLauncher({ ...deps, platform: 'linux' }).open(LINUX_FILE)
+
+    expect(result).toEqual({ ok: true, usedFallback: false })
+    expect(deps.execFile).toHaveBeenCalledWith(GTK_LAUNCH_BIN, ['google-chrome.desktop', LINUX_FILE])
+    // Electron has no such lookup on Linux.
+    expect(deps.getApplicationInfoForProtocol).not.toHaveBeenCalled()
+    expect(deps.openPath).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['nothing', ''],
+    ['an option', '--help.desktop'],
+    ['a path', '/tmp/evil.desktop'],
+    ['a climb', '../evil.desktop'],
+    ['something that is not a desktop id', 'firefox'],
+    ['two lines', 'a.desktop\nb.desktop']
+  ])('uses the .html app when the lookup gives %s', async (_name, id) => {
+    const deps = { ...fakes(), findLinuxBrowser: vi.fn(async () => id) }
+    const result = await createBrowserLauncher({ ...deps, platform: 'linux' }).open(LINUX_FILE)
 
     expect(result).toEqual({ ok: true, usedFallback: true })
-    expect(deps.getApplicationInfoForProtocol).not.toHaveBeenCalled()
     expect(deps.execFile).not.toHaveBeenCalled()
-    expect(deps.openPath).toHaveBeenCalledWith(MAC_FILE)
+    expect(deps.openPath).toHaveBeenCalledWith(LINUX_FILE)
+  })
+
+  it('uses the .html app when the lookup fails', async () => {
+    const deps = { ...fakes(), findLinuxBrowser: vi.fn(() => Promise.reject(new Error('no xdg-settings'))) }
+    expect(await createBrowserLauncher({ ...deps, platform: 'linux' }).open(LINUX_FILE)).toEqual({
+      ok: true,
+      usedFallback: true
+    })
   })
 })
 

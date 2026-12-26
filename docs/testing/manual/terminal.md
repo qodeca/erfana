@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Project | `~/erfana-manual/manual-test`. Some cases open `proj-b` in a second window |
 | Reset | `npm run manual -- reset manual-test outside` before each scenario |
 | Server | `npm run manual -- serve start term` (port 8128) for `TERM-S3` and `TERM-S4` |
-| A person | `TERM-S8.3`, `TERM-S8.8` to `S8.11`, `TERM-S9`, `CC-S1`, `CC-S2` and the cases with a real agent |
+| A person | `TERM-S8.3`, `TERM-S8.8` to `S8.11`, `TERM-S8.16`, `TERM-S9`, `CC-S1`, `CC-S2` and the cases with a real agent |
 
 - **The echo agent.** Each start of `tee ../prompt.log` empties the file. "Start the echo agent again" means: press <kbd>⌃C</kbd> / <kbd>Ctrl+C</kbd>, see the empty prompt, type the command again. Marks such as `[200~` around a prompt are normal. The prompts ask for edits and moves: never do what they say.
 - **Links.** `./print-links.sh` prints one line for each kind of link; a case names the line by its first word. A link shows an underline when the pointer is on it.
@@ -58,6 +58,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S2.14 | 2 | Agent | mac | **After TERM-S2.13.** Click **Restart terminal**, then **Restart** in the dialog | The program ends and a new shell shows its prompt |
 | TERM-S2.15 | 1 | Person | any | Terminal: `claude`. Wait for the agent status bar. Click **Restart terminal**, then **Cancel** | The question starts with "Claude Code is running in this terminal." After **Cancel** the session goes on |
 | TERM-S2.16 | 3 | Agent | win | Terminal: `sleep 300`. Wait 25 seconds. Click **Restart terminal** | The terminal restarts with no question. This is the documented limit: on Windows Erfana cannot see the program |
+| TERM-S2.17 | 1 | Agent | linux | Terminal: `sleep 300`. Wait 25 seconds. Click **Restart terminal**, then **Cancel** | **Restart terminal?** says "A program is running in this terminal. Restarting ends it and stops anything it is doing." After **Cancel** `sleep` still runs: no new prompt shows |
 
 ## TERM-S3 – Copy and paste
 
@@ -185,6 +186,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S8.13 | 2 | Agent | win | Click **Capture window**. Move to the Erfana window with the arrow keys and press <kbd>Enter</kbd>. Open the PNG file whose path is typed | It shows the Erfana window |
 | TERM-S8.14 | 2 | Agent | win | Open Notepad. Click **Capture window**. Shell: `taskkill //PID <number of your Notepad>`. Choose Notepad and click **Capture** | The message **Window unavailable** shows and nothing is typed |
 | TERM-S8.15 | 3 | Agent | win | Click **Capture window**, then **Cancel** | The dialog closes and nothing is typed |
+| TERM-S8.16 | 2 | Person | linux | In a Wayland session click **Capture window**. Choose the Erfana window on the screenshot screen of the desktop. Open the PNG file whose path is typed | The desktop's own screen opened, not a dialog of Erfana. The PNG shows the Erfana window, and the folder **Pictures** has no new file |
+| TERM-S8.17 | 2 | Agent | linux | In an X11 session click **Capture window** | **Pick a window to capture** shows the open windows with small pictures |
 
 ## TERM-S9 – Take a camera photo
 
