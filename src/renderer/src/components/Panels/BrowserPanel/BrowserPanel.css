@@ -209,7 +209,7 @@
 /*
  * A narrow tab (#530 removed the measured fold steps with More): the registrable domain must stay whole in the
  * address (Security rule 2, issue #448), so below the design's narrow frame (#browser-narrow, 400px) row 1 hands the
- * address back its outer margins and the badge keeps only its icon. The word is still the field's description and the
+ * address back its outer margins and the badge keeps only its icon. The word is still in the
  * badge's hover title. A container query cannot read a token, hence the literal width.
  * It stands after the rules it changes: they weigh the same, so the later one wins.
  */

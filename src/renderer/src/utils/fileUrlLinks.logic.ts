@@ -72,11 +72,15 @@ const withWholeName = (match: FilePathMatch): TerminalFileMatch =>
 /** A `file://` address of any kind, also on another computer. */
 const ANY_FILE_URL = /\bfile:\/\/[^\s"'<>`|]*/gi
 
+/** Tells whether a part of `text` lies in a `file://` address: that leads to the file it names, never to a path within it. */
+export function createAddressCheck(text: string): (part: Pick<FilePathMatch, 'startIndex' | 'endIndex'>) => boolean {
+  const addresses = [...text.matchAll(ANY_FILE_URL)].map(({ 0: { length }, index }) => ({ start: index, end: index + length }))
+  return ({ startIndex, endIndex }) => addresses.some(({ start, end }) => startIndex < end && start < endIndex)
+}
+
 /** Every file named in a line of terminal text: `file://` addresses first, then the plain paths outside them. */
 export function detectTerminalFiles(text: string): TerminalFileMatch[] {
-  const addresses = [...text.matchAll(ANY_FILE_URL)].map(({ 0: { length }, index }) => ({ start: index, end: index + length }))
-  const paths = detectFilePaths(text).filter(
-    ({ startIndex, endIndex }) => !addresses.some(({ start, end }) => startIndex < end && start < endIndex)
-  )
+  const isInAddress = createAddressCheck(text)
+  const paths = detectFilePaths(text).filter((match) => !isInAddress(match))
   return [...detectFileUrls(text), ...paths.map(withWholeName)]
 }

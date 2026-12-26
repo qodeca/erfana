@@ -8,7 +8,7 @@
  */
 import type { IBufferRange, ILink, ILinkDecorations, Terminal } from '@xterm/xterm'
 import { joinedPosToBuffer, type JoinSegment } from '../utils/cliWrapJoin.logic'
-import { detectTerminalFiles } from '../utils/fileUrlLinks.logic'
+import { createAddressCheck, detectTerminalFiles } from '../utils/fileUrlLinks.logic'
 import { findRealFiles, type ProbeText, type RealFile } from '../utils/pathProbe.logic'
 import { spanInRow } from '../utils/tableCellJoin.logic'
 import { createTerminalFileLink } from './terminalFileLink'
@@ -101,7 +101,12 @@ export async function findRowLinks(
   const targets = await findTargets(row.text, lookup, questions)
   const findFile = createFileFinder(lookup.getCwd, lookup.projectRoot, lookup.ask)
   const findAll = async (probes: readonly ProbeText[]): Promise<RealFile[][]> =>
-    Promise.all(probes.map((probe) => findRealFiles(probe, findFile)))
+    Promise.all(
+      probes.map(async (probe) => {
+        const isInAddress = createAddressCheck(probe.text)
+        return (await findRealFiles(probe, findFile)).filter(({ match }) => !isInAddress(match))
+      })
+    )
   const [inCells, inRows] = await Promise.all([findAll(row.cellProbes), findAll(row.probes)])
 
   const found = new RowLinks(y, terminal.cols)

@@ -122,6 +122,18 @@ describe('useTerminalFileLinks on a truncated tree', () => {
     expect(cb.onShowPicker).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['in its query', 'file:///elsewhere/report.html?source=/project/notes.md', ['/elsewhere/report.html']],
+    ['on another computer', 'file://server/project/notes.md', []],
+    ['at its start only', 'file:///project/notes.md%20old.md', []]
+  ])('a file:// address with another path %s never opens that other file', async (_where, address, opened) => {
+    validatePath.mockImplementation(async ({ filePath }: { filePath: string }) =>
+      ['/elsewhere/report.html', '/project/notes.md'].includes(filePath) ? { exists: true, absolutePath: filePath } : { exists: false })
+    const cb = callbacks()
+    for (const link of await linksFor(`see ${address}`, false, cb)) await link.activate(new MouseEvent('click'), link.text)
+    expect(cb.onFileOpen.mock.calls.map(([file]) => file as string)).toEqual(opened)
+  })
+
   it('makes no search link of version, number or address tokens (round 4, item 1)', async () => {
     for (const line of [
       'Released v1.2 and 1.2.3 on 24.20.0',

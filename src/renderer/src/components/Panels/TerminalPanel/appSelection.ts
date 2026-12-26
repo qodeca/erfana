@@ -115,8 +115,8 @@ function keepsSelection(event: KeyboardEvent): boolean {
 }
 
 /**
- * Start remembering the program's selection in an opened terminal. The
- * listeners sit on the terminal's own element and go with it.
+ * Start remembering the program's selection in an opened terminal, until the
+ * terminal is disposed. The listeners sit on its own element and go with it.
  *
  * @param xterm - The terminal, after `open()`
  */
@@ -138,6 +138,8 @@ export function trackAppSelection(xterm: Terminal): void {
     endings.forEach((ending) => ending.dispose())
     endings = []
   }
+  // xterm tells its end to its add-ons only
+  xterm.loadAddon({ activate: () => undefined, dispose: forget })
 
   element.addEventListener('keydown', (event) => {
     if (!keepsSelection(event)) read = null
@@ -159,6 +161,8 @@ export function trackAppSelection(xterm: Terminal): void {
       })
     ]
     thisDrag.signal.addEventListener('abort', () => following.dispose(), { once: true })
+    // Released outside the window: no event says so, and nothing must follow the screen meanwhile
+    window.addEventListener('blur', forget, { signal: thisDrag.signal })
     // On the document: a drag may end outside the terminal
     document.addEventListener('mouseup', (up) => {
       if (up.button !== 0) return

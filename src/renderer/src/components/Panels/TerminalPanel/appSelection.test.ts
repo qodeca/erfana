@@ -95,6 +95,25 @@ describe('the selection of a program that owns the mouse', () => {
     expect(selected()).toBeNull()
   })
 
+  it.each([
+    ['the window loses the focus', () => window.dispatchEvent(new Event('blur'))],
+    ['the terminal closes', () => xterm.dispose()]
+  ])('stops to follow a drag when %s before its release', async (_when, end) => {
+    await write(`\x1b[?1049h${MOUSE_ON}hello`)
+    mouse('mousedown', 0, 0)
+    end()
+    mouse('mouseup', 4, 0)
+    expect(selected()).toBeNull()
+  })
+
+  it('keeps a finished selection when the window loses the focus', async () => {
+    await write(`${MOUSE_ON}hello`)
+    mouse('mousedown', 0, 0)
+    mouse('mouseup', 4, 0)
+    window.dispatchEvent(new Event('blur'))
+    expect(selected()).toBe('hello')
+  })
+
   it('ends a drag with the left button only', async () => {
     await write(`${MOUSE_ON}hello world`)
     mouse('mousedown', 0, 0)
