@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+const PRIORITIES = [1, 2, 3]
 const WHO = new Set(['Agent', 'Person'])
 const SYSTEMS = new Set(['any', 'mac', 'win', 'win-arm64', 'linux'])
 const ROW = /^\| ([A-Z]+-[SX]\d+\.\d+) \|/
@@ -52,7 +53,7 @@ export function faults(all) {
     const at = `${c.file}:${c.line} ${c.id}`
     if (byId.has(c.id)) out.push(`${at}: the ID is used two times`)
     if (c.columns !== 6) out.push(`${at}: ${c.columns} columns, not 6`)
-    if (![1, 2, 3].includes(c.p)) out.push(`${at}: priority "${c.p}"`)
+    if (!PRIORITIES.includes(c.p)) out.push(`${at}: priority "${c.p}"`)
     if (!WHO.has(c.who)) out.push(`${at}: Who is "${c.who}"`)
     if (!SYSTEMS.has(c.os)) out.push(`${at}: OS is "${c.os}"`)
     if (!c.scenario || !c.id.startsWith(`${c.scenario.id}.`)) out.push(`${at}: the row is under another scenario`)
@@ -68,11 +69,27 @@ export function faults(all) {
   return out
 }
 
+/** `TREE-S4` means the scenario and all its cases, `TREE` the whole chapter. */
+const isNamedBy = (c, id) => c.id === id || c.id.startsWith(`${id}.`) || c.id.startsWith(`${id}-`)
+
+/** Throws for a filter value that fits nothing: "No case fits" would read as "nothing to test". */
+export function checkFilters(all, { ids = [], p, who, os, feature } = {}) {
+  const oneOf = (option, value, allowed) => {
+    if (value !== undefined && !allowed.includes(value)) throw new Error(`${option} "${value}" is not known. Use one of: ${allowed.join(', ')}`)
+  }
+  oneOf('--p', p, PRIORITIES.map(String))
+  oneOf('--who', who, [...WHO])
+  oneOf('--os', os, [...SYSTEMS])
+  if (feature !== undefined && !all.some((c) => c.scenario.covers.includes(feature))) throw new Error(`no case covers the feature "${feature}". An ID looks like TREE-13`)
+  const wrong = ids.filter((id) => !all.some((c) => isNamedBy(c, id)))
+  if (wrong.length) throw new Error(`no case ${wrong.join(', ')}. An ID looks like TREE, TREE-S4 or TREE-S4.6`)
+}
+
 /** The chosen cases, each with the cases it continues from in front of it. */
 export function choose(all, { ids = [], p, who, os, feature, done = new Set() } = {}) {
   const byId = new Map(all.map((c) => [c.id, c]))
   const wanted = (c) =>
-    (!ids.length || ids.some((i) => c.id === i || c.id.startsWith(`${i}.`) || c.id.startsWith(`${i}-`))) &&
+    (!ids.length || ids.some((i) => isNamedBy(c, i))) &&
     (!p || c.p <= p) && (!who || c.who === who) && (!os || c.os === 'any' || c.os === os) &&
     (!feature || c.scenario.covers.includes(feature)) && !done.has(c.id)
   const picked = new Map()

@@ -12,7 +12,7 @@
 //   backup | restore         keep the settings and saved keys of ~/.erfana
 //   clean                    stop the servers and delete ~/erfana-manual
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -21,9 +21,9 @@ import { parseArgs } from 'node:util'
 import { baseDir, assertBase } from './lib/paths.mjs'
 import { checkProject, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
 import { SERVERS } from './lib/servers.mjs'
-import { start, stop, whoIs } from './lib/serve.mjs'
+import { start, stop, stopAll, whoIs } from './lib/serve.mjs'
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
-import { choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
+import { checkFilters, choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '../..')
@@ -78,19 +78,26 @@ async function check(base, projects, onlyFiles) {
 }
 
 function round(name) {
-  const out = (cmd, ...args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' }).stdout.trim()
+  const out = (cmd, ...args) => {
+    const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' })
+    if (r.error) throw new Error(`needs ${cmd}`)
+    return r.stdout.trim()
+  }
+  const commit = out('git', 'rev-parse', 'HEAD')
   const id = name ?? `${new Date().toISOString().slice(0, 10)}-${out('git', 'rev-parse', '--short', 'HEAD')}-${process.platform}`
   if (!/^[\w.-]+$/.test(id)) throw new Error('use letters, digits, points and dashes in the name')
   const dir = join(ROOT, '.local/manual-test', id)
   if (existsSync(join(dir, 'results.md'))) return console.log(`This round exists. Continue it: read ${join(dir, 'state.md')} first.`)
   mkdirSync(join(dir, 'pictures'), { recursive: true })
-  writeFileSync(join(dir, 'results.md'), `# Results ${id}\n\n- Commit: ${out('git', 'rev-parse', 'HEAD')}\n- System: ${process.platform} ${process.arch}\n- Build: development or installed, version\n- Window and screen size:\n\n| Case | Result | What I saw |\n|---|---|---|\n`)
+  writeFileSync(join(dir, 'results.md'), `# Results ${id}\n\n- Commit: ${commit}\n- System: ${process.platform} ${process.arch}\n- Build: development or installed, version\n- Window and screen size:\n\n| Case | Result | What I saw |\n|---|---|---|\n`)
   writeFileSync(join(dir, 'state.md'), '# State\n\n- Next case:\n- Project that is open:\n- Process number of the Erfana that I started:\n- Servers that run:\n- To undo (setting or permission, old value, command to put it back):\n')
   console.log(`ok       write each result at once in ${join(dir, 'results.md')}\nok       keep ${join(dir, 'state.md')} true at all times\nok       pictures go in ${join(dir, 'pictures')}`)
 }
 
 function cases(ids, o) {
   const all = readCases(DOCS)
+  checkFilters(all, { ...o, ids })
+  if (o.todo !== undefined && !statSync(o.todo, { throwIfNoEntry: false })?.isFile()) throw new Error(`--todo: there is no results file ${o.todo}`)
   const chosen = choose(all, {
     ids: o.smoke ? ['SMK'] : ids, p: o.p && Number(o.p), who: o.who, os: o.os, feature: o.feature,
     done: o.todo ? doneIn(readFileSync(o.todo, 'utf8')) : undefined
@@ -105,9 +112,11 @@ async function main() {
   })
   const base = baseDir()
   switch (command) {
-    case 'setup':
+    case 'setup': {
+      const chosen = pick(await loadProjects(), names)
       putHomeFile()
-      return report(setup(base, pick(await loadProjects(), names)), `ok       the test data is in ${base}`)
+      return report(setup(base, chosen), `ok       the test data is in ${base}`)
+    }
     case 'reset':
       if (!names.length) throw new Error('name the project, or "all"')
       return report([...pick(await loadProjects(), names).values()].flatMap((p) => resetProject(base, p)), `CLEAN    ${names.join(', ')}`)
@@ -146,7 +155,7 @@ async function main() {
       return restore(ERFANA).forEach((l) => console.log(l))
     case 'clean': {
       assertBase(base)
-      for (const n of Object.keys(SERVERS)) console.log(await stop(base, n))
+      for (const line of await stopAll(base)) console.log(line)
       removeBase(base)
       if (existsSync(HOME_FILE.path) && readFileSync(HOME_FILE.path, 'utf8') === HOME_FILE.text) rmSync(HOME_FILE.path)
       return console.log(`ok       ${base} is deleted`)

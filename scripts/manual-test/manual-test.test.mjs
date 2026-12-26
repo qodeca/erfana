@@ -10,18 +10,18 @@
 /* global fetch -- Node 24+ global */
 
 import { Buffer } from 'node:buffer'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { assertBase, baseDir, claimBase, inside } from './lib/paths.mjs'
-import { startedPid } from './lib/serve.mjs'
-import { checkProject, copyOf, fill, link, noise, plan, removeBase, resetProject, setup } from './lib/build.mjs'
+import { makeCertificate, startedPid, stopAll, waitUntilGone } from './lib/serve.mjs'
+import { checkProject, copyOf, fill, link, noise, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
-import { choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
-import { LOGIN, makeServer } from './lib/servers.mjs'
+import { checkFilters, choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
+import { LOGIN, SERVERS, makeServer } from './lib/servers.mjs'
 import { loadProjects } from './cli.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -77,6 +77,26 @@ describe('the folder guard', () => {
     fs.symlinkSync(theirs, path.join(base, 'p'))
     expect(() => resetProject(base, { project: 'p', git: true, files: { 'README.md': { value: 'mine' } } })).toThrow(/is a link/)
     expect(fs.existsSync(path.join(theirs, '.git'))).toBe(true)
+  })
+
+  it.each(process.platform === 'win32' ? ['file'] : ['link', 'file'])('resets no project whose .git is a %s (catches: a delete of the branches of another repository)', (kind) => {
+    claimBase(base)
+    git('..', 'init', '-q', '-b', 'main', 'theirs')
+    const theirs = path.join('..', 'theirs')
+    git(theirs, '-c', 'user.name=T', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'x')
+    git(theirs, '-c', 'tag.gpgsign=false', 'tag', 'test-data')
+    git(theirs, 'branch', 'work')
+    const gitDir = path.join(sandbox, 'theirs/.git')
+    fs.writeFileSync(path.join(gitDir, 'index.lock'), '')
+    fs.mkdirSync(path.join(base, 'p'))
+    write('p/a.md', 'changed')
+    if (kind === 'link') fs.symlinkSync(gitDir, path.join(base, 'p/.git'))
+    else write('p/.git', `gitdir: ${gitDir}\n`)
+
+    expect(() => resetProject(base, { project: 'p', git: true, files: {}, untracked: {}, history: [], neededBy: [] })).toThrow(/another repository/)
+    expect(git(theirs, 'branch', '--format=%(refname:short)').trim().split('\n')).toEqual(['main', 'work'])
+    expect(fs.existsSync(path.join(gitDir, 'index.lock'))).toBe(true)
+    expect(read('p/a.md')).toBe('changed')
   })
 
   it.each([['-1'], ['0'], ['1'], ['x'], ['']])('knows no started server from the pid file %j (catches: a stop that hits other programs)', (text) => {
@@ -176,6 +196,50 @@ describe('the test projects', () => {
     expect(read('p/a.md')).toBe('A\n')
   })
 
+  describe('files that a program makes', () => {
+    /** A program that writes `text`, and then ends with `code`. */
+    const program = (text, code = 0) => ({
+      needs: ['node'],
+      run: (out) => ['node', '-e', `require('fs').writeFileSync(process.argv[1], ${JSON.stringify(text)}); process.exit(${code})`, out]
+    })
+    const set = (value) => setup(base, plan([{ project: 'q', neededBy: 'X', files: { 'made.txt': value } }]))
+    const kept = () => fs.readdirSync(path.join(base, '.cache'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)
+
+    it('a program that fails leaves no half file for the next run (catches: a broken picture that counts as ready)', () => {
+      expect(set(program('half', 3))).toHaveLength(1)
+      expect(kept()).toEqual([])
+      expect(fs.existsSync(path.join(base, 'q/made.txt'))).toBe(false)
+      expect(fs.readdirSync(path.join(base, '.cache/q'), { recursive: true }).filter((n) => String(n).includes('making'))).toEqual([])
+    })
+
+    it('a changed command makes the file again (catches: an old file after an update of the tool)', () => {
+      expect(set(program('one'))).toEqual([])
+      expect(read('q/made.txt')).toBe('one')
+      expect(set(program('two'))).toEqual([])
+      expect(read('q/made.txt')).toBe('two')
+    })
+  })
+
+  it('says that git is needed (catches: "cannot read properties of null")', () => {
+    const before = process.env.PATH
+    process.env.PATH = sandbox
+    try {
+      expect(() => setup(base, project())).toThrow('needs git')
+    } finally {
+      process.env.PATH = before
+    }
+  })
+
+  it.each([['EPERM'], ['EBUSY']])('a folder that Erfana holds (%s) is not deleted, and the text says what to do', (code) => {
+    claimBase(base)
+    const held = () => {
+      throw Object.assign(new Error(`${code}: rename`), { code })
+    }
+    expect(() => removeBase(base, { rename: held })).toThrow(/^Close Erfana and try again\.$/)
+    expect(fs.existsSync(base)).toBe(true)
+    expect(() => removeBase(base, { remove: held })).toThrow(/^Close Erfana, then delete the rest by hand: /)
+  })
+
   it('refuses the same file from two modules', () => {
     const one = { project: 'p', neededBy: 'X', files: { 'a.md': '' } }
     expect(() => plan([one, one])).toThrow(/two times/)
@@ -219,11 +283,53 @@ describe('the backup of ~/.erfana', () => {
     expect(fs.readFileSync(path.join(backupDir(erfana), 'settings.json'), 'utf8')).toBe('mine')
   })
 
+  it('starts with an empty folder after a stopped run (catches: a removed key that comes back)', () => {
+    const partial = `${backupDir(erfana)}.partial`
+    fs.mkdirSync(partial)
+    fs.writeFileSync(path.join(partial, 'gemini-api-key.enc'), 'removed since')
+    backup(erfana)
+    expect(fs.readdirSync(backupDir(erfana)).sort()).toEqual(['openai-api-key.enc', 'settings.json'])
+  })
+
+  it.each([
+    ['a folder with other files', (partial) => {
+      fs.mkdirSync(partial)
+      fs.writeFileSync(path.join(partial, 'precious.txt'), 'keep')
+    }],
+    ...(process.platform === 'win32' ? [] : [['a link', (partial) => {
+      fs.mkdirSync(path.join(sandbox, 'theirs'))
+      fs.writeFileSync(path.join(sandbox, 'theirs', 'settings.json'), 'keep')
+      fs.symlinkSync(path.join(sandbox, 'theirs'), partial)
+    }]])
+  ])('deletes nothing when the folder of a stopped run is %s', (_name, make) => {
+    const partial = `${backupDir(erfana)}.partial`
+    make(partial)
+    const files = fs.readdirSync(partial)
+    expect(() => backup(erfana)).toThrow(/not a folder of this tool/)
+    expect(fs.readdirSync(partial)).toEqual(files)
+    expect(fs.existsSync(backupDir(erfana))).toBe(false)
+  })
+
+  it('restores after ~/.erfana was deleted, warns before it writes, and can do it again', () => {
+    backup(erfana)
+    fs.rmSync(erfana, { recursive: true })
+    const say = vi.fn(() => expect(fs.existsSync(erfana)).toBe(false))
+    const out = restore(erfana, say).join('\n')
+    expect(say).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Close Erfana first.'))
+    expect(fs.readFileSync(path.join(erfana, 'settings.json'), 'utf8')).toBe('mine')
+    expect(out).toContain(`to restore it again, rename it to ${backupDir(erfana)}`)
+
+    fs.renameSync(`${backupDir(erfana)}.restored`, backupDir(erfana))
+    fs.rmSync(path.join(erfana, 'settings.json'))
+    restore(erfana, say.mockImplementation(() => {}))
+    expect(fs.readFileSync(path.join(erfana, 'settings.json'), 'utf8')).toBe('mine')
+  })
+
   it('brings a deleted key back (catches: a backup of settings.json only)', () => {
     backup(erfana)
     fs.rmSync(path.join(erfana, 'openai-api-key.enc'))
     expect(savedKeys(erfana)).toEqual([])
-    restore(erfana)
+    restore(erfana, () => {})
     expect(savedKeys(erfana)).toEqual(['openai-api-key.enc'])
     expect(fs.existsSync(backupDir(erfana))).toBe(false)
   })
@@ -232,7 +338,7 @@ describe('the backup of ~/.erfana', () => {
     fs.rmSync(path.join(erfana, 'openai-api-key.enc'))
     backup(erfana)
     fs.writeFileSync(path.join(erfana, 'openai-api-key.enc'), 'test-key-content')
-    const out = restore(erfana).join('\n')
+    const out = restore(erfana, () => {}).join('\n')
     expect(out).toMatch(/LOOK\s+openai-api-key.enc/)
     expect(out).not.toContain('test-key-content')
     expect(savedKeys(erfana)).toEqual(['openai-api-key.enc'])
@@ -266,6 +372,32 @@ describe('the servers', () => {
     const url = await open('pages')
     expect(await (await fetch(url)).text()).toBe('home')
     expect(await (await fetch(`${url}/..%2f..%2fsecret.txt`)).text()).not.toContain('secret')
+  })
+
+  it('waits until a stopped server is gone (catches: a delete while the server holds its files)', async () => {
+    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+    await expect(waitUntilGone(child.pid, 'pages', 1)).rejects.toThrow('pages does not stop')
+    child.kill()
+    await waitUntilGone(child.pid, 'pages')
+    expect(() => process.kill(child.pid, 0)).toThrow()
+  })
+
+  it('stopAll: a server of this folder that was left stops the delete; one of another folder does not', async () => {
+    const stop = async (_base, name) => `LEFT     ${name}`
+    const left = (at) => stopAll(base, { stop, whoIs: async (name) => (name === 'term' ? { name, pid: 1, base: at } : null) })
+    await expect(left(base)).rejects.toThrow(/server term on port 8128 still uses/)
+    expect(await left('/elsewhere')).toHaveLength(Object.keys(SERVERS).length)
+  })
+
+  it.skipIf(!programPath('openssl'))('makes a new certificate after 25 days (catches: one that ends in the middle of a round)', () => {
+    const file = path.join(base, '.certs/cert.pem')
+    const day = 24 * 60 * 60 * 1000
+    makeCertificate(base)
+    const first = fs.readFileSync(file, 'utf8')
+    makeCertificate(base, Date.now() + 24 * day)
+    expect(fs.readFileSync(file, 'utf8')).toBe(first)
+    makeCertificate(base, Date.now() + 26 * day)
+    expect(fs.readFileSync(file, 'utf8')).not.toBe(first)
   })
 
   it('says who it is, so that a stranger on the port is never stopped', async () => {
@@ -325,6 +457,20 @@ describe('the case tables', () => {
     expect(text).not.toMatch(/SPDX|long list/)
   })
 
+  it.each([
+    ['--os', { os: 'macos' }, /--os "macos" is not known.*mac/],
+    ['--who', { who: 'agent' }, /--who "agent" is not known.*Agent, Person/],
+    ['--p', { p: '4' }, /--p "4" is not known/],
+    ['--feature', { feature: 'ZZ-01' }, /no case covers the feature "ZZ-01"/],
+    ['a case ID', { ids: ['AB-S1', 'AB-S9'] }, /^no case AB-S9\./]
+  ])('refuses a wrong %s (catches: "No case fits" for a typing mistake)', (_name, filters, text) => {
+    expect(() => checkFilters(cases([A]), filters)).toThrow(text)
+  })
+
+  it('takes every right filter value', () => {
+    expect(() => checkFilters(cases([A]), { ids: ['AB', 'AB-S1', 'AB-S1.1'], p: '1', who: 'Agent', os: 'win', feature: 'CD-02' })).not.toThrow()
+  })
+
   it('chooses by priority, system and feature, and leaves out finished cases', () => {
     const all = cases([A, '| AB-S1.2 | 3 | Agent | mac | x | y |', '| AB-S1.3 | 1 | Person | win | x | y |'])
     const ids = (o) => choose(all, o).map((c) => c.id)
@@ -333,5 +479,37 @@ describe('the case tables', () => {
     expect(ids({ who: 'Agent', feature: 'CD-02' })).toEqual(['AB-S1.1', 'AB-S1.2'])
     expect(ids({ feature: 'ZZ-01' })).toEqual([])
     expect(ids({ done: doneIn('| AB-S1.1 | PASS | seen |\n| AB-S1.2 | | |') })).toEqual(['AB-S1.2', 'AB-S1.3'])
+  })
+})
+
+describe('the command line', () => {
+  /** Runs the tool with a home folder of its own. */
+  const run = (args, env = {}) =>
+    spawnSync(process.execPath, [path.join(ROOT, 'scripts/manual-test/cli.mjs'), ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, HOME: sandbox, USERPROFILE: sandbox, ERFANA_MANUAL_DIR: base, ...env }
+    })
+
+  it('setup with a wrong name writes nothing (catches: a file in the home folder after an error)', () => {
+    const r = run(['setup', 'no-such-project'])
+    expect([r.status, r.stderr]).toEqual([1, expect.stringContaining('no project no-such-project')])
+    expect(fs.readdirSync(sandbox)).toEqual([])
+  })
+
+  it.each([
+    [['cases', '--os', 'macos'], /--os "macos"/],
+    [['cases', 'NOPE-S1'], /no case NOPE-S1/],
+    [['cases', '--todo', 'no-such-file.md'], /no results file/],
+    [['cases', '--wrong'], /--wrong/]
+  ])('%j says what is wrong and ends with 1', (args, text) => {
+    const r = run(args)
+    expect(r.status).toBe(1)
+    expect(r.stderr).toMatch(text)
+    expect(r.stdout).toBe('')
+  })
+
+  it('round without git says so (catches: a TypeError)', () => {
+    const r = run(['round'], { PATH: sandbox, Path: sandbox })
+    expect([r.status, r.stderr.trim()]).toEqual([1, 'STOP     needs git'])
   })
 })

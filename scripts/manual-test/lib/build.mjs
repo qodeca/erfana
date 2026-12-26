@@ -7,11 +7,12 @@
 
 import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync,
   renameSync, rmSync, statSync, symlinkSync, writeFileSync
 } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { assertBase, claimBase, inside } from './paths.mjs'
 
 const WIN = process.platform === 'win32'
@@ -88,6 +89,7 @@ export function programPath(name) {
 
 function git(dir, args, { mayFail = false } = {}) {
   const r = spawnSync('git', ['-C', dir, '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=.git/no-hooks', ...args], { encoding: 'utf8' })
+  if (r.error?.code === 'ENOENT') throw new Error('needs git')
   if (r.status !== 0 && !mayFail) throw new Error(`git ${args[0]} in ${dir}: ${r.stderr.trim()}`)
   return r
 }
@@ -100,18 +102,35 @@ function present(path) {
   }
 }
 
+/** Where the made file is kept. The commands are in the path, so a changed command makes a new file. */
+function cachePath(base, project, path, value) {
+  const recipe = JSON.stringify(value.run('/out/file', '/project'))
+  return inside(base, '.cache', project, createHash('sha256').update(recipe).digest('hex').slice(0, 16), path)
+}
+
 function buildMade(base, project, path, value) {
-  const cached = inside(base, '.cache', project, path)
+  const cached = cachePath(base, project, path, value)
   if (existsSync(cached)) return cached
   const missing = value.needs.filter((n) => !programPath(n))
   if (missing.length) throw new Error(`needs ${missing.join(' and ')}`)
-  mkdirSync(dirname(cached), { recursive: true })
-  const list = value.run(cached, join(base, project))
-  for (const [program, ...args] of Array.isArray(list[0]) ? list : [list]) {
-    const r = spawnSync(programPath(program) ?? program, args, { encoding: 'utf8', cwd: dirname(cached), stdio: ['ignore', 'pipe', 'pipe'] })
-    if (r.status !== 0) throw new Error(`${program}: ${(r.stderr || String(r.error)).trim().split('\n').pop()}`)
+  // A stopped program can leave half a file, so it works in a folder of its own. The file keeps its
+  // name there: a program can choose the format, or the name of its output, by it.
+  const work = `${cached}.making`
+  rmSync(work, { recursive: true, force: true })
+  mkdirSync(work, { recursive: true })
+  try {
+    const out = join(work, basename(cached))
+    const list = value.run(out, join(base, project))
+    const commands = Array.isArray(list[0]) ? list : [list]
+    for (const [program, ...args] of commands) {
+      const r = spawnSync(programPath(program) ?? program, args, { encoding: 'utf8', cwd: work, stdio: ['ignore', 'pipe', 'pipe'] })
+      if (r.status !== 0) throw new Error(`${program}: ${(r.stderr || String(r.error ?? 'stopped')).trim().split('\n').pop()}`)
+    }
+    if (!existsSync(out)) throw new Error(`${commands.at(-1)[0]} made no file`)
+    renameSync(out, cached)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
   }
-  if (!existsSync(cached)) throw new Error(`${list[0]} made no file`)
   return cached
 }
 
@@ -123,7 +142,7 @@ function sameContent(file, value, dir, base, project, path) {
   if (is(value, 'bytes')) return st.size === value.bytes && readFileSync(file).subarray(0, 64).toString().startsWith(value.line.slice(0, 32))
   if (is(value, 'copyOf')) return existsSync(join(dir, value.copyOf)) && readFileSync(file).equals(readFileSync(join(dir, value.copyOf)))
   if (is(value, 'run')) {
-    const cached = join(base, '.cache', project, path)
+    const cached = cachePath(base, project, path, value)
     return existsSync(cached) && st.size === statSync(cached).size && readFileSync(file).equals(readFileSync(cached))
   }
   const want = Buffer.isBuffer(value) ? value : Buffer.from(value)
@@ -179,6 +198,10 @@ export function resetProject(base, p) {
   assertBase(base)
   const dir = inside(base, p.project)
   if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${dir} is a link. Stop: this tool changes only its own folders.`)
+  // A `.git` that is a link or a file belongs to another repository, and git would change that one.
+  if (present(join(dir, '.git'))?.isDirectory() === false) {
+    throw new Error(`${join(dir, '.git')} is a link or a file, not a folder. Stop: it can belong to another repository.`)
+  }
   const problems = []
   mkdirSync(dir, { recursive: true })
   openAll(dir)
@@ -270,11 +293,25 @@ export function setup(base, projects) {
   return [...projects.values()].flatMap((p) => resetProject(base, p))
 }
 
+const IN_USE = new Set(['EPERM', 'EBUSY'])
+
+/** Runs one step of the delete; a file that a program holds becomes `advice`. */
+function whileFree(step, advice) {
+  try {
+    step()
+  } catch (e) {
+    throw IN_USE.has(e.code) ? new Error(advice) : e
+  }
+}
+
 /** Removes the base folder. Renames it first, so that a second run never meets a half-deleted one. */
-export function removeBase(base) {
+export function removeBase(base, { rename = renameSync, remove = rmSync } = {}) {
   assertBase(base)
   const gone = `${base}.deleting-${process.pid}`
   openAll(base)
-  renameSync(base, gone)
-  rmSync(gone, { recursive: true, force: true })
+  whileFree(() => rename(base, gone), 'Close Erfana and try again.')
+  whileFree(
+    () => remove(gone, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
+    `Close Erfana, then delete the rest by hand: ${gone}`
+  )
 }
