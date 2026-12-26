@@ -310,7 +310,8 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   onForwardedShortcut: true,
   onOpenFileRequested: true,
   onPageChanged: true,
-  onResizeHold: true
+  onResizeHold: true,
+  onReloadRequested: true
 }
 
 const CLAUDE_STATUS_METHODS: Record<keyof ClaudeStatusBridge, true> = {

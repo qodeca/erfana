@@ -8,6 +8,7 @@
  */
 import type { FileNode } from '../../../preload/index'
 import { isSearchableBareName, normalizePath, resolvePath, type FilePathMatch } from '../utils/filePathLinks.logic'
+import { MAX_PRINTED_READINGS } from '../../../shared/terminal/fileAddress'
 import type { TerminalFileMatch } from '../utils/fileUrlLinks.logic'
 import type { FilenameIndex } from '../utils/filenameIndex'
 import type { PathScore } from '../utils/pathScoring'
@@ -32,8 +33,11 @@ export interface LinkActions {
   onNameNotFound?: (filename: string, details: { cutShort: boolean }) => void
 }
 
-/** The most paths {@link findLinkTarget} asks about: the whole name, the path, and the path with its `@`. */
-export const QUESTIONS_PER_TARGET = 3
+/**
+ * The most paths {@link findLinkTarget} asks about: the readings of an address.
+ * A plain path needs fewer: the whole name, the path, and the path with its `@`.
+ */
+export const QUESTIONS_PER_TARGET = MAX_PRINTED_READINGS
 
 export interface LinkTarget {
   /** The match, without a line when its ending belongs to the name */
@@ -84,19 +88,21 @@ async function resolve(path: string, { projectRoot, files, treeTruncated, getInd
   return nothing
 }
 
-/** A file whose real name ends like a place in a file (`notes:12`), or null. */
+/** A file whose real name is longer than the path read from it (`notes:12`, `c#.md`), or null. */
 async function findWholeName(match: TerminalFileMatch, lookup: LinkLookup): Promise<LinkTarget | null> {
-  if (match.wholePath === undefined) return null
-  const whole = await toAbsolute(withoutAt(match.wholePath), lookup)
-  const { exists, absolutePath } = await lookup.ask(whole)
-  if (!exists) return null
-  return {
-    match: { ...match, path: match.wholePath, line: undefined, column: undefined },
-    path: absolutePath || whole,
-    candidates: null,
-    byName: false,
-    searchesOnClick: false
+  for (const { path, line, column } of match.longerNames ?? []) {
+    const whole = await toAbsolute(withoutAt(path), lookup)
+    const { exists, absolutePath } = await lookup.ask(whole)
+    if (!exists) continue
+    return {
+      match: { ...match, path, line, column },
+      path: absolutePath || whole,
+      candidates: null,
+      byName: false,
+      searchesOnClick: false
+    }
   }
+  return null
 }
 
 /**

@@ -81,7 +81,9 @@ function cursorCells({ buffer: { active }, rows }: Terminal): Cell[] {
   const row = active.baseY + active.cursorY
   if (row < active.viewportY || row >= active.viewportY + rows) return []
   const line = active.getLine(row)
-  return [active.cursorX, active.cursorX - 1]
+  // The second cell of a wide character holds nothing: the character is in the cell before it
+  const holder = (col: number): number => (line?.getCell(col)?.getWidth() === 0 ? col - 1 : col)
+  return [holder(active.cursorX), holder(active.cursorX - 1)]
     .filter((col) => col >= 0 && (line?.getCell(col)?.getChars() ?? '').trim() !== '')
     .map((col) => ({ x: col + 1, y: row + 1 }))
 }

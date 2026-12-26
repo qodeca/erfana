@@ -20,6 +20,12 @@ export const NOT_DONE_TITLE: Record<Action, string> = { open: 'File not opened',
 
 const VERB: Record<Action, string> = { open: 'open', reveal: 'show' }
 
+/** What to do instead; for a reveal the user is already looking for the folder, so there is nothing to add. */
+const NETWORK_WAY_OUT: Record<Action, string> = {
+  open: ' Copy it into the project, or open it in another app.',
+  reveal: ''
+}
+
 const REFUSAL_TOAST: Record<Refusal, (action: Action) => readonly [title: string, message: string]> = {
   missing: () => ['File not found', 'The file no longer exists.'],
   folder: () => ['Folder not opened', 'Erfana opens files only. Right-click the link to reveal the folder.'],
@@ -31,7 +37,7 @@ const REFUSAL_TOAST: Record<Refusal, (action: Action) => readonly [title: string
   'no-project': (action) => [NOT_DONE_TITLE[action], 'Open a project first.'],
   network: (action) => [
     NOT_DONE_TITLE[action],
-    `Erfana does not ${VERB[action]} files on a network location outside the project.`
+    `Erfana does not ${VERB[action]} files on a network location outside the project.${NETWORK_WAY_OUT[action]}`
   ],
   refused: (action) => [NOT_DONE_TITLE[action], `This is not a file that Erfana can ${VERB[action]}.`]
 }

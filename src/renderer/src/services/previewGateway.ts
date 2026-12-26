@@ -47,7 +47,8 @@ export const previewGateway: PreviewBridge = {
   onForwardedShortcut: (...args) => bridge().onForwardedShortcut(...args),
   onOpenFileRequested: (...args) => bridge().onOpenFileRequested(...args),
   onPageChanged: (...args) => bridge().onPageChanged(...args),
-  onResizeHold: (...args) => bridge().onResizeHold(...args)
+  onResizeHold: (...args) => bridge().onResizeHold(...args),
+  onReloadRequested: (...args) => bridge().onReloadRequested(...args)
 }
 
 /** The comments bridge, read per call like the preview bridge above. */

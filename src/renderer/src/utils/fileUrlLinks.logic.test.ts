@@ -15,7 +15,11 @@ describe('detectFileUrls', () => {
     ['file:///p/my%20file.md', '/p/my file.md', undefined, undefined],
     ['file:///C:/work/a.md', 'C:/work/a.md', undefined, undefined],
     ['file:///p/a.ts:12:5', '/p/a.ts', 12, 5],
-    ['file:///p/a.ts#L7', '/p/a.ts', 7, undefined]
+    ['file:///p/a.ts#L7', '/p/a.ts', 7, undefined],
+    ['file:///p/a.html#summary', '/p/a.html', undefined, undefined],
+    ['file:///p/a.html?v=2', '/p/a.html', undefined, undefined],
+    // Encoded, the character belongs to the name
+    ['file:///p/c%23.md?v=2', '/p/c#.md', undefined, undefined]
   ])('%s', (text, path, line, column) => {
     expect(found(text)).toEqual([[path, line, column]])
   })

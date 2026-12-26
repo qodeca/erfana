@@ -112,6 +112,20 @@ describe('file paths in the terminal', () => {
     await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith(file, undefined, undefined))
   })
 
+  it.each([
+    ['a part of the page', 'file:///p/report.html#summary', ['/p/report.html'], ['/p/report.html', undefined]],
+    ['a query', 'file:///p/report.html?v=2', ['/p/report.html'], ['/p/report.html', undefined]],
+    ['a query and a line', 'file:///p/a.ts?v=2#L7', ['/p/a.ts'], ['/p/a.ts', 7]],
+    ['a # that belongs to the name', 'file:///p/c#/a.md', ['/p/c#/a.md', '/p/c'], ['/p/c#/a.md', undefined]],
+    ['such a name with a line', 'file:///p/c#.md:3', ['/p/c#.md', '/p/c'], ['/p/c#.md', 3]]
+  ])('opens a file:// address with %s, the whole of it a link', async (_name, text, files, [file, line]) => {
+    files.forEach((path) => disk.add(path))
+    const [[link]] = await linksPerRow([text])
+    expect(link.text).toBe(text)
+    link.activate(new MouseEvent('click'), link.text)
+    await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith(file, line, undefined))
+  })
+
   it('keeps two whole paths on neighbouring rows apart', async () => {
     disk.add('/p/log/first.md')
     disk.add('/p/log/second.md')

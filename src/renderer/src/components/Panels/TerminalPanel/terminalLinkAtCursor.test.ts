@@ -67,6 +67,21 @@ describe('openMenuAtCursor', () => {
     expect((await menuTarget()).link).toEqual(found ? { kind: 'web', url: long, hyperlink: false } : null)
   })
 
+  it.each([
+    ['on the first cell of its last character', '\x1b[1;12H'],
+    ['on the second cell of it', '\x1b[1;13H'],
+    ['just behind it', '\x1b[1;14H']
+  ])('finds a link that ends in a wide character, with the cursor %s', async (_name, moveCursor) => {
+    terminal.registerLinkProvider({
+      provideLinks: (y, callback) =>
+        callback([
+          createTerminalFileLink({ range: { start: { x: 6, y }, end: { x: 13, y } }, text: '/p/a报', path: '/p/a报', open: vi.fn() })
+        ])
+    })
+    await write(`中文 /p/abc报${moveCursor}`)
+    expect((await menuTarget()).link).toMatchObject({ kind: 'file', path: '/p/a报' })
+  })
+
   it('takes the cursor\'s link before the pointer\'s, and leaves the pointer\'s in place', async () => {
     terminalHover.enter(POINTED)
     await write(URL)

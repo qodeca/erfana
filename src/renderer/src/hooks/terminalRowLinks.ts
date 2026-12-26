@@ -26,11 +26,11 @@ interface Span {
 
 /** The cells (1-based) a span covers. xterm marks the end cell too, so a range ends ON the last character. */
 function toRange({ startIndex, endIndex }: Span, segments: readonly JoinSegment[]): IBufferRange {
-  const cell = (pos: number): IBufferRange['start'] => {
-    const { bufferIndex, columnOffset } = joinedPosToBuffer(pos, segments)
+  const cell = (pos: number, edge: 'first' | 'last'): IBufferRange['start'] => {
+    const { bufferIndex, columnOffset } = joinedPosToBuffer(pos, segments, edge)
     return { x: columnOffset + 1, y: bufferIndex + 1 }
   }
-  return { start: cell(startIndex), end: cell(endIndex - 1) }
+  return { start: cell(startIndex, 'first'), end: cell(endIndex - 1, 'last') }
 }
 
 /** Collects links for row `y`, refusing one outside it or over a link already there. */

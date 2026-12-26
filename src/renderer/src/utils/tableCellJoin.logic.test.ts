@@ -11,13 +11,13 @@ const groups = (rows: string[], index: number): string[] =>
 describe('splitCells', () => {
   it('gives each cell its borders, text and columns', () => {
     expect(cellsOf('│ab ┃ c│')).toEqual([
-      { left: 0, right: 4, borders: '│┃', text: 'ab', columns: [1, 2, 3] },
-      { left: 4, right: 7, borders: '┃│', text: ' c', columns: [5, 6] }
+      { left: 0, right: 4, borders: '│┃', text: 'ab', columns: [1, 2, 3], lastColumns: [1, 2, 3] },
+      { left: 4, right: 7, borders: '┃│', text: ' c', columns: [5, 6], lastColumns: [5, 6] }
     ])
   })
 
   it('counts a wide character as two columns', () => {
-    expect(splitCells('|日a|', () => ['|', '日', '', 'a', '|'])[0]).toMatchObject({ text: '日a', columns: [1, 3] })
+    expect(splitCells('|日a|', () => ['|', '日', '', 'a', '|'])[0]).toMatchObject({ text: '日a', columns: [1, 3], lastColumns: [2, 3] })
   })
 
   it('reads no columns for a row without a border, and finds no cell beside a single one', () => {

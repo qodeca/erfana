@@ -134,3 +134,52 @@ describe('the working folder', () => {
     await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith('/elsewhere/sub/x.md', undefined, undefined))
   })
 })
+
+describe('a path beside characters that are not one cell each', () => {
+  const PATH = '/project/file.md'
+  /** The cells a link covers in its rows, as they read on the screen. */
+  const covered = ({ range: { start, end } }: ILink): string => {
+    const { active } = terminals.at(-1)!.buffer
+    let text = ''
+    for (let y = start.y; y <= end.y; y++) {
+      text += active.getLine(y - 1)!.translateToString(true, y === start.y ? start.x - 1 : 0, y === end.y ? end.x : COLS)
+    }
+    return text
+  }
+
+  it.each([
+    ['wide characters', '中文 ', PATH, '6-21'],
+    ['an emoji of two UTF-16 units', '😀 ', PATH, null],
+    ['a combining mark', 'cafe\u0301 ', PATH, '6-21'],
+    ['letters of one cell', 'zażółć ', PATH, '8-23'],
+    ['a wide character at its end', '中 ', '/project/报告', '4-16'],
+    ['a combining mark at its end', '- ', '/project/cafe\u0301', '3-15']
+  ])('is underlined where it stands after %s', async (_name, before, path, columns) => {
+    disk.add(path)
+    const links = await linksPerRow([`${before}${path} end`])
+    expect(links[0].map(covered)).toEqual([path])
+    if (columns) expect(placed(links)).toEqual([[`${path}@${columns}`]])
+  })
+
+  it('is one link over two rows a program broke, with wide text before it', async () => {
+    disk.add('/project/报告/page-1.md')
+    const links = await linksPerRow(['中文 /project/报告/page-', '  1.md 完'])
+    for (const [link] of links) {
+      expect(link.range).toEqual({ start: { x: 6, y: 1 }, end: { x: 6, y: 2 } })
+    }
+  })
+
+  it('is one link over two rows xterm wrapped, with wide text before it', async () => {
+    const path = `/project/${'x'.repeat(50)}.md`
+    disk.add(path)
+    // 6 columns of text, 54 of the path; its last 8 in the second row
+    const [[link]] = await linksPerRow([`中文  ${path}`])
+    expect(link.range).toEqual({ start: { x: 7, y: 1 }, end: { x: 8, y: 2 } })
+    expect(covered(link)).toBe(path)
+  })
+
+  it('covers the whole of a wide character at the end of a table cell', async () => {
+    disk.add('/cell/页/a-报')
+    expect(placed(await linksPerRow(['│ /cell/页/a- │', '│ 报          │']))).toEqual([['/cell/页/a-报@3-13'], ['/cell/页/a-报@3-4']])
+  })
+})

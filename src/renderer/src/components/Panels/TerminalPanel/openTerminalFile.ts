@@ -55,6 +55,6 @@ export async function openTerminalFile(
   } catch (error) {
     // The name only: the message can quote the path
     logger.warn('Terminal file not opened', { error: error instanceof Error ? error.name : typeof error })
-    showErrorToast(NOT_DONE_TITLE.open, 'Something went wrong. Try again.')
+    showErrorToast(NOT_DONE_TITLE.open, 'Erfana could not open this file. Try again.')
   }
 }

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, type RefObject } from 'react'
 import { useActivePanelSearch } from '../../../../hooks/useActivePanelSearch'
 import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../providers/search'
+import { useLatestRef } from '../../../../hooks/useLatestRef'
 import { useSearchStore } from '../../../../stores/useSearchStore'
 import type { MonacoEditorHandle } from '../../MonacoMarkdownEditor'
 
@@ -32,10 +33,12 @@ export function useEditorSearch(options: EditorSearchOptions): {
 
   useActivePanelSearch({ active, clearHighlights, editorRef })
 
+  const activeRef = useLatestRef(active)
   useEffect(() => {
-    useSearchStore.getState().resetSearch()
+    // One store for the window: a tab that loads its file behind another must not close Find of the one in front
+    if (activeRef.current) useSearchStore.getState().resetSearch()
     clearHighlights()
-  }, [filePath, clearHighlights])
+  }, [filePath, clearHighlights, activeRef])
 
   useEffect(
     () => () => {

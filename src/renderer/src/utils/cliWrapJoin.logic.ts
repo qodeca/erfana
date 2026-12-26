@@ -26,8 +26,10 @@ export interface JoinSegment {
   strippedPrefix: number
   /** Original full line length (before stripping) */
   originalLength: number
-  /** The buffer column of each character, where it is not simply `strippedPrefix` and on (a table cell) */
+  /** The buffer column of each character, where it is not simply `strippedPrefix` and on (a table cell, a wide character) */
   columns?: readonly number[]
+  /** The last column each character covers, where it is not the first one: a wide character takes two */
+  lastColumns?: readonly number[]
 }
 
 /** Result of CLI-wrap group detection */
@@ -333,19 +335,22 @@ export function crossesBreak(startIndex: number, endIndex: number, segments: rea
  *
  * @param pos - Position in the joined text (0-based)
  * @param segments - Segments from the CliWrapGroup
+ * @param edge - Which column of a wide character: its first or its last
  * @returns Buffer coordinates with bufferIndex (0-based) and columnOffset (0-based)
  */
 export function joinedPosToBuffer(
   pos: number,
-  segments: readonly JoinSegment[]
+  segments: readonly JoinSegment[],
+  edge: 'first' | 'last' = 'first'
 ): { bufferIndex: number; columnOffset: number } {
   let remaining = pos
   for (let i = 0; i < segments.length; i++) {
     if (remaining < segments[i].text.length) {
+      const columns = edge === 'last' ? (segments[i].lastColumns ?? segments[i].columns) : segments[i].columns
       return {
         bufferIndex: segments[i].bufferIndex,
         // Add back the stripped prefix to get the actual column in the buffer
-        columnOffset: segments[i].columns?.[remaining] ?? remaining + segments[i].strippedPrefix
+        columnOffset: columns?.[remaining] ?? remaining + segments[i].strippedPrefix
       }
     }
     remaining -= segments[i].text.length

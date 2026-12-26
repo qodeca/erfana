@@ -9,7 +9,7 @@
  *
  * @module fileUrlLinks.logic
  */
-import { readFileAddress } from '../../../shared/terminal/fileAddress'
+import { readPrintedFileAddress, type FileReading } from '../../../shared/terminal/fileAddress'
 import { detectFilePaths, type FilePathMatch } from './filePathLinks.logic'
 import { trimSentence } from './trimSentence'
 
@@ -17,8 +17,8 @@ const FILE_URL = /\bfile:\/\/(?:localhost)?(\/[^\s"'<>`|]{1,2048})/gi
 
 /** A file named in terminal text. */
 export interface TerminalFileMatch extends FilePathMatch {
-  /** The name with the ending read as a place (`:12`), for a file that is really called so; asked first */
-  readonly wholePath?: string
+  /** Longer names the same text may be, for a file that is really called so (`notes:12`, `c#.md`); asked first, in order */
+  readonly longerNames?: readonly FileReading[]
 }
 
 /** The path an address's path part names, or null when its %-codes are broken or hide a NUL. */
@@ -44,16 +44,18 @@ export function detectFileUrls(text: string): TerminalFileMatch[] {
   for (const found of text.matchAll(FILE_URL)) {
     const fullMatch = trimSentence(found[0])
     const encoded = fullMatch.slice(found[0].length - found[1].length)
-    const { whole, split } = readFileAddress(encoded)
-    const reading = split ?? whole
-    const path = decodePath(reading.path)
-    if (!path) continue
+    const readings = readPrintedFileAddress(encoded).flatMap((reading) => {
+      const path = decodePath(reading.path)
+      return path ? [{ ...reading, path }] : []
+    })
+    const shortest = readings.at(-1)
+    if (!shortest) continue
     matches.push({
       fullMatch,
-      path,
-      wholePath: split ? (decodePath(whole.path) ?? undefined) : undefined,
-      line: reading.line,
-      column: reading.column,
+      path: shortest.path,
+      longerNames: readings.slice(0, -1),
+      line: shortest.line,
+      column: shortest.column,
       startIndex: found.index,
       endIndex: found.index + fullMatch.length
     })
@@ -61,10 +63,10 @@ export function detectFileUrls(text: string): TerminalFileMatch[] {
   return matches
 }
 
-const withWholePath = (match: FilePathMatch): TerminalFileMatch =>
-  match.fullMatch === match.path ? match : { ...match, wholePath: match.fullMatch }
+const withWholeName = (match: FilePathMatch): TerminalFileMatch =>
+  match.fullMatch === match.path ? match : { ...match, longerNames: [{ path: match.fullMatch }] }
 
 /** Every file named in a line of terminal text: `file://` addresses first, then plain paths. */
 export function detectTerminalFiles(text: string): TerminalFileMatch[] {
-  return [...detectFileUrls(text), ...detectFilePaths(text).map(withWholePath)]
+  return [...detectFileUrls(text), ...detectFilePaths(text).map(withWholeName)]
 }

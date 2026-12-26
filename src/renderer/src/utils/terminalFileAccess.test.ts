@@ -26,7 +26,7 @@ describe('terminal file access', () => {
     ['denied', 'File not opened', /^You do not have permission to open this file\. Change its permissions, then try again\.$/],
     ['system', 'File not opened', /system folders/],
     ['no-project', 'File not opened', /^Open a project first\.$/],
-    ['network', 'File not opened', /^Erfana does not open files on a network location outside the project\.$/],
+    ['network', 'File not opened', /^Erfana does not open files on a network location outside the project\. Copy it into the project, or open it in another app\.$/],
     ['refused', 'File not opened', /^This is not a file that Erfana can open\.$/]
   ])('main answers %s: not opened, and says why once', async (status, title, message) => {
     useFromTerminal.mockResolvedValue({ status })

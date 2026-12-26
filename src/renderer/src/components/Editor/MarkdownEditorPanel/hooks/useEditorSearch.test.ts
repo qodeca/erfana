@@ -10,11 +10,11 @@ import { useEditorSearch } from './useEditorSearch'
 const search = () => useSearchStore.getState()
 
 /** A Markdown tab in front, with counters on what its two providers are told. */
-function openTab(filePath: string) {
+function openTab(filePath: string | undefined, active = true) {
   const editorRef = { current: null as unknown as MonacoEditorHandle }
   const previewRef = { current: document.createElement('div') }
-  const view = renderHook((props) => useEditorSearch({ editorRef, previewRef, active: true, ...props }), {
-    initialProps: { filePath }
+  const view = renderHook((props) => useEditorSearch({ editorRef, previewRef, active, ...props }), {
+    initialProps: { filePath } as { filePath: string | undefined; active?: boolean }
   })
   const { monacoProvider, previewProvider } = view.result.current
   const spies = {
@@ -55,6 +55,15 @@ describe('useEditorSearch', () => {
   it('a new file takes the marks away in the editor and in the preview', () => {
     const { rerender, clearEditor, clearPreview } = openTab('/project/one.md')
     rerender({ filePath: '/project/two.md' })
+    expect(clearEditor).toHaveBeenCalledOnce()
+    expect(clearPreview).toHaveBeenCalledOnce()
+  })
+
+  it('a tab that loads its file behind another one leaves Find of the tab in front alone', () => {
+    const { rerender, clearEditor, clearPreview } = openTab(undefined, false)
+    searchFor('front')
+    rerender({ filePath: '/project/slow.md' })
+    expect(search()).toMatchObject({ isOpen: true, query: 'front', count: { total: 1 }, options: { caseSensitive: true } })
     expect(clearEditor).toHaveBeenCalledOnce()
     expect(clearPreview).toHaveBeenCalledOnce()
   })

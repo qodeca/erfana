@@ -59,7 +59,7 @@ describe('openTerminalFile', () => {
   ])('says so when %s, and logs the error name only', async (_name, arrange) => {
     arrange()
     await expect(openTerminalFile(DOCKVIEW, FILE)).resolves.toBeUndefined()
-    expect(errorToast.mock.calls).toEqual([['File not opened', expect.any(String)]])
+    expect(errorToast.mock.calls).toEqual([['File not opened', 'Erfana could not open this file. Try again.']])
     expect(log.warn).toHaveBeenCalledWith('Terminal file not opened', { error: 'TypeError' })
   })
 

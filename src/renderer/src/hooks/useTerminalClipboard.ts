@@ -6,7 +6,7 @@ import { getClipboardAction, shouldPassThrough, type KeyEventInfo } from '../uti
 import { isMacOS } from '../utils/platform'
 import { textClipboard } from '../services/textClipboard'
 import { readAppSelection } from '../components/Panels/TerminalPanel/appSelection'
-import { copyAppSelection } from '../components/Panels/TerminalPanel/terminalMenuActions'
+import { copyAppSelection } from '../components/Panels/TerminalPanel/copyAppSelection'
 import { useTerminalPasteGuard } from './useTerminalPasteGuard'
 
 export interface UseTerminalClipboardOptions {

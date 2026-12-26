@@ -17,7 +17,7 @@ import { findPathWrapGroup, type CliWrapGroup, type JoinSegment } from './cliWra
 const BORDER = /[│┃║╎╏┆┇┊┋▏▕|]/
 
 /** What stands between two neighbouring borders of one row. */
-export interface TableCell {
+export interface TableCell extends TextColumns {
   /** Columns of the borders, 0-based */
   readonly left: number
   readonly right: number
@@ -25,8 +25,33 @@ export interface TableCell {
   readonly borders: string
   /** The content, without the space at its end */
   readonly text: string
-  /** The column of each character of `text`: a wide character takes two */
+}
+
+/** Where the characters of a text stand in their row; a character may be several UTF-16 units. */
+export interface TextColumns {
+  /** The first column of each unit */
   readonly columns: readonly number[]
+  /** The last column of each unit */
+  readonly lastColumns: readonly number[]
+}
+
+/**
+ * The columns of the text that these columns hold.
+ *
+ * @param characters - The character in each column, '' behind a wide one
+ * @param offset - The column of the first one
+ */
+export function columnsOf(characters: readonly string[], offset = 0): TextColumns {
+  const columns: number[] = []
+  const lastColumns: number[] = []
+  characters.forEach((character, at) => {
+    const last = characters[at + 1] === '' ? at + 1 : at
+    for (let unit = 0; unit < character.length; unit++) {
+      columns.push(offset + at)
+      lastColumns.push(offset + last)
+    }
+  })
+  return { columns, lastColumns }
 }
 
 /**
@@ -47,7 +72,7 @@ export function splitCells(text: string, readColumns: () => readonly string[]): 
       right,
       borders: characters[left] + characters[right],
       text: inside.join('').trimEnd(),
-      columns: inside.flatMap((character, at) => Array<number>(character.length).fill(left + 1 + at))
+      ...columnsOf(inside, left + 1)
     }
   })
 }
@@ -68,7 +93,8 @@ export function findCellWrapGroups(rowIndex: number, getCells: (index: number) =
       if (!group) return []
       const segments = group.segments.map((segment) => ({
         ...segment,
-        columns: inRow(segment.bufferIndex)?.columns.slice(segment.strippedPrefix)
+        columns: inRow(segment.bufferIndex)?.columns.slice(segment.strippedPrefix),
+        lastColumns: inRow(segment.bufferIndex)?.lastColumns.slice(segment.strippedPrefix)
       }))
       return [{ ...group, segments }]
     })
